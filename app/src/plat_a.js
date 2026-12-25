@@ -259,8 +259,8 @@ async function reqAsksBind(d, r, decide) {
 async function platNotifs(add, safe) {
   if (!NPREF || NPREF.cid !== S.cid) await safe(notifPrefsLoad());
   const mh = DEMO || ADMIN ? [] : await safe(db.rpc('mail_holds_list', { p_company: S.cid })) || [];   // 0358: an address payslips would go to, written by someone from whom pay is hidden
-  if (mh.some(x => x.mine)) add(tr('غُيّر البريد الذي تصل إليه قسيمة راتبك: أكّد أنه بريدك'), '#/mailholds', { hot: 1, at: mh.find(x => x.mine).at });
-  { const o = mh.filter(x => !x.mine); if (o.length) add(tr('بريد موظفين غيّره من لا يرى الأجور، ينتظر تأكيدك') + ': ' + o.length, '#/mailholds', { hot: 1, at: o[0].at }); }
+  if (mh.some(x => x.mine)) add(tr('غُيّر بريدك أو جوالك في ملفك: أكّد أنه لك'), '#/mailholds', { hot: 1, at: mh.find(x => x.mine).at });
+  { const o = mh.filter(x => !x.mine); if (o.length) add(tr('بريد أو جوال غيّره من لا يرى الأجور، ينتظر تأكيدك') + ': ' + o.length, '#/mailholds', { hot: 1, at: o[0].at }); }
   const [asks, ip] = await Promise.all([S.emp ? safe(db.rpc('my_request_asks', { p_company: S.cid })) : null, S.role && S.role !== 'employee' ? safe(db.rpc('ip_state')) : null]);
   (asks || []).forEach(a => add(tr(a.status === 'returned' ? 'أُعيد طلبك للتعديل' : 'استيضاح على طلبك') + (a.note ? ': ' + String(a.note).slice(0, 80) : ''), '#/requests', { hot: 1, at: a.at }));
   if (ip && ip.blocked) add(tr('دخلت من عنوان خارج شبكة منشأتك، فصلاحياتك الإدارية موقوفة حتى تعود إليها') + ' (' + (ip.ip || '?') + ')', '#/sessions', { hot: 1 });

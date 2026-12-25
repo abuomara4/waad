@@ -283,8 +283,8 @@ VIEWS['#/letter'] = async (page, id) => {
     $('#lhd', page).onchange = ev => { LS.set('waad.ltr.head', !ev.target.checked); draw(); };
     $('#lpr', page).onclick = () => printSheet($('.a4', page));
     if ($('#lrv', page)) $('#lrv', page).onclick = () => letterRevoke(l);   // 0330: withdraw (its QR then says so)
-    if ($('#lsend', page)) $('#lsend', page).onclick = () => { const e = (l.data || {}).employee || {};   // 0303: to the employee or whoever the letter is addressed to
-      sendDocDialog({ kind: 'letter', title: tr(LTR_KIND[l.kind] || 'خطاب'), no: l.ref_no, party: { name: e.full_name || '', phone: e.phone || '', email: e.email || '' }, total: null, printBtn: $('#lpr', page) }); };
+    if ($('#lsend', page)) $('#lsend', page).onclick = async () => { const e = (l.data || {}).employee || {}, [now = {}] = await db.get('employees', { id: 'eq.' + l.employee_id, select: 'phone,email' }).catch(() => []);   // 0303: to the employee or whoever the letter is addressed to
+      sendDocDialog({ kind: 'letter', title: tr(LTR_KIND[l.kind] || 'خطاب'), no: l.ref_no, party: { emp: l.employee_id, name: e.full_name || '', phone: e.phone || '', email: e.email || '', now }, total: null, printBtn: $('#lpr', page) }); };
   };
   draw();
 };

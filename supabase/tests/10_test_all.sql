@@ -22059,6 +22059,7 @@ select t.err(format('update public.employee_documents set doc_no = %L where empl
 -- the address payslips go to
 insert into public.company_mail_out(company_id, email, host, port, username, enabled, status) values (:'c58', 'hr@c58.test', 'smtp.c58.test', 465, 'hr@c58.test', true, 'ok') on conflict (company_id) do update set enabled = true, status = 'ok';
 insert into public.company_mail_out_secrets(company_id, secret) values (:'c58', 'test-only') on conflict do nothing;
+delete from public.mail_holds where company_id = :'c58';   -- numbers the checks above changed as HR
 update public.employees set email = 'saad@own.test' where id = :'p58';
 select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58') and public.company_mail_ready(:'c58'), 'mail (0358): an address written by the server waits for nobody');
 select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
@@ -22095,10 +22096,131 @@ reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role 
 update public.employees set email = 'again@own.test' where id = :'p58';
 reset role; select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'mail (0358): a company that hides nothing never waits');
 
+-- ---- the third review: a payroll figure kept where everyone reads (goals, key results, scorecard, reviews, risk indicators, SWOT) ----
+-- every measure whose name speaks of pay is either known to the rule or is one of the books' own figures
+select t.ok((select string_agg(m, ',' order by m) from (select unnest(public.kpi_dash_metrics() || public.metric_alert_keys()) m
+    union select (regexp_matches(pg_get_constraintdef(oid), '''([a-z_]+)''::text', 'g'))[1] from pg_constraint where conname = 'grc_kris_metric_check'
+    union select 'dash:' || (regexp_matches(prosrc, '''([a-z_]+)''', 'g'))[1] from pg_proc where proname = 'bsc_dash_ok') x where m ~ '(pay|wage|salar|gosi|overtime|labou?r|bonus|staff_cost)' and not public.fp_pay_metric(m))
+    = 'd_payables,dash:payables,dash:payments_out', 'payroll measures (0358): every catalogue''s measure made of pay is known to the rule');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select round(basic + housing + transport, 2) as kv58 from public.employees where id = :'p58' \gset
+insert into public.okr_objectives(company_id, period, title) values (:'c58', '2026-Q1', 'هدف الاختبار') returning id as ob58 \gset
+insert into public.okr_key_results(company_id, objective_id, title, target, current) values (:'c58', :'ob58', 'نتيجة الرواتب', 999999, 0) returning id as kr58 \gset
+insert into public.okr_key_results(company_id, objective_id, title, target, current) values (:'c58', :'ob58', 'نتيجة يدوية', 100, 42) returning id as kx58 \gset
+insert into public.bsc_objectives(company_id, perspective, title) values (:'c58', 'financial', 'كلفة مضبوطة') returning id as bo58 \gset
+insert into public.risks(company_id, title, category, likelihood, impact) select :'c58', 'خطر الاختبار', category, 1, 1 from public.risks limit 1;
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+-- nothing hidden: as before 0358
+select public.kpi_goal_save(:'c58', null, jsonb_build_object('name', 'كلفة الرواتب', 'metric', 'd_payroll', 'period', 'year', 'target', '999999', 'direction', 'below', 'kr_id', :'kr58')) as k58 \gset
+select public.kpi_goal_save(:'c58', null, jsonb_build_object('name', 'كلفة رواتب سابقة', 'metric', 'd_payroll', 'period', 'year', 'target', '999999', 'direction', 'below')) as kq58 \gset
+select public.kpi_goal_save(:'c58', null, jsonb_build_object('name', 'عدد الموظفين هدف', 'metric', 'd_headcount', 'period', 'year', 'target', '50')) as kh58 \gset
+insert into public.grc_kris(company_id, name, metric, limit_val) values (:'c58', 'الرواتب من الإيراد', 'payroll_ratio', 60) returning id as ki58 \gset
+insert into public.grc_kris(company_id, name, metric, limit_val) values (:'c58', 'الرواتب سابقا', 'payroll_ratio', 60) returning id as kj58 \gset
+select public.kpi_refresh(:'c58') \g /dev/null
+reset role;
+select last_value as kpv58 from public.kpi_lib where id = :'k58' \gset
+select t.ok(:'kpv58'::numeric > 0 and (select current from public.okr_key_results where id = :'kr58') = :'kpv58'::numeric and (select count(*) from public.kpi_values where kpi_id in (:'k58', :'kq58')) = 2, 'payroll measures (0358): nothing hidden, the key result still follows the payroll goal');
+update public.grc_kris set last_value = 58.31, last_level = 'ok', last_at = now() where id in (:'ki58', :'kj58');
+insert into public.grc_kri_values(company_id, kri_id, value, level) values (:'c58', :'ki58', 58.31, 'ok'), (:'c58', :'kj58', 58.31, 'ok');
+insert into public.strat_plans(company_id, title, period_from, period_to) values (:'c58', 'خطة الاختبار', '2026-01-01', '2028-12-31') returning id as sp58 \gset
+insert into public.strat_pillars(company_id, plan_id, title) values (:'c58', :'sp58', 'محور') returning id as sl58 \gset
+insert into public.strat_objectives(company_id, plan_id, pillar_id, title, kpi_id) values (:'c58', :'sp58', :'sl58', 'هدف مربوط', :'k58');
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+update public.kpi_lib set bsc_obj = :'bo58' where id in (:'k58', :'kh58');
+select public.strat_review_save(:'c58', 2026, 1, 'ملخص الإدارة لهذا الربع للاختبار', null) as sr58 \gset
+select public.strat_review_issue(:'sr58') \g /dev/null
+-- one of them stops measuring pay before anything is hidden: its old figures stay, as before 0358
+select public.kpi_goal_save(:'c58', :'kq58', jsonb_build_object('name', 'صار عدد التذاكر', 'metric', 'd_open_tickets', 'period', 'year', 'target', '5')) \g /dev/null
+update public.grc_kris set metric = 'turnover' where id = :'kj58';
+reset role;
+select t.ok((select last_value from public.kpi_lib where id = :'kq58') = :'kpv58'::numeric and (select count(*) from public.kpi_values where kpi_id = :'kq58') = 1 and (select last_value from public.grc_kris where id = :'kj58') = 58.31, 'payroll measures (0358): a company that hides nothing keeps what it had');
+select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.ok(public.strat_view(:'sp58')::text ~ replace(:'kpv58', '.', '\.') and public.bsc_view(:'c58')::text ~ replace(:'kpv58', '.', '\.') and (select snapshot::text from public.strat_reviews where id = :'sr58') ~ replace(:'kpv58', '.', '\.'), 'payroll measures (0358): and everyone who read them reads them');
+-- the owner hides pay
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"pay":{"hr":"mask","admin":"mask","finance":"mask","other":"mask"}}');
+reset role;
+select t.ok((select current = start_value from public.okr_key_results where id = :'kr58') and (select current from public.okr_key_results where id = :'kx58') = 42, 'payroll measures (0358): hiding pay clears the figure copied to the key result and nothing else');
+select t.ok((select last_value is null from public.kpi_lib where id = :'kq58') and not exists(select 1 from public.kpi_values where kpi_id = :'kq58') and (select last_value is null and last_level is null from public.grc_kris where id = :'kj58') and not exists(select 1 from public.grc_kri_values where kri_id = :'kj58'), 'payroll measures (0358): and what a goal or a risk indicator had read while it measured pay');
+select t.ok((select last_value from public.kpi_lib where id = :'k58') = :'kpv58'::numeric and exists(select 1 from public.kpi_values where kpi_id = :'k58'), 'payroll measures (0358): the payroll goal itself keeps its figures for who sees pay');
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.kpi_refresh(:'c58') \g /dev/null
+select t.ok((select current = start_value from public.okr_key_results where id = :'kr58') and (select last_value from public.kpi_lib where id = :'k58') = :'kpv58'::numeric, 'payroll measures (0358): a new reading is no longer copied to the key result');
+select t.ok(public.strat_view(:'sp58')::text ~ replace(:'kpv58', '.', '\.') and (select snapshot::text from public.strat_reviews where id = :'sr58') ~ replace(:'kpv58', '.', '\.'), 'payroll measures (0358): the owner still reads it everywhere');
+reset role; select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.err(format('select public.kpi_goal_save(%L, %L, %L)', :'c58', :'k58', '{"name":"صار يدويا","metric":"manual","target":"1"}'), 'مخفية|غير معروف', 'payroll measures (0358): the measure of a payroll goal is not switched by who does not see pay');
+select t.err(format('select public.kpi_goal_save(%L, %L, %L)', :'c58', :'k58', '{"name":"صار عددا","metric":"d_headcount","period":"month","target":"1"}'), 'مخفية', 'payroll measures (0358): nor to another measure');
+select t.err(format('select public.kpi_goal_save(%L, null, %L)', :'c58', jsonb_build_object('name', 'هدف جديد', 'metric', 'd_payroll', 'period', 'month', 'target', '1', 'kr_id', :'kr58')), 'مخفية', 'payroll measures (0358): nor is a payroll goal opened');
+select t.err(format('insert into public.kpi_lib(company_id, name, metric, target) values (%L, %L, %L, 1)', :'c58', 'مباشرة', 'dash:payroll'), 'مخفية', 'payroll measures (0358): nor written straight into the table');
+select t.err(format('insert into public.grc_kris(company_id, name, metric, limit_val) values (%L, %L, %L, 1)', :'c58', 'مباشرة', 'payroll_ratio'), 'مخفية', 'payroll measures (0358): nor as a risk indicator');
+update public.kpi_lib set metric = 'd_headcount' where id = :'k58'; update public.grc_kris set metric = 'turnover' where id = :'ki58';
+select t.ok(not exists(select 1 from public.kpi_lib where id = :'k58') and not exists(select 1 from public.kpi_values where kpi_id = :'k58') and not exists(select 1 from public.grc_kris where id = :'ki58') and not exists(select 1 from public.grc_kri_values where kri_id = :'ki58'), 'payroll measures (0358): who does not see pay reads neither goal, nor indicator, nor their history');
+select public.kpi_refresh(:'c58') \g /dev/null
+select t.ok((public.strat_view(:'sp58') || public.bsc_view(:'c58') || jsonb_build_object('r', (select jsonb_agg(to_jsonb(x)) from public.strat_reviews_fp x), 'k', (select jsonb_agg(to_jsonb(x)) from public.okr_key_results x), 'b', public.kpi_board(:'c58')))::text !~ replace(:'kpv58', '.', '\.'), 'payroll measures (0358): not in the strategic plan, the scorecard, the quarterly review, the key results or the goals');
+select t.ok(public.strat_view(:'sp58')->'objectives'->0->'kpi'->>'name' = 'كلفة الرواتب' and public.bsc_view(:'c58')::text ~ 'عدد الموظفين هدف' and not exists(select 1 from public.strat_reviews) and (select snapshot ? 'bsc' and hash is null from public.strat_reviews_fp where id = :'sr58'), 'payroll measures (0358): the rest of the plan, the scorecard and the review stays');
+reset role;
+select t.ok((select metric from public.kpi_lib where id = :'k58') = 'd_payroll' and (select metric from public.grc_kris where id = :'ki58') = 'payroll_ratio', 'payroll measures (0358): and nothing changed under the owner');
+select t.err($$insert into public.fp_pay_copies(kind, ref, company_id) values ('x', gen_random_uuid(), null)$$, '', 'payroll measures (0358): the list of copies takes only its own kinds');
+set role authenticated; select t.err('select * from public.fp_pay_copies', '42501|permission', 'payroll measures (0358): and nobody reads it'); reset role;
+select t.ok(public.fp_report('{"bsc":{"objectives":[{"score":100,"kpis":[{"id":"x","name":"n","value":7311.17,"met":true}]}]},"swot":[{"quad":"w","ar":"الرواتب 55% من الإيرادات، والحد الذي وضعته المنشأة 40%"},{"quad":"s","ar":"فريق مستقر"}]}')::text !~ '7311|الرواتب 55' and public.fp_report('{"swot":[{"quad":"s","ar":"فريق مستقر"}]}')::text ~ 'مستقر', 'payroll measures (0358): an older kept review and the SWOT sentence lose the payroll figure only');
+-- someone who sees pay switches the measure while pay is hidden from others: what it had read goes at once
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.kpi_goal_save(:'c58', :'k58', jsonb_build_object('name', 'صار عدد الموظفين', 'metric', 'd_headcount', 'period', 'year', 'target', '5', 'kr_id', :'kr58')) \g /dev/null
+update public.grc_kris set metric = 'turnover' where id = :'ki58';
+reset role;
+select t.ok((select last_value is null from public.kpi_lib where id = :'k58') and not exists(select 1 from public.kpi_values where kpi_id = :'k58') and (select last_value is null from public.grc_kris where id = :'ki58') and not exists(select 1 from public.grc_kri_values where kri_id = :'ki58'), 'payroll measures (0358): a goal that stops measuring pay leaves no payroll figure behind');
+-- left for the probe below: one goal, one indicator and one review that hold the employee's own wage
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+update public.kpi_lib set metric = 'd_payroll', last_value = :'kv58', last_at = now() where id = :'k58'; insert into public.kpi_values(company_id, kpi_id, value, target) values (:'c58', :'k58', :'kv58', 1) on conflict do nothing;
+update public.grc_kris set metric = 'payroll_ratio', last_value = :'kv58', last_level = 'ok' where id = :'ki58';
+insert into public.strat_reviews(company_id, year, quarter, summary, snapshot, status) values (:'c58', 2026, 2, 'مراجعة للفحص', public.strat_snapshot(:'c58', 2026, 2), 'issued');
+
+-- ---- the third review: the phone, like the e-mail ----
+update public.employees set phone = '0551112223' where id = :'p58';
+select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'phone (0358): a number written by the server waits for nobody');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees_fp set phone = '+966 55 111 2223' where id = :'p58';
+reset role; select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'phone (0358): the same number written another way is not a change');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees_fp set phone = '0559998887', email = 'two@hr.test' where id = :'p58';
+select t.err(format('select public.mail_hold_ok(%L)', :'p58'), '42501|يؤكده', 'phone (0358): who changed the number does not confirm it');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.ok(public.contact_check(:'c58', :'p58', '0559998887', 'two@hr.test') = '{"phone": true, "email": true}', 'phone (0358): the send window leaves out a number and an address nobody confirmed');
+select t.ok(public.contact_check(:'c58', :'p58', '966551112223', null) = '{"phone": true}', 'phone (0358): and the number an older letter kept, when the file says another');
+select t.ok(public.contact_check(:'c58', :'ph58', (select phone from public.employees where id = :'ph58'), (select email from public.employees where id = :'ph58')) = '{}', 'phone (0358): an employee nobody touched is sent to as before');
+select t.ok(jsonb_array_length(public.mail_holds_list(:'c58')) = 1 and public.mail_holds_list(:'c58')->0->>'phone' = '559998887' and public.mail_holds_list(:'c58')->0->>'old_phone' = '551112223' and public.mail_holds_list(:'c58')->0->>'email' = 'two@hr.test', 'phone (0358): one line for the person, with both');
+select t.err(format('select public.mail_hold_ok(%L, %L)', :'p58', '{two@hr.test,551112223}'), 'تغيّر', 'phone (0358): one changed again after the page was opened is not confirmed unseen');
+select public.mail_hold_ok(:'p58', '{two@hr.test,559998887}');
+select t.ok(public.contact_check(:'c58', :'p58', '0559998887', 'two@hr.test') = '{}' and public.mail_holds_list(:'c58') = '[]'::jsonb, 'phone (0358): confirmed by the owner, both are used again');
+reset role; select t.ok(exists(select 1 from public.access_log where company_id = :'c58' and ref = 'mail_ok' and label ~ '559998887'), 'phone (0358): and the log says who confirmed which number');
+select set_config('request.jwt.claim.sub', :'x58', false); set role authenticated;
+select t.ok(public.contact_check(:'c58', :'ph58', (select phone from public.employees where id = :'ph58'), 'x@y.test')->>'email' = 'true', 'phone (0358): an employee outside one''s branch is never vouched for');
+reset role; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ff', false); set role authenticated;
+select t.err(format('select public.contact_check(%L, %L, null, null)', :'c58', :'p58'), '42501|غير مصرح', 'phone (0358): an outsider asks nothing');
+-- a candidate: entered by the recruiter, only a later change waits
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+insert into public.job_openings(company_id, title) values (:'c58', 'وظيفة الاختبار') returning id as jo58 \gset
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+insert into public.candidates_fp(company_id, opening_id, full_name, phone) values (:'c58', :'jo58', 'مرشح الجوال', '0553334445');
+reset role; select id as cd58 from public.candidates where company_id = :'c58' and full_name = 'مرشح الجوال' \gset
+select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'phone (0358): a new candidate is entered as before');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.candidates_fp set phone = '0557776665' where id = :'cd58';
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.ok(public.contact_check(:'c58', :'cd58', '0557776665', null) = '{"phone": true}' and (public.mail_holds_list(:'c58')->0->>'cand')::boolean, 'phone (0358): a candidate''s number changed by who does not see pay is left out of the offer''s window until confirmed');
+select public.mail_hold_ok(:'cd58');
+select t.ok(public.contact_check(:'c58', :'cd58', '0557776665', null) = '{}', 'phone (0358): then it is used');
+select public.field_privacy_set(:'c58', '{}');
+reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees set phone = '0550001112' where id = :'p58'; update public.candidates set phone = '0550001113' where id = :'cd58';
+select t.ok(public.contact_check(:'c58', :'p58', '0509999999', 'any@x.test') = '{}', 'phone (0358): a company that hides nothing sends as before');
+reset role; select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'phone (0358): and nothing ever waits there');
+
 -- ---- the deep probe: real arguments, the values a function accepts, what it writes, and the keys it hands out ----
 -- every uuid argument gets the row its function looks up (the employee's own row when there is one), every text argument the words the
 -- function compares it with; after a call that writes, the tables that may keep pay are read again; every key a person can read is tried on
 -- every public page; and the answer is compared with the wage by month, day, hour and year
+-- (a digit and a colon before the figure = the seconds of a time)
 create or replace function t.fp_rx(p_emp uuid) returns text language plpgsql as $$
 declare e public.employees; g numeric; w numeric; v numeric; out text := ''; x numeric; hc numeric;
 begin
@@ -22106,14 +22228,14 @@ begin
   foreach v in array array[g, e.basic, e.housing, e.transport, g/30, e.basic/30, g/30*1.5, g/240, e.basic/240, g/240*1.5, g*12, e.basic*12, g/26, g/22, hc, hc*10, g*10/240, g/2, g*3, w, w/30, w/30*1.5, w/240, w/240*1.5, w*12, w/26, w/22, w/2, w*3] loop
     foreach x in array array[trunc(v, 2), round(v, 2)] loop if x >= 10 and x <> trunc(x) then out := out || case when out = '' then '' else '|' end || replace(x::text, '.', '\.'); end if; end loop;
   end loop;
-  return '(^|[^0-9.])(' || out || ')|' || e.national_id || '|' || substr(e.iban, 5);
+  return '(^|[^0-9.:]|[^0-9]:)(' || out || ')|' || e.national_id || '|' || substr(e.iban, 5);
 end $$;
 create temp table fp_deep(co text, who text, fn text, res text, via text, v text); create temp table fp_call(co text, who text, fn text, ok boolean, err text);
 create or replace function t.fp_deep(p_co text, p_company uuid, p_emp uuid, p_users jsonb, p_writes boolean) returns void language plpgsql as $$
 declare w record; f record; a text; nm text; ty text; tb text; v text; r text; s record; rx text := t.fp_rx(p_emp); sets text[]; one text; words text[]; i int; done text; tok text; tf record; tbls text[]; tr text; args text[]; alt text[]; opt boolean; k int; varpos int; seen text[];
 begin
   tbls := array(select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v') and has_table_privilege('authenticated', c.oid, 'select')
-                and c.relname ~ '^(requests_fp|letters_fp|penalties_fp|job_changes_fp|timesheets_fp|org_plans_fp|project_status_reports_fp|board_packs_fp|production_orders_fp|project_baselines|leave_advances|final_settlements|wage_week_lines|payroll_lines|kpi_lib|kpi_values|report_copies|doc_shares|bonus_lines|salary_review_lines|commissions|travel_tickets|request_actions|access_log|payroll_carry_waivers)$');
+                and c.relname ~ '^(requests_fp|letters_fp|penalties_fp|job_changes_fp|strat_reviews_fp|grc_kris|grc_kri_values|okr_key_results|timesheets_fp|org_plans_fp|project_status_reports_fp|board_packs_fp|production_orders_fp|project_baselines|leave_advances|final_settlements|wage_week_lines|payroll_lines|kpi_lib|kpi_values|report_copies|doc_shares|bonus_lines|salary_review_lines|commissions|travel_tickets|request_actions|access_log|payroll_carry_waivers)$');
   for w in select key who, value uid from jsonb_each_text(p_users) loop
     -- the keys a person can read already, on every public page
     seen := '{}';

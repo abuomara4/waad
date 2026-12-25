@@ -1255,6 +1255,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكيد	certainly
 أكّد أنك قرأت المحضر	Confirm that you read the minutes
 أكّد أنه بريدك	confirm that it is yours
+أكّد أنه لك	Confirm it is yours
 أكّد استلام البضاعة الراجعة مع المركبة	confirm that the goods returned with the vehicle were received
 أكّد الأمر أولا	Confirm the order first
 أكّد الأمر قبل تسجيل الوقت	Confirm the order before recording time
@@ -2293,6 +2294,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا زاد عن	If above
 إذا سجلت الصرف اليوم فالقوائم المالية قبل ذلك اليوم تعرض ما دُفع ولا تعرض المصروف بعد	If you record the payment today, statements before that day show what was paid but not the expense yet
 إذا سجّلت منه ثم اشتركت	if it signs up from it and subscribes
+إذا غيّر بريد الموظف أو جواله من أُخفيت عنه الأجور	If someone from whom pay is hidden changes an employee's email or mobile
 إذا غيّر بريد الموظف من أُخفيت عنه الأجور	If someone from whom pay is hidden changes an employee's e-mail
 إذا كان التاريخ داخل مسير معتمد يظهر الفرق في	If the date falls inside an approved payroll, the difference appears in
 إذا كان الرقم مرتبطا بحساب دخول	If this number has a sign-in account
@@ -2955,6 +2957,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إن كان العقد مجددا من قبل فاكتب	If the contract was renewed before, fill in
 إن كان العقد مجدداً من قبل فاكتب	If the contract was renewed before, fill in
 إن كان المستند عقدا	if the document is a contract
+إن كان خطأ فصححه في ملف الموظف أو المرشح	If it is wrong, correct it in the employee's or candidate's file
 إن كان سعوديا	If Saudi
 إن كان غير البريد	if not the e-mail
 إن كان في منشأتك	if your company has one
@@ -2974,6 +2977,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إن لم يظهر النص في لينكدإن فألصقه	If the text does not appear on LinkedIn, paste it
 إن لم يكن بريد المنشأة مضبوطا تُحفظ النسخة برابطها هنا لترسلها بنفسك	If the company mailbox is not set up, the copy is kept here with its link for you to send yourself
 إن لم يكن بريدك فلا تؤكده	If it is not yours, do not confirm it
+إن لم يكن لك فلا تؤكده	If it is not yours, do not confirm it
 إن لم يكن للمجموعة قائد	if the group has no lead
 إن لم يكن مسجّلا	if not registered
 إن وجد	if any
@@ -5953,11 +5957,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البريد الوارد	Inbound email
 البريد صحيح	The address is right
 البريد غير صحيح	The e-mail address is not valid
+البريد غير مؤكد أو يختلف عن ملف الموظف	The email is not confirmed or differs from the employee's file
 البريد متوقف ونعمل على إعادته	Email is down and we are working to restore it
 البريد من حقل	The address is from the field
 البريد من شاشة الرسائل التسويقية ويخرج من بريد منشأتك	E-mail is sent from the marketing e-mail screen and leaves from your company's mailbox
 البريد والطرود	Mail and parcels
 البريد والطرود الواردة	Incoming mail and parcels
+البريد ينتظر التأكيد	The email is waiting for confirmation
 البصمة	Fingerprint
 البضاعة المستوردة	Imported goods
 البضاعة في الطريق	Goods in transit
@@ -6780,6 +6786,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الجوازات	Passports (Jawazat)
 الجوال	Mobile
 الجوال غير صحيح	The mobile number is not valid
+الجوال والبريد غير مؤكدين أو يختلفان عن ملف الموظف	The mobile and email are not confirmed or differ from the employee's file
 الجوال والبريد يظهران فقط لمن اختار إظهارهما	Mobile and e-mail show only for those who chose to show them
 الجوال يرسل دقة الموقع عادة	A phone normally sends its location accuracy
 الجودة	Quality
@@ -9822,6 +9829,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المسجل في التأمينات	registered in GOSI
 المسجل في الحسابات	Recorded in accounts
 المسجل في الحسابات لموردي التقنية	Recorded in accounts for IT suppliers
+المسجل لك الآن	Now on your file
 المسجلون	Registered
 المسجّل في الدفاتر	Booked in the ledger
 المسح الضوئي أو صورة الخطاب	Scan or photo of the letter
@@ -11541,6 +11549,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 برنامج جديد	New programme
 بري	Land
 بريد	E-mail
+بريد أو جوال غيّره من لا يرى الأجور	Email or mobile changed by someone who cannot see pay
 بريد أو طرد لك في الاستقبال	mail or parcels for you at reception
 بريد إلكتروني	E-mail
 بريد استقبال الطلبات	E-mail for requests
@@ -11561,6 +11570,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بريد مايكروسوفت لا يقبل كلمات مرور التطبيقات للقراءة	Microsoft mail does not accept app passwords for reading
 بريد مسجل	Registered mail
 بريد موظفين غيّره من لا يرى الأجور	Employees' e-mail changed by someone who does not see pay
+بريد وجوال بانتظار التأكيد	Emails and mobiles waiting for confirmation
 بريد وواتساب	E-mail & WhatsApp
 بريدة	Buraydah
 بريدك ليس في هذه النطاقات	Your e-mail is not in these domains
@@ -12099,6 +12109,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأكد من البريد وكلمة مرور التطبيق	check the e-mail and the app password
 تأكد من توافر شروط المادة وإنذار العامل كتابة في حالات الغياب	make sure the Article's conditions are met and the worker was warned in writing for absence
 تأكد من توافر شروط المادة وإنذار العامل كتابةً في حالات الغياب	make sure the Article's conditions are met and the worker was warned in writing for absence
+تأكد من صاحبه قبل الإرسال	Check whose it is before sending
 تأكد من عنوانه	check its address
 تأكد من هوية الموظف قبل تسليمه كلمة المرور	Confirm the employee's identity before handing over the password
 تأكد منه مع الموارد البشرية	check it with HR
@@ -12120,6 +12131,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأكيد بريد قسائم الراتب	Confirmed payslip e-mail
 تأكيد بريد قسائم الرواتب	Confirm payslip e-mail addresses
 تأكيد تسليم المورد للعميل	Confirm the supplier delivered to the customer
+تأكيد رقم الجوال	Mobile number confirmed
 تأكيد كلمة المرور	Confirm password
 تأكيد وصول التحويل	Confirm the transfer arrived
 تأكيدها	Confirm it
@@ -13587,6 +13599,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تغيّر أساس العميل منذ الاقتراح	The customer's base changed since the proposal
 تغيّر الأجر	Wage changed
 تغيّر الإيجار أو المدة	rent or term changed
+تغيّر البريد أو الجوال بعد فتح القائمة	The email or mobile changed after the list was opened
 تغيّر البيع بعد إرساله للاعتماد	The sale changed after it was sent for approval
 تغيّر الحساب البنكي للمورد مؤخرا	The supplier's bank account changed recently
 تغيّر العد بعد الاعتماد	The count changed after approval
@@ -15250,6 +15263,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدود الفئات من	The class limits are in
 حدود موقع الراتب غير صحيحة	The salary position limits are invalid
 حديث	recent
+حدّث الصفحة وراجعه	Refresh the page and check it
 حدّث بياناتك بطلب تحديث	Update your details with an update request
 حدّث حالة الزيارة من موقع العمل	Update the visit's status from the site
 حدّث حالتها هنا	update their status here
@@ -15718,6 +15732,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حي	District
 حياة الجهاز	Device lifecycle
 حيث تريدهما	where you want them
+حين يغيّر بريد الموظف أو جواله شخص أُخفيت عنه الأجور	When someone from whom pay is hidden changes an employee's email or mobile
 حين يغيّر بريد الموظف شخص أُخفيت عنه الأجور	When someone from whom pay is hidden changes an employee's e-mail
 حُجز هذا الموعد لمرشح آخر	This time slot was booked for another candidate
 حُجزت الكمية	The quantity is on hold
@@ -16943,6 +16958,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم الجوال أو البريد غير صحيح	The mobile number or e-mail is not valid
 رقم الجوال بصيغة	Mobile number format
 رقم الجوال غير صحيح	Invalid mobile number
+رقم الجوال غير مؤكد أو يختلف عن ملف الموظف	The mobile number is not confirmed or differs from the employee's file
 رقم الحجز	Booking no.
 رقم الحجز أو التذكرة	Booking or ticket number
 رقم الحدود	Border number
@@ -18468,6 +18484,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صباحية	Morning
 صحة	Health
 صحتي	Sehhaty
+صحيح	Correct
 صحيحة	are correct
 صحّح الرقم أو اختر الجنسية	Correct the number or choose the nationality
 صحّح يوم الموظف أو اعتمد ساعاته الإضافية من سجله	Correct an employee's day or approve their overtime from their record
@@ -19740,6 +19757,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عناوين وافقت على البريد	Addresses that agreed to e-mail
 عند	at
 عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية	On the invited company's first payment the inviting company gets
+عند إخفاء الأجور عن أحد تُمسح مبالغ الرواتب التي نُسخت إلى نتائج الأهداف	When pay is hidden from anyone, payroll amounts already copied into goal results are cleared
 عند إصدار الفاتورة النهائية اختر الدفعة من	When issuing the final invoice, choose the payment from
 عند إضافة مؤمَّن عليه بلا فئة تؤخذ فئة درجة الموظف تلقائيا	When someone is insured without a class, the employee's grade sets it automatically
 عند إضافة موظف جديد يُفتح طلب تجهيز بخطواته	When a new employee is added, a setup ticket opens with its steps
@@ -20061,6 +20079,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 غيّره	Changed by
 غُلّفت	Packed
 غُيّر البريد الذي تصل إليه قسيمة راتبك	The address your payslip goes to was changed
+غُيّر بريدك أو جوالك في ملفك	Your email or mobile was changed in your file
 فأكثر	or more
 فأكثر حرج	or more is critical
 فأكثر عالية	and above is high
@@ -20490,6 +20509,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فلتر الفرع يطبق على المبيعات والتحصيل والمدفوعات والمشتريات	The branch filter applies to sales, collections, payments and purchases
 فلسطيني	Palestinian
 فللعامل الاعتراض أمام المحاكم العمالية خلال	the worker may object before the labour courts within
+فلم نضعه هنا	so we left it out here
+فلم نضعهما هنا	so we left them out here
 فلن يستطيع الموظف الدخول حتى يُطفأ	so the employee cannot sign in until it is turned off
 فلن يعمل أي حساب إداري ببريد خارجه	no management account will work with an e-mail outside it
 فما تفتح إلا بعد تفعيل التحقق بخطوتين لحسابك	so it opens only after two-step verification is on for your account
@@ -21835,6 +21856,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تصدر حزمة أعددتها بنفسك	You do not issue a pack you prepared yourself
 لا تصرف أجر هذه الساعات في المسير	Do not pay these hours in payroll
 لا تصرف طلبك بنفسك	You cannot issue your own request
+لا تصل إليه قسيمة ولا رابط خطاب ولا بيانات دخول حتى يؤكده الموظف أو المالك أو من يرى الأجور	no payslip, letter link or sign-in details go to it until the employee, the owner or someone who sees pay confirms it
 لا تصل بصمتك أو صورة وجهك إلى وعد	Your fingerprint or face never reaches Waad
 لا تضع المفتاح السري هنا	never put the secret key here
 لا تضفه	Do not add it
@@ -22548,6 +22570,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تُدمج في تذكرة مغلقة	Do not merge into a closed ticket
 لا تُرحّل	it is not posted
 لا تُرسل إليه قسيمة ولا تقرير حتى يؤكده الموظف أو المالك أو من يرى الأجور	no payslip or report goes to it until the employee, the owner or someone who sees pay confirms it
+لا تُرسل إليه قسيمة ولا تقرير ولا رابط خطاب ولا بيانات دخول حتى يؤكده الموظف أو المالك أو من يرى الأجور	no payslip, report, letter link or sign-in details are sent to it until the employee, the owner or someone who sees pay confirms it
 لا تُرسل كلمة المرور لأي جهة	the password is never sent anywhere
 لا تُرسمل تكاليف التطوير إلا إذا ثبتت الشروط الست كلها بدليل	Development costs are capitalised only when all six conditions are shown with evidence
 لا تُستخدم النقاط دون اتصال	Points cannot be used offline
@@ -22933,6 +22956,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد استلام بضاعة	No goods receipts
 لا يوجد بدل سكن في ملف الموظف	No housing allowance in the employee's file
 لا يوجد بريد	No e-mail
+لا يوجد بريد أو جوال ينتظر التأكيد	No email or mobile is waiting for confirmation
+لا يوجد بريد أو رقم بانتظار التأكيد	No email or number is waiting for confirmation
 لا يوجد بريد إلكتروني للمالك	No owner e-mail
 لا يوجد بريد إلكتروني مسجّل	No e-mail address on record
 لا يوجد بريد إلكتروني مسجّل للعميل	No e-mail recorded for the customer
@@ -24246,6 +24271,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما يمدّد	no extension
 ما يمكن الاستفادة منه من خارجها	What it can use from outside
 ما يمكن تسليمه الآن	what can be delivered now
+ما ينتظر التأكيد	Waiting for confirmation
 ما ينتظر المكتب	Waiting for the office
 ما ينتظر قراري	Waiting for my decision
 ما ينقص	What is missing
@@ -25125,6 +25151,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مرحّلة	Posted
 مرسل	Sent
 مرسمل	Capitalised
+مرشح	Candidate
 مرشح جديد	New candidate
 مرشح من البريد	Candidate from e-mail
 مرض مهني	Occupational illness
@@ -27841,6 +27868,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا رمز منشأتك	This is your company code
 هذا سجل المالك ولا يُحذف	This is the owner's record and can't be deleted
 هذا عرض سعر وليس فاتورة ضريبية	This is a quotation, not a tax invoice
+هذا لي	this is mine
 هذا ما تراه المنشآت عن مكتبكم	This is what companies see about your firm
 هذه الإجازة تُمنح مرة واحدة خلال الخدمة	This leave is granted once during employment
 هذه الإجازة لا تنطبق عليك	This leave does not apply to you
@@ -28000,6 +28028,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وأحدث وقت في الرد هو بداية الطلب التالي	and the latest time in the answer starts the next call
 وأخفِ ما لا تريده	and hide what you do not want
 وأخيرا المستندات والعقود	and last the documents and contracts
+وأرسل الصحيح من	and send the right one from
 وأرسل بريدك الصحيح من	and send your right address from
 وأرسل للمرشح رابطا يختار منه موعده	and send the candidate a link to pick their slot
 وأرسلها لنفس الجوال	and send it to the same phone
@@ -29167,6 +29196,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وكالة تنتهي	Power of attorney ending
 وكالة جديدة	New power of attorney
 وكالة ملغاة أو منتهية	Revoked or expired power of attorney
+وكذلك جوال المرشح قبل إرسال العرض	The same goes for a candidate's mobile before an offer is sent
 وكل اطلاع يُسجّل ويراه مالك المنشأة	and every read is logged for the company owner
 وكل الالتزامات عدا مخصص نهاية الخدمة	and all liabilities except the end-of-service provision
 وكل بند غير مطابق يبقى مفتوحا حتى يُنفّذ إجراؤه التصحيحي ويتحقق منه غير المفتش	and each failed item stays open until its corrective action is done and checked by someone other than the inspector
@@ -29218,6 +29248,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا تُعرض النتائج إلا بعد	and results show only after
 ولا تُفوتر بضاعة لم تُستلم	goods not received cannot be billed
 ولا تُلغى حتى لا يتغير إقرارها	and is not voided so its return does not change
+ولا تُنسخ إليها بعد ذلك	and none are copied there afterwards
 ولا زر البريد لعضو بلا بريد	nor the e-mail button for a member with no e-mail
 ولا شبكة داخلية	nor an internal network
 ولا شيء غيره	nothing else
@@ -29570,6 +29601,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويبقى في السجل	and stays in the record
 ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط	Waad keeps only a short record of the deletion and the subscription payments
 ويبقى قابلا للتعديل ويخضع لقواعد الخصم	it can still be changed and follows the discount rules
+ويبقى مؤشر الرواتب نفسه لمن يرى الأجور	The payroll indicator itself stays for those who see pay
 ويبقى ما أدخلته كما هو	and what you entered stays as it is
 ويبقى محتجز الضمان مستحقا عليها حتى يُفرج عنه	and the retention stays due on it until released
 ويبقى محفوظا فيها	and stays kept there

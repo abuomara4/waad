@@ -634,7 +634,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **salespure.js**: SLP
 - **salesv.js**: s9DateBar, s9DateBind, s9Dates, s9Deny, s9Kpi, s9Tabs, s9XBtn
 - **schedx.js**: SCH
-- **search.js**: searchOpen, sendDocDialog
+- **search.js**: contactHeld, heldNote, searchOpen, sendDocDialog
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState
 - **sitepure.js**: HSG, PTW

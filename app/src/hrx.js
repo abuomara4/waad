@@ -30,10 +30,11 @@ const hxDepts = () => cache.hxd || (cache.hxd = hxGet('departments', { order: 'n
 const hxYear = q => +((q && q.get('y')) || new Date().getFullYear());
 const hxTabs = (base, cur, list) => `<div class="tabs" style="flex-wrap:wrap">${list.map(([k, t]) => `<a class="tab${cur === k ? ' on' : ''}" href="${base}${base.includes('?') ? '&' : '?'}t=${k}">${esc(tr(t))}</a>`).join('')}</div>`;
 // a private link for a candidate: copy it or send it on WhatsApp
-function hxShare(token, title, phone, msg) {
+async function hxShare(token, title, phone, msg, cand) {
+  let held = {}; try { held = await contactHeld(cand, phone, ''); } catch (e) { held = { phone: true }; } if (held.phone) phone = '';   // 0358
   const url = hrxLink(token), text = (msg ? tr(msg) + '\n' : '') + url;
   const d = modal(tr(title), `<p class="small muted">${esc(tr('الرابط خاص بالمرشح ويظهر مرة واحدة؛ إنشاء رابط جديد يوقف القديم.'))}</p><input readonly id="hxu" value="${esc(url)}" dir="ltr">
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="hxc">${esc(tr('نسخ الرابط'))}</button>${phone ? waBtn(phone, text, tr('إرسال واتساب'), 'btn wa') : ''}</div>`, { ok: 'إغلاق' });
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="hxc">${esc(tr('نسخ الرابط'))}</button>${phone ? waBtn(phone, text, tr('إرسال واتساب'), 'btn wa') : ''}</div>${heldNote(held)}`, { ok: 'إغلاق' });
   $('#hxc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(tr('نُسخ الرابط'))).catch(() => $('#hxu', d).select()); };
 }
 
@@ -372,7 +373,7 @@ VIEWS['#/offers'] = async (page, arg, q) => {
     hxOn(page, 'ofs', b => busy(b, async () => { try { const x = await db.rpc('offer_submit', { p_offer: o.id }); toast(tr(x.status === 'approved' ? 'اعتُمد العرض: ضمن النطاق والحدود' : 'أُرسل للاعتماد')); route(); } catch (e) { toast(e.message); } }));
     hxOn(page, 'ofa', b => hxDo(b, () => db.rpc('offer_decide', { p_offer: o.id, p_approve: true, p_note: null }), 'اعتُمد'));
     hxOn(page, 'ofr', () => modal(tr('إعادة للتعديل'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إعادة', onOk: async f => { await db.rpc('offer_decide', { p_offer: o.id, p_approve: false, p_note: f.n }); route(); } }));
-    hxOn(page, 'ofl', b => busy(b, async () => { try { const t = await db.rpc('offer_send', { p_offer: o.id }); hxShare(t, 'رابط العرض الوظيفي', c.phone, 'عرضنا الوظيفي لك، اطّلع عليه واقبله من الرابط:'); } catch (e) { toast(e.message); } }));
+    hxOn(page, 'ofl', b => busy(b, async () => { try { const t = await db.rpc('offer_send', { p_offer: o.id }); hxShare(t, 'رابط العرض الوظيفي', c.phone, 'عرضنا الوظيفي لك، اطّلع عليه واقبله من الرابط:', c.id); } catch (e) { toast(e.message); } }));
     hxOn(page, 'ofw', () => modal(tr('سحب العرض'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'سحب', onOk: async f => { await db.rpc('offer_withdraw', { p_offer: o.id, p_note: f.n }); route(); } }));
     hxOn(page, 'ofh', async () => { const ds = await hxDepts(); modal(tr('تعيين المرشح'), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', '', 'required maxlength="20"'))}${field('تاريخ المباشرة', hxDate('hire_date', o.start_on, 1))}${field('القسم', hxPick(ds, '', 'department_id', 'قسم المنصب'))}</div>`,
       { ok: 'تعيين', onOk: async f => { await db.rpc('offer_hire', { p_offer: o.id, p_emp: { emp_no: f.emp_no, hire_date: f.hire_date, department_id: f.department_id || null } }); cache.emps = null; toast(tr('عُيّن المرشح')); route(); } }); });

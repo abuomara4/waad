@@ -621,7 +621,8 @@ function waPhone(p) {   // Saudi numbers in any usual form, and international nu
 }
 const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(text);
 const waBtn = (phone, text, label = 'إرسال واتساب', cls = 'btn wa') => `<a class="${cls}" target="_blank" rel="noopener" href="${esc(waUrl(phone, text))}">${esc(label)}</a>`;
-function credentialsBox(e, pw, warnConfirm, mail) {
+async function credentialsBox(e, pw, warnConfirm, mail) {
+  let held = {}; if (e.id) { try { held = await contactHeld(e.id, e.phone, ''); } catch (er) { held = { phone: true }; } if (held.phone) e = { ...e, phone: '' }; }   // 0358
   const link = location.origin + location.pathname + (mail ? '' : '?c=' + S.company.code);
   const msg = mail ? 'بيانات دخولك لنظام وعد (' + S.company.name + '):\nالرابط: ' + link + '\nادخل من «دخول الإدارة» ببريدك\nالبريد الإلكتروني للدخول: ' + mail + '\nكلمة المرور المؤقتة: ' + pw + '\nسيُطلب منك تغييرها عند أول دخول.'
     : 'بيانات دخولك لنظام وعد (' + S.company.name + '):\nالرابط: ' + link + '\nرمز المنشأة: ' + S.company.code + '\nالرقم الوظيفي: ' + e.emp_no + '\nكلمة المرور المؤقتة: ' + pw + '\nسيُطلب منك تغييرها عند أول دخول.';
@@ -630,7 +631,7 @@ function credentialsBox(e, pw, warnConfirm, mail) {
     <div class="tw"><table><tbody>${mail ? row('البريد الإلكتروني للدخول', mail) : row('رمز المنشأة', S.company.code) + row('الرقم الوظيفي', e.emp_no)}${row('كلمة المرور المؤقتة', pw)}</tbody></table></div>${mail ? `<p class="muted small">${esc(tr('ادخل من «دخول الإدارة» ببريدك'))}</p>` : ''}
     <p class="muted small">لن تظهر كلمة المرور مجددا. أعطها للموظف الآن، ويمكنك إعادة تعيينها لاحقا.</p>
     <div class="row" style="justify-content:center">${waBtn(e.phone, tr(msg), waPhone(e.phone) ? 'إرسال واتساب إلى ' + e.phone : 'إرسال واتساب')}<button type="button" class="btn pri" id="cpm">نسخ الرسالة</button>${navigator.share ? '<button type="button" class="btn" id="shm">مشاركة</button>' : ''}</div>
-    ${waPhone(e.phone) ? '' : '<p class="muted small" style="text-align:center">لا يوجد جوال صحيح في سجل الموظف، سيفتح واتساب لتختار المحادثة بنفسك.</p>'}`);
+    ${held.phone ? heldNote(held) : waPhone(e.phone) ? '' : '<p class="muted small" style="text-align:center">لا يوجد جوال صحيح في سجل الموظف، سيفتح واتساب لتختار المحادثة بنفسك.</p>'}`);
   $('#cpm', d).onclick = async ev => { try { await navigator.clipboard.writeText(tr(msg)); ev.target.textContent = 'نُسخت ✓'; } catch (er) { toast('تعذر النسخ، انسخ البيانات من الجدول'); } };
   if ($('#shm', d)) $('#shm', d).onclick = () => navigator.share({ text: tr(msg) }).catch(() => {});
 }

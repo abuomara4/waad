@@ -34,7 +34,13 @@ document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && e
 /* ===== «إرسال للطرف الآخر»: a document (invoice, quote, order, purchase order, statement, progress bill, letter) by WhatsApp or
    e-mail in the company's own template (0303 msg_templates), with a PDF file made on the device (shared from the phone's share
    sheet where possible) or a private link that expires (0303 doc_shares). Nothing is sent automatically: the user presses send. ===== */
+// 0358: which of an employee's (or a candidate's) phone and e-mail must not be used yet: changed by someone from whom pay is hidden and not confirmed, or not what the file says now
+async function contactHeld(id, phone, email) { return DEMO || !id || !(phone || email) ? {} : await db.rpc('contact_check', { p_company: S.cid, p_emp: id, p_phone: phone || null, p_email: email || null }) || {}; }
+const heldNote = h => !(h.phone || h.email) ? '' : `<div class="note warn small" data-held style="margin:10px 0 0">${esc(tr(h.phone && h.email ? 'الجوال والبريد غير مؤكدين أو يختلفان عن ملف الموظف، فلم نضعهما هنا.' : h.phone ? 'رقم الجوال غير مؤكد أو يختلف عن ملف الموظف، فلم نضعه هنا.' : 'البريد غير مؤكد أو يختلف عن ملف الموظف، فلم نضعه هنا.'))} ${esc(tr('تأكد من صاحبه قبل الإرسال.'))} <a href="#/mailholds">${esc(tr('ما ينتظر التأكيد'))}</a></div>`;
 async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind }) {
+  let held = {}; if (party.emp) { try { const n = party.now || {}; held = await contactHeld(party.emp, party.phone || n.phone, party.email || n.email);   // a letter keeps no number: the note then speaks of the one in the file
+    } catch (e) { toast(e.message); return; }
+    party = { ...party, phone: held.phone ? '' : party.phone, email: held.email ? '' : party.email }; }
   // a print button inside the dialog this one replaces: take its sheet first (the dialog's content is gone afterwards)
   const pre = printBtn && printBtn.closest && printBtn.closest('#dlg') && typeof docCapture === 'function' ? await docCapture(printBtn).catch(() => null) : null;
   const getNode = () => pre ? Promise.resolve(pre.cloneNode(true)) : docCapture(printBtn);
@@ -50,7 +56,7 @@ async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind
       <button type="button" class="btn" id="sdf">${esc(tr('ملف PDF'))}</button><button type="button" class="btn" id="sdp">${esc(tr('طباعة'))}</button></div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
       <a class="btn wa" id="sdw" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}${party.phone ? '' : ' (' + esc(tr('اختر المحادثة')) + ')'}</a>
-      ${party.email ? `<a class="btn" id="sdmail" href="#">${esc(tr('البريد الإلكتروني'))}</a>` : `<span class="small muted">${esc(tr('لا يوجد بريد إلكتروني مسجّل'))}</span>`}</div>
+      ${party.email ? `<a class="btn" id="sdmail" href="#">${esc(tr('البريد الإلكتروني'))}</a>` : `<span class="small muted">${esc(tr(held.email ? 'البريد ينتظر التأكيد' : 'لا يوجد بريد إلكتروني مسجّل'))}</span>`}</div>${heldNote(held)}
     ${tpl ? '' : `<p class="small muted">${esc(tr('تعدّل نص الرسالة لكل نوع مستند ولغة من «إعدادات المنشأة» ← «الرسائل والطباعة».'))}</p>`}`, {});
   const upd = () => { $('#sdw', d).href = waUrl(party.phone, $('#sdm', d).value); if ($('#sdmail', d)) $('#sdmail', d).href = mail(); };
   $('#sdm', d).oninput = upd; upd();

@@ -107,6 +107,7 @@ create or replace function public.fp_spec() returns jsonb language sql immutable
     "expat_recruits": {"emp": null, "cols": {"passport_no": "id", "visa_no": "id"}},
     "org_plans": {"emp": null, "cols": {"rows": "agg"}},
     "board_packs": {"emp": null, "cols": {"data": "rep"}},
+    "strat_reviews": {"emp": null, "cols": {"snapshot": "rep", "hash": "pay"}},
     "production_orders": {"emp": null, "cols": {"labor_cost": "mfg", "total_cost": "mfg", "unit_extra": "mfg"}},
     "project_status_reports": {"emp": null, "cols": {"snapshot": "agg"}},
     "timesheets": {"emp": "employee_id", "cols": {"cost": "pay"}}}'::jsonb $$;
@@ -114,9 +115,18 @@ revoke all on function public.fp_spec() from public, anon, authenticated;
 
 create or replace function public.fp_log_tables() returns text[] language sql immutable set search_path = public as $$
   select array(select jsonb_object_keys(public.fp_spec())) || array['salary_history','employee_allowances','final_settlements','pay_oc_lines','pay_retro_items','salary_review_lines','wage_week_lines',
-    'bonus_lines','leave_advances','housing_advances','job_offers','payroll_lines','payroll_runs','penalty_deductions','gosi_recons','foreign_payroll','kpi_lib','kpi_values','report_copies','report_snapshots','eos_runs','okr_key_results'] $$;
+    'bonus_lines','leave_advances','housing_advances','job_offers','payroll_lines','payroll_runs','penalty_deductions','gosi_recons','foreign_payroll','kpi_lib','kpi_values','report_copies','report_snapshots','eos_runs','okr_key_results','grc_kris','grc_kri_values'] $$;
 revoke all on function public.fp_log_tables() from public, anon, authenticated;
 /* ================= 2. masking helpers ================= */
+-- the measures made of pay, in every catalogue (dashboard, goals, scorecard, risk indicators, limits): d_payroll, payroll, dash:payroll, payroll_ratio.
+-- (Expenses, profit and net margin are the books' figures and stay with the books.) No «set» here: it is folded into the policies that use it.
+create or replace function public.fp_pay_metric(p text) returns boolean language sql immutable as $$ select coalesce(p ~ 'payroll', false) $$;
+revoke all on function public.fp_pay_metric(text) from public, anon;
+grant execute on function public.fp_pay_metric(text) to authenticated;
+-- does the company hide pay from anyone
+create or replace function public.fp_pay_set(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.field_privacy f, jsonb_each_text(f.matrix->'pay') x where f.company_id = p_company and x.value <> 'full') $$;
+revoke all on function public.fp_pay_set(uuid) from public, anon, authenticated;
 create or replace function public.fp_mask(p text) returns text language sql immutable set search_path = public as $$
   select case when p is null or p = '' then p when length(p) > 7 then '••••••' || right(p, 4) else '••••••' end $$;
 -- the kind a column or a json key belongs to (null = not one of the three)
@@ -150,11 +160,15 @@ create or replace function public.fp_report(p jsonb) returns jsonb language plpg
 declare o jsonb;
 begin
   if jsonb_typeof(p) = 'object' then
-    if p->>'metric' ~ 'payroll' then return (p - 'value' - 'actual') || '{"value": null}'; end if;   -- a KPI kept in a board pack
+    if public.fp_pay_metric(p->>'metric') then return (p - 'value' - 'actual' - 'met') || '{"value": null, "met": null}'; end if;   -- a KPI kept in a board pack or a quarterly review
     select coalesce(jsonb_object_agg(e.key, case when e.key = 'payroll' then 'null'::jsonb
         when e.key = 'cost' and jsonb_typeof(e.value) = 'array' then (select coalesce(jsonb_agg(z), '[]') from jsonb_array_elements(e.value) z where z->>'sec' is distinct from 'hr')
+        -- a quarterly review of before 0358 does not say which measure each KPI is
+        when e.key = 'kpis' and jsonb_typeof(e.value) = 'array' then (select coalesce(jsonb_agg(case when z ? 'met' and not z ? 'metric' then z || '{"value": null, "met": null}' else public.fp_report(z) end order by n), '[]') from jsonb_array_elements(e.value) with ordinality q(z, n))
         else public.fp_report(e.value) end), '{}') into o from jsonb_each(p) e; return o;
-  elsif jsonb_typeof(p) = 'array' then return (select coalesce(jsonb_agg(public.fp_report(e.value) order by e.n), '[]') from jsonb_array_elements(p) with ordinality e(value, n)); end if;
+  elsif jsonb_typeof(p) = 'array' then return (select coalesce(jsonb_agg(public.fp_report(e.value) order by e.n), '[]') from jsonb_array_elements(p) with ordinality e(value, n)
+    -- the SWOT sentence about payroll against revenue, suggested or taken into the list
+    where not (jsonb_typeof(e.value) = 'object' and e.value ? 'quad' and (coalesce(e.value->>'auto_key', e.value->>'key', '') = 'payroll' or coalesce(e.value->>'ar', e.value->>'body', '') ~ '^الرواتب [0-9]+% من الإيرادات'))); end if;
   return p;
 end $$;
 -- what is hidden from the caller about one employee (his own record: nothing)
@@ -322,9 +336,13 @@ do $b$ declare t text; begin
   drop policy if exists fp_hide on public.mo_receipts;
   create policy fp_hide on public.mo_receipts as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['pay'])) or company_id not in (select public.fp_wage_cos()));
   drop policy if exists fp_hide on public.kpi_lib;
-  create policy fp_hide on public.kpi_lib as restrictive for select to authenticated using (metric !~ 'payroll' or company_id not in (select public.fp_hidden_cos(array['pay'])));
+  create policy fp_hide on public.kpi_lib as restrictive for select to authenticated using (not public.fp_pay_metric(metric) or company_id not in (select public.fp_hidden_cos(array['pay'])));
   drop policy if exists fp_hide on public.kpi_values;
   create policy fp_hide on public.kpi_values as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['pay'])) or kpi_id in (select k.id from public.kpi_lib k));
+  drop policy if exists fp_hide on public.grc_kris;
+  create policy fp_hide on public.grc_kris as restrictive for select to authenticated using (not public.fp_pay_metric(metric) or company_id not in (select public.fp_hidden_cos(array['pay'])));
+  drop policy if exists fp_hide on public.grc_kri_values;
+  create policy fp_hide on public.grc_kri_values as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['pay'])) or kri_id in (select k.id from public.grc_kris k));
 end $b$;
 -- the audit log keeps the old and new values: an admin from whom a kind is hidden does not read its rows about these tables
 do $b$ begin
@@ -418,6 +436,7 @@ begin
   if allfull then delete from public.field_privacy where company_id = p_company;
   else insert into public.field_privacy(company_id, matrix, updated_by, updated_at) values (p_company, m, auth.uid(), now())
        on conflict (company_id) do update set matrix = excluded.matrix, updated_by = excluded.updated_by, updated_at = now(); end if;
+  if public.fp_pay_set(p_company) then perform public.fp_pay_clear(p_company); end if;   -- payroll figures that were copied where everyone reads (section 8)
   insert into public.access_log(company_id, user_id, actor_name, kind, ref, label) values (p_company, auth.uid(), left(public.signer_name(p_company), 120), 'security', 'field_privacy',
     case when allfull then 'إظهار الهوية والآيبان والأجور: كما كان لكل من له الصلاحية' else 'تغيير من يرى الهوية والآيبان والأجور كاملة' end);
 end $$;
@@ -645,12 +664,12 @@ do $b$ begin
   if public.fp_nopay_of(p_company, case when p_to_kind = 'outsider' then o.created_by else u end) then d := public.fp_report(d); end if;
   if p_to_kind = 'outsider' then d := d - 'df'$q$]);
   perform public.g58_patch('public.kpi_board(uuid)', array['else pf := null; pe := null; v := k.last_value; end if;', 'else pf := null; pe := null; v := k.last_value; end if;
-    if k.metric ~ ''payroll'' and public.fp_nopay(p_company) then continue; end if;']);
-  perform public.g58_patch('public.bpack_data(uuid, date, date)', array['where k.company_id = p_company and k.active)', $q$where k.company_id = p_company and k.active and (k.metric !~ 'payroll' or not public.fp_nopay(p_company)))$q$]);
-  perform public.g58_patch('public.metric_alert_list(uuid)', array['from public.metric_alerts a where a.company_id = p_company)', $q$from public.metric_alerts a where a.company_id = p_company and (a.metric !~ 'payroll' or not public.fp_nopay(p_company)))$q$]);
-  perform public.g58_patch('public.metric_alert_bell(uuid)', array['a.active and a.hit_at is not null', $q$a.active and a.hit_at is not null and (a.metric !~ 'payroll' or not public.fp_nopay(p_company))$q$]);
+    if public.fp_pay_metric(k.metric) and public.fp_nopay(p_company) then continue; end if;']);
+  perform public.g58_patch('public.bpack_data(uuid, date, date)', array['where k.company_id = p_company and k.active)', $q$where k.company_id = p_company and k.active and (not public.fp_pay_metric(k.metric) or not public.fp_nopay(p_company)))$q$]);
+  perform public.g58_patch('public.metric_alert_list(uuid)', array['from public.metric_alerts a where a.company_id = p_company)', $q$from public.metric_alerts a where a.company_id = p_company and (not public.fp_pay_metric(a.metric) or not public.fp_nopay(p_company)))$q$]);
+  perform public.g58_patch('public.metric_alert_bell(uuid)', array['a.active and a.hit_at is not null', $q$a.active and a.hit_at is not null and (not public.fp_pay_metric(a.metric) or not public.fp_nopay(p_company))$q$]);
   -- a limit moved up and down would find the figure
-  perform public.g58_patch('public.metric_alert_save(uuid, uuid, jsonb)', array[$q$  if l is null then raise exception 'اكتب الحد'$q$, $q$  if m ~ 'payroll' then perform public.fp_need(p_company, array['pay']); end if;
+  perform public.g58_patch('public.metric_alert_save(uuid, uuid, jsonb)', array[$q$  if l is null then raise exception 'اكتب الحد'$q$, $q$  if public.fp_pay_metric(m) then perform public.fp_need(p_company, array['pay']); end if;
   if l is null then raise exception 'اكتب الحد'$q$]);
 end $b$;
 
@@ -843,63 +862,115 @@ revoke all on function public.doc_layouts_guard() from public, anon, authenticat
 drop trigger if exists doc_layouts_guard on public.companies;
 create trigger doc_layouts_guard before insert or update of doc_layouts on public.companies for each row execute function public.doc_layouts_guard();
 
-/* ================= 7. an e-mail address changed by someone from whom pay is hidden ================= */
--- payslips (and reports) go to the address in the employee file. When it is written by a person from whom pay is hidden, nothing with pay goes
--- to it until the owner, someone who sees pay, or the employee himself says it is his. No setting in the company = no row here, ever.
+/* ================= 7. an address or a number changed by someone from whom pay is hidden ================= */
+-- payslips (and reports) go to the e-mail in the employee file; a letter's private link, a login or a job offer goes to the phone. When one of them is
+-- written by a person from whom pay is hidden, nothing with pay goes to it until the owner, someone who sees pay, or the employee himself says it is right.
+-- A candidate has no account and is entered by the recruiter: only a change of what was already there waits. No setting in the company = no row here, ever.
 create table if not exists public.mail_holds (
-  employee_id uuid primary key references public.employees(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
-  email text not null, old_email text, by_user uuid default auth.uid(), by_name text, at timestamptz not null default now());
+  employee_id uuid references public.employees(id) on delete cascade,
+  candidate_id uuid references public.candidates(id) on delete cascade,
+  kind text not null default 'email' check (kind in ('email','phone')),
+  email text not null, old_email text,                              -- the address, or the number, as it is compared (fp_contact)
+  by_user uuid default auth.uid(), by_name text, at timestamptz not null default now(),
+  check ((employee_id is null) <> (candidate_id is null)));
+create unique index if not exists mail_holds_emp on public.mail_holds(employee_id, kind) where employee_id is not null;
+create unique index if not exists mail_holds_cand on public.mail_holds(candidate_id, kind) where candidate_id is not null;
 create index if not exists mail_holds_company on public.mail_holds(company_id);
 alter table public.mail_holds enable row level security;
 revoke all on public.mail_holds from anon, authenticated;           -- read and answered through the functions below
 drop trigger if exists a0_ro_guard on public.mail_holds;
 create trigger a0_ro_guard before insert or update or delete on public.mail_holds for each row execute function public.ro_guard();
+-- one way of writing an address or a number: 0551234567, 966551234567 and +966 55 123 4567 are the same
+create or replace function public.fp_contact(p_kind text, p text) returns text language sql immutable set search_path = public as $$
+  select case when p_kind = 'email' then nullif(lower(btrim(p)), '')
+              else nullif(regexp_replace(regexp_replace(translate(coalesce(p, ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'), '\D', '', 'g'), '^(00)?(966)?0*', ''), '') end $$;
+revoke all on function public.fp_contact(text, text) from public, anon, authenticated;
 create or replace function public.mail_hold_trg() returns trigger language plpgsql security definer set search_path = public as $$
-declare o text := case when tg_op = 'UPDATE' then nullif(lower(btrim(old.email)), '') end; n text := nullif(lower(btrim(new.email)), '');
+declare k text; o text; n text; cand boolean := tg_table_name = 'candidates'; jn jsonb := to_jsonb(new); jo jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end; wait_ boolean;
 begin
-  if n is not distinct from o then return null; end if;
-  if (select auth.uid()) is not null and n is not null and new.id not in (select public.my_emp_ids()) and public.fp_nopay(new.company_id)
-     -- the address the employee himself asked for in an update request
-     and not exists(select 1 from public.requests q join public.members m on m.company_id = q.company_id and m.employee_id = q.employee_id and m.user_id = q.created_by
-                     where q.employee_id = new.id and q.kind = 'update' and lower(btrim(q.payload->>'email')) = n) then
-    insert into public.mail_holds(employee_id, company_id, email, old_email, by_user, by_name, at) values (new.id, new.company_id, n, o, (select auth.uid()), public.signer_name(new.company_id), now())
-    on conflict (employee_id) do update set email = excluded.email, by_user = excluded.by_user, by_name = excluded.by_name, at = now();
-  else delete from public.mail_holds where employee_id = new.id; end if;
+  foreach k in array array['email','phone'] loop
+    o := public.fp_contact(k, jo->>k); n := public.fp_contact(k, jn->>k);
+    continue when n is not distinct from o;
+    wait_ := (select auth.uid()) is not null and n is not null and public.fp_nopay(new.company_id);
+    if wait_ and cand then wait_ := o is not null;
+    elsif wait_ then wait_ := new.id not in (select public.my_emp_ids())
+      -- what the employee himself asked for in an update request
+      and not exists(select 1 from public.requests q join public.members m on m.company_id = q.company_id and m.employee_id = q.employee_id and m.user_id = q.created_by
+                      where q.employee_id = new.id and q.kind = 'update' and public.fp_contact(k, q.payload->>k) = n); end if;
+    if not wait_ then delete from public.mail_holds where kind = k and case when cand then candidate_id = new.id else employee_id = new.id end;
+    else
+      update public.mail_holds set email = n, by_user = (select auth.uid()), by_name = public.signer_name(new.company_id), at = now() where kind = k and case when cand then candidate_id = new.id else employee_id = new.id end;
+      if not found then insert into public.mail_holds(employee_id, candidate_id, company_id, kind, email, old_email, by_user, by_name)
+        values (case when not cand then new.id end, case when cand then new.id end, new.company_id, k, n, o, (select auth.uid()), public.signer_name(new.company_id)); end if;
+    end if;
+  end loop;
   return null;
 end $$;
 revoke all on function public.mail_hold_trg() from public, anon, authenticated;
 drop trigger if exists zz_mail_hold on public.employees;
-create trigger zz_mail_hold after insert or update of email on public.employees for each row execute function public.mail_hold_trg();
+create trigger zz_mail_hold after insert or update of email, phone on public.employees for each row execute function public.mail_hold_trg();
+drop trigger if exists zz_mail_hold on public.candidates;
+create trigger zz_mail_hold after update of email, phone on public.candidates for each row execute function public.mail_hold_trg();
 -- the address, or nothing while it waits
 create or replace function public.fp_mail(p_emp uuid, p_email text) returns text language sql stable security definer set search_path = public as $$
-  select case when exists(select 1 from public.mail_holds h where h.employee_id = p_emp and h.email = lower(btrim(p_email))) then null else p_email end $$;
+  select case when exists(select 1 from public.mail_holds h where h.employee_id = p_emp and h.kind = 'email' and h.email = lower(btrim(p_email))) then null else p_email end $$;
 revoke all on function public.fp_mail(uuid, text) from public, anon, authenticated;
+-- before a private link, a login or an offer is sent from the user's own phone or mailbox: which of the two must be left out, because it waits for a
+-- yes or is not what the file says now (a letter keeps the number of the day it was written). {} = both may be used; always {} without the setting.
+create or replace function public.contact_check(p_company uuid, p_emp uuid, p_phone text, p_email text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare ph text; em text; found_ boolean := false; r jsonb := '{}'; k text; v text;
+begin
+  if not coalesce(public.is_member(p_company), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if p_emp is null or not public.fp_pay_set(p_company) then return r; end if;
+  select e.phone, e.email, true into ph, em, found_ from public.employees e where e.id = p_emp and e.company_id = p_company
+     and (e.id in (select public.my_emp_ids()) or public.has_role(p_company, array['owner','admin','hr','finance']) and (p_company in (select public.unscoped_cos()) or public.emp_branch_ok(p_company, e.id)));
+  if not coalesce(found_, false) then select c.phone, c.email, true into ph, em, found_ from public.candidates c where c.id = p_emp and c.company_id = p_company and public.has_role(p_company, array['owner','admin','hr']); end if;
+  foreach k in array array['phone','email'] loop
+    v := public.fp_contact(k, case k when 'phone' then p_phone else p_email end);
+    if v is not null and (not coalesce(found_, false) or v is distinct from public.fp_contact(k, case k when 'phone' then ph else em end)
+        or exists(select 1 from public.mail_holds h where p_emp in (h.employee_id, h.candidate_id) and h.kind = k and h.email = v)) then r := r || jsonb_build_object(k, true); end if;
+  end loop;
+  return r;
+end $$;
+revoke all on function public.contact_check(uuid, uuid, text, text) from public, anon;
+grant execute on function public.contact_check(uuid, uuid, text, text) to authenticated;
+-- one line for each person: the address and the number that wait
 create or replace function public.mail_holds_list(p_company uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare boss boolean := coalesce(public.has_role(p_company, array['owner','admin','hr','finance']), false) and not public.fp_nopay(p_company); me uuid := public.my_employee(p_company);
 begin
-  if not coalesce(public.has_role(p_company, array['owner','admin','hr','finance']), false) or public.fp_nopay(p_company) then
-    return coalesce((select jsonb_agg(jsonb_build_object('emp', h.employee_id, 'mine', true, 'email', h.email, 'at', h.at)) from public.mail_holds h where h.company_id = p_company and h.employee_id = public.my_employee(p_company)), '[]'); end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('emp', h.employee_id, 'mine', h.employee_id is not distinct from public.my_employee(p_company), 'name', e.full_name, 'no', e.emp_no, 'email', h.email, 'old', h.old_email, 'by', h.by_name, 'at', h.at) order by h.at desc)
-    from public.mail_holds h join public.employees e on e.id = h.employee_id where h.company_id = p_company and (p_company in (select public.unscoped_cos()) or public.emp_branch_ok(p_company, e.id))), '[]');
+  return coalesce((select jsonb_agg(z.j order by z.at desc) from (
+    select max(h.at) at, jsonb_build_object('emp', coalesce(h.employee_id, h.candidate_id), 'mine', h.employee_id is not null and h.employee_id is not distinct from me, 'at', max(h.at),
+        'email', max(h.email) filter (where h.kind = 'email'), 'phone', max(h.email) filter (where h.kind = 'phone'))
+      || case when boss then jsonb_build_object('cand', h.candidate_id is not null, 'name', coalesce(max(e.full_name), max(c.full_name)), 'no', max(e.emp_no),
+        'old', max(h.old_email) filter (where h.kind = 'email'), 'old_phone', max(h.old_email) filter (where h.kind = 'phone'), 'by', string_agg(distinct h.by_name, '، ')) else '{}' end j
+      from public.mail_holds h left join public.employees e on e.id = h.employee_id left join public.candidates c on c.id = h.candidate_id
+     where h.company_id = p_company and case when not boss then coalesce(h.employee_id = me, false) else h.candidate_id is not null or p_company in (select public.unscoped_cos()) or public.emp_branch_ok(p_company, h.employee_id) end
+     group by h.employee_id, h.candidate_id) z), '[]');
 end $$;
-create or replace function public.mail_hold_ok(p_emp uuid) returns void language plpgsql security definer set search_path = public as $$
-declare h public.mail_holds; run record;
+-- p_seen = the address and number that were on the screen: one changed again meanwhile is not confirmed unseen
+create or replace function public.mail_hold_ok(p_emp uuid, p_seen text[] default null) returns void language plpgsql security definer set search_path = public as $$
+declare h public.mail_holds; run record; n int := 0;
 begin
-  select * into h from public.mail_holds where employee_id = p_emp for update;
-  if not found then raise exception 'لا يوجد بريد بانتظار التأكيد'; end if;
-  if not (coalesce(h.employee_id = public.my_employee(h.company_id), false)
-     or (coalesce(public.has_role(h.company_id, array['owner','admin','hr','finance']), false) and not public.fp_nopay(h.company_id) and h.by_user is distinct from (select auth.uid())
-         and (h.company_id in (select public.unscoped_cos()) or public.emp_branch_ok(h.company_id, p_emp)))) then raise exception 'يؤكده الموظف من حسابه، أو المالك، أو من يرى الأجور' using errcode = '42501'; end if;
-  delete from public.mail_holds where employee_id = p_emp;
-  insert into public.access_log(company_id, user_id, actor_name, kind, employee_id, ref, label)
-  values (h.company_id, (select auth.uid()), left(public.signer_name(h.company_id), 120), 'security', p_emp, 'mail_ok', left('تأكيد بريد قسائم الراتب: ' || h.email, 150));
-  -- payslips that would have gone by themselves in the meantime
-  if exists(select 1 from public.companies where id = h.company_id and payslip_auto_mail) then
-    for run in select r.id from public.payroll_runs r where r.company_id = h.company_id and r.status in ('approved','paid') and coalesce(r.approved_at, r.paid_at) >= h.at loop perform public.payslip_queue_x(run.id, array[p_emp]); end loop;
-  end if;
+  for h in select * from public.mail_holds where p_emp in (employee_id, candidate_id) order by kind for update loop
+    n := n + 1;
+    if not (coalesce(h.employee_id = public.my_employee(h.company_id), false)
+       or (coalesce(public.has_role(h.company_id, array['owner','admin','hr','finance']), false) and not public.fp_nopay(h.company_id) and h.by_user is distinct from (select auth.uid())
+           and (h.candidate_id is not null or h.company_id in (select public.unscoped_cos()) or public.emp_branch_ok(h.company_id, p_emp)))) then raise exception 'يؤكده الموظف من حسابه، أو المالك، أو من يرى الأجور' using errcode = '42501'; end if;
+    if p_seen is not null and not (h.email = any(p_seen)) then raise exception 'تغيّر البريد أو الجوال بعد فتح القائمة. حدّث الصفحة وراجعه'; end if;
+    delete from public.mail_holds where id = h.id;
+    insert into public.access_log(company_id, user_id, actor_name, kind, employee_id, ref, label)
+    values (h.company_id, (select auth.uid()), left(public.signer_name(h.company_id), 120), 'security', h.employee_id, 'mail_ok', left(case when h.kind = 'phone' then 'تأكيد رقم الجوال: ' else 'تأكيد بريد قسائم الراتب: ' end || h.email, 150));
+    -- payslips that would have gone by themselves in the meantime
+    if h.kind = 'email' and h.employee_id is not null and exists(select 1 from public.companies where id = h.company_id and payslip_auto_mail) then
+      for run in select r.id from public.payroll_runs r where r.company_id = h.company_id and r.status in ('approved','paid') and coalesce(r.approved_at, r.paid_at) >= h.at loop perform public.payslip_queue_x(run.id, array[p_emp]); end loop;
+    end if;
+  end loop;
+  if n = 0 then raise exception 'لا يوجد بريد أو رقم بانتظار التأكيد'; end if;
 end $$;
-revoke all on function public.mail_holds_list(uuid), public.mail_hold_ok(uuid) from public, anon;
-grant execute on function public.mail_holds_list(uuid), public.mail_hold_ok(uuid) to authenticated;
+revoke all on function public.mail_holds_list(uuid), public.mail_hold_ok(uuid, text[]) from public, anon;
+grant execute on function public.mail_holds_list(uuid), public.mail_hold_ok(uuid, text[]) to authenticated;
 do $b$ declare f text; src text; n int := 0; begin
   -- every place that writes to that address with pay in it: at the queue, and again when it leaves
   foreach f in array array['payslip_queue_x','report_copy_make','reports_due','approval_reminders_due'] loop
@@ -914,3 +985,86 @@ do $b$ declare f text; src text; n int := 0; begin
   if position('''email'', nullif(btrim(e.email), ''''),' in src) = 0 then raise exception '0358: payslip_mail_list'; end if;
   execute replace(src, '''email'', nullif(btrim(e.email), ''''),', '''email'', nullif(btrim(e.email), ''''), ''held'', public.fp_mail(e.id, e.email) is null and nullif(btrim(e.email), '''') is not null,');
 end $b$;
+
+/* ================= 8. a payroll figure kept somewhere else: goals, key results, scorecard, quarterly reviews, risk indicators, SWOT ================= */
+-- which payroll figures were copied out of a payroll measure, and until when a goal measured pay. The company that hides nothing keeps them as before;
+-- the day the owner hides pay they are cleared, because they stand where everyone reads. Read by nobody: only the functions below use it.
+create table if not exists public.fp_pay_copies (
+  kind text not null check (kind in ('kr','kpi','kri')), ref uuid not null,
+  company_id uuid not null references public.companies(id) on delete cascade,
+  value numeric, until timestamptz not null default now(), primary key (kind, ref));
+create index if not exists fp_pay_copies_company on public.fp_pay_copies(company_id);
+alter table public.fp_pay_copies enable row level security;
+revoke all on public.fp_pay_copies from anon, authenticated;
+drop trigger if exists a0_ro_guard on public.fp_pay_copies;
+create trigger a0_ro_guard before insert or update or delete on public.fp_pay_copies for each row execute function public.ro_guard();
+create or replace function public.fp_pay_clear(p_company uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.okr_key_results r set current = r.start_value, updated_at = now() where r.company_id = p_company and r.current <> r.start_value
+     and (exists(select 1 from public.fp_pay_copies c where c.kind = 'kr' and c.ref = r.id and c.value = r.current)
+       or exists(select 1 from public.kpi_lib k where k.kr_id = r.id and k.company_id = p_company and public.fp_pay_metric(k.metric) and k.last_value = r.current));
+  delete from public.kpi_values v using public.fp_pay_copies c where v.company_id = p_company and c.kind = 'kpi' and c.ref = v.kpi_id and v.by_name is null and v.on_date <= (c.until at time zone 'Asia/Riyadh')::date;
+  update public.kpi_lib k set last_value = null, last_at = null from public.fp_pay_copies c where k.company_id = p_company and c.kind = 'kpi' and c.ref = k.id and not public.fp_pay_metric(k.metric) and k.last_at <= c.until;
+  delete from public.grc_kri_values v using public.fp_pay_copies c where v.company_id = p_company and c.kind = 'kri' and c.ref = v.kri_id and v.at <= c.until;
+  update public.grc_kris k set last_value = null, last_level = null, last_at = null from public.fp_pay_copies c where k.company_id = p_company and c.kind = 'kri' and c.ref = k.id and not public.fp_pay_metric(k.metric) and k.last_at <= c.until;
+  delete from public.fp_pay_copies where company_id = p_company;
+end $$;
+revoke all on function public.fp_pay_clear(uuid) from public, anon, authenticated;
+-- a goal or a risk indicator that measures pay is written only by someone who sees pay, whatever way it is written (its target against «met» would find the
+-- figure); when it stops measuring pay, or measures another department or branch, what it had read goes away
+create or replace function public.fp_metric_guard() returns trigger language plpgsql security definer set search_path = public as $$
+declare o jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) - array['last_value','last_level','last_at'] end; n jsonb := to_jsonb(new) - array['last_value','last_level','last_at']; was boolean; is_ boolean := public.fp_pay_metric(new.metric);
+begin
+  if tg_op = 'UPDATE' and o = n then return new; end if;                         -- a new reading, not a new definition
+  was := tg_op = 'UPDATE' and public.fp_pay_metric(o->>'metric');
+  if not (was or is_) then return new; end if;
+  if (select auth.uid()) is not null then perform public.fp_need(new.company_id, array['pay']); end if;
+  if was and (new.metric is distinct from o->>'metric' or n->>'branch_id' is distinct from o->>'branch_id' or n->>'dept_id' is distinct from o->>'dept_id') then
+    if public.fp_pay_set(new.company_id) then
+      new.last_value := null; new.last_at := null;
+      if tg_table_name = 'kpi_lib' then delete from public.kpi_values where kpi_id = new.id;
+      else new.last_level := null; delete from public.grc_kri_values where kri_id = new.id; end if;
+    elsif not is_ then
+      insert into public.fp_pay_copies(kind, ref, company_id, until) values (case tg_table_name when 'kpi_lib' then 'kpi' else 'kri' end, new.id, new.company_id, now()) on conflict (kind, ref) do update set until = excluded.until;
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function public.fp_metric_guard() from public, anon, authenticated;
+drop trigger if exists fp_metric_guard on public.kpi_lib;
+create trigger fp_metric_guard before insert or update on public.kpi_lib for each row execute function public.fp_metric_guard();
+drop trigger if exists fp_metric_guard on public.grc_kris;
+create trigger fp_metric_guard before insert or update on public.grc_kris for each row execute function public.fp_metric_guard();
+do $b$ declare x record; src text; begin
+  for x in select * from (values
+    ('public.kpi_goal_save(uuid, uuid, jsonb)', $q$  if nullif(p->>'target', '') is null then raise$q$,
+     $q$  if public.fp_pay_metric(m) or exists(select 1 from public.kpi_lib k0 where k0.id = p_id and k0.company_id = p_company and public.fp_pay_metric(k0.metric)) then perform public.fp_need(p_company, array['pay']); end if;   -- 0358
+  if nullif(p->>'target', '') is null then raise$q$),
+    -- a key result is read by the whole company: where pay is hidden from anyone, a payroll figure is not copied into it
+    ('public.kpi_refresh(uuid)', $q$    if k.kr_id is not null then update$q$,
+     $q$    if k.kr_id is not null and public.fp_pay_metric(k.metric) then
+      if public.fp_pay_set(p_company) then n := n + 1; continue; end if;
+      insert into public.fp_pay_copies(kind, ref, company_id, value) values ('kr', k.kr_id, p_company, v) on conflict (kind, ref) do update set value = excluded.value, until = now();
+    end if;
+    if k.kr_id is not null then update$q$),
+    ('public.strat_view(uuid)', $q$from public.kpi_lib k where k.id = o.kpi_id)$q$,
+     $q$from (select k0.name, k0.target, k0.direction, k0.unit, case when not (public.fp_pay_metric(k0.metric) and public.fp_nopay(p.company_id)) then k0.last_value end last_value from public.kpi_lib k0 where k0.id = o.kpi_id) k)$q$),
+    ('public.bsc_data(uuid)', $q$'name', k.name, 'value', k.last_value$q$, $q$'name', k.name, 'metric', k.metric, 'value', k.last_value$q$),
+    ('public.bsc_view(uuid)', 'return public.bsc_data(p_company);', 'return case when public.fp_nopay(p_company) then public.fp_report(public.bsc_data(p_company)) else public.bsc_data(p_company) end;'),
+    ('public.report_push_due()', $q$ or m.user_id = any(a.users))$q$, $q$ or m.user_id = any(a.users)) and not (public.fp_pay_metric(a.metric) and public.fp_nopay_of(a.company_id, m.user_id))$q$)) v(fn, a, b) loop
+    src := pg_get_functiondef(x.fn::regprocedure);
+    if position(x.a in src) = 0 then raise exception '0358: % has changed', x.fn; end if;
+    execute replace(src, x.a, x.b);
+  end loop;
+end $b$;
+do $b$ declare src text := pg_get_functiondef('public.swot_board(uuid)'::regprocedure); o text; begin
+  o := regexp_replace(src, 'return (jsonb_build_object\(''manage''.*);\s*\nend', E'return case when public.fp_nopay(p_company) then public.fp_report(\\1) else \\1 end;\nend');
+  if o = src then raise exception '0358: swot_board has changed'; end if;
+  execute o;
+end $b$;
+-- what was copied before this migration
+insert into public.fp_pay_copies(kind, ref, company_id, value)
+  select distinct on (k.kr_id) 'kr', k.kr_id, k.company_id, k.last_value from public.kpi_lib k join public.okr_key_results r on r.id = k.kr_id and r.current = k.last_value where public.fp_pay_metric(k.metric) order by k.kr_id, k.last_at desc on conflict do nothing;
+insert into public.fp_pay_copies(kind, ref, company_id, until)
+  select case l.entity when 'kpi_lib' then 'kpi' else 'kri' end, (l.entity_id)::uuid, l.company_id, max(l.at) from public.audit_log l join public.companies c on c.id = l.company_id
+   where l.entity in ('kpi_lib','grc_kris') and l.action = 'update' and public.fp_pay_metric(l.data->'old'->>'metric') and not public.fp_pay_metric(l.data->'new'->>'metric') group by 1, 2, 3 on conflict do nothing;
