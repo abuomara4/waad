@@ -14,6 +14,7 @@ async function privGet() {
 }
 // the employee form: ID, IBAN and pay masked when the company asks; a holder of the grant reveals them (logged)
 async function sensForm(dlg, e) {
+  if (e && e.fp_hidden) return fpForm(dlg, e);   // 0358: hidden by the database itself
   const p = await privGet(); if (!p || !p.mask || !e) return;
   const f = $('#mform', dlg); if (!f) return;
   const names = ['national_id', 'iban', 'basic', 'housing', 'transport'].filter(n => f[n] && f[n].value);
@@ -29,6 +30,19 @@ async function sensForm(dlg, e) {
   if ($('#sensrv', dlg)) $('#sensrv', dlg).onclick = async ev => {
     try { await db.rpc('access_note', { p_company: S.cid, p_kind: 'reveal', p_emp: e.id, p_ref: names.join(','), p_label: e.full_name || '' }); restore(); ev.target.remove(); }
     catch (er) { toast(er.message); } };
+}
+
+/* ---------- 0358: hidden by the database (the values never reach the page): what the screens say about it ---------- */
+const FP_KT = { id: 'أرقام الهوية', iban: 'أرقام الآيبان', pay: 'الأجور' };
+const fpRouteNote = key => { const k = fpRouteKinds(key, S.fp); return k.length ? `<div class="note" role="status"><b>${esc(tr('هذه الشاشة تحتاج بيانات مخفية عنك'))}</b><br>${esc(k.map(x => tr(FP_KT[x])).join('، '))}. ${esc(tr('أخفاها المالك من «من يرى الهوية والآيبان والأجور». اطلب منه الرؤية الكاملة إن كان هذا عملك.'))}</div>` : ''; };
+function fpFileStop(...ks) { const k = S.fp ? ks.filter(x => S.fp[x]) : []; if (k.length) toast(tr('لا يكتمل الملف') + ': ' + k.map(x => tr(FP_KT[x])).join('، ') + ' ' + tr('مخفية عنك')); return k.length > 0; }
+function fpForm(dlg, e) {
+  const f = $('#mform', dlg); if (!f) return; dlg.fpShown = {};
+  const note = document.createElement('div'); note.className = 'note small wide'; const first = f.national_id || f.basic, at = (first && first.closest('.fg')) || f;
+  e.fp_hidden.forEach(k => FP_FIELDS[k].forEach(n => { const x = f[n]; if (!x) return; if (k === 'pay') { x.type = 'text'; x.value = FP_DOTS; x.readOnly = true; x.required = false; x.removeAttribute('min'); } else if (x.value) x.addEventListener('focus', () => x.select()); if (n === 'national_id' || n === 'iban') x.removeAttribute('maxlength'); }));
+  note.innerHTML = `${esc(tr('مخفي عنك بإعداد المالك'))}: ${esc(e.fp_hidden.map(k => tr(FP_KT[k])).join('، '))}. ${esc(tr('الحفظ لا يغيّرها، ولتصحيح رقم اكتبه كاملا.'))} ${e.fp_hidden.filter(k => S.fp && S.fp[k] === 'reveal').map(k => `<button type="button" class="btn sm" data-fpr="${k}">${esc(tr('إظهار') + ' ' + tr(FP_KT[k]) + ' ' + tr('(يُسجَّل)'))}</button>`).join(' ')}`;
+  at.insertAdjacentElement('afterbegin', note);
+  $$('[data-fpr]', note).forEach(b => b.onclick = async () => { try { const r = await busy(b, () => db.rpc('fp_reveal', { p_emp: e.id, p_kind: b.dataset.fpr })); Object.entries(r).forEach(([n, v]) => { dlg.fpShown[n] = v; if (f[n]) f[n].value = v == null ? '' : v; }); if (f.iban) f.iban.dispatchEvent(new Event('input')); b.remove(); } catch (er) { toast(er.message); } });
 }
 
 /* ---------- custom roles ---------- */
@@ -144,6 +158,7 @@ apikey: &lt;anon key&gt;
     const [co] = await db.get('companies', { id: 'eq.' + S.cid, select: 'mask_sensitive,export_restricted' }).catch(() => [{}]), gl = await db.rpc('member_grants_list', { p_company: S.cid }).catch(() => []);
     box.innerHTML = `<div class="card"><label class="row" style="gap:6px"><input type="checkbox" id="pvm" style="width:auto"${co.mask_sensitive ? ' checked' : ''}> <b>${esc(tr('إخفاء أرقام الهوية والآيبان والرواتب على الشاشة'))}</b></label>
       <p class="muted small">${esc(tr('تظهر مخفية إلا آخر أرقامها في ملف الموظف. المالك ومدير النظام ومن له إذن «البيانات الحساسة» يظهرونها بزر، ويُسجَّل الإظهار في سجل الوصول.'))}</p>
+      <p class="small"><a class="btn sm" href="#/fieldprivacy">${esc(tr('إخفاء من قاعدة البيانات نفسها: اختر من يرى الهوية والآيبان والأجور'))}</a></p>
       <p class="note small">${esc(tr('إخفاء على الشاشة فقط وليس حماية للبيانات'))}. ${esc(tr('من يملك صلاحية ملفات الموظفين أو الرواتب يصل إليها في التقارير والملفات والربط البرمجي'))}.</p>
       <label class="row" style="gap:6px"><input type="checkbox" id="pvx" style="width:auto"${co.export_restricted ? ' checked' : ''}> <b>${esc(tr('التصدير بإذن فقط'))}</b></label>
       <p class="muted small">${esc(tr('لا يصدّر القوائم (Excel وCSV وWord وPDF وPowerPoint والطباعة) إلا المالك ومدير النظام ومن له إذن «التصدير». كل ملف يحمل اسم من صدّره ووقته، ويُسجَّل في سجل الوصول.'))} ${esc(tr('يمنع أزرار التصدير فقط ولا يمنع النسخ من الشاشة'))}.</p>

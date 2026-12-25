@@ -192,6 +192,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0351_seller_money.sql**: platform_inv_seq, platform_payments_void
 - **0353_refunds.sql**: platform_refunds
 - **0355_free_marketing_hr.sql**: content_posts, mkt_mail_rcpts, mkt_mail_set, mkt_mail_templates, mkt_mailings, pay_survey_rows, pay_surveys, pr_contacts, pr_coverage, pr_files, pr_followups, pr_releases
+- **0358_field_privacy.sql**: field_privacy
 
 ## Functions
 
@@ -496,3 +497,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0353_refunds.sql**: g53_patch, platform_refund_add, platform_refunds_of, waad_credit_note
 - **0354_invoice_dates.sql**: g54_patch
 - **0355_free_marketing_hr.sql**: content_delete, content_move, content_save, file_tables, g55_patch, job_share, mk5_approver, mk5_mailer, mk5_need, mk5_todo, mkt_key, mkt_mail_aud, mkt_mail_close, mkt_mail_count, mkt_mail_done, mkt_mail_due, mkt_mail_hold, mkt_mail_home, mkt_mail_left, mkt_mail_ok, mkt_mail_open, mkt_mail_ready_x, mkt_mail_set_save, mkt_mail_waiting, mkt_mailing_cancel, mkt_mailing_save, mkt_mailing_schedule, mkt_mailing_test, module_cos, pay_market, pay_survey_delete, pay_survey_map, pay_survey_need, pay_survey_row_guard, pay_survey_save, pr_guard, pr_release_delete, pr_release_move, pr_release_save, unsub_view
+- **0358_field_privacy.sql**: doc_layout_clean, doc_layout_set, doc_layouts_guard, field_privacy_get, field_privacy_set, fp_doc, fp_hidden_cos, fp_hidden_ids, fp_json, fp_kind, fp_kinds, fp_level, fp_log_tables, fp_mask, fp_mine, fp_my_hidden, fp_need, fp_pay, fp_rank, fp_rebuild, fp_reveal, fp_sig, fp_spec, fp_val, fp_view_write, fp_writing, g58_gate, g58_patch

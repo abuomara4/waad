@@ -218,13 +218,19 @@ async function dbAll(first, page) {
     all.push(...r); if (r.length < DB_MAX) break; }
   return all;
 }
+// 0358: someone from whom the owner hid IDs, IBANs or pay (S.fp = {id: 'mask' | 'reveal', …}) reads and writes these tables through the
+// masked views; for everybody else S.fp is null and nothing changes. The database refuses the real rows either way
+const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents', 'insurance_members', 'candidates', 'penalties', 'requests', 'letters', 'job_changes', 'timesheets']);
+const dbT = t => typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;
+const fpHid = (r, k) => !!(r && Array.isArray(r.fp_hidden) && r.fp_hidden.includes(k));
+const FP_DOTS = '••••••';
 const db = {
   get: (t, q = {}) => { const q1 = Object.assign({ select: '*' }, q), own = q.limit != null || q.offset != null;
-    return api('/rest/v1/' + t + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + t + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
+    return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
       .then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
-  ins: (t, rows) => api('/rest/v1/' + t, { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
-  upd: (t, q, patch) => api('/rest/v1/' + t + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
-  del: (t, q) => api('/rest/v1/' + t + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
+  ins: (t, rows) => api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
+  upd: (t, q, patch) => api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
+  del: (t, q) => api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
   rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
 // ZATCA Phase 2: a company linked to Fatoora sends its sales documents from the server (function «zatca», chain order).
@@ -867,7 +873,8 @@ function ctxFetch(c) {
     // ZATCA on (read by everyone who may post invoices; empty for the others under RLS) and the menu preferences (fit.js fitLoad, 0293)
     db.get('zatca_settings', { company_id: 'eq.' + cid, select: 'enabled' }).catch(() => []), db.get('zatca_units', { company_id: 'eq.' + cid, enabled: 'is.true', select: 'branch_id' }).catch(() => []),
     ADMIN || DEMO ? null : db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), ADMIN || DEMO ? null : db.rpc('solo_info', { p_company: cid }).catch(() => null),
-    ADMIN || DEMO ? null : db.rpc('team_access', { p_company: cid }).catch(() => null)]);   // 0307: which board and legal records I write or read
+    ADMIN || DEMO ? null : db.rpc('team_access', { p_company: cid }).catch(() => null),
+    ADMIN || DEMO ? null : db.rpc('fp_mine', { p_company: cid }).catch(() => null)]);   // 0307: which board and legal records I write or read
   all.catch(() => {}); return all;   // awaited (and its error handled) in loadContext()
 }
 let ctxSpec = null;   // {c, p}: the context app_start sent with my_companies (bootCalls); loadContext uses it for that same entry
@@ -886,6 +893,7 @@ async function loadContext(pre) {
   if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
   const [[co], [sub], rn, fp, me, pf, team, grp, plan, cf, prj0, dlv0, dg, itq, lgq, gvq, rs, bm, csq, grc, zs, zu, navp, solo, ta] = raw;
   S.ta = ta || null;
+  S.fp = raw.length > 25 ? raw[25] : ADMIN || DEMO ? null : await db.rpc('fp_mine', { p_company: S.cid }).catch(() => null);   // 0358: what the owner hid from me
   S.renew = rn; S.cf = cf || [];
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
@@ -1774,6 +1782,7 @@ async function route() {
     if ((lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner', 'admin') ? esc(tr('لتفعيله أرسل طلبا لإدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}${salesAskBtn(tr('طلب تفعيل') + ': ' + tr(MODULES[routeModule(path)] || ''))}</div>`; return; }
+  if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }

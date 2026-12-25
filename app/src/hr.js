@@ -408,7 +408,7 @@ VIEWS['#/employees'] = async (page, arg, q) => {
   const showEnded = q.get('all') === '1';
   const rows = cache.emps.filter(e => showEnded || !e.end_date || e.end_date >= today());
   const cols = [{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', h: e => `${escN(e.full_name, e.full_name_en)} <a class="btn sm" href="#/emp/${e.id}" data-st data-stop>${esc(tr('الملف'))}</a>` }, { t: 'المسمى', h: e => esc(e.job_title || e.job_title_en || '') }, { t: 'القسم', h: e => esc(dm[e.department_id] || '—') }, { t: 'المدير', h: e => esc(e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '—') },
-      { t: 'الإجمالي', r: 1, h: e => money(n0(e.basic) + n0(e.housing) + n0(e.transport) + n0(alSum[e.id])) },
+      { t: 'الإجمالي', r: 1, h: e => fpHid(e, 'pay') ? FP_DOTS : money(n0(e.basic) + n0(e.housing) + n0(e.transport) + n0(alSum[e.id])) },
       { t: 'الدخول', h: e => { const l = cache.logins[e.id]; return !l ? '<span class="badge">بدون حساب</span>' : l.by_number ? '<span class="badge info">بالرقم الوظيفي</span>' + (l.must_change_password ? ' <span class="badge wait" title="' + esc(tr('لم يغيّر كلمة المرور بعد')) + '">' + esc(tr('كلمة مرور مؤقتة')) + '</span>' : '') : '<span class="badge info">بالبريد</span>'; } }, { t: 'الحالة', h: e => e.end_date && e.end_date < today() ? '<span class="badge bad">منتهية</span>' : e.end_date ? '<span class="badge wait">آخر يوم ' + fdate(e.end_date) + '</span>' : (pend[e.id] || e.probation_end) && (pend[e.id] || e.probation_end) >= today() ? '<span class="badge info">تحت التجربة حتى ' + fdate(pend[e.id] || e.probation_end) + '</span>' : '<span class="badge ok">على رأس العمل</span>' }];
   // one search box over everything: employee number, name (ar/en), job title, department, manager, national id, mobile
   const searchStr = e => [e.emp_no, e.full_name, e.full_name_en, e.job_title, e.job_title_en, dm[e.department_id], e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '', e.national_id, e.iqama_no, e.mobile].filter(Boolean).join(' ').toLowerCase();
@@ -512,6 +512,8 @@ async function employeeForm(e, { linkMe } = {}) {
       <div class="row" style="margin-top:8px"><a class="btn sm" href="#/docs/${e.id}" data-ia="dlgx">المستندات والعقود والخطابات</a>${!S.emp && has('owner', 'admin') && !l ? '<button type="button" class="btn pri sm" id="linkself">هذا أنا، اربط هذا السجل بحسابي</button>' : ''}${!l ? '<button type="button" class="btn sm" id="mklogin">إنشاء دخول للموظف</button>' : l.by_number ? '<button type="button" class="btn sm" id="rspw">إعادة تعيين كلمة المرور</button>' : ''}${e.id !== S.emp ? `<button type="button" class="btn sm danger" id="edel" title="${esc(tr('لسجل أُضيف بالخطأ ولا توجد عليه أي حركات'))}">${esc(tr('حذف السجل'))}</button>` : ''}</div>${!S.emp && has('owner', 'admin') && !l ? `<p class="muted small" style="margin:6px 0 0">${esc('إن كان هذا سجلك أنت، اربطه بحسابك لتظهر لك خدمات الطلبات والإجازات وقسائم راتبك.')}</p>` : ''}</div>`; })() : ''}</div>`;
   const dlg = modal(e ? 'تعديل بيانات موظف' : 'إضافة موظف', body, {
     wide: true, onOk: async f => {
+      const fpDrop = e && e.fp_hidden ? fpFormDrop(f, e.fp_hidden, dlg.fpShown) : [];   // 0358: what is hidden from me is not checked and not sent
+      fpDrop.forEach(k => { f[k] = k === 'basic' ? '0' : ''; });
       if (!f.emp_no) throw new Error('أدخل الرقم الوظيفي'); if (f.full_name.length < 3) throw new Error('أدخل الاسم الكامل');
       if (f.national_id && !/^[12]\d{9}$/.test(f.national_id)) throw new Error('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
       if (/^2/.test(f.national_id || '') && f.nationality === 'SA') throw new Error(tr('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية «سعودي». صحّح الرقم أو اختر الجنسية: عليها تُحسب التأمينات والتوطين'));
@@ -535,7 +537,7 @@ async function employeeForm(e, { linkMe } = {}) {
         service_from: blank(f.service_from), ...(ests.length ? { establishment_id: blank(f.establishment_id) } : {}), ...(grades.length ? { grade_id: blank(f.grade_id) } : {}), ...(brs.length ? { branch_id: blank(f.branch_id) } : {}), ...(ccs.length ? { cost_center_id: blank(f.cost_center_id) || ((brs.find(b => b.id === f.branch_id) || {}).cost_center_id || null) } : {}), ...(sites.length ? { work_site_id: blank(f.work_site_id) } : {}),
         pay_basis: f.pay_basis === 'daily' ? 'daily' : 'monthly', daily_rate: f.daily_rate === '' || f.daily_rate == null ? null : +f.daily_rate, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0, iban: f.iban ? f.iban.replace(/\s/g, '').toUpperCase() : null, phone: blank(f.phone), email: blank(f.email) };
       if (typeof cfCollect === 'function' && cfDefs('employee').length) row.custom = cfCollect(f, 'employee', e && e.custom);
-      if (e) { Object.assign(row, { end_date: blank(f.end_date), end_reason: blank(f.end_reason) }); await db.upd('employees', { id: 'eq.' + e.id }, row); }
+      if (e) { Object.assign(row, { end_date: blank(f.end_date), end_reason: blank(f.end_reason) }); fpDrop.forEach(k => delete row[k]); await db.upd('employees', { id: 'eq.' + e.id }, row); }
       else {
         if (f.ctype === 'fixed' && !f.cend) throw new Error('أدخل تاريخ نهاية العقد المحدد المدة');
         const [x] = await db.ins('employees', Object.assign(row, { company_id: S.cid }));
@@ -544,7 +546,7 @@ async function employeeForm(e, { linkMe } = {}) {
         if (linkMe) { await db.upd('members', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id }, { employee_id: x.id }); await loadContext(); shell(); }
       }
       cache.emps = null; toast('تم الحفظ'); route();
-      if (typeof profWageWarn === 'function') profWageWarn(row.job_title, row.basic, row.housing, row.basic + row.housing + row.transport, row.is_saudi);   // 0322: under the profession's figure (a warning, never a block)
+      if (typeof profWageWarn === 'function' && row.basic != null) profWageWarn(row.job_title, row.basic, row.housing, row.basic + row.housing + row.transport, row.is_saudi);   // 0322: under the profession's figure (a warning, never a block)
     }
   });
   if ($('#devrst', dlg)) $('#devrst', dlg).onclick = async ev => { const b = ev.currentTarget;   // a new phone (0173): the next punch registers it
@@ -781,6 +783,7 @@ function payCell(k, l, e, run) {
     remarks: tr('رواتب') + ' ' + ym, mol_no: l._mol || '', '': '' }[k];
 }
 async function bankFile(run, lines, em) {
+  if (fpFileStop('iban', 'id', 'pay')) return;
   accessNote('bank_file', { ref: run.id, label: 'ملف البنك ' + run.month + '/' + run.year });
   const co = S.company || {}, tpls = () => (co.file_tpls || {}).banks || (co.bank_file ? [co.bank_file] : []), again = () => bankFile(run, lines, em);
   const saveAll = list => db.rpc('file_tpl_set', { p_company: S.cid, p_key: 'banks', p_tpl: list }).then(() => { co.file_tpls = Object.assign({}, co.file_tpls, { banks: list }); });
@@ -806,6 +809,7 @@ async function bankFile(run, lines, em) {
 }
 // the Mudad file: checked line by line, one file per establishment, in the company's own Mudad template when it uploaded one (0305)
 async function wpsFile(run, lines, em) {
+  if (fpFileStop('iban', 'id', 'pay')) return;
   accessNote('bank_file', { ref: 'wps:' + run.id, label: 'ملف حماية الأجور ' + run.month + '/' + run.year });
   const en = LANG === 'en', es = await estabs(), esm = Object.fromEntries(es.map(x => [x.id, x])), ids = {}, ibs = {};
   lines.forEach(l => { const e = em[l.employee_id] || {}; if (e.national_id) ids[e.national_id] = (ids[e.national_id] || 0) + 1; const i = String(e.iban || '').replace(/\s/g, '').toUpperCase(); if (i) ibs[i] = (ibs[i] || 0) + 1; });

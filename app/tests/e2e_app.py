@@ -4282,6 +4282,100 @@ with sync_playwright() as pw:
     ok(all(inmenu(g55, h) for h in ['#/paymarket', '#/mailings', '#/pr', '#/content', '#/audience']), 'marketing and HR (0355): the new screens are in the menu')
     ok(not g55.errors, 'marketing and HR (0355): no page errors ' + '; '.join(g55.errors)[:600]); g55.context.close()
     # ===== 0355 END =====
+    # ===== 0358 BEGIN: who sees ID, IBAN and pay (the database), the layout of the body of invoices and letters =====
+    SH58 = os.environ.get('SHOTS58')
+    def shot58(p, n):
+        if SH58: p.screenshot(path=SH58 + '/' + n + '.png', full_page=True)
+    o58 = new_page(b); signup(o58, 'own358@waad.test'); o58.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    o58.fill('#cf input[name=name]', 'منشأة 0358'); o58.fill('#cf input[name=owner_phone]', '0501230358'); o58.select_option('#cf select[name=size_band]', index=1); o58.select_option('#cf select[name=industry]', index=1)
+    if o58.locator('#cf input[name=city]').count(): o58.fill('#cf input[name=city]', 'الرياض')
+    for x58 in o58.locator('#cf input[type=checkbox]').all():
+        if x58.is_visible(): x58.check()
+    o58.click('#cf button.pri'); o58.wait_for_selector('#nav', timeout=20000); o58.wait_for_timeout(1500); o58.evaluate("() => { const d = document.getElementById('dlg'); if (d && d.open) d.close(); }")
+    c58 = sql("select id from public.companies where name = 'منشأة 0358'")
+    sqlx("update public.companies set vat_no = '300000000358003', cr_no = '1010358000', iban = 'SA0380000000608010167519' where id = '%s'" % c58)
+    sqlx("insert into public.employees(company_id, emp_no, full_name, national_id, iban, nationality, hire_date, basic, housing, transport) values ('%s','1','سعد القحطاني 358','1093847561','SA4420000001234567891234','SA','2022-01-01',7311,1913,517), ('%s','2','هند الشمري 358','1093847579','SA0380000000608010167519','SA','2022-01-01',9000,2000,500)" % (c58, c58))
+    e58 = sql("select id from public.employees where company_id = '%s' and emp_no = '1'" % c58)
+    h58 = new_page(b); signup(h58, 'hr358@waad.test'); h58.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    sqlx("insert into public.members(company_id, user_id, role, employee_id) select '%s', id, 'hr', (select id from public.employees where company_id = '%s' and emp_no = '2') from auth.users where email = 'hr358@waad.test'" % (c58, c58))
+    h58.reload(); h58.wait_for_selector('#nav', timeout=20000); h58.wait_for_timeout(1200); h58.evaluate("() => { const d = document.getElementById('dlg'); if (d && d.open) d.close(); }")
+    # --- nothing set: HR works as before
+    go(h58, '#/employees'); h58.wait_for_selector('#page tbody tr'); ok(h58.evaluate('S.fp') is None and '9,741' in h58.inner_text('#page'), 'privacy (0358): with nothing set HR sees the wages as before')
+    # --- the owner chooses
+    go(o58, '#/secaudit?t=privacy'); o58.wait_for_selector('#page a[href="#/fieldprivacy"]'); o58.click('#page a[href="#/fieldprivacy"]'); o58.wait_for_selector('#fpf'); ok(o58.locator('#fpf select').count() == 18 and 'لم يُخفَ شيء' in o58.inner_text('#fpf'), 'privacy (0358): three kinds for six groups, all full at first')
+    o58.select_option('[name=id_hr]', 'reveal'); o58.select_option('[name=iban_hr]', 'mask'); o58.select_option('[name=pay_hr]', 'mask'); shot58(o58, 'fp_owner_1280'); o58.click('#fps'); o58.wait_for_timeout(900)
+    ok(sql("select matrix->'pay'->>'hr' from public.field_privacy where company_id = '%s'" % c58) == 'mask' and o58.input_value('[name=pay_hr]') == 'mask', 'privacy (0358): the owner hides pay and IBAN from HR, IDs one at a time')
+    # --- HR now: the page never receives the values
+    seen58 = []; h58.on('response', lambda r: '/rest/v1/' in r.url and seen58.append(r))
+    h58.reload(); h58.wait_for_selector('#nav', timeout=20000); go(h58, '#/employees'); h58.wait_for_selector('#page tbody tr'); h58.wait_for_timeout(600)
+    ok('••••' in h58.inner_text('#page') and '9,741' not in h58.inner_text('#page') and 'سعد القحطاني 358' in h58.inner_text('#page'), 'privacy (0358): the list shows everyone, wages hidden')
+    raw58 = h58.evaluate("async id => JSON.stringify(await api('/rest/v1/employees?select=*&id=eq.' + id))", e58); ok(raw58 == '[]', 'privacy (0358): asking the table directly gives nothing %s' % raw58[:80])
+    shot58(h58, 'fp_list_1280'); h58.click('#page tbody tr:has-text("سعد القحطاني 358") td:first-child'); h58.wait_for_selector('#mform [name=national_id]')
+    ok(h58.input_value('[name=national_id]') == '••••••7561' and h58.input_value('[name=iban]') == '••••••1234' and h58.input_value('[name=basic]') == '••••••', 'privacy (0358): the form shows the last four of the numbers and nothing of the pay')
+    shot58(h58, 'fp_form_1280'); h58.fill('[name=phone]', '0555000358'); modal_ok(h58)
+    ok(sql("select phone || national_id || iban || basic::int from public.employees where id = '%s'" % e58) == '05550003581093847561SA44200000012345678912347311', 'privacy (0358): saving changes the phone and never writes a mask')
+    h58.wait_for_selector('#page tbody tr'); h58.click('#page tbody tr:has-text("سعد القحطاني 358") td:first-child'); h58.wait_for_selector('[data-fpr=id]'); ok(h58.locator('[data-fpr]').count() == 1, 'privacy (0358): only the ID can be shown by HR')
+    h58.click('[data-fpr=id]'); h58.wait_for_function("document.querySelector('#mform [name=national_id]').value === '1093847561'"); ok(sql("select count(*) from public.access_log where company_id = '%s' and ref = 'reveal:id' and employee_id = '%s'" % (c58, e58)) == '1', 'privacy (0358): showing it is written in the access log')
+    h58.fill('[name=iban]', 'SA0380000000608010167519'); modal_ok(h58); ok(sql("select iban || national_id from public.employees where id = '%s'" % e58) == 'SA03800000006080101675191093847561', 'privacy (0358): a new IBAN typed in full is saved')
+    bodies58 = ''
+    for r58 in seen58:
+        try: bodies58 += '' if 'fp_reveal' in r58.url else r58.text()
+        except Exception: pass
+    ok('SA4420000001234567891234' not in bodies58 and '7311' not in bodies58 and '1093847561' not in bodies58, 'privacy (0358): in everything the server sent HR, no hidden value')
+    go(h58, '#/payroll'); ok('تحتاج بيانات مخفية عنك' in h58.inner_text('#page'), 'privacy (0358): payroll says why it does not open instead of wrong figures'); shot58(h58, 'fp_payroll_1280')
+    go(h58, '#/docs/' + e58); h58.wait_for_selector('#paycard'); ok('الأجور مخفية عنك' in h58.inner_text('#paycard') and '7,311' not in h58.inner_text('#page'), 'privacy (0358): the employee file hides the wage')
+    go(h58, '#/fieldprivacy'); ok('للمالك ومدير النظام' in h58.inner_text('#page'), 'privacy (0358): HR does not open the setting')
+    h58.set_viewport_size({'width': 360, 'height': 780}); bad58 = []
+    for r58 in ['#/employees', '#/docs/' + e58]:
+        go(h58, r58); h58.wait_for_timeout(700); w58 = h58.evaluate('document.documentElement.scrollWidth')
+        if w58 > 361: bad58.append((r58, w58))
+    ok(not bad58, 'privacy (0358): fits a phone %s' % bad58); ok(not h58.errors, 'privacy (0358): no page errors for HR ' + '; '.join(h58.errors)[:400]); h58.context.close()
+    # --- the owner still runs everything
+    go(o58, '#/payroll'); o58.wait_for_timeout(500); ok('تحتاج بيانات مخفية عنك' not in o58.inner_text('#page') and o58.evaluate('S.fp') is None, 'privacy (0358): the owner is not affected')
+    # --- the invoice layout
+    p58 = sql("select gen_random_uuid()"); sqlx("insert into public.parties(id, company_id, kind, name, name_en, vat_no, city) values ('%s','%s','customer','عميل التصميم 358','Layout customer 358','300000000358103','جدة')" % (p58, c58))
+    it58 = sql("select gen_random_uuid()"); sqlx("insert into public.items(id, company_id, code, name, name_en, type, unit) values ('%s','%s','SRV-358','خدمة التصميم 358','Design service 358','service','ساعة')" % (it58, c58))
+    i58 = o58.evaluate("async ([p, it]) => db.rpc('post_sales_invoice', { p_company: S.cid, p_doc: { party: p, date: today(), note: 'ملاحظة 358', lines: Array.from({ length: 3 }, (_, i) => ({ item: it, qty: i + 1, price: 100 })) } })", [p58, it58])
+    o58.reload(); o58.wait_for_selector('#nav', timeout=20000); go(o58, '#/doclayout'); o58.wait_for_selector('#dlv .dl'); ok('آخر فاتورة لديك' in o58.inner_text('#dlreal') and 'عميل التصميم 358' in o58.inner_text('#dlv'), 'layout (0358): the preview uses the company\'s last invoice')
+    shot58(o58, 'dl_invoice_1280'); ok(o58.locator('.dlb.must').count() == 7 and o58.locator('#dlon').count() == 0, 'layout (0358): the required parts have no switch to hide them')
+    std58 = o58.evaluate("() => dlDefault('invoice').blocks.find(b => b.k === 'title').y"); o58.focus('[data-k=note]'); o58.keyboard.press('ArrowDown'); o58.keyboard.press('Shift+ArrowUp'); ok(o58.input_value('[data-n=y]') == '175' and o58.evaluate("document.activeElement.dataset.k") == 'note', 'layout (0358): arrows move the part and keep the focus')
+    o58.select_option('#dls', 'totals'); o58.fill('[data-n=x]', '5'); o58.press('[data-n=x]', 'Tab'); ok(o58.locator('#dlst .err').count() == 1 and o58.locator('#dlsv').is_disabled(), 'layout (0358): a part over another is refused before saving'); shot58(o58, 'dl_overlap_1280')
+    o58.click('#dlu'); ok(o58.locator('#dlst .err').count() == 0, 'layout (0358): undo')
+    o58.locator('[data-k=qr]').scroll_into_view_if_needed(); o58.wait_for_timeout(200); q58 = o58.locator('[data-k=qr]').bounding_box(); o58.mouse.move(q58['x'] + q58['width'] / 2, q58['y'] + 12); o58.mouse.down(); o58.mouse.move(q58['x'] + q58['width'] / 2 - o58.locator('#dlp').bounding_box()['width'] * 146 / 186, q58['y'] + 12, steps=6); o58.mouse.up(); o58.select_option('#dls', 'totals'); o58.fill('[data-n=x]', '0'); o58.press('[data-n=x]', 'Tab')
+    ok(' 145،' in o58.evaluate("document.querySelector('[data-k=qr]').getAttribute('aria-label')") and o58.locator('#dlst .err').count() == 0, 'layout (0358): dragging moves the QR code to the other side')
+    o58.select_option('#dls', 't1'); o58.check('#dlon'); o58.fill('[data-tx=ar]', 'شكرا 358'); o58.press('[data-tx=ar]', 'Tab'); o58.fill('[data-tx=en]', 'Thanks 358'); o58.press('[data-tx=en]', 'Tab'); o58.uncheck('[data-c=total]')
+    o58.check('#dlm'); o58.wait_for_function("document.querySelectorAll('#dlv .dl-items tbody tr').length === 60"); o58.click('#dlsv'); o58.wait_for_timeout(700); ok(sql("select doc_layouts->'invoice'->>'on' from public.companies where id = '%s'" % c58) == 'true' and 'يُطبَّق على ما يُطبع' in o58.inner_text('#dlst'), 'layout (0358): saved and applied')
+    # what is printed: caught instead of the print window
+    pr58 = "async () => { window.print = () => {}; const n = await new Promise(res => { PRINT_CAPTURE = x => res(x); document.querySelector('#dprint').click(); }); return n.outerHTML; }"
+    go(o58, '#/sales/' + i58 if isinstance(i58, str) else '#/sales'); o58.wait_for_selector('#dprint'); html58 = o58.evaluate(pr58)
+    ok(' dl' in html58[:60] and all(x in html58 for x in ['300000000358003', 'فاتورة ضريبية', 'Tax Invoice', 'عميل التصميم 358', '300000000358103', 'iv-tot', 'iv-qr', 'شكرا 358', 'Thanks 358', 'ملاحظة 358', 'مبلغ الضريبة']) and 'الإجمالي شامل الضريبة' not in html58, 'layout (0358): the printed invoice follows the design and keeps every legal element')
+    # a long one: the header repeats on each page and nothing covers anything
+    go(o58, '#/doclayout'); o58.wait_for_selector('#dlv .dl'); o58.check('#dlm'); o58.wait_for_function("document.querySelectorAll('#dlv .dl-items tbody tr').length === 60")
+    o58.evaluate("() => { window.print = () => {}; document.querySelector('#dlpr').click(); }"); ov58 = o58.evaluate("""() => { const r = [...document.querySelectorAll('#printarea .dl-b')].map(x => [x.className, x.getBoundingClientRect(), x.scrollHeight]); const out = [];
+      r.forEach(([a, p], i) => r.slice(i + 1).forEach(([c, q]) => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(a + '/' + c); })); return out; }""")
+    hd58 = o58.evaluate("getComputedStyle(document.querySelector('#printarea .dl-items thead')).display"); pdf58 = o58.pdf(prefer_css_page_size=True, print_background=True)   # printing empties the sheet afterwards
+    if SH58: open(SH58 + '/invoice_long.pdf', 'wb').write(pdf58)
+    n58 = len(re.findall(rb'/Type\s*/Page[^s]', pdf58)); ok(n58 >= 3 and hd58 == 'table-header-group' and not ov58, 'layout (0358): sixty lines run over %s pages, header repeated, nothing over anything %s' % (n58, ov58))
+    o58.evaluate("window.dispatchEvent(new Event('afterprint'))"); pg58 = o58.evaluate("async () => { const w = document.createElement('div'); w.innerHTML = document.querySelector('#dlv .iv').outerHTML; const n = w.firstElementChild, p = await pdfPages(n); return p.length; }"); ok(pg58 >= 3, 'layout (0358): and the PDF file has %s pages' % pg58)
+    # letters, in both languages
+    o58.evaluate("async e => { for (const l of ['ar', 'en']) await db.rpc('issue_letter', { p_emp: e, p_kind: 'salary', p_lang: l, p_salary: true, ...(l === 'en' ? { p_en: { name: 'Saad 358', job: 'Accountant', company: 'Company 358' } } : {}) }); }", e58)
+    go(o58, '#/doclayout/letter'); o58.wait_for_selector('#dlv .dl'); o58.select_option('#dls', 'sign'); o58.fill('[data-n=x]', '110'); o58.press('[data-n=x]', 'Tab'); o58.select_option('#dls', 'stamp'); o58.fill('[data-n=x]', '0'); o58.press('[data-n=x]', 'Tab'); o58.select_option('#dls', 'qr'); o58.fill('[data-n=x]', '45'); o58.press('[data-n=x]', 'Tab')
+    ok(o58.locator('#dlst .err').count() == 0, 'layout (0358): the letter\'s signature and stamp change places'); shot58(o58, 'dl_letter_ar_1280'); o58.select_option('#dll', 'en'); o58.wait_for_function("(document.querySelector('#dlv .dl') || {}).lang === 'en'"); shot58(o58, 'dl_letter_en_1280')
+    ok('Saad 358' in o58.inner_text('#dlv') and o58.get_attribute('#dlv .dl', 'dir') == 'ltr', 'layout (0358): the English letter mirrors the same design'); o58.click('#dlsv'); o58.wait_for_timeout(700)
+    l58 = sql("select id from public.letters where company_id = '%s' and lang = 'ar' limit 1" % c58); go(o58, '#/letter/' + l58); o58.wait_for_selector('.a4.dl'); ok('سعد القحطاني 358' in o58.inner_text('.a4.dl') and '1093847561' in o58.inner_text('.a4.dl'), 'layout (0358): an issued letter opens in the design'); shot58(o58, 'letter_page_1280')
+    # reset, phone width, English screen
+    go(o58, '#/doclayout/letter'); o58.wait_for_selector('#dlrs'); o58.click('#dlrs'); o58.wait_for_selector('#dlg[open] #mok'); o58.click('#mok'); o58.wait_for_timeout(700); ok(sql("select doc_layouts ? 'letter' from public.companies where id = '%s'" % c58) in ('f', 'false', False), 'layout (0358): back to the standard letter')
+    o58.set_viewport_size({'width': 360, 'height': 780}); bad58 = []
+    for r58 in ['#/doclayout', '#/doclayout/letter', '#/fieldprivacy']:
+        go(o58, r58); o58.wait_for_timeout(1200); w58 = o58.evaluate('document.documentElement.scrollWidth'); shot58(o58, 'm_' + re.sub(r'\W+', '_', r58))
+        if w58 > 361: bad58.append((r58, w58))
+    ok(not bad58, 'layout (0358): the designer and the setting fit a phone %s' % bad58); o58.set_viewport_size({'width': 1280, 'height': 900})
+    o58.evaluate("localStorage.setItem('waad.lang', JSON.stringify('en'))"); o58.reload(); o58.wait_for_selector('#nav', timeout=20000); ar58 = {}
+    for r58 in ['#/doclayout', '#/fieldprivacy']:
+        go(o58, r58); o58.wait_for_timeout(1500); shot58(o58, 'en_' + r58[2:]); ar58[r58] = o58.evaluate("() => { const c = document.querySelector('#page').cloneNode(true); c.querySelectorAll('#dlv,[data-nt]').forEach(x => x.remove()); return (c.textContent.match(/[\u0600-\u06FF]+/g) || []).slice(0, 5); }")
+    ok(not any(ar58.values()) and o58.evaluate("document.documentElement.dir") == 'ltr', 'privacy and layout (0358): both screens in English %s' % ar58)
+    ok(not o58.errors, 'privacy and layout (0358): no page errors ' + '; '.join(o58.errors)[:600]); o58.context.close()
+    # ===== 0358 END =====
     # ---------- 0342: one HR reference on every HR screen, every row of a long table, the issue log in the portfolio report ----------
     # the owner's page was signed out by the sign-in tests above (logout, expired link): sign in again, with the password chosen there
     o.goto(BASE + '/waad-app.html'); o.wait_for_selector('[data-go=in]'); o.click('[data-go=in]'); o.fill('input[name=email]', 'gm@waad.test'); o.fill('input[name=password]', 'NewPassw0rd!'); o.click('#ab'); o.wait_for_selector('#nav', timeout=20000)

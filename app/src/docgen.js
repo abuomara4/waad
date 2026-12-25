@@ -67,6 +67,7 @@ async function pdfPages(node) {
   const pa = document.createElement('div'); pa.id = 'printarea'; pa.style.display = 'block';
   const doc = node.cloneNode(true); pa.appendChild(doc); host.appendChild(pa); document.body.appendChild(host);
   doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = PDF_W + 'px';
+  if (typeof dlPages === 'function') dlPages(doc);   // 0358: a designed sheet breaks between rows and repeats the table's header
   const h = Math.max(PDF_H, Math.ceil(host.scrollHeight)); const n = Math.ceil(h / PDF_H);
   if (n > 80) { host.remove(); throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه')); }
   const html = new XMLSerializer().serializeToString(pa); host.remove();

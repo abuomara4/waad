@@ -57,17 +57,61 @@ function letterHtml(l, { head = true } = {}) {
     body = `<p>Dear Sir/Madam,</p>${body}<p class="lt-close">Yours faithfully,</p>`;
   }
   const ids = [c.cr_no && (en ? 'C.R. ' : 'س.ت ') + `<span class="num">${esc(c.cr_no)}</span>`, c.vat_no && (en ? 'VAT ' : 'الرقم الضريبي ') + `<span class="num">${esc(c.vat_no)}</span>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
-  return `<div class="a4${head ? '' : ' nohead'}" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}" data-nt>
+  return dlApply('letter', `<div class="a4${head ? '' : ' nohead'}" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}" data-nt>
     <header class="lt-head"><div class="lt-brand">${logo ? `<img class="lt-logo" src="${esc(logo)}" alt="">` : ''}<div><div class="lt-co">${esc(comp)}</div>${ids ? `<div class="lt-ids">${ids}</div>` : ''}</div></div>
       <div class="lt-meta"><div>${en ? 'Ref.' : 'الرقم'}: <span class="num">${esc(l.ref_no)}</span></div><div>${en ? 'Date' : 'التاريخ'}: <bdi class="num">${gregOf(D.date, en).replace(/م$/, '')}</bdi>${en ? '' : 'م'}</div><div>${en ? 'Hijri' : 'الموافق'}: <bdi>${esc(hijriOf(D.date, en).replace(/\s*(هـ|AH)$/, '') + (en ? ' AH' : 'هـ'))}</bdi></div></div></header>
     <main class="lt-main"><h1 class="lt-title">${title}</h1><p class="lt-to">${to}</p>${body}
       <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div>${l.verify_token && typeof verifyQr === 'function' ? `<div class="lt-qr" style="max-width:62mm">${verifyQr(l.verify_token, en, 64)}</div>` : ''}<div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div>
       ${l.revoked_at ? `<div style="color:#b91c1c;font-weight:700;border:2px solid #b91c1c;padding:2mm;text-align:center;margin:3mm 0">${en ? 'Withdrawn by the company' : 'سحبته المنشأة'}</div>` : ''}</main>
-    <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`;
+    <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`, { en, head });
 }
 
 /* print exactly one A4 page with zero page margins (the sheet carries its own) */
-function printSheet(sheet) { const cp = sheet.cloneNode(true); cp.style.zoom = ''; printWith(cp, '@page{size:A4 portrait;margin:0}'); }
+function printSheet(sheet) { const cp = sheet.cloneNode(true); cp.style.zoom = ''; printWith(cp, '@page{size:A4 portrait;margin:' + (cp.classList.contains('dl') ? '12mm' : '0') + '}'); }
+
+/* 0358: the company's layout of the body (companies.doc_layouts, designer #/doclayout, geometry in priv58pure.js). The standard sheet is made
+   first and its own parts are moved into place, so the words and figures come from one template only; if a required part is not found, or
+   anything fails, the standard sheet is printed as it is */
+function dlApply(kind, html, { lay, en, head = true } = {}) {
+  const raw = lay || ((S.company || {}).doc_layouts || {})[kind]; if (!raw || (!lay && !raw.on)) return html;
+  try {
+    const l = dlClean(kind, raw), inv = kind === 'invoice'; if (dlIssues(kind, l).length) return html;
+    const w = document.createElement('div'); w.innerHTML = html; const root = w.querySelector(inv ? '.iv' : '.a4'); if (!root) return html;
+    const box = {}, q = x => root.querySelector(x), take = (k, el) => { if (!el) return; const d = document.createElement('div'); d.appendChild(el); box[k] = d; };
+    const two = (a, b) => { const p = [a, b].map(x => String(x || '').trim()).filter(Boolean); return inv ? p.map((x, i) => `<div${i || (!a && b) ? ' class="iv-en" dir="ltr"' : ''}>${esc(x)}</div>`).join('') : esc((en ? p[p.length - 1] : p[0]) || ''); };
+    let top = [], mid = [], end = [];
+    if (inv) {
+      take('logo', q('.ph-logo')); take('seller', q('.ph-brand > div')); take('title', q('.iv-title'));
+      const meta = q('.iv-meta'), side = { info: '', buyer: '' };
+      if (meta) { meta.querySelectorAll('tr').forEach(r => { const c = Array.from(r.children); if (c.length === 1) { c[0].setAttribute('colspan', '2'); side.info += `<tr>${c[0].outerHTML}</tr>`; return; }
+        for (let i = 0; i + 1 < c.length; i += 2) { c[i + 1].removeAttribute('colspan'); side[c[i].hasAttribute('data-b') ? 'buyer' : 'info'] += `<tr>${c[i].outerHTML}${c[i + 1].outerHTML}</tr>`; } });
+        ['info', 'buyer'].forEach(k => { if (side[k]) { box[k] = document.createElement('div'); box[k].innerHTML = `<table class="iv-meta"><tbody>${side[k]}</tbody></table>`; } }); meta.remove(); }
+      const items = q('.iv-lines'); if (!items) return html; const mark = document.createComment(''); items.before(mark); take('items', items);
+      if (!l.cols.total) { const hs = Array.from(items.querySelectorAll('thead th')), i = hs.findIndex(h => /شامل الضريبة|Total incl/.test(h.textContent)); if (i > 0 && i === hs.length - 1) items.querySelectorAll('tr').forEach(r => { if (r.children.length === hs.length) r.children[i].remove(); }); }
+      if (l.cols.code) items.querySelectorAll('tbody tr[data-code]').forEach(r => { const c = r.getAttribute('data-code'), f = r.firstElementChild; if (c && f && !f.textContent.includes(c)) f.insertAdjacentHTML('afterbegin', `<div class="small num" dir="ltr">${esc(c)}</div>`); });
+      take('totals', q('.iv-tot')); take('qr', q('.iv-qr')); take('note', q('[data-dl=note]')); take('bank', q('[data-dl=bank]'));
+      const lab = (a, b) => { const d = document.createElement('div'); d.className = 'dl-sg'; d.innerHTML = two(a, b); return d; }; box.sign = lab('التوقيع', 'Signature'); box.stamp = lab('الختم', 'Stamp');
+      ['.iv-head', '.iv-bot'].forEach(x => { const e = q(x); if (e) e.remove(); });
+      let after = false; Array.from(root.childNodes).forEach(x => { if (x === mark) { after = true; return; } if (x.nodeType !== 1) return; if (x.tagName === 'STYLE' || x.classList.contains('iv-draft')) top.push(x); else (after ? end : mid).push(x); });
+      if (!box.seller || !box.title || !box.info || !box.buyer || !box.totals) return html;
+    } else {
+      take('logo', q('.lt-logo')); take('company', q('.lt-brand > div')); take('meta', q('.lt-meta')); take('title', q('.lt-title')); take('to', q('.lt-to')); take('qr', q('.lt-qr')); take('stamp', q('.lt-stamp'));
+      const sg = q('.lt-sign'), main = q('.lt-main'); if (!sg || !main) return html; const b = document.createElement('div'); let past = false;
+      Array.from(main.childNodes).forEach(x => { if (x === sg) { past = true; return; } if (past) { if (x.nodeType === 1) top.push(x); } else b.appendChild(x); }); box.body = b;
+      take('sign', sg.firstElementChild); take('foot', q('.lt-foot')); if (!box.meta || !box.title || !box.to || !b.textContent.trim()) return html;
+      if (!head) ['logo', 'company', 'foot'].forEach(k => { if (box[k]) box[k].style.visibility = 'hidden'; });
+    }
+    ['t1', 't2', 't3'].forEach(k => { const x = l.blocks.find(y => y.k === k), t = x && two(x.ar, x.en); if (t) { box[k] = document.createElement('div'); box[k].className = 'dl-tx'; box[k].innerHTML = t; } });
+    const z = dlZones(l, k => !!box[k]), out = root.cloneNode(false); out.classList.add('dl'); out.classList.remove('nohead'); out.style.fontSize = l.size === 10 ? '' : (inv ? l.size : l.size + 2) + 'pt';
+    const zone = (parts, from) => { const g = dlGrid(parts); if (!g) return null; const d = document.createElement('div'); d.className = 'dl-z';
+      d.style.cssText = `display:grid;margin-top:${Math.max(0, g.top - from)}mm;grid-template-columns:${g.cols.map(c => `minmax(0,${c}fr)`).join(' ')};grid-template-rows:${g.rows.map(r => `minmax(${r}mm,auto)`).join(' ')}`;
+      parts.forEach(p => { const c = box[p.k]; c.classList.add('dl-b', 'dl-' + p.k); c.style.gridArea = g.at[p.k].join('/'); if (p.k === 'qr') c.style.setProperty('--qr', Math.min(p.w, p.h - 9) + 'mm'); d.appendChild(c); }); return d; };
+    top.forEach(x => out.appendChild(x)); const hz = zone(z.head, 0); if (hz) out.appendChild(hz); mid.forEach(x => out.appendChild(x));
+    if (z.table) { const t = box.items, hb = z.head.length ? Math.max(...z.head.map(b => b.y + b.h)) : 0; t.className = 'dl-items'; t.style.cssText = `margin-top:${Math.max(0, z.table.y - hb)}mm;margin-inline-start:${(z.table.x / DL_W * 100).toFixed(3)}%;width:${(z.table.w / DL_W * 100).toFixed(3)}%`; out.appendChild(t);
+      const fz = zone(z.foot, z.table.y + z.table.h); if (fz) { fz.classList.add('dl-foot'); out.appendChild(fz); } }
+    end.forEach(x => out.appendChild(x)); return out.outerHTML;
+  } catch (e) { return html; }
+}
 
 /* company logo: resize in the browser (≤ 800×300) and keep it as a small raster data URL */
 async function imgToLogo(file) {
@@ -106,22 +150,32 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
       <div class="iv-title">${L(title[0], title[1])}</div></div>
     <table class="iv-meta"><tbody>
       <tr><td>${cn ? L('رقم الإشعار', 'Credit note No.') : dn ? L('رقم الإشعار', 'Debit note No.') : L('رقم الفاتورة', 'Invoice No.')}</td><td class="num">${esc(doc.no)}</td><td>${L('تاريخ الإصدار', 'Issue date')}</td><td class="num">${esc(fdate(doc.date))}${sale && doc.created_at ? ' <span class="small">' + esc(new Date(doc.created_at).toTimeString().slice(0, 5)) + '</span>' : ''}</td></tr>
-      <tr><td>${L(sale ? 'العميل' : 'المورد', sale ? 'Customer' : 'Supplier')}</td><td>${two(party ? party.name : '', party ? (party.name_en || enOf(party.name)) : '')}</td>${cn ? `<td>${L('الفاتورة الأصلية', 'Original invoice')}</td><td class="num">${esc(src.no)} · ${esc(fdate(src.date))}</td>` : `<td>${L('تاريخ الاستحقاق', 'Due date')}</td><td class="num">${esc(fdate(doc.due_date))}</td>`}</tr>
+      <tr><td data-b>${L(sale ? 'العميل' : 'المورد', sale ? 'Customer' : 'Supplier')}</td><td>${two(party ? party.name : '', party ? (party.name_en || enOf(party.name)) : '')}</td>${cn ? `<td>${L('الفاتورة الأصلية', 'Original invoice')}</td><td class="num">${esc(src.no)} · ${esc(fdate(src.date))}</td>` : `<td>${L('تاريخ الاستحقاق', 'Due date')}</td><td class="num">${esc(fdate(doc.due_date))}</td>`}</tr>
       ${cn ? `<tr><td>${L('سبب الإصدار', 'Reason')}</td><td colspan="3">${esc(cn.reason)}</td></tr>` : ''}
       ${dn ? `<tr><td>${L('الفاتورة الأصلية', 'Original invoice')}</td><td class="num">${esc(ref ? ref.no : '')}</td><td>${L('سبب الإصدار', 'Reason')}</td><td>${esc(doc.reason || '')}</td></tr>` : ''}
-      ${party && party.vat_no ? `<tr><td>${L(sale ? 'الرقم الضريبي للعميل' : 'الرقم الضريبي للمورد', sale ? "Buyer's VAT No." : "Supplier's VAT No.")}</td><td class="num">${esc(party.vat_no)}</td><td>${L('السجل التجاري', 'C.R. No.')}</td><td class="num">${esc(party.cr_no || '—')}</td></tr>` : ''}
-      ${party && addrLine(party) ? `<tr><td>${L(sale ? 'عنوان العميل' : 'عنوان المورد', sale ? "Buyer's address" : "Supplier's address")}</td><td colspan="3">${esc(addrLine(party))}${party.country && party.country !== 'SA' ? ' · <span class="num">' + esc(party.country) + '</span>' : ''}</td></tr>` : ''}
+      ${party && party.vat_no ? `<tr><td data-b>${L(sale ? 'الرقم الضريبي للعميل' : 'الرقم الضريبي للمورد', sale ? "Buyer's VAT No." : "Supplier's VAT No.")}</td><td class="num">${esc(party.vat_no)}</td><td data-b>${L('السجل التجاري', 'C.R. No.')}</td><td class="num">${esc(party.cr_no || '—')}</td></tr>` : ''}
+      ${party && addrLine(party) ? `<tr><td data-b>${L(sale ? 'عنوان العميل' : 'عنوان المورد', sale ? "Buyer's address" : "Supplier's address")}</td><td colspan="3">${esc(addrLine(party))}${party.country && party.country !== 'SA' ? ' · <span class="num">' + esc(party.country) + '</span>' : ''}</td></tr>` : ''}
       ${doc.supplier_ref ? `<tr><td>${L('رقم فاتورة المورد', "Supplier's ref.")}</td><td class="num" colspan="3">${esc(doc.supplier_ref)}</td></tr>` : ''}
       ${doc.status === 'void' ? `<tr><td colspan="4"><b>${L('ملغاة', 'VOID')}</b></td></tr>` : ''}</tbody></table>
     <table class="iv-lines"><thead><tr><th>${L('البند', 'Item')}</th><th class="r">${L('الكمية', 'Qty')}</th><th class="r">${L('سعر الوحدة', 'Unit price')}</th><th class="r">${L('المبلغ قبل الضريبة', 'Taxable amount')}</th><th class="r">${L('نسبة الضريبة', 'VAT rate')}</th><th class="r">${L('مبلغ الضريبة', 'VAT amount')}</th><th class="r">${L('الإجمالي شامل الضريبة', 'Total incl. VAT')}</th></tr></thead>
-      <tbody>${lines.map(l => { const [a, e] = nm(l); return `<tr><td>${two(a, e)}</td><td class="num r">${+l.qty}</td><td class="num r">${sale && typeof moneyP === 'function' ? moneyP(l.unit_price) : money(l.unit_price)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
+      <tbody>${lines.map(l => { const [a, e] = nm(l); return `<tr data-code="${esc((im[l.item_id] || {}).code || '')}"><td>${two(a, e)}</td><td class="num r">${+l.qty}</td><td class="num r">${sale && typeof moneyP === 'function' ? moneyP(l.unit_price) : money(l.unit_price)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
     <div class="iv-bot">${qr ? `<div class="iv-qr">${qr}<div class="small">${L('رمز الفاتورة الإلكترونية', 'E-invoice QR')}</div></div>` : ''}<table class="iv-tot"><tbody>${row('الإجمالي قبل الضريبة', 'Total excl. VAT', money(doc.subtotal))}${row('ضريبة القيمة المضافة', 'VAT', money(doc.vat))}
       <tr class="iv-grand"><td>${cn ? L('إجمالي الإشعار', 'Credit total') : L('الإجمالي المستحق', 'Total due')}</td><td class="num r">${money(doc.total)}</td></tr>
       ${doc.currency && !cn ? row('الإجمالي بالعملة', 'Total in currency', moneyN(doc.fx_total) + ' ' + esc(doc.currency)) + row('سعر الصرف', 'Exchange rate', String(+doc.fx_rate)) : ''}
       ${n0(paid) ? row('المسدد', 'Paid', money(paid)) + row('المتبقي', 'Balance', money(n0(doc.total) - n0(paid))) : ''}</tbody></table></div>
-    ${doc.note ? `<p class="small">${esc(doc.note)}</p>` : ''}
-    ${sale && !cn && c.iban ? `<p class="small">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' · ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
+    ${doc.note ? `<p class="small" data-dl="note">${esc(doc.note)}</p>` : ''}
+    ${sale && !cn && c.iban ? `<p class="small" data-dl="bank">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' · ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
     <div class="iv-foot">${L('صدرت من نظام وعد · تاريخ الطباعة <span class="num">' + esc(today()) + '</span>', 'Issued by Waad · printed <span class="num">' + esc(today()) + '</span>')}</div></div>`;
   // 0310: the company's template for its own sales invoices and notes (the tax title and Arabic are always kept on these)
-  return sale && typeof docTpl === 'function' ? docTpl(cn ? 'credit' : 'invoice', html) : html;
+  const out = sale && typeof docTpl === 'function' ? docTpl(cn ? 'credit' : 'invoice', html) : html;
+  return sale ? dlApply('invoice', out) : out;   // 0358: the company's own layout of the body
+}
+// the PDF made in the browser is one long drawing cut every page: here a designed sheet gets its own breaks (rows whole, header repeated)
+function dlPages(doc) {
+  if (!doc.classList.contains('dl')) return;
+  const top0 = doc.getBoundingClientRect().top, H = PDF_H, M = 45, y = el => el.getBoundingClientRect().top - top0, end = el => el.getBoundingClientRect().bottom - top0;
+  const tb = doc.querySelector('.dl-items table'), hd = tb && tb.querySelector('thead tr');
+  if (tb && hd) for (const r of Array.from(tb.querySelectorAll('tbody tr'))) { const p = Math.floor(y(r) / H), lim = (p + 1) * H - M; if (end(r) > lim && end(r) - y(r) < H - 2 * M - 60) {
+    const g = document.createElement('tr'); g.innerHTML = `<td colspan="${hd.children.length}" style="border:0;padding:0;height:${Math.ceil((p + 1) * H + M - y(r))}px;background:#fff"></td>`; r.before(g); g.after(hd.cloneNode(true)); } }
+  doc.querySelectorAll('.dl-foot').forEach(f => { const p = Math.floor(y(f) / H); if (end(f) > (p + 1) * H - M && end(f) - y(f) < H - 2 * M) { const g = document.createElement('div'); g.style.height = Math.ceil((p + 1) * H + M - y(f)) + 'px'; f.before(g); } });
 }

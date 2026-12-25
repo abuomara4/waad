@@ -21696,6 +21696,223 @@ reset role; update public.company_subscriptions set modules = :'md55' where comp
 select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 23 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
 select t.ok((select x->'tables' ? 'content_posts' and x->'tables' ? 'pay_surveys' and not x->'tables' ? 'mail_outbox' from public.company_export_data(:'c55', false) x), 'export (0355): the company''s own copy holds the new records');
 -- ================= 0355 END =================
+-- ================= 0358 START: who sees ID, IBAN and pay (in the database), the body layout of invoices and letters =================
+reset role;
+insert into auth.users(id, email) values ('58000000-0000-0000-0000-000000000001','o58@test'),('58000000-0000-0000-0000-000000000002','h58@test'),('58000000-0000-0000-0000-000000000003','a58@test'),
+  ('58000000-0000-0000-0000-000000000004','f58@test'),('58000000-0000-0000-0000-000000000005','v58@test'),('58000000-0000-0000-0000-000000000006','e58@test'),('58000000-0000-0000-0000-000000000007','x58@test');
+\set o58 '58000000-0000-0000-0000-000000000001'
+\set h58 '58000000-0000-0000-0000-000000000002'
+\set a58 '58000000-0000-0000-0000-000000000003'
+\set f58 '58000000-0000-0000-0000-000000000004'
+\set v58 '58000000-0000-0000-0000-000000000005'
+\set e58 '58000000-0000-0000-0000-000000000006'
+\set x58 '58000000-0000-0000-0000-000000000007'
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.create_company('منشأة الخصوصية') as c58 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, iban, is_saudi, hire_date, basic, housing, transport) values (:'c58','58','سعد الموظف الأول','1093847561','SA4420000001234567891234',true,'2022-01-01',7311.17,1913.29,517.43) returning id as p58 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, iban, is_saudi, hire_date, basic, housing) values (:'c58','59','موظفة الموارد البشرية','1093847579','SA0380000000608010167519',true,'2022-01-01',8000,2000) returning id as ph58 \gset
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'c58', :'p58', 'national_id', '1093847561', current_date + 20);
+select public.allowance_save(null, :'p58', 'بدل طبيعة عمل', null, 611.37, '2022-01-01', null, null);
+reset role;
+insert into public.members(company_id, user_id, role, employee_id) values (:'c58', :'h58', 'hr', :'ph58'), (:'c58', :'a58', 'admin', null), (:'c58', :'f58', 'finance', null), (:'c58', :'v58', 'accountant', null), (:'c58', :'e58', 'employee', :'p58');
+insert into public.member_perms(company_id, user_id, perm) values (:'c58', :'v58', 'hr_emp');
+insert into public.requests(company_id, employee_id, kind, payload, route, status) values (:'c58', :'p58', 'update', '{"iban":"SA4420000001234567891234","phone":"0500000000"}', '{h}', 'pending');
+insert into public.letters(company_id, employee_id, kind, ref_no, data) values (:'c58', :'p58', 'salary', 'L58-1', '{"employee":{"national_id":"1093847561","full_name":"سعد"},"wage":{"basic":7311.17,"gross":9741.89}}');
+
+-- nothing set: as before for everybody, and the view answers exactly like the table for every kind of person
+select t.ok(not exists(select 1 from public.field_privacy where company_id = :'c58'), 'privacy (0358): a company starts with nothing hidden');
+do $b$ declare u text; r text; bad text := ''; tb text; a text; b text; begin
+  for u, tb in select x, y from unnest(array['58000000-0000-0000-0000-000000000001','58000000-0000-0000-0000-000000000002','58000000-0000-0000-0000-000000000003','58000000-0000-0000-0000-000000000004',
+      '58000000-0000-0000-0000-000000000005','58000000-0000-0000-0000-000000000006','58000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+      '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006']) x, jsonb_object_keys(public.fp_spec()) y loop
+    perform set_config('request.jwt.claim.sub', u, true); perform set_config('role', 'authenticated', true);
+    execute format('select md5(coalesce(string_agg(to_jsonb(z)::text, ''|'' order by z.id), '''')) from public.%I z', tb) into a;
+    execute format('select md5(coalesce(string_agg((to_jsonb(z) - ''fp_hidden'')::text, ''|'' order by z.id), '''')) from public.%I z', tb || '_fp') into b;
+    perform set_config('role', 'postgres', true);
+    if a <> b then bad := bad || ' ' || tb || ':' || right(u, 2); end if;
+  end loop;
+  perform t.ok(bad = '', 'privacy (0358): with nothing hidden every masked view answers exactly like its table, for each role', bad);
+end $b$;
+select t.ok(not exists(select 1 from jsonb_object_keys(public.fp_spec()) k where obj_description(('public.' || k || '_fp')::regclass, 'pg_class') is distinct from public.fp_sig(k)),
+  'privacy (0358): the masked views match the tables'' columns and read policies (after changing them run fp_rebuild())');
+
+-- the setting: owner only
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+select t.err(format('select public.field_privacy_set(%L, %L)', :'c58', '{"pay":{"hr":"full"}}'), '42501', 'privacy (0358): HR cannot change who sees what');
+select t.err(format('insert into public.field_privacy(company_id, matrix) values (%L, %L)', :'c58', '{}'), '42501|permission', 'privacy (0358): the setting is not written directly');
+reset role; select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.err(format('select public.field_privacy_set(%L, %L)', :'c58', '{}'), '42501', 'privacy (0358): nor can an admin');
+reset role; select set_config('request.jwt.claim.sub', :'x58', false); set role authenticated;
+select t.err(format('select public.field_privacy_get(%L)', :'c58'), '42501', 'privacy (0358): an outsider does not read the setting');
+select t.err(format('select public.fp_reveal(%L, %L)', :'p58', 'pay'), '42501', 'privacy (0358): nor reveals a value');
+select t.ok(public.fp_mine(:'c58') is null and (select count(*) from public.employees_fp) = 0, 'privacy (0358): an outsider reads nothing through the views');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.err(format('select public.field_privacy_set(%L, %L)', :'c58', '{"pay":{"hr":"half"}}'), 'غير صحيح', 'privacy (0358): an unknown level is refused');
+select public.field_privacy_set(:'c58', '{"id":{"hr":"reveal","other":"mask","admin":"mask"},"iban":{"hr":"reveal","other":"mask","admin":"mask"},"pay":{"hr":"mask","other":"mask","admin":"mask"}}');
+select t.ok((select national_id from public.employees where id = :'p58') = '1093847561' and public.fp_mine(:'c58') is null, 'privacy (0358): the owner sees everything');
+reset role; select set_config('request.jwt.claim.sub', :'f58', false); set role authenticated;
+select t.ok((select basic from public.employees where id = :'p58') = 7311.17 and (select iban from public.employees where id = :'p58') = 'SA4420000001234567891234', 'privacy (0358): finance, left at «full», works as before');
+
+-- a hidden kind: the base row is gone, the view shows the mask; own record stays full
+reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+select t.ok(public.fp_mine(:'c58') = '{"id":"reveal","iban":"reveal","pay":"mask"}'::jsonb, 'privacy (0358): HR is told what is hidden');
+select t.ok((select count(*) from public.employees where company_id = :'c58') = 1 and (select id from public.employees where company_id = :'c58') = :'ph58' and (select count(*) from public.employees_fp where company_id = :'c58') = 2,
+  'privacy (0358): the table gives HR only the own record, the view gives everyone');
+select t.ok((select national_id = '••••••7561' and iban = '••••••1234' and basic is null and housing is null and transport is null and fp_hidden = array['id','iban','pay'] from public.employees_fp where id = :'p58'), 'privacy (0358): ID and IBAN show the last four, pay nothing');
+select t.ok((select national_id = '1093847579' and basic = 8000 and fp_hidden is null from public.employees_fp where id = :'ph58'), 'privacy (0358): one''s own record is full');
+select t.ok((select count(*) from public.employees_fp where national_id like '%109384%') = 1 and (select count(*) from public.employees_fp where iban = 'SA4420000001234567891234') = 0 and (select count(*) from public.employees_fp where basic > 7000 and id = :'p58') = 0,
+  'privacy (0358): a filter works on the mask, never on the hidden value');
+select t.ok((select count(*) from public.employee_allowances where company_id = :'c58') = 0 and (select count(*) from public.salary_history where employee_id = :'p58') = 0, 'privacy (0358): tables of pay alone give no rows of others');
+select t.ok((select doc_no from public.employee_documents_fp where employee_id = :'p58') = '••••••7561' and (select payload->>'iban' from public.requests_fp where employee_id = :'p58') = '••••••1234' and (select payload->>'phone' from public.requests_fp where employee_id = :'p58') = '0500000000'
+  and (select data->'employee'->>'national_id' = '••••••7561' and data->'wage'->'basic' = 'null'::jsonb from public.letters_fp where employee_id = :'p58'), 'privacy (0358): documents, requests and letters are masked the same way');
+select t.ok((public.employee_360(:'c58', :'p58'))->'pay' = 'null'::jsonb and (public.employee_360(:'c58', :'p58'))->'documents'->0->>'no' = '••••••7561', 'privacy (0358): the employee file without pay, its document number masked');
+select t.err(format('select * from public.eos_for_employee(%L, current_date, %L, null)', :'p58', 'resign'), 'الأجور مخفية', 'privacy (0358): end-of-service figures are refused with the reason');
+select t.err(format('select public.payroll_prepare(%L, 2026, 1, null, null)', :'c58'), 'الأجور مخفية', 'privacy (0358): a payroll is not prepared by someone who may not see pay');
+-- writing: the mask never replaces the value
+update public.employees_fp set phone = '0555555555', national_id = national_id, iban = iban, basic = basic where id = :'p58';
+select t.err(format('update public.employees_fp set iban = %L where id = %L', '••••••9999', :'p58'), 'مخفية', 'privacy (0358): a mask is never stored');
+select t.err(format('update public.employees_fp set basic = 0 where id = %L', :'p58'), '42501|مخفية', 'privacy (0358): hidden pay cannot be changed');
+select t.err(format('update public.employees_fp set national_id = null where id = %L', :'p58'), '42501|مسح', 'privacy (0358): nor a hidden number cleared');
+select t.err(format('update public.employees_fp set national_id = %L where id = %L', '123', :'p58'), 'national_id', 'privacy (0358): the table''s own checks still apply');
+update public.employees set phone = '0500000009' where id = :'p58';
+reset role;
+select t.ok((select phone = '0555555555' and national_id = '1093847561' and iban = 'SA4420000001234567891234' and basic = 7311.17 from public.employees where id = :'p58'), 'privacy (0358): saving the form changed the phone and nothing else');
+select t.ok((select actor = :'h58'::uuid from public.audit_log where entity = 'employees' and entity_id = :'p58' order by id desc limit 1), 'privacy (0358): the change is written in the person''s name');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees_fp set iban = 'SA0380000000608010167519' where id = :'p58';
+insert into public.employees_fp(company_id, emp_no, full_name, national_id, hire_date, basic) values (:'c58', '60', 'موظف جديد من الموارد', '1093847587', current_date, 4321) returning id as n58 \gset
+select t.ok((select basic is null and national_id = '••••••7587' and gender = 'm' from public.employees_fp where id = :'n58'), 'privacy (0358): HR adds an employee; from then on the figures are masked');
+select t.ok(public.import_employees(:'c58', '[{"_row":2,"emp_no":"61","full_name":"موظف من ملف","is_saudi":"true","gender":"m","hire_date":"2026-01-01","basic":"5000","housing":"0","transport":"0","national_id":"1093847595"}]') = 1, 'privacy (0358): the file import still works');
+select t.err(format('select public.update_employees(%L, %L)', :'c58', '[{"_row":2,"emp_no":"58","national_id":"••••••7561"}]'), 'رقم الهوية', 'privacy (0358): a masked number in an update file is refused, not stored');
+select public.contract_add(:'c58', :'p58', 'indefinite', '2022-01-01', null, true, false, null);
+insert into public.employee_documents_fp(company_id, employee_id, doc_type, doc_no) values (:'c58', :'p58', 'passport', 'P1234567');
+reset role;
+select t.ok((select iban from public.employees where id = :'p58') = 'SA0380000000608010167519' and (select basic from public.employees where id = :'n58') = 4321 and (select national_id from public.employees where emp_no = '61' and company_id = :'c58') = '1093847595'
+  and (select count(*) from public.contracts where employee_id = :'p58') = 1 and (select count(*) from public.employee_documents where employee_id = :'p58') = 2, 'privacy (0358): a new IBAN, a new employee, an import, a contract and a document typed by HR are stored in full');
+do $b$ declare d text; begin
+  perform set_config('request.jwt.claim.sub', '58000000-0000-0000-0000-000000000002', true); perform set_config('role', 'authenticated', true);
+  begin update public.employees_fp set gender = 'z' where emp_no = '58' and company_id = (select company_id from public.members where user_id = '58000000-0000-0000-0000-000000000002'); exception when others then get stacked diagnostics d = pg_exception_detail; end;
+  perform set_config('role', 'postgres', true);
+  perform t.ok(d is not null and d !~ '1093847561|7311', 'privacy (0358): the error text of a refused value does not carry the employee''s record', d);
+end $b$;
+
+-- showing one value: always in the access log
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+select t.ok(public.fp_reveal(:'p58', 'id')->>'national_id' = '1093847561' and public.fp_reveal(:'p58', 'id')->>'national_id' = '1093847561', 'privacy (0358): HR shows one ID');
+select t.err(format('select public.fp_reveal(%L, %L)', :'p58', 'pay'), '42501', 'privacy (0358): pay stays hidden from HR');
+select t.err(format('select public.fp_reveal(%L, null)', :'p58'), 'غير معروف', 'privacy (0358): no kind, no value');
+select t.err($$select public.fp_reveal(gen_random_uuid(), 'id')$$, '42501', 'privacy (0358): nor an employee one cannot open');
+reset role;
+select t.ok((select count(*) from public.access_log where company_id = :'c58' and user_id = :'h58' and employee_id = :'p58' and ref = 'reveal:id') = 2, 'privacy (0358): every reveal is one line in the access log');
+
+-- the others: a viewer with «employee files», an admin, the employee himself
+select set_config('request.jwt.claim.sub', :'v58', false); set role authenticated;
+select t.ok((select count(*) from public.employees where company_id = :'c58') = 0 and (select iban from public.employees_fp where id = :'p58') = '••••••7519', 'privacy (0358): a colleague with employee view no longer reads the real values');
+update public.employees_fp set phone = '0500000001' where id = :'p58';
+reset role; select t.ok((select phone from public.employees where id = :'p58') = '0555555555', 'privacy (0358): and still cannot change the record');
+select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.ok((select count(*) from public.audit_log where company_id = :'c58' and entity = 'employees') = 0 and not exists(select 1 from public.field_changes(:'c58', current_date - 1, current_date + 1, 'employees', null) f where f.old_value ~ '4420000001234567891234' or f.new_value ~ '0380000000608010167519'),
+  'privacy (0358): an admin from whom it is hidden does not find it in the change log either');
+select t.err(format('select public.member_grant_set(%L, %L, %L, true)', :'c58', :'a58', 'sens'), 'بنفسك', 'privacy (0358): nor grants it to himself');
+select public.member_grant_set(:'c58', :'v58', 'sens', true);
+reset role; select set_config('request.jwt.claim.sub', :'v58', false); set role authenticated;
+select t.ok(public.fp_mine(:'c58') is not null, 'privacy (0358): a grant by an admin who does not see it himself gives nothing');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated; select public.member_grant_set(:'c58', :'v58', 'sens', true);
+reset role; select set_config('request.jwt.claim.sub', :'v58', false); set role authenticated;
+select t.ok(public.fp_mine(:'c58') is null and (select basic from public.employees where id = :'p58') = 7311.17, 'privacy (0358): the owner''s personal grant lifts it');
+reset role; select set_config('request.jwt.claim.sub', :'e58', false); set role authenticated;
+select t.ok((select basic from public.employees where id = :'p58') = 7311.17 and (select count(*) from public.employees_fp) = 1 and (select count(*) from public.salary_history where employee_id = :'p58') > 0, 'privacy (0358): an employee sees his own data in full, and only his');
+-- limited to a branch: never more than the branch cell
+reset role;
+insert into public.branches(company_id, code, name) values (:'c58', 'B58', 'فرع الاختبار') returning id as b58 \gset
+update public.employees set branch_id = :'b58' where id = :'p58';
+update public.members set branches = array[:'b58']::uuid[], branch_strict = true where company_id = :'c58' and user_id = :'f58';
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"id":{"branch":"mask"},"iban":{"branch":"mask"},"pay":{"branch":"mask"}}');
+reset role; select set_config('request.jwt.claim.sub', :'f58', false); set role authenticated;
+select t.ok((select count(*) from public.employees_fp where company_id = :'c58') = 1 and (select basic is null and national_id like '•%' from public.employees_fp where id = :'p58'), 'privacy (0358): a branch manager sees the branch, masked');
+reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+select t.ok(public.fp_mine(:'c58') is null and (select count(*) from public.employees where company_id = :'c58') = 4, 'privacy (0358): and HR of the whole company is back to full');
+
+-- the probe: everything hidden from HR and an admin; every table and every function they may call is tried with real ids, and the answer
+-- searched for the employee's ID, IBAN and wages (the same way as the outsider probe above)
+reset role;
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"id":{"hr":"mask","admin":"mask"},"iban":{"hr":"mask","admin":"mask"},"pay":{"hr":"mask","admin":"mask"}}');
+reset role;
+update public.employees set iban = 'SA4420000001234567891234' where id = :'p58';
+create temp table fp_hits(who text, what text, v text);
+do $probe$
+declare f record; a text; nm text; ty text; args text[]; r text; s record; w record; m text; cid uuid; emp uuid;
+  rx text := '1093847561|4420000001234567891234|7311\.17|1913\.29|517\.43|9741\.89|10353\.26|611\.37|324\.7[23]|345\.1[01]';
+begin
+  select company_id, id into cid, emp from public.employees where national_id = '1093847561';
+  for w in select * from (values ('hr', '58000000-0000-0000-0000-000000000002'), ('admin', '58000000-0000-0000-0000-000000000003')) x(who, uid) loop
+    for f in select p.oid::regproc::text pn, p.proname, pg_get_function_identity_arguments(p.oid) ia from pg_proc p join pg_type t on t.oid = p.prorettype
+              where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and t.typname not in ('trigger','event_trigger','void') and has_function_privilege('authenticated', p.oid, 'execute') loop
+      continue when f.ia ~ 'employees|requests|journal|project_claims'; args := '{}'; r := null;
+      foreach a in array case when f.ia = '' then '{}'::text[] else string_to_array(f.ia, ', ') end loop
+        nm := split_part(a, ' ', 1); ty := substr(a, length(nm) + 2);
+        args := args || case when ty = 'uuid' then coalesce(quote_literal(case when nm = 'p_company' then cid when nm in ('p_emp','p_employee') then emp end), 'null') || '::uuid' when ty = 'uuid[]' then 'array[' || quote_literal(emp) || ']::uuid[]'
+          when ty = 'jsonb' then case when nm ~ 'lines|rows|items' then '''[]''::jsonb' else '''{}''::jsonb' end when ty = 'text' then case when nm = 'p_reason' then '''resign''' when nm = 'p_entity' then '''employees''' else 'null::text' end
+          when ty = 'date' then case when nm ~ 'from|since' then 'current_date - 89' else 'current_date' end when ty ~ '^(numeric|integer|bigint|smallint)' then case when nm ~ 'before|offset' then 'null' when nm ~ 'limit|within' then '500' when nm = 'p_year' then '2026' else '12' end
+          when ty = 'boolean' then 'false' else 'null::' || ty end;
+      end loop;
+      begin
+        perform set_config('request.jwt.claim.sub', w.uid, true); perform set_config('role', 'authenticated', true);
+        execute format('select string_agg(to_jsonb(x)::text, '' '') from %s(%s) x', f.pn, array_to_string(args, ',')) into r;
+        raise exception 'probe-done';
+      exception when others then perform set_config('role', 'postgres', true); if sqlerrm <> 'probe-done' then r := sqlerrm; end if; end;
+      m := (regexp_match(r, rx))[1]; if r ~ rx then insert into fp_hits values (w.who, f.proname, left(r, 60)); end if;
+    end loop;
+    for s in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v') and has_table_privilege('authenticated', c.oid, 'select') loop
+      r := null;
+      begin
+        perform set_config('request.jwt.claim.sub', w.uid, true); perform set_config('role', 'authenticated', true);
+        execute format('select left(to_jsonb(x)::text, 60) from public.%I x where to_jsonb(x)::text ~ $1 limit 1', s.relname) into r using rx;
+        raise exception 'probe-done';
+      exception when others then perform set_config('role', 'postgres', true); end;
+      if r is not null then insert into fp_hits values (w.who, 'table ' || s.relname, r); end if;
+    end loop;
+  end loop;
+end $probe$;
+select coalesce(string_agg(distinct what, ' '), 'none') as fp_list from fp_hits \gset
+\warn hidden-field probe: :fp_list
+select t.ok(not exists(select 1 from fp_hits), 'privacy (0358): no table and no function gives HR or an admin a hidden ID, IBAN or wage');
+select t.ok((select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~ 'public\.fp_need\(' and proname <> 'fp_need') >= 48, 'privacy (0358): the functions that return pay still ask fp_need (a later «create or replace» must keep the line)');
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{}');
+select t.ok((select count(*) from public.field_privacy) = 0, 'privacy (0358): everything back to full removes the setting');
+reset role;
+-- a department head chosen by HR while the figures are hidden (guards that look the employee up still find him)
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"pay":{"hr":"mask"}}');
+reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.departments set head_id = :'p58' where company_id = :'c58' and name = (select min(name) from public.departments where company_id = :'c58');
+update public.employees_fp set manager_id = :'p58' where id = :'n58';
+reset role;
+select t.ok((select count(*) from public.departments where head_id = :'p58') = 1 and (select manager_id from public.employees where id = :'n58') = :'p58', 'privacy (0358): department heads and managers are still set by HR');
+delete from public.field_privacy where company_id = :'c58';
+-- the layout of the body
+\set l58 '{"on":true,"size":10,"cols":{"code":true,"total":false},"blocks":[{"k":"seller","x":0,"y":0,"w":90,"h":20,"on":true},{"k":"title","x":95,"y":0,"w":91,"h":20,"on":true},{"k":"info","x":0,"y":25,"w":90,"h":30,"on":true},{"k":"buyer","x":95,"y":25,"w":91,"h":30,"on":true},{"k":"items","x":0,"y":60,"w":186,"h":60,"on":true},{"k":"qr","x":0,"y":125,"w":40,"h":40,"on":true},{"k":"totals","x":75,"y":125,"w":111,"h":40,"on":true},{"k":"t1","x":0,"y":170,"w":186,"h":10,"on":true,"ar":"شكرا لتعاملكم","en":"Thank you"}]}'
+select set_config('request.jwt.claim.sub', :'f58', false); set role authenticated;
+select t.ok(public.doc_layout_set(:'c58', 'invoice', :'l58')->'invoice'->'cols'->>'code' = 'true', 'layout (0358): finance saves the invoice layout');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'letter', '{}'), '42501', 'layout (0358): letters belong to HR');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'invoice', replace(:'l58', '"k":"qr","x":0,"y":125,"w":40,"h":40,"on":true', '"k":"qr","x":0,"y":125,"w":40,"h":40,"on":false')), 'لا يُخفى', 'layout (0358): the QR code cannot be hidden');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'invoice', replace(:'l58', '{"k":"totals","x":75,"y":125,"w":111,"h":40,"on":true},', '')), 'لا يُخفى', 'layout (0358): nor the totals left out');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'invoice', replace(:'l58', '"x":75,"y":125,"w":111', '"x":20,"y":125,"w":111')), 'فوق بعضهما', 'layout (0358): nor covered by another part');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'invoice', replace(:'l58', '"x":0,"y":125,"w":40,"h":40', '"x":0,"y":125,"w":10,"h":10')), 'أصغر', 'layout (0358): nor made too small to read');
+select t.err(format('select public.doc_layout_set(%L, %L, %L)', :'c58', 'invoice', replace(:'l58', '"x":75,"y":125,"w":111', '"x":90,"y":125,"w":111')), 'خارج', 'layout (0358): nor pushed off the page');
+reset role; select set_config('request.jwt.claim.sub', :'e58', false); set role authenticated;
+select t.err(format('select public.doc_layout_set(%L, %L, null)', :'c58', 'invoice'), '42501', 'layout (0358): an employee cannot change it'); select t.ok((select doc_layouts ? 'invoice' from public.companies where id = :'c58'), 'layout (0358): and prints with it');
+reset role; select set_config('request.jwt.claim.sub', :'x58', false); set role authenticated;
+select t.err(format('select public.doc_layout_set(%L, %L, null)', :'c58', 'invoice'), '42501', 'layout (0358): an outsider is refused');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.err(format('update public.companies set doc_layouts = %L where id = %L', '{"invoice":{"on":true}}', :'c58'), '42501', 'layout (0358): it is never written around the checks');
+update public.companies set phone = '0112345678' where id = :'c58';
+select t.ok(public.doc_layout_set(:'c58', 'invoice', null) = '{}'::jsonb, 'layout (0358): null goes back to the standard sheet');
+reset role;
+-- ================= 0358 END =================
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

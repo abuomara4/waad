@@ -67,6 +67,7 @@ async function msgCard(el) {
       <label class="row small" style="gap:6px"><input type="checkbox" name="wm" style="width:auto" ${pp.wm ? 'checked' : ''}> ${esc(tr('التصنيف علامة مائية مائلة على كل صفحة مطبوعة وفي ملفات PDF'))}</label>
       <div class="wide"><button class="btn pri sm">${esc(tr('حفظ'))}</button></div></form>
     <p class="muted small">${esc(tr('التاريخ الهجري محسوب بتقويم أم القرى، وقد يختلف يوما عن الإعلان الرسمي. التصنيف يظهر أعلى المطبوعات وفي ملفات Excel وCSV وWord وPDF.'))}</p>
+    <p><a class="btn sm" href="#/doclayout">${esc(tr('تصميم متن الفاتورة والخطابات'))}</a></p>
     <h3 style="margin:14px 0 6px">${esc(tr('قوالب الرسائل للأطراف الخارجية'))}</h3>
     <p class="muted small" style="margin-top:0">${esc(tr('النص الذي يُكتب تلقائيا عند إرسال مستند بالواتساب أو البريد. المتغيرات: {name} الاسم، {no} الرقم، {amount} المبلغ، {remaining} المتبقي، {due} الاستحقاق، {link} الرابط الآمن، {company} منشأتك، {title} نوع المستند.'))}</p>
     ${tbl([{ t: 'المستند', h: r => esc(tr(MSG_TYPES[r.doc_type] || r.doc_type)) }, { t: 'اللغة', h: r => r.lang === 'en' ? 'English' : 'العربية' }, { t: 'النص', h: r => `<span class="small" data-nt>${esc(String(r.body).slice(0, 90))}</span>` }], rows, { empty: 'لا توجد قوالب: يُستخدم النص الافتراضي', onRow: true })}

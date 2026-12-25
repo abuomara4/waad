@@ -111,7 +111,7 @@ async function docsEmployee(page, id) {
   custodyCard($('#custbox', page), e).catch(er => toast(er.message));
   clearanceCard($('#clrbox', page), e).catch(() => {});
   if (cur) fileBox($('#cfiles', page), 'contract_files', 'contract_id', cur.id).catch(() => {});
-  const docForm = d => { const v = d || { doc_type: e.is_saudi ? 'national_id' : 'iqama', doc_no: (!d && e.national_id) ? e.national_id : '' };
+  const docForm = d => { const v = d || { doc_type: e.is_saudi ? 'national_id' : 'iqama', doc_no: (!d && e.national_id && !fpHid(e, 'id')) ? e.national_id : '' };
     const m = modal(d ? 'تعديل مستند' : 'مستند جديد', `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(DOC_T).filter(([k]) => k !== 'contract').map(([k, t]) => opt(k, t, v.doc_type)).join('')}</select>`)}
       <div data-o>${field('اسم المستند', inp('title', v.title))}</div><div data-o>${enF('title_en', v.title_en)}</div>${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr"'))}<div data-p>${field('الجهة المانحة (هيئة التخصصات الصحية، المهندسين…)', inp('issuer', v.issuer || '', 'maxlength="150"'))}</div>
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
@@ -153,8 +153,8 @@ async function payAndRequestsSection(page, e) {
   const other = als.filter(a => allowActive(a)).reduce((s, a) => s + n0(a.amount), 0), gross = n0(e.basic) + n0(e.housing) + n0(e.transport) + other;
   const bal = cb || { earned_hours: 0, used_hours: 0, balance_hours: 0 };
   page.insertAdjacentHTML('beforeend', `<div class="card" id="paycard"><div class="row" style="justify-content:space-between"><h2>الأجر والبدلات</h2><div class="row"><button class="btn sm" id="salch">تعديل الأجر</button><button class="btn sm pri" id="alnew">+ بدل</button></div></div>
-      <div class="tw"><table><tbody><tr><td class="muted">الراتب الأساسي</td><td class="r num">${money(e.basic)}</td></tr><tr><td class="muted">بدل السكن</td><td class="r num">${money(e.housing)}</td></tr><tr><td class="muted">بدل النقل</td><td class="r num">${money(e.transport)}</td></tr><tr><td class="muted">بدلات أخرى</td><td class="r num">${money(other)}</td></tr></tbody>
-      <tfoot><tr><td>الأجر الفعلي الشهري</td><td class="r num">${money(gross)}</td></tr></tfoot></table></div>
+      <div class="tw"><table><tbody>${[['الراتب الأساسي', e.basic], ['بدل السكن', e.housing], ['بدل النقل', e.transport], ['بدلات أخرى', other]].map(([t, v]) => `<tr><td class="muted">${t}</td><td class="r num">${fpHid(e, 'pay') ? FP_DOTS : money(v)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>الأجر الفعلي الشهري</td><td class="r num">${fpHid(e, 'pay') ? FP_DOTS : money(gross)}</td></tr></tfoot></table></div>
       <div id="altbl">${tbl([{ t: 'البدل', h: a => esc(a.name) }, { t: 'المبلغ الشهري', r: 1, h: a => money(a.amount) }, { t: 'من', h: a => fdate(a.start_on) }, { t: 'إلى', h: a => a.end_on ? fdate(a.end_on) : '—' },
         { t: 'الحالة', h: a => allowActive(a) ? '<span class="badge ok">ساري</span>' : a.start_on > today() ? '<span class="badge info">لم يبدأ</span>' : '<span class="badge">منتهٍ</span>' }], als, { empty: 'لا توجد بدلات أخرى', onRow: true })}</div>
       <p class="muted small">البدلات الثابتة جزء من الأجر الفعلي (م2)، فتدخل في المسير والعمل الإضافي والغياب ومكافأة نهاية الخدمة. اشتراك التأمينات يبقى على الأساسي والسكن.</p>
@@ -163,7 +163,7 @@ async function payAndRequestsSection(page, e) {
         { t: 'السبب', h: h => `<span class="small">${esc(h.reason || '')}</span>` }, { t: 'سُجّل في', h: h => fdate(h.created_at) }], hist, { empty: 'لا يوجد سجل' })}</details></div>
     <div class="card" id="compcard"><div class="row" style="justify-content:space-between"><h2>الإجازة التعويضية</h2><button class="btn sm pri" id="ccnew">+ ساعات تعويضية</button></div>
       <div class="grid"><div class="card kpi"><div class="muted small">المكتسب</div><div class="v num">${r2(bal.earned_hours)}</div></div><div class="card kpi"><div class="muted small">المستخدم والمحجوز</div><div class="v num">${r2(bal.used_hours)}</div></div>
-        <div class="card kpi"><div class="muted small">الرصيد بالساعات</div><div class="v num">${r2(bal.balance_hours)}</div></div><div class="card kpi"><div class="muted small">قيمة الرصيد</div><div class="v num">${money(r2(Math.max(0, n0(bal.balance_hours)) * gross / 30 / 8))}</div></div></div>
+        <div class="card kpi"><div class="muted small">الرصيد بالساعات</div><div class="v num">${r2(bal.balance_hours)}</div></div><div class="card kpi"><div class="muted small">قيمة الرصيد</div><div class="v num">${fpHid(e, 'pay') ? FP_DOTS : money(r2(Math.max(0, n0(bal.balance_hours)) * gross / 30 / 8))}</div></div></div>
       ${tbl([{ t: 'تاريخ العمل الإضافي', h: c => fdate(c.earned_on) }, { t: 'ساعات إضافية', r: 1, h: c => r2(c.ot_hours) }, { t: 'ساعات الإجازة', r: 1, h: c => r2(c.hours) }, { t: 'تُستخدم قبل', h: c => fdate(c.use_by) + (c.use_by < today() ? ' <span class="badge wait">' + esc('انتهت المهلة') + '</span>' : '') }, { t: 'ملاحظة', h: c => `<span class="small">${esc(c.note || '')}</span>` }], cc, { empty: 'لا توجد ساعات تعويضية' })}
       <p class="muted small">م107 والمادة 22 مكرر من اللائحة: بموافقة العامل يُعوَّض عن العمل الإضافي بإجازة مدفوعة بدل الأجر، بما لا يقل عن ساعة ونصف عن كل ساعة، وبحد 30 يوما في السنة، وتُؤخذ خلال 60 يوما ما لم يُتفق على غير ذلك. إذا انتهت العلاقة قبل استخدامها يُصرف للعامل أجرها، ويظهر ذلك في حساب نهاية الخدمة. للتحويل من سجل الحضور: افتح يوم العمل من صفحة الحضور.</p></div>
     <div class="card" id="rqcard"><h2>طلبات الموظف</h2>${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
@@ -174,6 +174,8 @@ async function payAndRequestsSection(page, e) {
       <p class="muted small">لإيقاف البدل حدد تاريخ النهاية؛ لا يُحذف حتى يبقى في السجل. يدخل البدل مسير الشهر إذا كان ساريا في آخر يوم منه.</p>`, {
       onOk: async f => { const x = await db.rpc('allowance_save', { p_id: a ? a.id : null, p_emp: e.id, p_name: f.name, p_name_en: blank(f.name_en), p_amount: +f.amount || 0, p_start: blank(f.st), p_end: blank(f.en), p_note: blank(f.note) });
         if (f.name_en) learnName(f.name, f.name_en); cache.emps = null; toast('تم الحفظ'); route(); } });
+  if (fpHid(e, 'pay')) { ['#alnew', '#salch', '#altbl'].forEach(k => $(k, page) && $(k, page).remove()); $$('#paycard details', page).forEach(x => x.remove()); $('#paycard', page).insertAdjacentHTML('beforeend', `<p class="note small">${esc(tr('الأجور مخفية عنك بإعداد المالك.'))}</p>`); }   // 0358
+  if (fpHid(e, 'pay')) return;
   $('#alnew', page).onclick = () => alForm(null);
   bindRows($('#altbl', page), als, alForm);
   $('#salch', page).onclick = () => { const m = modal('تعديل الأجر', `<div class="fg">${field('الراتب الأساسي', inp('b', e.basic, 'type="number" step="0.01" min="0"'))}${field('بدل السكن', inp('h', e.housing, 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('t', e.transport, 'type="number" step="0.01" min="0"'))}
