@@ -77,6 +77,8 @@ async function attSelfieNative(cam) {
   try { const r = await cam.getPhoto({ quality: 60, width: 360, height: 360, resultType: 'dataUrl', source: 'CAMERA', direction: 'FRONT', saveToGallery: false, correctOrientation: true });
     return r && r.dataUrl ? r.dataUrl : null; } catch (e) { return null; }
 }
+// optional (0362, face matching): a camera that never answers does not hold the punch longer than ms
+const attSelfieMax = ms => Promise.race([attSelfie().catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
 function attSelfie() {
   const cam = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Camera;
   if (cam) return attSelfieNative(cam);
@@ -87,6 +89,7 @@ function attSelfie() {
       img.onload = () => { const k = Math.min(1, 360 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
         cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); fin(cv.toDataURL('image/jpeg', 0.6)); };
       img.onerror = () => { URL.revokeObjectURL(url); fin(null); }; img.src = url; };
+    inp.addEventListener('cancel', () => fin(null));   // closed without a photo: not every browser gives the page its focus back
     window.addEventListener('focus', () => setTimeout(() => { if (!inp.files || !inp.files.length) fin(null); }, 1500), { once: true });
     inp.click(); });
 }
@@ -102,7 +105,7 @@ function bindClock(page) {
     let pos = null, photo = null;
     let fph = null; const fm = typeof faceUse === 'function' && faceUse();   // 0362: he uses face matching: without a camera the punch still goes
     if (S.myEmp && S.myEmp.att_selfie) { photo = await attSelfie(); if (!photo) { showErr($('#clkerr', page), new Error(tr('التقط صورة لوجهك لتسجيل الحضور'))); return; } }
-    if (fm) fph = photo || await attSelfie().catch(() => null);
+    if (fm) fph = photo || await attSelfieMax(60000);
     const remote = S.myEmp && !S.myEmp.att_any_place ? await db.rpc('my_remote_today', { p_company: S.cid }).catch(() => false) : false;
     if (!(S.myEmp && S.myEmp.att_any_place) && remote !== true) try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geolocation'))); }
     catch (e) { pos = null; }
