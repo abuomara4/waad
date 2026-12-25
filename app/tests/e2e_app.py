@@ -4586,6 +4586,114 @@ with sync_playwright() as pw:
         if not g57.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or g57.locator('#page .err').count(): bad57.append(h57)
     go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#oesa'); g57.click('#oesa'); shot57('m_oee_form'); g57.evaluate("document.getElementById('dlg').close()")
     ok(not bad57, 'free operations (0357): the screens fit a 360 px phone %s' % bad57); ok(not g57.errors, 'free operations (0357): no page errors ' + '; '.join(g57.errors)[:600]); g57.context.close()
+    # ===== 0361: linked stores — the real Edge Function (deno) against invented Salla and Zid servers =====
+    import subprocess, hmac as hm61, hashlib as hl61
+    HP61 = int(BASE.rsplit(':', 1)[1]); MP61 = HP61 + 71; MK61 = 'http://127.0.0.1:%d' % MP61; FD61 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'supabase', 'functions')
+    pm61 = subprocess.Popen(['deno', 'run', '--allow-net', os.path.join(FD61, '_shared', 'stores_mock.ts'), str(MP61)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def fn61(keys):
+        env = dict(os.environ, DENO_SERVE_ADDRESS='tcp:127.0.0.1:%d' % (HP61 + 70), SUPABASE_URL=BASE, SUPABASE_ANON_KEY='test-publishable-key', SUPABASE_SERVICE_ROLE_KEY='test-service-key', STORES_APP_URL=BASE + '/waad-app.html',
+                   SALLA_ACCOUNTS=MK61 + '/salla', SALLA_API=MK61 + '/salla/admin/v2', ZID_OAUTH=MK61 + '/zid', ZID_API=MK61 + '/zid')
+        if keys: env.update(STORE_TOKEN_KEY='e2e-only-' * 5, SALLA_CLIENT_ID='sc', SALLA_CLIENT_SECRET='salla-secret', SALLA_WEBHOOK_SECRET='hook-salla', SALLA_APP_ID='77', ZID_CLIENT_ID='zc', ZID_CLIENT_SECRET='zid-secret', ZID_APP_EVENT_SECRET='zid-app')
+        return subprocess.Popen(['deno', 'run', '--allow-net', '--allow-env', os.path.join(FD61, 'stores', 'index.ts')], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def http61(url, data=None, h={}):
+        class NoR(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a): return None
+        rq = urllib.request.Request(url, data=data if data is None or isinstance(data, bytes) else json.dumps(data).encode(), headers={'Content-Type': 'application/json', **h})
+        try: r = urllib.request.build_opener(NoR).open(rq, timeout=60)
+        except urllib.error.HTTPError as e: r = e
+        except OSError: return 0, '', None
+        return r.status, r.read().decode(), r.headers.get('Location')
+    def up61(url):
+        for _ in range(120):
+            if http61(url)[0] in (200, 401, 404, 405): return True
+            time.sleep(0.25)
+    mock61 = lambda path, d=None: json.loads(http61(MK61 + path, d)[1])
+    FN61 = BASE + '/functions/v1/stores'; pf61 = fn61(False)
+    try:
+        ok(up61(MK61 + '/_state') and up61('http://127.0.0.1:%d/x' % (HP61 + 70)), 'stores (0361): the function and the invented stores are running')
+        p61 = new_page(b); signup(p61, 'own361@waad.test'); p61.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+        c61 = p61.evaluate("db.rpc('create_company', { p_name: 'متجر 361', p_vat: '300000000036123', p_cr: '1010000363' })"); p61.reload(); p61.wait_for_selector('#nav', state='attached', timeout=20000)
+        def wf61(js, t=20000): p61.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+        def shot61(n):
+            if os.environ.get('SHOTS61'): p61.wait_for_timeout(300); p61.screenshot(path=os.path.join(os.environ['SHOTS61'], n + '.png'), full_page=True)
+        p61.evaluate("""async c => { for (const [code, name, sale_price] of [['SL-1', 'صنف أول 361', 100], ['ZD-1', 'صنف زد 361', 80], ['IN-2', 'صنف وعد الثاني', 100]]) { const [i] = await db.ins('items', { company_id: c, code, name, type: 'stock', sale_price, vat_rate: 15 });
+            const id = i ? i.id : (await db.get('items', { company_id: 'eq.' + c, code: 'eq.' + code }))[0].id; await db.rpc('stock_adjust', { p_company: c, p_item: id, p_date: today(), p_qty: 20, p_unit_cost: 30, p_reason: 'رصيد أول', p_opening: true }); } }""", c61)
+        go(p61, '#/storelinks'); p61.wait_for_selector('#s6off'); shot61('off'); ok(p61.locator('#s6n').count() == 0 and 'غير متاح بعد' in p61.inner_text('#s6off') and set(mock61('/_state')['log']) == {'GET /_state'}, 'stores (0361): without the keys the screen says it is not available and no store is called')
+        pf61.kill(); pf61.wait(); pf61 = fn61(True); up61('http://127.0.0.1:%d/x' % (HP61 + 70))
+        # Zid: the platform's sign-in, back with a one-time claim
+        go(p61, '#/home'); go(p61, '#/storelinks'); p61.wait_for_selector('#s6n'); p61.click('#s6n'); p61.wait_for_selector('#dlg [data-p=zid]'); shot61('pick'); p61.click('#dlg [data-p=zid]'); p61.wait_for_selector('#s6g')
+        st61 = urllib.parse.parse_qs(urllib.parse.urlparse(p61.get_attribute('#s6g', 'href')).query)['state'][0]; mock61('/_set', {'codes': {'good': '6001'}})
+        r61 = http61(FN61 + '/callback/zid?code=good&state=' + st61); ok(r61[0] == 302 and '#/storelinks?claim=' in r61[2] and 'zid-' not in r61[2], 'stores (0361): back from the platform with a claim, no key in the address')
+        p61.evaluate("document.getElementById('dlg').close()"); p61.goto(BASE + '/none'); p61.goto(r61[2]); p61.wait_for_selector('[data-link]', timeout=20000); ok('claim' not in p61.url and 'زد 6001' in p61.inner_text('[data-link]'), 'stores (0361): linked, and the claim left the address')
+        for _ in range(40):
+            hk61 = mock61('/_state')['zid']['hooks']
+            if len(hk61) == 4: break
+            time.sleep(0.25)
+        ok(len(hk61) == 4 and sql("select count(*) from public.store_link_secrets where access_token like 'v1.%%' and access_token not like '%%zid%%' and company_id = '%s'" % c61) == '1', 'stores (0361): four webhooks asked for, the keys kept sealed')
+        # Salla: a code typed inside the store
+        def salla61(ev, data, secret='hook-salla'):
+            bd = json.dumps({'event': ev, 'merchant': 5001, 'created_at': datetime.datetime.utcnow().strftime('%a %b %d %Y %H:%M:%S GMT+0000'), 'data': data}).encode()
+            return http61(FN61 + '/hook/salla', bd, {'X-Salla-Signature': hm61.new(secret.encode(), bd, hl61.sha256).hexdigest(), 'X-Salla-Security-Strategy': 'Signature'})[0]
+        tk61 = mock61('/_issue', {'p': 'salla', 'm': '5001'}); ok(salla61('app.store.authorize', dict(tk61, expires=1209600)) == 200, 'stores (0361): the store''s keys arrive signed')
+        p61.click('#s6n'); p61.wait_for_selector('#dlg [data-p=salla]'); p61.click('#dlg [data-p=salla]'); p61.wait_for_selector('#s6c'); shot61('salla_code'); salla61('app.settings.updated', {'settings': {'waad_code': p61.inner_text('#s6c')}}); p61.click('#s6ck'); wf61("document.querySelectorAll('[data-link]').length === 2")
+        ok(p61.locator('[data-link]').count() == 2, 'stores (0361): linked by the code'); shot61('links')
+        # orders
+        now61 = datetime.datetime.utcnow(); rd61 = (now61 + datetime.timedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S'); at61 = {'date': rd61 + '.000000', 'timezone_type': 3, 'timezone': 'Asia/Riyadh'}; sar61 = lambda v: {'amount': v, 'currency': 'SAR'}
+        def so61(i, **k):
+            o = {'merchant': 5001, 'id': i, 'reference_id': 7000 + i, 'date': at61, 'updated_at': at61, 'status': {'slug': 'under_review'}, 'payment_method': 'mada', 'customer': {'full_name': 'عميل المتجر', 'mobile': 501112233, 'mobile_code': '+966', 'email': 'a@example.test', 'city': 'الرياض'},
+                 'amounts': {'sub_total': sar61(300), 'shipping_cost': sar61(20), 'cash_on_delivery': sar61(0), 'tax': {'percent': '15.00', 'amount': sar61(43.5)}, 'discounts': [{'code': 'EID', 'discount': '30.00'}], 'total': sar61(333.5)},
+                 'items': [{'name': 'صنف أول', 'sku': 'SL-1', 'quantity': 2, 'amounts': {'price_without_tax': sar61(100), 'tax': {'percent': '15.00'}}}, {'name': 'صنف ثان', 'sku': 'SL-2', 'quantity': 1, 'amounts': {'price_without_tax': sar61(100), 'tax': {'percent': '15.00'}}}]}
+            o.update(k); return o
+        bad61 = so61(2); bad61['amounts'] = dict(bad61['amounts'], total=sar61(333.49)); mock61('/_put', {'p': 'salla', 'k': 'orders', 'v': {'1': so61(1), '2': bad61}})
+        ok(salla61('order.created', so61(1), 'wrong') == 401 and sql("select count(*) from public.store_events where company_id = '%s'" % c61) == '0', 'stores (0361): a wrong signature leaves nothing')
+        ok([salla61('order.created', {'id': 1}), salla61('order.created', {'id': 1}), salla61('order.created', {'id': 2})] == [200] * 3, 'stores (0361): deliveries answered at once')
+        def st61(i): return sql("select coalesce((select status || '/' || array_to_string(reasons, ',') from public.store_orders where company_id = '%s' and ext_id = '%s'), '')" % (c61, i))
+        def until61(f, n=60):
+            for _ in range(n):
+                if f(): return True
+                time.sleep(0.25)
+            return False
+        ok(until61(lambda: st61(1) == 'held/items' and st61(2) == 'held/items,total'), 'stores (0361): an unknown item and a wrong total wait for a person ' + st61(1) + ' ' + st61(2))
+        go(p61, '#/storelinks?t=orders'); p61.wait_for_selector('#s6o tr[data-row]'); shot61('orders'); p61.locator('#s6o tr[data-row]').filter(has_text='7001').click(); p61.wait_for_selector('#dlg [data-m]'); shot61('order_held'); p61.click('#dlg [data-m]')
+        p61.wait_for_selector('#dlg [data-ipq]'); p61.fill('#dlg [data-ipq]', 'IN-2'); p61.wait_for_selector('#dlg [data-ipo]'); p61.click('#dlg [data-ipo]'); p61.click('#mok'); wf61("document.querySelector('#mok') && document.querySelector('#dlg').innerText.includes('قبول وإنشاء أمر بيع')")
+        ok(st61(1) == 'ready/' and st61(2) == 'held/total', 'stores (0361): matched once, remembered for the other order'); shot61('order_ready'); p61.click('#mok'); wf61("!document.querySelector('#dlg[open]')")
+        ok(sql("select total || '/' || vat from public.sales_orders where company_id = '%s'" % c61) == '333.50/43.50', 'stores (0361): the sales order is the store''s total to the halala')
+        # settings: Waad invoices, quantities out for one item
+        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=set]'); lk61 = p61.locator('[data-link]').filter(has_text='سلة'); lk61.locator('[data-s6=set]').click(); p61.wait_for_selector('#dlg [name=push_stock]'); shot61('settings'); p61.check('#dlg [name=push_stock]'); p61.click('#mok'); wf61("document.querySelector('#merr').innerText.includes('المستودع')")
+        p61.check('#dlg [name=invoice_by][value=waad]'); p61.check('#dlg [name=auto_invoice]'); p61.select_option('#dlg [name=warehouse]', index=1); p61.check('#dlg [name=push_price]'); p61.fill('#dlg [name=safety]', '3'); modal_ok(p61)
+        ok(sql("select invoice_by || auto_invoice || push_stock || safety_qty::int from public.store_links where company_id = '%s' and platform = 'salla'" % c61) == 'waadtruetrue3', 'stores (0361): the settings are saved')
+        mock61('/_put', {'p': 'salla', 'k': 'products', 'v': [{'id': 11, 'sku': 'SL-1', 'name': 'صنف أول', 'skus': []}, {'id': 12, 'sku': 'XX', 'name': 'صنف آخر', 'skus': []}]})
+        lid61 = sql("select id from public.store_links where company_id = '%s' and platform = 'salla'" % c61); go(p61, '#/storelinks?t=items&l=' + lid61); p61.wait_for_selector('#s6it'); p61.click('#s6it'); wf61("document.querySelector('#s6i').innerText.includes('XX')")
+        p61.locator('#s6i tr[data-row]').filter(has_text='SL-1').click(); p61.wait_for_selector('#dlg [name=ss]'); p61.check('#dlg [name=ss]'); p61.check('#dlg [name=sp]'); shot61('item_send'); modal_ok(p61)
+        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=sync]'); p61.locator('[data-link]').filter(has_text='سلة').locator('[data-s6=sync]').click(); ok(until61(lambda: mock61('/_state')['stock'].get('11') == 17), 'stores (0361): 20 on hand less 3 kept: 17 sent to the store'); s61 = mock61('/_state'); ok(s61['price'] == {'11': 115} and '12' not in s61['stock'], 'stores (0361): the price with VAT, and nothing for an item not chosen')
+        go(p61, '#/storelinks?t=items&s=send&l=' + lid61); p61.wait_for_selector('#s6i tr[data-row]'); shot61('items')
+        # accepted with its invoice, then cancelled in the store; the job catches an order whose webhook never came
+        mock61('/_put', {'p': 'salla', 'k': 'orders', 'v': {'1': so61(1, status={'slug': 'canceled'}), '3': so61(3)}}); sqlx("update public.store_link_state set next_sync_at = now() where company_id = '%s'" % c61)
+        sk61 = sql("select k from public.file_sweep_key limit 1"); jr61 = json.loads(http61(FN61, {'op': 'sweep', 'key': sk61})[1]); ok(jr61.get('links') == 2 and st61(3) == 'ready/' and sql("select attention from public.store_orders where company_id = '%s' and ext_id = '1'" % c61) == 'cancelled', 'stores (0361): the job brings a missed order and sees a cancellation ' + json.dumps(jr61))
+        ok(http61(FN61, {'op': 'sweep', 'key': 'x'})[0] == 403, 'stores (0361): the job''s door needs its key')
+        go(p61, '#/home'); nt61 = p61.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"); ok('تنتظر المراجعة' in nt61, 'stores (0361): the bell says it')
+        go(p61, '#/shoporders'); p61.wait_for_selector('tr[data-row]'); p61.locator('tr[data-row]').filter(has_text='7003').click(); p61.click('#mok'); wf61("!document.querySelector('#dlg[open]')"); ok(until61(lambda: sql("select count(*) from public.sales_invoices where company_id = '%s' and total = 333.50 and vat = 43.50" % c61) == '1'), 'stores (0361): accepted on the usual orders screen, invoiced by Waad to the same total')
+        go(p61, '#/storelinks?t=orders'); p61.wait_for_selector('#s6o tr[data-row]'); p61.locator('#s6o tr[data-row]').filter(has_text='7001').click(); p61.wait_for_selector('#s6cl', state='attached'); p61.click('#dlg summary'); p61.fill('#dlg [name=cr]', 'أُلغي أمر البيع'); shot61('order_attention'); p61.click('#s6cl'); wf61("!document.querySelector('#dlg[open]')"); ok(sql("select count(*) from public.store_orders where company_id = '%s' and attention is not null" % c61) == '0', 'stores (0361): the change is marked handled')
+        # Zid's order, signed with that store's own password
+        zo61 = {'merchant': 6001, 'id': 8001, 'code': 'ZD8001', 'order_status': {'code': 'new'}, 'payment_status': 'pending', 'order_total': '82.78965', 'currency_code': 'SAR', 'created_at': now61.strftime('%Y-%m-%d %H:%M:%S'), 'updated_at': now61.strftime('%Y-%m-%d %H:%M:%S'),
+                'payment': {'method': {'code': 'zid_cod'}, 'invoice': [{'code': k, 'value': x} for k, x in [('sub_totals_before_vat', '79.99'), ('coupon', '-7.999'), ('taxable_amount', '71.991'), ('vat', '10.79865'), ('shipping', '15.00'), ('free_shipping_coupon', '-15.00'), ('total', '82.78965')]]},
+                'products': [{'id': '3f2b8c1e-5a4d-4e8f-9b7a-1c2d3e4f5a6b', 'name': 'صنف زد', 'sku': 'ZD-1', 'quantity': '1', 'net_price_with_additions': 79.99, 'tax_percentage': 0.15}], 'customer': {'name': 'مشتر زد', 'mobile': '966502223344'}, 'shipping': {'address': {'city': {'name': 'جدة'}}}, 'refunds': []}
+        mock61('/_put', {'p': 'zid', 'k': 'orders', 'v': {'8001': zo61}}); zb61 = json.dumps(zo61).encode(); zp61 = urllib.parse.urlparse(hk61[0]['target_url']).path
+        zh61 = lambda pw: http61(BASE + zp61, zb61, {'Webhook-Event': 'order.create', 'X-Signature': hm61.new(pw.encode(), zb61, hl61.sha256).hexdigest()})[0]
+        ok([zh61('no'), zh61(hk61[0]['password'])] == [401, 200] and until61(lambda: st61(8001) == 'ready/'), 'stores (0361): Zid''s order with its own signature is ready')
+        # disconnect, then a late webhook
+        go(p61, '#/home'); go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=off]'); p61.locator('[data-link]').filter(has_text='زد 6001').locator('[data-s6=off]').click(); p61.wait_for_selector('#dlg[open] #mok'); p61.click('#mok'); wf61("document.querySelectorAll('[data-s6=off]').length === 1")
+        ok(mock61('/_state')['zid']['hooks'] == [] and zh61(hk61[0]['password']) == 401 and sql("select count(*) from public.store_link_secrets where company_id = '%s'" % c61) == '1', 'stores (0361): disconnected: webhooks and keys gone, a late message refused')
+        ok(all(inmenu(p61, h) for h in ['#/storelinks', '#/channels']), 'stores (0361): the screen is in the menu')
+        shot61('links_after'); p61.set_viewport_size({'width': 360, 'height': 780}); wide61 = []
+        for h61 in ['#/storelinks', '#/storelinks?t=orders&s=all', '#/storelinks?t=items&s=all']:
+            go(p61, h61); p61.wait_for_timeout(700); shot61('m_' + re.sub(r'\W+', '_', h61))
+            if not p61.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or p61.locator('#page .err').count(): wide61.append(h61)
+        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=set]'); p61.click('[data-s6=set]'); p61.wait_for_selector('#dlg [name=safety]'); shot61('m_settings'); wide61 += [] if p61.evaluate("document.getElementById('dlg').scrollWidth <= innerWidth") else ['settings']; p61.evaluate("document.getElementById('dlg').close()")
+        ok(not wide61, 'stores (0361): the screens fit a 360 px phone %s' % wide61); ok(not p61.errors, 'stores (0361): no page errors ' + '; '.join(p61.errors)[:600]); p61.context.close()
+    finally:
+        pf61.kill(); pm61.kill()
+    # ===== end of 0361 =====
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
