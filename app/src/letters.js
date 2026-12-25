@@ -133,6 +133,7 @@ async function imgToLogo(file) {
    (a tax invoice must be in Arabic; the English is alongside) */
 function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
   const c = S.company || {}, sale = key === 'sales', b2b = !!(party && party.vat_no), src = doc;
+  const ct = sale && typeof cpContact === 'function' ? cpContact() : {}, wn = sale && !cn && typeof cpWarrantyNote === 'function' ? cpWarrantyNote(party, doc.date) : '';   // 0360: the seller's contact and what was paid
   if (cn) { doc = Object.assign({}, cn, { due_date: null, status: 'posted' }); paid = 0; }
   const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
   const two = (ar, en) => `<div>${esc(ar)}</div>${en && en !== ar ? `<div class="iv-en" dir="ltr">${esc(en)}</div>` : ''}`;
@@ -146,7 +147,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
   const row = (ar, en, v) => `<tr><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const html = `<div class="iv${held ? ' iv-held' : ''}" dir="rtl" data-nt>${held ? `<div class="iv-draft">${L('مسودة غير معتمدة من زاتكا، لا تُسلَّم للعميل', 'DRAFT, not cleared by ZATCA. Not for the customer')}</div>` : ''}
     <div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || c.address)}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || c.address)}</div>` : ''}${ct.phone || ct.email ? `<div class="ph-ids">${ct.phone ? 'هاتف <bdi dir="ltr">Tel.</bdi> <bdi dir="ltr" class="num">' + esc(ct.phone) + '</bdi>' : ''}${ct.phone && ct.email ? ' · ' : ''}${ct.email ? '<bdi dir="ltr">' + esc(ct.email) + '</bdi>' : ''}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>
     <table class="iv-meta"><tbody>
       <tr><td>${cn ? L('رقم الإشعار', 'Credit note No.') : dn ? L('رقم الإشعار', 'Debit note No.') : L('رقم الفاتورة', 'Invoice No.')}</td><td class="num">${esc(doc.no)}</td><td>${L('تاريخ الإصدار', 'Issue date')}</td><td class="num">${esc(fdate(doc.date))}${sale && doc.created_at ? ' <span class="small">' + esc(new Date(doc.created_at).toTimeString().slice(0, 5)) + '</span>' : ''}</td></tr>
@@ -162,13 +163,24 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
     <div class="iv-bot">${qr ? `<div class="iv-qr">${qr}<div class="small">${L('رمز الفاتورة الإلكترونية', 'E-invoice QR')}</div></div>` : ''}<table class="iv-tot"><tbody>${row('الإجمالي قبل الضريبة', 'Total excl. VAT', money(doc.subtotal))}${row('ضريبة القيمة المضافة', 'VAT', money(doc.vat))}
       <tr class="iv-grand"><td>${cn ? L('إجمالي الإشعار', 'Credit total') : L('الإجمالي المستحق', 'Total due')}</td><td class="num r">${money(doc.total)}</td></tr>
       ${doc.currency && !cn ? row('الإجمالي بالعملة', 'Total in currency', moneyN(doc.fx_total) + ' ' + esc(doc.currency)) + row('سعر الصرف', 'Exchange rate', String(+doc.fx_rate)) : ''}
-      ${n0(paid) ? row('المسدد', 'Paid', money(paid)) + row('المتبقي', 'Balance', money(n0(doc.total) - n0(paid))) : ''}</tbody></table></div>
+      ${n0(paid) || (sale && !cn && !dn && CP6.buyer(party) === 'consumer') ? row('المسدد', 'Paid', money(n0(paid))) + row('المتبقي', 'Balance', money(n0(doc.total) - n0(paid))) : ''}</tbody></table></div>
     ${doc.note ? `<p class="small" data-dl="note">${esc(doc.note)}</p>` : ''}
+    ${wn ? `<p class="small" style="white-space:pre-wrap">${esc(wn)}</p>` : ''}
     ${sale && !cn && c.iban ? `<p class="small" data-dl="bank">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' · ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
     <div class="iv-foot">${L('صدرت من نظام وعد · تاريخ الطباعة <span class="num">' + esc(today()) + '</span>', 'Issued by Waad · printed <span class="num">' + esc(today()) + '</span>')}</div></div>`;
   // 0310: the company's template for its own sales invoices and notes (the tax title and Arabic are always kept on these)
   const out = sale && typeof docTpl === 'function' ? docTpl(cn ? 'credit' : 'invoice', html) : html;
   return sale ? dlApply('invoice', out) : out;   // 0358: the company's own layout of the body
+}
+// 0360: the notice to the other trader (CTL arts. 58, 59); opened from #/consumer
+function tradeLetter(c, p, doc, kind) {
+  const co = S.company || {}, ct = cpContact(), ex = c.kind === 'excess', w = document.createElement('div'); w.dir = 'rtl'; w.setAttribute('data-nt', ''); w.className = 'cnl';
+  w.innerHTML = `<div style="border-bottom:1px solid #999;padding-bottom:4mm;margin-bottom:8mm">${co.logo ? `<img src="${esc(co.logo)}" alt="" style="max-height:18mm">` : ''}<div style="font-weight:700;font-size:14pt">${esc(co.name || '')}</div><div>${co.cr_no ? 'السجل التجاري ' + esc(co.cr_no) : ''} ${ct.phone ? ' · هاتف <bdi dir="ltr">' + esc(ct.phone) + '</bdi>' : ''}${ct.email ? ' · <bdi dir="ltr">' + esc(ct.email) + '</bdi>' : ''}</div></div>
+    <p>الرقم: ${esc(c.no)}<br>التاريخ: ${esc(c.notified_on || today())}</p><p>السادة ${esc((p || {}).name || '')}</p><p>السلام عليكم ورحمة الله وبركاته،</p><h2 style="font-size:14pt">الموضوع: إخطار ${ex ? 'بكمية زائدة في المبيع' : 'بنقص أو عيب في المبيع'}</h2>
+    <p>${ex ? 'نشير إلى ما سلمناه لكم' : 'نشير إلى ما استلمناه منكم'} بتاريخ ${esc(c.delivered_on)} بموجب السند رقم ${esc((doc || {}).no || '')}${doc && doc.supplier_doc ? ' (إشعاركم رقم ' + esc(doc.supplier_doc) + ')' : ''}، ونخطركم بما يأتي:</p>
+    <p style="border:1px solid #999;padding:4mm;white-space:pre-wrap"><b>${esc(kind)}</b>\n${esc(c.detail)}${c.amount ? '\nالقيمة: ' + money(c.amount) : ''}\nتاريخ الاكتشاف: ${esc(c.found_on)}</p>
+    <p>${ex ? 'ونطلب تكملة ثمن الكمية الزائدة أو إعادتها إلينا.' : 'ونطلب معالجة ذلك وإفادتنا كتابة، مع احتفاظنا بحقوقنا كافة.'}${c.notify_by || c.suit_by ? ` ويأتي هذا الإخطار وفق المادة (${ex ? 'التاسعة والخمسين' : 'الثامنة والخمسين'}) من نظام المعاملات التجارية.` : ''}</p><p>وتقبلوا تحياتنا،</p><p style="margin-top:14mm">الاسم: ______________________<br><br>التوقيع والختم: ______________________</p>`;
+  printWith(w, '@page{size:A4 portrait;margin:20mm}.cnl{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:12pt;line-height:1.9;color:#000}');
 }
 // the PDF made in the browser is one long drawing cut every page: here a designed sheet gets its own breaks (rows whole, header repeated)
 function dlPages(doc) {

@@ -245,7 +245,7 @@ NEW_POLICIES = [
    [('يسجل المرتجع في النظام فور استلامه.', 'The return is recorded on receipt.'), ('يعتمد المشرف المرتجع فوق حد معين.', 'A supervisor approves returns above a set amount.'),
     ('تحلل أسباب المرتجعات شهريا.', 'Return reasons are analysed monthly.')],
    [('الكاشير والمبيعات: تطبيق الشروط.', 'Cashiers and sales: apply the terms.'), ('المستودع: فحص المرتجع.', 'Warehouse: inspect returns.'), ('المالية: الإشعارات والرد.', 'Finance: credit notes and refunds.')],
-   'نظام التجارة الإلكترونية وأنظمة حماية المستهلك عند انطباقها؛ ' + INTERNAL)),
+   'نظام التجارة الإلكترونية حتى 26 مايو 2027، ثم نظام حماية المستهلك من 27 مايو 2027، عند انطباقهما؛ ' + INTERNAL)),
  ('sales', P('quotes', 'سياسة عروض الأسعار والتعاقد مع العملاء', 'Quotations and customer contracts policy',
    ('عروض واضحة وعقود تحمي الطرفين وتسهل التحصيل.', 'Clear quotes and contracts that protect both sides and ease collection.'),
    ('تطبق على كل عرض أو عقد مع عميل.', 'Applies to every customer quote or contract.'),

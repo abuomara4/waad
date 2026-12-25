@@ -2197,7 +2197,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -22895,6 +22895,217 @@ select t.ok((select count(*) = 0 from public.gov_meetings) and (select count(*) 
 reset role; select t.ok((select count(*) = 1 from public.gov_meetings where company_id = :'c59') and (select count(*) = 1 from public.doa_rules where company_id = :'c59'), 'board plan (0359): nothing is deleted');
 select set_config('request.jwt.claim.sub', '', false);
 -- <<< 0359
+
+-- ================= 0360: consumer protection and commercial transactions =================
+reset role;
+\set o60 '00000000-0000-0000-0000-000000036001'
+\set x60 '00000000-0000-0000-0000-000000036002'
+\set e60 '00000000-0000-0000-0000-000000036003'
+insert into auth.users(id, email) values (:'o60', 'o60@test'), (:'x60', 'x60@test'), (:'e60', 'e60@test');
+-- the reckoning: the law's own words, 180 days after the day of publication
+select t.ok(public.cpl_from() = date '2026-11-27' + 180 + 1 and public.ctl_from() = date '2026-11-13' + 180 + 1 and public.cpl_from() = date '2027-05-27' and public.ctl_from() = date '2027-05-13', 'laws (0360): in force the day after the 180 days have passed');
+select set_config('request.jwt.claim.sub', :'x60', false); set role authenticated;
+select public.create_company('منشأة أخرى 360', '300000000036023', '1010036002') as cx60 \gset
+select set_config('request.jwt.claim.sub', :'o60', false);
+select public.create_company('معرض ومركز صيانة 360', '300000000036013', '1010036001') as c60 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c60', '1', 'موظف عادي', true, 'm', 'بائع', '2024-01-01', 4000) returning id as emp60 \gset
+reset role; insert into public.members(company_id, user_id, role, employee_id) values (:'c60', :'e60', 'employee', :'emp60');
+select t.ok(not public.cpl_on(:'c60', '2027-05-26') and public.cpl_on(:'c60', '2027-05-27') and not public.ctl_on(:'c60', '2027-05-12') and public.ctl_on(:'c60', '2027-05-13') and not public.cpl_on(:'c60', null), 'laws (0360): nothing applies the day before, all from the day itself');
+select t.ok(public.stat_warranty_end('2027-06-01', false, false) = '2029-06-01' and public.stat_warranty_end('2028-02-29', false, false) = '2030-02-28' and public.stat_warranty_end('2027-12-31', false, true) = '2028-12-31' and public.stat_warranty_end('2027-06-01', true, false) = '2028-06-01',
+  'warranty (0360): two years for goods, one for a used product when agreed, one for a service');
+select t.ok((select notify_by = '2027-06-16' and suit_by = '2027-08-30' from public.trade_dates('short', '2027-06-01', null)) and (select notify_by is null and suit_by = '2028-06-01' from public.trade_dates('hidden', '2027-06-01', null))
+  and (select notify_by = '2027-06-16' and suit_by = '2027-07-31' from public.trade_dates('excess', '2027-06-01', null)), 'traders (0360): 15 and 90 days, a year for hidden defects, 60 for an excess');
+select t.ok(public.cp_exempt('custom', true) and public.cp_exempt('custom', false) and not public.cp_exempt('perishable', true) and public.cp_exempt('perishable', false) and not public.cp_exempt('done_service', false) and not public.cp_exempt(null, true), 'rescission (0360): each law has its own exceptions');
+set role authenticated;
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, shop) values (:'c60', 'PHN', 'جوال 360', 'service', 'حبة', 1000, 15, true) returning id as svc60 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, shop, warranty_months) values (:'c60', 'FAN', 'مروحة 360', 'stock', 'حبة', 100, 15, true, 6) returning id as fan60 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, shop) values (:'c60', 'TSH', 'قميص مطبوع باسم العميل', 'service', 'حبة', 50, 15, true) returning id as cus60 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c60', 'customer', 'سارة المستهلكة', '0550000360') returning id as pc60 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c60', 'customer', 'شركة تاجرة 360', '300000000036033') returning id as pb60 \gset
+insert into public.parties(company_id, kind, name) values (:'c60', 'supplier', 'مورد 360') returning id as ps60 \gset
+reset role;
+select t.ok(public.cp_consumer(:'pc60') and not public.cp_consumer(:'pb60'), 'consumer (0360): not set: a VAT number means a trader, otherwise treated as a consumer');
+update public.parties set buyer_type = 'consumer' where id = :'pb60'; select t.ok(public.cp_consumer(:'pb60'), 'consumer (0360): the company''s own choice wins over the hint (a company may buy as a consumer)'); update public.parties set buyer_type = null where id = :'pb60';
+set role authenticated;
+select t.err($$update public.parties set buyer_type = 'x' where id = '$$ || :'pc60' || $$'$$, 'check', 'consumer (0360): only consumer or trader');
+-- item details
+select public.item_consumer_set(:'cus60', '{"no_rescind":"custom"}');
+select public.item_consumer_set(:'fan60', '{"origin":"السعودية","brand":"نسمة"}');
+select t.err($$select public.item_consumer_set('$$ || :'fan60' || $$', '{"no_rescind":"whim"}')$$, 'check', 'items (0360): an exception needs a legal reason');
+-- before the date: the shop as before, with the 15 days and the 7 days of the E-Commerce Law
+reset role; update public.companies set shop_key = md5('shop360') where id = :'c60';
+set role anon;
+select public.shop_order(md5('shop360'), 'سارة المستهلكة', '0550000360', null, 'الرياض', null, null, jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1))) as w60a \gset
+select t.ok(not (public.shop_view(md5('shop360'))->'consumer'->>'on')::boolean, 'shop (0360): before the date the new statements are not claimed');
+reset role;
+select t.ok((select deliver_by = public.riyadh_today() + 15 and buyer = 'consumer' and cpl_ok_at is null from public.shop_orders where no = :'w60a' and company_id = :'c60'), 'shop (0360): nothing agreed on delivery = 15 days');
+-- settings
+set role authenticated;
+select t.err($$select public.consumer_settings_set('$$ || :'c60' || $$', jsonb_build_object('cpl_early', public.riyadh_today() - 1))$$, 'من اليوم', 'settings (0360): early application does not reach back');
+select t.err($$select public.consumer_settings_set('$$ || :'c60' || $$', '{"cpl_early":"2027-05-27"}')$$, 'يسري تلقائيا', 'settings (0360): nor starts after the law itself');
+select t.err($$select public.consumer_settings_set('$$ || :'c60' || $$', '{"complaints_email":"x"}')$$, 'البريد', 'settings (0360): a wrong e-mail is refused');
+select public.consumer_settings_set(:'c60', jsonb_build_object('cpl_early', public.riyadh_today(), 'ctl_early', public.riyadh_today(), 'complaints', 'نرد خلال يومي عمل', 'complaints_email', 'care@test.sa'));
+select t.ok((select complaints = 'نرد خلال يومي عمل' and cpl_early = public.riyadh_today() from public.consumer_settings where company_id = :'c60'), 'settings (0360): the company applies the rules early');
+-- the shop once the rules are on
+set role anon;
+select t.ok((select (x->'consumer'->>'on')::boolean and x->'consumer'->>'complaints_email' = 'care@test.sa' and exists(select 1 from jsonb_array_elements(x->'items') i where i->'about'->>'no_rescind' = 'custom') and exists(select 1 from jsonb_array_elements(x->'items') i where i->'about'->>'origin' = 'السعودية')
+  from public.shop_view(md5('shop360')) x), 'shop (0360): complaints, origin and the excepted item are shown');
+select t.err($$select public.shop_order(md5('shop360'), 'سارة المستهلكة', '0550000360', null, null, null, null, jsonb_build_array(jsonb_build_object('item', '$$ || :'svc60' || $$', 'qty', 1)))$$, 'حقك في الفسخ', 'shop (0360): no order before the statements are accepted');
+select t.err($$select public.shop_order(md5('shop360'), 'سارة المستهلكة', '0550000360', null, null, null, null, jsonb_build_array(jsonb_build_object('item', '$$ || :'svc60' || $$', 'qty', 1)), false, null, '{"buyer":"x","ok":true}')$$, 'صفة الشراء', 'shop (0360): the buyer is a consumer or a business');
+select public.shop_order(md5('shop360'), 'سارة المستهلكة', '0550000360', null, 'الرياض', null, null, jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1)), false, null, '{"buyer":"consumer","ok":true}') as w60b \gset
+select public.shop_order(md5('shop360'), 'سارة المستهلكة', '0550000360', null, 'الرياض', null, null, jsonb_build_array(jsonb_build_object('item', :'cus60', 'qty', 1)), false, null, '{"ok":true}') as w60c \gset
+select public.shop_order(md5('shop360'), 'مؤسسة تشتري لنشاطها', '0550000361', null, 'الرياض', null, null, jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1)), false, null, '{"buyer":"business"}') as w60d \gset
+reset role;
+select t.ok((select cpl_ok_at is not null from public.shop_orders where no = :'w60b' and company_id = :'c60') and (select deliver_by is null and buyer = 'business' from public.shop_orders where no = :'w60d' and company_id = :'c60'), 'shop (0360): the acceptance is kept as proof; a business order carries no consumer period');
+select id as s60b from public.shop_orders where no = :'w60b' and company_id = :'c60' \gset
+select id as s60c from public.shop_orders where no = :'w60c' and company_id = :'c60' \gset
+select id as s60d from public.shop_orders where no = :'w60d' and company_id = :'c60' \gset
+set role authenticated;
+select public.shop_order_accept(:'s60b') \g /dev/null
+select public.shop_order_accept(:'s60c') \g /dev/null
+select public.shop_order_accept(:'s60d') \g /dev/null
+select t.ok((select buyer_type = 'business' from public.parties where company_id = :'c60' and name = 'مؤسسة تشتري لنشاطها') and (select buyer_type is null from public.parties where id = :'pc60'), 'shop (0360): a new customer keeps what he said he is; one on file is not changed');
+select t.err($$select public.delivery_delay_add('shop', '$$ || :'s60b' || $$', '{"reason":"تأخر الشحن","how":"phone"}')$$, 'التاريخ المتوقع', 'delay (0360): the new date is required');
+select public.delivery_delay_add('shop', :'s60b', jsonb_build_object('new_date', public.riyadh_today() + 20, 'reason', 'تأخر الشحن', 'how', 'whatsapp')) \g /dev/null
+select t.ok((select count(*) = 1 from public.delivery_delays where shop_order_id = :'s60b'), 'delay (0360): the notice to the customer is recorded');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60b' || $$","basis":"late","notice_how":"email","paid_method":"card"}')$$, 'لم يفت موعد', 'rescission (0360): a late order is late only after its day');
+select public.shop_order_delivered(:'s60b') \g /dev/null
+select public.shop_order_delivered(:'s60c') \g /dev/null
+select t.ok((select return_until = public.riyadh_today() + 7 from public.shop_orders where id = :'s60b'), 'shop (0360): the return period never ends before seven days');
+select t.err($$select public.delivery_delay_add('shop', '$$ || :'s60b' || $$', '{"new_date":"2030-01-01","reason":"تأخر","how":"phone"}')$$, 'سُلّم', 'delay (0360): not after delivery');
+-- rescission
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60c' || $$","notice_how":"email","paid_method":"card"}')$$, 'لا يشملها', 'rescission (0360): made to the customer''s order = no right to rescind');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60d' || $$","notice_how":"email","paid_method":"card"}')$$, 'للمستهلك فقط', 'rescission (0360): not for a purchase for a business');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60b' || $$","paid_method":"card"}')$$, 'كتابة', 'rescission (0360): the notice is in writing');
+select public.rescission_open(:'c60', jsonb_build_object('shop_order', :'s60b', 'notice_how', 'email', 'paid_method', 'card')) as r60 \gset
+select t.ok((select refund_due = notice_on + 14 and goods_due = notice_on + 7 and cpl and status = 'open' and party_id = :'pc60' from public.rescissions where id = :'r60'), 'rescission (0360): 7 days to return, 14 to refund, both from the notice');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60b' || $$","notice_how":"email","paid_method":"card"}')$$, 'من قبل', 'rescission (0360): once per order');
+-- the seven days, day 7 and day 8
+reset role; update public.consumer_settings set cpl_early = '2026-01-01', ctl_early = '2026-01-01' where company_id = :'c60'; set role authenticated;
+select public.rescission_open(:'c60', jsonb_build_object('party', :'pc60', 'contract_on', '2026-03-01', 'received_on', '2026-03-05', 'notice_on', '2026-03-12', 'notice_how', 'letter', 'paid_method', 'cash')) as r60b \gset
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"party":"$$ || :'pc60' || $$","contract_on":"2026-03-01","received_on":"2026-03-05","notice_on":"2026-03-13","notice_how":"letter","paid_method":"cash"}')$$, 'انتهت مهلة', 'rescission (0360): day 7 from receipt is in time, day 8 is not');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"party":"$$ || :'pc60' || $$","kind":"service","contract_on":"2026-03-01","notice_on":"2026-03-09","notice_how":"letter","paid_method":"cash"}')$$, 'من العقد', 'rescission (0360): a service counts from the contract');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"party":"$$ || :'pc60' || $$","basis":"late","contract_on":"2026-03-01","notice_on":"2026-03-16","notice_how":"letter","paid_method":"cash"}')$$, 'لم يفت', 'delivery (0360): day 15 is not late');
+select public.rescission_open(:'c60', jsonb_build_object('party', :'pc60', 'basis', 'late', 'contract_on', '2026-03-01', 'notice_on', '2026-03-17', 'notice_how', 'letter', 'paid_method', 'cash')) as r60c \gset
+select t.ok((select goods_due is null and refund_due = '2026-03-31' from public.rescissions where id = :'r60c'), 'delivery (0360): day 16 is late; nothing to return, the money in 14 days');
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"party":"$$ || :'pb60' || $$","contract_on":"2026-03-01","notice_on":"2026-03-02","notice_how":"letter","paid_method":"cash"}')$$, 'تاجر', 'rescission (0360): a trader has no such right');
+select public.rescission_open(:'c60', jsonb_build_object('party', :'pb60', 'goodwill', true, 'contract_on', '2026-03-01', 'received_on', '2026-03-02', 'notice_on', '2026-03-20', 'notice_how', 'letter', 'paid_method', 'cash')) \g /dev/null
+select t.ok((public.consumer_alerts(:'c60')->>'refund_late')::int = 1, 'rescission (0360): a refund waiting for the goods is not counted late, one with nothing to return is');
+select public.rescission_goods(:'r60b', null, '2026-03-14');
+select t.ok((public.consumer_alerts(:'c60')->>'refund_late')::int = 2, 'rescission (0360): the proof of sending ends the right to hold the money');
+select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"on":"2026-03-20","amount":100,"method":"transfer"}')$$, 'بالطريقة التي دفع', 'refund (0360): the same method unless agreed');
+select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"on":"2026-03-01","amount":100,"method":"cash"}')$$, 'بين الإشعار', 'refund (0360): not before the notice');
+select public.rescission_refund(:'r60b', '{"on":"2026-03-20","amount":100,"method":"transfer","alt":"agreed","alt_note":"وافقت برسالة"}');
+select t.ok((select status = 'refunded' and alt_reason = 'agreed' and closed_at is not null from public.rescissions where id = :'r60b'), 'refund (0360): another method with her clear consent');
+select t.err($$select public.rescission_end('$$ || :'r60b' || $$', 'refused', 'محاولة لاحقة')$$, 'أُغلق', 'refund (0360): a closed one stays closed');
+select t.err($$update public.rescissions set refund_due = null where true$$, 'permission|42501', 'rescission (0360): the record is written by its functions only');
+-- through an invoice: the credit note is the existing flow
+select public.post_sales_invoice(:'c60', jsonb_build_object('party', :'pc60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1, 'price', 1000, 'vat', 15)))) as i60 \gset
+select public.rescission_open(:'c60', jsonb_build_object('invoice', :'i60', 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'card')) as r60d \gset
+select t.err($$select public.rescission_refund('$$ || :'r60d' || $$', '{"amount":1150,"method":"card"}')$$, 'الإشعار الدائن', 'refund (0360): the credit note comes first');
+select id as l60 from public.sales_invoice_lines where invoice_id = :'i60' \gset
+select public.post_credit_note(:'c60', jsonb_build_object('kind', 'sales', 'doc', :'i60', 'reason', 'فسخ العقد', 'lines', jsonb_build_array(jsonb_build_object('line', :l60, 'qty', 1)))) as cn60 \gset
+select public.rescission_refund(:'r60d', jsonb_build_object('amount', 1150, 'method', 'card', 'credit_note', :'cn60'));
+select t.ok((select credit_note_id = :'cn60' and status = 'refunded' from public.rescissions where id = :'r60d'), 'refund (0360): closed with the invoice''s credit note');
+-- repair: warranty and approval
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c60', 'PRT', 'قطعة غيار 360', 'service', 'حبة', 40, 15) returning id as prt60 \gset
+select public.post_sales_invoice(:'c60', jsonb_build_object('party', :'pc60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1, 'price', 1000, 'vat', 15)))) as i60b \gset
+select t.ok((select (w->>'statutory')::date = (public.riyadh_today() + interval '1 year')::date and (w->>'valid')::boolean and w->>'own' is null from public.warranty_lookup(:'c60', :'i60b', :'svc60') w), 'warranty (0360): the ticket reads the statutory period beside the company''s own');
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60', 'fault', 'لا يعمل')) as m60 \gset
+select t.err($$select public.cs_rma_sale_set('$$ || :'m60' || $$', '{"invoice":"$$ || :'i60b' || $$","known_on":"2020-01-01"}')$$, 'بعد التسليم', 'repair (0360): he cannot have noticed before delivery');
+select t.ok((public.cs_rma_sale_set(:'m60', jsonb_build_object('invoice', :'i60b'))->>'free')::boolean, 'repair (0360): inside the statutory warranty');
+select t.ok((select in_warranty from public.cs_rma where id = :'m60'), 'repair (0360): and marked so');
+select public.cs_rma_save(:'c60', :'m60', '{"labor":100}') \g /dev/null
+select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'الضمان النظامي', 'repair (0360): not billed to the consumer inside it');
+select t.ok(not (public.cs_rma_sale_set(:'m60', jsonb_build_object('invoice', :'i60b', 'misuse', 'آثار سائل داخل الجهاز وصور الفحص مرفقة'))->>'free')::boolean, 'repair (0360): proven misuse is not under the warranty');
+select public.cs_rma_save(:'c60', :'m60', '{"in_warranty":false}') \g /dev/null
+select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'موافقة العميل', 'repair (0360): no invoice before the explicit approval');
+select public.cs_rma_move(:'m60', 'received', null);
+select t.err($$select public.cs_rma_move('$$ || :'m60' || $$', 'in_repair', null)$$, 'موافقته الصريحة', 'repair (0360): nor any work');
+select t.err($$select public.cs_rma_quote_send('$$ || :'m60' || $$', '{"work":"تغيير الشاشة","amount":115}')$$, 'مدة', 'repair (0360): the estimate says how long');
+select public.cs_rma_quote_send(:'m60', '{"work":"تغيير الشاشة","days":3,"amount":100}') as q60 \gset
+select t.err($$select public.cs_rma_quote_decide('$$ || :'q60' || $$', true, 'phone', '', null)$$, 'اسم', 'repair (0360): the approval names who gave it');
+select public.cs_rma_quote_decide(:'q60', true, 'phone', 'سارة', null);
+select t.ok((select status = 'approved' and how = 'phone' and person = 'سارة' and recorded_by = :'o60' and decided_at is not null from public.cs_rma_quotes where id = :'q60'), 'repair (0360): who, when and how');
+select public.cs_rma_move(:'m60', 'in_repair', null);
+select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'أعلى مما وافق', 'repair (0360): the invoice never exceeds what she approved');
+select t.ok((select count(*) = 0 from public.sales_invoices where company_id = :'c60' and note like 'أمر إرجاع%'), 'repair (0360): and nothing is posted');
+select public.cs_rma_quote_send(:'m60', '{"work":"تغيير الشاشة وتنظيف","days":3,"amount":115}') as q60b \gset
+select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'موافقة العميل', 'repair (0360): a new estimate needs a new approval');
+select public.portal_link_get(:'pc60') as tk60 \gset
+reset role; set role anon;
+select t.ok(jsonb_array_length(public.portal_repairs(:'tk60')) = 1 and public.portal_repairs(repeat('0', 64)) is null and public.portal_repairs(null) is null, 'portal (0360): her estimate on her own link only');
+select t.err($$select public.portal_repair_decide(repeat('0', 64), '$$ || :'q60b' || $$', true, 'دخيل')$$, 'غير صالح', 'portal (0360): a wrong link decides nothing');
+select t.err($$select public.portal_repair_decide(null, '$$ || :'q60b' || $$', true, 'دخيل')$$, 'غير صالح', 'portal (0360): nor no link');
+select public.portal_repair_decide(:'tk60', :'q60b', true, 'سارة أحمد');
+select t.err($$select public.portal_repair_decide('$$ || :'tk60' || $$', '$$ || :'q60b' || $$', false, 'سارة أحمد')$$, 'ليس بانتظار', 'portal (0360): one answer');
+reset role; set role authenticated;
+select public.cs_rma_invoice(:'m60') as ri60 \gset
+select t.ok((select total = 115 and note like '%تغيير الشاشة وتنظيف%' from public.sales_invoices where id = :'ri60') and (select how = 'portal' from public.cs_rma_quotes where id = :'q60b'), 'repair (0360): billed at the approved amount, the work written on the invoice');
+-- a trader's repair and a report after 60 days
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pb60', 'item', :'svc60')) as m60b \gset
+select public.cs_rma_save(:'c60', :'m60b', '{"labor":50}') \g /dev/null
+select public.cs_rma_invoice(:'m60b') \g /dev/null
+select t.ok((select invoice_id is not null from public.cs_rma where id = :'m60b'), 'repair (0360): a trader''s repair is billed as before');
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60c \gset
+select t.ok((public.cs_rma_sale_set(:'m60c', jsonb_build_object('delivered_on', public.riyadh_today() - 100, 'known_on', public.riyadh_today() - 60))->>'free')::boolean
+  and not (public.cs_rma_sale_set(:'m60c', jsonb_build_object('delivered_on', public.riyadh_today() - 100, 'known_on', public.riyadh_today() - 61))->>'free')::boolean, 'warranty (0360): reported on day 60 is in time, on day 61 is not');
+-- the day before the law and the company did not start early
+reset role; update public.consumer_settings set cpl_early = null, ctl_early = null where company_id = :'c60'; set role authenticated;
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60d \gset
+select public.cs_rma_save(:'c60', :'m60d', '{"labor":50}') \g /dev/null
+select t.ok(public.cs_rma_invoice(:'m60d') is not null, 'repair (0360): before the law the invoice works as it did');
+select public.rescission_open(:'c60', jsonb_build_object('party', :'pc60', 'contract_on', public.riyadh_today(), 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'cash')) as r60e \gset
+select t.ok((select not cpl and refund_due is null from public.rescissions where id = :'r60e'), 'rescission (0360): under the E-Commerce Law the 7 days are checked, the new law''s refund date is not claimed');
+-- recall
+reset role; insert into public.stock_recalls(company_id, no, item_id, batches, reason) values (:'c60', 'RCL-60', :'fan60', '[]', 'خلل كهربائي') returning id as rc60 \gset
+update public.consumer_settings set cpl_early = '2026-01-01', ctl_early = '2026-01-01' where company_id = :'c60'; set role authenticated;
+select t.ok((public.consumer_alerts(:'c60')->>'recall')::int = 1, 'recall (0360): the authority was not told yet');
+select t.err($$select public.recall_authority_set('$$ || :'rc60' || $$', '{"found_on":"2026-12-01","authority_on":"2026-11-01","authority":"وزارة التجارة","measures":"سحب الكمية"}')$$, 'بعد تاريخ الاكتشاف', 'recall (0360): told after it was found');
+select t.err($$select public.recall_authority_set('$$ || :'rc60' || $$', '{"needs_notice":false}')$$, 'لماذا', 'recall (0360): no notice needs a reason');
+select public.recall_authority_set(:'rc60', jsonb_build_object('found_on', public.riyadh_today() - 3, 'authority_on', public.riyadh_today(), 'authority', 'وزارة التجارة', 'measures', 'سحب الكمية وإبلاغ العملاء'));
+select t.ok((public.consumer_alerts(:'c60')->>'recall')::int = 0 and public.recall_view(:'rc60')->>'authority' = 'وزارة التجارة', 'recall (0360): the dates and the measures are kept');
+-- traders
+select public.po_save_wh(:'c60', jsonb_build_object('party', :'ps60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'fan60', 'qty', 10, 'price', 50)))) as po60 \gset
+
+select id as pl60 from public.purchase_order_lines where order_id = :'po60' \gset
+select public.grn_post(:'po60', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :pl60, 'qty', 10)))) as g60 \gset
+select t.err($$select public.trade_claim_open('$$ || :'c60' || $$', '{"kind":"short","receipt":"$$ || :'g60' || $$","detail":"x"}')$$, 'وصف', 'traders (0360): what is short is written');
+select public.trade_claim_open(:'c60', jsonb_build_object('kind', 'short', 'receipt', :'g60', 'detail', 'نقص مروحتين من عشر')) as tc60 \gset
+select t.ok((select notify_by = delivered_on + 15 and suit_by = delivered_on + 90 from public.trade_claims where id = :'tc60'), 'traders (0360): the countdown runs from the actual delivery');
+select public.trade_terms_set(:'ps60', '{"notice_days":30,"suit_days":120,"note":"البند 7 من العقد"}');
+select public.trade_claim_open(:'c60', jsonb_build_object('kind', 'defect', 'receipt', :'g60', 'detail', 'مروحة مكسورة')) as tc60b \gset
+select t.ok((select notify_by = delivered_on + 30 and suit_by = delivered_on + 120 from public.trade_claims where id = :'tc60b') and (select notify_by = delivered_on + 15 from public.trade_claims where id = :'tc60'), 'traders (0360): what was agreed with the supplier wins, and not for earlier claims');
+select public.trade_terms_set(:'ps60', '{"waived":true,"note":"البند 8"}');
+select public.trade_claim_open(:'c60', jsonb_build_object('kind', 'mismatch', 'receipt', :'g60', 'detail', 'لون مختلف عن الطلب')) as tc60c \gset
+select t.ok((select notify_by is null and suit_by is null from public.trade_claims where id = :'tc60c'), 'traders (0360): periods waived by agreement');
+select t.err($$select public.trade_claim_step('$$ || :'tc60' || $$', '{"how":"shout"}')$$, 'وسيلة', 'traders (0360): how the notice was sent');
+select public.trade_claim_step(:'tc60', '{"how":"letter","ref":"خ-1"}');
+select t.err($$select public.trade_claim_step('$$ || :'tc60' || $$', '{"how":"letter"}')$$, 'من قبل', 'traders (0360): one notice');
+select public.trade_claim_step(:'tc60', '{"status":"settled","result":"أكمل المورد النقص"}');
+select t.err($$select public.trade_claim_open('$$ || :'c60' || $$', '{"kind":"excess","receipt":"$$ || :'g60' || $$","detail":"زيادة في الكمية"}')$$, 'سند', 'traders (0360): an excess belongs to our own delivery');
+-- a cheque and its 180 days
+reset role; insert into public.cheques(company_id, no, direction, party_id, cheque_no, amount, issue_date, due_date) values (:'c60', 'CH-60', 'in', :'pb60', '1', 500, public.riyadh_today() - 150, public.riyadh_today() - 150), (:'c60', 'CH-61', 'in', :'pb60', '2', 500, public.riyadh_today() - 149, public.riyadh_today() - 149); set role authenticated;
+select t.ok((public.consumer_alerts(:'c60')->>'cheques')::int = 1, 'cheques (0360): 30 days before the 180 end');
+select t.ok((public.consumer_ready(:'c60')->>'shop_items')::int = 3 and (public.consumer_ready(:'c60')->>'unset')::int >= 2, 'readiness (0360): its figures');
+-- the plain employee, another company, nobody
+select set_config('request.jwt.claim.sub', :'e60', false);
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): not for a plain employee');
+select t.err($$select public.cs_rma_quote_send('$$ || :'m60c' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): nor an estimate');
+select t.err($$select public.consumer_settings_set('$$ || :'c60' || $$', '{}')$$, '42501|للمالك', 'consumer (0360): nor the settings');
+select t.ok((select count(*) = 0 from public.rescissions) and (select count(*) = 0 from public.trade_claims) and (select count(*) = 0 from public.cs_rma_quotes) and (select count(*) = 0 from public.trade_terms) and (public.consumer_alerts(:'c60')->>'refund_late')::int = 0, 'consumer (0360): he reads none of it');
+select set_config('request.jwt.claim.sub', :'x60', false);
+select t.err($$select public.rescission_refund('$$ || :'r60' || $$', '{"amount":1,"method":"card"}')$$, '42501|غير مصرح', 'consumer (0360): not for another company');
+select t.err($$select public.rescission_open('$$ || :'cx60' || $$', '{"party":"$$ || :'pc60' || $$","contract_on":"2026-03-01","notice_how":"email","paid_method":"cash"}')$$, 'اختر العميل', 'consumer (0360): nor its customer in one''s own');
+select t.err($$select public.recall_authority_set('$$ || :'rc60' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): nor its recall');
+select t.err($$select public.trade_terms_set('$$ || :'ps60' || $$', '{"note":"xxx"}')$$, '42501|غير مصرح', 'consumer (0360): nor its suppliers');
+select t.err($$select public.trade_claim_step('$$ || :'tc60b' || $$', '{"how":"letter"}')$$, '42501|غير مصرح', 'consumer (0360): nor its claims');
+select t.err($$select public.cs_rma_quote_decide('$$ || :'q60b' || $$', true, 'phone', 'دخيل', null)$$, '42501|غير مصرح', 'consumer (0360): nor approve in its name');
+select t.err($$select public.item_consumer_set('$$ || :'fan60' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): nor its items');
+select t.err($$select public.delivery_delay_add('shop', '$$ || :'s60d' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): nor its orders');
+select t.ok((select count(*) = 0 from public.rescissions) and (select count(*) = 0 from public.item_consumer) and (select count(*) = 0 from public.consumer_settings) and (select count(*) = 0 from public.delivery_delays), 'consumer (0360): nor read its tables');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.cs_rma_bill_check(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.cp_consumer(uuid)', 'execute') and not has_function_privilege('anon', 'public.rescission_open(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.consumer_ready(uuid)', 'execute'), 'consumer (0360): helpers are closed, nothing for the public but the shop and the customer''s link');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
