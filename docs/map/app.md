@@ -485,7 +485,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **custom.js**: cfCollect, cfCols, cfDefs, cfFields, cfLabel, cfLoad, cfVal, cfView
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
-- **demo.js**: demoApi, demoFilter, demoKey, demoStart
+- **demo.js**: demoApi, demoArgs, demoFilter, demoKey, demoRpc, demoStart
 - **docgen.js**: dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, msgTemplate, pdfBlob, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docs.js**: activeEmps, attachFiles, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readSheetFile, salaryFileDialog, updateEmployeesDialog, yesNo
 - **dpa_text.js**: dpaPrint

@@ -1,6 +1,6 @@
 """python3 app/tests/demo_test.py (needs Playwright; run after python3 app/build.py) — the public demo without sign-up:
-it opens on the recorded sample company, every main screen shows its data, saving says «نسخة تجريبية», and nothing at all
-is sent anywhere but the demo's own files (no database, no Supabase)."""
+it opens on the recorded sample company, EVERY screen of the menu opens a page (a release with new screens
+re-records the demo: site/screens.py with DEMO_OUT), saving says «نسخة تجريبية», and nothing at all is sent anywhere but the demo's own files (no database, no Supabase)."""
 import os, shutil, subprocess, sys, time, glob, tempfile
 from playwright.sync_api import sync_playwright
 W = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); T = tempfile.mkdtemp(prefix='waad-demo-'); PORT = 8766
@@ -27,13 +27,42 @@ try:
             except Exception: shown = False
             ok(shown and pg.locator('#page .err').count() == 0, 'demo: «%s» shows the sample data' % h)
         # the recorded company's trial has a date (10 Dec 2026 + 14 days locked the whole demo on 25 Dec): a year on it must still open
-        fut = ctx.new_page(); fut.clock.set_fixed_time(time.time() * 1000 + 400 * 864e5); fut.goto('http://localhost:%d/' % PORT); fut.wait_for_selector('#nav', timeout=20000); fut.evaluate("location.hash = '#/employees'")
+        fctx = b.new_context(viewport={'width': 1280, 'height': 860}); fctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())   # its own context: the clock is the context's
+        fut = fctx.new_page(); fut.clock.set_fixed_time(time.time() * 1000 + 400 * 864e5); fut.goto('http://localhost:%d/' % PORT); fut.wait_for_selector('#nav', timeout=20000); fut.evaluate("location.hash = '#/employees'")
         try: fut.wait_for_selector('#page tr[data-row]', timeout=8000); later = True
         except Exception: later = False
-        ok(later, 'demo: still open 400 days from now (no trial end)'); fut.close()
+        ok(later, 'demo: still open 400 days from now (no trial end)'); fctx.close()
+        # the months pass and the recording stays: screens of a month or a day open on a later date too
+        lctx = b.new_context(viewport={'width': 1280, 'height': 860}); lctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())
+        lctx.add_init_script("(() => { const O = 40 * 864e5, D = Date; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + O); } static now() { return D.now() + O; } }; })()")
+        lt = lctx.new_page(); lt.goto('http://localhost:%d/' % PORT); lt.wait_for_selector('#nav', timeout=20000); bad = []
+        for h in ('#/content', '#/calendar', '#/techboard', '#/fieldreps', '#/myvisits', '#/trips', '#/oee', '#/webmon', '#/home'):
+            lt.evaluate("h => location.hash = h", h); lt.wait_for_timeout(500)
+            if lt.locator('#page .err').count() or 'لا تُحفظ التغييرات' in lt.inner_text('#page') or len(lt.inner_text('#page')) < 40: bad.append(h)
+        ok(not bad, 'demo: the screens of a day or a month open 40 days from now too · ' + ', '.join(bad)); lctx.close()
         # a record opened from a list (its details come from the recorded rows when that exact call was not recorded)
         pg.evaluate("location.hash = '#/employees'"); pg.wait_for_selector('#page tr[data-row]'); pg.locator('#page tr[data-row]').nth(1).click(); pg.wait_for_timeout(1500)
         ok(pg.locator('#page .err').count() == 0, 'demo: opening an employee from the list shows the record')
+        # every screen of the menu opens its page, not the demo's «changes are not saved» message, an error or nothing: a release that adds a
+        # screen without recording the demo again (DEMO_OUT … site/screens.py) fails here with the screen's address
+        menu = pg.evaluate("[...new Set(navItems().filter(x => x.h).map(x => x.h))]"); shut = []; t0 = time.time()
+        for i in range(0, len(menu), 25):
+            shut += pg.evaluate("""async hs => { const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)), txt = () => ((document.querySelector('#page') || {}).innerText || '').trim(), loading = t => !t || /^(جاري التحميل…|Loading…)$/.test(t);
+              for (const h of hs) { const old = document.querySelector('#page').firstElementChild, T = Date.now(); location.hash = h; let a = '', b = null;   // the page is new, and its text the same twice
+                while (Date.now() - T < 8000 && (document.querySelector('#page').firstElementChild === old && location.hash !== '' && Date.now() - T < 600 || loading(a = txt()) || a !== b)) { b = a; await wait(35); }
+                const e = [...document.querySelectorAll('#page .err')].map(x => x.innerText.trim()).filter(Boolean)[0], m = tr(DEMO_MSG).slice(0, 30), t = txt();
+                if (t.includes(m) || e || loading(t) || t.length < 25) bad.push(h + (t.includes(m) ? ' (demo message)' : e ? ' (' + e.slice(0, 60) + ')' : ' (empty)')); }
+              return bad; }""", menu[i:i + 25])
+        ok(len(menu) > 300 and not shut, 'demo: each of the %d screens of the menu opens its page (%d s) · %s' % (len(menu), time.time() - t0, ', '.join(shut)[:1500]))
+        # details opened from the lists of the field, marketing and operations screens (0355 to 0357)
+        for h, row, want in [('#/trips', '#page tr[data-row]', 'المحطات'), ('#/mailings', '#page tr[data-row]', None), ('#/pr', '#page tr[data-row]', None), ('#/sanctions', '#snh tr[data-row]', 'سجل القرارات|قرارك'), ('#/oee', '#page tr[data-row]', None)]:
+            pg.evaluate("h => location.hash = h", h); shown = False
+            try:
+                pg.wait_for_selector(row, timeout=8000); pg.locator(row).first.click(); pg.wait_for_timeout(700)
+                t = pg.inner_text('#dlg') if pg.evaluate("document.getElementById('dlg').open") else pg.inner_text('#page') if pg.evaluate("location.hash") != h else ''
+                shown = len(t) > 60 and 'لا تُحفظ التغييرات' not in t and pg.locator('#page .err').count() == 0 and (not want or any(w in t for w in want.split('|')))
+            except Exception: pass
+            ok(shown, 'demo: «%s» opens a record from its list' % h); pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlg').close()")
         # saving: the demo says so and nothing is stored
         pg.evaluate("document.getElementById('dlg').open && document.getElementById('dlg').close()"); pg.evaluate("location.hash = '#/promos'"); pg.wait_for_selector('#pnew'); pg.click('#pnew'); pg.wait_for_selector('#dlg[open] input[name=name]')
         pg.fill('#dlg input[name=name]', 'عرض'); pg.fill('#dlg input[name=pct]', '10'); pg.click('#mok'); pg.wait_for_timeout(800)
