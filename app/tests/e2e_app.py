@@ -440,7 +440,9 @@ with sync_playwright() as pw:
     o.select_option('#dlg select[name=prov]', 'ms'); o.wait_for_timeout(150)
     ok('إعادة التوجيه' in o.inner_text('#mbh') and not o.is_visible('#dlg input[name=pw]') and 'لا يمكن' not in o.inner_text('#dlg'), 'mailbox: Outlook / Microsoft 365 shows the forwarding steps, not a refusal')
     o.select_option('#dlg select[name=prov]', 'gmail'); o.wait_for_timeout(150)
-    o.fill('#dlg input[name=email]', 'jobs@waad.test'); o.fill('#dlg input[name=pw]', 'abcd efgh ijkl mnop'); modal_ok(o); o.wait_for_timeout(400)
+    o.fill('#dlg input[name=email]', 'jobs@waad.test'); o.fill('#dlg input[name=pw]', 'abcd efgh ijkl mnop'); modal_ok(o)
+    try: o.wait_for_function("(document.querySelector('#page') || {}).innerText.includes('jobs@waad.test')", timeout=8000)   # a busy machine redraws later than 0.4 s
+    except Exception: pass
     ok('jobs@waad.test' in o.inner_text('#page') and sql("select count(*) from recruit_mailbox_secrets") == '1', 'mailbox: HR connects the recruitment e-mail; the password is kept out of reach')
     sqlx("select public.mail_application_add(company_id, '<e2e@mail>', 'Nasser Q', 'nasser@mail.com', 'CV', '', 'nasser.pdf', 'application/pdf', 'JVBERi0xLjQK', now()) from public.recruit_mailboxes limit 1")
     go(o, '#/home'); go(o, '#/recruit'); o.wait_for_selector('[data-maa]'); o.select_option('[data-mas]', label='محاسب أول'); o.click('[data-maa]'); o.wait_for_timeout(700)
