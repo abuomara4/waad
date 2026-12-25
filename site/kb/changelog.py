@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('25 ديسمبر 2026', '25 December 2026', [
+  ('النسخة التجريبية: كل صفحات القائمة تفتح الآن ببيانات تجريبية، ومنها زيارات المندوبين وجدول الفنيين ورحلات التوصيل وكفاءة المعدات',
+   'The demo: every page in the menu now opens with sample data, including field visits, the technician board, delivery trips and equipment effectiveness'),
   ('مندوبو المبيعات في الميدان (0356): خطة زيارات لكل مندوب، وتسجيل الوصول والخروج، وطلب البيع أثناء الزيارة حتى دون اتصال، ومتابعة للمدير. الموقع يؤخذ عند الوصول والخروج فقط ويُحذف تلقائيا بعد 30 يوما أو المدة التي تختارها المنشأة',
    'Field sales representatives (0356): a visit plan for each one, checking in and out, a sales order during the visit even without a connection, and a follow-up screen for the manager. The location is taken only on arrival and departure and is deleted after 30 days or the period the company chooses'),
   ('جدول الفنيين ورحلات التوصيل (0356): إسناد الزيارات حسب المهارة مع تنبيه عند التعارض أو الإجازة، وجمع التوصيلات في رحلة بمركبة وسائق وترتيب التحميل، وإثبات التسليم الكامل أو الجزئي أو الرفض',
