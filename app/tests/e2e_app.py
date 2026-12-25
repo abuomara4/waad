@@ -2601,7 +2601,7 @@ with sync_playwright() as pw:
     o.fill('#dlg #whoq', 'لا يوجد أحد بهذا'); o.wait_for_timeout(200); ok('لا توجد نتائج' in o.inner_text('#dlg select[name=who]'), 'forms: a search with no match says so'); o.click('#mx'); o.wait_for_timeout(300)
     o.evaluate("window.__print=window.print;window.print=()=>{};0")
     fi0 = int(sql("select count(*) from form_issues"))
-    o.locator('.fcard', has_text='مباشرة عمل').click(); o.wait_for_selector('#dlg select[name=who]'); modal_ok(o); o.wait_for_selector('#fpv')
+    o.locator('.fcard', has_text='مباشرة عمل').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000)   # the preview dialog follows at once, so «closed» may never be seen
     ok(int(sql("select count(*) from form_issues")) == fi0, 'forms: a preview inside the system comes first; nothing is numbered until printing'); modal_ok(o); o.wait_for_timeout(800)
     sheet = o.evaluate("document.getElementById('printarea').innerText")
     ok('مباشرة عمل' in sheet and re.search(r'F-\d{4}-\d{4}', sheet) is not None and 'التوقيع' in sheet, 'forms: the sheet is filled, numbered and has signature lines')
@@ -2619,7 +2619,7 @@ with sync_playwright() as pw:
     ok('لفت نظر' in sheet2 and 'Notice of Attention' in sheet2 and o.locator('#printarea .gtx .gxe').count() == 1 and o.locator('#printarea .gnotes').count() == 1 and fill_h > 900, 'forms: an ordinary form prints Arabic and English side by side on a full A4 page (%d px)' % fill_h)
     ok('تم إبلاغ الموظف شفهيا قبل التسليم' in o.inner_text('#printarea .gnotes'), 'forms: what is typed in «Notes» is printed on the lined notes area')
     o.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); modal_ok(o); o.wait_for_selector('#fpv'); modal_ok(o); o.wait_for_timeout(800)
+    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000)   # the preview dialog follows at once, so «closed» may never be seen; modal_ok(o); o.wait_for_timeout(800)
     sheet = o.evaluate("document.getElementById('printarea').innerText")
     ok('Clearance data' in sheet and sheet.count('Not cleared') == 6, 'forms: the clearance form has an approve / not-approve row per department')
     o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
