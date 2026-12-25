@@ -120,18 +120,27 @@ create or replace function public.stat_warranty_end(p_from date, p_service boole
 create or replace function public.sale_delivered_on(p_invoice uuid) returns date language sql stable security definer set search_path = public as $$
   select coalesce((select max((o.delivered_at at time zone 'Asia/Riyadh')::date) from public.shop_orders o where o.order_id = i.order_id),
                   (select max(d.date) from public.delivery_notes d where d.order_id = i.order_id and d.status = 'posted'), i.date) from public.sales_invoices i where i.id = p_invoice $$;
-create or replace function public.stat_warranty(p_company uuid, p_party uuid, p_item uuid, p_sold date, p_delivered date) returns date
+-- what the shop's buyer said he is (section 4 asks him)
+alter table public.shop_orders add column if not exists buyer text not null default 'consumer' check (buyer in ('consumer', 'business')), add column if not exists cpl_ok_at timestamptz;
+-- the day of the sale: the order's, the delivery's or the invoice's, whichever came first (goods often leave before their invoice)
+create or replace function public.sale_day(p_invoice uuid) returns date language sql stable security definer set search_path = public as $$
+  select least(i.date, public.sale_delivered_on(i.id), (select o.date from public.sales_orders o where o.id = i.order_id)) from public.sales_invoices i where i.id = p_invoice $$;
+-- whom the sale was made to: in the company's own shop the buyer said it himself and was shown his rights; anywhere else, the customer's file
+create or replace function public.sale_consumer(p_order uuid, p_party uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select o.buyer = 'consumer' from public.shop_orders o where o.order_id = p_order and o.channel_id is null order by o.created_at limit 1), public.cp_consumer(p_party)) $$;
+create or replace function public.stat_warranty(p_company uuid, p_consumer boolean, p_item uuid, p_sold date, p_delivered date) returns date
 language sql stable security definer set search_path = public as $$
-  select case when p_delivered is not null and public.cpl_on(p_company, coalesce(p_sold, p_delivered)) and public.cp_consumer(p_party) and x.no_warranty is null
+  select case when p_delivered is not null and public.cpl_on(p_company, coalesce(p_sold, p_delivered)) and coalesce(p_consumer, false) and x.no_warranty is null
     then public.stat_warranty_end(p_delivered, i.type = 'service', x.used_year) end
     from public.items i left join public.item_consumer x on x.item_id = i.id where i.id = p_item and i.company_id = p_company $$;
 -- the ticket's warranty: the later of the two; the company's own longer period is «ضمان إضافي» (art. 50)
 select public.c60_patch('warranty_lookup', 'return jsonb_build_object(''sold'', i.date, ''months'', m, ''until'', public.warranty_end(i.date, m), ''valid'', coalesce(public.warranty_end(i.date, m) >= current_date, false));',
   'return (select jsonb_build_object(''sold'', i.date, ''months'', m, ''until'', greatest(w.own, w.st), ''valid'', coalesce(greatest(w.own, w.st) >= public.riyadh_today(), false), ''statutory'', w.st, ''own'', w.own,
       ''delivered'', public.sale_delivered_on(i.id))   -- 0360
-    from (select public.warranty_end(i.date, m) own, public.stat_warranty(p_company, i.party_id, p_item, i.date, public.sale_delivered_on(i.id)) st) w);');
+    from (select public.warranty_end(i.date, m) own, public.stat_warranty(p_company, public.sale_consumer(i.order_id, i.party_id), p_item, public.sale_day(i.id), public.sale_delivered_on(i.id)) st) w);');
 
--- the repair order knows the sale it came from
+-- the repair order knows the sale it came from. A repair without a customer (the company's own stock) needs nobody's approval; its customer can be set later
+select public.c60_patch('cs_rma_save', 'update public.cs_rma set serial =', 'update public.cs_rma set party_id = coalesce(party_id, par), serial =');
 alter table public.cs_rma add column if not exists sale_invoice_id uuid references public.sales_invoices(id) on delete set null, add column if not exists sold_on date, add column if not exists delivered_on date,
   add column if not exists known_on date, add column if not exists statutory_until date, add column if not exists misuse text check (length(misuse) <= 1000);
 create index if not exists cs_rma_sale_inv on public.cs_rma(sale_invoice_id);
@@ -140,22 +149,26 @@ create or replace function public.cs_rma_day(r public.cs_rma) returns date langu
 -- inside the statutory warranty on the day it was brought in, reported in time (art. 49/1), and not shown to be the customer's misuse (art. 48)
 create or replace function public.cs_rma_free(r public.cs_rma) returns boolean language sql immutable set search_path = public as $$
   select coalesce(r.statutory_until >= public.cs_rma_day(r) and r.misuse is null and (r.known_on is null or public.cs_rma_day(r) - r.known_on <= 60), false) $$;
+-- the company's own warranty on the day it was brought in
+create or replace function public.cs_rma_own(r public.cs_rma) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(public.warranty_end(coalesce((select date from public.sales_invoices where id = r.sale_invoice_id), r.sold_on), (select warranty_months from public.items where id = r.item_id)) >= public.cs_rma_day(r), false) $$;
 create or replace function public.cs_rma_cp_trg() returns trigger language plpgsql security definer set search_path = public as $$
 declare tk public.service_tickets; si public.sales_invoices;
 begin
-  if tg_op = 'INSERT' then
-    if new.ticket_id is not null then
-      select * into tk from public.service_tickets where id = new.ticket_id;
-      if new.sale_invoice_id is null and tk.item_id is not distinct from new.item_id then new.sale_invoice_id := tk.invoice_id; end if;
-      new.known_on := coalesce(new.known_on, (tk.created_at at time zone 'Asia/Riyadh')::date);
-    end if;
-    if new.sale_invoice_id is not null then
-      select * into si from public.sales_invoices where id = new.sale_invoice_id and company_id = new.company_id;
-      new.sold_on := si.date; new.delivered_on := public.sale_delivered_on(si.id);
-    end if;
-    new.statutory_until := public.stat_warranty(new.company_id, new.party_id, new.item_id, new.sold_on, new.delivered_on);
-    if public.cs_rma_free(new) then new.in_warranty := true; end if;
-  elsif new.status in ('in_repair', 'repaired') and old.status not in ('in_repair', 'repaired') and new.kind <> 'inspect' and not public.cs_rma_free(new) and not new.in_warranty then
+  if tg_op = 'INSERT' and new.ticket_id is not null then
+    select * into tk from public.service_tickets where id = new.ticket_id;
+    if new.sale_invoice_id is null and tk.item_id is not distinct from new.item_id then new.sale_invoice_id := tk.invoice_id; end if;
+    new.known_on := coalesce(new.known_on, (tk.created_at at time zone 'Asia/Riyadh')::date);
+  end if;
+  if new.sale_invoice_id is not null then
+    select * into si from public.sales_invoices where id = new.sale_invoice_id and company_id = new.company_id;
+    new.sold_on := public.sale_day(si.id); if tg_op = 'INSERT' then new.delivered_on := public.sale_delivered_on(si.id); end if;
+  end if;
+  new.statutory_until := public.stat_warranty(new.company_id, new.party_id is not null and public.sale_consumer(si.order_id, new.party_id), new.item_id, new.sold_on, new.delivered_on);
+  -- free by law: marked so; no longer free (misuse, told too late, other dates): the mark stays only where the company's own warranty covers it
+  if public.cs_rma_free(new) then new.in_warranty := true;
+  elsif tg_op = 'UPDATE' and public.cs_rma_free(old) then new.in_warranty := public.cs_rma_own(new); end if;
+  if tg_op = 'UPDATE' and new.status in ('in_repair', 'repaired') and old.status not in ('in_repair', 'repaired') and new.kind <> 'inspect' and not new.in_warranty then
     if public.cs_rma_needs_ok(new) and not exists(select 1 from public.cs_rma_quotes q where q.rma_id = new.id and q.status = 'approved') then
       raise exception 'أبلغ العميل بأعمال الإصلاح ومدتها وتكلفتها وسجّل موافقته الصريحة قبل البدء (المادة 10 من نظام حماية المستهلك)'; end if;
   end if;
@@ -182,9 +195,9 @@ drop policy if exists cs_rma_quotes_r on public.cs_rma_quotes;
 create policy cs_rma_quotes_r on public.cs_rma_quotes for select using (rma_id in (select id from public.cs_rma));
 
 create or replace function public.cs_rma_needs_ok(r public.cs_rma) returns boolean language sql stable security definer set search_path = public as $$
-  select public.cpl_on(r.company_id, public.cs_rma_day(r)) and (r.party_id is null or public.cp_consumer(r.party_id)) $$;
+  select public.cpl_on(r.company_id, public.cs_rma_day(r)) and r.party_id is not null and public.cp_consumer(r.party_id) $$;
 drop trigger if exists cs_rma_cp on public.cs_rma;
-create trigger cs_rma_cp before insert or update of status on public.cs_rma for each row execute function public.cs_rma_cp_trg();
+create trigger cs_rma_cp before insert or update of status, party_id, sale_invoice_id, sold_on, delivered_on, known_on, misuse on public.cs_rma for each row execute function public.cs_rma_cp_trg();
 
 create or replace function public.cs_rma_mine(p_rma uuid) returns public.cs_rma language plpgsql stable security definer set search_path = public as $$
 declare r public.cs_rma;
@@ -199,7 +212,8 @@ language plpgsql security definer set search_path = public as $$
 declare r public.cs_rma := public.cs_rma_mine(p_rma); v uuid;
 begin
   perform 1 from public.cs_rma where id = p_rma for update;
-  if r.status not in ('requested','received','in_repair') or r.invoice_id is not null then raise exception 'يُرسل تقدير الإصلاح قبل إتمامه وفوترته'; end if;
+  -- the work itself waits for the approval (cs_rma_cp_trg); a finished repair may still turn out billable, or dearer than approved, and then needs a new one
+  if r.invoice_id is not null then raise exception 'يُرسل تقدير الإصلاح قبل فوترته'; end if;
   if length(btrim(coalesce(p->>'work', ''))) < 3 then raise exception 'اكتب أعمال الإصلاح اللازمة'; end if;
   if nullif(p->>'days', '') is null or nullif(p->>'amount', '') is null then raise exception 'اكتب مدة الإصلاح وتكلفته شاملة الضريبة'; end if;
   if (p->>'days')::int not between 0 and 365 or (p->>'amount')::numeric < 0 then raise exception 'المدة أو التكلفة غير صحيحة'; end if;
@@ -250,29 +264,27 @@ end $$;
 -- the sale behind the repair: delivery date, when he noticed, misuse the company can prove
 create or replace function public.cs_rma_sale_set(p_rma uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r public.cs_rma := public.cs_rma_mine(p_rma); si public.sales_invoices; dl date := nullif(p->>'delivered_on', '')::date; kn date := nullif(p->>'known_on', '')::date; sd date; iv uuid := nullif(p->>'invoice', '')::uuid; su date;
+declare r public.cs_rma := public.cs_rma_mine(p_rma); si public.sales_invoices; dl date := nullif(p->>'delivered_on', '')::date; kn date := nullif(p->>'known_on', '')::date; sd date; iv uuid := nullif(p->>'invoice', '')::uuid;
 begin
   if r.invoice_id is not null then raise exception 'فُوتر أمر الإرجاع من قبل'; end if;
   if iv is not null then
     select * into si from public.sales_invoices where id = iv and company_id = r.company_id and status = 'posted' and party_id = r.party_id;
     if not found or not exists(select 1 from public.sales_invoice_lines where invoice_id = iv and item_id = r.item_id) then raise exception 'اختر فاتورة لهذا العميل فيها هذا الصنف'; end if;
-    sd := si.date; dl := coalesce(dl, public.sale_delivered_on(iv));
+    sd := public.sale_day(iv); dl := coalesce(dl, public.sale_delivered_on(iv));
   end if;
   if dl > public.riyadh_today() or kn > public.riyadh_today() then raise exception 'التاريخ لا يكون في المستقبل'; end if;
   if sd is not null and dl < sd then raise exception 'تاريخ التسليم بعد تاريخ البيع'; end if;
   if kn is not null and dl is not null and kn < dl then raise exception 'تاريخ العلم بالعيب بعد التسليم'; end if;
   if nullif(btrim(coalesce(p->>'misuse', '')), '') is not null and length(btrim(p->>'misuse')) < 10 then raise exception 'اكتب ما يثبت سوء الاستخدام'; end if;
-  su := public.stat_warranty(r.company_id, r.party_id, r.item_id, coalesce(sd, dl), dl);
-  update public.cs_rma set sale_invoice_id = iv, sold_on = coalesce(sd, dl), delivered_on = dl, known_on = kn, misuse = nullif(btrim(coalesce(p->>'misuse', '')), ''), statutory_until = su, updated_at = now() where id = p_rma returning * into r;
-  if public.cs_rma_free(r) and not r.in_warranty then update public.cs_rma set in_warranty = true where id = p_rma; end if;
-  return jsonb_build_object('statutory_until', su, 'free', public.cs_rma_free(r));
+  update public.cs_rma set sale_invoice_id = iv, sold_on = coalesce(sd, dl), delivered_on = dl, known_on = kn, misuse = nullif(btrim(coalesce(p->>'misuse', '')), ''), updated_at = now() where id = p_rma returning * into r;   -- the trigger works out the warranty
+  return jsonb_build_object('statutory_until', r.statutory_until, 'free', public.cs_rma_free(r));
 end $$;
 -- what the repair screen shows
 create or replace function public.cs_rma_consumer(p_rma uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare r public.cs_rma := public.cs_rma_mine(p_rma);
 begin
-  return jsonb_build_object('consumer', r.party_id is null or public.cp_consumer(r.party_id), 'needs_ok', public.cs_rma_needs_ok(r), 'free', public.cs_rma_free(r), 'statutory_until', r.statutory_until);
+  return jsonb_build_object('consumer', r.party_id is not null and public.cp_consumer(r.party_id), 'needs_ok', public.cs_rma_needs_ok(r), 'free', public.cs_rma_free(r), 'statutory_until', r.statutory_until);
 end $$;
 
 -- the repair invoice: never for a repair the law makes free, never without the approval, never above it; it lists the work done (art. 15/2)
@@ -299,7 +311,6 @@ select public.c60_patch('cs_rma_invoice', 'update public.cs_rma set invoice_id =
 -- ======================================================================================================================
 -- 4. the shop (CPL arts. 6, 28, 32, 35 to 41)
 -- ======================================================================================================================
-alter table public.shop_orders add column if not exists buyer text not null default 'consumer' check (buyer in ('consumer', 'business')), add column if not exists cpl_ok_at timestamptz;
 grant select (buyer, cpl_ok_at) on public.shop_orders to authenticated;
 select public.c60_patch('shop_view', '''return_days'', s.shop_return_days, ''delivery_days'', s.shop_delivery_days))', '''return_days'', s.shop_return_days, ''delivery_days'', s.shop_delivery_days)),
     ''consumer'', (select jsonb_strip_nulls(jsonb_build_object(''on'', public.cpl_on(c.id, public.riyadh_today()), ''complaints'', x.complaints, ''complaints_email'', x.complaints_email, ''rescind_how'', x.rescind_how,
@@ -387,7 +398,6 @@ create index if not exists rescissions_shop on public.rescissions(shop_order_id)
 create index if not exists rescissions_inv on public.rescissions(invoice_id);
 create index if not exists rescissions_branch on public.rescissions(branch_id);
 create index if not exists rescissions_cn on public.rescissions(credit_note_id);
-create unique index if not exists rescissions_one on public.rescissions(shop_order_id) where status in ('open','refunded');
 alter table public.rescissions enable row level security;
 revoke all on public.rescissions from public, anon, authenticated;
 grant select on public.rescissions to authenticated;
@@ -417,7 +427,6 @@ begin
     if o.buyer = 'business' then raise exception 'هذا الطلب لنشاط تجاري، وحق الفسخ دون سبب للمستهلك فقط'; end if;
     r.shop_order_id := o.id; r.contract_on := (o.created_at at time zone 'Asia/Riyadh')::date; r.received_on := (o.delivered_at at time zone 'Asia/Riyadh')::date; r.due_on := coalesce(o.deliver_by, r.contract_on + 15);
     select party_id into r.party_id from public.sales_orders where id = o.order_id;
-    if exists(select 1 from public.rescissions where shop_order_id = o.id and status in ('open','refunded')) then raise exception 'سُجّل فسخ لهذا الطلب من قبل'; end if;
   end if;
   if nullif(p->>'invoice', '') is not null then
     select * into si from public.sales_invoices where id = (p->>'invoice')::uuid and company_id = p_company and status = 'posted';
@@ -425,8 +434,14 @@ begin
     if not coalesce(public.branch_ok(p_company, si.branch_id), false) then raise exception 'غير مصرح بهذا الفرع' using errcode = '42501'; end if;
     r.invoice_id := si.id; r.branch_id := si.branch_id; r.party_id := si.party_id; r.contract_on := coalesce(r.contract_on, si.date);
   end if;
+  -- one contract, one rescission, whether opened from its shop order or its invoice; the rest of its items only by choice
+  if (o.id is not null or si.id is not null) and not coalesce((p->>'again')::boolean, false) then
+    perform pg_advisory_xact_lock(hashtextextended('rsc:' || coalesce(o.order_id, si.order_id, si.id)::text, 0));
+    if exists(select 1 from public.rescissions x left join public.shop_orders xo on xo.id = x.shop_order_id left join public.sales_invoices xi on xi.id = x.invoice_id where x.company_id = p_company and x.status in ('open','refunded')
+       and (x.shop_order_id = o.id or x.invoice_id = si.id or coalesce(xo.order_id, xi.order_id) = coalesce(o.order_id, si.order_id))) then raise exception 'سُجّل فسخ لهذا الطلب من قبل'; end if;
+  end if;
   if r.party_id is null or not exists(select 1 from public.parties where id = r.party_id and company_id = p_company and kind = 'customer') then raise exception 'اختر العميل'; end if;
-  if not r.goodwill and not public.cp_consumer(r.party_id) then raise exception 'هذا العميل تاجر، وحق الفسخ دون سبب للمستهلك فقط'; end if;
+  if not r.goodwill and not public.sale_consumer(coalesce(o.order_id, si.order_id), r.party_id) then raise exception 'هذا العميل تاجر، وحق الفسخ دون سبب للمستهلك فقط'; end if;
   if r.contract_on is null then raise exception 'اكتب تاريخ العقد'; end if;
   if r.contract_on > td or r.received_on > td or r.notice_on > td then raise exception 'التاريخ لا يكون في المستقبل'; end if;
   if r.received_on < r.contract_on or r.notice_on < r.contract_on then raise exception 'تاريخ العقد قبل الاستلام والإشعار'; end if;
@@ -609,7 +624,7 @@ create or replace function public.consumer_alerts(p_company uuid) returns jsonb 
   with d as (select public.riyadh_today() t)
   select jsonb_build_object(
     'refund_late', (select count(*) from public.rescissions r where r.company_id = p_company and r.status = 'open' and r.refund_due < d.t and (r.goods_due is null or r.goods_back_on is not null or r.goods_proof_on is not null)),
-    'refund_soon', (select count(*) from public.rescissions r where r.company_id = p_company and r.status = 'open' and r.refund_due between d.t and d.t + 5),
+    'refund_soon', (select count(*) from public.rescissions r where r.company_id = p_company and r.status = 'open' and r.refund_due between d.t and d.t + 5 and (r.goods_due is null or r.goods_back_on is not null or r.goods_proof_on is not null)),
     'recall', (select count(*) from public.stock_recalls r where r.company_id = p_company and r.needs_notice and r.authority_on is null and r.status = 'open'
                 and coalesce(r.found_on, (r.created_at at time zone 'Asia/Riyadh')::date) >= least(public.cpl_from(), (select cpl_early from public.consumer_settings s where s.company_id = p_company))),
     'notify', (select count(*) from public.trade_claims c where c.company_id = p_company and c.status = 'open' and c.notified_on is null and c.notify_by <= d.t + 7),
@@ -626,7 +641,7 @@ create or replace function public.consumer_ready(p_company uuid) returns jsonb l
     'suppliers_terms', (select count(*) from public.trade_terms where company_id = p_company)) where p_company in (select public.my_cos()) $$;
 
 revoke all on function public.cpl_on(uuid, date), public.ctl_on(uuid, date), public.cp_consumer(uuid), public.cp_exempt(text, boolean), public.stat_warranty_end(date, boolean, boolean), public.sale_delivered_on(uuid),
-  public.stat_warranty(uuid, uuid, uuid, date, date), public.cs_rma_day(public.cs_rma), public.cs_rma_free(public.cs_rma), public.cs_rma_cp_trg(), public.cs_rma_needs_ok(public.cs_rma), public.cs_rma_mine(uuid),
+  public.sale_day(uuid), public.sale_consumer(uuid, uuid), public.stat_warranty(uuid, boolean, uuid, date, date), public.cs_rma_day(public.cs_rma), public.cs_rma_free(public.cs_rma), public.cs_rma_own(public.cs_rma), public.cs_rma_cp_trg(), public.cs_rma_needs_ok(public.cs_rma), public.cs_rma_mine(uuid),
   public.cs_rma_bill_check(uuid, uuid), public.rescission_mine(uuid), public.trade_dates(text, date, public.trade_terms) from public, anon, authenticated;
 do $do$ declare f text; begin
   foreach f in array array['cpl_from()', 'ctl_from()', 'consumer_settings_set(uuid, jsonb)', 'item_consumer_set(uuid, jsonb)', 'cs_rma_quote_send(uuid, jsonb)', 'cs_rma_quote_decide(uuid, boolean, text, text, text)',
