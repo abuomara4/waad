@@ -98,11 +98,14 @@ async function asIntent(q) {
   }
   // a figure from the company's data (before headcount: «كم موظف تحت التجربة» is about probation)
   const dd = await asData(q, n); if (dd) return dd;
-  // headcount (HR, owner, admin)
+  // who left in a month or a year, then the headcount (HR, owner, admin): the one reference of every HR screen (hr_kpi_ref)
+  if ((isHR() || has('finance')) && /(غادر|ترك العمل|تركو العمل|انتهت خدمت|استقالو|leavers|(employees|staff|people|many) left|resigned)/.test(n) && /(كم|عدد|how many)/.test(n)) {
+    const yr = /(السنه|العام|سنه|year)/.test(n), r = await hrRef(today().slice(0, yr ? 4 : 7) + (yr ? '-01-01' : '-01'), today());
+    if (r) return asCard({ text: yr ? aF('غادر هذه السنة: {0}، والتحق: {1}.', 'Left this year: {0}; joined: {1}.', r.leavers, r.joiners) : aF('غادر هذا الشهر: {0}، والتحق: {1}.', 'Left this month: {0}; joined: {1}.', r.leavers, r.joiners), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
+  }
   if ((isHR() || has('finance')) && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff|people)|headcount)/.test(n)) {
-    const es = await db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,end_date,is_saudi' }), t = today();
-    const on = es.filter(e => !e.end_date || e.end_date >= t), sa = on.filter(e => e.is_saudi).length;
-    return asCard({ text: aF("عدد الموظفين على رأس العمل: {0}، منهم {1} سعوديون.", "{0} employees in service, {1} of them Saudi.", on.length, sa), go: '#/employees', goLabel: aW('الموظفون', 'Employees') });
+    const ref = await hrRef(null, today()); if (!ref) return asNo();
+    return asCard({ text: aF("عدد الموظفين على رأس العمل: {0}، منهم {1} سعوديون.", "{0} employees in service, {1} of them Saudi.", ref.headcount, ref.saudi), go: '#/employees', goLabel: aW('الموظفون', 'Employees') });
   }
   if (!(isHR() || has('finance')) && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff)|headcount)/.test(n))
     return asCard({ text: aW('أعداد الموظفين وبياناتهم عند الموارد البشرية والإدارة، وليست ضمن صلاحيات حسابك.', 'Headcount and staff records are for HR and management; they are not within your account\'s permissions.') });
@@ -205,7 +208,7 @@ async function asData(q, n) {
   if (hrQ(/(توطين|نطاقات|نسبه السعود|السعوديين|saudization|nitaqat)/) && !/(ماده|كيف|how)/.test(n)) {
     if (!hrd) return asNo();
     // 0304: Nitaqat's weighted ratio (wage and category weights, nit_now), as on the Nitaqat screen, not a raw share
-    const d = await asHRD(), nt = await db.rpc('nit_now', { p_company: S.cid }).catch(() => null), p = nt && nt.pct != null ? r2(nt.pct) : (d.active ? r2(d.saudi / d.active * 100) : 0);
+    const ref = await hrRef(null, today()), d = ref ? { active: ref.headcount, saudi: ref.saudi } : await asHRD(), nt = await db.rpc('nit_now', { p_company: S.cid }).catch(() => null), p = nt && nt.pct != null ? r2(nt.pct) : (d.active ? r2(d.saudi / d.active * 100) : 0);
     return asCard({ text: aF("السعوديون {0} من {1} على رأس العمل، ونسبة نطاقات الموزونة {2}%. التقدير التفصيلي للنطاق في صفحة نطاقات.", "{0} of {1} employees are Saudi; the Nitaqat weighted ratio is {2}%. The band estimate is on the Nitaqat page.", d.saudi, d.active, p), go: '#/nitaqat', goLabel: aW('نطاقات والتوطين', 'Nitaqat') });
   }
   if (hrQ(/(تحت التجربه|فتره التجربه|في التجربه|probation)/) && /(كم|مين|من|who|how many)/.test(n) && !/(مده|ماده|كم يوم|how long)/.test(n)) {
@@ -215,7 +218,7 @@ async function asData(q, n) {
   }
   if (hrQ(/(دوران|turnover)/)) {
     if (!hrd) return asNo();
-    const d = await asHRD();
+    const d = await hrRef(null, today()) || await asHRD();
     return asCard({ text: aF("معدل دوران الموظفين في آخر 12 شهرا: {0}%.", "Staff turnover over the last 12 months: {0}%.", d.turnover), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
   }
   if (hrQ(/(اخلاء طرف|اخلاءات|clearance)/) && /(كم|مين|ناقص|مفتوح|open|how many)/.test(n)) {

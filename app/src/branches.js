@@ -19,7 +19,7 @@ VIEWS['#/branches'] = async page => {
   const [rows, em, ccs, whs, mem] = await Promise.all([branchesList(true), employeesMap(), db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code' }).catch(() => []),
     db.get('warehouses', { company_id: 'eq.' + S.cid, select: 'id,code,name' }).catch(() => []), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,branch_id' }).catch(() => [])]);
   const ccm = {}; ccs.forEach(c => ccm[c.id] = c.code); const whm = {}; whs.forEach(w => whm[w.id] = w.code);
-  const staff = id => Object.values(em).filter(e => e.branch_id === id && (!e.end_date || e.end_date >= today())).length, users = id => mem.filter(m => m.branch_id === id).length;
+  const staff = id => Object.values(em).filter(e => e.branch_id === id && atWork(e)).length, users = id => mem.filter(m => m.branch_id === id).length;
   const admin = has('owner', 'admin');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفروع'))}</h1><div class="muted">${esc(tr('لكل فرع مركز تكلفة ومستودع خاصان به، فتظهر نتائجه في الدفاتر والتقارير، ويأخذ كل مستند فرع المستخدم الذي أنشأه.'))}</div></div>
       ${admin ? `<button class="btn pri" id="brn">${esc(tr('+ فرع'))}</button>` : ''}</div>
