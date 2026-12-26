@@ -1673,7 +1673,7 @@ function shell() {
   $('#lg').onclick = () => langPick();
   $('#pw').onclick = () => changePasswordView(false);
   // safe when the menu is gone (another screen, e.g. sign-in, replaced the shell before a late click or key)
-  const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) m.hidden = !open; if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) { m.hidden = !open; if (open) { m.style.maxHeight = Math.max(160, innerHeight - m.getBoundingClientRect().top - 8) + 'px'; m.scrollTop = 0; } } /* never longer than the screen: signing out was below its edge */ if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
   if ($('#hb')) $('#hb').onclick = () => { if (typeof assistantOpen === 'function') assistantOpen(); else if (typeof helpModal === 'function') helpModal(); };   // «مساعد وعد» (assistant.js) opens with this page's help
   if ($('#inst')) $('#inst').onclick = () => { $('#umenu').hidden = true; installApp(); };
   if ($('#pushon')) $('#pushon').onclick = () => { $('#umenu').hidden = true; pushEnable(); };

@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('قائمة «حسابي»: لا تزيد على طول الشاشة، وتنزل بالتمرير، و«تسجيل الخروج» ظاهر دائما في أسفلها',
+   'The account menu never runs past the screen: it scrolls, and “Sign out” always shows at its foot'),
   ('الرواتب (0378): الغرامة والسلفة والغياب والإجازة لا تُحسب مرتين ولا تضيع مهما كان ترتيب اعتماد المسيرات، وتعتمد المسيرات واحدا بعد الآخر، ومن تكرر له بند يظهر بالاسم والمبلغ مع إعادة الاحتساب بزر واحد',
    'Payroll (0378): a fine, a loan, an absence or leave is never counted twice or lost, whatever the order payrolls are approved in; approvals run one after another, and a repeated item is named with its amount and fixed by one recalculation'),
   ('الروابط والرموز السرية (0383): إنشاء روابط عروض الأسعار والبوابات والتوقيع ومكاتب المحاماة وحسابات الموظفين باسم مستخدم يعتمد على مصدر ثابت للرموز',

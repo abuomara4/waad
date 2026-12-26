@@ -6322,6 +6322,11 @@ end $$;""")
     o93.set_viewport_size({'width': 1280, 'height': 900}); o93.evaluate("setLang('en')"); o93.wait_for_timeout(1500)
     for h, sel, n in (('#/profwage', '#pwtour', 'tourism'), ('#/companydocs?t=bid', '#cdl', 'bid'), ('#/tax', '#w25', 'wave'), ('#/traindisc?y=2025', '#page', 'disclosure')):
         go(o93, '#/home'); go(o93, h); o93.wait_for_selector(sel + ' *'); o93.wait_for_timeout(700); a93 = o93.evaluate("s => { const n = document.querySelector(s).cloneNode(true); n.querySelectorAll('[data-nt]').forEach(x => x.remove()); return (n.textContent.match(/[\\u0621-\\u064A]+/g) || []).slice(0, 12).join(' '); }", sel); ok(not a93, f'rules (0382): {h} reads in English {a93}'); shot93(o93, 'en_' + n)
+    # the account menu on short screens: signing out is in reach at once, and every line can be scrolled to
+    for w, h in ((1280, 600), (1440, 480), (390, 560)):
+        o93.set_viewport_size({'width': w, 'height': h}); o93.click('#um'); o93.wait_for_selector('#umenu #lo'); o93.wait_for_timeout(120)
+        r = o93.evaluate("() => { const hit = e => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!x && e.contains(x); }, lo = hit(document.querySelector('#lo')); const bad = [...document.querySelectorAll('#umenu .mi')].filter(e => { e.scrollIntoView({ block: 'center' }); return e.offsetParent && !hit(e); }).map(e => e.id || e.textContent.trim()); return { lo, bad }; }")
+        ok(r['lo'] and not r['bad'], f'account menu {w}x{h}: signing out is in reach and every line opens ' + str(r)); o93.keyboard.press('Escape'); o93.click('#um') if o93.locator('#umenu').is_visible() else None
     ok(not o93.errors, 'rules (0382): no page errors ' + '; '.join(o93.errors)[:400]); o93.context.close()
     # ---------- 0382 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
