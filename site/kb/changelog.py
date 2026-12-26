@@ -2,6 +2,18 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('27 ديسمبر 2026', '27 December 2026', [
+  ('شاشات الأصناف وقوائم الأسعار والأرشيف: الأزرار تعمل من أول ضغطة حتى مع بطء الاتصال',
+   'Items, price lists and archive screens: the buttons work from the first press, even on a slow connection'),
+  ('تصحيح ضريبة القيمة المضافة (0381): حد تصحيح الخطأ في الإقرار التالي صار 15,000 ريال بدل 5,000، وفق تعديل الفقرة 3 من المادة 63 من اللائحة التنفيذية المنشور في أم القرى في 23 يونيو 2023',
+   'VAT corrections (0381): the limit for correcting an error in the next return is now SAR 15,000 instead of 5,000, following the amendment of Article 63(3) of the Implementing Regulations published in Umm Al-Qura on 23 June 2023'),
+  ('المستودع والحراسة والسلامة (0379): نموذج الصرف يقترح المتوفر في المستودع المختار، ويظهر اسم صاحب الطلب للحارس وأمين المخزن، وجولات السلامة المخالفة وإصابات العمل تظهر في الجرس والتقرير',
+   'Store, guards and safety (0379): the issue form proposes what the chosen warehouse holds, the guard and the storekeeper see who asked, and failed safety rounds and work injuries appear in the bell and the report'),
+  ('أرقام واحدة في كل الشاشات (0379): المستندات المنتهية والموظفون على رأس العمل والديون المتأخرة تُحسب بتعريف واحد، والوجبات المقدمة في السكن العمالي تُحفظ، وتاريخ الخطابات المطبوعة مرتب',
+   "One figure on every screen (0379): expiring papers, staff in service and overdue receivables follow one definition, meals served in workers' housing are saved, and the date on printed letters is in order"),
+  ('سجل أنظمة الذكاء الاصطناعي (0377) في «المخاطر والالتزام»: الغرض والمورد والمسؤول ومكان البيانات والمراجعة البشرية، وأسئلة استرشادية على طبقات النظام، ومخاطره من سجل المخاطر نفسه، واعتماد قبل الاستخدام من شخص لا صلة له بالنظام ومراجعة دورية، وقالب سياسة تعدّله المنشأة، وبلاغ الموظف عن الأداة التي يستخدمها. السجل للاسترشاد وليس شهادة التزام',
+   'Register of AI systems (0377) in “Risks and compliance”: purpose, supplier, person responsible, where the data is and human review, guiding questions on the layers of the system, its risks from the same risk register, approval before use by someone not tied to the system and a periodic review, a policy template the company edits, and an employee can report a tool he uses. The register is guidance, not a certificate of compliance'),
+ ]),
  ('26 ديسمبر 2026', '26 December 2026', [
   ('ضريبة القيمة المضافة (0374): الفترة التي قُدّم إقرارها مقفلة أمام أي مستند يغيّرها مع إرشاد إلى طريقة التصحيح النظامية، والتصدير بنسبة صفر من الفاتورة نفسها مع متابعة مستنداته خلال 90 يوما',
    'VAT (0374): a period whose return was filed is closed to any document that would change it, with guidance on the lawful way to correct it. Exports at zero rate are set on the invoice itself, with their papers followed for 90 days'),

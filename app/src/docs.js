@@ -59,8 +59,8 @@ VIEWS['#/docs'] = async (page, arg) => {
   if (arg && arg !== 'all') return docsEmployee(page, arg);
   const within = +(new URLSearchParams(location.hash.split('?')[1] || '').get('d') || 90);
   const [alerts, em] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: within }), employeesMap(true)]);
-  NAVC.docs = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; drawNav();
-  const c = l => alerts.filter(a => a.level === l).length;
+  NAVC.docs = alerts.filter(paperDue).length; drawNav();
+  const papers = alerts.filter(a => a.kind !== 'probation' && a.kind !== 'service5'), dates = alerts.length - papers.length, c = l => papers.filter(a => a.level === l).length;
   const acnt = {}; alerts.forEach(a => acnt[a.employee_id] = (acnt[a.employee_id] || 0) + 1);   // one pass, not one search of every alert per employee (5,000 employees)
   page.innerHTML = `<div class="head"><div><h1>المستندات والعقود</h1><div class="muted">الإقامات ورخص العمل والجوازات والعقود ونهاية فترات التجربة وإكمال 5 سنوات خدمة، نحفظ الأرقام والتواريخ فقط بدون صور المستندات</div></div>
       <div class="row"><select id="dw" style="width:auto">${[30, 60, 90, 180].map(n => opt(n, 'خلال ' + n + ' يوما', within)).join('')}</select><button class="btn" id="imd">استيراد المستندات</button><button class="btn" id="imc">استيراد العقود</button></div></div>
@@ -68,7 +68,7 @@ VIEWS['#/docs'] = async (page, arg) => {
       <div class="card kpi"><div class="muted small">منتهية</div><div class="v num ${c('expired') ? 'bad' : ''}">${c('expired')}</div></div>
       <div class="card kpi"><div class="muted small">خلال 30 يوما</div><div class="v num ${c('d30') ? 'bad' : ''}">${c('d30')}</div></div>
       <div class="card kpi"><div class="muted small">خلال 31–${within} يوما</div><div class="v num">${c('d60') + c('d90')}</div></div>
-      <div class="card kpi"><div class="muted small">غير مسجّلة</div><div class="v num">${c('missing')}</div></div></div>
+      <div class="card kpi"><div class="muted small">غير مسجّلة</div><div class="v num">${c('missing')}</div></div>${dates ? `<div class="card kpi"><div class="muted small">${esc(tr('نهاية تجربة أو إتمام خمس سنوات'))}</div><div class="v num">${dates}</div></div>` : ''}</div>
     ${tbl([{ t: 'الموظف', h: a => esc(uT((em[a.employee_id] || {}).full_name) || '') }, { t: 'البند', h: a => esc(DOC_T[a.label] || uN(a.label)) + (a.ref_no ? ` <span class="num muted small">${esc(a.ref_no)}</span>` : '') },
       { t: 'تاريخ الانتهاء', h: a => fdate(a.due) }, { t: 'المتبقي', h: a => daysTxt(a.days_left) }, { t: 'الحالة', h: a => lvlBadge(a.level) },
       { t: 'ملاحظة', h: a => a.note ? `<span class="small">${esc(uN(a.note))}</span>` : '' },

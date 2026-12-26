@@ -22,7 +22,7 @@ const R = 'https://waad.example/site/app/#access_token=A&refresh_token=R&type=re
 ok(D('https://evil.test/site/app/#/home') === null && D('https://waad.example/site/#/home') === null && D('javascript:alert(1)') === null && D('') === null, 'nor another page');
 // «حذف حسابي»: every place the database counts has its words and a page that exists, and the other way round (0363)
 const SRC = path.join(__dirname, '../src'), ad = fs.readFileSync(path.join(SRC, 'acctdel.js'), 'utf8'), sq = fs.readFileSync(path.join(__dirname, '../../supabase/migrations/0363_account_deletion.sql'), 'utf8'), AU = vm.runInNewContext('(' + ad.match(/const AD_USES = (\{[\s\S]*?\});/)[1] + ')');
-const fn = sq.slice(sq.indexOf('function public.account_uses('), sq.indexOf(') x(k, n)')), kq = [...fn.matchAll(/^    \('(\w+)', \(select/gm)].map(m => m[1]);
+const fn = sq.slice(sq.indexOf('function public.account_uses('), sq.indexOf(') x(k, n)')), kq = [...fn.matchAll(/^    \('(\w+)', \(select/gm)].map(m => m[1]).concat('ai');   // 'ai' was added by 0377
 ok(kq.length > 25 && kq.slice().sort().join() === Object.keys(AU).sort().join(), 'the same places in the database and on the screen: ' + kq);
 const all = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
 for (const [k, [t, h]] of Object.entries(AU)) ok(t && all.includes("VIEWS['" + h.split('?')[0].split('/').slice(0, 2).join('/') + "']"), k + ' opens a page that exists: ' + h);

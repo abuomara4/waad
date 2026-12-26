@@ -2,7 +2,7 @@ import time
 """End-to-end test of waad-app.html against the local Supabase emulator (devserver/start.sh must be running)."""
 import datetime, re, sys, os, json, urllib.request, urllib.parse, tempfile
 import openpyxl
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, Page
 # the app and the database count days in Riyadh time (0087); a runner in UTC must too, or tests fail after 21:00 UTC
 def ksa_today(): return (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).date()
 
@@ -44,6 +44,16 @@ def signup(p, email):
     p.fill('input[name=email]', email); p.fill('input[name=password]', PW); p.fill('input[name=password2]', PW); p.check('input[name=agree]')
     p.click('#ab')
 
+def until(p, js, arg=None, timeout=None, polling=None):   # Playwright's own polls with eval inside the page, which the page's policy refuses; ask from outside
+    end = time.time() + (30000 if timeout is None else timeout) / 1000
+    while True:
+        try:
+            if p.evaluate(js, arg): return
+        except Exception as e:   # the page is moving to another address: ask the next one
+            if not re.search('context was destroyed|navigat|Cannot find context', str(e)): raise
+        if time.time() > end: raise TimeoutError('never came true: ' + js[:200])
+        p.wait_for_timeout(50)
+Page.wait_for_function = until
 def seen(p, js, ms=15000):   # wait for the result itself, not for a fixed time (a loaded machine is slower); the check after it says what is missing
     try: p.wait_for_function(js, timeout=ms)
     except Exception: pass
@@ -1015,6 +1025,11 @@ with sync_playwright() as pw:
     o.click('#dcp'); o.wait_for_timeout(400); o.click('#mx'); o.wait_for_timeout(400)
     ok(int(sql("select count(*) from dunning_log")) >= 1, 'overdue customers: the reminder is logged')
     pli = sql("select id from items where type = 'stock' and active order by code limit 1")
+    # a button on the screen answers at the first press, however slow the server is (0381: price lists and items showed theirs before they worked)
+    o.evaluate("() => { const f = window.fetch; window.fetch0 = f; window.fetch = async (u, x) => { if (String(u && u.url || u).includes('my_price_can')) await new Promise(r => setTimeout(r, 1500)); return f(u, x); }; }")
+    for h, bt in (('#/items', '#ni'), ('#/pricelists', '#pln')):
+        go(o, h); o.wait_for_selector(bt); o.click(bt); o.wait_for_timeout(400); ok(o.locator('#dlg[open]').count() == 1, f'{h}: the button works from the moment it shows'); o.keyboard.press('Escape'); o.wait_for_timeout(100)
+    o.evaluate('() => { window.fetch = window.fetch0; }')
     go(o, '#/pricelists'); o.wait_for_selector('#pln'); o.click('#pln'); o.wait_for_selector('#dlg input[name=name]'); o.fill('#dlg input[name=name]', 'قائمة الجملة'); o.check('#dlg input[name=def]')
     o.select_option('#plr tr >> nth=0 >> [data-r=item]', pli); o.fill('#plr tr >> nth=0 >> [data-r=min]', '1'); o.fill('#plr tr >> nth=0 >> [data-r=price]', '77'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from price_lists l join price_list_rules r on r.list_id = l.id where l.name = 'قائمة الجملة' and l.is_default and r.price = 77") == '1', 'price lists: a default list with a special item price is saved')
@@ -1422,7 +1437,10 @@ with sync_playwright() as pw:
     # department delegation (0214): the payroll preparation goes to an employee; signing stays with HR
     ok(inmenu(o, '#/delegate'), 'the delegation screen is in the menu (a tab of «الصلاحيات والتفويض»)')
     go(o, '#/delegate'); o.wait_for_selector(f'input[data-u="{uemp}"][data-p=hr_pay_prep]')
-    o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check(); o.wait_for_timeout(700)
+    o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check()
+    for _ in range(40):   # the save, not a fixed time
+        if sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'): break
+        o.wait_for_timeout(250)
     ok(sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'), 'the head delegates payroll preparation; it is logged')
     e.reload(); e.wait_for_selector('#nav'); ok('#/payroll' in e.inner_html('#nav'), 'the delegate gets the payroll page in the menu')
     go(e, '#/payroll'); e.wait_for_selector('#page h1'); ok(e.locator('#np').count() == 1 and e.locator('#cut').count() == 0, 'the delegate can prepare a payroll but not set the closing day')
@@ -3713,6 +3731,7 @@ with sync_playwright() as pw:
     sqlx("insert into public.gov_resolutions(body_id, company_id, text) values ('%s','%s','قرار بالتمرير 307')" % (b7, c7)); sqlx("update public.gov_resolutions set vote_status = 'open', vote_ends = now() + interval '1 day' where text = 'قرار بالتمرير 307'")
     x7 = new_page(b); x7.goto(BASE + '/waad-app.html#/gp/' + 'ab' * 32); x7.reload(); x7.wait_for_selector('[data-prv]'); x7.click('[data-prv][data-k=remote]'); x7.wait_for_function("(document.querySelector('.portal') || {innerText:''}).innerText.includes('عن بعد')")
     x7.click('[data-vt][data-v=against]'); x7.wait_for_selector('#dlg[open] textarea[name=n]'); x7.fill('#dlg textarea[name=n]', 'التوقيت غير مناسب'); modal_ok(x7); ok(sql("select note from public.gov_votes where vote = 'against' and company_id = '%s'" % c7) == 'التوقيت غير مناسب' and sql("select rsvp from public.gov_invites where rsvp is not null and company_id = '%s'" % c7) == 'remote', 'external member (0307): answers the invitation and votes against with his reason')
+    x7.wait_for_selector('.portal details', state='attached')   # the vote draws the portal again
     ok('SHA-256' not in x7.inner_text('.portal') and x7.locator('details').count() == 1 and not x7.errors, 'external member (0307): reads the approved minutes, not the correction in progress ' + '; '.join(x7.errors)[:200]); x7.context.close()
     # naming a team: the owner reads only
     sqlx("insert into auth.users(id, email) values ('00000000-0000-0000-0307-0000000000aa', 'sec307@waad.test')"); sqlx("insert into public.members(company_id, user_id, role) values ('%s','00000000-0000-0000-0307-0000000000aa','employee')" % c7)
@@ -6021,6 +6040,128 @@ end $$;""")
     o88.unroute('**/rpc/payroll_twice'); o88.click('#s88x button'); o88.wait_for_selector('#s88t', timeout=20000); ok(o88.locator('#s88x').count() == 0, 'look back (0378): and tries again')
     ok(not o88.errors, 'payroll (0378): no page errors ' + '; '.join(o88.errors)[:300]); o88.context.close()
     # ---------- 0378 END ----------
+    # ---------- 0377 START: the register of AI systems (own company) ----------
+    shots88 = os.environ.get('SHOTS88')
+    def shot88(p, n, full=True):
+        if shots88: p.wait_for_timeout(400); p.screenshot(path=os.path.join(shots88, n + '.png'), full_page=full)
+    o88 = new_page(b); signup(o88, 'o377@test.sa'); o88.wait_for_selector('#cf', timeout=45000)
+    c88 = o88.evaluate("db.rpc('create_company', { p_name: 'منشأة 377', p_vat: '300000000037713', p_cr: '1010037711' })"); sqlx(f"update company_subscriptions set status='trial', max_employees=500 where company_id='{c88}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) values ('{c88}', '7701', 'سارة المسؤولة', '2024-01-01', 5000)"); sqlx(f"insert into departments(company_id, name) values ('{c88}', 'خدمة العملاء 377')")
+    sqlx(f"insert into parties(company_id, kind, name) values ('{c88}', 'supplier', 'مورد الذكاء 377')"); sqlx(f"insert into it_systems(company_id, name) values ('{c88}', 'نظام التذاكر')"); sqlx(f"insert into pdpl_ropa(company_id, activity) values ('{c88}', 'محادثات العملاء')")
+    sqlx(f"insert into risks(company_id, title, category, likelihood, impact, treatment, action, status) values ('{c88}', 'إجابة خاطئة لعميل', 'it', 3, 4, 'reduce', 'يراجعها الموظف', 'open')")
+    p88 = new_page(b); signup(p88, 'p377@test.sa'); p88.wait_for_selector('#cf', timeout=45000); u88 = sql("select id from auth.users where email='p377@test.sa'")
+    sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c88}', '{u88}', 'employee', id from employees where company_id='{c88}' and emp_no='7701'")
+    for x in (o88, p88): x.goto(BASE + '/waad-app.html'); x.wait_for_selector('#nav', state='attached', timeout=40000); x.evaluate("waadReady()"); x.wait_for_timeout(300)
+    # an employee reports what she uses; the owner's bell says so
+    go(p88, '#/policies'); p88.click('#page a[href="#/mygrc"]:has-text("أستخدم أداة")'); p88.wait_for_selector('#maib'); p88.click('#maib'); p88.fill('#dlg input[name=name]', 'مترجم الرسائل'); p88.fill('#dlg textarea[name=purpose]', 'ترجمة رسائل العملاء'); p88.select_option('#dlg select[name=personal]', 'yes'); modal_ok(p88)
+    p88.wait_for_selector('#mai tbody tr'); ok('قيد الدراسة' in p88.inner_text('#mai') and sql(f"select count(*) from ai_systems where company_id='{c88}' and status='study' and reported_by='{u88}'") == '1', 'AI (0377): an employee reports a tool from her page and it is under study'); shot88(p88, 'mine')
+    go(p88, '#/grc?t=ai'); p88.wait_for_timeout(500); ok(p88.locator('#ail').count() == 0, 'AI (0377): she does not open the register')
+    ok('أدوات ذكاء اصطناعي أبلغ عنها الموظفون' in o88.evaluate("loadNotifs().then(n => n.map(x => x.t).join(' | '))"), 'AI (0377): the bell of whoever decides says it')
+    # the register: a new system
+    go(o88, '#/grc?t=ai'); o88.wait_for_selector('#ain'); ok(o88.locator('#page a[href="https://www.spa.gov.sa/N2762813"]').count() == 1 and o88.locator('#page a[href="https://www.spa.gov.sa/N2633725"]').count() == 1 and 'للاسترشاد' in o88.inner_text('#page'), 'AI (0377): guidance only, with its two sources')
+    o88.click('#ain'); o88.wait_for_selector('#dlg select[name=party_id]'); ok(not o88.locator('#dlg select[name=ropa_id]').is_visible() and not o88.locator('#dlg select[name=human_review]').is_visible() and o88.locator('#dlg select[name=status] option[value=use]').count() == 0, 'AI (0377): the form asks what applies, and does not offer «in use»')
+    o88.fill('#dlg input[name=name]', 'مساعد الردود'); o88.fill('#dlg textarea[name=purpose]', 'يقترح ردا على العميل'); o88.select_option('#dlg select[name=party_id]', label='مورد الذكاء 377'); o88.select_option('#dlg select[name=department_id]', label='خدمة العملاء 377'); o88.select_option('#dlg select[name=owner_user]', u88)
+    o88.select_option('#dlg select[name=it_system_id]', label='نظام التذاكر'); o88.select_option('#dlg select[name=decides_people]', 'yes'); o88.check('#dlg input[name=on_discipline]'); o88.select_option('#dlg select[name=personal_data]', 'yes'); o88.select_option('#dlg select[name=ropa_id]', label='محادثات العملاء'); shot88(o88, 'form', False)
+    o88.select_option('#dlg select[name=status]', 'trial'); o88.click('#mok'); o88.wait_for_timeout(900); ok(o88.locator('#dlg[open]').count() == 1 and 'تحتاج التجربة قرارا' in o88.inner_text('body'), 'AI (0377): no trial with personal data without a decision, and it says why'); o88.select_option('#dlg select[name=status]', 'study'); modal_ok(o88)
+    o88.locator('#ail tbody tr', has_text='مساعد الردود').click(); o88.wait_for_selector('#aiok'); t88 = o88.inner_text('#aid'); ok('ينقصه قبل الاعتماد' in t88 and 'هل يراجع إنسان القرار' in t88 and 'هل تخرج بيانات المنشأة' in t88, 'AI (0377): it says what is missing before approval')
+    o88.click('#aie'); o88.wait_for_selector('#dlg select[name=human_review]'); ok(o88.locator('#dlg input[name=on_discipline]').is_checked() and o88.input_value('#dlg select[name=owner_user]') == u88, 'AI (0377): the form opens with what was saved'); o88.select_option('#dlg select[name=human_review]', 'no'); o88.select_option('#dlg select[name=leaves_ksa]', 'no'); o88.fill('#dlg textarea[name=exit_plan]', 'العودة إلى الردود المكتوبة'); modal_ok(o88)
+    # a layer's questions, a risk of the register, a new risk
+    o88.wait_for_selector('[data-aiq="0"]'); o88.click('[data-aiq="0"]'); o88.select_option('#dlg select[name=a0]', 'yes'); o88.select_option('#dlg select[name=a1]', 'partly'); o88.fill('#dlg textarea[name=n1]', 'نصف يوم فقط'); modal_ok(o88); o88.wait_for_function("document.querySelector('#aiq') && document.querySelector('#aiq').innerText.includes('مستوفاة جزئيا')")
+    ok('نصف يوم فقط' in o88.inner_text('#aiq') and o88.locator('[data-aiq]').count() == 8, 'AI (0377): eight layers, each with its result')
+    o88.click('#airl'); o88.select_option('#dlg select[name=r]', label='إجابة خاطئة لعميل'); modal_ok(o88); o88.wait_for_selector('[data-aiu]'); o88.click('#airn'); o88.fill('#dlg input[name=title]', 'تسرب محادثة'); o88.fill('#dlg textarea[name=act]', 'حذف الأسماء'); modal_ok(o88); o88.wait_for_function("document.querySelectorAll('[data-aiu]').length === 2")
+    ok(sql(f"select count(*) from risks where company_id='{c88}'") == '2' and 'متوسط' in o88.inner_text('#air'), 'AI (0377): its risks are those of the risk register, with the same levels')
+    # tied people: she is made an admin and answers for it, he registered it: she is told the way out, he may decide and it is recorded
+    s88 = sql(f"select id from ai_systems where company_id='{c88}' and name='مساعد الردود'"); sqlx(f"update members set role='admin' where company_id='{c88}' and user_id='{u88}'"); p88.goto(BASE + '/waad-app.html'); p88.wait_for_selector('#nav', state='attached', timeout=40000); p88.evaluate("waadReady()"); go(p88, '#/grc?t=ai&id=' + s88); p88.wait_for_selector('#aid')
+    ok('كل من يستطيع القرار مرتبط بهذا النظام' in p88.inner_text('#aid') and p88.locator('#aid a[href="#/grc?t=team"]').count() == 1 and p88.locator('#aiok, #aino').count() == 0, 'AI (0377): nobody can decide: said with the way out, no buttons'); shot88(p88, 'nobody')
+    ok('لا يوجد شخص آخر يستطيع القرار' in o88.inner_text('#aid') and o88.locator('#aiok').count() == 1, 'AI (0377): the owner of the company may, and reads that it is recorded')
+    sqlx(f"update members set role='employee' where company_id='{c88}' and user_id='{u88}'"); p88.goto(BASE + '/waad-app.html'); p88.wait_for_selector('#nav', state='attached', timeout=40000); p88.evaluate("waadReady()")
+    # the decision, then what needs attention, here and on the dashboard
+    o88.click('#aiok'); o88.wait_for_selector('#dlg textarea[name=n]'); modal_ok(o88); o88.wait_for_function("document.querySelector('#aid') && document.querySelector('#aid').innerText.includes('معتمد')"); ok(sql(f"select status || decision from ai_systems where company_id='{c88}' and name='مساعد الردود'") == 'useapproved', 'AI (0377): approved, it is in use')
+    ok(o88.locator('#ais .badge.ok').count() == 3 and 'أربع مراحل مترابطة' in o88.inner_text('#ais') and 'اعتُمد' in o88.inner_text('#aih') and 'قرر مالك المنشأة وحده' in o88.inner_text('#aih') and 'دون مراجعة إنسان' in o88.inner_text('#aif'), 'AI (0377): three of the four are recorded (no review yet), the decision is in the history, and the missing human review is said'); shot88(o88, 'system')
+    o88.click('#aix'); o88.wait_for_selector('#dlg [data-xf=pdf]'); ok(o88.locator('#dlg [data-xf=print]').count() == 1, 'AI (0377): one system is printed'); o88.keyboard.press('Escape')
+    go(o88, '#/grc?t=dash'); o88.wait_for_selector('#gdai'); ok('مساعد الردود' in o88.inner_text('#gdai') and 'دون مراجعة إنسان' in o88.inner_text('#gdai'), 'AI (0377): the dashboard names what needs attention'); o88.locator('#gdai').scroll_into_view_if_needed(); shot88(o88, 'dash', False)
+    go(o88, '#/grc?t=ai'); o88.wait_for_selector('#aixl'); shot88(o88, 'register'); o88.click('#aixl'); o88.wait_for_selector('#dlg [data-xf=xlsx]')
+    with o88.expect_download() as d88: o88.click('#dlg [data-xf=xlsx]')
+    f88 = os.path.join(tempfile.mkdtemp(), 'ai.xlsx'); d88.value.save_as(f88); r88 = [[str(c) for c in r if c is not None] for r in openpyxl.load_workbook(f88).active.iter_rows(values_only=True)]; ok(any('للاسترشاد' in ' '.join(r) for r in r88), 'AI (0377): the sheet carries the note'); ok(any('مساعد الردود' in ' '.join(r) and 'مورد الذكاء 377' in ' '.join(r) and 'سارة المسؤولة' in ' '.join(r) for r in r88) and any('مترجم الرسائل' in ' '.join(r) for r in r88), 'AI (0377): the register in Excel, a line a system')
+    if o88.locator('#dlg[open]').count(): o88.keyboard.press('Escape')
+    o88.click('#aipo'); o88.wait_for_selector('#dlg textarea[name=body]'); ok(o88.input_value('#dlg input[name=title]') == 'سياسة استخدام الذكاء الاصطناعي' and 'وليس شهادة التزام' in o88.input_value('#dlg textarea[name=body]') and 'not a certificate' in o88.input_value('#dlg textarea[name=body_en]'), 'AI (0377): the policy text opens as a draft to edit'); modal_ok(o88); ok(sql(f"select count(*) from policy_drafts where company_id='{c88}' and status='draft'") == '1', 'AI (0377): and is saved as a draft, not published')
+    # the review reaches the person answerable, once
+    sqlx(f"update ai_systems set review_on = current_date - 1 where company_id='{c88}' and name='مساعد الردود'"); t88 = p88.evaluate("loadNotifs().then(n => n.map(x => x.t).filter(t => /حان موعد مراجعتها/.test(t)))"); ok(len(t88) == 1 and t88[0].endswith(': 1'), 'AI (0377): one line in her bell when the review is due ' + str(t88))
+    go(p88, '#/home'); go(p88, '#/mygrc'); p88.click('[data-air]'); p88.fill('#dlg textarea[name=n]', 'لا تغيير'); modal_ok(p88); p88.wait_for_function("document.querySelector('[data-air]') && !document.querySelector('#mai .badge.bad')"); ok(p88.evaluate("db.rpc('grc_bell', { p_company: S.cid }).then(r => r.ai_review)") == 0, 'AI (0377): reviewed, the bell is quiet')
+    # the decider answers for it now
+    sqlx(f"update ai_systems set owner_user = decided_by where company_id='{c88}' and name='مساعد الردود'"); go(o88, '#/home'); go(o88, '#/grc?t=ai&id=' + s88); o88.wait_for_selector('#aiv'); ok('يحتاج مراجعة شخص آخر' in o88.inner_text('#aif') and 'يراجعه هذه المرة شخص آخر' in o88.inner_text('#aiv') and 'معتمد' in o88.inner_text('#aid'), 'AI (0377): the decider became responsible: flagged, still approved'); shot88(o88, 'peer'); sqlx(f"update ai_systems set owner_user = '{u88}' where company_id='{c88}' and name='مساعد الردود'")
+    # the company's own copy opens with the register and its history
+    z88 = o88.evaluate("(async () => { const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), u = new Uint8Array(await (await exportZip(d, 'x')).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()")
+    import base64 as b64_88, io as io88, zipfile as zip88
+    n88 = [w for f in (lambda z: [z.read(n) for n in z.namelist() if n.endswith('.xlsx')])(zip88.ZipFile(io88.BytesIO(b64_88.b64decode(z88)))) for w in openpyxl.load_workbook(io88.BytesIO(f)).sheetnames]; ok({'أنظمة الذكاء الاصطناعي', 'إجابات أنظمة الذكاء', 'مخاطر أنظمة الذكاء', 'سجل قرارات أنظمة الذكاء'} <= set(n88), 'AI (0377): the company export opens with the four tables under their names ' + ', '.join(x for x in n88 if x.startswith('ai_')))
+    # another name cancels the approval: asked first, told once
+    go(o88, '#/home'); go(o88, '#/grc?t=ai&id=' + sql(f"select id from ai_systems where company_id='{c88}' and name='مساعد الردود'")); o88.click('#aie'); o88.wait_for_selector('#dlg input[name=name]'); ok('ولو تصحيحا إملائيا' in o88.inner_text('#dlg'), 'AI (0377): the form says what cancels the approval'); o88.fill('#dlg input[name=name]', 'مساعد الردود 2'); m88 = []
+    o88.once('dialog', lambda d: (m88.append(d.message), d.dismiss())); o88.click('#mok'); o88.wait_for_timeout(700); ok(len(m88) == 1 and 'يلغي اعتماد' in m88[0] and sql(f"select count(*) from ai_systems where company_id='{c88}' and decision='approved'") == '1', 'AI (0377): asked before saving, and not saved when he says no')
+    o88.once('dialog', lambda d: d.accept()); modal_ok(o88); o88.wait_for_function("document.querySelector('#aid') && document.querySelector('#aid').innerText.includes('أُلغي الاعتماد السابق')"); ok('يعمل بلا اعتماد' in o88.inner_text('#aif'), 'AI (0377): the approval is cancelled and shown'); shot88(o88, 'cancelled')
+    t88 = "loadNotifs().then(n => n.filter(x => /أُلغي اعتمادها/.test(x.t)).length)"; ok(p88.evaluate(t88) == 1, 'AI (0377): the person answerable is told'); go(p88, '#/home'); go(p88, '#/mygrc'); p88.wait_for_selector('#mai .badge.bad'); p88.wait_for_timeout(600); ok(p88.evaluate(t88) == 0, 'AI (0377): once')
+    o88.click('#aix'); o88.wait_for_selector('#dlg [data-xf=print]'); o88.evaluate("window.print = () => { window.__p88 = document.body.innerText; }"); o88.click('#dlg [data-xf=print]'); o88.wait_for_function("window.__p88", timeout=15000); ok(o88.evaluate("(() => { const e = document.querySelector('.pdoc'); return (window.__p88 + (e ? e.innerText : '')).includes('ولا يعني اعتمادا أو شهادة'); })()"), 'AI (0377): the printed page carries the note'); o88.evaluate("window.dispatchEvent(new Event('afterprint'))"); o88.wait_for_timeout(400)
+    if o88.locator('#dlg[open]').count(): o88.keyboard.press('Escape')
+    # the phone, English, a worker's language
+    s88 = sql(f"select id from ai_systems where company_id='{c88}' and name='مساعد الردود 2'")
+    for w88 in (390, 360):
+        o88.set_viewport_size({'width': w88, 'height': 844}); p88.set_viewport_size({'width': w88, 'height': 844})
+        for pg, h, sel, n in ((o88, '#/grc?t=ai', '#ail', 'm_register'), (o88, '#/grc?t=ai&id=' + s88, '#aiq', 'm_system'), (o88, '#/grc?t=dash', '#gdai', 'm_dash'), (p88, '#/mygrc', '#mai', 'm_mine')):
+            go(pg, '#/home'); go(pg, h); pg.wait_for_selector(sel); pg.wait_for_timeout(300); ok(pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'AI (0377): {h[:12]} fits {w88} px ({n})')
+            if w88 == 390: shot88(pg, n)
+    go(o88, '#/grc?t=ai'); o88.wait_for_selector('#ain'); o88.click('#ain'); o88.wait_for_selector('#dlg select[name=party_id]'); ok(o88.evaluate("document.querySelector('#dlg').scrollWidth <= innerWidth"), 'AI (0377): the form fits the phone'); shot88(o88, 'm_form', False); o88.keyboard.press('Escape'); o88.set_viewport_size({'width': 1280, 'height': 900})
+    o88.evaluate("setLang('en')"); o88.wait_for_timeout(1500); go(o88, '#/home'); go(o88, '#/grc?t=ai&id=' + s88); o88.wait_for_selector('#aiq'); o88.wait_for_timeout(500); t88 = o88.inner_text('#aiq') + o88.inner_text('#ais') + o88.inner_text('#aid'); ok("Waad's guiding questions" in t88 and 'مساعد الردود' in o88.inner_text('#aif') and not re.search('[\u0621-\u064a]', re.sub('نصف يوم فقط', '', t88)) and all(w in o88.inner_text('#page') for w in ('Models', 'In use', 'Person responsible', '+ Risk for this system')) and '\nForms' not in t88 and '\nDetails' not in t88, 'AI (0377): in English, what was typed stays as typed ' + ' '.join(re.findall('[\u0621-\u064a ]{4,}', t88))[:200]); shot88(o88, 'system_en'); o88.evaluate("setLang('ar')")
+    ok(not (o88.errors + p88.errors), 'AI (0377): no page errors ' + '; '.join(o88.errors + p88.errors)[:400]); [x.context.close() for x in (o88, p88)]
+    # ---------- 0377 END ----------
+    # ---------- 0379 START: camps, stores, gate, letters and the figures of the trial company, third round (own company) ----------
+    shots90 = os.environ.get('SHOTS90')
+    def shot90(p, n):
+        if shots90: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots90, n + '.png'), full_page=False)
+    o90 = new_page(b); signup(o90, 'o379@test.sa'); o90.wait_for_selector('#cf', timeout=45000)
+    c90 = o90.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 379', p_vat: '300000000037913', p_cr: '1010037911' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c90}'"); sqlx(f"insert into branches(company_id, code, name) values ('{c90}', 'RUH', 'الرياض 379'), ('{c90}', 'JED', 'جدة 379')")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, probation_end) select '{c90}', '790' || g, 'زميل 379 رقم ' || g, case when g = 4 then current_date - 60 else '2024-01-01'::date end, 5000, true, case when g = 4 then current_date + 10 end from generate_series(1, 4) g"); em90 = {n: sql(f"select id from employees where company_id='{c90}' and emp_no='{n}'") for n in ('7901', '7902', '7903')}
+    for c, br, d in (('WR', 'RUH', 'true'), ('WJ', 'JED', 'false')): sqlx(f"insert into warehouses(company_id, code, name, is_default, branch_id) select '{c90}', '{c}', 'مستودع {c}', {d} and not exists(select 1 from warehouses w where w.company_id='{c90}' and w.is_default), id from branches where company_id='{c90}' and code='{br}'")
+    wh90 = {c: sql(f"select id from warehouses where company_id='{c90}' and code='{c}'") for c in ('WR', 'WJ')}; sqlx(f"insert into items(company_id, code, name, type, unit, internal_use) values ('{c90}', 'CE', 'إسمنت 379', 'stock', 'كيس', true)")
+    for c, n in (('WR', 2), ('WJ', 8)): sqlx(f"insert into stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) select '{c90}', id, '{wh90[c]}', current_date, {n}, {n * 10}, 'adjust' from items where company_id='{c90}'")
+    sqlx(f"insert into projects(company_id, no, name, billing, status) values ('{c90}', 'P-90', 'مشروع 379', 'internal', 'active')"); sqlx(f"insert into project_material_requests(company_id, project_id, lines) select '{c90}', p.id, jsonb_build_array(jsonb_build_object('item', i.id, 'qty', 10)) from projects p join items i on i.company_id=p.company_id where p.company_id='{c90}'")
+    ou90 = sql("select id from auth.users where email='o379@test.sa'"); sqlx(f"insert into supply_reqs(company_id, no, employee_id, requester, status) values ('{c90}', 'SR-90', '{em90['7901']}', '{ou90}', 'submitted')"); sqlx(f"insert into supply_req_lines(company_id, req_id, item_id, qty) select '{c90}', r.id, i.id, 1 from supply_reqs r join items i on i.company_id=r.company_id where r.company_id='{c90}'")
+    sqlx(f"insert into camp_meal_plans(company_id, name, price, from_date, meals) values ('{c90}', 'غداء المصنع 379', 10, current_date - 5, array['l'])"); sqlx(f"insert into corr_items(company_id, direction, no, date, party, subject, body, status, conf, created_by) values ('{c90}', 'out', 'OUT-2026-0379', '2026-12-26', 'أمانة', 'خطاب 379', 'نص الخطاب', 'issued', 'normal', '{ou90}')")
+    sqlx(f"insert into employee_documents(company_id, employee_id, doc_type, expiry_date) values ('{c90}', '{em90['7901']}', 'passport', current_date + 5)")
+    o90.reload(); o90.wait_for_selector('#nav', state='attached', timeout=40000)
+    p90 = new_page(b); signup(p90, 's379@test.sa'); p90.wait_for_selector('#cf', timeout=45000); u90 = sql("select id from auth.users where email='s379@test.sa'"); sqlx(f"insert into members(company_id, user_id, role, employee_id) values ('{c90}', '{u90}', 'storekeeper', '{em90['7902']}')"); p90.goto(BASE + '/waad-app.html'); p90.wait_for_selector('#nav', state='attached', timeout=40000); p90.evaluate("waadReady()"); p90.wait_for_timeout(300)
+    bell90 = lambda p: p.evaluate("loadNotifs().then(n => n.map(x => x.t).join(' | '))"); k90 = 0
+    for w90 in (1280, 390):
+        for pg in (o90, p90): pg.set_viewport_size({'width': w90, 'height': 900})
+        # meals: the button saves, at both sizes; a refusal is said and the window stays
+        go(o90, '#/home'); go(o90, '#/camptrans'); o90.locator('#ctmt tbody tr').first.click(); o90.wait_for_selector('#dlg input[name=served]'); o90.fill('#dlg input[name=day]', '2020-01-01'); o90.fill('#dlg input[name=served]', '90'); o90.click('#mok'); o90.wait_for_timeout(500); ok('خارج مدة الخطة' in o90.inner_text('#dlg'), f'camp (0379): a refusal is said, {w90} px')
+        o90.evaluate(f"document.querySelector('#dlg input[name=day]').value = addDays(today(), {-k90})"); shot90(o90, f'meals_{w90}'); modal_ok(o90); k90 += 1; ok(sql(f"select count(*) from camp_meal_days where company_id='{c90}' and served=90") == str(k90), f'camp (0379): meals served are saved from the screen, {w90} px')
+        # the store: what the chosen warehouse holds; who asked
+        go(p90, '#/home'); go(p90, '#/sitereqs'); p90.locator('#page tbody tr').first.click(); p90.wait_for_selector('#dlg select[name=warehouse]'); p90.select_option('#dlg select[name=warehouse]', wh90['WR']); a90 = (p90.inner_text('#dlg [data-mrs="0"]'), p90.input_value('#dlg [name=q0]')); p90.select_option('#dlg select[name=warehouse]', wh90['WJ']); b90 = (p90.inner_text('#dlg [data-mrs="0"]'), p90.input_value('#dlg [name=q0]'))
+        ok(a90 == ('2', '2') and b90 == ('8', '8'), f'store (0379): the quantity follows the warehouse, {w90} px {a90} {b90}'); shot90(p90, f'issue_{w90}'); p90.keyboard.press('Escape'); p90.wait_for_timeout(200)
+        go(p90, '#/supplyreq'); p90.wait_for_selector('#srw tbody tr'); ok('زميل 379 رقم 1' in p90.inner_text('#srw'), f'supplies (0379): the list names who asked, {w90} px'); p90.locator('#srw tbody tr').first.click(); p90.wait_for_selector('#dlg select[name=w]'); ok('زميل 379 رقم 1' in p90.inner_text('#dlg'), f'supplies (0379): and so does the window, {w90} px'); shot90(p90, f'supply_{w90}'); p90.keyboard.press('Escape'); p90.wait_for_timeout(200)
+        for pg, h in ((o90, '#/camptrans'), (p90, '#/sitereqs'), (p90, '#/supplyreq'), (o90, '#/docs')): go(pg, h); pg.wait_for_timeout(600); ok(pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'fits (0379): {h} at {w90} px')
+    for pg in (o90, p90): pg.set_viewport_size({'width': 1280, 'height': 900})
+    ok('طلبات قرطاسية وضيافة تنتظر الصرف: 1' in bell90(p90), 'supplies (0379): the storekeeper hears of the request')
+    # one number of papers: home, bell and #/docs
+    go(o90, '#/docs'); o90.wait_for_selector('#page .kpi'); n90 = sum(int(x) for x in o90.locator('#page .kpi .v').all_inner_texts()[:2]); t90 = bell90(o90); go(o90, '#/home'); o90.wait_for_function("document.querySelector('#page').innerText.includes('مستندات وعقود منتهية')", timeout=20000); h90 = o90.locator('#page a.kpi[href="#/docs"] .v').inner_text().strip()
+    ok(n90 == 1 and h90 == '1' and 'مستندات أو عقود منتهية أو تنتهي خلال 30 يوما: 1' in t90, f'papers (0379): home, bell and page say one number {n90} {h90} ' + t90[:200])
+    # one number of staff and one of papers on the screens and from Rasheed (one left yesterday, one leaves tomorrow, one starts tomorrow, a probation about to end)
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, end_date, basic, is_saudi) values ('{c90}', '7911', 'غادر أمس', '2024-01-01', current_date - 1, 5000, true), ('{c90}', '7912', 'يغادر غدا', '2024-01-01', current_date + 1, 5000, true), ('{c90}', '7913', 'يبدأ غدا', current_date + 1, null, 5000, true)")
+    o90.reload(); o90.wait_for_selector('#nav', state='attached', timeout=40000); o90.evaluate("waadReady()")
+    o90.evaluate("location.hash = '#/dash/hr'"); o90.wait_for_function("/عدد الموظفين/.test(document.querySelector('#page').innerText)", timeout=30000)
+    s90 = {'hr_dashboard': o90.evaluate("db.rpc('hr_dashboard', { p_company: S.cid }).then(r => r.active)"), 'home': o90.evaluate("homeFigures(true).then(r => r.emps)"), 'ref': o90.evaluate("hrRef(null, today()).then(r => r.headcount)"), 'nit': o90.evaluate("employeesMap(true).then(m => nitPool(Object.values(m)).length)"),
+      'analytics': o90.evaluate("(async () => { const f = today().slice(0, 4) + '-01-01', t = today().slice(0, 4) + '-12-31', d = await db.rpc('company_analytics', { p_company: S.cid, p_from: f, p_to: t }), a = d.hr.headcount; await anHrRef(d, f, t); return a === d.hr.headcount && d.hr.leavers === 1 ? a : [a, d.hr.headcount, d.hr.leavers]; })()"),
+      'rasheed': o90.evaluate("asIntent('كم عدد الموظفين').then(r => +/([0-9]+)/.exec(r.text)[1])")}
+    ok(all(v == 5 for v in s90.values()), f'one figure (0379): the staff at work, on the screens and from Rasheed {s90}')
+    y90 = o90.evaluate("asIntent('كم موظف غادر هذا الشهر').then(r => r.text)"); ok('غادر هذا الشهر: ' in y90, 'Rasheed (0379): who left this month is answered, not the headcount ' + y90)
+    d90 = o90.evaluate("db.rpc('hr_dashboard', { p_company: S.cid }).then(r => r.docs30)"); go(o90, '#/hrdash'); o90.wait_for_function("document.querySelector('#page').innerText.includes('مستندات وعقود تنتهي خلال 30 يوما')", timeout=20000); ok(d90 == 1, f'papers (0379): the HR dashboard says the same number {d90}')
+    # the letter: the day stands to the right of the month in an Arabic line
+    x90 = o90.evaluate("""() => { const real = window.printWith; let html = ''; window.printWith = n => { html = n.outerHTML; }; try { printWith = window.printWith; } catch (e) {} corrPrint({ no: 'OUT-2026-0379', date: '2026-12-26', party: 'أمانة', subject: 'خطاب', body: 'نص', status: 'draft' }); try { printWith = real; } catch (e) {} window.printWith = real;
+      const h = document.createElement('div'); h.dir = 'rtl'; h.innerHTML = html; document.body.appendChild(h); const s = [...h.querySelectorAll('span')].find(x => x.textContent.includes('رجب')), tn = s.firstChild, at = w => { const r = document.createRange(), i = tn.data.indexOf(w); r.setStart(tn, i); r.setEnd(tn, i + w.length); return r.getBoundingClientRect().left; }; const o = [tn.data, at('17') > at('رجب'), at('رجب') > at('1448')]; h.remove(); return o; }""")
+    ok(x90[1] and x90[2], 'letter (0379): day, month and year read in their order ' + str(x90))
+    ok(o90.evaluate("db.rpc('quick_find_more', { p_company: S.cid, p_q: 'OUT-2026-0379' }).then(r => r.corr.length)") == 1 and o90.evaluate("pageWord('#/tax', 'زكاة')"), 'search (0379): a letter by its number, zakat by its name')
+    ok(not (o90.errors + p90.errors), 'trial (0379): no page errors ' + '; '.join(o90.errors + p90.errors)[:400]); [x.context.close() for x in (o90, p90)]
+    # ---------- 0379 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

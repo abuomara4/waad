@@ -220,7 +220,7 @@ async function attSettings(box) {
   const [sites, shifts, hols] = await Promise.all([db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('holidays', { company_id: 'eq.' + S.cid, order: 'day.desc' })]);
   const c = S.company;
   const deps = { list: await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []), cnt: {} };
-  Object.values(await employeesMap()).forEach(e => { if (e.department_id && (!e.end_date || e.end_date >= today())) deps.cnt[e.department_id] = (deps.cnt[e.department_id] || 0) + 1; });
+  Object.values(await employeesMap()).forEach(e => { if (e.department_id && atWork(e)) deps.cnt[e.department_id] = (deps.cnt[e.department_id] || 0) + 1; });
   if (typeof faceEngine === 'function') setTimeout(() => { if (box.isConnected && !$('#fcl', box)) box.insertAdjacentHTML('beforeend', `<div class="card"><h2>${esc(tr('مطابقة الوجه عند البصمة'))}</h2><p class="muted small">${esc(tr('خيار لكل منشأة، ولا يعمل إلا لموظف يوافق عليه بنفسه.'))}</p><a class="btn sm" id="fcl" href="#/facecfg">${esc(tr('فتح الإعداد'))}</a></div>`); }, 0);   // 0362
   // «زائدة» 2026-12-22: the offline punches switch (was #/offline) is drawn at the end of these settings (offline.js offCard)
   if (typeof offCard === 'function') setTimeout(() => box.isConnected && !$('.offcard', box) && offCard(box, 'att').catch(() => {}), 0);

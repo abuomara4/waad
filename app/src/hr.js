@@ -413,7 +413,7 @@ VIEWS['#/employees'] = async (page, arg, q) => {
   // one search box over everything: employee number, name (ar/en), job title, department, manager, national id, mobile
   const searchStr = e => [e.emp_no, e.full_name, e.full_name_en, e.job_title, e.job_title_en, dm[e.department_id], e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '', e.national_id, e.email, e.phone, e.phone ? IMP66.phoneKey(e.phone) : ''].filter(Boolean).join(' '), keyOf = new Map(rows.map(e => [e, arKey(searchStr(e))]));   // 0369: made once for the page, compared at every letter
   if (isHR()) setTimeout(() => staffPwBanner(page, em), 0);
-  page.innerHTML = `<div class="head"><div><h1>الموظفون</h1><div class="muted" id="ecount" data-nt>${esc(arCount(rows.length, 'موظف'))}</div></div><div class="row">
+  page.innerHTML = `<div class="head"><div><h1>الموظفون</h1><div class="muted" id="ecount" data-nt>${esc(arCount(rows.length, 'موظف'))}${rows.some(e => e.hire_date > today()) ? ' · ' + esc(tr('لم يباشروا بعد')) + ' ' + rows.filter(e => e.hire_date > today()).length : ''}</div></div><div class="row">
      <a class="btn" href="#/employees${showEnded ? '' : '?all=1'}">${showEnded ? 'على رأس العمل فقط' : 'إظهار المنتهية خدماتهم'}</a><button class="btn" id="dep">الأقسام</button>
      <div class="hmore"><button type="button" class="btn hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('المزيد'))} ▾</button><div class="hmore-i"><button class="btn" id="imx">استيراد من Excel</button><button class="btn" id="upx">تحديث جماعي من Excel</button><button class="btn" id="slx">الرواتب والبدلات من Excel</button><button class="btn" id="brs">زيادة جماعية</button></div></div><button class="btn pri" id="ne">إضافة موظف</button></div></div>
    <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap"><input id="esrch" type="search" aria-label="${esc(tr('بحث في الموظفين'))}" placeholder="بحث: الرقم الوظيفي، الاسم، المسمى، القسم، المدير، الهوية، الجوال…" autocomplete="off" style="flex:1;min-width:220px">
@@ -1259,7 +1259,7 @@ function nitBand(pct, th) { for (const [k, t, c] of NIT_BANDS) if (th[k] != null
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 // who counts in Nitaqat, one rule for this page, the compliance card and the talent dashboard («زائدة» 2026-12-22): staff in service,
 // and staff on another sponsor only by the company's choice (0169)
-const nitPool = (list, td) => list.filter(e => (!e.end_date || e.end_date >= (td || today())) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));
+const nitPool = (list, td) => list.filter(e => (!e.end_date || e.end_date >= (td || today())) && !(e.hire_date > (td || today())) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));
 const nitPct = list => { const p = nitPool(list); return p.length ? p.reduce((a, e) => a + nitW(e), 0) / p.length * 100 : 0; };
 // «نطاقات: المتوسط والخطة» (#/nitaqatplus, hrx.js) is the second tab of this page; its old address lands here (core.js ROUTE_MOVED)
 const nitTabs = cur => `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${[['now', 'النسبة الحالية وماذا لو'], ['plan', 'المتوسط على 26 أسبوعا والخطط']].map(([k, t]) => `<a href="#/nitaqat${k === 'now' ? '' : '?t=' + k}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
