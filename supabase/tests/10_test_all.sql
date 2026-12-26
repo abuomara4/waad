@@ -26550,15 +26550,15 @@ select t.ok(public.pay_account_left(:'c81', '1120') is null, 'payment (0375): an
 reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.members set branches = null, branch_strict = false where company_id = :'c81' and user_id = :'f81';
 -- closed to everybody else
 reset role; select set_config('request.jwt.claim.sub', :'u81', false); set role authenticated;
-select t.err(q, '42501|مصرح', 'closed (0375): a plain employee, ' || n) from (values ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours'), ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds')) v(q, n);
+select t.err(q, '42501|مصرح', 'closed (0375): a plain employee, ' || n) from (values ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours'), ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds'), ($$select public.payroll_check('$$ || :'rb81' || $$')$$, 'the check before approving'), ($$select public.payroll_kept_set('$$ || :'rb81' || $$', '$$ || :'e4' || $$', true)$$, 'the kept hours')) v(q, n);
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): a plain employee, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
   ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'the hour')) v(q, n);
 reset role; select set_config('request.jwt.claim.sub', :'x81', false); set role authenticated;
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): another company, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
   ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement'), ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours'),
-  ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds')) v(q, n);
+  ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds'), ($$select public.payroll_check('$$ || :'rb81' || $$')$$, 'the check before approving'), ($$select public.payroll_kept_set('$$ || :'rb81' || $$', '$$ || :'e4' || $$', true)$$, 'the kept hours')) v(q, n);
 reset role;
-select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until','wage_month','prev_days_due','fs_day_settled','fs_ot_check','settle_later','fs_prev_missing']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
+select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until','wage_month','prev_days_due','fs_day_settled','fs_ot_check','settle_later','fs_prev_missing','typed_keep','fs_typed_back','emp_end_typed','payroll_check_data']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
   and not has_table_privilege('authenticated', 'public.settlement_takes', 'select') and not has_table_privilege('authenticated', 'public.payroll_typed_left', 'select'), 'closed (0375): the helpers and the table to everybody');
 -- the last month of whoever leaves, against the payroll's own line for the same days: joined before or after the cutoff day, left in the same month or the next, a raise or an
 -- allowance inside it, the payroll of the month before approved, a draft or never made. Afterwards every payroll is prepared again and approved, and nothing is paid twice.
@@ -26707,6 +26707,96 @@ select public.settlement_reopen(:'qf81', 'مسير الشهر السابق دو�
 select t.ok((data->'last'->>'prev')::numeric = 5600 and not public.settlement_stale(id), 'missing (0375): opened again it pays his 21 days, 5,600', data->>'last') from public.final_settlements where id = :'qf81';
 select t.mxrun81(:'q81', :'b81', false) qb81 \gset
 select t.ok(public.payroll_ready(:'qb81')->'settle_miss' = '[]', 'missing (0375): and no other payroll is held up');
+-- a settlement opened again and then cancelled: what HR had typed in both payrolls is named again, in the next settlement and on the payroll
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037510', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037510', 'r375@test');
+select public.create_company('منشأة خامسة 375', '300000000037543', '1010037505') as r81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'r81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'r81', v.n, v.f, v.id, true, 'm', '2023-01-01', 6000, 1500, 500 from (values ('1', 'عاد مرتين', '1000003751'), ('2', 'عدل عن الخروج', '1000003752'), ('3', 'زميلهم', '1000003753'), ('4', 'خرج قبل شهرين', '1000003754')) v(n, f, id);
+select max(id::text) filter (where emp_no = '1') r1, max(id::text) filter (where emp_no = '2') r2, max(id::text) filter (where emp_no = '4') r4 from public.employees where company_id = :'r81' \gset
+select t.mxrun81(:'r81', :'a81', true) ra5 \gset
+select t.mxrun81(:'r81', :'b81', false) rb5 \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) rc5 \gset
+select public.payroll_set_line(:'rb5', :'r1', 0, 300, 0), public.payroll_set_line(:'rc5', :'r1', 1, 500, 40, 10), public.payroll_set_line(:'rc5', :'r2', 0, 700, 0);
+update public.employees set end_date = :'b81'::date + 17, end_reason = 'agree' where id in (:'r1', :'r2');
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f5 \gset
+select public.settlement_later_set(:'f5', true); select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') z \gset
+select public.settlement_act(:'f5', 'approve', null, 'سلّم كل شيء'); select public.settlement_reopen(:'f5', 'اختبار الفتح');
+select t.ok((x->>'bonus')::numeric = 800 and (x->>'ot_typed')::numeric = 1 and x->'later'->>'act' = 'add', 'kept (0375): opened again: 300 and 500 once, and the decision holds', x::text) from (select public.settlement_calc(:'r1', :'b81'::date + 17, 'agree')->'last' x) z;
+select public.settlement_act(:'f5', 'cancel');
+select t.mxrun81(:'r81', :'b81', false) z \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f6 \gset
+select t.ok((data->'last'->>'bonus')::numeric = 0 and (select jsonb_object_agg(y->>'k', coalesce(y->'amt', y->'n')) @> '{"later_bonus": 800, "later_ot": 1, "later_ded": 50}' from jsonb_array_elements(data->'left') y), 'kept (0375): cancelled and made again: the 800 is named and waits for HR', data->>'left') from public.final_settlements where id = :'f6';
+select t.err($$select public.settlement_act('$$ || :'f6' || $$', 'approve', null, 'سلّم كل شيء')$$, 'قرر إضافتها', 'kept (0375): and not approved before that');
+select t.ok(x->'kept' = jsonb_build_array(jsonb_build_object('emp', :'r1', 'bonus', 300, 'ot', 0, 'ded', 0)), 'kept (0375): the payroll of his last month names what was typed in it', x::text) from (select public.payroll_check(:'rb5') x) z;
+select public.settlement_act(:'f6', 'cancel');
+-- the leaving is withdrawn
+update public.employees set end_date = null, end_reason = null where id = :'r2';
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select t.ok((select bonus = 0 from public.payroll_lines where run_id = :'rc5' and employee_id = :'r2') and x->'kept' = jsonb_build_array(jsonb_build_object('emp', :'r2', 'bonus', 700, 'ot', 0, 'ded', 0)) and public.payroll_ready(:'rc5')->'kept' = x->'kept', 'kept (0375): he stays: his 700 is named on the payroll, not added', x::text) from (select public.payroll_check(:'rc5') x) z;
+select t.err($$select public.payroll_kept_set('$$ || :'rb5' || $$', '$$ || :'r2' || $$', true)$$, 'اختيار غير صحيح', 'kept (0375): not into an earlier month');
+select public.payroll_kept_set(:'rc5', :'r2', true);
+select t.ok((select bonus = 700 from public.payroll_lines where run_id = :'rc5' and employee_id = :'r2') and public.payroll_check(:'rc5')->'kept' = '[]', 'kept (0375): added by HR to his line, once');
+-- the leaving is withdrawn, or its day changed, while the settlement is open again
+select public.payroll_kept_set(:'rb5', :'r1', true);
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f7 \gset
+select public.settlement_later_set(:'f7', false); select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') z \gset
+select public.settlement_act(:'f7', 'approve', null, 'سلّم كل شيء'); select public.settlement_reopen(:'f7', 'اختبار الفتح');
+update public.employees set end_date = null, end_reason = null where id = :'r1';
+select t.mxrun81(:'r81', :'b81', false) z \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select t.ok((public.payroll_check(:'rb5')->'kept'->0->>'bonus')::numeric = 300 and (public.payroll_check(:'rc5')->'kept'->0->>'bonus')::numeric = 800 and (public.payroll_check(:'rc5')->'kept'->0->>'ded')::numeric = 50, 'kept (0375): he stays while his settlement is open again: both amounts are named on the payrolls', public.payroll_check(:'rc5')::text);
+select public.payroll_kept_set(:'rb5', :'r1', false);
+select t.ok(public.payroll_check(:'rb5')->'kept' = '[]' and (select bonus = 0 from public.payroll_lines where run_id = :'rb5' and employee_id = :'r1'), 'kept (0375): or dropped');
+-- left in the month before the last one, recorded after the last one was paid
+select t.mxrun81(:'r81', :'b81', true) z \gset
+update public.employees set end_date = :'a81'::date + 28, end_reason = 'agree' where id = :'r4';
+select t.ok((select y->>'m' = to_char(:'b81'::date, 'YYYY-MM') and (y->>'amt')::numeric = 8000 and (y->>'n')::int = 30 from jsonb_array_elements(x->'left') y where y->>'k' = 'over_next') and exists(select 1 from jsonb_array_elements(x->'left') y where y->>'k' = 'over'), 'paid after he left (0375): the later month is named with its 8,000', x->>'left') from (select public.settlement_calc(:'r4', :'a81'::date + 28, 'agree') x) z;
+
+-- his last month was paid by the payroll, and the month before went, or is about to go, without him
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037511', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037511', 'w375@test');
+select public.create_company('منشأة سادسة 375', '300000000037553', '1010037506') as w81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'w81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'w81', '1', 'زميله', '1000003751', true, 'm', '2023-01-01', 6000, 1500, 500);
+select t.mxrun81(:'w81', :'a81', false) wa81 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'w81', '2', 'قديم أضيف متأخرا', '1000003752', true, 'm', '2023-01-01', 6000, 1500, 500), (:'w81', '3', 'جديد أضيف متأخرا', '1000003753', true, 'm', :'a81'::date + 9, 6000, 1500, 500);
+select max(id::text) filter (where emp_no = '2') w2, max(id::text) filter (where emp_no = '3') w3 from public.employees where company_id = :'w81' \gset
+select t.mxrun81(:'w81', :'b81', true) wb81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id in (:'w2', :'w3');
+select public.settlement_save(:'w2', :'b81'::date + 12, 'agree') wf2 \gset
+select public.settlement_save(:'w3', :'b81'::date + 12, 'agree') wf3 \gset
+select t.ok((select bool_and((data->'last'->>'covered')::boolean and exists(select 1 from jsonb_array_elements(data->'left') y where y->>'k' = 'prev_run')) from public.final_settlements where id in (:'wf2', :'wf3')) and public.payroll_check(:'wa81')->'settle_miss' = jsonb_build_array(:'w2', :'w3'), 'missing (0375): said also when the payroll had paid his last month', public.payroll_check(:'wa81')::text);
+select public.settlement_act(f, 'approve', null, 'سلّم كل شيء') from unnest(array[:'wf2', :'wf3']::uuid[]) f;
+update public.payroll_runs set hr_ok_at = now(), hr_ok_by = '00000000-0000-0000-0000-000000037511', fin_ok_at = now(), fin_ok_by = '00000000-0000-0000-0000-000000037511' where id = :'wa81';
+select public.payroll_approve(:'wa81') is not null z \gset
+select t.ok(public.settlement_stale(:'wf2') and public.settlement_stale(:'wf3'), 'missing (0375): approved without them: both settlements say so');
+select public.settlement_reopen(f, 'مسير الشهر السابق دونه') from unnest(array[:'wf2', :'wf3']::uuid[]) f;
+select t.ok((public.settlement_calc(:'w3', :'b81'::date + 12, 'agree')->'last'->>'prev')::numeric = 5600 and exists(select 1 from jsonb_array_elements(public.settlement_calc(:'w2', :'b81'::date + 12, 'agree')->'left') y where y->>'k' = 'prev_out'), 'missing (0375): opened again: the joiner''s 21 days are paid, the other''s month is named');
+
+-- the entry and the insurance list of the days of the month before: the same whoever pays them, the payroll or the settlement
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037512', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037512', 'y375@test');
+select public.create_company('منشأة سابعة 375', '300000000037563', '1010037507') as y81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'y81'; update public.companies set payroll_cutoff = 21 where id = :'y81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'y81', '1', 'زميله', '1000003751', true, 'm', '2023-01-01', 6000, 1500, 500), (:'y81', '2', 'منضم بعد القطع', '1000003752', true, 'm', :'a81'::date + 21, 6000, 1500, 500);
+select id y2 from public.employees where company_id = :'y81' and emp_no = '2' \gset
+select t.mxrun81(:'y81', :'a81', true) ya81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id = :'y2';
+select t.mxrun81(:'y81', :'b81', false) yb81 \gset
+create function t.acc81(p_lines jsonb) returns jsonb language sql as $$ select jsonb_object_agg(a, v) from (select y->>'a' a, sum(coalesce((y->>'d')::numeric, 0) - coalesce((y->>'c')::numeric, 0)) v from jsonb_array_elements(p_lines) y group by 1) z where v <> 0 $$;
+select t.acc81(public.payroll_je_lines(:'yb81')) y_with \gset
+select to_jsonb(g) - 'flag' - 'status' - 'note' y_gosi, l.arrears y_arr, l.gross y_gross, l.gosi y_ge, l.employer_gosi y_gr, l.net y_net from public.gosi_report(:'yb81') g join public.payroll_lines l on l.run_id = :'yb81' and l.employee_id = g.employee_id where g.employee_id = :'y2' \gset
+select public.settlement_save(:'y2', :'b81'::date + 12, 'agree') yf81 \gset
+select public.settlement_act(:'yf81', 'approve', null, 'سلّم كل شيء');
+select t.acc81(public.payroll_je_lines(:'yb81')) y_without \gset
+select t.ok(:y_arr = 2400 and (w->>'5200')::numeric - (o->>'5200')::numeric = 2400 + :y_gross and (w->>'2400')::numeric - (o->>'2400')::numeric = -(:y_ge + :y_gr) and (w->>'5210')::numeric - (o->>'5210')::numeric = :y_gr and (w->>'2300')::numeric - (o->>'2300')::numeric = -:y_net, 'entry (0375): the payroll has his nine days in wages, their insurance in 2400 and 5210', w::text || o::text)
+  from (select :'y_with'::jsonb w, :'y_without'::jsonb o) z;
+select t.ok((select (l->>'amount')::numeric + (l->>'prev')::numeric = :y_arr + :y_gross and (l->>'gosi')::numeric = :y_ge and (l->>'gosi_er')::numeric = :y_gr from (select data->'last' l from public.final_settlements where id = :'yf81') q)
+  and (j->>'2400')::numeric = -(:y_ge + :y_gr) and (j->>'5210')::numeric = :y_gr and (j->>'5200')::numeric >= :y_arr + :y_gross and (select sum(v::numeric) = 0 from jsonb_each_text(j) x(k, v)), 'entry (0375): and the settlement has the same, balanced', j::text) from (select t.acc81(public.settlement_je_lines(:'yf81', '1120')) j) z;
+select t.ok((select employee_share = :y_ge and employer_share = :y_gr and base = (:'y_gosi'::jsonb->>'base')::numeric and prev_base is not distinct from (:'y_gosi'::jsonb->>'prev_base')::numeric and status = 'settled' from public.gosi_report(:'yb81') where employee_id = :'y2'), 'insurance (0375): his line of the list is the same from the settlement as from the payroll', :'y_gosi');
 -- ---------- 0375 END ----------
 
 -- ===== 0374 START: second round of the 500-person trial company (F4 to F25): VAT periods, exports, refunds, cash flow, expired goods, reps, returns =====

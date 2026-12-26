@@ -1,7 +1,7 @@
 'use strict';
 /* ===== second round of the trial company, HR (0375): what a settlement leaves out, its entry before posting, what to look at before a payroll is approved,
    the hour's wage as a company setting. Figures in hrs81pure.js ===== */
-const s81Left = x => { const L = HS81.leftRows(x); return !L.length ? '' : `<div class="note" style="margin-top:10px" data-s81left><b>${esc(tr('لم يدخل في المخالصة'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${L.map(r => `<li class="small">${r.href ? `<a href="${r.href}">${esc(tr(r.t))}</a>` : esc(tr(r.t))}${r.n != null ? ` · <span class="num">${r.n}</span>` : ''}${r.amt ? ` · <span class="num">${money(r.amt)}</span>` : ''}</li>`).join('')}</ul></div>`; };
+const s81Left = x => { const L = HS81.leftRows(x); return !L.length ? '' : `<div class="note" style="margin-top:10px" data-s81left><b>${esc(tr('لم يدخل في المخالصة'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${L.map(r => `<li class="small">${r.href ? `<a href="${r.href}">${esc(tr(r.t))}</a>` : esc(tr(r.t))}${r.m ? ` · <span class="num">${esc(r.m)}</span>` : ''}${r.n != null ? ` · <span class="num">${r.n}</span>` : ''}${r.amt ? ` · <span class="num">${money(r.amt)}</span>` : ''}</li>`).join('')}</ul></div>`; };
 // posting an approved settlement: the entry is the server's, only the date and the account it is paid from are chosen
 async function s81Post(fs, done) {
   const cash = await cashAccounts();
@@ -28,19 +28,24 @@ function s81Typed(box, fs, x, done) {
 function s81Later(box, fs, x, done) {
   const L = (x.last || {}).later; if (!L || !isHR()) return;
   const b = document.createElement('div'); b.className = 'note'; b.style.marginTop = '10px'; b.id = 's81l';
-  b.innerHTML = `<b>${esc(tr('مكتوب للموظف في مسير بعد شهر خروجه'))}</b>: ${[n0(L.bonus) ? `${esc(tr('مكافأة'))} <span class="num">${money(L.bonus)}</span>` : '', n0(L.ot) ? `${esc(tr('ساعات العمل الإضافي'))} <span class="num">${n0(L.ot)}</span>` : '', n0(L.ded) ? `${esc(tr('حسميات لا تدخل المخالصة'))} <span class="num">${money(L.ded)}</span>` : ''].filter(Boolean).join(' · ')}
+  b.innerHTML = `<b>${esc(tr('مكتوب للموظف في مسير ولم يُصرف'))}</b>: ${s81Typ(L, 'حسميات لا تدخل المخالصة')}
     <div class="small">${esc(tr(L.act === 'add' ? 'القرار: أُضيفت إلى المخالصة' : L.act === 'drop' ? 'القرار: تُركت ولا تُصرف' : 'لا تُعتمد المخالصة قبل قرارك: تُضاف أو تُترك.'))}</div>
     ${fs && fs.status === 'draft' ? `<div class="row" style="gap:8px;margin-top:6px">${n0(L.bonus) || n0(L.ot) ? `<button type="button" class="btn sm" data-lt="1">${esc(tr('إضافتها إلى المخالصة'))}</button>` : ''}<button type="button" class="btn sm" data-lt="0">${esc(tr('تركها'))}</button></div><p class="small muted" style="margin:6px 0 0">${esc(tr('بعد الحفظ حدّث المخالصة المحفوظة ليدخل التعديل فيها.'))}</p>` : `<div class="small">${esc(tr('احفظ المخالصة أولا ثم قرر.'))}</div>`}`;
   $('.tw', box).insertAdjacentElement('afterend', b);
   $$('[data-lt]', b).forEach(k => k.onclick = () => busy(k, async () => { try { await db.rpc('settlement_later_set', { p_id: fs.id, p_add: k.dataset.lt === '1' }); toast(tr('تم الحفظ')); done(); } catch (e) { toast(e.message); } }));
 }
-// approving a payroll while settlements count on it for people who are not in it
-async function s81Approve(run, em) {
-  const x = await db.rpc('payroll_ready', { p_run: run.id }), m = x.settle_miss || [];
-  if (!m.length) return confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد');
-  return new Promise(res => { modal(tr('اعتماد المسير'), `<div class="note" data-smiss>${s81Miss(m, em)}</div><p>${esc(tr('أعد احتساب المسير ليدخلوا فيه. وإن اعتمدته دونهم فأعد فتح مخالصاتهم.'))}</p><p class="small muted">${esc(tr('بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.'))}</p>`, { ok: 'اعتماد دونهم', onOk: async () => res(true) });
+// just before a payroll is approved, by whichever button: settlements that count on it for people who are not in it, and amounts typed for people of it that are not in their line.
+// The check is a light call of its own; when it fails or is slow it says so, and the approver decides
+async function s81Approve(run, em, title = 'اعتماد المسير', msg = 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.') {
+  const x = await Promise.race([db.rpc('payroll_check', { p_run: run.id }).catch(() => null), new Promise(r => setTimeout(r, 6000, null))]), m = (x || {}).settle_miss || [], k = (x || {}).kept || [];
+  if (x && !m.length && !k.length) return confirmBox(title, msg, 'اعتماد');
+  return new Promise(res => { modal(tr(title), `${!x ? `<div class="note" data-sfail>${esc(tr('تعذر التحقق من المخالصات التي تعتمد على هذا المسير. راجع «مستحقات نهاية الخدمة» قبل الاعتماد، أو اعتمد إن كنت متأكدا.'))} <a href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a></div>` : ''}${m.length ? `<div class="note" data-smiss>${s81Miss(m, em)}</div><p>${esc(tr('أعد احتساب المسير ليدخلوا فيه. وإن اعتمدته دونهم فأعد فتح مخالصاتهم.'))}</p>` : ''}${k.length ? `<div class="note" data-skept style="margin-top:8px">${esc(tr('مبالغ أو ساعات كُتبت لموظفين في هذا المسير ولم تدخل بنودهم'))} (<b class="num">${k.length}</b>): ${s81Who(k.map(y => y.emp), em)}. ${esc(tr('قرر إضافتها أو تركها من صفحة المسير.'))}</div>` : ''}<p class="small muted">${esc(tr(msg))}</p>`,
+      { ok: m.length ? 'اعتماد دونهم' : 'اعتماد', onOk: async () => res(true) });
     $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 }
+// one row for each person with an amount kept from a line he had lost, and HR's two answers
+const s81Kept = (k, em, ed) => `${esc(tr('مبالغ أو ساعات كُتبت لموظفين في هذا المسير ولم تدخل بنودهم'))} (<b class="num">${k.length}</b>)${k.map(y => `<div class="row" style="gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap" data-kept="${esc(y.emp)}"><span>${s81Who([y.emp], em)}: ${s81Typ(y)}</span>${ed ? `<button type="button" class="btn sm" data-kp="1">${esc(tr('إضافتها إلى بنده'))}</button><button type="button" class="btn sm" data-kp="0">${esc(tr('تركها'))}</button>` : ''}</div>`).join('')}`;
+const s81Typ = (y, ded = 'حسميات') => [n0(y.bonus) ? `${esc(tr('مكافأة'))} <span class="num">${money(y.bonus)}</span>` : '', n0(y.ot) ? `${esc(tr('ساعات العمل الإضافي'))} <span class="num">${n0(y.ot)}</span>` : '', n0(y.ded) ? `${esc(tr(ded))} <span class="num">${money(y.ded)}</span>` : ''].filter(Boolean).join(' · ');
 const s81Miss = (ids, em) => `${esc(tr('مخالصات تعتمد على هذا المسير وأصحابها ليسوا فيه'))} (<b class="num">${ids.length}</b>): ${ids.slice(0, 8).map(i => `<a href="#/eos?e=${esc(i)}" data-nt>${esc((em[i] || {}).full_name || '')}</a>`).join('، ')}${ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : ''} · <a href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a>`;
 // an approved settlement whose payroll of the month before went without him
 async function s81Stale(box, fs) {
@@ -56,15 +61,18 @@ async function s81FineBack(emp, amt) {
 }
 // under the steps of a payroll: whose part this is, until when attendance was counted, who has no IBAN, whose raise reaches back
 async function s81Ready(page, run, em) {
-  const x = await db.rpc('payroll_ready', { p_run: run.id }).catch(() => null); if (!x || !page.isConnected) return;
+  // a very large payroll may be too much for the whole list: then at least the light part
+  const x = await db.rpc('payroll_ready', { p_run: run.id }).catch(() => null) || await db.rpc('payroll_check', { p_run: run.id }).then(y => ({ no_iban: [], raises: [], ...y })).catch(() => null); if (!x || !page.isConnected) return;
   const who = ids => s81Who(ids, em), li = [];
   if (x.limited) { li.push(`${esc(tr('ترى موظفي فروعك فقط'))}: <b class="num">${x.mine}</b> ${esc(tr('من'))} <b class="num">${x.all}</b>. ${esc(tr('المجاميع هنا لهم وحدهم، وإعداد المسير واعتماده لمن يرى كل الفروع.'))}`); ['re', 'otf', 'sg', 'ap', 'rt', 'pd'].forEach(k => { const b = $('#' + k, page); if (b) b.remove(); }); }
   if (x.att_through && x.att_to && x.att_through < x.att_to) li.push(`${esc(tr('حُسب الحضور حتى'))} <b class="num">${fdate(x.att_through)}</b>. ${esc(tr('ما بعده من غياب وتأخير وإضافي يدخل في المسير التالي.'))}`);
   if (x.no_iban.length) li.push(`${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${x.no_iban.length}</b>): ${who(x.no_iban)}`);
   if (x.raises.length) li.push(`${esc(tr('لهم زيادة أو بدل بأثر رجعي في شهر معتمد، ولم تُحسب فروقاتها'))} (<b class="num">${x.raises.length}</b>): ${who(x.raises)} · <a href="#/retro">${esc(tr('فروقات الرواتب'))}</a>`);
   if ((x.settle_miss || []).length) li.push(s81Miss(x.settle_miss, em));
+  if ((x.kept || []).length) li.push(s81Kept(x.kept, em, run.status === 'draft' && payPrep()));
   if (li.length) { const n = document.createElement('div'); n.className = 'note'; n.id = 's81r'; n.innerHTML = `<b>${esc(tr(x.limited ? 'جزء من المسير' : 'راجع قبل الاعتماد أو الصرف'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${li.map(t => `<li class="small">${t}</li>`).join('')}</ul>`;
-    const at = $('.paysteps', page); (at || $('.head', page)).insertAdjacentElement('afterend', n); }
+    const at = $('.paysteps', page); (at || $('.head', page)).insertAdjacentElement('afterend', n);
+    $$('[data-kp]', n).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('payroll_kept_set', { p_run: run.id, p_emp: b.closest('[data-kept]').dataset.kept, p_add: b.dataset.kp === '1' }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } })); }
 }
 // a payment larger than what is in the account: said, never refused (the books may be behind the bank)
 async function s81Cash(d, need, nib = [], em = {}) {

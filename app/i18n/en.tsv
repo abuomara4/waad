@@ -1629,6 +1629,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اطبعه	Or print it
 أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات	Or ask the company owner or the system administrator to unlock it from the settings
 أو اطلب من مسؤول الشبكة السماح بخدمة التحقق من كلاودفلير	or ask the network administrator to allow Cloudflare's verification service
+أو اعتمد إن كنت متأكدا	or approve if you are sure
 أو افتح الإقرار من مركز الضرائب	or reopen the return in the tax centre
 أو افتح المنشأة لتختار اشتراك ومدة	or open the company to choose a subscription and length
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
@@ -2792,6 +2793,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إضافة وحذف وكلمات المرور	add, remove, passwords
 إضافة وردية أخرى بعد الحفظ	Add another shift after saving
 إضافتها إلى المخالصة	Add to the settlement
+إضافتها إلى بنده	Add to the employee's line
 إضافي	Overtime
 إضافي غير معتاد	Unusual overtime
 إضافي معتمد	Approved overtime
@@ -14290,6 +14292,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تعذر الاتصال بالخادم	Could not reach the server
 تعذر الاتصال بخادم البريد	Could not reach the mail server
 تعذر التأكد من الدفع الآن	The payment could not be confirmed right now
+تعذر التحقق من المخالصات التي تعتمد على هذا المسير	The settlements that count on this payroll could not be checked
 تعذر التسليم	Delivery failed
 تعذر النسخ	Copy failed
 تعذر الوصول إلى الخادم	Could not reach the server
@@ -16554,6 +16557,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حسميات أيام لا يُعرف يومها بدقة	Day deductions whose exact days are not known
 حسميات غير معتادة	Unusual deductions
 حسميات كُتبت في مسير بعد شهر خروجه	Deductions written in a payroll after the month of leaving
+حسميات كُتبت في مسير ولم تُحسم	Deductions written in a payroll and not taken
 حسميات لا تدخل المخالصة	Deductions that do not enter the settlement
 حسن تنفيذ	Performance
 حصاد السنة	Year in review
@@ -18526,6 +18530,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ساعات	hours
 ساعات إجازة تعويضية	Compensatory leave hours
 ساعات إضافي كُتبت في مسير بعد شهر خروجه	Overtime hours written in a payroll after the month of leaving
+ساعات إضافي كُتبت في مسير ولم تُصرف	Overtime hours written in a payroll and not paid
 ساعات إضافية	Overtime hours
 ساعات إضافية مسموحة لكل قسم في الشهر	Overtime hours allowed per department each month
 ساعات الآلات	Machine hours
@@ -20041,6 +20046,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صُرف في	paid on
 صُرف لك بدل تذكرة السفر	Your travel ticket allowance was paid
 صُرف للأمر	Issued to the order
+صُرف له مسير شهر بعد خروجه	A payroll paid the employee for a month after leaving
 صُرف من	More of
 صُرف من حساب	Paid from account
 صُرف ولم يُسترد بعد	Paid, not yet taken back
@@ -22408,6 +22414,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قبل إقفال الشهر تأكد من هذه الخطوات	Before closing the month check these steps
 قبل إقفال وصول الشحنة	Before closing the shipment arrival
 قبل الإجابة الصحيحة	before the right answer
+قبل الاعتماد	before approving
 قبل الترحيل	before posting
 قبل التسليم	Before handover
 قبل التصويت أو التوقيع أو فتح المستندات نرسل رمزا لمرة واحدة إلى بريدك المسجل لدى أمانة المجلس	before you vote, sign or open documents we send a one-time code to the e-mail the board secretary holds for you
@@ -22546,6 +22553,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرارات مطلوب منك تنفيذها	resolutions you are asked to carry out
 قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك	Decisions for one activity need you to link their titles yourself
 قرارك	Your decision
+قرر إضافتها أو تركها من صفحة المسير	Decide on the payroll page whether to add or drop them
 قرر إضافتها إلى المخالصة أو تركها	decide whether to add them to the settlement or drop them
 قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
@@ -26048,6 +26056,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مباشرة دون المدير	Directly, without the manager
 مباع	Sold
 مبالغ أخرى	Other amounts
+مبالغ أو ساعات كُتبت لموظفين في هذا المسير ولم تدخل بنودهم	Amounts or hours written for employees of this payroll that are not in their lines
 مبالغ بانتظار الصرف	Amounts waiting for payment
 مبالغ تقديرية من بيانات منشأتك	Estimates from your company's data
 مبالغ سالبة في الحساب	Negative amounts in account
@@ -27840,6 +27849,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مكافأة	Bonus
 مكافأة الترشيح	Referral bonus
 مكافأة كُتبت في مسير بعد شهر خروجه	Bonus written in a payroll after the month of leaving
+مكافأة كُتبت في مسير ولم تُصرف	Bonus written in a payroll and not paid
 مكافأة نهاية الخدمة	End-of-service award
 مكافأة نهاية الخدمة المستحقة لكل الموظفين في تاريخ	End-of-service award due to all employees on
 مكافأة نهاية الخدمة والمخالصة	End-of-service award and settlement
@@ -27889,6 +27899,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مكتمل	Completed
 مكتملة	Completed
 مكتوب للموظف في مسير بعد شهر خروجه	Written for the employee in a payroll after the month of leaving
+مكتوب للموظف في مسير ولم يُصرف	Written for the employee in a payroll and not paid
 مكتوبة	Written
 مكتوبة في بنده من مسير الشهر	It is written in the employee's line of the month's payroll
 مكرر	Duplicate
