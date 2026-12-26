@@ -23897,7 +23897,7 @@ select set_config('request.jwt.claim.sub', '', false);
 \set x63 '00000000-0000-0000-0000-000000036502'
 \set s63 '00000000-0000-0000-0000-000000036503'
 \set e63 '00000000-0000-0000-0000-000000036504'
-insert into auth.users(id, email) values (:'o63', 'o63@test'), (:'x63', 'x63@test'), (:'s63', 's63@test'), (:'e63', 'e63@test');
+insert into auth.users(id, email) values (:'o63', 'o63@s65.test'), (:'x63', 'x63@s65.test'), (:'s63', 's63@s65.test'), (:'e63', 'e63@s65.test');
 select set_config('request.jwt.claim.sub', :'x63', false); set role authenticated;
 select public.create_company('منشأة أخرى 363', '300000000036503', '1010000366') as cx63 \gset
 reset role; select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
