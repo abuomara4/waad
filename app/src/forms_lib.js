@@ -11,6 +11,27 @@ const SIG = { emp: ['الموظف', 'Employee'], mgr: ['المدير المبا�
   gm: ['المدير العام', 'General manager'], fin: ['المدير المالي', 'Finance manager'], acc: ['المحاسب', 'Accountant'],
   store: ['أمين المستودع', 'Storekeeper'], cust: ['العميل', 'Customer'], sup: ['المورد', 'Supplier'], recv: ['المستلم', 'Received by'],
   co: ['عن المنشأة', 'For the company'], ctte: ['أعضاء اللجنة', 'Committee members'], pm: ['مدير المشروع', 'Project manager'] };
+// 0369: the Arabic text of a form for a woman: [as written, for a woman] by form (names and typed values are placeholders, so nothing else changes)
+const FORM_FEM = { joining: [['يُفيد {e.name}', 'تُفيد {e.name}'], ['المعيّن بوظيفة', 'المعيّنة بوظيفة'], ['بأنه باشر عمله', 'بأنها باشرت عملها']], nda: [['العامل لدى', 'العاملة لدى']],
+  return_leave: [['يُفيد {e.name}', 'تُفيد {e.name}'], ['بأنه عاد من إجازته', 'بأنها عادت من إجازتها'], ['وباشر عمله', 'وباشرت عملها']], permission: [['يطلب {e.name}', 'تطلب {e.name}']],
+  investigation: [['أُتيحت للموظف فرصة الدفاع عن نفسه', 'أُتيحت للموظفة فرصة الدفاع عن نفسها']], clearance: [['المسجّلة عليه', 'المسجّلة عليها']], handover: [['سلّم {e.name}', 'سلّمت {e.name}']],
+  advance_request: [['يطلب {e.name}', 'تطلب {e.name}'], ['من راتبه', 'من راتبها']], transfer: [['راتبه ومزاياه', 'راتبها ومزاياها']], probation_extend: [['والموظف {e.name}', 'والموظفة {e.name}']],
+  overtime_assign: [['يُكلّف {e.name}', 'تُكلّف {e.name}']], mission: [['يُكلّف {e.name}', 'تُكلّف {e.name}']], exit_reentry: [['يطلب {e.name}', 'تطلب {e.name}']],
+  expense_claim: [['يطلب {e.name}', 'تطلب {e.name}'], ['التي دفعها', 'التي دفعتها']], petty_request: [['يطلب {e.name}', 'تطلب {e.name}'], ['ويتعهّد', 'وتتعهّد']],
+  salary_bank_letter: [['يعمل لدينا', 'تعمل لدينا'], ['راتبه إلى حسابه', 'راتبها إلى حسابها'], ['ما دام على', 'ما دامت على']], return_to_store: [['أعاد {e.name}', 'أعادت {e.name}']],
+  asset_receipt: [['استلم {e.name}', 'استلمت {e.name}'], ['ويتعهّد', 'وتتعهّد']], salary_certificate: [['يعمل لديها', 'تعمل لديها'], ['وراتبه', 'وراتبها'], ['على طلبه', 'على طلبها']],
+  experience_certificate: [['عمل لديها', 'عملت لديها'], ['أُعطيت له', 'أُعطيت لها'], ['على طلبه', 'على طلبها']], noc_letter: [['يعمل لديها', 'تعمل لديها']],
+  recommendation_letter: [['عمل {e.name}', 'عملت {e.name}'], ['ونوصي به لما عرفناه عنه', 'ونوصي بها لما عرفناه عنها']], penalty_decision: [['ارتكابه', 'ارتكابها'], ['ويحق للموظف', 'ويحق للموظفة']],
+  grievance: [['مقدم التظلم', 'مقدمة التظلم']], job_description: [['شاغل الوظيفة', 'شاغلة الوظيفة']], acting_assignment: [['يُكلف {e.name}', 'تُكلف {e.name}'], ['إلى عمله', 'إلى عملها'], ['وله الصلاحيات', 'ولها الصلاحيات']],
+  authority_delegation: [['الموظف {e.name}', 'الموظفة {e.name}']], exit_interview: [['ما أعجبه', 'ما أعجبها'], ['ما يقترح', 'ما تقترح']], petty_replenish: [['صاحب العهدة', 'صاحبة العهدة']],
+  petty_closure: [['وأعاد صاحبها', 'وأعادت صاحبتها'], ['أُخلي طرفه', 'أُخلي طرفها']], card_expense: [['حامل البطاقة', 'حاملة البطاقة']], rep_authorization: [['موظفها {e.name}', 'موظفتها {e.name}']],
+  tools_loan: [['استلم {e.name}', 'استلمت {e.name}'], ['ويعيدها', 'وتعيدها']], tools_return: [['أعاد {e.name}', 'أعادت {e.name}']], ppe_issue: [['استلم {e.name}', 'استلمت {e.name}'], ['ويلتزم', 'وتلتزم']],
+  uniform_issue: [['استلم {e.name}', 'استلمت {e.name}']], lost_item_report: [['يُبلغ {e.name}', 'تُبلغ {e.name}']], pm_appointment: [['يُكلف {e.name}', 'تُكلف {e.name}'], ['وله الصلاحيات', 'ولها الصلاحيات']],
+  team_assignment: [['يُكلف {e.name}', 'تُكلف {e.name}']], safety_induction: [['تلقى {e.name}', 'تلقت {e.name}'], ['ويلتزم', 'وتلتزم']] };
+const FORM_FEM_ALL = [['الموظف: {e.name}', 'الموظفة: {e.name}'], ['المندوب: {e.name}', 'المندوبة: {e.name}']];
+const formFem = (k, ar) => FORM_FEM_ALL.concat(FORM_FEM[k] || []).reduce((t, [a, b]) => t.split(a).join(b), String(ar || ''));
+// the currency once in a paragraph (0369): where the text itself says ريال or SAR beside an amount of the employee, the amounts are plain numbers
+const formCur = s => String(s || '').split('\n\n').map(p => /\{e\.(basic|housing|transport|gross)\} ريال|SAR \{e\.(basic|housing|transport|gross)\}/.test(p) ? p.replace(/\{e\.(basic|housing|transport|gross)\}/g, '{e.$1.n}') : p).join('\n\n');
 const FORM_LIB = [
   // ---------------- human resources ----------------
   { k: 'hire_decision', dept: 'hr', subject: 'employee', t: ['قرار تعيين', 'Appointment Decision'],
@@ -665,7 +686,7 @@ const FORM_LIB = [
   { k: 'recommendation_letter', dept: 'hr', subject: 'employee', t: ["خطاب توصية", "Recommendation Letter"],
     f: [["to", "الجهة الموجه إليها", "Addressed to", "text"], ["text", "نص التوصية", "Recommendation", "textarea"]],
     ar: "إلى: {f:to}\n\nعمل {e.name} لدى {c.name} بوظيفة {e.job} منذ {e.hire}.\n\n{f:text}\n\nونوصي به لما عرفناه عنه من التزام وكفاءة.",
-    en: "To: {f:to}\n\n{e.name} has worked for {c.name} as {e.job} since {e.hire}.\n\n{f:text}\n\nWe recommend him for the commitment and competence we have seen.",
+    en: "To: {f:to}\n\n{e.name} has worked for {c.name} as {e.job} since {e.hire}.\n\n{f:text}\n\nWe recommend {e.name} for the commitment and competence we have seen.",
     sig: ['mgr', 'gm'] },
   { k: 'written_warning', dept: 'hr', subject: 'employee', t: ["إنذار كتابي", "Written Warning"],
     f: [["level", "رقم الإنذار (أول، ثان، نهائي)", "Warning (first, second, final)", "text"], ["date", "تاريخ المخالفة", "Date of the violation", "date"], ["what", "المخالفة", "The violation", "textarea"]],
@@ -2010,3 +2031,4 @@ const FORM_SEED = {
     [['العملاء والفواتير', 'Customers and invoices'], ['البيع والتحصيل', 'Selling and collecting'], ['العملاء وممثلوهم', 'Customers and their contacts']],
     [['الموردون والمشتريات', 'Suppliers and purchases'], ['الشراء والسداد', 'Buying and paying'], ['الموردون وممثلوهم', 'Suppliers and their contacts']]],
 };
+if (typeof module !== 'undefined' && module.exports) module.exports = { FORM_LIB, FORM_FEM, formFem, formCur };

@@ -112,7 +112,7 @@ async function firmTeam(box, me) {
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(tr('فريق المكتب'))}</h3><button class="btn pri" id="fun">${esc(tr('+ حساب محام'))}</button></div>
     <p class="small muted">${esc(tr('كل محام يدخل برمز المكتب واسم المستخدم. المحامي يرى الطلبات المكلف بها والطلبات غير المكلفة بعد، والمدير يرى كل الطلبات.'))}</p>
     ${tbl([{ t: 'الاسم', h: u => `<b data-nt>${esc(u.name)}</b>` }, { t: 'اسم المستخدم', h: u => `<span dir="ltr">${esc(u.username)}</span>` }, { t: 'الدور', h: u => esc(tr(u.role === 'manager' ? 'مدير المكتب' : 'محامي المكتب')) },
-      { t: 'التحقق بخطوتين', h: u => u.mfa ? `<span class="badge ok">${esc(tr('مفعّل'))}</span>` : '—' }, { t: 'آخر دخول', h: u => u.last_in ? `<span class="num">${esc(String(u.last_in).slice(0, 10))}</span>` : '—' },
+      { t: 'التحقق بخطوتين', h: u => u.mfa ? `<span class="badge ok">${esc(tr('مفعّل'))}</span>` : '—' }, { t: 'آخر دخول', h: u => u.last_in ? `<span class="num">${esc(saT(u.last_in).slice(0, 10))}</span>` : '—' },
       { t: 'الحالة', h: u => `<span class="badge ${u.active ? 'ok' : ''}">${esc(tr(u.active ? 'نشط' : 'موقوف'))}</span>` },
       { t: '', h: u => u.username === me.username ? '' : `<button class="btn sm" data-fpw="${u.user_id}">${esc(tr('كلمة مرور مؤقتة'))}</button> <button class="btn sm" data-fac="${u.user_id}" data-on="${u.active ? 0 : 1}">${esc(tr(u.active ? 'إيقاف' : 'تفعيل'))}</button>` }], us)}`;
   const shown = (title, user, pw) => modal(title, `<p>${esc(tr('أرسلها للمحامي، ويغيّر كلمة المرور عند أول دخول:'))}</p>

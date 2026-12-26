@@ -45,7 +45,9 @@ def signup(p, email):
     p.click('#ab')
 
 def modal_ok(p):
-    p.click('#mok')
+    ASK = "/مرة أخرى/.test((document.querySelector('#dlg[open] #merr') || {}).innerText || '')"   # 0369: a doubtful ID or IBAN is asked once
+    asked = p.evaluate(ASK); p.click('#mok'); p.wait_for_timeout(60)
+    if not asked and p.evaluate(ASK): p.click('#mok')
     try: p.wait_for_selector('#dlg', state='hidden', timeout=8000)
     except Exception: raise AssertionError('modal stayed open: ' + p.inner_text('#merr') + ' | ' + '; '.join(p.errors))
 def more(p, sel):   # the employees page keeps its bulk actions under «المزيد»
@@ -109,7 +111,7 @@ with sync_playwright() as pw:
     o.click('#mok'); o.wait_for_timeout(300); ok(o.locator('#dlg[open]').count() == 1 and 'احفظ الرمز' in o.inner_text('#merr'), 'the owner must confirm saving the code before continuing')
     o.check('#ccok'); modal_ok(o)
     o.click('#me')
-    o.fill('#dlg input[name=full_name]', 'عبدالله الراشد'); o.fill('#dlg input[name=emp_no]', '1000'); o.fill('#dlg input[name=job_title]', 'المدير العام')
+    o.select_option('#dlg select[name=nationality]', 'SA'); o.select_option('#dlg select[name=gender]', 'm'); o.fill('#dlg input[name=full_name]', 'عبدالله الراشد'); o.fill('#dlg input[name=emp_no]', '1000'); o.fill('#dlg input[name=job_title]', 'المدير العام')
     o.fill('#dlg input[name=hire_date]', '2018-01-01'); o.fill('#dlg input[name=basic]', '25000'); o.fill('#dlg input[name=housing]', '6250'); o.fill('#dlg input[name=national_id]', '1021098767')
     o.fill('#dlg input[name=iban]', 'SA0380000000608010167519'); modal_ok(o)
     o.wait_for_selector('#nav a[href="#/requests"]', state='attached'); ok(True, 'owner linked to own employee record → self-service menu appears')
@@ -124,13 +126,13 @@ with sync_playwright() as pw:
     def add_emp(no, name, basic, mgr=None, gender='m', hire='2023-03-01', nid=None):
         go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] input[name=emp_no]')
         o.fill('#dlg input[name=emp_no]', no); o.fill('#dlg input[name=full_name]', name); o.fill('#dlg input[name=basic]', str(basic))
-        o.fill('#dlg input[name=housing]', str(basic // 4)); o.fill('#dlg input[name=hire_date]', hire); o.select_option('#dlg select[name=gender]', gender)
+        o.fill('#dlg input[name=housing]', str(basic // 4)); o.fill('#dlg input[name=hire_date]', hire); o.select_option('#dlg select[name=gender]', gender); o.select_option('#dlg select[name=nationality]', 'SA')   # asked, never assumed (0369)
         if nid: o.fill('#dlg input[name=national_id]', nid)
         if mgr: o.select_option('#dlg select[name=manager_id]', label=mgr)
         modal_ok(o)
     add_emp('5001', 'خالد الدوسري', 12000, mgr='عبدالله الراشد (1000)', hire='2020-02-01', nid='1000000001')
     add_emp('5000', 'محمد العتيبي', 8000, mgr='خالد الدوسري (5001)', nid='1000000002')
-    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'مكرر'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
+    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.select_option('#dlg select[name=nationality]', 'SA'); o.select_option('#dlg select[name=gender]', 'm'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'مكرر'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('مستخدم مسبقا' in o.inner_text('#merr').replace('\u064b', ''), 'duplicate employee number shows Arabic error'); o.click('#mx')
     go(o, '#/employees'); ok(o.locator('tbody tr').count() == 3, 'employees list shows 3')
     o.click('#ne'); o.wait_for_selector('#dlg input[name=basic]'); o.locator('#dlg input[name=basic]').press_sequentially('١٢٥٠٠'); o.locator('#dlg input[name=full_name]').press_sequentially('أحمد ٣')
@@ -300,7 +302,7 @@ with sync_playwright() as pw:
 
 
     # ---------- staff login by employee number ----------
-    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] input[name=emp_no]'); o.fill('#dlg input[name=full_name]', 'مقيم بلا جنسية'); o.fill('#dlg input[name=basic]', '4000'); o.fill('#dlg input[name=national_id]', '2000000009'); o.click('#mok'); o.wait_for_selector('#merr:not(:empty)')
+    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] input[name=emp_no]'); o.select_option('#dlg select[name=nationality]', 'SA'); o.select_option('#dlg select[name=gender]', 'm'); o.fill('#dlg input[name=full_name]', 'مقيم بلا جنسية'); o.fill('#dlg input[name=basic]', '4000'); o.fill('#dlg input[name=national_id]', '2000000009'); o.click('#mok'); o.wait_for_selector('#merr:not(:empty)')
     ok('رقم إقامة' in o.inner_text('#merr'), 'employees (0352): an iqama number with a Saudi nationality is stopped before payroll'); o.keyboard.press('Escape'); o.wait_for_timeout(300)
     add_emp('5002', 'سارة القحطاني', 7000, mgr='خالد الدوسري (5001)', gender='f', nid='1000000003')
     ccode = sql("select code from companies limit 1")
@@ -419,7 +421,7 @@ with sync_playwright() as pw:
     o.click('#nc'); o.fill('#dlg input[name=full_name]', 'ريم السبيعي'); o.fill('#dlg input[name=national_id]', '1000000009'); o.fill('#dlg input[name=sal]', '9450'); o.select_option('#dlg select[name=gender]', 'f'); modal_ok(o)
     o.wait_for_timeout(300); o.locator('tbody tr', has_text='ريم السبيعي').click(); o.wait_for_selector('#hire')
     ok(o.locator('#dlg select[name=stage] option[value=hired]').count() == 0, 'hired stage is not a manual choice')
-    o.click('#hire'); o.wait_for_selector('#dlg[open] input[name=emp_no]'); ok(o.input_value('#dlg input[name=basic]') == '7000', 'hire form proposes basic from expected salary')
+    o.click('#hire'); o.wait_for_selector('#dlg[open] input[name=emp_no]'); ok(o.input_value('#dlg input[name=basic]') == '7000', 'hire form proposes basic from expected salary'); ok(o.input_value('#dlg select[name=nationality]') == 'SA' and o.input_value('#dlg select[name=gender]') == 'f', 'hire form (0369): her ID number and record answer the questions'); o.select_option('#dlg select[name=gosi_new]', 'true')
     modal_ok(o); o.wait_for_timeout(400)
     ok(sql("select c.stage||':'||e.full_name||':'||o.status from candidates c join employees e on e.id=c.employee_id join job_openings o on o.id=c.opening_id") == 'hired:ريم السبيعي:closed', 'hiring creates the employee and closes the filled opening')
     # CV analysis (0177): requirements set on the opening, a Word CV uploaded, read on the device and measured against the job only
@@ -569,7 +571,7 @@ with sync_playwright() as pw:
     o.keyboard.press('Control+k'); o.wait_for_selector('#dlg[open] #gsq'); o.fill('#gsq', 'العتيبي'); o.wait_for_selector('#gsr .gsi'); ok('محمد العتيبي' in o.inner_text('#gsr'), 'global search finds an employee by name')
     o.keyboard.press('Enter'); o.wait_for_timeout(800); ok(o.evaluate('location.hash').startswith('#/docs/'), 'global search: Enter opens the result')
     ok('عهد لم تُسلَّم' in o.inner_text('#clrbox'), 'the clearance shows the item not yet returned')
-    go(o, '#/eos'); o.select_option('#ef select[name=e]', e5000); o.click('#eb'); o.wait_for_selector('#er table')
+    go(o, '#/eos'); o.select_option('#ef select[name=e]', e5000); o.select_option('#ef select[name=r]', 'resign'); o.click('#eb'); o.wait_for_selector('#er table')
     ok('إخلاء الطرف غير مكتمل' in o.inner_text('#er'), 'the end-of-service page warns that clearance is incomplete')
     go(e, '#/home'); go(e, '#/profile'); e.wait_for_selector('text=عهدي'); ok('حاسب محمول' in e.inner_text('#page'), 'the employee sees own custody in the profile')
     go(o, '#/docs/' + e5000); o.wait_for_selector('[data-cret]'); o.click('[data-cret]'); modal_ok(o); o.wait_for_timeout(500)
@@ -1023,7 +1025,7 @@ with sync_playwright() as pw:
     go(e, '#/directory'); e.wait_for_selector('#dme'); e.click('#dme'); e.wait_for_selector('#dlg input[name=ext]'); e.fill('#dlg input[name=ext]', '204'); e.check('#dlg input[name=ph]'); modal_ok(e); e.wait_for_timeout(500)
     ok(sql("select ext || ':' || dir_phone from employees where ext = '204'") == '204:true', 'directory: the employee sets his extension and shows his mobile')
     go(o, '#/directory'); o.wait_for_selector('#dirt'); ok('204' in o.inner_text('#dirt'), 'directory: colleagues see the extension')
-    go(e, '#/grievance'); e.wait_for_selector('#gnew'); e.click('#gnew'); e.wait_for_selector('#dlg input[name=s]'); e.fill('#dlg input[name=s]', 'ملاحظة سرية'); e.fill('#dlg textarea[name=b]', 'تفاصيل البلاغ السري للتجربة'); e.check('#dlg input[name=an]'); modal_ok(e); e.wait_for_timeout(600)
+    go(e, '#/grievance'); e.wait_for_selector('#gnew'); e.click('#gnew'); e.wait_for_selector('#dlg input[name=s]'); e.select_option('#dlg select[name=c]', 'pay'); e.fill('#dlg input[name=s]', 'ملاحظة سرية'); e.fill('#dlg textarea[name=b]', 'تفاصيل البلاغ السري للتجربة'); e.check('#dlg input[name=an]'); modal_ok(e); e.wait_for_timeout(600)
     go(o, '#/grievances'); o.wait_for_selector('#page tbody tr'); ok('ملاحظة سرية' in o.inner_text('#page') and 'بدون اسم' in o.inner_text('#page'), 'grievances: HR receives the report without the reporter''s name')
     go(o, '#/jobdesc'); o.wait_for_selector('#jdn'); o.click('#jdn'); o.wait_for_selector('#dlg input[name=title]'); o.fill('#dlg input[name=title]', 'أخصائي مشتريات'); o.fill('#dlg textarea[name=duties]', 'طلب عروض الأسعار ومتابعة الموردين'); modal_ok(o); o.wait_for_timeout(500)
     ok(sql("select count(*) from job_descriptions where title = 'أخصائي مشتريات'") == '1', 'job descriptions: HR adds one to the library')
@@ -1372,7 +1374,7 @@ with sync_playwright() as pw:
     go(e, '#/requests'); e.locator('tbody tr', has_text='استقالة').first.locator('[data-cancel]').click(); e.click('#cfy') if e.locator('#cfy').count() else None; e.wait_for_timeout(300)
     if e.locator('#dlg[open]').count(): e.click('#mok'); e.wait_for_timeout(400)
     ok(sql("select count(*) from requests where employee_id='%s' and kind='resign' and status='pending'" % eid5) == '0', 'employee withdraws the resignation within 7 days')
-    go(o, '#/eos'); o.select_option('#ef select[name=e]', eid5); o.click('#eb'); o.wait_for_selector('#er table')
+    go(o, '#/eos'); o.select_option('#ef select[name=e]', eid5); o.select_option('#ef select[name=r]', 'resign'); o.click('#eb'); o.wait_for_selector('#er table')
     ok('الإجازة التعويضية' in o.inner_text('#er'), 'end-of-service shows the unused compensatory leave payout')
 
     # ---------- WhatsApp reminder to the approver ----------
@@ -1955,7 +1957,7 @@ with sync_playwright() as pw:
     sqlx("update shifts set name_en='Morning shift' where company_id=(select id from companies where name='شركة وعد التجريبية')")
     go(o, '#/employees'); um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=en]'); o.click('#dlg [data-lg=en]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
     ok(o.evaluate('document.documentElement.dir') == 'ltr' and 'Employees' in o.text_content('#nav') and 'الموظفون' not in o.text_content('#nav'), 'English switch: LTR layout and translated menu')
-    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'Test Person'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
+    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.select_option('#dlg select[name=nationality]', 'SA'); o.select_option('#dlg select[name=gender]', 'm'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'Test Person'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('already used' in o.inner_text('#merr'), 'server error shown in English: ' + o.inner_text('#merr')); o.click('#mx')
     ok('Mohammed Alotaibi' in o.inner_text('#page') and 'محمد العتيبي' not in o.inner_text('#page') and 'Software Developer' in o.inner_text('#page'), 'English mode shows the stored English name and job title')
     ok('Waad Trial Co.' in o.inner_text('.top'), 'English mode shows the company English name')
@@ -2472,7 +2474,7 @@ with sync_playwright() as pw:
     o.set_viewport_size({'width': 1280, 'height': 900})
     e305 = sql(f"select id from employees where company_id='{cid}' and end_date is null and emp_no <> '1000' and coalesce(pay_basis,'monthly')='monthly' and not exists(select 1 from members m where m.employee_id = employees.id) order by emp_no limit 1")
     if e305:
-        go(o, '#/eos?e=' + e305); o.wait_for_selector('#er .tw'); t = o.inner_text('#er')
+        go(o, '#/eos?e=' + e305); o.wait_for_selector('#er .err'); o.select_option('#ef select[name=r]', 'resign'); o.click('#eb'); o.wait_for_selector('#er .tw'); t = o.inner_text('#er')
         ok('أجر أيام الشهر الأخير' in t and 'الإجمالي' in t and o.locator('#ef input[name=nd]').count() == 1, 'settlement (0305): the last month\'s wage inside the settlement, and the date of the notice')
         go(o, '#/emp/' + e305); o.wait_for_selector('#echb'); o.click('#echb'); o.wait_for_selector('#echl table'); ok(o.locator('#echl tbody tr').count() >= 1, 'employee file (0305): who changed what, inside the file')
     go(o, '#/dues'); o.wait_for_selector('#pdf'); ok('مستحقات نهاية الخدمة' in o.inner_text('#page h1') and o.locator('.ctabs a[href="#/eos"]').count() == 1, 'dues (0305): end-of-service dues next to the settlement, one menu entry')
@@ -5285,6 +5287,86 @@ with sync_playwright() as pw:
     for p, n in ((g68, 'finance'), (s68, 'sales'), (k68, 'store'), (q68, 'customer')): ok(not p.errors, f'finance (0368): no page errors ({n}) ' + ' | '.join(p.errors[:3]))
     for p in (g68, s68, k68, q68): p.context.close()
     # ---------- 0368 END ----------
+    # ---------- 0369 START: findings of the trial company, HR (own company) ----------
+    shots69 = os.environ.get('SHOTS69')
+    def shot69(p, n):
+        if shots69: p.wait_for_timeout(250); p.screenshot(path=os.path.join(shots69, n + '.png'), full_page=False)
+    def pdf69(p, n):
+        d = p.pdf(prefer_css_page_size=True, print_background=False)
+        if shots69: open(os.path.join(shots69, n + '.pdf'), 'wb').write(d)
+        return d
+    o69 = new_page(b); signup(o69, 'hr369@test.sa'); o69.wait_for_selector('#cf', timeout=45000)
+    c69 = o69.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 369', p_vat: '300000000036963', p_cr: '1010036961' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c69}'")
+    sqlx(f"insert into departments(company_id, name) values ('{c69}', 'الأمن')")
+    sqlx(f"""insert into employees(company_id, emp_no, full_name, full_name_en, gender, is_saudi, nationality, job_title, hire_date, basic, housing, transport, national_id, department_id)
+      select '{c69}', v.no, v.nm, v.en, v.g, true, 'SA', v.j, '2018-01-01', 4100, 1025, 400, v.id, (select id from departments where company_id='{c69}' and name = 'الأمن')
+      from (values ('1', 'أروى إبراهيم التلالي', 'Arwa Altalali', 'f', 'أخصائية', '1000000032'), ('2', 'إياد سالم', 'Eyad Salem', 'm', 'حارس', '1000000040'), ('3', 'عبد الرحمن فهد', 'Abdulrahman Fahd', 'm', 'محاسب', '1000000057')) v(no, nm, en, g, j, id)""")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, gender, hire_date, basic) select '{c69}', (100 + g)::text, 'موظف عدد ' || g, 'm', '2022-01-01', 4000 from generate_series(1, 40) g")
+    sqlx(f"update employees set end_date = (now() at time zone 'Asia/Riyadh')::date + 30, end_reason = 'resign' where company_id='{c69}' and emp_no = '2'")
+    o69.reload(); o69.wait_for_selector('#nav', state='attached', timeout=25000)
+    # A1: the first sheet of a session waits for the fonts of its own text; a font that never comes does not hold the printer
+    FONT69 = "() => { window.__log = []; window.print = () => { window.__log.push(document.fonts.check('700 16px WaadSAR', '\\u20C1') ? 'ready' : 'early'); }; for (const f of [...document.fonts]) if (/WaadSAR/.test(f.family)) document.fonts.delete(f); const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('').match(/@font-face\\{font-family:WaadSAR;[^}]*\\}/)[0]; document.querySelectorAll('style').forEach(x => { if (x.textContent.includes(css)) x.textContent = x.textContent.replace(css, ''); }); const st = document.createElement('style'); st.id = 'f69'; st.textContent = css; document.head.appendChild(st); return document.fonts.check('700 16px WaadSAR', '\\u20C1'); }"
+    ok(o69.evaluate(FONT69) is False, 'print (0369): the sign\'s font is not here yet, as in a fresh session')
+    o69.evaluate("(() => { const d = document.createElement('div'); d.className = 'pdoc'; d.innerHTML = '<b>' + money(4100) + ' هيفاء</b>'; printWith(d, '@page{size:A4}'); })()"); o69.wait_for_function("window.__log.length === 1", timeout=5000)
+    ok(o69.evaluate("window.__log[0]") == 'ready' and 'هيفاء' in o69.evaluate("document.getElementById('printarea').innerText"), 'print (0369): the printer opens after the font is ready'); o69.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    o69.evaluate("(() => { window.__log = []; window.__t0 = performance.now(); const real = document.fonts.load.bind(document.fonts); document.fonts.check = () => false; document.fonts.load = () => new Promise(() => {}); window.__undo = () => { delete document.fonts.check; delete document.fonts.load; }; const d = document.createElement('div'); d.className = 'pdoc'; d.textContent = 'خط لا يصل'; printWith(d, '@page{size:A4}'); })()")
+    o69.wait_for_function("window.__log.length === 1", timeout=6000); ok(2500 < o69.evaluate("performance.now() - window.__t0") < 5000, 'print (0369): a font that never comes holds it three seconds at most'); o69.evaluate("window.__undo(); window.dispatchEvent(new Event('afterprint'))")
+    ok(o69.evaluate("!document.body.classList.contains('printing') && !document.getElementById('printarea').childElementCount"), 'print (0369): the screen comes back after it')
+    # A4, A9, A15, A23: the forms
+    go(o69, '#/forms?d=hr'); o69.wait_for_selector('.fcard'); o69.evaluate("window.__p = 0; window.print = () => { window.__p++; }")
+    def form69(card, who, name, fill=None):
+        o69.locator('.fcard').filter(has=o69.locator('b', has_text=re.compile(r'^\s*' + card + r'\s*$'))).first.click(); o69.wait_for_selector('#dlg #whoq'); o69.fill('#dlg #whoq', who); o69.wait_for_timeout(300)
+        for k, v in (fill or {}).items(): o69.fill(f'#dlg [name=f_{k}]', v)
+        o69.evaluate("window.__p = 0"); o69.click('#mok'); o69.wait_for_selector('#fpv', timeout=30000); o69.click('#mok'); o69.wait_for_function("window.__p > 0", timeout=15000)
+        t = o69.evaluate("document.getElementById('printarea').innerText"); d = pdf69(o69, 'form_' + name); o69.evaluate("window.dispatchEvent(new Event('afterprint'))"); o69.wait_for_timeout(300); return t, len(re.findall(rb'/Type\s*/Page[^s]', d))
+    t69, n69 = form69('تعريف بالراتب', 'التلالي اروى', 'salary'); ok('تعمل لديها' in t69 and 'سعودية' in t69 and '5,525.00 ريال' in t69 and '\u20c1' not in t69 and 'أروى إبراهيم التلالي' in t69 and n69 == 1, 'forms (0369): a woman\'s salary certificate speaks to a woman and says the riyal once')
+    t69, n69 = form69('إخلاء طرف', 'اياد', 'clearance'); ok('إياد سالم' in t69 and 'استقالة العامل' in t69 and 'resign' not in t69 and n69 == 1, 'forms (0369): somebody with a last day to come can be chosen; the clearance is one page (%d)' % n69)
+    for c, k, f in [('قرار تعيين', 'hire', {'probation': '90', 'contract': 'محدد المدة سنة'}), ('محضر تحقيق', 'investigation', {'subject': 'تأخر متكرر عن الدوام', 'qa': 'سئل عن سبب التأخر\nأجاب بأن الطريق مزدحم', 'result': 'لفت نظر', 'members': 'أحمد وخالد'}), ('استلام عهدة', 'custody', {'items': 'حاسب محمول\nجوال', 'value': '5000'})]:
+        t69, n69 = form69(c, 'عبدالرحمن', k, f); ok(n69 == 1 and 'الاعتماد' in t69, 'forms (0369): one page with its signatures: ' + c)
+    # A5: one spelling
+    go(o69, '#/employees'); o69.wait_for_selector('#esrch')
+    for q, w in [('اروى', 'أروى إبراهيم'), ('التلالي اروي', 'أروى إبراهيم'), ('اياد', 'إياد سالم'), ('عبدالرحمن', 'عبد الرحمن فهد'), ('١٠٠٠٠٠٠٠٥٧', 'عبد الرحمن فهد')]:
+        o69.fill('#esrch', q); o69.wait_for_timeout(150); ok(o69.locator('#emptbl tbody tr').count() == 1 and w in o69.inner_text('#emptbl'), 'search (0369): «%s» finds %s' % (q, w))
+    o69.keyboard.press('Control+k'); o69.wait_for_selector('#dlg[open] #gsq'); o69.fill('#gsq', 'اروى التلالي'); o69.wait_for_selector('#gsr .gsi'); ok('أروى إبراهيم' in o69.inner_text('#gsr'), 'search (0369): the quick search too'); o69.evaluate("document.querySelector('#dlg').close()"); o69.wait_for_timeout(200)
+    # A8, A10: the employee form asks and checks
+    o69.fill('#esrch', ''); o69.click('#ne'); o69.wait_for_selector('#dlg input[name=full_name]'); ok(o69.input_value('#dlg select[name=nationality]') == '' and o69.input_value('#dlg select[name=gender]') == '', 'employee form (0369): nationality and gender are not chosen for him')
+    o69.fill('#dlg input[name=emp_no]', '900'); o69.fill('#dlg input[name=full_name]', 'موظف جديد'); o69.fill('#dlg input[name=basic]', '4000'); o69.fill('#dlg input[name=hire_date]', '2024-01-01'); o69.click('#mok'); o69.wait_for_selector('#merr .err'); ok('اختر الجنسية' in o69.inner_text('#merr'), 'employee form (0369): and asked for'); o69.select_option('#dlg select[name=nationality]', 'SA'); o69.select_option('#dlg select[name=gender]', 'm')
+    o69.fill('#dlg input[name=national_id]', '1000000032'); o69.fill('#dlg input[name=phone]', '12345'); o69.fill('#dlg input[name=email]', 'abc'); o69.fill('#dlg input[name=iban]', 'SA' + '0' * 22); o69.click('#mok'); o69.wait_for_function("document.querySelector('#merr').innerText.includes('05XXXXXXXX')")
+    t69 = o69.inner_text('#merr'); shot69(o69, 'employee_form'); ok('رقم الهوية نفسه لموظف آخر' in t69 and 'أروى' in t69 and 'البريد الإلكتروني غير صحيح' in t69 and 'الآيبان' in t69, 'employee form (0369): the four mistakes at once, with the name of the colleague')
+    o69.fill('#dlg input[name=national_id]', '1000000065'); o69.fill('#dlg input[name=phone]', '٠٥٠٠٠٠٠٩٠٠'); o69.fill('#dlg input[name=email]', ''); o69.fill('#dlg input[name=iban]', 'SA0380000000608010167518'); o69.click('#mok'); o69.wait_for_function("document.querySelector('#merr').innerText.includes('مرة أخرى')"); ok(sql(f"select count(*) from employees where company_id='{c69}' and emp_no='900'") == '0', 'employee form (0369): a doubtful number is asked once'); modal_ok(o69); ok(sql(f"select gender || is_saudi::text || phone from employees where company_id='{c69}' and emp_no='900'") == 'mtrue0500000900', 'employee form (0369): and saved on the second press')
+    # A31, A26 (long lists): a last day needs its reason
+    o69.fill('#esrch', 'موظف جديد'); o69.wait_for_timeout(150); o69.locator('#emptbl tbody tr td').first.click(); o69.wait_for_selector('#dlg select[name=end_reason]'); o69.wait_for_timeout(200); ok(o69.locator('#dlg select[name=manager_id]').locator('xpath=..').locator('input.sfq').count() == 1, 'long lists (0369): a list of 40 people has a search box'); ok(o69.locator('#dlg select[name=end_reason] option[value=resignw]').count() == 0, 'end of service (0369): Art. 87 for marriage or birth is not in a man\'s list')
+    o69.fill('#dlg input[name=end_date]', (ksa_today() + datetime.timedelta(days=5)).isoformat()); o69.click('#mok'); o69.wait_for_selector('#merr .err'); ok('سبب انتهاء الخدمة' in o69.inner_text('#merr'), 'end of service (0369): a last day without a reason is not saved'); o69.click('#mx'); o69.wait_for_timeout(200)
+    sqlx(f"update employees set end_date = (now() at time zone 'Asia/Riyadh')::date + 9, end_reason = null where company_id='{c69}' and emp_no = '105'"); go(o69, '#/home'); go(o69, '#/employees'); o69.wait_for_selector('#esrch'); o69.fill('#esrch', '105'); o69.wait_for_timeout(200); o69.locator('#emptbl tbody tr td').first.click(); o69.wait_for_selector('#dlg input[name=phone]'); o69.fill('#dlg input[name=phone]', '0500000105'); modal_ok(o69)
+    ok(sql(f"select phone from employees where company_id='{c69}' and emp_no='105'") == '0500000105', 'employee form (0369): an old last day without a reason does not block another change')
+    # A11
+    go(o69, '#/eos'); o69.wait_for_selector('#ef'); ok(o69.input_value('#ef select[name=r]') == '' and o69.is_hidden('#ef select[name=ev]'), 'end of service (0369): no reason chosen to begin with'); ea69 = sql(f"select id from employees where company_id='{c69}' and emp_no='1'")
+    o69.click('#eb'); o69.wait_for_selector('#er .err'); o69.select_option('#ef select[name=e]', ea69); o69.fill('#ef input[name=t]', '2026-06-30'); o69.select_option('#ef select[name=r]', 'resignw'); o69.wait_for_selector('#ef select[name=ev]', state='visible'); o69.click('#eb'); o69.wait_for_function("document.querySelector('#er').innerText.includes('واكتب تاريخه')")
+    o69.select_option('#ef select[name=ev]', 'marriage'); o69.fill('#ef input[name=evd]', '2026-03-01'); o69.click('#eb'); o69.wait_for_selector('#er .tw'); ok('100%' in o69.inner_text('#er'), 'end of service (0369): she says the marriage and its date, and the full award is shown'); shot69(o69, 'eos')
+    o69.fill('#ef input[name=evd]', '2025-12-01'); o69.click('#eb'); o69.wait_for_function("document.querySelector('#er').innerText.includes('مضت المدة')"); ok(True, 'end of service (0369): seven months after it, no')
+    o69.select_option('#ef select[name=e]', sql(f"select id from employees where company_id='{c69}' and emp_no='3'")); ok(o69.locator('#ef select[name=r] option[value=resignw]').count() == 0, 'end of service (0369): the reason leaves the list for a man'); o69.select_option('#ef select[name=r]', 'probation'); o69.click('#eb'); o69.wait_for_function("document.querySelector('#er').innerText.includes('لا توجد فترة تجربة')"); ok(True, 'end of service (0369): «trial period» for somebody with eight years')
+    # A29: a file that is refused leaves the contract as it was
+    e369 = sql(f"select id from employees where company_id='{c69}' and emp_no='3'"); sqlx(f"insert into contracts(company_id, employee_id, contract_type, start_date, end_date, first_start) values ('{c69}', '{e369}', 'fixed', '2026-01-01', '2026-12-31', '2026-01-01')")
+    big69 = os.path.join(tempfile.mkdtemp(), 'big.pdf'); open(big69, 'wb').write(b'%PDF-1.4' + b'x' * (4 * 1048576)); sm69 = os.path.join(tempfile.mkdtemp(), 'ok.pdf'); open(sm69, 'wb').write(b'%PDF-1.4 ok')
+    go(o69, '#/docs/' + e369); o69.wait_for_selector('#cnew'); o69.click('#cnew'); o69.fill('#dlg input[name=st]', '2027-01-01'); o69.fill('#dlg input[name=en]', '2027-12-31'); o69.set_input_files('#dlg input[name=files]', big69); o69.click('#mok'); o69.wait_for_selector('#merr .err')
+    ok('3' in o69.inner_text('#merr') and sql(f"select string_agg(status, ',') from contracts where employee_id='{e369}'") == 'active', 'contract (0369): a 4 MB file is refused and the running contract still runs')
+    o69.set_input_files('#dlg input[name=files]', sm69); modal_ok(o69); o69.wait_for_timeout(400); ok(sql(f"select count(*) || '|' || (select count(*) from contract_files where company_id='{c69}') from contracts where employee_id='{e369}'") == '2|1', 'contract (0369): with a good file both are saved')
+    o69.click('#dnew'); o69.set_input_files('#dlg input[name=files]', big69); o69.click('#mok'); o69.wait_for_selector('#merr .err'); ok(sql(f"select count(*) from employee_documents where employee_id='{e369}'") == '0', 'document (0369): no document without its file'); o69.set_input_files('#dlg input[name=files]', []); o69.fill('#dlg input[name=no]', '1000000057'); modal_ok(o69); o69.wait_for_timeout(400)
+    # A32: a delete asks on its own button
+    o69.locator('#dcard tbody tr').first.click(); o69.wait_for_selector('#ddel'); o69.click('#ddel'); o69.wait_for_timeout(200); ok('متأكد' in o69.inner_text('#ddel') and sql(f"select count(*) from employee_documents where employee_id='{e369}'") == '1', 'delete (0369): the first press asks'); o69.click('#ddel'); o69.wait_for_selector('#dlg', state='hidden'); ok(sql(f"select count(*) from employee_documents where employee_id='{e369}'") == '0', 'delete (0369): the second deletes')
+    # A26: trainees are searched
+    go(o69, '#/training'); o69.wait_for_selector('#nt'); o69.click('#nt'); o69.fill('#dlg input[name=title]', 'السلامة'); modal_ok(o69); o69.wait_for_selector('#ad'); o69.click('#ad'); o69.wait_for_selector('#dlg [data-whoq]'); o69.fill('#dlg [data-whoq]', 'الامن اروى'); o69.wait_for_timeout(150)
+    ok(o69.locator('#dlg [data-whok]:visible').count() == 1, 'trainees (0369): searched by department and name'); o69.locator('#dlg [data-whok]:visible input').check(); o69.fill('#dlg [data-whoq]', ''); ok(o69.inner_text('#dlg [data-whon]') == '1', 'trainees (0369): the chosen stay counted'); shot69(o69, 'trainees'); modal_ok(o69); o69.wait_for_timeout(300); ok(sql(f"select count(*) from training_attendees where company_id='{c69}'") == '1', 'trainees (0369): added')
+    # A6, A7: Urdu, on the employee's own phone
+    ue69 = sql(f"select user_id from members where company_id='{c69}'"); sqlx(f"update members set employee_id='{ea69}' where company_id='{c69}'"); o69.evaluate("setLang('ur')"); o69.wait_for_timeout(1500); o69.reload(); o69.wait_for_selector('#nav', state='attached', timeout=25000); o69.wait_for_function("typeof XLD !== 'undefined' && XLD.ur", timeout=15000)
+    go(o69, '#/requests'); o69.wait_for_selector('#nr'); th69 = o69.evaluate("[...document.querySelectorAll('#page th')].map(x => x.textContent.replace(/\\u2060/g, ''))"); d69 = o69.evaluate("['النوع', 'المبلغ', 'فقط'].map(k => [XLD.ur[k], xClean(tr(tr(k)))])"); ok(all(x == y for x, y in d69), 'Urdu (0369): translated once ' + json.dumps(d69, ensure_ascii=False))
+    o69.click('#nr'); o69.wait_for_selector('#rk'); o69.select_option('#rk', 'resign'); o69.wait_for_timeout(300); r69 = o69.evaluate("xClean(document.querySelector('[data-k=resign] .note').textContent)"); ok('7 دن کے اندر اسے واپس' in r69 and '30 دن کے اندر' in r69, 'Urdu (0369): the seven days to withdraw a resignation are readable'); shot69(o69, 'urdu_resign')
+    o69.select_option('#rk', 'advance'); o69.wait_for_timeout(200); ok(o69.evaluate("xClean(document.querySelector('#dlg [name=amount]').closest('div').querySelector('label').textContent)").replace('*', '').strip() == o69.evaluate("XLD.ur['المبلغ']"), 'Urdu (0369): the amount is called the amount'); o69.evaluate("document.querySelector('#dlg').close()")
+    ok(o69.evaluate("(async () => { let body = ''; const f = window.fetch; window.fetch = (u, x) => { if (/rpc\\/ping/.test(u)) body = x.body; return f(u, x); }; await db.rpc('ping', { p_x: tr('المبلغ') }).catch(() => 0); window.fetch = f; return body.length > 0 && !body.includes('\\u2060'); })()"), 'Urdu (0369): the invisible mark never leaves the screen')
+    o69.evaluate("setLang('ar')"); o69.wait_for_timeout(1200)
+    er69 = [x for x in o69.errors if 'sandboxed' not in x]; ok(not er69, 'findings A (0369): no script error ' + '; '.join(er69)[:300]); o69.context.close()
+    # ---------- 0369 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

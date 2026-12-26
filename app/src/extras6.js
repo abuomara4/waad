@@ -95,7 +95,7 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
     <div class="tabs" style="max-width:420px">${[['active', 'الجارية'], ['done', 'المنجزة'], ['all', 'الكل']].map(([k, t]) => `<button type="button" class="${st === k ? 'on' : ''}" data-go="#/fieldjobs?s=${k}">${esc(tr(t))}</button>`).join('')}</div>
     ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المهمة', h: r => esc(r.title) + `<div class="small muted">${esc((pm[r.party_id] || {}).name || r.contact || '')}${r.address ? ' · ' + esc(r.address) : ''}</div>` },
       { t: 'الموعد', h: r => x5Time(r.scheduled_at) }, { t: 'الفني', h: r => esc((em[r.assigned_to] || {}).full_name || '—') }, { t: 'الحالة', h: r => fjBadge(r.status) }], ls, { empty: 'لا توجد مهام', onRow: true })}`;
-  const emps = Object.values(em).filter(e => !e.end_date);
+  const emps = Object.values(em).filter(e => onJob(e));
   const form = j => { const d = modal(j ? j.no : tr('مهمة ميدانية'), `<div class="fg">${field('المهمة', inp('title', j ? j.title : '', 'required maxlength="200"'), 'wide')}
       ${field('العميل', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, j && j.party_id)).join('')}</select>`)}${field('من تذكرة', `<select name="ticket"><option value="">—</option>${tickets.map(t => opt(t.id, t.no + ' · ' + t.subject, j && j.ticket_id)).join('')}</select>`)}
       ${field('جهة التواصل', inp('contact', j ? j.contact || '' : ''))}${field('الجوال', inp('phone', j ? j.phone || '' : '', 'dir="ltr"'))}${field('العنوان', inp('address', j ? j.address || '' : '', 'maxlength="300"'), 'wide')}

@@ -114,7 +114,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
     $$('[data-ar]', page).forEach(b => b.onclick = async () => { try { await db.upd(man.table, { id: 'eq.' + b.dataset.ar }, { active: true }); toast(tr('أُعيد إلى السجلات النشطة')); route(); } catch (er) { toast(er.message); } });
     filter();
   };
-  const filter = () => { const s = $('#arq', page).value.trim().toLowerCase(); $$('#arbody tbody tr', page).forEach(tr0 => { tr0.hidden = !!s && !tr0.textContent.toLowerCase().includes(s); }); };
+  const filter = () => { const s = $('#arq', page).value, w = arWords(s); $$('#arbody tbody tr', page).forEach(tr0 => { tr0.hidden = !arHit(tr0.textContent, w); }); };
   $('#arq', page).oninput = filter; $('#ary', page).onchange = draw; draw();
   // the archive leaves as Excel, Word, CSV or PDF (only what the year and search show)
   const sheetName = 'waad-archive-' + k + ($('#ary', page).value ? '-' + $('#ary', page).value : '');

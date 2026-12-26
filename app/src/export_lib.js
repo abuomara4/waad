@@ -123,7 +123,7 @@ async function exportZip(d, companyName, getFile) {
   if (attRows.length > 1) { const fname = '98 ' + (ar ? 'قائمة المرفقات' : 'Attachments list') + '.xlsx'; index.push([fname, String(attRows.length - 1)]); files.push([fname, [{ name: ar ? 'المرفقات' : 'Attachments', rows: attRows }]]); }
   const entries = [];
   for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(sheets).arrayBuffer())]);
-  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + String(d.exported_at || '').slice(0, 19).replace('T', ' '), '',
+  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), '',
     ...index.map(([f, s]) => f + '\n   ' + s), '', ar ? 'كل ملف Excel قسم، وكل ورقة فيه جدول. الأعمدة id وما ينتهي بـ _id تربط الجداول ببعضها. المرفقات الأصلية في مجلد «المرفقات».' : 'Each Excel file is a section and each sheet a table. The id and *_id columns link the tables. The original attachments are in the «Attachments» folder.'].join('\n');
   return zipStore([[ar ? 'اقرأني.txt' : 'README.txt', '﻿' + readme], ...entries, ...att], 'application/zip');
 }

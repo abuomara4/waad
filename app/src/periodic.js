@@ -96,7 +96,7 @@ async function recipientsBox(box) {
     const d = modal(tr('تقرير') + ' ' + tr(SEC.find(x => x[0] === k)[1]), `<input type="search" id="rdq" placeholder="${esc(tr('ابحث بالاسم'))}" aria-label="${esc(tr('ابحث بالاسم'))}"><div id="rdl" style="max-height:260px;overflow:auto;margin-top:8px"></div>
       ${k === 'legal' || k === 'grc' || k === 'it' ? `<p class="small muted">${esc(tr('أعداد فقط: لا تظهر القضايا السرية ولا البلاغات.'))}</p>` : ''}${kbox(RDK)}`, { onOk: async () => {
         await db.rpc('report_section_assign', { p_company: S.cid, p_section: k, p_users: [...pick], p_kinds: kval(d) }); toast(tr('تم الحفظ')); recipientsBox(box); } });
-    const draw = () => { const q = $('#rdq', d).value.trim().toLowerCase(), hit = ord.filter(r => !q || String(r.name).toLowerCase().includes(q));
+    const draw = () => { const q = $('#rdq', d).value, hit = ord.filter(r => arHit(r.name, q));
       $('#rdl', d).innerHTML = hit.slice(0, 60).map(r => `<label class="row small" style="gap:8px;padding:5px 0"><input type="checkbox" data-rdu="${r.user_id}" style="width:auto" ${pick.has(r.user_id) ? 'checked' : ''}> <span><b data-nt>${esc(r.name)}</b> <span class="muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? '' : ' · <span class="bad">' + esc(tr('لا يوجد بريد')) + '</span>'}</span></span></label>`).join('')
         || `<p class="small muted">${esc(tr('لا توجد نتائج'))}</p>`; $$('[data-rdu]', d).forEach(c => c.onchange = () => { if (c.checked) pick.add(c.dataset.rdu); else pick.delete(c.dataset.rdu); }); };
     $('#rdq', d).oninput = draw; draw(); });

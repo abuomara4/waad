@@ -29,7 +29,7 @@ const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; if (
   if (EN_NAMES[k] != null && (EN[k] == null || /\s/.test(k))) return EN_NAMES[k]; return EN[k] != null ? EN[k] : EN_NAMES[k]; };
 // a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
 const xlS = ar => { if (!XL || !ar) return ''; const k = String(ar).trim(), w = (typeof AKX !== 'undefined' && AKX[XL] && AKX[XL][k]) || (typeof XLD !== 'undefined' && XLD[XL] && XLD[XL][k]) || '';
-  return w ? String(ar).match(/^\s*/)[0] + w + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
+  return w ? String(ar).match(/^\s*/)[0] + xMark(w) + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
 // a text written in the code as an Arabic / English pair: Arabic, English, or the worker's language (its own text, else translated run by run)
 // the second language of a bilingual sheet (forms, prints): English, or the worker's language when one is chosen; and its direction
 const xE = (ar, en) => (LANG === 'en' && XL ? xlS(ar) || en : en);
@@ -51,13 +51,28 @@ function trRun(run) {
   }
   return out.join(' ');
 }
+// 0369: Urdu is written in Arabic letters, so a text already translated looked like an Arabic text and went through again («amount» → «sum» → «number»).
+// A translated piece carries an invisible mark (word joiner, no width) at both ends, and what stands between two marks is never touched again;
+// the marks stay on the screen only: api0 takes them out of everything that is sent
+const XM = '\u2060', xMark = t => XL === 'ur' && /[؀-ۿ]/.test(t) ? XM + t.split(XM).join('') + XM : t;
+const xClean = s => typeof s === 'string' && s.includes(XM) ? s.split(XM).join('') : s;
+// a sentence with numbers in it is translated whole when the dictionary has it with a place for each number ({1}, {2}): cut at the
+// numbers, its pieces came out in the wrong order
+const NUM_RUN = /\u2066[^\u2069]*\u2069|[\d٠-٩](?:[\d٠-٩.,:\/-]*[\d٠-٩])?/g;
+function trNum(s) {
+  const n = [], k = s.trim().replace(/[ \u00a0\n]+/g, ' ').replace(NUM_RUN, m => '{' + n.push(m) + '}'); if (!n.length) return null;
+  const w = xlGet(k); return w == null ? null : s.match(/^\s*/)[0] + xMark(w.replace(/\{(\d+)\}/g, (m, i) => n[i - 1] == null ? m : n[i - 1])) + s.match(/\s*$/)[0];
+}
+const AR_SEG = new RegExp(XM + '[^' + XM + ']*' + XM + '|' + AR_RUN.source + '|[،؛؟«»]|[٠-٩]', 'g');
 function trTo(s) {
   s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
   if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   // a bilingual print in the first seconds: ask for it (safe before needChunk's state exists)
-  return s.replace(AR_RUN, trRun).replace(/[،؛؟«»]/g, c => AR_PUNCT[c]).replace(/Art\.(\d)/g, 'Art. $1')
-    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
+  if (/[\d٠-٩]/.test(s) && !s.includes(XM)) { const w = trNum(s); if (w != null) return w; }
+  return s.replace(AR_SEG, m => m[0] === XM ? m : AR_PUNCT[m] ? (XL === 'ur' ? m : AR_PUNCT[m]) : /^[٠-٩]$/.test(m) ? String(m.charCodeAt(0) - 0x660) : (w => w === m ? m : xMark(w))(trRun(m))).replace(/Art\.(\d)/g, 'Art. $1');
 }
 const tr = s => LANG === 'en' ? trTo(s) : s;
+// the names of days and months in the language on the screen (0369: they stayed English for the workers' languages)
+const dLoc = ar => LANG !== 'en' ? ar : { ur: 'ur-PK-u-nu-latn', hi: 'hi-IN-u-nu-latn', tl: 'fil-PH', bn: 'bn-BD-u-nu-latn', zh: 'zh-CN' }[XL] || 'en-GB';
 const TR_ATTRS = ['placeholder', 'title', 'aria-label'];
 function trWalk(n) {
   if (n.nodeType === 3) { const p = n.parentElement; if (p && !p.closest('[data-nt],textarea,script,style')) { const t = trTo(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; } return; }
@@ -157,6 +172,7 @@ const EN_AR = [
   [/violates foreign key/i, 'لا يمكن الحذف لارتباطه بسجلات أخرى'],
   [/invalid input syntax for type (numeric|integer)/i, 'أدخل رقما صحيحا'],
   [/invalid input syntax for type date/i, 'أدخل تاريخا صحيحا'],
+  [/invalid input syntax for type time/i, 'اكتب التاريخ والوقت كاملين'],
   [/Invalid login credentials/i, 'البريد أو كلمة المرور غير صحيحة'],
   [/Email not confirmed/i, 'لم يُؤكَّد البريد بعد، افتح رابط التأكيد في بريدك'],
   [/User already registered/i, 'هذا البريد مسجّل مسبقا، سجّل الدخول'],
@@ -180,7 +196,7 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
   const h = Object.assign({ apikey: CFG.key, 'Content-Type': 'application/json' }, headers);
   if (S.session) h.Authorization = 'Bearer ' + S.session.access_token;
   let r;
-  try { r = await fetch(CFG.url + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  try { r = await fetch(CFG.url + path, { method, headers: h, body: body === undefined ? undefined : xClean(JSON.stringify(body)) }); }
   catch (e) { throw new ApiError(arMsg(e.message), 0); }
   if (r.status === 401 && retry && S.session) {
     const t = await r.clone().text();
@@ -298,7 +314,7 @@ async function installApp() {
 // a Supabase Edge Function, called with the user's own login (the function asks the database what they may do)
 async function fnCall(name, body) {
   const r = await fetch(CFG.url + '/functions/v1/' + name, { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + (S.session ? S.session.access_token : ''), 'Content-Type': 'application/json' },
-    body: JSON.stringify(body) }).catch(e => { throw new ApiError(arMsg(e.message), 0); });
+    body: xClean(JSON.stringify(body)) }).catch(e => { throw new ApiError(arMsg(e.message), 0); });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new ApiError(j.error || j.message || ('HTTP ' + r.status), r.status);
   return j;
@@ -376,6 +392,8 @@ const saT = v => { const s = v == null ? '' : v instanceof Date ? v.toISOString(
   if (!m) return s.slice(0, 16).replace('T', ' ');
   const t = Date.parse(m[1] + 'T' + m[2] + (/z/i.test(m[3]) ? 'Z' : m[3] + ':' + (m[4] || '00'))); return isNaN(t) ? s.slice(0, 16).replace('T', ' ') : new Date(t + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); };
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh (UTC+3, no DST), like the database
+// somebody whose last day is still to come is at work like the others, and can be chosen (0369)
+const onJob = e => !e.end_date || e.end_date >= today();
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
 const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوما', 'day', 'days'], 'ساعة': ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'hour', 'hours'],
@@ -477,9 +495,9 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const id = b.dataset.tmore || b.dataset.tmall, t = TBLS.get(id); if (!t) return; const from = Math.min(t.shown, t.idx.length);
   t.shown = b.dataset.tmall ? t.idx.length : t.shown + TBL_PAGE * 2; tblDraw(id, from); });
 document.addEventListener('input', e => { const id = e.target.dataset && e.target.dataset.tmq, t = id && TBLS.get(id); if (!t) return;
-  clearTimeout(t.qt); t.qt = setTimeout(() => { const v = e.target.value.trim().toLowerCase(); t.q = e.target.value;
-    if (v && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ').toLowerCase());
-    t.idx = v ? t.rows.map((_, i) => i).filter(i => t.txt[i].includes(v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
+  clearTimeout(t.qt); t.qt = setTimeout(() => { const v = arWords(e.target.value); t.q = e.target.value;
+    if (v.length && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ')).map(arKey);
+    t.idx = v.length ? t.rows.map((_, i) => i).filter(i => arHas(t.txt[i], v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
 function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = ev => { if (!rowSkip(ev)) fn(rows[+tr.dataset.row]); });
   if (root) [...(root.matches && root.matches('[data-tm]') ? [root] : []), ...$$('[data-tm]', root)].forEach(w => { const t = TBLS.get(w.dataset.tm); if (t && t.rows === rows) t.fn = fn; }); }
 const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
@@ -524,7 +542,7 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
   $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { needNumber(d); await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
   d.showModal(); msgTr(d); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it
-  setTimeout(() => markWide(d), 60);
+  setTimeout(() => { markWide(d); if (typeof longSelects === 'function') longSelects(d); }, 60);
   return d;
 }
 // a required number left blank became 0 (a till closed with a full shortage): name it and stop. The form is novalidate, so the star alone did nothing
@@ -541,6 +559,15 @@ function emptyPick(d, e) {
     const lb = dt && d.querySelector('label[for="' + dt.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
     return new Error(lab ? tr('اكتب') + ' «' + lab + '» ' + tr('كاملا') : tr('اكتب التاريخ والوقت كاملين'));
   }
+  // 0369: a refusal that names nothing («not authorised», «a value is not valid») while a needed field is still empty: name the field
+  const nameOf = x => { const l = x.id && d.querySelector('label[for="' + x.id + '"]'); return ((l && l.textContent) || x.getAttribute('aria-label') || '').replace('*', '').trim(); };
+  if (e && (['23514', '23502', '42501', '22007', '22008'].includes(e.code) || /^(غير مصرح|بيانات غير مكتملة|قيمة غير صالحة)/.test(e.message || ''))) {
+    const em = $$('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search]),select,textarea', d).filter(x => !x.value.trim() && x.offsetParent !== null && !x.disabled && nameOf(x)), rq = em.filter(x => x.required || (x.tagName === 'SELECT' && /^(الموظف|العامل|الزميل)/.test(nameOf(x)))), x = rq[0];
+    if (x) { x.focus(); return new Error(tr(x.tagName === 'SELECT' ? 'اختر' : 'اكتب') + ' «' + nameOf(x) + '»'); }
+    const ds = $$('input[type=date]', d).filter(i => i.value && i.offsetParent !== null), i2 = ds.findIndex((i, k) => k && i.value < ds[k - 1].value && /نهاية|إلى|ينتهي|end|until/i.test(nameOf(i) + i.name));
+    if (e.code === '23514' && i2 > 0) return new Error(tr('تاريخ النهاية قبل البداية') + ': «' + nameOf(ds[i2]) + '»');
+    if (em.length && e.code !== '42501' && !/^غير مصرح/.test(e.message || '')) return new Error(tr('قيمة غير صالحة أو ناقصة. الحقول الفارغة') + ': ' + em.slice(0, 4).map(k => '«' + nameOf(k) + '»').join('، '));
+    return e; }
   if (!e || e.code !== '22P02') return e;
   const sel = $$('select', d).find(x => !x.value && x.offsetParent !== null); if (!sel) return e;
   const lb = d.querySelector('label[for="' + sel.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
@@ -563,6 +590,8 @@ function nameControl(e) {
 }
 document.addEventListener('focusin', e => nameControl(e.target));
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-skip]'); if (!a) return; e.preventDefault(); const p = document.getElementById(a.dataset.skip); if (p) { p.tabIndex = -1; p.focus(); } });
+// 0369: a delete button inside a window asks on the button itself: the first press turns it into a question for a few seconds
+function sureBtn(b, fn, ask) { if (!b) return; let t = 0; const was = b.innerHTML; b.onclick = async ev => { if (!t) { b.textContent = ask || tr('متأكد؟ اضغط مرة أخرى للحذف'); t = setTimeout(() => { t = 0; if (b.isConnected) b.innerHTML = was; }, 5000); return; } clearTimeout(t); t = 0; b.innerHTML = was; await fn(ev); }; }
 const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) });
   if (/^(إلغاء|Cancel)/.test(okText) && $('#dlg #mc')) $('#dlg #mc').textContent = tr('رجوع');   // «إلغاء» beside «إلغاء الطلب» read as the same thing
   $('#dlg').addEventListener('close', () => res(false), { once: true }); });
@@ -595,13 +624,32 @@ function printWith(node, pageCss) {
   if (node && node.prepend && printPrefs().wm && printPrefs().label && !node.querySelector('.pwm')) { const w = document.createElement('div'); w.className = 'pwm'; w.setAttribute('aria-hidden', 'true'); w.textContent = printPrefs().label; node.prepend(w); }
   if (node && node.querySelector && node.querySelector('[data-tm]')) expandPaged(node, node);   // 0342: a copied long table prints every row, not the 200 drawn
   let pa = document.getElementById('printarea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printarea'; document.body.appendChild(pa); }
-  pa.replaceChildren(node);
+  if (PRINT_END) PRINT_END();   // a second press while the first still waits for its fonts
   const st = document.createElement('style'); st.textContent = pageCss; document.head.appendChild(st);
-  document.body.classList.add('printing');
-  const done = () => { document.body.classList.remove('printing'); st.remove(); pa.replaceChildren(); window.removeEventListener('afterprint', done); };
+  document.body.classList.add('printing'); let over = false; if (node.querySelectorAll) for (const x of node.querySelectorAll('.xsh')) x.hidden = true;   // «swipe the table» is for the screen
+  const done = () => { over = true; PRINT_END = null; document.body.classList.remove('printing'); st.remove(); pa.replaceChildren(); window.removeEventListener('afterprint', done); };
+  pa.replaceChildren(node); PRINT_END = done;
   window.addEventListener('afterprint', done);
-  window.print();
+  printWhenReady(pa, () => { if (!over) window.print(); });
 }
+// 0369: a browser draws a text whose first font is still loading as empty space, so the first sheet of a session could come out without
+// the name, the ID and the amounts. Every print path waits for the fonts (and pictures) its own text needs, three seconds at most.
+let PRINT_END = null;
+function printNeeds(root) {
+  const want = new Map(), out = [], F = document.fonts;
+  if (F && F.check) { for (const el of root.querySelectorAll('*')) { let t = ''; for (const c of el.childNodes) if (c.nodeType === 3) t += c.data; if (!t.trim()) continue;
+      const cs = getComputedStyle(el), k = `${cs.fontStyle} ${cs.fontWeight} 16px ${cs.fontFamily}`; let set = want.get(k); if (!set) want.set(k, set = new Set()); for (const ch of t) set.add(ch); }
+    for (const [k, set] of want) { const t = [...set].join(''); try { if (!F.check(k, t)) out.push(F.load(k, t)); } catch (_) { } } }
+  for (const im of root.querySelectorAll('img')) if (im.getAttribute('src') && !im.complete) { im.loading = 'eager'; out.push(im.decode ? im.decode() : new Promise(r => { im.onload = im.onerror = r; })); }
+  return out;
+}
+function printWhenReady(root, go, ms = 3000) {
+  let need = []; try { need = printNeeds(root); } catch (_) { }
+  if (!need.length) return go();   // everything is here: print inside the click itself
+  let once = false; const run = () => { if (!once) { once = true; go(); } }; setTimeout(run, ms); Promise.all(need.map(p => p.catch(() => { }))).then(run);
+}
+// the riyal sign's font (inside this file) is ready before anybody prints, the browser's own Ctrl+P included
+if (typeof document !== 'undefined' && document.fonts && document.fonts.load) for (const w of ['400', '600', '700']) { try { document.fonts.load(w + ' 16px WaadSAR', '\u20C1').catch(() => { }); } catch (_) { } }
 function printBlock(node, title) {
   const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(title);
   const cp = node.cloneNode(true); cp.removeAttribute('id'); expandPaged(node, cp); cp.querySelectorAll('.btn,button,input[type=file],.wa,.tmbar').forEach(x => x.remove()); doc.appendChild(cp);
@@ -895,7 +943,7 @@ function ctxFetch(c) {
     db.get('company_subscriptions', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('my_renewal', { p_company: cid }).catch(() => null),   // 0292: grace / read-only phase
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     emp ? db.get('employees', { id: 'eq.' + emp }) : [], emp ? Promise.all([db.get('petty_funds', { employee_id: 'eq.' + emp, select: 'id', limit: 1 }).catch(() => []), db.get('corp_card_txns', { employee_id: 'eq.' + emp, select: 'status', limit: 300 }).catch(() => [])]).then(([a, b]) => { a.cards = b; return a; }) : [],
-    emp ? db.rpc('my_team', { p_company: cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
+    emp ? db.rpc('my_team', { p_company: cid }).then(r => (r || []).filter(e => onJob(e)).slice(0, 1)).catch(() => []) : [],
     // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
     c.group_id ? db.rpc('my_group').then(g => g || db.rpc('my_group_read', { p_company: cid })).catch(() => null) : null,   // 0320: or the group this account reads as its accountant
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
@@ -1245,7 +1293,7 @@ function navItems() {
     if (typeof hrnaNav === 'function') hrnaNav(it, 'emp');   // 0319: referrals
     if (typeof hrncNav === 'function') hrncNav(it, 'emp');   // 0328: messages with my manager
     if (typeof hrnbNav === 'function') hrnbNav(it, 'emp');   // 0322: course calendar, government requests, my housing, my incentives
-    if (modOn('purch') && !can('purch')) { if (S.emp) it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
+    if (modOn('purch') && !can('purch')) { if (S.emp && S.canPR) it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   /* 0325 */ if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
@@ -1778,7 +1826,7 @@ const LIST_SEARCH = new Set(['#/users', '#/petty', '#/facilities', '#/parties', 
 function listSearch(page) {
   const tw = $('.tw', page), rows = tw ? $$('tbody tr', tw) : []; if (rows.length < 8 || $('.lsq', page) || tw.dataset.tm) return;   // a long list has its own search over every row (tbl)
   tw.insertAdjacentHTML('beforebegin', `<input type="search" class="lsq" placeholder="${esc(tr('بحث في القائمة'))}" aria-label="${esc(tr('بحث في القائمة'))}" style="margin-bottom:10px;max-width:360px">`);
-  const q = $('.lsq', page); q.oninput = () => { const v = q.value.trim().toLowerCase(); rows.forEach(r => r.hidden = !!v && !r.textContent.toLowerCase().includes(v)); };
+  const q = $('.lsq', page); q.oninput = () => { const v = arWords(q.value); rows.forEach(r => r.hidden = !arHit(r.textContent, v)); };
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
@@ -1846,7 +1894,7 @@ async function route() {
   if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
@@ -1985,8 +2033,8 @@ window.addEventListener('error', e => { if (!foreignError(e)) reportError(e.mess
 window.addEventListener('unhandledrejection', e => { const r = e.reason || {}; if (r.status && r.status < 500) return; reportError(r.message || String(r), r.stack && String(r.stack).split('\n')[1]); });
 
 /* ===== request attachments: images are shrunk in the browser; PDFs up to 3 MB ===== */
-const docLabel = l => (LANG === 'en' && l.doc_label_en) || l.doc_label || '';
-const refLabel = l => (LANG === 'en' && l.ref_label_en) || l.ref_label || '';
+const docLabel = l => l.doc_label_en ? xT(l.doc_label || '', l.doc_label_en) : l.doc_label || '';   // a worker's language: its own word, else English
+const refLabel = l => l.ref_label_en ? xT(l.ref_label || '', l.ref_label_en) : l.ref_label || '';
 const blobB64 = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('تعذّر قراءة الملف')); fr.readAsDataURL(b); });
 // phones and tablets: next to every picture upload, a button that opens the camera directly; the photo joins that field's files
 const CAM_OK = (() => { try { return matchMedia('(pointer:coarse)').matches && !!new DataTransfer(); } catch (e) { return false; } })();

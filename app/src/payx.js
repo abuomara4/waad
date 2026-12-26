@@ -62,7 +62,7 @@ async function ocRun(page, id) {
   const lineBox = (l, e) => {
     const settle = r.kind === 'settlement', parts = (l && l.parts) || [];
     const d = modal(tr('بند') + ': ' + (e ? e.full_name : tr('موظف')), `<div class="fg">${l ? '' : field('الموظف', `<select name="e" required><option value="">—</option>${Object.values(em).filter(x => !x.end_date || x.end_date >= r.year + '-' + String(r.month).padStart(2, '0') + '-01' || settle).map(x => opt(x.id, x.emp_no + ' · ' + x.full_name)).join('')}</select>`, 'wide')}
-      ${settle ? `${field('آخر يوم عمل', `<input type="date" name="end" value="${(e && e.end_date) || today()}">`)}${field('سبب انتهاء الخدمة', `<select name="why">${Object.entries(typeof EOS_REASONS !== 'undefined' ? EOS_REASONS : {}).map(([k, t]) => opt(k, tr(t), (e && e.end_reason) || 'employer')).join('')}</select>`)}
+      ${settle ? `${field('آخر يوم عمل', `<input type="date" name="end" value="${(e && e.end_date) || today()}">`)}${field('سبب انتهاء الخدمة', `<select name="why">${eosOpts(e && e.end_reason, e && e.gender)}</select>`)}${eosEvent()}
         <div class="wide muted small">${esc(tr('يُحسب من «مكافأة نهاية الخدمة»: المكافأة على حساب 2500 (المخصص) وبدل الإجازات على 2510 إن وُجدا، وإلا على مصروف الرواتب. يمكن تعديل المبالغ بعد الحساب.'))}</div>
         ${parts.map((p, i) => field(tr(p.t || '') + ' (' + p.a + ')', inp('pa' + i, p.amt, 'type="number" step="0.01" min="0"'))).join('')}`
       : `${r.kind === 'bonus' ? '' : field('فرق الأساسي', inp('b', l ? l.basic : 0, 'type="number" step="0.01" min="0"')) + field('فرق السكن', inp('h', l ? l.housing : 0, 'type="number" step="0.01" min="0"'))}
@@ -70,10 +70,13 @@ async function ocRun(page, id) {
       ${field('حسميات (سلفة أو مستحق على الموظف)', inp('dd', l ? l.deductions : 0, 'type="number" step="0.01" min="0"'))}${field('ملاحظة', inp('nt', l ? l.note || '' : '', 'maxlength="300"'), 'wide')}</div>
       ${l ? `<button type="button" class="btn sm" id="ocrm">${esc(tr('حذف البند'))}</button>` : ''}`, {
       onOk: async f => { const emp = l ? l.employee_id : f.e; if (!emp) throw new Error(tr('اختر الموظف'));
-        if (settle && (!l || !parts.length)) await db.rpc('pay_oc_fill_settlement', { p_run: id, p_emp: emp, p_end: f.end, p_reason: f.why, p_deductions: +f.dd || 0 });
+        if (settle && (!l || !parts.length)) { if (!f.why) throw new Error(tr('اختر سبب انتهاء العلاقة'));
+          await db.rpc('pay_oc_fill_settlement', Object.assign({ p_run: id, p_emp: emp, p_end: f.end, p_reason: f.why, p_deductions: +f.dd || 0 }, f.why === 'resignw' ? { p_event: blank(f.ev), p_event_on: blank(f.evd) } : {})); }
         else if (settle) await db.rpc('pay_oc_set_line', { p_run: id, p_emp: emp, p_basic: 0, p_housing: 0, p_other: 0, p_deductions: +f.dd || 0, p_note: blank(f.nt), p_parts: parts.map((p, i) => Object.assign({}, p, { amt: +f['pa' + i] || 0 })) });
         else await db.rpc('pay_oc_set_line', { p_run: id, p_emp: emp, p_basic: +f.b || 0, p_housing: +f.h || 0, p_other: +f.o || 0, p_deductions: +f.dd || 0, p_note: blank(f.nt) });
         route(); } });
+    if (settle) { const es = $('[name=e]', d), rs = eosReason(d, $('[name=why]', d), () => ((e || em[es && es.value]) || {}).gender);
+      if (es) es.addEventListener('change', () => { const x = em[es.value]; if (x && x.end_date) { $('[name=end]', d).value = x.end_date; if (EOS_REASONS[x.end_reason]) $('[name=why]', d).value = x.end_reason; } rs(); }); }
     if ($('#ocrm', d)) $('#ocrm', d).onclick = () => busy($('#ocrm', d), async () => { try { await db.rpc('pay_oc_remove_line', { p_run: id, p_emp: l.employee_id }); d.close(); route(); } catch (er) { toast(er.message); } });
   };
   if (edit) bindRows(page, lines, l => lineBox(l, em[l.employee_id]));
@@ -390,7 +393,7 @@ const pxBridge = (devs, port) => `#!/usr/bin/env python3
 # Waad fingerprint bridge (ZKTeco ADMS / iclock protocol). Python 3 standard library only.
 # Device: Menu > Comm. > Cloud Server Setting: server address = this computer's IP, port = ${port}, HTTPS off.
 # Run: python3 waad_bridge.py   (keep it running; failed sends are kept in waad_queue.json and retried)
-import json, os, time, threading, urllib.request, urllib.parse
+import json, os, socket, time, threading, urllib.request, urllib.parse, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 URL = ${JSON.stringify(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/att_device_push')}
 KEY = ${JSON.stringify(CFG.key)}
@@ -408,13 +411,26 @@ def send(sn, rows):
     body = json.dumps({'p_serial': sn, 'p_token': DEVICES[sn], 'p_rows': rows}).encode()
     req = urllib.request.Request(URL, data=body, headers={'apikey': KEY, 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read() or b'null')
+def too_slow(e):
+    # the server gave up on the time it took (57014, a gateway time-out), not a refusal and not a lost connection
+    if isinstance(e, urllib.error.HTTPError):
+        try: return e.code in (408, 413, 502, 503, 504) or '57014' in e.read().decode('utf-8', 'replace')
+        except Exception: return e.code >= 500
+    return isinstance(e, (TimeoutError, socket.timeout)) or isinstance(getattr(e, 'reason', None), (TimeoutError, socket.timeout))
+def push(sn, rows):
+    # returns what is still to be sent: a batch that takes too long is cut in two, down to 25 punches; then it waits for the next round
+    try: print('sent', send(sn, rows)); return []
+    except Exception as e:
+        if not too_slow(e) or len(rows) <= 25: print('waiting:', e); return [rows]
+    h = len(rows) // 2; print('too slow, cut to', h); a = push(sn, rows[:h])
+    return a + ([rows[h:]] if a else push(sn, rows[h:]))
 def flush():
     with lock:
-        q, keep = load(), []
-        for item in q:
-            try: print('sent', send(item['sn'], item['rows']))
-            except Exception as e: print('waiting:', e); keep.append(item)
-        save(keep)
+        todo, keep = load(), []
+        while todo:
+            item = todo.pop(0)
+            keep += [{'sn': item['sn'], 'rows': r} for r in push(item['sn'], item['rows'])]
+            save(keep + todo)   # what went is off the list at once; what waits is tried again in a minute, in its smaller parts
 def queue(sn, rows):
     with lock:
         q = load(); q.append({'sn': sn, 'rows': rows}); save(q)
@@ -518,7 +534,7 @@ VIEWS['#/leavepol'] = async page => {
   $('#ltn', page).onclick = () => typeBox(null);
   bindRows($('#ltt', page), types, typeBox);
   $('#lpa', page).onclick = () => modal(tr('ربط موظفين بسياسة'), `<div class="fg">${field('السياسة', `<select name="p"><option value="">${esc(tr('بدون سياسة (حسب الدرجة أو الافتراضية)'))}</option>${pols.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide')}
-      <div class="wide" style="max-height:300px;overflow:auto">${Object.values(em).filter(e => !e.end_date).map(e => `<label class="row small" style="gap:6px"><input type="checkbox" name="e_${esc(e.id)}"> ${esc(e.emp_no + ' · ' + e.full_name)}</label>`).join('')}</div></div>`,
+      <div class="wide" style="max-height:300px;overflow:auto">${Object.values(em).filter(e => onJob(e)).map(e => `<label class="row small" style="gap:6px"><input type="checkbox" name="e_${esc(e.id)}"> ${esc(e.emp_no + ' · ' + e.full_name)}</label>`).join('')}</div></div>`,
     { ok: 'ربط', onOk: async f => { const ids = Object.values(em).filter(e => f['e_' + e.id]).map(e => e.id); if (!ids.length) throw new Error(tr('اختر موظفا واحدا على الأقل'));
       const n = await db.rpc('leave_policy_assign', { p_company: S.cid, p_emps: ids, p_policy: blank(f.p) }); toast(tr('رُبط') + ' ' + n); cache.emps = null; route(); } });
   $$('[name=awd]', page).forEach(r => r.onchange = async () => { const on = r.value === 'true'; try { await db.rpc('annual_workdays_set', { p_company: S.cid, p_on: on }); S.company.annual_workdays = on; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
@@ -571,7 +587,7 @@ VIEWS['#/leaveplan'] = async (page, arg, q) => {
       { t: 'أُشعر في', h: p => fdate(p.notified) + (p.agreed ? ` <span class="badge">${esc(tr('بموافقة العامل'))}</span>` : '') }, { t: 'اطلاع العامل', h: p => p.ack ? '✓' : '—' },
       { t: 'الحالة', h: p => lvBadge(PL, p.status) + (p.req_status ? ' ' + badge(p.req_status) : '') }], rows, { onRow: isHR(), empty: 'لا توجد إجازات مخططة لهذه السنة' })}</div>`;
   $('#lyf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/leaveplan?t=plan&y=' + formData(ev.target).y; };
-  if ($('#lpn', page)) $('#lpn', page).onclick = () => modal(tr('إضافة إلى الخطة'), `<div class="fg">${field('الموظف', `<select name="e" required><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}
+  if ($('#lpn', page)) $('#lpn', page).onclick = () => modal(tr('إضافة إلى الخطة'), `<div class="fg">${field('الموظف', `<select name="e" required><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}
       ${field('من', `<input type="date" name="from" required>`)}${field('إلى', `<input type="date" name="to" required>`)}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="ag"> ${esc(tr('وافق العامل على موعد أقرب من 30 يوما'))}</label>${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('leave_plan_set', { p_emp: f.e, p_from: f.from, p_to: f.to, p_agreed: !!f.ag, p_note: f.n || null }); route(); } });

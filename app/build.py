@@ -148,6 +148,7 @@ const WAAD_SPLIT = true;
 {EN_LAZY}
 {CHUNKS_JS}
 {r('numpure.js')}
+{r('arkey.js')}
 {r('core.js')}
 {r('captcha.js')}
 {r('home.js')}
@@ -418,7 +419,7 @@ _no = sorted({n for f in _g.glob(os.path.join(D, 'src', '*.js')) for n in re.fin
 if _no: raise SystemExit('database functions that do not exist: ' + ', '.join(_no))
 # (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
 start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('numpure.js') + '\n' + r('core.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('numpure.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
 # its own manifest and icons (site/admin/manifest.webmanifest, a gold band under the logo): installed on a phone it is a second app,
 # told apart from the system; no service worker: the admin site is never kept on the device
 admin = admin.replace('<meta name="apple-mobile-web-app-title" content="وعد">', '<meta name="apple-mobile-web-app-title" content="إدارة وعد">')

@@ -3,19 +3,16 @@
 function searchOpen() {
   const d = modal(tr('بحث'), `<input id="gsq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث: موظف، عميل، رقم فاتورة، صنف، صفحة…'))}">
     <div id="gsr" class="gsr" role="listbox"></div><p class="small muted" style="margin:8px 0 0">${esc(tr('اختصار: Ctrl+K أو ⌘K · الأسهم للتنقل · Enter للفتح'))}</p>`, { wide: true });
-  const q = $('#gsq', d), out = $('#gsr', d); let t = 0, sel = 0, hits = [];
-  const like = v => '*' + v.replace(/[*,()]/g, ' ') + '*';
+  const q = $('#gsq', d), out = $('#gsr', d); let t = 0, sel = 0, hits = [], turn = 0;
   const run = async () => {
     const v = q.value.trim(); if (v.length < 2) { out.innerHTML = ''; hits = []; return; }
-    const L = like(v), g = (p, f) => p.then(f).catch(() => []);
-    const pages = navItems().filter(i => i.h && tr(i.t).toLowerCase().includes(v.toLowerCase())).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
-    const parts = await Promise.all([
-      isHR() ? g(db.get('employees', { company_id: 'eq.' + S.cid, or: `(full_name.ilike.${L},full_name_en.ilike.${L},emp_no.ilike.${L},national_id.ilike.${L})`, select: 'id,full_name,emp_no', limit: 6 }), r => r.map(e => ({ g: 'الموظفون', t: e.full_name, s: e.emp_no, h: '#/docs/' + e.id }))) : [],
-      can('sales') || can('purch') ? g(db.get('parties', { company_id: 'eq.' + S.cid, or: `(name.ilike.${L},name_en.ilike.${L},vat_no.ilike.${L},phone.ilike.${L})`, select: 'id,name,kind', limit: 6 }), r => r.map(p => ({ g: 'العملاء والموردون', t: p.name, s: tr(p.kind === 'customer' ? 'عميل' : 'مورد'), h: '#/statement/' + p.id }))) : [],
-      can('sales') ? g(db.get('sales_invoices', { company_id: 'eq.' + S.cid, no: 'ilike.' + L, select: 'id,no,date,total', order: 'date.desc', limit: 5 }), r => r.map(x => ({ g: 'فواتير المبيعات', t: x.no, s: x.date + ' · ' + money(x.total), h: '#/sales/' + x.id }))) : [],
-      can('purch') ? g(db.get('purchase_bills', { company_id: 'eq.' + S.cid, or: `(no.ilike.${L},ref.ilike.${L})`, select: 'id,no,date,total', order: 'date.desc', limit: 5 }), r => r.map(x => ({ g: 'فواتير المشتريات', t: x.no, s: x.date + ' · ' + money(x.total), h: '#/purchases/' + x.id }))) : [],
-      isFin() ? g(db.get('items', { company_id: 'eq.' + S.cid, or: `(name.ilike.${L},code.ilike.${L},barcode.ilike.${L})`, select: 'id,code,name', limit: 5 }), r => r.map(x => ({ g: 'الأصناف', t: x.name, s: x.code, h: '#/items' }))) : [],
-      can('sales') || can('mkt') ? g(db.get('crm_leads', { company_id: 'eq.' + S.cid, or: `(title.ilike.${L},prospect.ilike.${L},no.ilike.${L})`, select: 'id,no,title', limit: 5 }), r => r.map(x => ({ g: 'الفرص', t: x.title, s: x.no, h: '#/crm/' + x.id }))) : []]);
+    const pages = navItems().filter(i => i.h && arHit(tr(i.t), v)).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
+    const mine = ++turn, r = await (DEMO ? demoFind(v) : db.rpc('quick_find', { p_company: S.cid, p_q: v })).catch(() => ({})); if (mine !== turn) return;   // an older answer never covers a newer search
+    const doc = (t, h) => x => ({ g: t, t: x.no, s: x.date + ' · ' + money(x.total), h: h + x.id });
+    const parts = [isHR() ? (r.emp || []).map(e => ({ g: 'الموظفون', t: e.full_name, s: e.emp_no, h: '#/docs/' + e.id })) : [],
+      can('sales') || can('purch') ? (r.party || []).map(p => ({ g: 'العملاء والموردون', t: p.name, s: tr(p.kind === 'customer' ? 'عميل' : 'مورد'), h: '#/statement/' + p.id })) : [],
+      can('sales') ? (r.inv || []).map(doc('فواتير المبيعات', '#/sales/')) : [], can('purch') ? (r.bill || []).map(doc('فواتير المشتريات', '#/purchases/')) : [],
+      isFin() ? (r.item || []).map(x => ({ g: 'الأصناف', t: x.name, s: x.code, h: '#/items' })) : [], can('sales') || can('mkt') ? (r.lead || []).map(x => ({ g: 'الفرص', t: x.title, s: x.no, h: '#/crm/' + x.id })) : []];
     hits = pages.concat(...parts); sel = 0; draw();
   };
   const draw = () => { let last = '';
@@ -28,6 +25,12 @@ function searchOpen() {
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sel = (sel + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; draw(); }
     if (ev.key === 'Enter') { ev.preventDefault(); location.hash = hits[sel].h; d.close(); } };
   setTimeout(() => q.focus(), 30);
+}
+// the public demo has no server: the same search over the rows it carries
+async function demoFind(v) {
+  const g = (t, f, n) => db.get(t, { company_id: 'eq.' + S.cid }).then(r => r.filter(x => arHit(f(x), v)).slice(0, n)).catch(() => []);
+  const [emp, party, inv, bill, item, lead] = await Promise.all([g('employees', e => [e.full_name, e.full_name_en, e.emp_no], 6), g('parties', p => [p.name, p.name_en, p.vat_no, p.phone], 6), g('sales_invoices', x => x.no, 5), g('purchase_bills', x => [x.no, x.supplier_ref], 5), g('items', x => [x.name, x.name_en, x.code, x.barcode], 5), g('crm_leads', x => [x.title, x.prospect, x.no], 5)]);
+  return { emp, party, inv, bill, item, lead };
 }
 document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && S.session && S.cid && !ADMIN) { ev.preventDefault(); searchOpen(); } });
 
@@ -46,7 +49,7 @@ async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind
   const getNode = () => pre ? Promise.resolve(pre.cloneNode(true)) : docCapture(printBtn);
   const co = (S.company || {}).name || '', type = kind || 'invoice', tpl = typeof msgTemplate === 'function' ? await msgTemplate(type).catch(() => null) : null;
   const facts = { name: party.name || '', no: no || '', amount: total != null ? money(total) : '', remaining: rem != null && rem > 0.001 && rem !== total ? money(rem) : '', due: due || '', company: co, title: title || '', link: '' };
-  const deflt = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no}${total != null ? ` ${tr('بمبلغ')} ${money(total)}` : ''}${facts.remaining ? ` (${tr('المتبقي')} ${facts.remaining} ${tr('ريال')})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n{link}\n${co}`;
+  const deflt = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no}${total != null ? ` ${tr('بمبلغ')} ${money(total)}` : ''}${facts.remaining ? ` (${tr('المتبقي')} ${facts.remaining})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n{link}\n${co}`;
   const body = () => msgFill(tpl ? tpl.body : deflt, facts), subj = () => tpl && tpl.subject ? msgFill(tpl.subject, facts) : title + ' ' + no + ' · ' + co;
   const mail = () => party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(subj())}&body=${encodeURIComponent($('#sdm', d).value)}` : '';
   const d = modal(tr('إرسال للطرف الآخر') + ' · ' + no, `<p class="small muted" style="margin-top:0">${esc(tr('واتساب والبريد لا يحملان مرفقا من المتصفح: أرسل رابطا آمنا ينتهي بعد مدة، أو أنشئ ملف PDF وشاركه من جوالك.'))}</p>

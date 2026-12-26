@@ -653,7 +653,7 @@ const FORM_LIB = [
   { k: 'recommendation_letter', dept: 'hr', subject: 'employee', t: ["خطاب توصية", "Recommendation Letter"],
     f: [["to", "الجهة الموجه إليها", "Addressed to", "text"], ["text", "نص التوصية", "Recommendation", "textarea"]],
     ar: "إلى: {f:to}\n\nعمل {e.name} لدى {c.name} بوظيفة {e.job} منذ {e.hire}.\n\n{f:text}\n\nونوصي به لما عرفناه عنه من التزام وكفاءة.",
-    en: "To: {f:to}\n\n{e.name} has worked for {c.name} as {e.job} since {e.hire}.\n\n{f:text}\n\nWe recommend him for the commitment and competence we have seen.",
+    en: "To: {f:to}\n\n{e.name} has worked for {c.name} as {e.job} since {e.hire}.\n\n{f:text}\n\nWe recommend {e.name} for the commitment and competence we have seen.",
     sig: ['mgr', 'gm'] },
   { k: 'written_warning', dept: 'hr', subject: 'employee', t: ["إنذار كتابي", "Written Warning"],
     f: [["level", "رقم الإنذار (أول، ثان، نهائي)", "Warning (first, second, final)", "text"], ["date", "تاريخ المخالفة", "Date of the violation", "date"], ["what", "المخالفة", "The violation", "textarea"]],
@@ -1998,3 +1998,4 @@ const FORM_SEED = {
     [['العملاء والفواتير', 'Customers and invoices'], ['البيع والتحصيل', 'Selling and collecting'], ['العملاء وممثلوهم', 'Customers and their contacts']],
     [['الموردون والمشتريات', 'Suppliers and purchases'], ['الشراء والسداد', 'Buying and paying'], ['الموردون وممثلوهم', 'Suppliers and their contacts']]],
 };
+if (typeof module !== 'undefined' && module.exports) module.exports = { FORM_LIB, FORM_FEM, formFem, formCur };

@@ -163,7 +163,7 @@ async function projectRisksTab(body, p, em) {
       { t: 'الدرجة', r: 1, h: r => `<span class="badge ${riskCls(r.probability * r.impact)} num">${r.probability * r.impact}</span>` }, { t: 'المسؤول', h: r => esc(nm(em[r.owner_id])) },
       { t: 'الحالة', h: r => r.status === 'open' ? `<span class="badge wait">${esc(tr('قائم'))}</span>` : `<span class="badge ok">${esc(tr('مغلق'))}</span>` }], rs, { empty: 'لا توجد مخاطر مسجلة', onRow: true })}
     <p class="small muted">${esc(tr('الدرجة = الاحتمال × الأثر (من 1 إلى 5 لكل منهما): 15 فأكثر عالية، 8–14 متوسطة.'))}</p></div>`;
-  const emps = Object.values(em).filter(e => !e.end_date);
+  const emps = Object.values(em).filter(e => onJob(e));
   const form = r => { const d = modal(r ? tr('تعديل الخطر') : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r && r.title, 'required maxlength="200"'), 'wide')}
       ${field('الاحتمال (1–5)', `<select name="probability">${[1, 2, 3, 4, 5].map(v => opt(v, v, r ? r.probability : 3)).join('')}</select>`)}${field('الأثر (1–5)', `<select name="impact">${[1, 2, 3, 4, 5].map(v => opt(v, v, r ? r.impact : 3)).join('')}</select>`)}
       ${field('المسؤول', `<select name="owner_id"><option value="">—</option>${emps.map(e => opt(e.id, nm(e), r && r.owner_id)).join('')}</select>`)}${field('الحالة', `<select name="status">${opt('open', tr('قائم'), r && r.status)}${opt('closed', tr('مغلق'), r && r.status)}</select>`)}

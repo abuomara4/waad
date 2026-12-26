@@ -63,7 +63,7 @@ async function kioskView(token) {
         <div class="kmsg" role="status">${msg}</div>
         <div class="kpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(x => `<button type="button" data-kk="${x}" aria-label="${x === 'C' ? esc(tr('مسح')) : x === '⌫' ? esc(tr('حذف')) : x}">${x}</button>`).join('')}</div>
         <button type="button" class="btn pri kgo" id="kgo">${esc(tr(step === 'no' ? 'التالي' : 'تسجيل'))}</button></div>` : `<div class="note">${esc(tr('تسجيل الحضور غير مفعّل في المنشأة'))}</div>`}</div>`;
-    const clk = () => { const c = $('#kclk'); if (c) c.textContent = new Date().toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); };
+    const clk = () => { const c = $('#kclk'); if (c) c.textContent = new Date().toLocaleTimeString(dLoc('ar-SA-u-nu-latn'), { hour: '2-digit', minute: '2-digit' }); };
     clk(); clearInterval(window.__kclk); window.__kclk = setInterval(clk, 15000);
     $('#klg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); kioskView(token); };
     $$('[data-kk]').forEach(b => b.onclick = () => { const x = b.dataset.kk; msg = '';
@@ -78,7 +78,7 @@ async function kioskView(token) {
     try {
       const r = await db.rpc('kiosk_punch_k', { p_token: token, p_emp_no: no, p_pin: pin, p_photo: photo || null, p_at: null, p_key: key });
       if (!r.ok) { msg = `<span class="bad">${esc(tr(r.msg || 'الرقم أو الرمز غير صحيح'))}</span>`; pin = ''; return draw(); }
-      msg = `<span class="ok">${esc(r.name)} · ${esc(tr(r.action === 'in' ? 'سُجّل حضورك' : 'سُجّل انصرافك'))} <span class="num">${new Date(r.at).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</span></span>`;
+      msg = `<span class="ok">${esc(r.name)} · ${esc(tr(r.action === 'in' ? 'سُجّل حضورك' : 'سُجّل انصرافك'))} <span class="num">${new Date(r.at).toLocaleTimeString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' })}</span></span>`;
       no = ''; pin = ''; step = 'no'; draw(); clearTimeout(timer); timer = setTimeout(() => { msg = ''; draw(); }, 6000);
     } catch (e) {
       if (kNet(e)) {   // kept with its time; sent (and checked) when the connection is back

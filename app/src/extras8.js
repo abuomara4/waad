@@ -185,7 +185,7 @@ async function auditorAccessCard(box) {
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tr('المدقق الخارجي'))}</h2><button class="btn" id="axn">${esc(tr('+ صلاحية اطلاع'))}</button></div>
     <p class="small muted">${esc(tr('يطلع مدقق الحسابات على ميزان المراجعة ودفتر اليومية والفواتير والسندات والأصول للفترة التي تحددها فقط، قراءة دون تعديل، حتى تاريخ الانتهاء. يسجّل حسابا في وعد بنفس البريد ثم يدخل.'))}</p>
     ${tbl([{ t: 'المدقق', h: a => esc(a.auditor) + `<div class="small muted" dir="ltr">${esc(a.email)}</div>` }, { t: 'الفترة', h: a => `<span class="num">${fdate(a.from_date)} → ${fdate(a.to_date)}</span>` },
-      { t: 'تنتهي', h: a => fdate(a.expires_on) }, { t: 'الاطلاع', h: a => n(a.id) ? `<span class="num">${n(a.id)}</span> · ${fdate(String(last(a.id)).slice(0, 10))}` : '—' },
+      { t: 'تنتهي', h: a => fdate(a.expires_on) }, { t: 'الاطلاع', h: a => n(a.id) ? `<span class="num">${n(a.id)}</span> · ${fdate(saT(last(a.id)).slice(0, 10))}` : '—' },
       { t: 'الحالة', h: a => a.active && a.expires_on >= now ? `<span class="badge ok">${esc(tr('سارية'))}</span>` : `<span class="badge">${esc(tr('منتهية'))}</span>` },
       { t: '', h: a => a.active && a.expires_on >= now ? `<button class="btn sm" data-axs="${a.id}">${esc(tr('إيقاف'))}</button>` : '' }], rows, { empty: 'لم تُمنح صلاحية لأي مدقق' })}`;
   const y = String(new Date().getFullYear() - 1);

@@ -57,14 +57,15 @@ VIEWS['#/attendance'] = async (page, arg) => {
   bindClock(page);
 };
 async function clockCard() {
-  const [t] = await db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []);
-  const [sh] = S.myEmp && S.myEmp.shift_id ? await db.get('shifts', { id: 'eq.' + S.myEmp.shift_id }) : await db.get('shifts', { company_id: 'eq.' + S.cid, is_default: 'is.true' });
   if (S.myEmp && S.myEmp.att_exempt) return '<div class="note">أنت معفى من تسجيل الحضور.</div>';
-  const done = t && t.check_out, inside = t && t.check_in && !t.check_out;
-  return `<div class="card clock"><div><div class="muted small">${esc(dayName(rToday()))} <span class="num">${rToday()}</span>${sh ? ` · ${esc(sh.name)} <span class="num">${sh.start_time.slice(0, 5)}–${sh.end_time.slice(0, 5)}</span>` : ''}</div>
-      <div style="margin:4px 0 2px">${t ? atBadge(t.status) : ''} ${t && t.check_in ? `حضور <b class="num">${hm(t.check_in)}</b>` : ''} ${t && t.check_out ? ` · انصراف <b class="num">${hm(t.check_out)}</b>` : ''}</div>
+  // 0369: the shift the button acts on now: after midnight that is the night that began yesterday, and from the evening the next one
+  const st = await db.rpc('my_clock_state', { p_company: S.cid }).catch(() => null), day = st ? st.day : rToday();
+  const [t0] = await db.rpc('att_sheet', { p_company: S.cid, p_from: day, p_to: day, p_emp: S.emp }).catch(() => []), t = t0 || (st && st.check_in ? st : null);
+  const done = t && t.check_out, inside = t && t.check_in && !t.check_out, sh = st && st.shift && st.work ? st : null;
+  return `<div class="card clock"><div><div class="muted small">${esc(dayName(day))} <span class="num">${day}</span>${sh ? ` · ${esc(sh.shift)} <span class="num">${sh.start}–${sh.end}</span>` : ''}${day < rToday() ? ` · ${esc(tr('وردية بدأت أمس'))}` : day > rToday() ? ` · ${esc(tr('وردية الغد'))}` : ''}</div>
+      <div style="margin:4px 0 2px">${t && t.status ? atBadge(t.status) : ''} ${t && t.check_in ? `حضور <b class="num">${hm(t.check_in)}</b>` : ''} ${t && t.check_out ? ` · انصراف <b class="num">${hm(t.check_out)}</b>` : ''}</div>
       ${t && t.late_min ? `<div class="small bad">تأخير ${mins(t.late_min)}</div>` : ''}</div>
-    ${done ? '<div class="muted">سجّلت الحضور والانصراف لهذا اليوم</div>' : `<button class="btn pri big" id="clk"${!inside && sh && sh.end_time > sh.start_time ? ` data-end="${sh.end_time.slice(0, 5)}"` : ''}>${inside ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</button>`}
+    ${done ? '<div class="muted">سجّلت الحضور والانصراف لهذا اليوم</div>' : `<button class="btn pri big" id="clk"${!inside && sh && sh.over ? ` data-end="${sh.end}"` : ''}>${inside ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</button>`}
     <div id="clkerr" style="width:100%"></div></div>`;
 }
 // per-employee attendance identity (0173): this phone's own token (only its hash is kept on the server) and a small selfie
@@ -100,7 +101,7 @@ function bindClock(page) {
   b.onclick = () => busy(b, async () => {
     $('#clkerr', page).innerHTML = '';
     // a day shift already over (the 2026-12-14 trial: a check-in at 19:43 on an 08:00–16:00 shift): say so before recording it
-    if (b.dataset.end && new Date(Date.now() + 3 * 3600e3).toISOString().slice(11, 16) > b.dataset.end
+    if (b.dataset.end
       && !await confirmBox(tr('انتهت ورديتك اليوم'), tr('انتهت ورديتك اليوم الساعة') + ' ' + b.dataset.end + '. ' + tr('إن سجّلت الحضور الآن تُحسب الوردية كلها تأخيرا، والعمل بعدها وقت إضافي يعتمده مديرك. إن كنت حضرت في وقتك ونسيت التسجيل فقدّم طلب «نسيان بصمة».'), tr('سجّل الحضور'))) return;
     let pos = null, photo = null;
     let fph = null; const fm = typeof faceUse === 'function' && faceUse();   // 0362: he uses face matching: without a camera the punch still goes
@@ -354,7 +355,7 @@ VIEWS['#/leavecal'] = async (page, arg, q) => {
   const days = Array.from({ length: nd }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'); return { d, n: i + 1, dow: new Date(d + 'T12:00:00').getDay() }; });
   const byEmp = {}; reqs.forEach(r => (byEmp[r.employee_id] = byEmp[r.employee_id] || []).push(r));   // one list per employee, not a search of every request per cell
   const cell = (e, d) => (byEmp[e.id] || []).find(r => r.from_date <= d && r.to_date >= d);
-  const DN = x => new Date(x.d + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-SA', { weekday: 'narrow' });
+  const DN = x => new Date(x.d + 'T12:00:00').toLocaleDateString(dLoc('ar-SA'), { weekday: 'narrow' });
   const cnt = days.map(x => team.filter(e => byEmp[e.id] && cell(e, x.d)).length), lim = Math.max(2, Math.ceil(team.length / 3));
   // a big team (over 60; 5,000 employees drew 166,169 elements) sees by default only who has a leave this month; «كل الموظفين» and a department narrow it
   const all = q.has('all') ? q.get('all') === '1' : team.length <= 60, dep = q.get('dep') || '', deps = isHR() ? await db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];

@@ -227,7 +227,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0030_monthly_limits.sql**: att_month_of, month_limits_set, my_month_limits
 - **0031_hr_compliance.sql**: nitaqat_set, org_can_see, org_visibility_set
 - **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
-- **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, span_min
+- **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, span_min
 - **0035_hr_batch.sql**: employee_shift_on, is_workday, ot_cap_check, roster_assign, roster_clear, salary_raise_bulk
 - **0037_request_flow.sql**: hr_manager_set, request_sla_set, request_waiting_on, ticket_issue, travel_check, visa_close
 - **0038_travel_documents.sql**: ticket_attach, ticket_cancel, ticket_pay, travel_board, travel_file_list, travel_store_files, visa_record
@@ -425,7 +425,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0263_review_ops.sql**: claim_approve, claim_calc, project_equipment_post
 - **0264_review_platform.sql**: assistant_mask, pr_reps, rep_360, rep_list, rep_net_sales
 - **0265_review_low.sql**: block_truncate, claim_figures
-- **0266_review_low_law.sql**: eos_fraction
 - **0267_round2_hr.sql**: annual_entitlement, annual_leave_accrued, att_approve_ot, att_day_locked, att_month, att_ot_to_comp, att_set, cal_add_years, contract_calendar_set, eos_calc, eos_for_employee, members_guard, not_own_pay, ot_preapproved_apply, payroll_carry_due, payroll_carry_waive, payroll_child_guard, payroll_line_recalc, payroll_recalc_emp, payroll_set_line, service_years, sick_undeducted, unpaid_leave_excluded, wage_month
 - **0268_round2_finance.sql**: appr_act, appr_acts_for, pos_appr_complete, pos_appr_status, pos_appr_submit, pos_sale, pos_sale_held, pos_sale_offline, post_sales_invoice, vat_alloc, zatca_unit_prev_hash
 - **0269_round2_ops.sql**: claim_retention_released, count_post, expiry_list, mrp_plan, po_editor_trg, po_lines_editor, project_boq_api_guard, project_claims_cap, project_invoice_hours, project_members_rate_guard, projects_terms_guard, purchase_limits_set, rental_invoice, reorder_list, retention_due, rfq_portal_answer, rfq_quote_save, rfq_quotes_co, sc_claim_approve, sc_claim_save, sc_retention_release, shop_order_accept, shop_price, stock_demand, stock_levels, stock_wh_scope
@@ -517,3 +516,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0366_stage_findings.sql**: all_scope_need, branches_scope_need, branches_scope_ok, emp_apply_more, employees_file_check, employees_one_id, emps_scope_need, emps_scope_ok, import_employees, member_branches_set, price_pending_count, rec_scope_need, scoped_branches, scoped_emps, update_employees, users_scope_need
 - **0367_riyadh_day_branch_hire.sql**: doc_alerts, emp_branch_need, employees_branch_need, probation_end_calc
 - **0368_finance_findings.sql**: bill_vat_doc, cn_net, cn_rev, doc_clean, doc_parties, fx_amt, fx_apply, fx_convert, fx_sar, fx_total_of, item_price_guard, je_is_opening, je_opening_guard, my_price_can, opening_date, paid_on, pay_mirror, pay_money, pay_signed, payment_batch_lines, payment_batch_voids, payment_void, payment_void_info, payment_void_stays, po_fx_total, po_vat_doc, price_can_set, price_list_need, price_perm_born, sched_blocked, sched_opening, schedules_blocked, so_totals, zz_p368, zz_r368
+- **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_bounds, att_device_write, att_import_punches, att_open, cal_add_months, candidate_unasked, day_time, departments_chat_close, employee_shift, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, not_yet, punch_day, punch_groups, quick_find, save_with_files, shift_span, shift_spans, ts_or_null

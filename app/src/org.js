@@ -63,8 +63,8 @@ VIEWS['#/org'] = async (page, arg, q) => {
   $$('[data-head]', page).forEach(s => s.onchange = async () => { try { await db.upd('departments', { id: 'eq.' + s.dataset.head }, { head_id: blank(s.value) }); cache.deps = null; toast('تم الحفظ'); route(); } catch (er) { toast(er.message); } });
   if ($('#odep', page)) $('#odep', page).onchange = ev => location.hash = '#/org' + (ev.target.value ? '?d=' + ev.target.value : '');
   if ($('#oexp', page)) $('#oexp', page).onclick = () => { const col = $$('#orgw li.col', page).length; $$('#orgw li', page).forEach(li => li.classList.toggle('col', !col && li.querySelector('ul') && li.parentElement.closest('li') != null)); };
-  if ($('#osq', page)) $('#osq', page).oninput = ev => { const t = normHead(ev.target.value); $$('.onode', page).forEach(n => n.classList.remove('ohit')); if (t.length < 2) return;
-    const hits = $$('.onode', page).filter(n => normHead(n.textContent).includes(t) || normHead(tr(n.textContent)).includes(t));
+  if ($('#osq', page)) $('#osq', page).oninput = ev => { const t = arWords(ev.target.value); $$('.onode', page).forEach(n => n.classList.remove('ohit')); if (t.join('').length < 2) return;
+    const hits = $$('.onode', page).filter(n => arHit(n.textContent, t) || arHit(tr(n.textContent), t));
     hits.forEach(n => { n.classList.add('ohit'); let li = n.closest('li').parentElement.closest('li'); while (li) { li.classList.remove('col'); li = li.parentElement.closest('li'); } });
     if (hits[0]) hits[0].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   if ($('#ovis', page)) $('#ovis', page).onchange = async ev => { try { await db.rpc('org_visibility_set', { p_company: S.cid, p_mode: ev.target.value }); await loadContext(); toast('تم الحفظ'); } catch (er) { toast(er.message); } };

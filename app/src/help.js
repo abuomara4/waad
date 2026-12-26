@@ -20,7 +20,7 @@ VIEWS['#/help'] = async page => {
     ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? `<p class="small muted">${esc(tr('ما لقيت جوابك؟'))} <a href="#/support">${esc(tr('راسل دعم وعد'))}</a></p>` : ''}`;
   if (typeof bindTours === 'function') bindTours(page);
   $('#hq', page).oninput = e => { const q = e.target.value.trim().toLowerCase();
-    $$('.hitem', page).forEach(x => { const hit = !q || x.textContent.toLowerCase().includes(q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
+    $$('.hitem', page).forEach(x => { const hit = arHit(x.textContent, q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
 };
 
 // «ابدأ هنا»: what is done is read from the company's own data

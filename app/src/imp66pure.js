@@ -29,6 +29,21 @@ const IMP66 = (() => {
     }
     return out;
   }
+  // check digits: a national or residence number (the Luhn rule its ten digits follow) and an IBAN (ISO 13616)
+  const nidOk = s => { let t = 0; for (let i = 0; i < 10; i++) { let d = +s[i]; if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; } t += d; } return t % 10 === 0; };
+  const ibanOk = s => { let m = 0; for (const c of (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, x => String(x.charCodeAt(0) - 55))) m = (m * 10 + +c) % 97; return m === 1; };
+  /* The employee's own form (0369): the import's checks on what was typed. row: { emp_no, full_name, national_id, iban, phone, email, hire_date, end_date },
+     staff: the others, old: the row as it was (an old value left alone is not questioned). → { errs, warns }: errs stop, warns are shown and asked once */
+  function person(row, staff, old, tr) {
+    const errs = [], warns = [], T = tr || (x => x), o = old || {}, nw = k => row[k] && !String(row[k]).includes('•') && row[k] !== o[k];
+    if (nw('phone') && !phoneOk(row.phone)) errs.push(T('رقم الجوال بصيغة 05XXXXXXXX'));
+    if (nw('email') && !mailOk(row.email)) errs.push(T('البريد الإلكتروني غير صحيح'));
+    if (nw('national_id') && /^[12]\d{9}$/.test(row.national_id) && !nidOk(row.national_id)) warns.push(T('رقم الهوية لا يطابق رقم التحقق، راجعه'));
+    if (nw('iban') && /^SA\d{22}$/.test(row.iban) && !ibanOk(row.iban)) (/^SA0+$/.test(row.iban) ? errs : warns).push(T('الآيبان لا يطابق رقم التحقق، راجعه'));
+    const m = twice([{ row: 1, emp_no: row.emp_no, name: row.full_name, national_id: nw('national_id') ? row.national_id : '', iban: nw('iban') ? row.iban : '', hire_date: row.hire_date, end_date: row.end_date }], staff.map(e => Object.assign({ name: e.full_name }, e)), T).get(1);
+    if (m) { errs.push(...m.errs); warns.push(...m.warns); }
+    return { errs, warns };
+  }
   /* Opening balances: what the database would refuse, for every row at once. accs: { code: { type, is_header } }, items: Set of stock item codes,
      branches: Set of codes in capitals (null = not checked). → [{ i, code, why }] with why: pl | header | detail | missing | item | branch | amount | name */
   function opening(rows, accs, items, branches) {
@@ -49,6 +64,8 @@ const IMP66 = (() => {
     for (const [b, v0] of by) { const v = r2(v0); if (v) out.push(Object.assign({ t: 'acc', a: to, d: v < 0 ? -v : 0, c: v > 0 ? v : 0 }, b ? { branch: b } : {})); }
     return { rows: out, result: r2([...by.values()].reduce((s, x) => s + x, 0)) };
   }
-  return { dateOk, days, phone, phoneOk, mailOk, phoneKey, overlap, twice, opening, yearResult };
+  // the punches of a device's file in calls the server finishes in time (0369): about `max` punches a call, a person never cut in two (his night would be)
+  function punchCalls(people, max = 1000) { const out = []; let n = 0; for (const p of people) { if (!out.length || n + p.at.length > max && n) { out.push([]); n = 0; } out[out.length - 1].push(p); n += p.at.length; } return out; }
+  return { punchCalls, nidOk, ibanOk, person, dateOk, days, phone, phoneOk, mailOk, phoneKey, overlap, twice, opening, yearResult };
 })();
 if (typeof module !== 'undefined') module.exports = IMP66;

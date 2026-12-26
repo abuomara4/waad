@@ -63,8 +63,8 @@ VIEWS['#/labels'] = async page => {
       ${field('عدد لكل صنف ظاهر', `<div class="row" style="gap:6px"><input id="lba" type="number" min="0" max="500" value="1" style="max-width:90px"><button type="button" class="btn" id="lbaa">${esc(tr('تطبيق'))}</button></div>`)}
     </div><div class="small muted" id="lbt" role="status"></div></div>
     <div class="card" id="lbl"></div>`;
-  const shown = () => { const q = ($('#lbf', page).value || '').trim().toLowerCase(), k = $('#lbk', page) ? $('#lbk', page).value : '';
-    return items.filter(i => (!k || i.category === k) && (!q || [i.name, i.name_en, i.code, i.barcode].some(x => String(x || '').toLowerCase().includes(q)))); };
+  const shown = () => { const q = arWords($('#lbf', page).value), k = $('#lbk', page) ? $('#lbk', page).value : '';
+    return items.filter(i => (!k || i.category === k) && arHit([i.name, i.name_en, i.code, i.barcode], q)); };
   const total = () => { const n = Object.values(qty).reduce((a, b) => a + b, 0); $('#lbt', page).textContent = n ? tr('عدد الملصقات') + ': ' + n : ''; };
   const draw = () => { const rows = shown().slice(0, 300);
     $('#lbl', page).innerHTML = tbl([{ t: 'الصنف', h: i => esc(i.name) + `<div class="small muted num" dir="ltr">${esc(bc(i))}${isEan13(bc(i)) ? ' · EAN-13' : ''}</div>` },

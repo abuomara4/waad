@@ -26,10 +26,10 @@ function letterHtml(l, { head = true } = {}) {
   const g = (m, fm) => f ? fm : m, b = s => `<b>${esc(s)}</b>`;
   const comp = en ? (x.company || c.name) : c.name, name = en ? (x.name || e.full_name) : e.full_name, job = en ? (x.job || e.job_title) : e.job_title;
   let nat = e.nationality || ''; if (en && (nat === 'سعودي' || (e.is_saudi && !nat))) nat = 'Saudi'; else if (!en && f && nat === 'سعودي') nat = 'سعودية';
-  const sar = v => `<span class="num">${money(v)}</span>`;
+  const sar = v => `<span class="num">${money(v)}</span>`, num = v => `<span class="num">${moneyN(v)}</span>`;   // 0369: the currency once: the sign in the table, the words in the sentence
   const wageRows = w ? [[en ? 'Basic salary' : 'الراتب الأساسي', w.basic], [en ? 'Housing allowance' : 'بدل السكن', w.housing], [en ? 'Transport allowance' : 'بدل النقل', w.transport], [en ? 'Other allowances' : 'بدلات أخرى', w.other]]
     .filter(r => +r[1]).map(r => `<tr><td>${r[0]}</td><td class="amt">${sar(r[1])}</td></tr>`).join('') : '';
-  const wageTbl = w ? `<table class="lt-tbl"><thead><tr><th>${en ? 'Item' : 'البند'}</th><th class="amt">${en ? 'Amount (SAR)' : 'المبلغ (ريال سعودي)'}</th></tr></thead><tbody>${wageRows}</tbody>
+  const wageTbl = w ? `<table class="lt-tbl"><thead><tr><th>${en ? 'Item' : 'البند'}</th><th class="amt">${en ? 'Amount' : 'المبلغ'}</th></tr></thead><tbody>${wageRows}</tbody>
     <tfoot><tr><td>${en ? 'Total monthly salary' : 'إجمالي الراتب الشهري'}</td><td class="amt">${sar(w.gross)}</td></tr></tfoot></table>` : '';
   const idLbl = e.is_saudi ? (en ? 'National ID' : 'هوية وطنية') : (en ? 'Iqama' : 'إقامة');
   const M = D.more || {}, emb = l.kind === 'embassy' && M.from, bnk = l.kind === 'bank';
@@ -40,9 +40,9 @@ function letterHtml(l, { head = true } = {}) {
     const who = `${g('السيد', 'السيدة')}/ ${b(name)}${nat ? '، الجنسية: ' + esc(nat) : ''}${e.national_id ? `، ${g('ويحمل', 'وتحمل')} ${idLbl} رقم (<span class="num">${esc(e.national_id)}</span>)` : ''}`;
     const jobTxt = job ? `بوظيفة (${b(job)})` : '';
     body = svc
-      ? `<p>تشهد ${b(comp)} بأن ${who}، قد ${g('عمل', 'عملت')} لديها ${jobTxt} خلال الفترة من ${b(gregOf(e.hire_date))} إلى ${b(gregOf(e.end_date))}، ومدة ${g('خدمته', 'خدمتها')} ${b(periodTxt(servicePeriod(e.hire_date, e.end_date)))}، وكان آخر أجر شهري ${g('تقاضاه', 'تقاضته')} (${sar(w.gross)}) ريال سعودي، على النحو الآتي:</p>
+      ? `<p>تشهد ${b(comp)} بأن ${who}، قد ${g('عمل', 'عملت')} لديها ${jobTxt} خلال الفترة من ${b(gregOf(e.hire_date))} إلى ${b(gregOf(e.end_date))}، ومدة ${g('خدمته', 'خدمتها')} ${b(periodTxt(servicePeriod(e.hire_date, e.end_date)))}، وكان آخر أجر شهري ${g('تقاضاه', 'تقاضته')} (${num(w.gross)}) ريال سعودي، على النحو الآتي:</p>
          ${wageTbl}<p>وقد أُعطيت ${g('له', 'لها')} هذه الشهادة بناء على ${g('طلبه', 'طلبها')} دون مقابل، وفقا للمادة الرابعة والستين من نظام العمل.</p>`
-      : `<p>تفيد ${b(comp)} بأن ${who}، ${g('يعمل', 'تعمل')} لديها ${jobTxt} اعتبارا من ${b(gregOf(e.hire_date))}، ${g('ولا يزال', 'ولا تزال')} على رأس العمل حتى تاريخه${w ? `، ${g('ويتقاضى', 'وتتقاضى')} راتبا شهريا إجماليا قدره (${sar(w.gross)}) ريال سعودي، على النحو الآتي:` : '.'}</p>
+      : `<p>تفيد ${b(comp)} بأن ${who}، ${g('يعمل', 'تعمل')} لديها ${jobTxt} اعتبارا من ${b(gregOf(e.hire_date))}، ${g('ولا يزال', 'ولا تزال')} على رأس العمل حتى تاريخه${w ? `، ${g('ويتقاضى', 'وتتقاضى')} راتبا شهريا إجماليا قدره (${num(w.gross)}) ريال سعودي، على النحو الآتي:` : '.'}</p>
          ${wageTbl}${emb ? `<p>${g('ويرغب المذكور', 'وترغب المذكورة')} في السفر من ${b(gregOf(M.from))} إلى ${b(gregOf(M.until))}${M.purpose ? ` لغرض (${esc(M.purpose)})` : ''}، ومن المتوقع أن ${g('يعود إلى عمله', 'تعود إلى عملها')} بعد ذلك، ونأمل التكرم بالنظر في طلب التأشيرة.</p>` : ''}${bnk ? `<p>${M.iban ? `ورقم الآيبان المسجل لدينا لصرف ${g('راتبه', 'راتبها')} (<span class="num" dir="ltr">${esc(M.iban)}</span>). ` : ''}ولا يعد هذا الخطاب ضمانا من المنشأة لأي تمويل ولا التزاما باستمرار تحويل الراتب.</p>` : ''}<p>وقد أُعطي هذا الخطاب بناء على ${g('طلبه', 'طلبها')} دون أدنى مسؤولية على المنشأة تجاه الغير.</p>`;
     body = `<p>السلام عليكم ورحمة الله وبركاته، وبعد:</p>${body.replace(/ ،/g, '،')}<p class="lt-close">وتفضلوا بقبول فائق الاحترام والتقدير،</p>`;
   } else {
@@ -50,9 +50,9 @@ function letterHtml(l, { head = true } = {}) {
     const who = `${t} ${b(name)}${nat ? ', ' + esc(nat) + ' national' : ''}${e.national_id ? `, holder of ${idLbl} No. <span class="num">${esc(e.national_id)}</span>` : ''}`;
     const jobTxt = job ? ` as ${b(job)}` : '';
     body = svc
-      ? `<p>This is to certify that ${who}, was employed by ${b(comp)}${jobTxt} from ${b(gregOf(e.hire_date, 1))} to ${b(gregOf(e.end_date, 1))}, a period of service of ${b(periodTxt(servicePeriod(e.hire_date, e.end_date), 1))}. ${His} last monthly wage was SAR ${sar(w.gross)}, as follows:</p>
+      ? `<p>This is to certify that ${who}, was employed by ${b(comp)}${jobTxt} from ${b(gregOf(e.hire_date, 1))} to ${b(gregOf(e.end_date, 1))}, a period of service of ${b(periodTxt(servicePeriod(e.hire_date, e.end_date), 1))}. ${His} last monthly wage was SAR ${num(w.gross)}, as follows:</p>
          ${wageTbl}<p>This certificate is issued upon ${his} request, free of charge, in accordance with Article 64 of the Saudi Labor Law.</p>`
-      : `<p>This is to certify that ${who}, has been employed by ${b(comp)}${jobTxt} since ${b(gregOf(e.hire_date, 1))}, and is still in service as of the date of this letter.${w ? ` ${His} total monthly salary is SAR ${sar(w.gross)}, as follows:` : ''}</p>
+      : `<p>This is to certify that ${who}, has been employed by ${b(comp)}${jobTxt} since ${b(gregOf(e.hire_date, 1))}, and is still in service as of the date of this letter.${w ? ` ${His} total monthly salary is SAR ${num(w.gross)}, as follows:` : ''}</p>
          ${wageTbl}${emb ? `<p>${g('He', 'She')} intends to travel from ${b(gregOf(M.from, 1))} to ${b(gregOf(M.until, 1))}${M.purpose ? ` for ${esc(M.purpose)}` : ''} and is expected to resume ${his} duties afterwards. We would appreciate your consideration of the visa application.</p>` : ''}${bnk ? `<p>${M.iban ? `The IBAN on our records for ${his} salary is <span class="num" dir="ltr">${esc(M.iban)}</span>. ` : ''}This letter is not a guarantee of any financing, nor an undertaking to keep transferring the salary.</p>` : ''}<p>This letter is issued upon ${his} request without any liability on the company towards third parties.</p>`;
     body = `<p>Dear Sir/Madam,</p>${body}<p class="lt-close">Yours faithfully,</p>`;
   }

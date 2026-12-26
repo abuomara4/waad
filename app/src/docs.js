@@ -13,15 +13,26 @@ const docWaMsg = (a, e) => 'السلام عليكم ' + String(e.full_name || ''
 // #9/#10 attachments widget: list, open, upload and delete files for one parent row (document or contract)
 // files chosen in a «new» form go up right after the record is saved (same limits as the attachments box)
 const filePick = () => `<div class="wide"><label>${esc(tr('المرفقات (اختياري)'))}</label><input type="file" name="files" multiple accept=".pdf,.doc,.docx,image/*"><div class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت لكل ملف'))}</div></div>`;
-async function attachFiles(table, key, id, files) {
-  for (const file of [...(files || [])].slice(0, 5)) {
-    let a;
-    if (/\.(docx?)$/i.test(file.name)) { if (file.size > 3 * 1048576) throw new Error(tr('حجم الملف أكبر من 3 ميجابايت') + ': ' + file.name);
-      a = { name: file.name, mime: /\.docx$/i.test(file.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/msword', data: await blobB64(file) }; }
-    else a = await readAttachment(file);
-    await db.ins(table, Object.assign({ company_id: S.cid, file_name: a.name, mime: a.mime, size: Math.round(a.data.length * 3 / 4), data: a.data }, { [key]: id }));
-  }
+// one chosen file, checked (type, 3 MB) and read
+async function readFile3(file) {
+  let a;
+  if (/\.(docx?)$/i.test(file.name)) { if (file.size > 3 * 1048576) throw new Error(tr('حجم الملف أكبر من 3 ميجابايت') + ': ' + file.name);
+    a = { name: file.name, mime: /\.docx$/i.test(file.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/msword', data: await blobB64(file) }; }
+  else a = await readAttachment(file);
+  return { file_name: a.name, mime: a.mime, size: Math.round(a.data.length * 3 / 4), data: a.data };
 }
+const FILES_OF = { contract: ['contract_files', 'contract_id'], document: ['document_files', 'document_id'], custody: ['custody_files', 'custody_id'], agreement: ['agreement_files', 'agreement_id'],
+  company_doc: ['company_document_files', 'company_document_id'], vehicle: ['vehicle_files', 'vehicle_id'], inbox: ['supplier_inbox_files', 'inbox_id'], ticket: ['it_files', 'ref_id'] };
+// 0369: a new record with its files. Every file is checked before anything is saved, and the server keeps the record and the files together or neither
+async function saveWithFiles(kind, row, files, read = readFile3) {
+  files = [...(files || [])]; if (files.length > 5) throw new Error(tr('حتى 5 ملفات في المرة'));
+  const fs = []; for (const f of files) fs.push(await read(f));
+  const id = await db.rpc('save_with_files', { p_kind: kind, p: row, p_files: fs }), t = FILES_OF[kind];
+  if (fs.length && t) db.get(t[0], { [t[1]]: 'eq.' + id, select: 'id' }).then(r => r.forEach(x => fileMove(t[0], x.id))).catch(() => {});
+  return id;
+}
+// a file of a circular or of the registry: 5 MB, as it is
+async function readFile5(f) { if (f.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); return { file_name: f.name.slice(0, 150), mime: f.type, size: f.size, data: await blobB64(f) }; }
 // the custody items list: built in (Arabic and English; a desktop computer is not a laptop), plus the company's own names
 const CUSTODY_LIB = [['جهاز كمبيوتر مكتبي', 'Desktop computer'], ['حاسب محمول (لابتوب)', 'Laptop'], ['جهاز لوحي (تابلت)', 'Tablet'], ['شاشة كمبيوتر', 'Computer monitor'],
   ['لوحة مفاتيح وفأرة', 'Keyboard and mouse'], ['طابعة', 'Printer'], ['جوال', 'Mobile phone'], ['شريحة اتصال', 'SIM card'], ['جهاز إنترنت متنقل', 'Mobile internet router'],
@@ -35,13 +46,9 @@ async function fileBox(box, table, key, id, keep = false) {
       + (keep ? `<p class="muted small" style="margin:4px 0">${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}</p>` : '')
       + `<label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div class="fbe"></div>`;
     $$('[data-fo]', box).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.fo, table); });
-    $$('[data-fd]', box).forEach(b => b.onclick = async () => { try { await db.del(table, { id: 'eq.' + b.dataset.fd }); draw(); } catch (er) { showErr($('.fbe', box), er); } });
+    $$('[data-fd]', box).forEach(b => sureBtn(b, async () => { try { await db.del(table, { id: 'eq.' + b.dataset.fd }); draw(); } catch (er) { showErr($('.fbe', box), er); } }));
     $('input[type=file]', box).onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
-      try { let a;
-        if (/\.(docx?)$/i.test(file.name)) { if (file.size > 3 * 1048576) throw new Error(tr('حجم الملف أكبر من 3 ميجابايت') + ': ' + file.name);
-          a = { name: file.name, mime: /\.docx$/i.test(file.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/msword', data: await blobB64(file) }; }
-        else a = await readAttachment(file);
-        await db.ins(table, Object.assign({ company_id: S.cid, file_name: a.name, mime: a.mime, size: Math.round(a.data.length * 3 / 4), data: a.data }, { [key]: id })); draw();
+      try { await db.ins(table, Object.assign({ company_id: S.cid }, await readFile3(file), { [key]: id })); draw();
       } catch (er) { showErr($('.fbe', box), er); } ev.target.value = ''; };
   };
   await draw();
@@ -119,10 +126,10 @@ async function docsEmployee(page, id) {
       <p class="muted small">التنبيه يظهر قبل الانتهاء بـ90 و60 و30 يوما. عند التجديد عدّل تاريخ الانتهاء أو أضف المستند الجديد.</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('أدخل اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
         const row = { doc_type: f.t, title: ['other', 'professional'].includes(f.t) ? blank((f.title || '').trim()) : null, title_en: ['other', 'professional'].includes(f.t) ? blank((f.title_en || '').trim()) : null, doc_no: blank(f.no), issuer: f.t === 'professional' ? blank((f.issuer || '').trim()) : null, issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes) };
-        if (d) await db.upd('employee_documents', { id: 'eq.' + d.id }, row); else { const [nd] = await db.ins('employee_documents', Object.assign(row, { company_id: S.cid, employee_id: id })); await attachFiles('document_files', 'document_id', nd.id, $('#mform').files.files); } toast('تم الحفظ'); route(); } });
+        if (d) await db.upd('employee_documents', { id: 'eq.' + d.id }, row); else { await saveWithFiles('document', Object.assign(row, { company_id: S.cid, employee_id: id }), $('#mform').files.files); } toast('تم الحفظ'); route(); } });
     const sync = () => { const t = $('select[name=t]', m).value; $$('[data-o]', m).forEach(x => x.hidden = !['other', 'professional'].includes(t)); $$('[data-p]', m).forEach(x => x.hidden = t !== 'professional'); }; $('select[name=t]', m).onchange = sync; sync();
     if (d) fileBox($('#dfiles', m), 'document_files', 'document_id', d.id).catch(() => {});
-    if (d) $('#ddel', m).onclick = async () => { try { await db.del('employee_documents', { id: 'eq.' + d.id }); m.close(); route(); } catch (er) { showErr($('#merr', m), er); } }; };
+    if (d) sureBtn($('#ddel', m), async () => { try { await db.del('employee_documents', { id: 'eq.' + d.id }); m.close(); route(); } catch (er) { showErr($('#merr', m), er); } }); };
   bindRows($('#dcard', page), docs, docForm);
   $('#dnew', page).onclick = () => docForm(null);
   $('#cnew', page).onclick = () => { const m = modal('عقد جديد', `<div class="fg">${field('نوع العقد', `<select name="ty">${e.is_saudi ? opt('indefinite', CT_T.indefinite) : ''}${opt('fixed', CT_T.fixed, 'fixed')}</select>`)}
@@ -130,7 +137,7 @@ async function docsEmployee(page, id) {
       ${field('الأجر', `<select name="mp">${opt('true', 'شهري')}${opt('false', 'غير شهري')}</select>`)}<div data-f>${field('هل يتضمن شرط تجديد تلقائي؟', `<select name="cl">${opt('false', 'لا')}${opt('true', 'نعم')}</select>`)}</div>${field('ملاحظات', inp('notes', ''), 'wide')}</div>
       <p class="muted small">${e.is_saudi ? 'العقد المحدد المدة إذا استمر الطرفان بعد نهايته صار غير محدد المدة (م55).' : 'عقد غير السعودي محدد المدة؛ إذا لم تُحدد النهاية فمدته سنة من تاريخ البداية (م37).'}${cur ? ' سيُغلق العقد الحالي.' : ''}</p>${filePick()}`, {
       onOk: async f => { if (!f.st) throw new Error('أدخل تاريخ بداية العقد'); if (f.ty === 'fixed' && f.en && f.en < f.st) throw new Error('تاريخ النهاية قبل البداية');
-        const cid2 = await db.rpc('contract_add', { p_company: S.cid, p_emp: id, p_type: f.ty, p_start: f.st, p_end: f.ty === 'fixed' ? blank(f.en) : null, p_monthly: f.mp === 'true', p_clause: f.cl === 'true', p_notes: blank(f.notes) }); await attachFiles('contract_files', 'contract_id', cid2, $('#mform').files.files); toast('تم الحفظ'); route(); } });
+        await saveWithFiles('contract', { p_company: S.cid, p_emp: id, p_type: f.ty, p_start: f.st, p_end: f.ty === 'fixed' ? blank(f.en) : null, p_monthly: f.mp === 'true', p_clause: f.cl === 'true', p_notes: blank(f.notes) }, $('#mform').files.files); toast('تم الحفظ'); route(); } });
     const sync = () => $$('[data-f]', m).forEach(x => x.hidden = $('select[name=ty]', m).value !== 'fixed'); $('select[name=ty]', m).onchange = sync; sync(); };
   if ($('#crn', page)) $('#crn', page).onclick = () => { const def = new Date(new Date(cur.end_date).getTime() + (new Date(cur.end_date) - new Date(cur.start_date)) + 864e5).toISOString().slice(0, 10);
     modal('تجديد العقد', `<p class="small">يبدأ التجديد من <b class="num">${fdate(new Date(new Date(cur.end_date).getTime() + 864e5).toISOString())}</b>، اليوم التالي لنهاية العقد الحالي.</p>${field('نهاية العقد الجديد', `<input type="date" name="en" value="${def}">`)}
@@ -548,9 +555,9 @@ async function custodyCard(box, e) {
       ${field('القيمة التقديرية', inp('value', v.value, 'type="number" step="0.01" min="0"'))}${field('تاريخ التسليم', `<input type="date" name="iss" value="${esc(v.issued_on)}">`)}${field('ملاحظات', inp('note', v.note), 'wide')}${x ? '<div class="wide" id="cufiles" style="border-top:1px solid var(--line3);padding-top:10px"></div>' : filePick()}</div>`,
       { onOk: async f => { const isNew = f.pick === '__new', nm = isNew ? (f.name || '').trim() : f.pick, ne = isNew ? (f.name_en || '').trim() : ($('select[name=pick]', m).selectedOptions[0].dataset.en || '');
           if (nm.length < 2) throw new Error('اكتب اسم العهدة');
-          const cuid = await db.rpc('custody_save', { p_id: x ? x.id : null, p_emp: e.id, p_name: nm, p_name_en: blank(ne), p_serial: blank(f.serial), p_value: f.value === '' ? null : +f.value, p_issued: f.iss, p_note: blank(f.note) });
+          const crow = { p_id: x ? x.id : null, p_emp: e.id, p_name: nm, p_name_en: blank(ne), p_serial: blank(f.serial), p_value: f.value === '' ? null : +f.value, p_issued: f.iss, p_note: blank(f.note) };
+          if (x) await db.rpc('custody_save', crow); else await saveWithFiles('custody', Object.assign(crow, { p_company: S.cid }), $('#mform').files.files);
           if (isNew && f.keep && !lib.some(l => l[0] === nm)) await db.ins('custody_names', { company_id: S.cid, name: nm, name_en: blank(ne) }).catch(() => {});
-          if (!x) await attachFiles('custody_files', 'custody_id', cuid, $('#mform').files.files);
           toast('تم الحفظ'); route(); } });
     const sync = () => { $('[data-new]', m).hidden = $('select[name=pick]', m).value !== '__new'; }; $('select[name=pick]', m).onchange = sync; sync();
     if (x) fileBox($('#cufiles', m), 'custody_files', 'custody_id', x.id).catch(() => {}); };

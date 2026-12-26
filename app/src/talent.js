@@ -155,7 +155,7 @@ async function opening(page, id) {
     <div class="row"><button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
     ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(o.description)}</div>` : ''}
     <div class="grid" style="margin-bottom:16px">${Object.keys(STAGES).map(s => `<div class="card kpi"><div class="muted small">${esc(STAGES[s])}</div><div class="v num">${by(s)}</div></div>`).join('')}</div>
-    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
+    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
   bindRows(page, cands, c => candidateForm(c, o, deps));
   $('#nc', page).onclick = () => candidateForm(null, o, deps);
   JDS = await db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title', select: 'id,title' }).catch(() => []);
@@ -168,15 +168,15 @@ async function opening(page, id) {
   if ($('#jdp', page)) $('#jdp', page).onclick = async () => { const [j] = await db.get('job_descriptions', { id: 'eq.' + o.jd_id }); jdPrint(j); };
 }
 function candidateForm(c, o, deps) {
-  const v = c || { is_saudi: true, gender: 'm', stage: 'applied' };
+  const v = c || { stage: 'applied' };   // 0369: nationality and gender stay unknown until somebody fills them
   const locked = v.stage === 'hired';
   const stages = Object.entries(STAGES).filter(([k]) => k !== 'hired' || locked);
   const local = v.interview_at ? new Date(new Date(v.interview_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
   const d = modal(c ? 'المرشح: ' + c.full_name : 'مرشح جديد: ' + o.title, `<div class="fg">
     ${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${enF('full_name_en', v.full_name_en)}${field('الجوال', inp('phone', v.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', v.email, 'dir="ltr" type="email"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-    ${field('الجنسية', `<select name="is_saudi">${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
-    ${field('الجنس', `<select name="gender">${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
+    ${field('الجنسية', `<select name="is_saudi">${opt('', tr('لم تُحدد'), v.is_saudi == null ? '' : '-')}${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
+    ${field('الجنس', `<select name="gender">${opt('', tr('لم يُحدد'), v.gender || '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
     ${field('الراتب المتوقع', inp('sal', v.expected_salary, 'type="number" step="0.01" min="0"'))}
     ${field('المرحلة', `<select name="stage" ${locked ? 'disabled' : ''}>${stages.map(([k, t]) => opt(k, t, v.stage)).join('')}</select>`)}
     ${field('موعد المقابلة', `<input type="datetime-local" name="iv" value="${local}">`)}
@@ -195,7 +195,7 @@ function candidateForm(c, o, deps) {
   const save = async f => {
       if (f.full_name.length < 3) throw new Error('أدخل الاسم الكامل');
       if (f.national_id && !/^[12]\d{9}$/.test(f.national_id)) throw new Error('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
-      const row = { full_name: f.full_name, full_name_en: blank((f.full_name_en || '').trim()), phone: blank(f.phone), email: blank(f.email), national_id: blank(f.national_id), is_saudi: f.is_saudi === 'true', gender: f.gender, expected_salary: f.sal === '' ? null : +f.sal, interview_at: f.iv ? new Date(f.iv).toISOString() : null, interview_type: blank(f.itype), rating: f.rating ? +f.rating : null, notes: blank(f.notes) };
+      const row = { full_name: f.full_name, full_name_en: blank((f.full_name_en || '').trim()), phone: blank(f.phone), email: blank(f.email), national_id: blank(f.national_id), is_saudi: f.is_saudi === '' ? null : f.is_saudi === 'true', gender: blank(f.gender), expected_salary: f.sal === '' ? null : +f.sal, interview_at: f.iv ? new Date(f.iv).toISOString() : null, interview_type: blank(f.itype), rating: f.rating ? +f.rating : null, notes: blank(f.notes) };
       if (f.ivlink && !/^https:\/\//.test(f.ivlink.trim())) throw new Error('رابط الاجتماع يبدأ بـ https://');
       Object.assign(row, { interview_link: blank((f.ivlink || '').trim()), interview_place: blank((f.ivplace || '').trim()) });
       if (!locked) row.stage = f.stage;
@@ -216,7 +216,7 @@ async function candFiles(c, d) {
     const fs = await db.get('candidate_files', { candidate_id: 'eq.' + c.id, select: 'id,file_name,size,created_at', order: 'created_at' }).catch(() => []);
     $('#cvl', d).innerHTML = fs.length ? fs.map(x => `<div class="row" style="gap:8px"><a href="#" data-cvo="${x.id}">${esc(x.file_name)}</a><span class="num">${Math.ceil(x.size / 1024)} KB</span><button type="button" class="btn sm" data-cvd="${x.id}" aria-label="${esc(tr('حذف المرفق'))}">×</button></div>`).join('') : esc(tr('لا توجد مرفقات'));
     $$('[data-cvo]', d).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.cvo, 'candidate_files'); });
-    $$('[data-cvd]', d).forEach(b => b.onclick = async () => { try { await db.del('candidate_files', { id: 'eq.' + b.dataset.cvd }); draw(); } catch (er) { showErr($('#cverr', d), er); } });
+    $$('[data-cvd]', d).forEach(b => sureBtn(b, async () => { try { await db.del('candidate_files', { id: 'eq.' + b.dataset.cvd }); draw(); } catch (er) { showErr($('#cverr', d), er); } }));
   };
   $('#cvf', d).onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
     try {
@@ -230,21 +230,29 @@ async function candFiles(c, d) {
     ev.target.value = ''; };
   draw();
 }
+// 0369: a candidate from the public page or by e-mail never said his nationality or gender; the hiring asks, for GOSI, Nitaqat and the kinds of leave
+const hireAsk = c => { const sa = c.is_saudi === true || /^1\d{9}$/.test(c.national_id || ''), non = c.is_saudi === false || /^2\d{9}$/.test(c.national_id || '');
+  return field('الجنسية', `<select name="nationality" required>${opt('', tr('اختر الجنسية'), '')}${NATIONS.filter(n => !non || n[0] !== 'SA').map(n => opt(n[0], tr(n[1]), sa ? 'SA' : '-')).join('')}</select>`)
+    + field('الجنس', `<select name="gender" required>${opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', c.gender)}${opt('f', 'أنثى', c.gender)}</select>`)
+    + field('نظام التأمينات (للسعودي)', `<select name="gosi_new">${opt('', tr('غير محدد'), '')}${opt('false', 'النظام السابق (قبل 3 يوليو 2024)', '-')}${opt('true', 'النظام الجديد', '-')}</select>`); };
+const hireSaid = (f, day) => { if (!f.nationality) throw new Error(tr('اختر الجنسية: عليها تُحسب التأمينات والتوطين')); if (!f.gender) throw new Error(tr('اختر الجنس: عليه أنواع من الإجازات والحقوق'));
+  if (f.nationality === 'SA' && day >= '2024-07-03' && !f.gosi_new) throw new Error('حدد نظام التأمينات للموظف السعودي: السابق إن كان مسجلا قبل 3 يوليو 2024، أو الجديد');
+  return { nationality: f.nationality, gender: f.gender, gosi_new: f.nationality === 'SA' && f.gosi_new ? f.gosi_new : null }; };
 async function hireForm(c, o, deps) {
   const [em, brF] = await Promise.all([employeesMap(true), empBranchField(null, 'br')]);
   const nums = Object.values(em).map(e => +e.emp_no).filter(n => n > 0);
   const next = String(nums.length ? Math.max(...nums) + 1 : 1000);
   const basic = c.expected_salary ? r2(c.expected_salary / 1.35) : '';
-  modal('تعيين ' + c.full_name, `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}
+  modal('تعيين ' + c.full_name, `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}${hireAsk(c)}
     ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, o.department_id)).join('')}</select>`)}${brF.html}
-    ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
+    ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
     ${field('تاريخ المباشرة', `<input type="date" name="hd" value="${today()}">`)}${field('نهاية فترة التجربة (حد أقصى 180 يوما، م53)', '<input type="date" name="pe">')}
     ${field('الراتب الأساسي', inp('basic', basic, 'type="number" step="0.01" min="0" required'))}${field('بدل السكن', inp('housing', basic ? r2(basic * 0.25) : '', 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('transport', basic ? r2(basic * 0.10) : '', 'type="number" step="0.01" min="0"'))}</div>
     <p class="muted small">يُنشأ سجل الموظف ببيانات المرشح (الاسم والهوية والجوال والبريد). إذا اكتمل عدد الشواغر تُغلق الوظيفة تلقائيا.</p>`, {
     wide: true, ok: 'تعيين', onOk: async f => {
       if (f.basic === '' || !(+f.basic >= 0)) throw new Error('أدخل الراتب الأساسي');
       if (f.pe && (new Date(f.pe) - new Date(f.hd)) / 864e5 > 179) throw new Error('فترة التجربة لا تزيد على 180 يوما، م53');
-      await db.rpc('hire_candidate', { p_cand: c.id, p_emp: { emp_no: f.emp_no, job_title: f.job_title, department_id: f.dep, branch_id: f.br || null, manager_id: f.mgr, hire_date: f.hd, probation_end: f.pe, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0 } });
+      await db.rpc('hire_candidate', { p_cand: c.id, p_emp: Object.assign({ emp_no: f.emp_no, job_title: f.job_title, department_id: f.dep, branch_id: f.br || null, manager_id: f.mgr, hire_date: f.hd, probation_end: f.pe, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0 }, hireSaid(f, f.hd)) });
       cache.emps = null; toast('عُيّن المرشح وأُنشئ سجل الموظف'); route();
     } });
 }
@@ -290,13 +298,20 @@ async function training(page, id) {
     const d = modal(e.full_name || '', `<div class="fg">${field('الحالة', `<select name="st">${Object.entries(TA_ST).map(([k, [x]]) => opt(k, x, a.status)).join('')}</select>`)}${field('رقم الشهادة', inp('cn', a.certificate_no, 'dir="ltr"'))}${field('تاريخ انتهاء الشهادة', `<input type="date" name="ce" value="${esc(a.cert_expiry || '')}">`)}</div>
       <button type="button" class="btn sm danger" id="rm" style="margin-top:12px">إزالة من الدورة</button>`, {
       onOk: async f => { await db.upd('training_attendees', { training_id: 'eq.' + id, employee_id: 'eq.' + a.employee_id }, { status: f.st, certificate_no: blank(f.cn), cert_expiry: blank(f.ce) }); route(); } });
-    $('#rm', d).onclick = async () => { try { await db.del('training_attendees', { training_id: 'eq.' + id, employee_id: 'eq.' + a.employee_id }); d.close(); route(); } catch (er) { showErr($('#merr', d), er); } }; });
+    sureBtn($('#rm', d), async () => { try { await db.del('training_attendees', { training_id: 'eq.' + id, employee_id: 'eq.' + a.employee_id }); d.close(); route(); } catch (er) { showErr($('#merr', d), er); } }, tr('متأكد؟ اضغط مرة أخرى للإزالة')); });
   $('#et', page).onclick = () => trainingForm(t);
-  $('#ad', page).onclick = () => { const free = Object.values(em).filter(e => !inIt.has(e.id) && (!e.end_date || e.end_date >= today()));
-    modal('إضافة متدربين', free.length ? `<p class="muted small">اختر الموظفين:</p><div style="columns:2;column-gap:16px">${free.map(e => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" name="e_${e.id}"> ${esc(e.full_name)}</label>`).join('')}</div>` : '<p class="muted">كل الموظفين مسجّلون في الدورة.</p>', {
+  $('#ad', page).onclick = async () => { await whoDeps(); const free = Object.values(em).filter(e => !inIt.has(e.id) && (!e.end_date || e.end_date >= today()));
+    const wd = modal('إضافة متدربين', free.length ? whoChecks(free, e => `name="e_${e.id}"`) : '<p class="muted">كل الموظفين مسجّلون في الدورة.</p>', {
       ok: 'إضافة', onOk: async f => { const ids = Object.keys(f).filter(k => k.startsWith('e_') && f[k]).map(k => k.slice(2)); if (!ids.length) throw new Error('اختر موظفا واحدا على الأقل');
-        await db.ins('training_attendees', ids.map(eid => ({ training_id: id, employee_id: eid, company_id: S.cid }))); route(); } }); };
+        await db.ins('training_attendees', ids.map(eid => ({ training_id: id, employee_id: eid, company_id: S.cid }))); route(); } }); whoBind(wd); };
 }
+// 0369: choosing people from a long list: search by name, number, job or department, the chosen ones stay counted
+const whoDeps = async () => { if (!cache.deps) cache.deps = await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []); };
+const whoChecks = (list, attr) => { const dn = Object.fromEntries((cache.deps || []).map(d => [d.id, d.name]));
+  return `<div data-who><input type="search" data-whoq autocomplete="off" placeholder="${esc(tr('ابحث بالاسم أو الرقم أو القسم'))}" aria-label="${esc(tr('ابحث بالاسم أو الرقم أو القسم'))}"><p class="muted small" style="margin:6px 0" role="status"><span class="num" data-whon>0</span> ${esc(tr('مختار من'))} <span class="num">${list.length}</span></p>
+    <div style="max-height:46vh;overflow:auto;display:grid;gap:2px">${list.map(e => `<label class="row small" style="gap:8px;flex-wrap:nowrap;align-items:center;min-height:32px" data-whok="${esc(arKey([e.full_name, e.full_name_en, e.emp_no, e.job_title, dn[e.department_id]].filter(Boolean).join(' ')))}"><input type="checkbox" ${attr(e)} style="width:auto"> <span><span data-nt>${esc(e.full_name)}</span> <span class="num muted">${esc(e.emp_no)}</span>${dn[e.department_id] || e.job_title ? ` <span class="muted">${esc([dn[e.department_id], e.job_title].filter(Boolean).join(' · '))}</span>` : ''}</span></label>`).join('')}</div></div>`; };
+function whoBind(d) { const w = $('[data-who]', d); if (!w) return; const L = $$('[data-whok]', w), n = () => { $('[data-whon]', w).textContent = $$('input:checked', w).length; };
+  $('[data-whoq]', w).oninput = e => { const q = arWords(e.target.value); L.forEach(l => { l.style.display = arHas(l.dataset.whok, q) ? '' : 'none'; }); }; w.addEventListener('change', n); n(); }
 
 /* ===== HR reports ===== */
 VIEWS['#/hrreports'] = async page => {
@@ -465,7 +480,7 @@ function importRow(raw, idx, rowNo) {
     iban: g('iban').replace(/\s/g, '').toUpperCase(), phone: IMP66.phone(g('phone')), email: g('email').trim() };
   const nat = normHead(g('is_saudi')); r.is_saudi = !nat || /^(سعودي|سعوديه|سعودية|saudi|ksa|نعم|yes|true|1)$/.test(nat) ? 'true' : 'false';
   const gd = normHead(g('gender')); r.gender = /^(انثى|انثي|f|female|امراة)$/.test(gd) ? 'f' : 'm';
-  const errs = [];
+  const errs = [], warns = [];
   if (!r.emp_no) errs.push('الرقم الوظيفي مطلوب');
   if (r.full_name.length < 3) errs.push('الاسم الكامل مطلوب');
   if (r.national_id && !/^[12]\d{9}$/.test(r.national_id)) errs.push('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
@@ -483,6 +498,8 @@ function importRow(raw, idx, rowNo) {
   for (const k of ['nationality', ...PROFILE_COLS.map(c => c[0])]) if (idx[k] != null) {
     const [v, er] = profileCell(k, raw[idx[k]]); if (er) errs.push(er); else r[k] = v; }
   if (r.nationality) r.is_saudi = String(r.nationality === 'SA');
+  if (!nat && !r.nationality && !/^1\d{9}$/.test(r.national_id || '')) warns.push('الجنسية فارغة: يُسجَّل سعوديا');   // 0369: what an empty cell becomes is said
+  if (!gd) warns.push('الجنس فارغ: يُسجَّل ذكرا');
   if (/^2\d{9}$/.test(r.national_id || '') && r.is_saudi === 'true') errs.push('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية سعودي أو فارغة: اكتب الجنسية');
   for (const k of MORE_COLS) if (idx[k] != null) { const [v, er] = moreCell(k, raw[idx[k]]); if (er) errs.push(er); else if (v) r[k] = v; }
   if (r.pay_basis === 'daily' && !(+r.daily_rate > 0) && !errs.includes('الأجر اليومي رقم')) errs.push('أدخل الأجر اليومي لمن أجره باليومية');
@@ -491,7 +508,7 @@ function importRow(raw, idx, rowNo) {
     if (!/^\d+(\.\d+)?$/.test(r.advance_left)) errs.push('المتبقي من السلفة رقم'); else if (+r.advance_left > 0 && !(+r.advance_inst > 0)) errs.push('أدخل القسط الشهري للسلفة'); }
   if (r.birth_date && r.hire_date && new Date(r.birth_date) > new Date(new Date(r.hire_date).setFullYear(new Date(r.hire_date).getFullYear() - 15))) errs.push('لا يجوز تشغيل من لم يتم 15 سنة، م162');
   if (r.leave_open_date && !r.leave_open_days) errs.push('أدخل رصيد الإجازة الافتتاحي');
-  return { r, errs };
+  return { r, errs, warns };
 }
 // WAD-40: a CV or Excel file is read in this browser, so a crafted archive (zip bomb) must not be able to fill its memory:
 // at most 2,000 entries, 10 MB per entry, 20 MB inflated per file, and no entry inflating more than 100 times its packed size
