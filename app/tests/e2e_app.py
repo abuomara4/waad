@@ -5152,7 +5152,7 @@ with sync_playwright() as pw:
     go(h67, '#/employees'); h67.wait_for_selector('#emptbl'); t67 = h67.inner_text('#emptbl'); ok('موظف من جدة' in t67 and 'موظف من الرياض' not in t67, 'limited HR (0367): the employees page shows his branch')
     h67.click('#ne'); h67.wait_for_selector('#dlg select[name=branch_id]')
     ok(h67.locator('#dlg select[name=branch_id] option').all_inner_texts() == ['JED · جدة'] and h67.input_value('#dlg select[name=branch_id]') == br67['JED'], 'limited HR (0367): a new employee: his only branch, already chosen')
-    h67.fill('#dlg input[name=emp_no]', '703'); h67.fill('#dlg input[name=full_name]', 'جديد من النموذج'); h67.fill('#dlg input[name=basic]', '4500'); h67.fill('#dlg input[name=hire_date]', '2026-01-01'); h67.select_option('#dlg select[name=gosi_new]', 'false'); h67.locator('#dlg select[name=branch_id]').scroll_into_view_if_needed(); shot67(h67, 'new_employee'); modal_ok(h67)
+    h67.fill('#dlg input[name=emp_no]', '703'); h67.fill('#dlg input[name=full_name]', 'جديد من النموذج'); h67.fill('#dlg input[name=basic]', '4500'); h67.fill('#dlg input[name=hire_date]', '2026-01-01'); h67.select_option('#dlg select[name=nationality]', 'SA'); h67.select_option('#dlg select[name=gender]', 'm'); h67.select_option('#dlg select[name=gosi_new]', 'false'); h67.locator('#dlg select[name=branch_id]').scroll_into_view_if_needed(); shot67(h67, 'new_employee'); modal_ok(h67)
     ok(sql(f"select branch_id from employees where company_id='{c67}' and emp_no='703'") == br67['JED'], 'limited HR (0367): saved from the form'); h67.wait_for_function("document.querySelector('#emptbl')?.innerText.includes('جديد من النموذج')", timeout=10000)
     H67 = ['الرقم الوظيفي', 'الاسم الكامل', 'تاريخ المباشرة (YYYY-MM-DD)', 'الراتب الأساسي', 'الفرع']
     def xl67(rows):
@@ -5163,7 +5163,10 @@ with sync_playwright() as pw:
     h67.set_input_files('#imf', xl67([H67, ['706', 'صف من جدة', '2026-01-01', 4000, 'JED']])); h67.wait_for_selector('#go', timeout=20000); h67.click('#go'); h67.wait_for_selector('#dlg', state='hidden', timeout=20000)
     ok(sql(f"select string_agg(emp_no, ',' order by emp_no) from employees where company_id='{c67}'") == '701,702,703,706', 'limited HR (0367): and brings in his own')
     go(h67, '#/recruit'); h67.wait_for_selector('tbody tr'); h67.locator('tbody tr', has_text='بائع 367').first.click(); h67.locator('tbody tr', has_text='مرشحة 367').click(); h67.wait_for_selector('#hire'); h67.click('#hire'); h67.wait_for_selector('#dlg select[name=br]')
-    ok(h67.input_value('#dlg select[name=br]') == br67['JED'], 'limited HR (0367): hiring a candidate asks for the branch'); h67.fill('#dlg input[name=emp_no]', '707'); shot67(h67, 'hire'); modal_ok(h67)
+    ok(h67.input_value('#dlg select[name=br]') == br67['JED'], 'limited HR (0367): hiring a candidate asks for the branch'); h67.fill('#dlg input[name=emp_no]', '707')
+    for k67, v67 in (('nationality', 'SA'), ('gender', 'm')):   # asked when the candidate's file does not say (0369)
+        if h67.locator(f'#dlg select[name={k67}]').count(): h67.select_option(f'#dlg select[name={k67}]', v67)
+    shot67(h67, 'hire'); modal_ok(h67)
     ok(sql(f"select branch_id from employees where company_id='{c67}' and emp_no='707'") == br67['JED'], 'limited HR (0367): and the new colleague is in it')
     sqlx(f"insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000e6701', 'ruh367@test.sa'), ('00000000-0000-0000-0000-0000000e6702', 'jed367@test.sa') on conflict do nothing"); sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c67}', case emp_no when '702' then '00000000-0000-0000-0000-0000000e6701' else '00000000-0000-0000-0000-0000000e6702' end::uuid, 'employee', id from employees where company_id='{c67}' and emp_no in ('701','702')")
     go(h67, '#/users'); h67.wait_for_function("document.querySelector('#page').innerText.includes('موظف من جدة')", timeout=15000); ok('موظف من الرياض' not in h67.inner_text('#page') and h67.locator('[data-mbr]').count() in (0, 2), 'limited HR (0366): the users page lists the accounts of his branch and his own')
