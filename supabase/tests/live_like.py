@@ -34,6 +34,18 @@ LISTS = {
                "||p.provolatile::text||p.prosecdef::text from pg_proc p where p.pronamespace='public'::regnamespace order by 1",
   'policies': "select tablename||' '||policyname||' '||md5(coalesce(qual,'')||coalesce(with_check,'')) from pg_policies where schemaname='public' order by 1"}
 
+FROZEN = set()
+def frozen(tables):
+    """A migration that updates or deletes rows of an append-only table (block_change) works on the empty test database and stops on a live one that holds a
+    row (0374, 2026-12-26). Looks at what a migration itself runs, not at the functions it creates."""
+    bad = []
+    for f in sorted(glob.glob(ROOT + '/supabase/migrations/*.sql')):
+        n = os.path.basename(f)
+        if n[:4] < '0372': continue
+        sql = re.sub(r"\bas\s+(\$\w*\$).*?\1", '', strip(open(f, encoding='utf-8').read()), flags=re.S | re.I); sql = re.sub(r"'(?:[^']|'')*'", "''", sql)
+        bad += ['%s changes rows of %s, which is append-only' % (n, t) for t in re.findall(r'(?:^|[;\s])(?:update|delete\s+from)\s+(?:only\s+)?(?:public\.)?(\w+)', sql, flags=re.I) if t in tables]
+    return bad
+
 def build(k, res):
     d = tempfile.mkdtemp(); port = str(BASE + k); env = dict(os.environ, LC_ALL=os.environ.get('LC_ALL', 'C.UTF-8'))
     run = lambda *a, **kw: subprocess.run(a, env=env, capture_output=True, text=True, **kw)
@@ -47,6 +59,7 @@ def build(k, res):
             r = run(*psql, '-v', 'ON_ERROR_STOP=1', input=sql)
             if r.returncode: res[k] = '%s: %s' % (name, next((l for l in r.stderr.splitlines() if 'ERROR' in l), 'failed')[:300]); return
         res[k] = {n: run(*psql, '-Atc', q, check=True).stdout.splitlines() for n, q in LISTS.items()}
+        if k == 1: FROZEN.update(run(*psql, '-Atc', "select distinct c.relname from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_proc p on p.oid=t.tgfoid where p.proname='block_change'", check=True).stdout.split())
     except Exception as e: res[k] = '%s %s' % (e, getattr(e, 'stderr', '') or '')
     finally:
         subprocess.run([BIN + '/pg_ctl', '-D', d, '-m', 'immediate', 'stop'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -58,6 +71,7 @@ if __name__ == '__main__':
     res = [None, None]; ts = [threading.Thread(target=build, args=(k, res)) for k in (0, 1)]
     [t.start() for t in ts]; [t.join() for t in ts]
     bad = ['%s: %s' % (n, r) for n, r in zip(('without comments', 'as in the repository'), res) if not isinstance(r, dict)]
+    if not bad: bad = frozen(FROZEN); print('append-only: %d tables, %d migrations change their rows' % (len(FROZEN), len(bad)))
     if not bad:
         for n in LISTS:
             diff = sorted(set(res[0][n]) ^ set(res[1][n]))

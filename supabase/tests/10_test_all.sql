@@ -27113,6 +27113,215 @@ select t.err(q, 'غير مصرح|غير موجود', 'closed (0374): another com
 select set_config('request.jwt.claim.sub', :'e80', false);
 select t.err(q, 'غير مصرح|غير موجود', 'closed (0374): a plain employee, ' || n) from (values
   ($$select public.asset_sell('$$ || :'fb80' || $$', current_date, 100, '{"amount":1,"vat":"std"}')$$, 'the sale of an asset'), ($$select public.bank_open_book('$$ || :'bg80' || $$')$$, 'the bank''s book lines'), ($$select public.exports_open('$$ || :'c80' || $$')$$, 'the exports')) v(q, n);
+-- ---------- after the independent review of 0374 (26 Dec 2026): a company of its own ----------
+reset role;
+\set o86 '00000000-0000-0000-0000-000000037411'
+\set f86 '00000000-0000-0000-0000-000000037412'
+\set r86 '00000000-0000-0000-0000-000000037413'
+\set k86 '00000000-0000-0000-0000-000000037414'
+insert into auth.users(id, email) values (:'o86', 'o374b@test'), (:'f86', 'f374b@test'), (:'r86', 'r374b@test'), (:'k86', 'k374b@test');
+select set_config('request.jwt.claim.sub', :'o86', false); select public.create_company('منشأة 374 ب', '300000000037423', '1010037403') as c86 \gset
+select public.riyadh_today() as td86, public.riyadh_today() - 1 as y86, date_trunc('month', public.riyadh_today() - 1)::date as m86, (date_trunc('month', public.riyadh_today()) - interval '2 months')::date as p86 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c86', '1', 'مندوب 374 ب', '2025-01-01', 5000) returning id as er86 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c86', :'f86', 'finance', null), (:'c86', :'r86', 'employee', :'er86'), (:'c86', :'k86', 'storekeeper', null);
+insert into public.member_perms(company_id, user_id, perm) values (:'c86', :'r86', 'sales');
+insert into public.items(company_id, code, name, type, sale_price) values (:'c86', 'SV86', 'خدمة 374 ب', 'service', 100) returning id as sv86 \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values (:'c86', 'MD86', 'دواء 374 ب', 'service', 100, 0, 'VATEX-SA-35', 'Medicines and medical equipment') returning id as md86 \gset
+insert into public.items(company_id, code, name, type, sale_price, purchase_price, track_expiry) values (:'c86', 'X86', 'غذاء 374 ب', 'stock', 20, 10, true) returning id as x86 \gset
+select public.wh_default(:'c86') as w86 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, batch, expiry) values (:'c86', :'x86', :'w86', :'td86'::date - 20, 6, 60, 'count', 'OLD', :'td86'::date - 6);
+update public.companies set pos_offline = true where id = :'c86';
+create function t.net86(p_co uuid, a date, b date) returns numeric language sql security definer set search_path = public as $$ select (public.vat_return_core(p_co, a, b, null, false)->>'net')::numeric $$;
+grant execute on function t.net86(uuid, date, date) to authenticated;
+set role authenticated;
+select public.opening_post(:'c86', (:'p86'::date - 1), '[{"t":"acc","a":"1110","d":5000},{"t":"acc","a":"1120","d":300000}]', true) \g /dev/null
+insert into public.parties(company_id, kind, name) values (:'c86', 'customer', 'عميل 374 ب') returning id as cu86 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c86', 'customer', 'عميل البحرين 374 ب', 'BH') returning id as bh86 \gset
+select set_config('request.jwt.claim.sub', :'f86', false);
+
+-- B1: notes written before the column have no code; they are append-only, so the reason is read from the invoice line, and the item card changed later moves nothing
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'md86', 'qty', 3, 'price', 100, 'vat', 0)))) as im86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'im86', 'reason', 'مرتجع دواء', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'im86'), 'qty', 1)))) as nm86 \gset
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'bh86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 2, 'price', 100, 'vat', 0)))) as ie86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'ie86', 'reason', 'مرتجع تصدير', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'ie86'), 'qty', 1)))) as ne86 \gset
+reset role;
+alter table public.credit_note_lines disable trigger cnl_immutable; update public.credit_note_lines set vat_code = null where note_id in (:'nm86', :'ne86'); alter table public.credit_note_lines enable trigger cnl_immutable;
+update public.items set vat_rate = 15, vat_exempt_code = null, vat_exempt_reason = null where id = :'md86';
+select t.ok(t.box80(:'c86', :'td86', :'td86', 's_zero') = 200 and t.box80(:'c86', :'td86', :'td86', 's_export') = 100, 'notes (0374): an older note without a code stays in the row of its invoice: 300 - 100 at zero, 200 - 100 exported', t.box80(:'c86', :'td86', :'td86', 's_zero') || ' ' || t.box80(:'c86', :'td86', :'td86', 's_export'));
+insert into public.zatca_docs(company_id, icv, kind, doc_id, inv_type, status) values (:'c86', 1, 'credit', :'ne86', 'standard', 'pending');
+select t.ok((select d->'lines'->0->>'exemptCode' = 'VATEX-SA-33' and d->>'flags' = 'E' from public.zatca_doc_data(:'ne86') d), 'notes (0374): and the Authority gets its reason');
+select t.ok((select count(*) = 2 from public.credit_note_lines where note_id in (:'nm86', :'ne86') and vat_code is null) and (select tgenabled = 'O' from pg_trigger where tgname = 'cnl_immutable'), 'notes (0374): nothing is written on them, their guard is on');
+set role authenticated;
+
+-- S2: an entry inside a split match, or a line of an entry matched by its sum, stands for one bank movement only
+select public.bank_lines_import(:'c86', '1120', jsonb_build_array(jsonb_build_object('day', :'td86', 'amount', -30, 'desc', 'a86'), jsonb_build_object('day', :'td86', 'amount', -20, 'desc', 'b86'),
+  jsonb_build_object('day', :'td86', 'amount', -70, 'desc', 'c86'), jsonb_build_object('day', :'td86', 'amount', -44, 'desc', 'd86'), jsonb_build_object('day', :'td86', 'amount', -5025, 'desc', 'e86'), jsonb_build_object('day', :'td86', 'amount', -26, 'desc', 'f86'), jsonb_build_object('day', :'td86', 'amount', -10, 'desc', 'h86'))) \g /dev/null
+select max(id::text) filter (where amount = -30) as ba86, max(id::text) filter (where amount = -20) as bb86, max(id::text) filter (where amount = -70) as bc86, max(id::text) filter (where amount = -44) as bd86, max(id::text) filter (where amount = -5025) as be86, max(id::text) filter (where amount = -26) as bf86, max(id::text) filter (where amount = -10) as bh_86 from public.bank_lines where company_id = :'c86' \gset
+select public.post_manual_journal(:'c86', :'td86', 'أول', '[{"a":"5500","d":10},{"a":"1120","c":10}]') as ja86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'ثان', '[{"a":"5500","d":20},{"a":"1120","c":20}]') as jb86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'سطران', '[{"a":"5500","d":70},{"a":"1120","c":26},{"a":"1120","c":44}]') as jc86 \gset
+select array_agg(l.id order by l.id) as js86, max(l.id) as jx86 from public.journal_lines l where l.entry_id in (:'ja86', :'jb86') and l.account_code = '1120' \gset
+select min(l.id) as jm86, max(l.id) as jn86 from public.journal_lines l where l.entry_id = :'jc86' and l.account_code = '1120' \gset
+select t.ok((select jl_id = :jx86 from public.bank_suggest(:'c86', '1120') where line_id = :'bb86'), 'bank (0374): free, the entry of 20 is proposed');
+select public.bank_match_many(:'ba86', :'js86', null, null) \g /dev/null
+select t.ok((select bool_and(jl_id is null) from public.bank_suggest(:'c86', '1120') where line_id in (:'bb86', :'bh_86')), 'bank (0374): inside a split match it is not proposed for a second movement');
+select t.err($$select public.bank_match(jsonb_build_array(jsonb_build_object('line', '$$ || :'bb86' || $$', 'jl', $$ || :jx86 || $$)))$$, 'طوبق من قبل', 'bank (0374): nor accepted');
+select public.bank_match(jsonb_build_array(jsonb_build_object('line', :'bc86', 'jl', :jm86))) as mb86 \gset
+select t.ok(:mb86 = 1 and (select jl_more = array[:jn86]::bigint[] from public.bank_lines where id = :'bc86'), 'bank (0374): an entry matched by its sum holds both its lines');
+select t.ok((select bool_and(jl_id is null) from public.bank_suggest(:'c86', '1120') where line_id in (:'bd86', :'bf86')), 'bank (0374): neither line of it is proposed again');
+select t.err($$select public.bank_match(jsonb_build_array(jsonb_build_object('line', '$$ || :'bd86' || $$', 'jl', $$ || :jn86 || $$)))$$, 'طوبق من قبل', 'bank (0374): nor matched again');
+select public.bank_unmatch(:'ba86');
+select t.ok((select jl_id = :jx86 from public.bank_suggest(:'c86', '1120') where line_id = :'bb86'), 'bank (0374): undone, both entries are free again');
+
+-- a line inside a finished reconciliation keeps its match, whichever of its entries was ticked; inside an open one it does not matter
+select public.bank_match_many(:'ba86', :'js86', null, null) \g /dev/null
+reset role;
+insert into public.bank_recons(company_id, account_code, statement_date, statement_balance, status) values (:'c86', '1120', :'td86', 0, 'done') returning id as rd86 \gset
+insert into public.bank_cleared(line_id, recon_id, company_id) values (:jx86, :'rd86', :'c86');
+set role authenticated;
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'تسوية بنكية مكتملة', 'bank (0374): a match inside a finished reconciliation is not undone');
+select t.ok((select status = 'matched' and journal_line_id is not null from public.bank_lines where id = :'ba86'), 'bank (0374): and it stays as it was');
+select set_config('request.jwt.claim.sub', :'x80', false);
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'غير مصرح', 'bank (0374): another company learns nothing of it');
+select set_config('request.jwt.claim.sub', :'f86', false);
+reset role; update public.bank_recons set status = 'open' where id = :'rd86'; set role authenticated;
+select public.bank_unmatch(:'ba86');
+select t.ok((select status = 'open' from public.bank_lines where id = :'ba86'), 'bank (0374): inside an open one it is');
+reset role; delete from public.bank_cleared where recon_id = :'rd86'; delete from public.bank_recons where id = :'rd86'; set role authenticated;
+
+-- S6: the fee goes back with the match, once
+select t.gl80(:'c86', '5900') as fe86, t.gl80(:'c86', '1120') as bk86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'حوالة', '[{"a":"5500","d":5000},{"a":"1120","c":5000}]') as jd86 \gset
+select l.id as jl86 from public.journal_lines l where l.entry_id = :'jd86' and l.account_code = '1120' \gset
+select public.bank_match_many(:'be86', array[:jl86]::bigint[], '5900', 'رسم') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 + 25, 'bank (0374): the fee of 25 is booked');
+select public.bank_unmatch(:'be86');
+select t.ok(t.gl80(:'c86', '5900') = :fe86 and (select status = 'open' and jl_more is null from public.bank_lines where id = :'be86'), 'bank (0374): undone, the fee is reversed');
+select public.bank_unmatch(:'be86');
+select t.ok(t.gl80(:'c86', '5900') = :fe86, 'bank (0374): undone twice, reversed once');
+select public.bank_match_many(:'be86', array[:jl86]::bigint[], '5900', 'رسم') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 + 25 and t.gl80(:'c86', '1120') = :bk86 - 5025, 'bank (0374): matched again, 25 and not 50');
+select public.reverse_journal(:'jd86', :'td86') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 and t.gl80(:'c86', '1120') = :bk86 and (select status = 'open' from public.bank_lines where id = :'be86'), 'bank (0374): its entry reversed, the fee goes with it');
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'cu86', 'amount', 5000, 'account', '1120')) as rc86 \gset
+select public.bank_lines_import(:'c86', '1120', jsonb_build_array(jsonb_build_object('day', :'td86', 'amount', 4990, 'desc', 'g86'))) \g /dev/null
+select id as bg86 from public.bank_lines where company_id = :'c86' and amount = 4990 \gset
+select public.bank_match_many(:'bg86', (select array_agg(l.id) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'rc86' and l.account_code = '1120'), '5900', 'رسم') \g /dev/null
+select public.payment_void(:'rc86', :'td86', 'خطأ في المبلغ') as vd86 \gset
+select t.ok((:'vd86'::jsonb->>'bank_reopened')::int = 1 and t.gl80(:'c86', '5900') = :fe86 and t.gl80(:'c86', '1120') = :bk86, 'bank (0374): the voucher cancelled, the fee goes with it');
+select public.bank_match_many(:'be86', :'js86', '5900', 'رسم') \g /dev/null
+select public.reverse_journal((select e.id from public.journal_entries e where e.source = 'bank' and e.source_id = :'be86' and e.reverses is null and not exists(select 1 from public.journal_entries r where r.reverses = e.id)), :'td86') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86, 'bank (0374): the fee entry reversed by hand is reversed once');
+
+-- an advance paid back: its credit note takes it out of 2175
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pp86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pp86', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'pp86'), 'qty', 1)))) \g /dev/null
+select t.ok(t.gl80(:'c86', '2175') = 0, 'refund (0374): a cancelled advance leaves nothing in the advances account');
+
+-- N1 of the second review: only the unused part of an advance goes back, and what went back is not used. By hand: advance 1,000 + 150; 460 used (400 + 60); 690 left (600 + 90)
+select t.gl80(:'c86', '2175') as ad86, t.net86(:'c86', :'td86', :'td86') as nt86, t.gl80(:'c86', '1120') as cb86 \gset
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pq86 \gset
+select id as pql86 from public.sales_invoice_lines where invoice_id = :'pq86' \gset
+select public.post_sales_invoice_tax(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 4, 'price', 100, 'vat', 15))), jsonb_build_object('prepays', jsonb_build_array(jsonb_build_object('id', :'pq86', 'amount', 460)))) as pu86 \gset
+select no as pun86 from public.sales_invoices where id = :'pu86' \gset
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 1))))$$, '690.00.*' || :'pun86' || '.*0.6 ', 'advance (0374): 1,150 is not cancelled when 460 is used: 690 is left, and which invoice used the rest');
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.3), jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.4))))$$, '690.00', 'advance (0374): nor in two lines of one note');
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pq86', 'reason', 'رد الباقي', 'lines', jsonb_build_array(jsonb_build_object('line', :pql86, 'qty', 0.6)))) \g /dev/null
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'مرة أخرى', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.001))))$$, 'لم يبق من الدفعة', 'advance (0374): nothing is left for a second note');
+select t.err($$select public.record_payment('$$ || :'c86' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'cu86' || $$', 'invoice', '$$ || :'pq86' || $$', 'amount', 690.01, 'account', '1120'))$$, 'أكبر من رصيد العميل', 'advance (0374): the voucher stops at 690');
+select public.record_payment(:'c86', jsonb_build_object('direction', 'out', 'party', :'cu86', 'invoice', :'pq86', 'amount', 690, 'account', '1120')) \g /dev/null
+select t.ok(t.gl80(:'c86', '2175') = :ad86 and t.gl80(:'c86', '1120') = :cb86 + 460 and t.net86(:'c86', :'td86', :'td86') = :nt86 + 60, 'advance (0374): 460 stays, with its 60 of VAT in the return, and nothing in the advances account', t.gl80(:'c86', '2175') || ' ' || t.net86(:'c86', :'td86', :'td86'));
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15)))) as pw86 \gset
+select t.err($$select public.prepay_apply('$$ || :'c86' || $$', '$$ || :'pw86' || $$', '$$ || :'pq86' || $$', 1)$$, 'المتبقي من الدفعة المقدمة 0', 'advance (0374): what was paid back is not used on an invoice');
+-- a rest that three decimals of a quantity cannot say: 1,150 less 500 used is 650 = 0.5652 of it; 0.566 takes exactly the 650
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pr86 \gset
+select public.post_sales_invoice_tax(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 5, 'price', 100, 'vat', 15))), jsonb_build_object('prepays', jsonb_build_array(jsonb_build_object('id', :'pr86', 'amount', 500)))) \g /dev/null
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pr86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = '$$ || :'pr86' || $$'), 'qty', 0.6))))$$, '650.00.*0.566 ', 'advance (0374): 690 of the 650 left is refused');
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pr86', 'reason', 'رد الباقي', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'pr86'), 'qty', 0.566)))) as cr86 \gset
+select t.ok((select total = 650 from public.credit_notes where id = :'cr86') and t.gl80(:'c86', '2175') = :ad86, 'advance (0374): the last step takes 650.00 to the halala', (select total::text from public.credit_notes where id = :'cr86'));
+-- a note from before this rule: the voucher alone holds the line
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as ps86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'ps86', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'ps86'), 'qty', 1)))) \g /dev/null
+reset role; insert into public.prepay_applications(company_id, prepay_id, invoice_id, date, amount, net, vat, rate) values (:'c86', :'ps86', :'pw86', :'td86', 460, 400, 60, 15); set role authenticated;
+select t.err($$select public.record_payment('$$ || :'c86' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'cu86' || $$', 'invoice', '$$ || :'ps86' || $$', 'amount', 1150, 'account', '1120'))$$, 'أكبر من رصيد العميل \(690', 'advance (0374): after an older note for all of it, still 690 only');
+reset role; delete from public.prepay_applications where prepay_id = :'ps86'; set role authenticated;
+
+-- N3: a country of the world, not two letters
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'export_to', 'XX', 'lines', '[{"item":"$$ || :'x86' || $$","qty":1,"price":100,"vat":0,"vx":"VATEX-SA-32"}]'::jsonb))$$, 'خارج المملكة برمزها', 'export (0374): «XX» is no country');
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'export_to', 'SA', 'lines', '[{"item":"$$ || :'sv86' || $$","qty":1,"price":100,"vat":15}]'::jsonb))$$, 'خارج المملكة برمزها', 'export (0374): the Kingdom is no destination, whatever the rate');
+insert into public.parties(company_id, kind, name, country) values (:'c86', 'customer', 'عميل بلا بلد معروف 374', 'XX') returning id as xx86 \gset
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'xx86' || $$', 'lines', '[{"item":"$$ || :'sv86' || $$","qty":1,"price":100,"vat":0,"vx":"VATEX-SA-33"}]'::jsonb))$$, 'داخل المملكة', 'export (0374): nor on the customer''s card');
+reset role; select t.ok(public.country_ok('nl') and public.country_ok('SG') and not public.country_ok('ZZ') and not public.country_ok('') and not public.country_ok(null), 'export (0374): the Netherlands and Singapore are, ZZ is not'); set role authenticated;
+
+-- N4: a closed bank module holds for the fee of a match too
+select public.bank_match_many(:'be86', :'js86', '5900', 'رسم') \g /dev/null
+select t.gl80(:'c86', '5900') as fl86 \gset
+reset role; insert into public.module_locks(company_id, module, through) values (:'c86', 'bank', :'td86'); set role authenticated;
+select t.err($$select public.bank_unmatch('$$ || :'be86' || $$')$$, 'وحدة البنك مقفلة', 'bank (0374): closed through today, the fee is not reversed');
+select t.ok(t.gl80(:'c86', '5900') = :fl86 and (select status = 'matched' from public.bank_lines where id = :'be86'), 'bank (0374): and nothing changed');
+reset role; delete from public.module_locks where company_id = :'c86'; set role authenticated;
+select public.bank_unmatch(:'be86');
+select t.ok((select status = 'open' from public.bank_lines where id = :'be86') and t.gl80(:'c86', '5900') = :fl86 - 4995, 'bank (0374): opened again, it goes back');
+
+-- S5: the sale of a truck is nobody's commission
+reset role; update public.parties set sales_rep_id = :'er86' where id = :'cu86'; insert into public.commission_plans(company_id, basis, tiers) values (:'c86', 'collected', '[{"from":0,"pct":5}]'); set role authenticated;
+select public.asset_save(:'c86', jsonb_build_object('name', 'شاحنة 374 ب', 'asset_account', '1700', 'acquire_date', :'td86', 'cost', 90000, 'salvage', 0, 'life_months', 60, 'pay_account', '1120')) as fa86 \gset
+select public.asset_sell(:'fa86', :'td86', 100, jsonb_build_object('amount', 85000, 'account', '1120', 'vat', 'std', 'party', :'cu86')) as as86 \gset
+select public.commission_calc(:'c86', extract(year from :'td86'::date)::int, extract(month from :'td86'::date)::int) \g /dev/null
+select t.ok((select sales_rep_id is null from public.sales_invoices where id = (:'as86'::jsonb->>'invoice')::uuid) and coalesce((select sum(base) from public.commissions where company_id = :'c86'), 0) = 0, 'commission (0374): 85,000 for a truck, no representative and no commission', (select sum(base)::text from public.commissions where company_id = :'c86'));
+
+-- L1, L3: a representative who sees his own customers only; what a customer still owes is said before his money goes back
+reset role; insert into public.sales_settings(company_id, rep_own) values (:'c86', true) on conflict (company_id) do update set rep_own = true; set role authenticated;
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'bh86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 4, 'price', 100, 'vat', 15)))) as io86 \gset
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'bh86', 'invoice', :'io86', 'amount', 460, 'account', '1120')) \g /dev/null
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'io86', 'reason', 'مرتجع', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'io86'), 'qty', 1)))) \g /dev/null
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'bh86', 'amount', 50, 'account', '1120')) \g /dev/null
+select t.ok((select jsonb_array_length(j->'invoices') = 1 and (j->'account'->>:'bh86')::numeric = 50 and (j->'owes'->>:'bh86')::numeric = 100 from public.customer_credits(:'c86', :'bh86') j), 'refund (0374): 115 on one invoice, 50 on account, and 100 still owed on another', public.customer_credits(:'c86', :'bh86')::text);
+select set_config('request.jwt.claim.sub', :'r86', false);
+select t.ok((select jsonb_array_length(j->'invoices') = 0 and j->'account' = '{}' and j->'owes' = '{}' and j->'refunds' = '[]' from public.customer_credits(:'c86', :'bh86') j), 'refund (0374): a representative does not see the credits of another''s customer');
+select set_config('request.jwt.claim.sub', :'f86', false);
+select t.err($$select public.export_proof_save('$$ || :'ie86' || $$', '{"to":"BH","decl_on":"32/13"}')$$, 'ليست فاتورة تصدير سلع|التاريخ غير صحيح', 'export (0374): a date that is no date is refused in Arabic');
+
+-- S4: a petty cash claim still waiting when its month is filed
+select public.petty_open(:'c86', :'er86', 1000, '1120', null, :'m86') \g /dev/null
+select id as pf86 from public.petty_funds where company_id = :'c86' \gset
+select public.petty_claim_submit(:'pf86', :'y86', '[{"a":"5500","desc":"قرطاسية","amount":100,"vat":15,"vat_no":"300000000037493"}]') as pc86 \gset
+select public.petty_claim_submit(:'pf86', :'y86', '[{"a":"5500","desc":"أجرة","amount":40}]') as pd86 \gset
+select t.net86(:'c86', :'m86', :'y86') as vn86 \gset
+select public.vat_return_file(:'c86', :'m86', :'y86', 'REF-86') as vr86 \gset
+select t.box80(:'c86', :'td86', :'td86', 'p_std') as pv86 \gset
+select public.petty_claim_decide(:'pc86', true);
+select t.ok((select status = 'approved' and date = :'y86' and vat_on = :'td86' from public.petty_claims where id = :'pc86') and (select e.date = :'td86' from public.journal_entries e join public.petty_claims c on c.entry_id = e.id where c.id = :'pc86'), 'petty (0374): approved after the return was filed: booked today, the receipts keep their date');
+select t.ok(t.box80(:'c86', :'td86', :'td86', 'p_std') = :pv86 + 100 and t.net86(:'c86', :'m86', :'y86') = :vn86, 'petty (0374): its VAT is in the present return (VAT IR 49(8)), the filed one stands');
+select t.ok((select count(*) = 1 from public.vat_docs(:'c86', :'td86', :'td86', 'purch') where kind = 'petty'), 'petty (0374): and in the list behind the figure');
+select public.petty_claim_decide(:'pd86', true);
+select t.ok((select vat_on is null from public.petty_claims where id = :'pd86') and (select e.date = :'y86' from public.journal_entries e join public.petty_claims c on c.entry_id = e.id where c.id = :'pd86'), 'petty (0374): one without VAT keeps its own day');
+
+-- S3: what was sold at the till without a connection is recorded, and somebody looks at it
+select public.pos_shift_open(:'c86', 0, :'w86') \g /dev/null
+select id as sh86 from public.pos_shifts where company_id = :'c86' \gset
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15))), 115, 0, 'off-374-vat', now() - interval '1 day') as ov86 \gset
+select t.ok((select s.date = :'td86' and s.total = 115 and o.review->'vat'->>'to' = :'y86' and (o.sold_at at time zone 'Asia/Riyadh')::date = :'y86' from public.pos_offline_sales o join public.sales_invoices s on s.id = o.invoice_id where o.client_id = 'off-374-vat' and o.company_id = :'c86')
+  and t.net86(:'c86', :'m86', :'y86') = :vn86, 'offline (0374): a sale of a day already filed is dated today and marked; the filed return stands');
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'x86', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, 'off-374-exp', now() - interval '2 minutes') as ox86 \gset
+select t.ok((select o.review->>'expired' = 'غذاء 374 ب' from public.pos_offline_sales o where o.client_id = 'off-374-exp' and o.company_id = :'c86') and (select note ~ 'دون اتصال' from public.stock_moves where source_id = (:'ox86'::jsonb->>'invoice')::uuid)
+  and (select sum(qty) = -1 from public.stock_batch_moves where source_id = (:'ox86'::jsonb->>'invoice')::uuid and batch = 'OLD'), 'offline (0374): an expired item sold is recorded out of its batch and marked');
+select public.supply_settings_set(:'c86', '{"block_expired": true}') \g /dev/null
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'x86', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, 'off-374-blk', now() - interval '1 minute') as ob86 \gset
+select t.ok((select sum(qty) = -1 from public.stock_batch_moves where source_id = (:'ob86'::jsonb->>'invoice')::uuid and batch = 'OLD'), 'offline (0374): also where the company never sells expired goods');
+select t.err($$select public.pos_sale_pts('$$ || :'c86' || $$', '$$ || :'sh86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'x86' || $$', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, null)$$, 'ممنوع', 'offline (0374): with a connection the till refuses it as before');
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15))), 115, 0, 'off-374-plain', now()) \g /dev/null
+select t.ok((select bool_and(x->>'by' = 'f374b@test' and x->>'client' like 'off-374-%') from jsonb_array_elements(public.pos_offline_review(:'c86')) x), 'offline (0374): the list names who sold it');
+select t.ok((select jsonb_array_length(j) = 3 and j->0->>'client' = 'off-374-vat' and (j->0->>'late')::numeric = 15 from public.pos_offline_review(:'c86') j), 'offline (0374): three wait for a look, an ordinary one does not; 15.00 of VAT came late', public.pos_offline_review(:'c86')::text);
+select set_config('request.jwt.claim.sub', :'k86', false);
+select t.ok((select jsonb_array_length(j) = 2 from public.pos_offline_review(:'c86') j), 'offline (0374): the stock keeper sees the expired ones');
+select t.err($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-vat', null)$$, 'صلاحية سببه', 'offline (0374): the tax is not his to settle');
+select public.pos_offline_done(:'c86', 'off-374-exp', 'أُتلف الباقي واتصلنا بالعميل');
+select t.err($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-exp', null)$$, 'روجع', 'offline (0374): looked at once');
+select t.ok((select jsonb_array_length(public.pos_offline_review(:'c86')) = 1 and (public.pos_offline_review(:'c86', (:'ox86'::jsonb->>'invoice')::uuid)->0->>'note') ~ 'أُتلف'), 'offline (0374): the note stays on the invoice');
+select t.err(q, 'غير مصرح', 'offline (0374): closed to others, ' || n) from (select set_config('request.jwt.claim.sub', :'r86', false)) x, (values ($$select public.pos_offline_review('$$ || :'c86' || $$')$$, 'the list'), ($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-blk', null)$$, 'the answer')) v(q, n);
+select set_config('request.jwt.claim.sub', :'x80', false);
+select t.err(q, 'غير مصرح', 'offline (0374): another company, ' || n) from (values ($$select public.pos_offline_review('$$ || :'c86' || $$')$$, 'the list'), ($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-blk', null)$$, 'the answer')) v(q, n);
 reset role; select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0374 END =====
 

@@ -38,6 +38,8 @@ function f74DocHook(page, key, doc, lines, credit) {
   if (credit > 0.004 && can('sales') && (can('void') || can('purch'))) {
     at.insertAdjacentHTML('beforebegin', `<div class="note" id="xcr"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span>${esc(tr('للعميل على هذه الفاتورة رصيد'))} <b class="num">${money(credit)}</b></span><button type="button" class="btn sm pri" id="xcb">${esc(tr('رد المبلغ للعميل'))}</button></div></div>`);
     $('#xcb', page).onclick = () => paymentForm({ dir: 'out', party: doc.party_id, doc: doc.id, amount: credit }); }
+  if (doc.pos_shift_id && (S.company || {}).pos_offline && f74OffCan()) db.rpc('pos_offline_review', { p_company: S.cid, p_invoice: doc.id }).then(xs => { if (!xs.length || !at.isConnected) return;
+    at.insertAdjacentHTML('beforebegin', `<div class="note" id="xof">${f74OffRow(xs[0])}</div>`); f74OffBind($('#xof', page)); }).catch(() => {});
   if (doc.asset_id) at.insertAdjacentHTML('beforebegin', `<div class="note small">${esc(tr('فاتورة بيع أصل ثابت: لا تُحسب من المبيعات، وربح البيع أو خسارته في قيد الاستبعاد.'))} <a href="#/assets">${esc(tr('الأصول الثابتة'))}</a></div>`);
   if (!lines.some(l => l.vat_code === 'VATEX-SA-32')) return;
   const x = doc.export_doc || {}, p = F74.proof(x, doc.date, today());
@@ -47,12 +49,40 @@ function f74DocHook(page, key, doc, lines, credit) {
   if ($('#xpe', page)) $('#xpe', page).onclick = () => modal(tr('مستندات التصدير') + ' ' + doc.no, `<div class="fg">${field('بلد الوصول (حرفان مثل AE)', inp('to', x.to || '', 'dir="ltr" maxlength="2" required'))}${field('مكان التسليم', inp('place', x.place || '', 'maxlength="200"'))}
       ${field('رقم البيان الجمركي', inp('decl_no', x.decl_no || '', 'dir="ltr" maxlength="80"'))}${field('تاريخ البيان', `<input type="date" name="decl_on" value="${esc(x.decl_on || '')}" max="${today()}">`)}
       ${field('رقم وثيقة الشحن', inp('ship_no', x.ship_no || '', 'dir="ltr" maxlength="80"'))}${field('تاريخ الشحن', `<input type="date" name="ship_on" value="${esc(x.ship_on || '')}" max="${today()}">`)}</div><p class="small muted">${esc(tr('أرفق صور المستندات في مرفقات الفاتورة.'))}</p>`,
-    { onOk: async f => { await db.rpc('export_proof_save', { p_invoice: doc.id, p: f }); toast(tr('تم الحفظ')); route(); } });
+    { onOk: async f => { if (!F74.abroad(f.to)) throw new Error('بلد وصول التصدير حرفان لدولة خارج المملكة مثل AE'); await db.rpc('export_proof_save', { p_invoice: doc.id, p: f }); toast(tr('تم الحفظ')); route(); } });
 }
+/* ---------- a sale made at the till without a connection, recorded although today's rules would refuse it: what to look at ---------- */
+const f74OffWhy = x => { const r = x.review || {}, o = [];
+  if (r.expired) o.push(`${esc(tr('بيع صنف منتهي الصلاحية دون اتصال'))}: <b data-nt>${esc(r.expired)}</b>`);
+  if (r.vat) { const big = F74.late(x.late);
+    o.push(`${esc(tr('يوم البيع في فترة قُدّم إقرارها الضريبي، فسُجّلت الفاتورة بتاريخ إرسالها ودخلت الإقرار الحالي.'))} ${esc(tr('ضريبة ما تأخر من تلك الفترة'))}: <b class="num">${money(x.late)}</b>. ${esc(tr(big ? 'المبلغ 5,000 ريال أو أكثر: صحّح إقرار تلك الفترة لدى الهيئة خلال 20 يوما من العلم بالخطأ، ثم أدخل المبلغ نفسه بالسالب في تسويات الإقرار الحالي حتى لا يُحسب مرتين (اللائحة التنفيذية، م63).' : 'المبلغ أقل من 5,000 ريال: يكفيه الإقرار الحالي (اللائحة التنفيذية، م63).'))}`); }
+  if (r.books) o.push(esc(tr('يوم البيع مقفل في الدفاتر، فسُجّلت الفاتورة بتاريخ إرسالها.')));
+  return o.map(t => `<div class="small" style="margin-top:4px">${t}</div>`).join(''); };
+const f74OffRow = x => `<div data-ofr="${esc(x.client)}"><b><a class="num" href="#/sales/${x.invoice}">${esc(x.no)}</a></b> · ${esc(tr('بيع دون اتصال'))}${x.by ? ` · ${esc(tr('باعه'))} <b data-nt>${esc(x.by)}</b>` : ''} · ${esc(tr('تاريخ البيع'))} ${fdate(x.sold)} · <span class="num">${money(x.total)}</span>${f74OffWhy(x)}
+    ${x.done ? `<div class="small muted">${esc(tr('روجع'))} ${fdate(String(x.done).slice(0, 10))}${x.note ? ` · <span data-nt>${esc(x.note)}</span>` : ''}</div>` : x.mine ? `<button type="button" class="btn sm" style="margin-top:6px" data-ofk="${esc(x.client)}">${esc(tr('تمت المراجعة'))}</button>` : ''}</div>`;
+const f74OffBind = el => $$('[data-ofk]', el).forEach(b => b.onclick = () => modal(tr('مراجعة بيع دون اتصال'), field('ملاحظة (ما الذي فعلته)', '<textarea name="n" rows="2" maxlength="300"></textarea>'),
+  { ok: 'تمت المراجعة', onOk: async f => { await db.rpc('pos_offline_done', { p_company: S.cid, p_client: b.dataset.ofk, p_note: blank(f.n) }); toast(tr('تم الحفظ')); route(); } }));
+const f74OffCan = () => can('vat') || can('stockadj');
+async function f74OffList(el) {
+  if (!f74OffCan()) return;
+  const xs = await db.rpc('pos_offline_review', { p_company: S.cid }); if (!xs.length || !el.isConnected) return;
+  el.insertAdjacentHTML('beforeend', `<div class="card" id="ofrv"><h2>${esc(tr('مبيعات دون اتصال تنتظر المراجعة'))} <span class="badge wait num">${xs.length}</span></h2>${xs.map(f74OffRow).join('<hr>')}</div>`); f74OffBind($('#ofrv', el));
+}
+async function f74Notifs(add, safe) {
+  if (!(S.company || {}).pos_offline || !f74OffCan()) return;
+  const xs = await safe(db.rpc('pos_offline_review', { p_company: S.cid })); if (xs && xs.length) add(xs.length + ' ' + tr('مبيعات دون اتصال تنتظر المراجعة'), '#/offline', { hot: 1 });
+}
+/* ---------- a petty cash claim whose month is filed or closed ---------- */
+async function f74Petty(d, c) {
+  const vr = n0(c.vat) ? await db.get('vat_returns', Object.assign(C(), { period_from: 'lte.' + c.date, period_to: 'gte.' + c.date, select: 'id', limit: 1 })).catch(() => []) : [], bk = (S.company || {}).books_closed_through;
+  if (!$('#pcv', d) || !(vr.length || (bk && c.date <= bk))) return;
+  $('#pcv', d).innerHTML = `<div class="note small">${esc(tr(vr.length ? 'قُدّم الإقرار الضريبي لشهر هذه التسوية: عند الاعتماد يُسجّل قيدها بتاريخ اليوم وتُخصم ضريبتها في الإقرار الحالي (اللائحة التنفيذية، م49/8). ويبقى تاريخ المستندات كما هو.' : 'شهر هذه التسوية مقفل في الدفاتر: عند الاعتماد يُسجّل قيدها بتاريخ اليوم. ويبقى تاريخ المستندات كما هو.'))}</div>`;
+}
+const f74PettyOn = c => c.vat_on ? `<div class="small muted">${esc(tr('قُيّدت في'))} ${fdate(c.vat_on)}</div>` : '';
 /* ---------- the sale of a fixed asset: is it taxed? only the company knows ---------- */
 const F74_AV = { std: 'خاضع بنسبة 15%: أجهزة وأثاث ومعدات، وسيارة للعمل فقط', restricted: 'سيارة متاحة للاستخدام الشخصي لم تُخصم ضريبة شرائها: خارج الضريبة', estate: 'عقار: معفى من ضريبة القيمة المضافة', export: 'يُشحن للمشتري خارج المملكة: تصدير بنسبة صفر' };
 async function f74AssetBox() {
-  const ps = vatReg() ? await db.get('parties', Object.assign(C(), { kind: 'eq.customer', active: 'is.true', order: 'name', select: 'id,name,country', limit: 1000 })) : [];
+  const ps = vatReg() ? await db.get('parties', Object.assign(C(), { kind: 'eq.customer', active: 'is.true', order: 'name', select: 'id,name,country' })) : [];
   return { html: !vatReg() ? '' : `<div id="avx" class="wide" hidden><div class="fg">${field('هل البيع خاضع لضريبة القيمة المضافة؟', `<select name="vk" id="avk"><option value="">${esc(tr('اختر'))}</option>${Object.keys(F74_AV).map(k => opt(k, tr(F74_AV[k]))).join('')}</select>`, 'wide')}
       <div id="avp" hidden>${field('المشتري (تصدر له فاتورة ضريبية)', `<select name="vp">${partyOpts(ps)}</select>`)}</div><div id="avc" hidden>${field('بلد الوصول (حرفان مثل AE)', inp('vc', '', 'dir="ltr" maxlength="2"'))}</div><div id="avr" hidden class="wide">${field('ما يثبت أنها متاحة للاستخدام الشخصي ولم تُخصم ضريبتها', inp('vr', '', 'maxlength="300"'))}</div></div>
       <p class="small" id="avt"></p><p class="muted small">${esc(tr('بيع أصل استُعمل في النشاط توريد خاضع للضريبة ولو اشتُري دون ضريبة. والسيارة المقيدة وحدها لا ضريبة على بيعها (دليل الأصول الرأسمالية، واللائحة التنفيذية م50). إن لم تكن متأكدا فاسأل محاسبك.'))}</p></div>`,
@@ -63,7 +93,39 @@ async function f74AssetBox() {
     save: async (id, date, pct, amount, acc, f) => { if (!(amount > 0)) return pct >= 100 ? db.rpc('asset_dispose', { p_id: id, p_date: date, p_amount: 0, p_account: acc }) : db.rpc('asset_partial_dispose', { p_id: id, p_date: date, p_pct: pct, p_amount: 0, p_account: acc });
       if (vatReg() && !f.vk) throw new Error('حدّد هل بيع هذا الأصل خاضع لضريبة القيمة المضافة');
       if (vatReg() && f.vk !== 'restricted' && !f.vp) throw new Error('اختر المشتري من العملاء: للبيع فاتورة باسمه');
+      if (f.vk === 'export' && blank(f.vc) && !F74.abroad(f.vc)) throw new Error('بلد وصول التصدير حرفان لدولة خارج المملكة مثل AE');
       return db.rpc('asset_sell', { p_id: id, p_date: date, p_pct: pct, p: { amount, account: acc, vat: f.vk || null, party: f.vp || null, export_to: blank(f.vc), reason: blank(f.vr) } }); } };
+}
+/* ---------- the matched bank lines, and the way back from a wrong match ---------- */
+async function f74Matched(page, code, m) {
+  const mon = /^\d{4}-\d{2}$/.test(m || '') ? m : '', flt = Object.assign(C(), { account_code: 'eq.' + code, status: 'eq.matched', order: 'day.desc,id', limit: 50 });
+  if (mon) { const n = new Date(Date.UTC(+mon.slice(0, 4), +mon.slice(5, 7), 0)).toISOString().slice(0, 10); flt.and = `(day.gte.${mon}-01,day.lte.${n})`; }
+  const xs = await db.get('bank_lines', flt); if (!page.isConnected || (!xs.length && !mon)) return;
+  const jl = x => [x.journal_line_id].concat(x.jl_more || []).filter(Boolean), ids = xs.flatMap(jl);
+  const ls = ids.length ? await db.get('journal_lines', { id: 'in.(' + ids.join(',') + ')', select: 'id,entry_id,debit,credit' }) : [], lm = {}; ls.forEach(l => lm[l.id] = l);
+  const eids = [...new Set(ls.map(l => l.entry_id))], es = eids.length ? await db.get('journal_entries', { id: 'in.(' + eids.join(',') + ')', select: 'id,no,date,memo,source,source_id' }) : [], em = {}; es.forEach(e => em[e.id] = e);
+  const ent = x => [...new Set(jl(x).map(i => (lm[i] || {}).entry_id))].map(i => em[i]).filter(Boolean);
+  if (!page.isConnected) return;
+  page.insertAdjacentHTML('beforeend', `<div class="card" id="bmd"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('حركات مطابقة'))} <span class="num">${xs.length}</span></h2><label class="row small" style="gap:6px;margin:0">${esc(tr('الشهر'))} <input type="month" id="bmo" value="${esc(mon)}" style="width:auto"></label></div>
+      ${tbl([{ t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
+        { t: 'القيد في الدفاتر', h: r => ent(r).map(e => `<div><span class="num">${esc(e.no)}</span> · ${esc(e.memo || '')}</div>`).join('') }, { t: '', h: r => `<button type="button" class="btn sm" data-bun="${r.id}">${esc(tr('التراجع عن المطابقة'))}</button>` }], xs, { empty: 'لا حركات مطابقة في هذا الشهر' })}
+      ${xs.length === 50 ? `<p class="small muted">${esc(tr('تظهر أحدث 50 حركة: اختر الشهر لترى غيرها.'))}</p>` : ''}</div>`);
+  $('#bmo', page).onchange = e => location.hash = '#/bankmatch?a=' + code + (e.target.value ? '&m=' + e.target.value : '');
+  $$('[data-bun]', page).forEach(b => b.onclick = () => busy(b, async () => { try {
+    const x = xs.find(r => r.id === b.dataset.bun), stop = t => { modal(tr('لا يمكن التراجع عن المطابقة'), `<p>${esc(tr(t))}</p>`); };
+    // inside a finished reconciliation the bank's balance was agreed with these entries
+    const cl = await db.get('bank_cleared', { company_id: 'eq.' + S.cid, line_id: 'in.(' + jl(x).join(',') + ')', select: 'recon_id' });
+    if (cl.length && (await db.get('bank_recons', { id: 'in.(' + [...new Set(cl.map(c => c.recon_id))].join(',') + ')', status: 'eq.done', select: 'id', limit: 1 })).length)
+      return stop('هذه الحركة داخل تسوية بنكية مكتملة. إن كان القيد نفسه خطأ فاعكسه من القيود اليومية، ويظهر القيد وعكسه في التسوية التالية.');
+    const fee = ent(x).find(e => e.source === 'bank' && e.source_id === x.id), fl = fee && ls.find(l => l.entry_id === fee.id && jl(x).includes(l.id));
+    if (fee && !can('jepost')) return stop('سُجّل مع هذه المطابقة قيد للفرق، ويعكسه من يملك صلاحية ترحيل القيود.');
+    const bk = (S.company || {}).books_closed_through, lk = fee ? await db.get('module_locks', { company_id: 'eq.' + S.cid, module: 'eq.bank', through: 'gte.' + x.day, select: 'module', limit: 1 }).catch(() => []) : [];
+    const shut = (bk && x.day <= bk) || lk.length;
+    modal(tr('التراجع عن المطابقة'), `<p>${fdate(x.day)} · ${esc(x.description || x.ref || '')} · <b class="num">${money(x.amount)}</b></p><p>${esc(tr('تعود الحركة مفتوحة لتطابقها بالقيد الصحيح، ولا تتغير القيود التي طوبقت بها.'))}</p>
+        ${fee ? `<p>${esc(tr('ويُعكس قيد الفرق الذي سُجّل مع المطابقة'))} <span class="num">${esc(fee.no)}</span>${fl ? ` (<b class="num">${money(Math.abs(n0(fl.debit) - n0(fl.credit)))}</b>)` : ''} ${esc(tr('مرة واحدة.'))}</p>` : ''}
+        ${fee && shut ? `<p class="note small" id="bus">${esc(tr('فترة هذه الحركة مقفلة، فيُسجّل قيد العكس بتاريخ اليوم.'))}</p>` : ''}`,
+      { ok: 'التراجع عن المطابقة', onOk: async () => { await db.rpc('bank_unmatch', { p_line: x.id }); toast(tr('عادت الحركة مفتوحة')); route(); } });
+  } catch (e) { toast(e.message); } }));
 }
 /* ---------- a bank line that stands for several entries, or carries the bank's fee ---------- */
 async function f74Many(r, acc) {
