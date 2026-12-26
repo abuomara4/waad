@@ -3,7 +3,10 @@
 const CO_DOC_T = { cr: ['السجل التجاري', 'Commercial registration'], municipal: ['رخصة البلدية', 'Municipal licence'], chamber: ['شهادة الغرفة التجارية', 'Chamber of Commerce certificate'],
   civil_defense: ['شهادة الدفاع المدني', 'Civil defence certificate'], lease: ['عقد الإيجار', 'Lease contract'], insurance: ['وثيقة تأمين', 'Insurance policy'],
   zakat: ['شهادة الزكاة والدخل', 'Zakat certificate'], gosi: ['شهادة التأمينات الاجتماعية', 'GOSI certificate'], saudization: ['شهادة السعودة', 'Saudization certificate'],
-  vat: ['شهادة ضريبة القيمة المضافة', 'VAT certificate'], other: ['مستند آخر', 'Other document'] };
+  vat: ['شهادة ضريبة القيمة المضافة', 'VAT certificate'],
+  // 0382: the other papers of a government tender (regulation of the tenders law, Art. 15)
+  contractors: ['شهادة الهيئة السعودية للمقاولين', 'Saudi Contractors Authority certificate'], engineers: ['شهادة الهيئة السعودية للمهندسين', 'Saudi Council of Engineers certificate'], classification: ['شهادة التصنيف', 'Classification certificate'],
+  local_content: ['وثائق المحتوى المحلي', 'Local content papers'], wage_cert: ['شهادة حماية الأجور', 'Wage protection certificate'], sme: ['إثبات منشأة صغيرة أو متوسطة', 'Proof of small or medium enterprise'], activity_licence: ['ترخيص مزاولة النشاط', 'Activity licence'], other: ['مستند آخر', 'Other document'] };
 const coDocName = d => d.doc_type === 'other' ? ((LANG === 'en' && d.title_en) || uT(d.title) || '') : (CO_DOC_T[d.doc_type] || [''])[LANG === 'en' ? 1 : 0] + (d.title ? ' · ' + uT(d.title) : '');
 const expLeft = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
 const expBadge = d => { const n = expLeft(d); if (n == null) return '<span class="muted">—</span>';
@@ -15,7 +18,7 @@ const coCan = () => has('owner', 'admin', 'hr', 'finance') || hrCan('hr_cdocs');
 VIEWS['#/vehicles'] = (page, arg, q) => VIEWS['#/companydocs'](page, arg, new URLSearchParams('t=vehicles&only=1'));
 VIEWS['#/companydocs'] = async (page, arg, q) => {
   if (!coCan()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والإدارة والموارد البشرية والمالية.'))}</div>`; return; }
-  const tab = q.get('t') === 'vehicles' ? 'vehicles' : 'docs', only = tab === 'vehicles' && q.get('only') === '1';
+  const tab = ['vehicles', 'bid'].includes(q.get('t')) ? q.get('t') : 'docs', only = tab === 'vehicles' && q.get('only') === '1';
   const [docs, cars, em, brs] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({})),
     db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
   const bn = {}; brs.forEach(b => bn[b.id] = b.name);
@@ -25,12 +28,13 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const svcDue = v => (v.next_service_date && expLeft(v.next_service_date) <= 30) || (v.next_service_km && v.odometer && v.odometer >= v.next_service_km - 500);
   const soon = docs.filter(d => d.expiry_date && expLeft(d.expiry_date) <= 60).length + cars.filter(v => v.active && carNext(v) && expLeft(carNext(v)) <= 60).length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(only ? 'سيارات المنشأة' : 'مستندات المنشأة'))}</h1><div class="muted">${esc(tr(only ? 'سيارات الأسطول: الاستمارة والتأمين والفحص الدوري والصيانة والسائق المسؤول وتكلفة الوقود، مع تنبيه قبل الانتهاء.' : 'السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة، مع تنبيه قبل الانتهاء.'))}</div></div>
-      <button class="btn pri" id="cdnew">${esc(tr(tab === 'docs' ? '+ مستند' : '+ سيارة'))}</button></div>
-    <div class="tabs" style="max-width:420px"${only ? ' hidden' : ''}><button type="button" class="${tab === 'docs' ? 'on' : ''}" data-go="#/companydocs">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" data-go="#/companydocs?t=vehicles">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
+      <button class="btn pri" id="cdnew">${esc(tr(tab === 'vehicles' ? '+ سيارة' : '+ مستند'))}</button></div>
+    <div class="tabs" style="max-width:420px"${only ? ' hidden' : ''}><button type="button" class="${tab === 'docs' ? 'on' : ''}" data-go="#/companydocs">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" data-go="#/companydocs?t=vehicles">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button><button type="button" class="${tab === 'bid' ? 'on' : ''}" data-go="#/companydocs?t=bid">${esc(tr('المنافسات الحكومية'))}</button></div>
     ${soon ? `<div class="note">${esc(tr('ينتهي أو انتهى خلال 60 يوما'))}: <b class="num">${soon}</b></div>` : ''}
     <div id="cdl"></div>`;
   const box = $('#cdl', page);
-  if (tab === 'docs') {
+  if (tab === 'bid') law82Bid(box, docs, q);   // 0382
+  else if (tab === 'docs') {
     box.innerHTML = tbl([{ t: 'المستند', h: d => `<b>${esc(coDocName(d))}</b>` }, { t: 'الرقم', h: d => `<span class="num">${esc(d.doc_no || '—')}</span>` },
       { t: 'تاريخ الإصدار', h: d => fdate(d.issue_date) }, { t: 'الانتهاء', h: d => expBadge(d.expiry_date) }, { t: 'الفرع', h: d => esc(d.branch_id ? bn[d.branch_id] || '' : tr('المنشأة كلها')) },
       { t: 'مسؤول التجديد', h: d => esc(d.owner_emp && em[d.owner_emp] ? uT(em[d.owner_emp].full_name) : '—') }], docs, { empty: 'لم تُضف مستندات المنشأة بعد. ابدأ بالسجل التجاري.', onRow: true });
@@ -43,7 +47,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
       { t: 'العداد', r: 1, h: v => v.odometer ? `<span class="num">${v.odometer}</span>` : '—' }, { t: 'مصاريف السنة (وقود / صيانة)', r: 1, h: v => cost[v.id] ? `<span class="num">${money(cost[v.id].fuel)} / ${money(cost[v.id].other)}</span>` : '—' }], cars, { empty: 'لا توجد سيارات مسجلة.', onRow: true });
     bindRows(box, cars, v => carForm(v));
   }
-  $('#cdnew', page).onclick = () => tab === 'docs' ? docForm(null) : carForm(null);
+  $('#cdnew', page).onclick = () => tab === 'vehicles' ? carForm(null) : docForm(null);
 
   function docForm(d) { const v = d || { doc_type: 'cr' };
     const m = modal(d ? tr('تعديل مستند') : tr('مستند جديد للمنشأة'), `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(CO_DOC_T).map(([k, t]) => opt(k, t[LANG === 'en' ? 1 : 0], v.doc_type)).join('')}</select>`)}

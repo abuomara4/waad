@@ -50,6 +50,7 @@ const EXP_SECTIONS = [
   [['التسويق والمشاريع', 'Marketing and projects'], ['crm_leads', 'crm_activities', 'marketing_campaigns', 'projects', 'project_tasks']],
   [['المنشأة والمستخدمون', 'Company and users'], ['companies', 'company_subscriptions', 'members', 'member_perms', 'invites', 'company_documents', 'vehicles', 'custom_fields', 'record_notes', 'code_lookups', 'audit_log', 'access_log']]];
 const EXP_T = {
+  rule_marks: ['إجابات الأنظمة المستحقة', 'Answers on due rules'], loc_tour_titles: ['مسميات القطاع السياحي', 'Tourism job titles'],
   ai_systems: ['أنظمة الذكاء الاصطناعي', 'AI systems'], ai_answers: ['إجابات أنظمة الذكاء', 'Answers on AI systems'], ai_system_risks: ['مخاطر أنظمة الذكاء', 'Risks of AI systems'], ai_history: ['سجل قرارات أنظمة الذكاء', 'Decisions on AI systems'],
   employees: ['الموظفون', 'Employees'], departments: ['الأقسام', 'Departments'], job_grades: ['الدرجات الوظيفية', 'Job grades'], employee_allowances: ['البدلات', 'Allowances'], salary_history: ['سجل الرواتب', 'Salary history'],
   contracts: ['العقود', 'Contracts'], employee_documents: ['مستندات الموظفين', 'Employee documents'], letters: ['الخطابات', 'Letters'], custody: ['العهد', 'Custody'], custody_items: ['أصناف العهد', 'Custody items'],

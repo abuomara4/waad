@@ -442,6 +442,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/tools` | tools.js |
 | `#/trace` | supplyv.js |
 | `#/traincal` | hrnew_b.js |
+| `#/traindisc` | law82v.js |
 | `#/training` | talent.js |
 | `#/trainplan` | modules.js |
 | `#/transfers` | inventory.js |
@@ -565,7 +566,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrnbpure.js**: HNB
 - **hrnc.js**: hrncHome, hrncNav, safetyPeople
 - **hrnew_a.js**: hnaB, hnaBar, hnaBtn, hnaExport, hnaGross, hnaHead, hnaKpi, hnaMins, hnaNo, hnaNum, hnaOn, hnaPct, hnaPlan, hnaSlip
-- **hrnew_b.js**: gaDocs, gaDocsOf, gaLists, gaOpen, gaRenew, gaStepBox, gaTxn, hnbArea, hnbBdg, hnbBtn, hnbChecks, hnbChecksBind, hnbCourse, hnbCourseMe, hnbDate, hnbEmpSel, hnbEmps, hnbExport, hnbHead, hnbHse, hnbHseHead, hnbInsp, hnbKpi, hnbNm, hnbNo, hnbNum, hnbOn, hnbPicked, hnbSchedule, hnbSt, hnbVestTxt, hseBand
+- **hrnew_b.js**: gaDocs, gaDocsOf, gaLists, gaOpen, gaRenew, gaStepBox, gaTxn, hnbArea, hnbBdg, hnbBtn, hnbChecks, hnbChecksBind, hnbCourse, hnbCourseMe, hnbDate, hnbEmpSel, hnbEmps, hnbExport, hnbHead, hnbHse, hnbHseHead, hnbInsp, hnbKpi, hnbNm, hnbNo, hnbNum, hnbOn, hnbPicked, hnbSchedule, hnbSt, hnbTour, hnbTourBind, hnbVestTxt, hseBand
 - **hrnew_c.js**: hncAll, hncBtn, hncHead, hncInspForm, hncInspView, hncKpi, hncLists, hncLvl, hncNm, hncNo, hncOn, hncPrint, hncSafe, hncScope, hncShrink
 - **hrnew_f1.js**: hf1Can, hf1Head, hf1Kpi, hf1No
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
@@ -580,6 +581,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **inventory.js**: blindCount, bomCost, countView, invSheet, itemImport, itemUnits, itemsAll, moOps, roWhy, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itCatalogOrder, itDT, itFormK, itKbList, itKbOpen, itLevel, itPermW, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
+- **law82pure.js**: LAW82
+- **law82v.js**: tdNum, tdV
+- **law82w.js**: l82Help, l82Link, law82Bid, law82Bind, law82Fields, law82Notifs, law82Row, law82Wave
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView, termsDialog, termsGate, termsT
 - **legal2.js**: agNegotiation, conflictBind, conflictBtn, entityEvents, entityPeople, legalCaseExtras, legalCaseFormExtra, legalCaseRow, legalExec, legalFiles, legalLaborFile, legalNotifs, legalPeople, legalPoaExtras, lgDate, lgFieldsParse, lgFieldsText, lgLate, lgPartiesGet, lgPeopleSel, lgPlus, lgRender, lgSel, lgTxt, matterTasks, matterTime, myLegalExtras, poaUsesBox

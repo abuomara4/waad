@@ -265,7 +265,7 @@ VIEWS['#/training'] = async (page, arg) => {
   const [trs, att] = await Promise.all([db.get('trainings', { company_id: 'eq.' + S.cid, order: 'start_date.desc' }), db.get('training_attendees', { company_id: 'eq.' + S.cid, select: 'training_id,status,cert_expiry' })]);
   const y = today().slice(0, 4), thisYear = trs.filter(t => String(t.start_date).startsWith(y));
   const soon = att.filter(a => a.cert_expiry && a.cert_expiry >= today() && a.cert_expiry <= addDays(today(), 60)).length;
-  page.innerHTML = `<div class="head"><div><h1>التدريب</h1><div class="muted">الدورات والحضور والشهادات</div></div><button class="btn pri" id="nt">دورة جديدة</button></div>
+  page.innerHTML = `<div class="head"><div><h1>التدريب</h1><div class="muted">الدورات والحضور والشهادات</div></div><div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn" href="#/traindisc">الإفصاح السنوي في قوى</a><button class="btn pri" id="nt">دورة جديدة</button></div></div>
     <div class="grid" style="margin-bottom:16px"><div class="card kpi"><div class="muted small">دورات ${y}</div><div class="v num">${thisYear.length}</div></div>
       <div class="card kpi"><div class="muted small">ساعات التدريب المكتملة ${y}</div><div class="small muted">${esc(tr('ساعات الدورات × من أكملها'))}</div><div class="v num">${thisYear.reduce((a, t) => a + n0(t.hours) * att.filter(x => x.training_id === t.id && x.status === 'completed').length, 0)}</div></div>
       <div class="card kpi"><div class="muted small">تكلفة التدريب ${y}</div><div class="small muted">${esc(tr('كل الدورات، بما فيها قيد التنفيذ'))}</div><div class="v num">${money(thisYear.reduce((a, t) => a + n0(t.cost), 0))}</div></div>
@@ -277,14 +277,15 @@ VIEWS['#/training'] = async (page, arg) => {
 const addDays = (d, n) => new Date(new Date(d).getTime() + n * 864e5).toISOString().slice(0, 10);
 function trainingForm(t) {
   const v = t || { start_date: today(), cost: 0 };
-  modal(t ? 'تعديل الدورة' : 'دورة تدريبية جديدة', `<div class="fg">${field('عنوان الدورة', inp('title', v.title, 'required'), 'wide')}${enF('title_en', v.title_en, 'عنوان الدورة بالإنجليزية', 'wide')}${field('الجهة المقدمة', inp('provider', v.provider))}${field('المكان', inp('location', v.location))}
+  const m82 = modal(t ? 'تعديل الدورة' : 'دورة تدريبية جديدة', `<div class="fg">${field('عنوان الدورة', inp('title', v.title, 'required'), 'wide')}${enF('title_en', v.title_en, 'عنوان الدورة بالإنجليزية', 'wide')}${field('الجهة المقدمة', inp('provider', v.provider))}${field('المكان', inp('location', v.location))}
     ${field('من', `<input type="date" name="sd" value="${esc(v.start_date)}">`)}${field('إلى', `<input type="date" name="ed" value="${esc(v.end_date || '')}">`)}
-    ${field('عدد الساعات', inp('hours', v.hours, 'type="number" step="0.5" min="0"'))}${field('التكلفة', inp('cost', v.cost, 'type="number" step="0.01" min="0"'))}
+    ${field('عدد الساعات', inp('hours', v.hours, 'type="number" step="0.5" min="0"'))}${field('التكلفة', inp('cost', v.cost, 'type="number" step="0.01" min="0"'))}${law82Fields(v)}
     ${field('ملاحظات', `<textarea name="notes" rows="2">${esc(v.notes || '')}</textarea>`, 'wide')}</div>`, {
     onOk: async f => { if (f.title.length < 3) throw new Error('أدخل عنوان الدورة'); if (!f.sd) throw new Error('أدخل تاريخ البداية');
-      const row = { title: f.title, title_en: blank((f.title_en || '').trim()), provider: blank(f.provider), location: blank(f.location), start_date: f.sd, end_date: blank(f.ed), hours: f.hours === '' ? null : +f.hours, cost: +f.cost || 0, notes: blank(f.notes) };
+      const row = { title: f.title, title_en: blank((f.title_en || '').trim()), provider: blank(f.provider), location: blank(f.location), start_date: f.sd, end_date: blank(f.ed), hours: f.hours === '' ? null : +f.hours, cost: +f.cost || 0, notes: blank(f.notes), ...law82Row(f) };
       if (t) await db.upd('trainings', { id: 'eq.' + t.id }, row); else { const [x] = await db.ins('trainings', Object.assign(row, { company_id: S.cid })); location.hash = '#/training/' + x.id; return; }
       route(); } });
+  law82Bind(m82);
 }
 async function training(page, id) {
   const [[t], att, em] = await Promise.all([db.get('trainings', { id: 'eq.' + id }), db.get('training_attendees', { training_id: 'eq.' + id }), employeesMap(true)]);

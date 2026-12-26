@@ -6095,6 +6095,57 @@ with sync_playwright() as pw:
     ok(o90.evaluate("db.rpc('quick_find_more', { p_company: S.cid, p_q: 'OUT-2026-0379' }).then(r => r.corr.length)") == 1 and o90.evaluate("pageWord('#/tax', 'زكاة')"), 'search (0379): a letter by its number, zakat by its name')
     ok(not (o90.errors + p90.errors), 'trial (0379): no page errors ' + '; '.join(o90.errors + p90.errors)[:400]); [x.context.close() for x in (o90, p90)]
     # ---------- 0379 END ----------
+    # ---------- 0382 START: rules due up to the end of January 2027 (own company) ----------
+    shots93 = os.environ.get('SHOTS93')
+    def shot93(p, n, full=True):
+        if shots93: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots93, n + '.png'), full_page=full)
+    o93 = new_page(b); signup(o93, 'o382@test.sa'); o93.wait_for_selector('#cf', timeout=45000)
+    c93 = o93.evaluate("db.rpc('create_company', { p_name: 'فندق التجربة 382', p_vat: '300000000038213', p_cr: '1010038211' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c93}'"); sqlx(f"update companies set industry='trade', created_at='2026-01-15' where id='{c93}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, job_title) select '{c93}', '82' || lpad(g::text, 2, '0'), 'زميل 382 رقم ' || g, '2023-01-01', 5000, g <= 2, case when g <= 5 then 'مراقب فنادق' when g <= 10 then 'مدير مطعم' when g = 11 then 'مستقبل نزلاء' end from generate_series(1, 50) g")
+    sqlx(f"insert into trainings(company_id, title, start_date, hours, cost) values ('{c93}', 'خدمة النزيل 382', '2025-03-01', 16, 1000)"); sqlx(f"insert into training_attendees(company_id, training_id, employee_id, status) select '{c93}', t.id, e.id, 'completed' from trainings t, employees e where t.company_id='{c93}' and e.company_id='{c93}' and e.emp_no in ('8201', '8203')")
+    o93.reload(); o93.wait_for_selector('#nav', state='attached', timeout=40000); o93.evaluate("waadReady()")
+    bell93 = lambda: o93.evaluate("loadNotifs().then(n => n.map(x => x.t).join(' | '))")
+    # tourism: nothing for a trading company, then the card, a title linked, the answer «no»
+    go(o93, '#/profwage'); o93.wait_for_selector('#pwo tbody tr'); ok(o93.locator('#pwtour').count() == 0 and 'سياحي' not in o93.inner_text('#pwo') and 'مأمور سنترال' not in o93.inner_text('#pwo'), 'tourism (0382): a trading company sees none of it')
+    sqlx(f"update companies set industry='hospitality' where id='{c93}'"); o93.reload(); o93.wait_for_selector('#nav', state='attached', timeout=40000); o93.evaluate("waadReady()")
+    go(o93, '#/profwage'); o93.wait_for_selector('#pwtour h2'); t93 = o93.inner_text('#pwtour'); ok('مراقب فنادق' in t93 and 'مجموعة المدراء' in t93 and '137440' in t93, 'tourism (0382): what is in force and what is coming')
+    r93 = [x.split() for x in o93.locator('#pwtour tbody tr', has_text='مراقب فنادق').first.all_inner_texts()]; ok(r93[0][-6:] == ['70%', '5', '2', '2', '4', '2'], 'tourism (0382): 5 at 70% need 4, two are short ' + str(r93)); shot93(o93, 'tourism')
+    o93.click('#pwtour details:has(#pwtu) summary'); o93.locator('#pwtu tbody tr', has_text='مستقبل نزلاء').click(); o93.select_option('#dlg select[name=code]', 'tour_hotel_reception'); modal_ok(o93); seen(o93, "document.querySelector('#pwtour') && document.querySelector('#pwtour').innerText.includes('موظف استقبال فندق')")
+    ok('موظف استقبال فندق' in o93.inner_text('#pwtour'), 'tourism (0382): a title of the company linked to its profession')
+    o93.click('[data-tour=no]'); seen(o93, "document.querySelector('#pwtour summary') && !document.querySelector('#pwtour h2')"); ok(o93.locator('#pwtour h2').count() == 0 and o93.locator('#pwtour summary').count() == 1, 'tourism (0382): not licensed: one quiet line')
+    o93.click('#pwtour summary'); o93.click('[data-tour=yes]'); o93.wait_for_selector('#pwtour h2')
+    # tender papers
+    sqlx(f"insert into company_documents(company_id, doc_type, doc_no, expiry_date) select '{c93}', k, 'D-' || k, date '2030-01-10' from unnest(array['zakat','gosi','chamber','saudization']) k"); go(o93, '#/companydocs?t=bid'); o93.wait_for_selector('#l82r tbody tr')
+    ok(o93.locator('#l82r tbody tr').count() == 6 and o93.locator('#l82r .badge.bad').count() in (1, 2) and '128' in o93.inner_text('#l82r'), 'tenders (0382): six papers for every tender, the missing said, and which law governs'); shot93(o93, 'bid')
+    o93.check('#l82b input[name=build]'); o93.fill('#l82b input[name=d]', '2030-01-11'); o93.click('#l82b button.pri'); seen(o93, "document.querySelectorAll('#l82r tbody tr').length === 7"); ok(o93.locator('#l82r tbody tr').count() == 7 and o93.locator('#l82r tbody tr', has_text='منتهي').count() == 4, 'tenders (0382): works add their paper, the day after expiry is expired')
+    o93.click('#cdnew'); o93.select_option('#dlg select[name=t]', 'wage_cert'); o93.fill('#dlg input[name=ex]', '2030-12-31'); modal_ok(o93); seen(o93, "document.querySelector('#l82r tr:has(.badge.ok)')"); ok(o93.locator('#l82r tbody tr', has_text='شهادة حماية الأجور').locator('.badge.ok').count() == 1, 'tenders (0382): a new kind of paper is kept and counts')
+    # wave 25: asked, answered, linked; the bell follows
+    ok('هل تشملك المجموعة 25' in bell93(), 'wave 25 (0382): the bell asks once'); go(o93, '#/tax'); o93.wait_for_selector('#w25 [data-w25=yes]'); ok('لا توجد في وعد مبيعات لتلك السنوات' in o93.inner_text('#w25') and o93.locator('#page .note.warn', has_text='wave25').count() == 0, 'wave 25 (0382): what Waad does not hold is asked'); shot93(o93, 'wave')
+    o93.click('#w25 [data-w25=yes]'); seen(o93, "document.querySelector('#w25 .note.warn')"); ok('غير مرتبطة بعد' in o93.inner_text('#w25') and 'المجموعة 25، يبدأ 2027-02-01' in bell93(), 'wave 25 (0382): included and not linked')
+    o93.click('#w25 [data-w25=no]'); seen(o93, "document.querySelector('#w25 details')"); ok(o93.locator('#w25 h2').count() == 0 and 'المجموعة 25' not in bell93(), 'wave 25 (0382): answered no: one quiet line, no bell')
+    # the training form and the disclosure
+    go(o93, '#/traindisc?y=2025'); o93.wait_for_selector('#tds'); t93 = o93.inner_text('#tds'); ok('ينقص' in t93 and 'زميل 382' not in o93.inner_text('#page') and '50' in o93.inner_text('#tdn'), 'training (0382): the sheet, what is missing, no names'); shot93(o93, 'disclosure')
+    o93.locator('#tdg tbody tr').first.click(); o93.wait_for_selector('#et'); o93.click('#et'); ok(not o93.locator('#dlg input[name=measure]').is_visible(), 'training (0382): days are asked only of the kinds counted by them'); o93.select_option('#dlg select[name=kind]', 'ojt'); ok(o93.locator('#dlg input[name=measure]').is_visible(), 'training (0382): on the job: the working days')
+    o93.select_option('#dlg select[name=kind]', 'course'); ok('8' in o93.inner_text('#dlg [data-l82u]'), 'training (0382): sixteen hours are eight units'); shot93(o93, 'training_form', False); modal_ok(o93); ok(sql(f"select kind || coalesce(measure::text, '-') from trainings where company_id='{c93}'") == 'course-', 'training (0382): the kind is kept')
+    go(o93, '#/traindisc?y=2025'); o93.wait_for_selector('#tdf'); ok(o93.locator('#tdg').count() == 0, 'training (0382): nothing missing in it now'); o93.fill('#tdf input[name=st_s]', '3'); o93.fill('#tdf input[name=wages]', '200000'); o93.click('#tdf button:not([type=button])'); seen(o93, "document.querySelector('#tds') && document.querySelector('#tds').innerText.includes('0.5%')")
+    ok('0.5%' in o93.inner_text('#tds'), 'training (0382): the share of the wages he wrote'); o93.click('#tdx'); o93.wait_for_selector('#dlg [data-xf=xlsx]')
+    with o93.expect_download() as d93: o93.click('#dlg [data-xf=xlsx]')
+    f93 = os.path.join(tempfile.mkdtemp(), 'td.xlsx'); d93.value.save_as(f93); w93 = ' '.join(str(c) for sh in openpyxl.load_workbook(f93).worksheets for r in sh.iter_rows(values_only=True) for c in r if c is not None); ok('متوسط ساعات التدريب للعامل' in w93, 'training (0382): exported for the user to enter himself')
+    if o93.locator('#dlg[open]').count(): o93.keyboard.press('Escape')
+    o93.click('#tdk'); o93.wait_for_selector('#dlg #mok'); modal_ok(o93); seen(o93, "document.querySelector('#tdd')"); ok(o93.locator('#tdd').count() == 1 and sql(f"select answer || (detail->>'st_s') from rule_marks where company_id='{c93}' and rule='train'") == 'done3', 'training (0382): marked done by himself, his figures kept')
+    ok(sql(f"select (train_due_core('{c93}', '2026-12-27') is not null)::text || (train_due_core('{c93}', '2026-12-14') is null)::text") == 'truetrue', 'training (0382): the reminder of the next year is its own')
+    # phone, English
+    for w93_ in (390, 360):
+        o93.set_viewport_size({'width': w93_, 'height': 844})
+        for h, sel, n in (('#/profwage', '#pwtour h2', 'tourism'), ('#/companydocs?t=bid', '#l82r', 'bid'), ('#/tax', '#w25 summary', 'wave'), ('#/traindisc?y=2025', '#tds', 'disclosure')):
+            go(o93, '#/home'); go(o93, h); o93.wait_for_selector(sel); o93.wait_for_timeout(300); ok(o93.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'rules (0382): {h} fits {w93_} px')
+            if w93_ == 390: shot93(o93, 'm_' + n)
+    o93.set_viewport_size({'width': 1280, 'height': 900}); o93.evaluate("setLang('en')"); o93.wait_for_timeout(1500)
+    for h, sel, n in (('#/profwage', '#pwtour', 'tourism'), ('#/companydocs?t=bid', '#cdl', 'bid'), ('#/tax', '#w25', 'wave'), ('#/traindisc?y=2025', '#page', 'disclosure')):
+        go(o93, '#/home'); go(o93, h); o93.wait_for_selector(sel + ' *'); o93.wait_for_timeout(700); a93 = o93.evaluate("s => { const n = document.querySelector(s).cloneNode(true); n.querySelectorAll('[data-nt]').forEach(x => x.remove()); return (n.textContent.match(/[\\u0621-\\u064A]+/g) || []).slice(0, 12).join(' '); }", sel); ok(not a93, f'rules (0382): {h} reads in English {a93}'); shot93(o93, 'en_' + n)
+    ok(not o93.errors, 'rules (0382): no page errors ' + '; '.join(o93.errors)[:400]); o93.context.close()
+    # ---------- 0382 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

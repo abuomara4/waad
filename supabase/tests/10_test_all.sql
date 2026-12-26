@@ -21312,7 +21312,7 @@ select t.ok((select count(*) >= 30 from pg_trigger where tgname = 'ab_file_type'
 
 -- 0349: the official localization decisions, ready for every company
 reset role;
-select t.ok((select count(*) from public.loc_rules) = 34 and (select count(*) from public.loc_jobs) >= 450 and not exists(select 1 from public.loc_rules r where not exists(select 1 from public.loc_jobs j where j.code = r.code)), 'localization (0349): 34 decisions with their official titles');
+select t.ok((select count(*) from public.loc_rules where sector is null) = 34 and (select count(*) from public.loc_jobs) >= 450 and not exists(select 1 from public.loc_rules r where not exists(select 1 from public.loc_jobs j where j.code = r.code)), 'localization (0349): 34 decisions with their official titles');
 select t.ok(public.loc_required(7, 70) = 5 and public.loc_required(11, 20) = 2 and public.loc_required(51, 35) = 18 and public.loc_required(5, 70) = 4 and public.loc_required(3, null) = 0, 'localization (0349): the guides'' own examples (7×70%, 11×20%, 51×35%, 5×70%)');
 select t.ok((select public.loc_pct(public.loc_phase(phases, '2027-06-16'), 9) is null and public.loc_pct(public.loc_phase(phases, '2027-06-17'), 9) = 35 and public.loc_pct(public.loc_phase(phases, '2028-06-18'), 9) = 55 and public.loc_pct(public.loc_phase(phases, '2030-01-01'), 9) = 70
   from public.loc_rules where code = 'bus_private'), 'localization (0349): private school buses 35%, 55%, 70% by date');
@@ -28323,6 +28323,154 @@ set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
 select public.camp_meal_count(:'cp90', :'td90', 90, null); select t.ok((select served = 90 from public.camp_meal_days where plan_id = :'cp90'), 'camp (0379): meals served are kept');
 reset role; select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0379 END =====
+
+-- ===== 0382 START: rules due up to the end of January 2027 (own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000382' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@382.test' from generate_series(1, 7) g on conflict do nothing;
+\set o93 '00000000-0000-0000-0000-000000038201'
+\set e93 '00000000-0000-0000-0000-000000038202'
+\set x93 '00000000-0000-0000-0000-000000038203'
+\set hb93 '00000000-0000-0000-0000-000000038204'
+\set tr93 '00000000-0000-0000-0000-000000038205'
+\set f93 '00000000-0000-0000-0000-000000038206'
+create function pg_temp.as93(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as93(:'x93') \g /dev/null
+set role authenticated; select public.create_company('منشأة أخرى 382', null, '1010038299') as cx93 \gset
+select pg_temp.as93(:'o93') \g /dev/null
+select public.create_company('فندق التجربة 382', '300000000038203', '1010038201') as c93 \gset
+reset role; select public.riyadh_today() as td93 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td93'::date + 30, modules = array['hr','finance','sales','purch','stock','proj'], max_employees = 500 where company_id in (:'c93', :'cx93');
+insert into public.branches(company_id, code, name) values (:'c93', 'RUH', 'الرياض 382') returning id as br93 \gset
+insert into public.branches(company_id, code, name) values (:'c93', 'JED', 'جدة 382') returning id as bj93 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, branch_id, is_saudi, job_title) select :'c93', '82' || lpad(g::text, 2, '0'), 'زميل 382 رقم ' || g, '2024-01-01', 5000, 0, case when g <= 40 then :'br93'::uuid else :'bj93'::uuid end,
+  g in (1, 2, 6, 11, 12, 21, 22, 23, 24), case when g <= 5 then 'مراقب فنادق' when g <= 10 then 'طاهي' when g <= 20 then 'مدير مطعم' when g <= 26 then 'أخصائي تسويق' when g = 27 then 'مأمور سنترال' when g = 28 then 'مستقبل نزلاء' else 'عامل نظافة' end from generate_series(1, 50) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c93', :'e93', 'employee', id from public.employees where company_id = :'c93' and emp_no = '8229';
+insert into public.members(company_id, user_id, role) values (:'c93', :'hb93', 'hr'), (:'c93', :'tr93', 'employee'), (:'c93', :'f93', 'finance');
+update public.members set branches = array[:'br93'::uuid], branch_strict = true where company_id = :'c93' and user_id = :'hb93';
+insert into public.member_perms(company_id, user_id, perm) values (:'c93', :'tr93', 'hr_train');
+
+-- ---------- 1. tourism: the guide's tables, its examples and its dates ----------
+select t.ok((select count(*) = 30 from public.loc_rules where sector = 'tourism') and (select count(*) = 41 and count(distinct j.occ) = 41 from public.loc_jobs j join public.loc_rules r on r.code = j.code where r.sector = 'tourism')
+  and (select string_agg(p || ':' || n, ' ' order by f, p desc) = '100:4 70:12 50:12 30:1 50:1' from (select phases->0->>'from' f, (phases->0->'b'->0->>1)::int p, count(*) n from public.loc_rules where sector = 'tourism' group by 1, 2) q),
+  'tourism (0382): 4 jobs at 100%, 12 at 70%, 12 at 50%, the cook at 30%, 12 managers as one group at 50%');
+select t.ok(public.loc_required(5, 70) = 4 and public.loc_required(7, 50) = 4 and public.loc_required(5, 30) = 2 and public.loc_required(10, 50) = 5, 'tourism (0382): the guide''s four examples');
+create function pg_temp.tour93(c uuid, d date, k text) returns jsonb language sql as $$ select x from jsonb_array_elements(public.tourism_core(c, d, true)->'rows') x where x->>'code' = k $$;
+select t.ok((pg_temp.tour93(:'c93', '2026-04-21', 'tour_hotel_inspector')->>'on') = 'false' and (pg_temp.tour93(:'c93', '2026-04-22', 'tour_hotel_inspector')->>'on') = 'true' and (pg_temp.tour93(:'c93', '2026-04-23', 'tour_hotel_inspector')->>'on') = 'true', 'tourism (0382): the first lists the day before, the day, the day after');
+select t.ok((pg_temp.tour93(:'c93', '2027-01-02', 'tour_cook')->>'on') = 'false' and (pg_temp.tour93(:'c93', '2027-01-03', 'tour_cook')->>'on') = 'true' and (pg_temp.tour93(:'c93', '2027-01-04', 'tour_cook')->>'on') = 'true' and pg_temp.tour93(:'c93', '2027-01-02', 'tour_cook')->>'from' = '2027-01-03', 'tourism (0382): the cook from 3 January 2027');
+select t.ok((pg_temp.tour93(:'c93', '2028-01-01', 'tour_managers')->>'on') = 'false' and (pg_temp.tour93(:'c93', '2028-01-02', 'tour_managers')->>'on') = 'true' and (pg_temp.tour93(:'c93', '2028-01-03', 'tour_managers')->>'on') = 'true', 'tourism (0382): the managers from 2 January 2028');
+select t.ok((select (x->>'total')::int = 5 and (x->>'required')::int = 4 and (x->>'need')::int = 2 from pg_temp.tour93(:'c93', '2027-01-03', 'tour_hotel_inspector') x) and (select (x->>'required')::int = 2 and (x->>'need')::int = 1 from pg_temp.tour93(:'c93', '2027-01-03', 'tour_cook') x)
+  and (select (x->>'required')::int = 5 and (x->>'need')::int = 3 from pg_temp.tour93(:'c93', '2028-01-02', 'tour_managers') x), 'tourism (0382): each profession by itself, the managers together');
+select t.ok((select (x->>'saudis')::int = 4 and (x->>'counted')::int = 0 and (x->>'pct')::numeric = 50 and (x->'other'->>'pct')::numeric = 60 from pg_temp.tour93(:'c93', '2026-12-27', 'tour_marketing_spec') x), 'tourism (0382): a marketing specialist needs his 5,500 here too, and the higher percentage is pointed at');
+set role authenticated; select pg_temp.as93(:'o93') \g /dev/null
+select t.ok(public.tourism_loc(:'c93') = '{"on": false}', 'tourism (0382): silent for a company of another activity');
+update public.companies set industry = 'hospitality' where id = :'c93';
+select t.ok((select (x->>'on')::boolean and (x->>'can')::boolean and exists(select 1 from jsonb_array_elements(x->'unmatched') u where u->>'title' = 'مستقبل نزلاء') from public.tourism_loc(:'c93') x), 'tourism (0382): shown to a tourism company, with the titles it does not know');
+select public.loc_tour_set(:'c93', 'مستقبل نزلاء', 'tour_hotel_reception'), public.loc_tour_set(:'c93', 'عامل نظافة', '');
+select t.ok((select exists(select 1 from jsonb_array_elements(x->'rows') u where u->>'code' = 'tour_hotel_reception' and (u->>'need')::int = 1) and x->'unmatched' = '[]' from public.tourism_loc(:'c93') x), 'tourism (0382): a title linked, another under no decision');
+select public.loc_tour_set(:'c93', 'مستقبل نزلاء', 'auto');
+select t.ok((select jsonb_array_length(x->'unmatched') = 1 from public.tourism_loc(:'c93') x), 'tourism (0382): and back');
+select t.err($$select public.loc_tour_set('$$ || :'c93' || $$', 'x', 'eng')$$, 'المهنة غير موجودة', 'tourism (0382): only a profession of this decision');
+select t.err($$select public.loc_title_set('$$ || :'c93' || $$', 'x', 'tour_cook')$$, 'المهنة غير موجودة', 'tourism (0382): and none of it in the general link');
+select t.ok(not (public.prof_wage_check(:'c93', 'طاهي', 3000, 0, 3000, true)->>'found')::boolean, 'tourism (0382): the general wage check is unchanged');
+select pg_temp.as93(:'hb93') \g /dev/null
+select t.ok((select (x->>'can')::boolean = false and (select sum((u->>'total')::int) = 27 from jsonb_array_elements(x->'rows') u) from public.tourism_loc(:'c93') x), 'tourism (0382): HR of one branch counts that branch');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'tourism', 0, 'no')$$, '42501|مصرح', 'tourism (0382): and does not answer for the company');
+select pg_temp.as93(:'o93') \g /dev/null
+select public.rule_mark_set(:'c93', 'tourism', 0, 'no'); select t.ok((select not (x->>'on')::boolean and x->>'answer' = 'no' and not x ? 'rows' from public.tourism_loc(:'c93') x), 'tourism (0382): not licensed by the ministry: silent');
+select public.rule_mark_set(:'c93', 'tourism', 0, 'yes'); select t.ok((public.tourism_loc(:'c93')->>'on')::boolean, 'tourism (0382): the answer can change');
+
+-- ---------- 2. tender papers ----------
+insert into public.company_documents(company_id, doc_type, doc_no, expiry_date) select :'c93', k, 'x', :'td93'::date + 90 from unnest(array['contractors','engineers','classification','local_content','wage_cert','sme','activity_licence']) k;
+select t.ok((select count(*) = 7 from public.company_documents where company_id = :'c93' and doc_no = 'x'), 'tenders (0382): the new papers are kept with their expiry');
+select t.err($$insert into public.company_documents(company_id, doc_type) values ('$$ || :'c93' || $$', 'nothing')$$, 'check', 'tenders (0382): no unknown paper');
+
+-- ---------- 3. training disclosure ----------
+reset role;
+select t.ok(public.train_units('course', 2, null) = 1 and public.train_units('workshop', 16, null) = 8 and public.train_units('lecture', 1, null) = 0.5 and public.train_units('mentoring', 2, null) = 1 and public.train_units('elearning', 4, null) = 1
+  and public.train_units('study', 99, 1) = 2 and public.train_units('ojt', 99, 5) = 2 and public.train_units('rotation', null, 2.5) = 1 and public.train_units('ojt', 8, null) is null and public.train_units(null, 8, 1) is null and public.train_units('course', null, 5) is null, 'training (0382): the guide''s table of units; what is missing is not guessed');
+select t.ok(public.train_avg(:'c93', '2025-01-01', '2025-12-31') = 50, 'training (0382): fifty all year is fifty');
+create function pg_temp.due93(c uuid, d date) returns text language sql as $$ select coalesce(x->>'year', '-') || ' ' || coalesce(x->>'days', '-') from (select public.train_due_core(c, d) x) q $$;
+alter table public.companies disable trigger user; update public.companies set created_at = '2026-03-01 12:00+03' where id = :'c93'; alter table public.companies enable trigger user;
+select t.ok(pg_temp.due93(:'c93', '2026-12-14') = '- -' and pg_temp.due93(:'c93', '2026-12-15') = '2026 47' and pg_temp.due93(:'c93', '2026-12-16') = '2026 46', 'training (0382): the reminder starts on 15 December, and a company that joined in March is not asked for the year before', pg_temp.due93(:'c93', '2026-12-14'));
+select t.ok(pg_temp.due93(:'c93', '2027-01-30') = '2026 1' and pg_temp.due93(:'c93', '2027-01-31') = '2026 0' and pg_temp.due93(:'c93', '2027-02-01') = '2026 -1' and pg_temp.due93(:'c93', '2027-12-14') = '2026 -317' and pg_temp.due93(:'c93', '2027-12-15') = '2027 47', 'training (0382): the last day is 31 January, late after it');
+alter table public.employees disable trigger user; update public.employees set hire_date = '2026-01-02' where company_id = :'c93' and emp_no = '8250';
+select t.ok(public.train_avg(:'c93', '2026-01-01', '2026-12-31') < 50 and pg_temp.due93(:'c93', '2027-01-10') = '- -', 'training (0382): one day short of fifty on average: nothing');
+update public.employees set hire_date = '2026-01-01' where company_id = :'c93' and emp_no = '8250'; select t.ok(pg_temp.due93(:'c93', '2027-01-10') = '2026 21', 'training (0382): fifty exactly: reminded');
+update public.employees set hire_date = '2024-01-01' where company_id = :'c93' and emp_no = '8250'; alter table public.employees enable trigger user;
+insert into public.trainings(company_id, title, start_date, end_date, hours, cost, kind, measure) values (:'c93', 'خدمة النزيل', '2025-03-01', '2025-03-02', 16, 1000, 'course', null), (:'c93', 'سلامة الغذاء', '2025-05-01', null, 4, 500, 'elearning', null),
+  (:'c93', 'دورة بلا نوع', '2025-06-01', null, 10, 0, null, null), (:'c93', 'بدأت ولم تنته في السنة', '2025-12-30', '2026-01-02', 8, 700, 'course', null), (:'c93', 'انتهت في أول السنة', '2024-12-30', '2025-01-01', 6, 300, 'course', null);
+insert into public.training_attendees(company_id, training_id, employee_id, status) select :'c93', t.id, e.id, v.s from (values ('خدمة النزيل','8201','completed'), ('خدمة النزيل','8203','completed'), ('سلامة الغذاء','8202','completed'), ('سلامة الغذاء','8204','no_show'),
+  ('دورة بلا نوع','8205','completed'), ('دورة بلا نوع','8201','enrolled'), ('بدأت ولم تنته في السنة','8206','completed')) v(tt, n, s) join public.trainings t on t.company_id = :'c93' and t.title = v.tt join public.employees e on e.company_id = :'c93' and e.emp_no = v.n;
+insert into public.training_plans(company_id, year, title, participants, budget) values (:'c93', 2026, 'خطة 1', 10, 2000), (:'c93', 2026, 'خطة 2', null, null);
+insert into public.payroll_runs(company_id, year, month, status) select :'c93', 2025, m, 'draft' from generate_series(1, 12) m;
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) select r.id, e.id, 5000, 0, 0, 5000, 5000 from public.payroll_runs r join public.employees e on e.company_id = r.company_id and e.emp_no = '8201' where r.company_id = :'c93' and r.year = 2025;
+alter table public.payroll_runs disable trigger user; update public.payroll_runs set status = 'approved' where company_id = :'c93' and year = 2025 and month < 12; alter table public.payroll_runs enable trigger user;
+set role authenticated; select pg_temp.as93(:'o93') \g /dev/null
+select public.train_disclosure(:'c93', 2025) as d93 \gset
+select t.ok((:'d93'::jsonb->>'avg')::numeric = 50 and (:'d93'::jsonb->>'over')::boolean and (:'d93'::jsonb->>'saudi')::int = 2 and (:'d93'::jsonb->>'other')::int = 2 and (:'d93'::jsonb->>'hours')::numeric = 46 and (:'d93'::jsonb->>'cost')::numeric = 1800, 'training (0382): who completed, the hours and the cost of what ended in the year', :'d93');
+select t.ok(:'d93'::jsonb->'low' = '{"saudi": 1, "other": 0}' and :'d93'::jsonb->'unknown' = '{"saudi": 0, "other": 1}', 'training (0382): under eight units, and those whose units are not known', :'d93');
+select t.ok((select count(*) = 1 and bool_and((g->>'kind')::boolean and (g->>'cost')::boolean and (g->>'open')::int = 1) from jsonb_array_elements(:'d93'::jsonb->'gaps') g), 'training (0382): what is missing is named', :'d93');
+select t.ok(:'d93'::jsonb->'wage_gaps' = '[12]' and (:'d93'::jsonb->>'wages')::numeric = 55000 and (:'d93'::jsonb->'plan'->>'people')::int = 10 and (:'d93'::jsonb->'plan'->>'no_people')::int = 1 and (:'d93'::jsonb->'plan'->>'budget')::numeric = 2000, 'training (0382): the month without an approved payroll is named, next year comes from the plan', :'d93');
+select t.ok(:'d93' !~ 'زميل 382', 'training (0382): counts, no names');
+select public.rule_mark_set(:'c93', 'train', 2025, 'draft', '{"st_s": 3, "n_budget": 1500.5, "kinds": "دورات"}'); select t.ok((select x->'mark'->>'answer' = 'draft' and x->'mark'->'detail'->>'st_s' = '3' from public.train_disclosure(:'c93', 2025) x), 'training (0382): what he fills in is kept');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'train', 2025, 'done', '{"st_s": -1}')$$, 'البيانات غير صحيحة', 'training (0382): no negative count');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'train', 2025, 'done', '{"other": 1}')$$, 'البيانات غير صحيحة', 'training (0382): no unknown field');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'train', 2022, 'done')$$, 'الإجابة غير صحيحة', 'training (0382): not before the decision');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'train', null, 'done')$$, 'الإجابة غير صحيحة', 'training (0382): a year is needed');
+reset role; insert into public.rule_marks(company_id, rule, year, answer) values (:'c93', 'train', 2026, 'done'); select t.ok(pg_temp.due93(:'c93', '2027-01-10') = '- -' and pg_temp.due93(:'c93', '2027-12-15') = '2027 47', 'training (0382): done ends the reminder, until the next year');
+set role authenticated; select pg_temp.as93(:'tr93') \g /dev/null
+select t.ok((select x->'wages' = 'null' and x->'wage_gaps' = 'null' and not (x->>'pay')::boolean and (x->>'saudi')::int = 2 from public.train_disclosure(:'c93', 2025) x), 'training (0382): who keeps the training sees no wages');
+reset role; update public.rule_marks set detail = detail || '{"wages": 777123}' where company_id = :'c93' and rule = 'train' and year = 2025; set role authenticated;
+select t.ok(public.train_disclosure(:'c93', 2025)::text !~ '777123', 'training (0382): nor the wages somebody wrote');
+select public.rule_mark_set(:'c93', 'train', 2025, 'draft', '{"st_s": 4, "wages": 5}'); select pg_temp.as93(:'o93') \g /dev/null
+select t.ok((select x->'mark'->'detail' = '{"st_s": 4, "wages": 777123}' from public.train_disclosure(:'c93', 2025) x), 'training (0382): and his saving leaves them as they were');
+select public.field_privacy_set(:'c93', '{"id":{},"iban":{},"pay":{"hr":"mask"}}');
+reset role; update public.members set branches = null, branch_strict = false where company_id = :'c93' and user_id = :'hb93'; set role authenticated; select pg_temp.as93(:'hb93') \g /dev/null
+select t.ok((select x->'wages' = 'null' and x::text !~ '777123' from public.train_disclosure(:'c93', 2025) x), 'training (0382): HR from whom the pay is hidden sees none here');
+select t.err($$select public.tourism_loc('$$ || :'c93' || $$')$$, '42501', 'tourism (0382): nor who is under a wage');
+reset role; update public.members set branches = array[:'br93'::uuid], branch_strict = true where company_id = :'c93' and user_id = :'hb93'; set role authenticated;
+select pg_temp.as93(:'hb93') \g /dev/null
+select t.err($$select public.train_disclosure('$$ || :'c93' || $$', 2025)$$, '42501', 'training (0382): not by HR of one branch'); select t.ok(public.train_due(:'c93') is null, 'training (0382): nor is it reminded');
+select pg_temp.as93(:'e93') \g /dev/null
+select t.err($$select public.train_disclosure('$$ || :'c93' || $$', 2025)$$, '42501', 'training (0382): closed to an employee');
+select t.err($$select public.tourism_loc('$$ || :'c93' || $$')$$, '42501', 'tourism (0382): closed to an employee');
+select t.err($$select public.wave25_state('$$ || :'c93' || $$')$$, '42501', 'wave 25 (0382): closed to an employee');
+select t.err($$select public.loc_tour_set('$$ || :'c93' || $$', 'x', '')$$, '42501', 'tourism (0382): no link by an employee');
+select t.ok(public.train_due(:'c93') is null and (select count(*) = 0 from public.loc_tour_titles), 'rules (0382): an employee reads nothing');
+select pg_temp.as93(:'x93') \g /dev/null
+select t.err($$select public.train_disclosure('$$ || :'c93' || $$', 2025)$$, '42501', 'training (0382): closed to another company');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'wave25', 0, 'no')$$, '42501|مصرح', 'wave 25 (0382): closed to another company');
+select t.err($$select public.rule_mark_set(null, 'wave25', 0, 'no')$$, '42501|مصرح', 'rules (0382): no company, no answer');
+select t.err('select * from public.rule_marks', 'permission denied', 'rules (0382): the answers are read through their functions');
+select t.ok((select count(*) = 0 from public.loc_tour_titles), 'rules (0382): another company reads nothing');
+select t.err($$insert into public.rule_marks(company_id, rule, answer) values ('$$ || :'cx93' || $$', 'wave25', 'no')$$, 'permission denied', 'rules (0382): written by the function only');
+
+-- ---------- 4. wave 25 ----------
+reset role; insert into public.items(company_id, code, name, type) values (:'c93', 'SV', 'خدمة 382', 'service') returning id as sv93 \gset
+insert into public.parties(company_id, kind, name) values (:'c93', 'customer', 'عميل 382') returning id as cu93 \gset
+create function pg_temp.w93(c uuid) returns text language sql as $$ select coalesce((select string_agg(a->>'name' || ' ' || (a->>'due'), ',') from jsonb_array_elements(public.tax_alerts(c)) a where a->>'kind' = 'wave25'), '-') $$;
+set role authenticated; select pg_temp.as93(:'o93') \g /dev/null
+select t.ok(pg_temp.w93(:'c93') = 'ask 2027-02-01', 'wave 25 (0382): not answered: asked', pg_temp.w93(:'c93'));
+select t.ok((select not (x->>'linked')::boolean and x->'answer' = 'null' and (select count(*) = 4 and bool_and(y->'std' = 'null') from jsonb_array_elements(x->'years') y) from public.wave25_state(:'c93') x), 'wave 25 (0382): years Waad does not hold are said to be missing');
+select public.post_sales_invoice(:'c93', jsonb_build_object('party', :'cu93', 'date', '2024-12-31', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv93', 'qty', 1, 'price', 187500, 'vat', 15)))) as i93 \gset
+select post93 from (select public.wave25_state(:'c93') post93) q \gset
+select t.ok((select (y->>'std')::numeric = 187500 from jsonb_array_elements(:'post93'::jsonb->'years') y where y->>'year' = '2024') and (select y->'std' = 'null' from jsonb_array_elements(:'post93'::jsonb->'years') y where y->>'year' = '2025'), 'wave 25 (0382): the sales of a year, before tax', :'post93');
+select public.rule_mark_set(:'c93', 'wave25', 0, 'yes'); select t.ok(pg_temp.w93(:'c93') = 'yes 2027-02-01', 'wave 25 (0382): included and not linked: the notice stays');
+select public.rule_mark_set(:'c93', 'wave25', 0, 'no'); select t.ok(pg_temp.w93(:'c93') = '-', 'wave 25 (0382): not above in any year: quiet');
+select public.rule_mark_set(:'c93', 'wave25', 0, 'linked'); select t.ok(pg_temp.w93(:'c93') = '-', 'wave 25 (0382): linked by another system: quiet');
+select public.rule_mark_set(:'c93', 'wave25', 0, 'yes');
+select t.err($$select public.rule_mark_set('$$ || :'c93' || $$', 'wave25', 0, 'done')$$, 'الإجابة غير صحيحة', 'wave 25 (0382): only its own answers');
+select t.ok(pg_temp.w93(:'cx93') = '-', 'wave 25 (0382): nothing for an outsider');
+select pg_temp.as93(:'x93') \g /dev/null
+select t.ok(pg_temp.w93(:'cx93') = '-' and not (public.wave25_state(:'cx93')->>'vat_no')::boolean, 'wave 25 (0382): a company without a VAT number is not rung, its tax page still asks');
+reset role; insert into public.zatca_settings(company_id, enabled, env) values (:'c93', true, 'simulation'); set role authenticated; select pg_temp.as93(:'o93') \g /dev/null
+select t.ok(pg_temp.w93(:'c93') = 'yes 2027-02-01', 'wave 25 (0382): a trial link is not a link');
+reset role; update public.zatca_settings set env = 'production' where company_id = :'c93'; set role authenticated;
+select t.ok(pg_temp.w93(:'c93') = '-' and (public.wave25_state(:'c93')->>'linked')::boolean, 'wave 25 (0382): the link ends the notice');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('rule_mark_ok', 'rule_pay_ok', 'tourism_core', 'train_units', 'train_avg', 'train_due_core', 'wave25_linked', 'wave25_alert') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'rules (0382): helpers are closed');
+select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0382 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

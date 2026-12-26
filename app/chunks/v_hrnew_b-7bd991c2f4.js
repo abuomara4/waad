@@ -171,10 +171,34 @@ VIEWS['#/wagehold'] = async page => {
       ${r.overHalf ? `<div class="note">${esc(tr('إجمالي الحجز يتجاوز نصف الأجر، والمادة 93 من نظام العمل تضع النصف حدا للحسميات. راجع نص الأمر قبل التنفيذ.'))}</div>` : ''}`; };
 };
 /* ---------------- 3. the wage a profession needs under the localization decisions ---------------- */
+// 0382: tourism localization (decision 137440): shown to a company of that activity only; a list is required from its own date
+const hnbTour = (x, all) => { const nm = r => LANG === 'en' ? r.name_en : r.name, g = all[0] || {}, src = `<a href="${esc(g.guide_url || '')}" target="_blank" rel="noopener">${esc(tr('الدليل الإجرائي، القرار'))} 137440</a>`;
+  const ask = x.can ? `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center">${esc(tr('هل منشأتك مرخصة من وزارة السياحة؟'))} ${[['yes', 'نعم'], ['no', 'لا']].map(([k, t]) => `<button type="button" class="btn sm ${x.answer === k ? 'pri' : ''}" data-tour="${k}" aria-pressed="${x.answer === k}">${esc(tr(t))}</button>`).join('')}</div>` : '';
+  if (!x.on) return x.answer === 'no' ? `<details class="small" style="margin-bottom:12px"><summary>${esc(tr('توطين القطاع السياحي: أجبت أن منشأتك غير مرخصة من وزارة السياحة'))}</summary>${ask}</details>` : '';
+  const cols = c => [{ t: 'المهنة', h: r => `<b>${esc(nm(r))}</b>` + (r.other ? `<div class="muted small" style="white-space:normal;max-width:260px">${esc(tr('قرار آخر بنسبة أعلى'))}: ${esc(uN(r.other.name))} <span class="num">${r.other.pct}%</span>${r.other.min > 1 ? ` (${esc(tr('من'))} <span class="num">${r.other.min}</span> ${esc(tr('عاملين'))})` : ''}</div>` : '') }]
+    .concat(c ? [{ t: 'يبدأ', h: r => fdate(r.from) }] : []).concat([{ t: 'النسبة', r: 1, h: r => hnbNum(r.pct + '%') }, { t: 'العاملون فيها', r: 1, h: r => hnbNum(r.total) }, { t: 'السعوديون', r: 1, h: r => hnbNum(r.saudis) }, { t: 'المحتسبون', r: 1, h: r => hnbNum(r.counted) },
+      { t: 'العدد المطلوب', r: 1, h: r => hnbNum(r.required) }, { t: c ? 'تحتاج عند البدء' : 'ينقص الآن', r: 1, h: r => r.need ? `<span class="badge ${c ? 'wait' : 'bad'} num">${r.need}</span>` : '0' }]);
+  const now = x.rows.filter(r => r.on), next = x.rows.filter(r => !r.on);
+  const grp = {}; all.forEach(o => { const f = o.phases[0], k = f.from + '|' + f.b[0][1]; (grp[k] = grp[k] || []).push(o); });
+  return `<div class="card" style="border-inline-start:4px solid var(--brand-blue,#217FE1)"><h2>${esc(tr('توطين القطاع السياحي'))}</h2><p class="small">${esc(tr('يسري على منشآت القطاع السياحي التي ترخصها وزارة السياحة، من عامل واحد فأكثر. تُحسب كل مهنة وحدها، ومجموعة المدراء مجموعة واحدة.'))}</p>${ask}
+    <h3>${esc(tr('يسري الآن'))}</h3>${tbl(cols(0), now, { page: false, search: false, empty: 'لا أحد في المهن التي يسري عليها القرار الآن' })}
+    ${next.length ? `<h3>${esc(tr('لم يبدأ بعد'))}</h3>${tbl(cols(1), next, { page: false, search: false })}` : ''}
+    ${x.unmatched.length ? `<details><summary>${esc(tr('مسميات لم تُعرف في قائمة القرار'))} <span class="num">${x.unmatched.length}</span></summary><p class="small muted">${esc(tr('القرار يسري على المسمى وعلى العمل الفعلي. اضغط المسمى واربطه بمهنته، أو حدد أنه خارج القرار.'))}</p><div id="pwtu">${tbl([{ t: 'المسمى', h: u => esc(uT(u.title)) }, { t: 'الموظفون', r: 1, h: u => hnbNum(u.n) }], x.unmatched, { onRow: hrCan('hr_emp'), search: false })}</div></details>` : ''}
+    <p><button type="button" class="btn sm" id="pwtl">${esc(tr('ربط مسمى أو تعديل ربطه'))}</button></p>
+    <details><summary>${esc(tr('مهن القرار ونسبها وتواريخها'))}</summary><div id="pwta">${tbl([{ t: 'يسري من', h: r => fdate(r.k.split('|')[0]) }, { t: 'النسبة', r: 1, h: r => hnbNum(r.k.split('|')[1] + '%') }, { t: 'المهن', h: r => `<span style="white-space:normal">${esc(r.l.map(o => o.code === 'tour_managers' ? tr('مجموعة المدراء') : LANG === 'en' ? o.name_en : o.name_ar).join('، '))}</span>` }], Object.entries(grp).sort().map(([k, l]) => ({ k, l })), { page: false, search: false })}</div></details>
+    <p class="muted small">${src} · ${esc(tr('إذا شمل المهنة قرار آخر تُطبق النسبة الأعلى (الدليل، 3.2)، وأجر المهنة في القرار الآخر شرط للاحتساب هنا أيضا. للمساعدة وليس استشارة قانونية.'))}</p></div>`; };
+const hnbTourBind = (page, x, all) => {
+  $$('[data-tour]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('rule_mark_set', { p_company: S.cid, p_rule: 'tourism', p_year: 0, p_answer: b.dataset.tour }); route(); } catch (e) { toast(e.message); } }));
+  const link = title => modal(tr('ربط المسمى بمهنة سياحية'), `<div class="fg">${field('المسمى', inp('title', title || '', 'required maxlength="200"'), 'wide')}${field('المهنة في القرار', `<select name="code">${opt('', tr('خارج القرار'), '')}${all.map(o => opt(o.code, LANG === 'en' ? o.name_en : o.name_ar, '')).join('')}${opt('auto', tr('إلغاء الربط'), '')}</select>`, 'wide')}</div>`,
+    { onOk: async f => { await db.rpc('loc_tour_set', { p_company: S.cid, p_title: f.title, p_code: f.code }); route(); } });
+  if (!hrCan('hr_emp')) { const l = $('#pwtl', page); if (l) l.remove(); return; }
+  hnbOn(page, 'pwtl', () => link('')); if ($('#pwtu', page)) bindRows($('#pwtu', page), x.unmatched, u => link(u.title));
+};
 VIEWS['#/profwage'] = async page => {
   if (!hrCan('hr_pay') && !hrCan('hr_emp')) return hnbNo(page);
-  const [rules, rep, off, jobs, links] = await Promise.all([db.get('prof_wage_rules', { company_id: 'eq.' + S.cid, order: 'status,profession' }), hrCan('hr_pay') ? db.rpc('prof_wage_report', { p_company: S.cid }).catch(() => null) : null,
-    db.get('loc_rules', { order: 'sort' }).catch(() => []), db.get('loc_jobs', { select: 'code,title,occ', order: 'title' }).catch(() => []), db.get('loc_titles', { company_id: 'eq.' + S.cid, order: 'title' }).catch(() => [])]);
+  const [rules, rep, off0, jobs, links, tour] = await Promise.all([db.get('prof_wage_rules', { company_id: 'eq.' + S.cid, order: 'status,profession' }), hrCan('hr_pay') ? db.rpc('prof_wage_report', { p_company: S.cid }).catch(() => null) : null,
+    db.get('loc_rules', { order: 'sort' }).catch(() => []), db.get('loc_jobs', { select: 'code,title,occ', order: 'title' }).catch(() => []), db.get('loc_titles', { company_id: 'eq.' + S.cid, order: 'title' }).catch(() => []),
+    hrCan('hr_pay') && (S.company || {}).industry === 'hospitality' ? db.rpc('tourism_loc', { p_company: S.cid }).catch(() => null) : null]), off = off0.filter(o => !o.sector);   // 0382: tourism has its own card
   // 0349: the official decisions, ready; the company's own row still wins
   const lnm = o => LANG === 'en' ? o.name_en : o.name_ar, oBy = Object.fromEntries(off.map(o => [o.code, o])), pnm = n => { const o = off.find(x => x.name_ar === n); return o ? lnm(o) : n; }, td = today();
   const phOn = o => o.phases.filter(x => x.from <= td).pop() || null, phNx = o => o.phases.find(x => x.from > td) || null;
@@ -186,6 +210,7 @@ VIEWS['#/profwage'] = async page => {
     + `<div class="note">${esc(tr('نظام العمل لا يضع حدا أدنى عاما للأجور، والمادة 89 تجيز لمجلس الوزراء وضعه عند الاقتضاء. الأجر هنا شرط احتساب في نسبة التوطين حسب قرار المهنة ودليله الإجرائي: من يقل أجره عنه موظف نظاميا لكنه لا يُحتسب في النسبة. أرقام القرارات الرسمية جاهزة هنا مع رابط كل دليل، وما تضيفه منشأتك بنفسها يتحقق منه شخص ثان.'))}</div>
     ${rep && rep.coming && rep.coming.length ? `<div class="card" id="pwcome" style="border-inline-start:4px solid var(--brand-blue,#217FE1)"><h2>${esc(tr('قرارات قادمة تمس مسميات عندك'))}</h2>${tbl([{ t: 'المهنة', h: x => esc(oBy[x.code] ? lnm(oBy[x.code]) : uN(x.profession)) }, { t: 'يبدأ', h: x => fdate(x.from) }, { t: 'النسبة', r: 1, h: x => hnbNum(x.pct + '%') },
         { t: 'العاملون فيها', r: 1, h: x => hnbNum(x.total) }, { t: 'السعوديون', r: 1, h: x => hnbNum(x.saudis) }, { t: 'تحتاج', r: 1, h: x => x.need ? `<span class="badge bad num">${x.need}</span>` : '0' }, { t: 'القرار', h: x => esc(x.decision_no) + ` <a href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(tr('المصدر'))}</a>` }], rep.coming)}</div>` : ''}
+    ${tour ? `<div id="pwtour">${hnbTour(tour, off0.filter(o => o.sector === 'tourism'))}</div>` : ''}
     <div id="pwbody"><div class="card"><h2>${esc(tr('مهن أضافتها منشأتك'))}</h2><p class="muted small">${esc(tr('القرارات الرسمية جاهزة في الأسفل ولا تحتاج إدخالا. ما تضيفه هنا يقدم عليها في منشأتك.'))}</p><div id="pwt">${tbl([{ t: 'المهنة', h: r => esc(uN(r.profession)) + (r.occ_code ? ` <span class="num muted">${esc(r.occ_code)}</span>` : '') },
       { t: 'المسميات المرتبطة', h: r => esc((r.titles || []).join('، ') || '—') }, { t: 'الأجر المحتسب', r: 1, h: r => money(r.min_wage) + ' <span class="muted small">' + esc(tr(r.wage_basis === 'gosi' ? 'الأساسي + السكن' : 'الأجر الكامل')) + '</span>' },
       { t: 'نسبة التوطين', r: 1, h: r => r.loc_pct != null ? hnbNum(r.loc_pct + '%') + (r.min_staff ? ` <span class="muted small">${esc(tr('من'))} ${r.min_staff}</span>` : '') : '—' },
@@ -207,6 +232,7 @@ VIEWS['#/profwage'] = async page => {
     <div class="card"><h2>${esc(tr('فحص أجر قبل التعيين أو العرض'))}</h2><form id="pwc" class="fg">${field('المسمى', inp('title', '', 'list="pwtl" required'))}<datalist id="pwtl">${live.flatMap(r => [r.profession].concat(r.titles || [])).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       ${field('الأساسي', inp('basic', '', 'type="number" min="0" step="0.01" required'))}${field('السكن', inp('housing', 0, 'type="number" min="0" step="0.01"'))}${field('الأجر الكامل', inp('total', '', 'type="number" min="0" step="0.01"'))}
       <label class="row small" style="gap:6px"><input type="checkbox" name="saudi" checked style="width:auto"> ${esc(tr('سعودي'))}</label><button class="btn pri">${esc(tr('فحص'))}</button><div id="pwr" class="wide"></div></form></div>`;
+  if (tour) hnbTourBind(page, tour, off0.filter(o => o.sector === 'tourism'));
   hnbExport(page, 'pwx', '#pwbody', 'profession-wages-' + today(), 'أجر المهنة في قرارات التوطين');
   $('#pwc', page).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);
     try { const r = await db.rpc('prof_wage_check', { p_company: S.cid, p_title: f.title, p_basic: +f.basic || 0, p_housing: +f.housing || 0, p_total: +f.total || (+f.basic + +f.housing), p_saudi: !!f.saudi });

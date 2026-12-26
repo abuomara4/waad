@@ -204,6 +204,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0375_trial_findings_hr3.sql**: payroll_typed_left, settlement_takes
 - **0376_trial_findings_g.sql**: agreement_renewals
 - **0377_ai_register.sql**: ai_answers, ai_history, ai_system_risks, ai_systems
+- **0382_rules_january_2027.sql**: loc_tour_titles, rule_marks
 
 ## Functions
 
@@ -531,3 +532,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0377_ai_register.sql**: ai_answers_save, ai_cancel_seen, ai_cos, ai_counts, ai_decide, ai_history_add, ai_log, ai_lookups, ai_mine, ai_review_done, ai_risk_link, ai_scope_may, ai_scope_need, ai_scope_others, ai_scoped_docs, ai_sensitive, ai_systems_guard, ai_tool_report, c77_patch
 - **0379_trial_findings_i.sql**: asker_names, at_work, branch_goods_unassigned, c79_at_work, c79_patch, hr_kpi_ref, papers_due, safety_insp_due, safety_insp_rows, safety_rounds, staff_figures, staff_joined, staff_left
 - **0381_vat_correction_limit.sql**: zz_p381
+- **0382_rules_january_2027.sql**: loc_tour_set, rule_mark_ok, rule_mark_set, rule_pay_ok, tourism_core, tourism_loc, train_avg, train_disclosure, train_due, train_due_core, train_units, wave25_alert, wave25_linked, wave25_state, zz_p382

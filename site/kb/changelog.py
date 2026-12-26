@@ -3,6 +3,14 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('الإفصاح السنوي عن التدريب (0382): ورقة بترتيب دليل وزارة الموارد البشرية للمنشأة التي يبلغ متوسطها 50 عاملا فأكثر، تسمّي ما ينقصها ولا تخمّنه، مع نوع الدورة ووحداتها وتذكير قبل 31 يناير 2027 يتوقف حين تسجل أنك أفصحت. تدخلها أنت في قوى',
+   'Yearly training disclosure (0382): a sheet in the order of the HRSD guide for companies averaging 50 workers or more. It names what is missing and guesses nothing, records the kind of each training and its units, and reminds you before 31 January 2027 until you mark it done. You enter it in Qiwa yourself'),
+  ('توطين القطاع السياحي (0382) في «أجر المهنة في قرارات التوطين»: مهن القرار 137440 ونسبها بتواريخها، ومنها الطاهي بنسبة 30% من 3 يناير 2027، تظهر لمنشآت الضيافة والسياحة فقط ولا تُحسب قائمة قبل موعدها',
+   'Tourism localization (0382) in “Profession wage in localization decisions”: the professions of decision 137440 with their percentages and dates, among them cooks at 30% from 3 January 2027. Shown to hospitality and tourism companies only, and no list counts before its date'),
+  ('المنافسات الحكومية (0382) في «مستندات المنشأة»: وثائق المادة 15 من اللائحة الجديدة مقارنة بمستنداتك وصلاحيتها في تاريخ تقديم العرض، وأنواع مستندات جديدة منها شهادة المقاولين والتصنيف والمحتوى المحلي',
+   'Government tenders (0382) in “Company documents”: the papers of Article 15 of the new regulation compared with your documents and their validity on the submission date, with new kinds of documents such as the contractors, classification and local content papers'),
+  ('الفوترة الإلكترونية (0382): تنبيه للمنشأة غير المرتبطة بأن ربط المجموعة 25 يبدأ في 1 فبراير 2027 لمن تجاوزت إيراداته الخاضعة للضريبة 187,500 ريال في أي سنة من 2022 إلى 2025، ويسألك وعد عما لا يعرفه من تلك السنوات',
+   'E-invoicing (0382): a company not linked yet is told that wave 25 starts linking on 1 February 2027 for revenue subject to VAT above SAR 187,500 in any year from 2022 to 2025, and Waad asks about the years it does not hold'),
   ('تصحيح ضريبة القيمة المضافة (0381): حد تصحيح الخطأ في الإقرار التالي صار 15,000 ريال بدل 5,000، وفق تعديل الفقرة 3 من المادة 63 من اللائحة التنفيذية المنشور في أم القرى في 23 يونيو 2023',
    'VAT corrections (0381): the limit for correcting an error in the next return is now SAR 15,000 instead of 5,000, following the amendment of Article 63(3) of the Implementing Regulations published in Umm Al-Qura on 23 June 2023'),
   ('المستودع والحراسة والسلامة (0379): نموذج الصرف يقترح المتوفر في المستودع المختار، ويظهر اسم صاحب الطلب للحارس وأمين المخزن، وجولات السلامة المخالفة وإصابات العمل تظهر في الجرس والتقرير',
