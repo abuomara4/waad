@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('تصحيح ضريبة القيمة المضافة (0381): حد تصحيح الخطأ في الإقرار التالي صار 15,000 ريال بدل 5,000، وفق تعديل الفقرة 3 من المادة 63 من اللائحة التنفيذية المنشور في أم القرى في 23 يونيو 2023',
+   'VAT corrections (0381): the limit for correcting an error in the next return is now SAR 15,000 instead of 5,000, following the amendment of Article 63(3) of the Implementing Regulations published in Umm Al-Qura on 23 June 2023'),
   ('المستودع والحراسة والسلامة (0379): نموذج الصرف يقترح المتوفر في المستودع المختار، ويظهر اسم صاحب الطلب للحارس وأمين المخزن، وجولات السلامة المخالفة وإصابات العمل تظهر في الجرس والتقرير',
    'Store, guards and safety (0379): the issue form proposes what the chosen warehouse holds, the guard and the storekeeper see who asked, and failed safety rounds and work injuries appear in the bell and the report'),
   ('أرقام واحدة في كل الشاشات (0379): المستندات المنتهية والموظفون على رأس العمل والديون المتأخرة تُحسب بتعريف واحد، والوجبات المقدمة في السكن العمالي تُحفظ، وتاريخ الخطابات المطبوعة مرتب',

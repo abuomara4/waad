@@ -7656,6 +7656,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الخط الباهت	Faint text
 الخط الزمني	Timeline
 الخطأ	Error
+الخطأ الذي يبلغ أثره هذا الحد يُصحَّح بتعديل إقرار الفترة الأصلية خلال	an error whose effect reaches this limit is corrected by amending the original period's return within
 الخطأ الذي يزيد أثره على هذا الحد يُصحَّح بإفصاح طوعي عن الفترة الأصلية لا في هذا الإقرار	An error whose effect exceeds this limit is corrected through a voluntary disclosure for the original period, not in this return
 الخطأ الذي يزيد أثره على هذا الحد يُصحَّح بتعديل إقرار الفترة الأصلية خلال	An error with an effect above this limit is corrected by amending the original period's return within
 الخطأ الذي يقل صافي أثره عن	An error with a net effect below
@@ -14104,6 +14105,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تصحيح فترة سابقة	Prior-period correction
 تصحيح يوم	Correct a day
 تصحيحات الفترات السابقة	Prior-period corrections
+تصحيحات الفترات السابقة تبلغ	Corrections of earlier periods come to
 تصحيحات الفترات السابقة تزيد على	Prior-period corrections exceeding
 تصحيحي	Corrective
 تصدر الفاتورة الضريبية المبسطة عند عودة الاتصال	The simplified tax invoice is issued when the connection returns
@@ -18536,6 +18538,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ريادة	Riyada
 ريال	SAR
 ريال أو أكثر	riyals or more
+ريال أو تزيد	SAR or more
 ريال أو كان لصالحك	riyals or in your favour
 ريال الحالية فلم ترد في صفحة رسمية	riyals now charged is not on an official page
 ريال بعد	riyals after

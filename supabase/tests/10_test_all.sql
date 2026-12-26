@@ -9451,10 +9451,13 @@ select t.ok((select bool_and(case e->>'box'
   'tax (0283): the return splits standard (net of the credit note in «adjustment»), exports, exempt, citizens, zero; purchases standard, zero, reverse charge, customs; out of scope left out');
 select t.ok((select count(*) = 1 and min(no) = 'CD-2026-0001' from public.vat_return_docs(:'c283', :'f283', :'t283', 'p_import'))
   and (select count(*) = 2 from public.vat_return_docs(:'c283', :'f283', :'t283', 's_std')), 'tax (0283): each row opens its documents (customs declaration, invoice and its credit note)');
--- corrections of earlier periods: over 5,000 riyals of VAT the return warns (voluntary disclosure)
-select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 6000, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
-select t.ok((public.vat_return(:'c283', :'f283', :'t283')->>'corr')::numeric = 6000 and public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit',
-  'tax (0283): a correction of an earlier period goes to its own row, and above 5,000 riyals the return warns');
+-- corrections of earlier periods: from 15,000 riyals of VAT the return warns (voluntary disclosure)
+select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 15000, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
+select t.ok((public.vat_return(:'c283', :'f283', :'t283')->>'corr')::numeric = 15000 and public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit',
+  'tax (0283): a correction of an earlier period goes to its own row, and from 15,000 riyals the return warns');
+select public.vat_adj_delete(:'c283', :'adj283');
+select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 14999.99, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
+select t.ok(not (public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit'), 'tax (0381): 14,999.99 goes into the next return with no warning (VAT IR 63/3 as amended in 2023)');
 select public.vat_adj_delete(:'c283', :'adj283');
 -- advance payments with a tax invoice, deducted from the final invoice
 select public.prepay_invoice_post(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'amount', 1000, 'account', '1120')) as pp283 \gset

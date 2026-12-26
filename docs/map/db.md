@@ -530,3 +530,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0376_trial_findings_g.sql**: agreement_renew, agreement_renew_do, agreement_self, agreements_due, agreements_renew_due, agreements_renew_set, board_name, c76_patch, campaign_invoiced, cs_reg_reply, it_sla_report, mr_decide, mr_issue, mr_scope_ids, my_project_tasks, my_task_report, proj_names, project_billed, project_branch, project_branch_backfill, project_mr_keep, project_tasks_given, safety_due, site_requests, term_months, w76_push_due, waited_bell
 - **0377_ai_register.sql**: ai_answers_save, ai_cancel_seen, ai_cos, ai_counts, ai_decide, ai_history_add, ai_log, ai_lookups, ai_mine, ai_review_done, ai_risk_link, ai_scope_may, ai_scope_need, ai_scope_others, ai_scoped_docs, ai_sensitive, ai_systems_guard, ai_tool_report, c77_patch
 - **0379_trial_findings_i.sql**: asker_names, branch_goods_unassigned, c79_patch, safety_rounds
+- **0381_vat_correction_limit.sql**: zz_p381

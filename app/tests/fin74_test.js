@@ -17,5 +17,5 @@ ok(F.op({ profit: 100, noncash: 999, adj: [{ amount: 10 }, { amount: 5.5 }], pro
 ok(F.std([{ vat_code: 'VATEX-SA-32' }]) && !F.std([{ vat_code: 'VATEX-SA-35' }, {}]) && !F.std(null), 'export: a tax invoice, medicines stay as they were');
 ok(F.rest(-5025, [-5000, -25]) === 0 && F.rest('-5025', ['-5000']) === -25 && F.rest(0.3, [0.1, 0.2]) === 0, 'bank: 5,025 = 5,000 + 25');
 ok(F.abroad('XX') === null && F.abroad('ZZ') === null && F.abroad('EU') === null && F.abroad('us') === 'US' && F.abroad('BH') === 'BH', 'country: two letters that are no country are refused');
-ok(!F.late(4999.99) && F.late(5000) && F.late('7500') && !F.late(null), 'VAT: from 5,000 the filed return is corrected');
+ok(!F.late(14999.99) && F.late(15000) && F.late('17500') && !F.late(5000) && !F.late(null), 'VAT: from 15,000 the filed return is corrected');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
