@@ -10,6 +10,6 @@ begin
   end loop;
   if n <> 1 then raise exception '0381: % found % times', p_fn, n; end if;
 end $$;
-select public.zz_p381('vat_return', 'if abs(corr) > 5000 then', 'if abs(corr) >= 15000 then'),
+select public.zz_p381('vat_return_core', 'if abs(corr) > 5000 then', 'if abs(corr) >= 15000 then'),
   public.zz_p381('vat_filed_guard', 'أقل من 5,000 ريال', 'أقل من 15,000 ريال');
 drop function public.zz_p381(text, text, text);
