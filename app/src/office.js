@@ -178,7 +178,7 @@ VIEWS['#/retention'] = async page => {
 
 /* ----- 23. field-level change history (from the audit log) ----- */
 const CHG_E = { employees: 'الموظفون', parties: 'العملاء والموردون', items: 'الأصناف', accounts: 'دليل الحسابات', members: 'المستخدمون', companies: 'إعدادات المنشأة', payments: 'السندات', sales_invoices: 'فواتير المبيعات', purchase_bills: 'فواتير المشتريات',
-  requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
+  requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', payroll_line_words: 'بنود رواتب اعتُمدت كما هي بسبب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
 // every other audited table, shown by its Arabic name in the log (the 2026-12-14 trial: «إضافة work_sites»); not offered in the filter
 const CHG_E2 = { agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
   candidates: 'المرشحون', cheques: 'الشيكات', clearance: 'إخلاء الطرف', comp_credits: 'أرصدة التعويض', company_subscriptions: 'الاشتراك', contracts: 'العقود', cost_centers: 'مراكز التكلفة',

@@ -29,8 +29,9 @@ function rpTips(root) {
 // a trend chart (bars or lines) over the report's buckets; each column shows all its values on hover and opens that bucket
 function rpChart(ser, keys, step, { type = 'bar', fmt = money, h = 200 } = {}) {
   if (!ser || !ser.length) return `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`;
-  const W = 640, pad = 46, base = h - 20, plot = h - 36, gw = (W - pad) / ser.length;
-  const vals = ser.flatMap(s => keys.map(k => n0(s[k[0]]))), max = Math.max(1, ...vals), min = Math.min(0, ...vals), rng = max - min || 1, Y = v => base - (n0(v) - min) / rng * plot;
+  const vals = ser.flatMap(s => keys.map(k => n0(s[k[0]]))), max = Math.max(1, ...vals), min = Math.min(0, ...vals), rng = max - min || 1;
+  // the axis is as wide as its longest figure: 987.71M lost its first digit on paper (H5)
+  const W = 640, pad = Math.max(46, 12 + 6.5 * Math.max(...[0, .5, 1].map(f => kfmt(min + rng * f).replace(/[⁦⁩]/g, '').length))), base = h - 20, plot = h - 36, gw = (W - pad) / ser.length, Y = v => base - (n0(v) - min) / rng * plot;
   const grid = [0, .5, 1].map(f => { const v = min + rng * f, y = Y(v);
     return `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="${f ? .5 : 1}" ${f ? 'stroke-dasharray="3 3"' : ''}/><text x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(kfmt(v))}</text>`; }).join('');
   let marks = '';

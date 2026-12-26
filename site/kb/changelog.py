@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('الرواتب (0378): الغرامة والسلفة والغياب والإجازة لا تُحسب مرتين ولا تضيع مهما كان ترتيب اعتماد المسيرات، وتعتمد المسيرات واحدا بعد الآخر، ومن تكرر له بند يظهر بالاسم والمبلغ مع إعادة الاحتساب بزر واحد',
+   'Payroll (0378): a fine, a loan, an absence or leave is never counted twice or lost, whatever the order payrolls are approved in; approvals run one after another, and a repeated item is named with its amount and fixed by one recalculation'),
   ('الروابط والرموز السرية (0383): إنشاء روابط عروض الأسعار والبوابات والتوقيع ومكاتب المحاماة وحسابات الموظفين باسم مستخدم يعتمد على مصدر ثابت للرموز',
    'Private links and codes (0383): links for quotations, portals, signing and law firms, and staff accounts by user name, draw their codes from one dependable source'),
   ('مكتب المحاسبة والمراجعة (0380): تختار المنشأة مكتبا يمسك دفاترها أو مراجع حسابات مرخصا يراجعها من داخل وعد، وتوافق على ما يراه ولأي سنة، وترى كل ما فتحه، وتنهي اطلاعه متى شاءت. الرواتب تظهر له مبالغ مجمعة بلا أسماء',

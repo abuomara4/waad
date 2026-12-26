@@ -191,7 +191,7 @@ async function refreshSession() {
   return refreshing;
 }
 class ApiError extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
-const EN_AR = [
+const EN_AR = [[/deadlock detected|40P01/i, 'كان غيرك يعمل على السجل نفسه في اللحظة نفسها، ولم يُحفظ شيء. أعد المحاولة'], 
   [/invalid input syntax for type uuid/i, 'الرابط غير صحيح أو السجل غير موجود، ارجع للقائمة وافتحه من جديد'],
   [/permission denied|row-level security|42501/i, 'ليست لديك صلاحية لهذا الإجراء'],
   [/duplicate key.*(emp_no)/i, 'الرقم الوظيفي مستخدم مسبقا'],
