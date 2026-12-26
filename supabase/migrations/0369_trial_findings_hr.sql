@@ -253,8 +253,9 @@ declare n int := 0; bad int := 0; unknown text[]; msg text; g record; rid uuid; 
 begin
   perform public.require_role(p_company, array['owner','admin','hr']);
   if jsonb_typeof(p_rows) <> 'array' or (select coalesce(sum(jsonb_array_length(z->'at')), 0) from jsonb_array_elements(p_rows) z where jsonb_typeof(z->'at') = 'array') > 60000 then raise exception 'الملف كبير أو غير صحيح (حتى 20,000 يوم في المرة)'; end if;
-  select coalesce(array_agg(distinct btrim(z->>'no')) filter (where e.id is null), '{}') into unknown from jsonb_array_elements(p_rows) z left join public.employees e on e.company_id = p_company and e.emp_no = btrim(z->>'no');
-  select array_agg(e.id), array_agg(public.ts_or_null(a.v) at time zone 'Asia/Riyadh') into es, ts from jsonb_array_elements(p_rows) z join public.employees e on e.company_id = p_company and e.emp_no = btrim(z->>'no') cross join lateral jsonb_array_elements_text(z->'at') a(v);
+  -- 0366: HR limited to branches imports for his own people; a number of another branch is answered like one that does not exist
+  select coalesce(array_agg(distinct btrim(z->>'no')) filter (where e.id is null), '{}') into unknown from jsonb_array_elements(p_rows) z left join public.employees e on e.company_id = p_company and e.emp_no = btrim(z->>'no') and public.emp_branch_ok(p_company, e.id);
+  select array_agg(e.id), array_agg(public.ts_or_null(a.v) at time zone 'Asia/Riyadh') into es, ts from jsonb_array_elements(p_rows) z join public.employees e on e.company_id = p_company and e.emp_no = btrim(z->>'no') and public.emp_branch_ok(p_company, e.id) cross join lateral jsonb_array_elements_text(z->'at') a(v);
   for x in select distinct y from unnest(es) y loop
     begin perform public.not_own_pay(p_company, x); exception when others then own := own || x; msg := sqlerrm; end; end loop;
   for g in select q.*, a.id aid, a.check_in ci, a.check_out co, a.source src, a.note anote from public.punch_groups(es, ts) q left join public.attendance a on a.employee_id = q.emp and a.day = q.day where q.ti <= now() + interval '5 minutes' order by 1, 2 loop
