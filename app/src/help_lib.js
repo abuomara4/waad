@@ -86,6 +86,11 @@ const HELP = {
     ['إذا كنت مدير مشروع تظهر هنا ساعات فريقك بانتظار اعتمادك.', 'If you manage a project, your team\'s hours waiting for approval appear here.']] },
   '#/resources': { t: ['إشغال الفريق', 'Team allocation'], s: [
     ['يعرض نسبة تفرغ كل موظف على المشاريع الجارية أسبوعا بأسبوع، من نسب «الفريق» في كل مشروع. الأحمر يعني أكثر من 100%.', 'Shows each employee\'s allocation on active projects week by week, from each project\'s «Team» tab. Red means over 100%.']] },
+  '#/acctfirm': { t: ['مكتب المحاسبة والمراجعة', 'Accounting and audit office'], s: [
+    ['اختر مكتبا من المكاتب المعتمدة، أو اكتب رمز مكتبك الحالي، ثم حدد العمل والسنة المالية وتاريخ انتهاء الاطلاع. يصل الطلب إلى المكتب بعد موافقة المالك.', 'Choose one of the approved offices, or type your present office\'s code, then set the job, the financial year and the day access ends. The request reaches the office once the owner agrees.'],
+    ['يقرأ المكتب الدفاتر ولا يعدلها. يطلب منك مستندات ويقترح قيودا، وأنت ترسل وترحل أو ترفض. وترى في «سجل الاطلاع» من فتح ماذا ومتى.', 'The office reads the books and changes nothing. It asks you for documents and proposes entries; you send, post or refuse. The access log shows who opened what and when.'],
+    ['«هل يلزم منشأتك مراجع حسابات؟» يجيب من أرقام دفاترك مع رقم المادة، ويجهز مسودة الإفادة إذا لم يلزم. الجواب للاسترشاد وتحقق منه مع مستشارك.', '«Does your company need an auditor?» answers from your books\' figures with the article number, and prepares the draft statement when none is needed. It is guidance; check it with your adviser.'],
+    ['«إنهاء» يوقف اطلاع المكتب فورا، ويبقى السجل والمستندات عندك.', '«End» stops the office\'s access at once; the record and documents stay with you.']] },
   '#/zakat': { t: ['الزكاة التقديرية', 'Zakat estimate'], s: [
     ['الأرقام من دفاترك ويمكن تعديلها، وكل خانة مكتوب بجانبها مادتها في اللائحة.', 'The figures come from your books and can be changed; each one shows its article in the regulation.'],
     ['النتيجة استرشادية؛ راجعها مع محاسبك، والإقرار الرسمي في بوابة الهيئة.', 'The result is a guide; review it with your accountant. The official return is filed on the ZATCA portal.']] },

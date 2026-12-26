@@ -192,3 +192,16 @@ function dlPages(doc) {
     const g = document.createElement('tr'); g.innerHTML = `<td colspan="${hd.children.length}" style="border:0;padding:0;height:${Math.ceil((p + 1) * H + M - y(r))}px;background:#fff"></td>`; r.before(g); g.after(hd.cloneNode(true)); } }
   doc.querySelectorAll('.dl-foot').forEach(f => { const p = Math.floor(y(f) / H); if (end(f) > (p + 1) * H - M && end(f) - y(f) < H - 2 * M) { const g = document.createElement('div'); g.style.height = Math.ceil((p + 1) * H + M - y(f)) + 'px'; f.before(g); } });
 }
+/* 0380: the draft statement filed with the deposit when no auditor is required (executive regulation of the Companies Law, art. 7/2). Arabic only: it goes
+   to the Saudi Business Center. y = the financial year, a = the answers and figures of #/acctfirm?t=need, end = the year's last day */
+function auditExemptDoc(y, a, end) {
+  const co = S.company || {}, d = document.createElement('div'), two = !a.first, row = (t, k, f) => `<tr><td>${t}</td><td class="num">${f(a.now[k])}</td>${two ? `<td class="num">${f(a.prev[k])}</td>` : ''}</tr>`, m = v => money(+v);
+  d.className = 'pdoc'; d.dir = 'rtl'; d.lang = 'ar'; d.setAttribute('data-nt', '');
+  d.innerHTML = `<section style="padding:10mm">${printHead('إفادة بعدم انطباق شرط مراجع الحسابات')}<p>السنة المالية المنتهية في <b class="num">${esc(end)}</b></p>
+    <p>تفيد ${esc(uN(co.name) || "")}${co.cr_no ? `، سجل تجاري رقم <span class="num">${esc(co.cr_no)}</span>` : ''}، بما يلي استنادا إلى الفقرة 2 من المادة 7 من اللائحة التنفيذية لنظام الشركات:</p>
+    <ol><li>أن شرط تعيين مراجع حسابات لا ينطبق عليها لهذه السنة، لتحقق وصف الشركة المتناهية الصغر أو الصغيرة فيها، ولأنها ليست من الحالات المستثناة في الفقرة 1 من المادة 19 من نظام الشركات.</li>
+    <li>أن أحدا من الشركاء أو المساهمين المالكين 10% على الأقل من الحصص أو الأسهم التي لها حق التصويت لم يطلب كتابة تعيين مراجع حسابات لهذه السنة.</li></ol>
+    <table class="lines"><thead><tr><th>البيان</th><th class="num">${y}</th>${two ? `<th class="num">${y - 1}</th>` : ''}</tr></thead><tbody>${row('الإيرادات السنوية', 'revenue', m)}${row('مجموع الأصول', 'assets', m)}${row('عدد الموظفين', 'staff', v => esc(v))}</tbody></table>
+    <p>الاسم: ........................................</p><p>الصفة (المدير أو رئيس مجلس الإدارة): ........................................</p><p>التوقيع والتاريخ: ........................................</p></section>`;
+  return d;
+}

@@ -413,6 +413,7 @@ video{-webkit-touch-callout:none}
   var tsStart=function(){if(!TSK)return;document.getElementById('lfts').hidden=false;if(window.turnstile)return tsRender();if(tsLoad)return;tsLoad=true;
     window.waadTs=tsRender;var sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=waadTs';sc.async=true;
     sc.onerror=function(){tsLoad=false;err(tm('down'))};document.head.appendChild(sc)};
+  var AC=!!f.querySelector('[name=of]');   // 0380: the accounting offices' page (accountants.html) runs this same script (site/build.py apply_parts)
   var steps=f.querySelectorAll('[data-step]'),dots=f.querySelectorAll('[data-sv]');
   var show=function(n){step=n;steps.forEach(function(d){d.hidden=+d.getAttribute('data-step')!==n});dots.forEach(function(d){d.style.opacity=+d.getAttribute('data-sv')===n?'1':'.45'});
     document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';if(n===3)tsStart();f.scrollIntoView({block:'start',behavior:'smooth'})};
@@ -422,7 +423,8 @@ video{-webkit-touch-callout:none}
   var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(DG(v).replace(/[\s-]/g,''))};
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
     if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
-    if(n===1&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
+    if(n===1&&!AC&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
+    if(n===1&&AC&&!checked('of').length)return err(T('اختر ما يقدمه المكتب: مسك الدفاتر أو مراجعة الحسابات أو كلاهما.','Choose what the office offers: bookkeeping, auditing or both.')),false;
     if(n===1&&f.ft.value==='professional_company'&&f.cr.value.trim().length<5){f.cr.focus();return err(T('اكتب رقم سجل الشركة المهنية.','Enter the professional company registration number.')),false}
     if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(DG(f.sa.value).trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
     if(n===1&&f.map.value.trim()&&!/^https:\/\/\S{6,}$/i.test(f.map.value.trim())){f.map.focus();return err(T('رابط الخرائط يبدأ بـ https://','The map link starts with https://')),false}
@@ -439,9 +441,10 @@ video{-webkit-touch-callout:none}
     var b=document.getElementById('lfsend'); b.disabled=true; m.style.color=''; m.textContent=T('جارٍ الإرسال…','Sending…');
     if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
     var p={
-      name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
-      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:DG(f.plic.value),phone:DG(f.phone.value),email:f.email.value,
+      name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:(f.year||{}).value||null,lawyers_count:+(f.cnt||{}).value||null,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic?DG(f.plic.value):null,phone:DG(f.phone.value),email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
+    if(AC){p.kind='acct';p.offers=checked('of');p.license_scope=f.scope.value}
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
     // confirmed by e-mail; the database refuses that way once the Waad team switches the check on (0273 platform_lawfirm_captcha_set)
     var direct=function(){return fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p})})};
@@ -480,7 +483,7 @@ video{-webkit-touch-callout:none}
         <a href="knowledge.html"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a><a href="contact.html#faq"><span class="ar">الأسئلة الشائعة</span><span class="en">FAQ</span></a><a href="news.html"><span class="ar">أخبار الأنظمة</span><span class="en">Regulation news</span></a><a href="blog.html"><span class="ar">المدونة</span><span class="en">Blog</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en">Free tools</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en">User guide</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en">Service status</span></a>
       </div>
       <div class="fcol"><h2><span class="ar">وعد</span><span class="en">Waad</span></h2>
-        <a href="about.html"><span class="ar">من وراء وعد</span><span class="en">Who is behind Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en">Complaints</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
+        <a href="about.html"><span class="ar">من وراء وعد</span><span class="en">Who is behind Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en">Complaints</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a><a href="accountants.html"><span class="ar">مكاتب المحاسبة والمراجعة</span><span class="en">Accounting and audit offices</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
       </div>
     </div>
     <div class="fbot"><div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات</span><span class="en">Waad Information Technology Co.</span></div><div class="ftag"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en">Precise solutions.. for a trusted promise</span></div></div>

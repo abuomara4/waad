@@ -28185,6 +28185,17 @@ set role authenticated;
 select t.ok(jsonb_array_length(public.acct_room(:'e80')->'messages') = 2 and (select count(*) = 2 from public.acct_files where engagement_id = :'e80'), 'offices (0380): the company keeps the record');
 select t.err(format('insert into public.acct_files(engagement_id, company_id, side, file_name) values (%L, %L, %L, %L)', :'e80', :'c80', 'company', 'x.pdf'), 'انتهى هذا الارتباط', 'offices (0380): nothing more goes into it');
 select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"books","firm":"' || :'fi80' || '",' || :'eg80'), 'المادة 20 فقرة 3', 'offices (0380): who audited the year does not keep its books later');
+-- an engagement past its end beside its renewal: its record still opens, and it cannot come back beside the new one
+reset role; insert into public.acct_engagements(company_id, firm_id, role, fy_from, fy_to, ends_on, appointed_by, appointed_on, contact_name, status, consent_at, accepted_at)
+  values (:'c80', :'fj80', 'audit', :y80, :y80, public.riyadh_today() - 5, 'partners', '2025-01-05', 'المالك', 'active', now(), now()) returning id as xo80 \gset
+insert into public.acct_engagements(company_id, firm_id, role, fy_from, fy_to, ends_on, appointed_by, appointed_on, contact_name, status, consent_at, accepted_at)
+  values (:'c80', :'fj80', 'audit', :y80, :y80, public.riyadh_today() + 50, 'partners', '2025-01-05', 'المالك', 'active', now(), now()) returning id as xn80 \gset
+set role authenticated;
+select t.ok((public.acct_room(:'xo80')->>'over')::boolean, 'offices (0380): the record of a past engagement opens beside its renewal');
+select t.err(format('select public.acct_extend(%L, %L)', :'xo80', public.riyadh_today() + 20), 'ارتباط قائم', 'offices (0380): and is not extended beside it');
+reset role; select pg_temp.shut80(:'n80', :'xo80', :y80, 'past its end, renewed') \g /dev/null
+reset role; select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.acct_end(:'xn80', 'اختبار') \g /dev/null
 -- the bookkeeper: drafts, never postings
 select public.acct_engage(:'c80', replace('{"role":"books","firm":"' || :'fi80' || '",' || :'eg80', :'y80' || ',"contact', (:y80 + 1) || ',"contact')::jsonb || jsonb_build_object('fy_from', :y80 + 1), true) as w80 \gset
 select pg_temp.as80(:'m80') \g /dev/null

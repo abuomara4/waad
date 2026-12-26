@@ -226,6 +226,7 @@ declare lic text := (select lower(btrim(f.license_no)) from public.law_firms f w
 begin
   if tg_op = 'UPDATE' and (new.company_id, new.firm_id, new.role) is distinct from (old.company_id, old.firm_id, old.role) then raise exception 'لا يتغير طرفا الارتباط ولا نوعه: أنه هذا الارتباط وأنشئ غيره'; end if;
   if new.status not in ('owner_wait', 'sent', 'active') then return new; end if;
+  if tg_op = 'UPDATE' and (new.status, new.fy_from, new.fy_to, new.ends_on) is not distinct from (old.status, old.fy_from, old.fy_to, old.ends_on) then return new; end if;   -- opening the room of a past one changes nothing
   perform pg_advisory_xact_lock(hashtext('acct_eng:' || new.company_id));
   if exists(select 1 from public.acct_engagements x join public.law_firms f on f.id = x.firm_id
              where x.company_id = new.company_id and x.id <> new.id and x.role <> new.role and (x.firm_id = new.firm_id or lower(btrim(f.license_no)) = lic)
@@ -664,7 +665,7 @@ select public.zz_p380('audit_adj_decide', '''تسوية مقترحة من الم
 -- a second manager account made from a new set-up link (the first manager left, or somebody else got the link): no company's books open to it
 -- until that company agrees again. So whoever sends the links, Waad's team included, gains nothing by it
 select public.zz_p380('law_firm_user_claim', 'insert into public.law_firm_users(user_id, firm_id,', 'if x.invite_token is not null and exists(select 1 from public.law_firm_users where firm_id = x.firm_id) then
-    update public.acct_engagements set status = ''owner_wait'', consent_at = null, consent_by = null, hold_note = ''أُنشئ للمكتب حساب مدير جديد برابط إعداد جديد، فتوقف اطلاعه حتى توافقوا من جديد'' where firm_id = x.firm_id and status in (''sent'', ''active'');
+    update public.acct_engagements set status = ''owner_wait'', consent_at = null, consent_by = null, hold_note = ''أُنشئ للمكتب حساب مدير جديد برابط إعداد جديد، فتوقف اطلاعه حتى توافقوا من جديد'' where firm_id = x.firm_id and status in (''sent'', ''active'') and ends_on >= public.riyadh_today();
   end if;
   insert into public.law_firm_users(user_id, firm_id,');
 

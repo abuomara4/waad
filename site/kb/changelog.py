@@ -2,6 +2,14 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('27 ديسمبر 2026', '27 December 2026', [
+  ('مكتب المحاسبة والمراجعة (0380): تختار المنشأة مكتبا يمسك دفاترها أو مراجع حسابات مرخصا يراجعها من داخل وعد، وتوافق على ما يراه ولأي سنة، وترى كل ما فتحه، وتنهي اطلاعه متى شاءت. الرواتب تظهر له مبالغ مجمعة بلا أسماء',
+   'Accounting and audit offices (0380): a company chooses an office to keep its books or a licensed auditor to audit them from inside Waad, agrees to what it sees and for which year, sees everything it opened, and ends the access whenever it likes. Pay appears to it as totals without names'),
+  ('بوابة لمكاتب المحاسبة ومراجعي الحسابات (0380): كل المنشآت في قائمة واحدة، ومستندات مطلوبة وقيود مقترحة ترحلها المنشأة وتقرير موقع، ولا يجمع مكتب بين مسك الدفاتر ومراجعتها للسنة نفسها، والانضمام من صفحة جديدة في الموقع',
+   "A portal for accounting offices and auditors (0380): all clients in one list, documents asked for, entries the company posts, and the signed report. One office never keeps and audits the same year's books. Offices apply on a new page of the website"),
+  ('هل يلزم منشأتك مراجع حسابات؟ (0380): جواب من أرقام دفاترك مع رقم المادة في نظام الشركات، ومسودة إفادة جاهزة إذا لم يلزم، وتذكير بموعد إيداع القوائم المالية',
+   "Does your company need an auditor? (0380): an answer from your books' figures with the article of the Companies Law, a ready draft statement when none is needed, and a reminder of the date to deposit the financial statements"),
+ ]),
  ('26 ديسمبر 2026', '26 December 2026', [
   ('ضريبة القيمة المضافة (0374): الفترة التي قُدّم إقرارها مقفلة أمام أي مستند يغيّرها مع إرشاد إلى طريقة التصحيح النظامية، والتصدير بنسبة صفر من الفاتورة نفسها مع متابعة مستنداته خلال 90 يوما',
    'VAT (0374): a period whose return was filed is closed to any document that would change it, with guidance on the lawful way to correct it. Exports at zero rate are set on the invoice itself, with their papers followed for 90 days'),
