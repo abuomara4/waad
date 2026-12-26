@@ -218,7 +218,7 @@ VIEWS['#/bins'] = async (page, arg, q) => {
 };
 const PK_S = { open: ['بانتظار التجهيز', 'wait'], picked: ['جُهّزت', 'info'], packed: ['غُلّفت', 'info'], done: ['سُلّمت للشحن', 'ok'], cancelled: ['ملغاة', ''] };
 VIEWS['#/picking'] = async (page, arg, q) => {
-  const [rows, whs, em, orders] = await Promise.all([db.get('pick_lists', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }), x5Whs(), employeesMap(true).catch(() => ({})),
+  const [rows, whs, em, orders] = await Promise.all([db.get('pick_lists', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }), x5Whs(), namesMap().catch(() => ({})),
     db.get('sales_orders', { company_id: 'eq.' + S.cid, kind: 'eq.order', status: 'eq.open', order: 'date.desc', limit: 200, select: 'id,no,party_id,warehouse_id' }).catch(() => [])]);
   const whm = {}; whs.forEach(w => whm[w.id] = w.name); const pm = {}; (await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name' }).catch(() => [])).forEach(p => pm[p.id] = p.name);
   const st = (q && q.get('s')) || 'active', ls = rows.filter(r => st === 'all' || (st === 'active' ? ['open', 'picked', 'packed'].includes(r.status) : r.status === st));

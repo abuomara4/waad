@@ -48,7 +48,7 @@ VIEWS['#/projects'] = async (page, arg) => {
 };
 
 async function projectForm(p) {
-  const [parties, em, tpls, deps] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), employeesMap(true),
+  const [parties, em, tpls, deps] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), prjPeople(),
     p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []), db.get('departments', Object.assign(C(), { select: 'id,name,name_en', order: 'name' })).catch(() => [])]);
   const v = p || { billing: 'fixed', status: 'active' };
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));

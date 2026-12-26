@@ -456,7 +456,7 @@ async function bomCost(item) {
 }
 /* 0308: the steps of an order — its check points, who worked and for how long */
 async function moOps(o, name) {
-  const [ops, em, ss] = await Promise.all([db.rpc('mo_ops', { p_mo: o.id }), employeesMap().catch(() => ({})), supSet()]), live = Object.values(em).filter(e => !e.end_date || e.end_date >= today()), op = ['open', 'in_progress', 'done'].includes(o.status);
+  const [ops, em, ss] = await Promise.all([db.rpc('mo_ops', { p_mo: o.id }), namesMap().catch(() => ({})), supSet()]), live = Object.values(em).filter(e => !e.end_date || e.end_date >= today()), op = ['open', 'in_progress', 'done'].includes(o.status);
   if (!ops.length) return modal(o.no + ' · ' + name, `<p class="muted">${esc(tr('لا مسار لهذا الصنف'))} <a href="#/workcenters">${esc(tr('مراكز العمل ومسارات التصنيع'))}</a></p>`);
   const QS = { none: ['لم يُفحص', 'wait'], pass: ['اجتاز', 'ok'], partial: ['اجتاز جزئيا', 'ok'], fail: ['لم يجتز', 'bad'] };
   const d = modal(o.no + ' · ' + name, `${ops.map(x => `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b><span class="num">${x.seq}.</span> ${esc(x.name)} <span class="small muted">${esc(x.center)}</span></b><span class="small">${esc(tr('مخطط'))} <span class="num">${+x.planned_min}</span> · ${esc(tr('فعلي'))} <b class="num ${+x.actual_min > +x.planned_min ? 'bad' : ''}">${+x.actual_min}</b> ${esc(tr('دقيقة'))}</span></div>

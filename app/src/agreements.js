@@ -22,7 +22,7 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
   const agTabs = t => entOk ? `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap"><a href="#/agreements" class="${t === 'list' ? 'on' : ''}">${esc(tr('العقود'))}</a><a href="#/agreements?t=ent" class="${t === 'ent' ? 'on' : ''}">${esc(tr('استحقاقات الخدمة'))}</a></nav>` : '';
   if (entOk && p.get('t') === 'ent') { page.innerHTML = agTabs('ent') + '<div id="agent"></div>'; return csContractsView($('#agent', page), p); }
   const [rows, parties, em] = await Promise.all([db.get('agreements', { company_id: 'eq.' + S.cid, order: 'end_date.asc.nullslast,created_at.desc' }),
-    db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []), employeesMap().catch(() => ({}))]);
+    db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []), namesMap().catch(() => ({}))]);
   const pm = {}; parties.forEach(x => pm[x.id] = x);
   const due = rows.filter(a => { const d = agLeft(a); return d != null && d <= Math.max(a.notice_days, 7); });
   const shown = rows.filter(a => (!dir || a.direction === dir) && (st === 'all' || (st === 'live' ? ['active', 'draft'].includes(a.status) : st === 'due' ? due.includes(a) : a.status === st))

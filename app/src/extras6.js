@@ -85,7 +85,7 @@ window.addEventListener('online', () => fjqFlush()); setInterval(() => fjqFlush(
 const fjMap = j => j.lat != null ? ` <a href="https://www.google.com/maps?q=${+j.lat},${+j.lng}" target="_blank" rel="noopener noreferrer">${esc(tr('الخريطة'))}</a>` : '';
 VIEWS['#/fieldjobs'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
-  const [rows, em, parties, tickets] = await Promise.all([db.get('field_jobs', { company_id: 'eq.' + S.cid, order: 'scheduled_at.desc', limit: 400 }), employeesMap(true).catch(() => ({})),
+  const [rows, em, parties, tickets] = await Promise.all([db.get('field_jobs', { company_id: 'eq.' + S.cid, order: 'scheduled_at.desc', limit: 400 }), namesMap().catch(() => ({})),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone', order: 'name' }).catch(() => []),
     db.get('service_tickets', { company_id: 'eq.' + S.cid, status: 'in.(new,open,waiting)', select: 'id,no,subject,party_id', order: 'created_at.desc' }).catch(() => [])]);
   const sks = await db.get('tech_skills', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => []);   // 0356

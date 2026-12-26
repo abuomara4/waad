@@ -1923,7 +1923,8 @@ async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = 
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
 // 0371: who is who by name (number, name, last day, the user behind him) for the teams that work with every colleague and read nobody's file:
 // IT, legal, the board, risk, projects, sales and service (staff_names). HR, finance and the owner have the whole rows already.
-async function staffNames() { if (!cache.names) cache.names = await db.rpc('staff_names', { p_company: S.cid }).catch(() => []) || []; return cache.names; }
+const namesFor = () => !plainEmp() || has('itadmin') || !!(S.perms && S.perms.size) || S.itTeam || S.legalTeam || S.govTeam || S.csTeam || S.myPM || !!(S.grc && S.grc.size);   // the server decides (names_ok); this only saves asking
+async function staffNames() { if (!namesFor()) return []; if (!cache.names) cache.names = await db.rpc('staff_names', { p_company: S.cid }).catch(() => []) || []; return cache.names; }
 async function namesMap() { const m = Object.assign({}, await employeesMap()); if (has('owner', 'admin', 'hr', 'finance') || (S.perms && S.perms.has('hr_emp'))) return m;
   (await staffNames()).forEach(x => { if (x.id && !m[x.id]) m[x.id] = { id: x.id, emp_no: x.emp_no, full_name: x.full_name, full_name_en: x.full_name_en, end_date: x.end_date, name_only: true }; }); return m; }
 // the users with their names: [{ user_id, employee_id, role, extra_roles, name, it, gone }]; a role only for who may read the members

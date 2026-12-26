@@ -86,7 +86,7 @@ VIEWS['#/commissions'] = async page => {
   if (!(can('sales') || mgr || hr)) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const q = new URLSearchParams(location.hash.split('?')[1] || ''), lm = lastMonthEnd().slice(0, 7), m = /^\d{4}-\d{2}$/.test(q.get('m') || '') ? q.get('m') : lm, [y, mo] = m.split('-').map(Number);
   const [plans, rows, em, runs] = await Promise.all([db.get('commission_plans', { company_id: 'eq.' + S.cid, order: 'created_at' }).catch(() => []),
-    db.get('commissions', { company_id: 'eq.' + S.cid, year: 'eq.' + y, month: 'eq.' + mo, order: 'amount.desc' }), employeesMap(),
+    db.get('commissions', { company_id: 'eq.' + S.cid, year: 'eq.' + y, month: 'eq.' + mo, order: 'amount.desc' }), namesMap(),
     hr ? db.get('payroll_runs', { company_id: 'eq.' + S.cid, status: 'eq.draft', order: 'year.desc,month.desc' }).catch(() => []) : []]);
   const en = id => id ? (em[id] || {}).full_name || '' : tr('كل المندوبين'), tiers = p => p.tiers.map(t => `${esc(tr('من'))} <span class="num">${moneyN(t.from || 0)}</span>: <b class="num">${+t.pct}%</b>`).join(' · ');
   const st = { calculated: ['محسوبة', 'wait'], approved: ['معتمدة', 'ok'], payroll: ['في مسير الرواتب', ''] };

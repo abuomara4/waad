@@ -204,7 +204,7 @@ async function salesFcView(page) {
 /* ----- 14. delivery: driver and proof of delivery ----- */
 const DST = { pending: ['لم يخرج', ''], out: ['مع المندوب', 'wait'], delivered: ['سُلّم', 'ok'], failed: ['تعذر التسليم', 'bad'] };
 async function dnDeliveryBox(n) {
-  const mgr = can('sales') || can('stock'), em = mgr ? await employeesMap() : {};
+  const mgr = can('sales') || can('stock'), em = mgr ? await namesMap() : {};
   const live = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
   return `<div class="card" id="dnd"><h2>${esc(tr('التوصيل'))} <span class="badge ${DST[n.dstatus][1]}">${esc(tr(DST[n.dstatus][0]))}</span></h2>
     ${mgr && n.status !== 'void' && n.dstatus !== 'delivered' ? `<div class="row" style="gap:6px;flex-wrap:wrap">${field('المندوب', `<select id="dndr"><option value="">—</option>${live.map(e => opt(e.id, e.full_name, n.driver_id || '')).join('')}</select>`)}<button type="button" class="btn sm" id="dnda">${esc(tr('تعيين'))}</button><button type="button" class="btn sm pri" id="dndp">${esc(tr('تسجيل التسليم'))}</button></div>` : n.driver_id && em[n.driver_id] ? `<p>${esc(tr('المندوب'))}: ${esc(em[n.driver_id].full_name)}</p>` : ''}

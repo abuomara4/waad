@@ -245,7 +245,7 @@ VIEWS['#/drivers'] = async (page, arg, q) => {
   }
   const [rows, accs, sets] = await Promise.all([db.rpc('cod_open', { p_company: S.cid }), db.get('accounts', { company_id: 'eq.' + S.cid, parent_code: 'eq.1100', is_header: 'is.false', select: 'code,name', order: 'code' }),
     db.get('cod_settlements', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 100 }).catch(() => [])]);
-  const em = await employeesMap().catch(() => ({})), drv = [...new Set(rows.filter(r => r.collected != null).map(r => r.driver))];
+  const em = await namesMap().catch(() => ({})), drv = [...new Set(rows.filter(r => r.collected != null).map(r => r.driver))];
   page.innerHTML = head + `<div class="card" id="scvt"><h2>${esc(tr('التحصيل غير المسوّى'))}</h2>${tbl([{ t: 'الإذن', h: r => `<a href="#/deliveries/${r.id}" class="num">${esc(r.no)}</a>` }, { t: 'المندوب', h: r => `<span data-nt>${esc(r.driver_name || '—')}</span>` }, { t: 'العميل', h: r => `<span data-nt>${esc(r.customer)}</span>` },
       { t: 'المطلوب', r: 1, h: r => money(r.amount) }, { t: 'المحصّل', r: 1, h: r => r.collected == null ? bdg('لم يُحصّل', 'wait') : money(r.collected) }, { t: 'الطريقة', h: r => esc(tr(SCV_PM[r.method] || '—')) }], rows, { empty: 'لا تحصيل مفتوح' })}
       ${drv.length && can('sales') ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${drv.map(d => `<button type="button" class="btn pri" data-scvst="${d}">${esc(tr('تسوية'))} · ${esc((em[d] || {}).full_name || (rows.find(r => r.driver === d) || {}).driver_name || '')}</button>`).join('')}</div>` : ''}</div>
