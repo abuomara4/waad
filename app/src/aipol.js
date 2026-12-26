@@ -3,7 +3,7 @@
    and publishes itself. Both languages are here, so extract.py leaves the file out. */
 const AI_POLICY = {
   title: 'سياسة استخدام الذكاء الاصطناعي', title_en: 'Policy on the Use of Artificial Intelligence',
-  body: `قالب تراجعه المنشأة وتعدّله قبل اعتماده.
+  body: `قالب استرشادي تراجعه المنشأة وتعدّله قبل اعتماده، وليس شهادة التزام.
 
 1. الغرض
 توضح هذه السياسة كيف نستخدم أدوات الذكاء الاصطناعي في العمل، وتسري على كل العاملين وعلى كل أداة تُستخدم لأغراض العمل.
@@ -25,7 +25,7 @@ const AI_POLICY = {
 
 7. المراجعة
 تُراجع هذه السياسة مرة في السنة على الأقل، وعند كل تغيير مؤثر في الأدوات أو الأنظمة المطبقة.`,
-  body_en: `A template for the company to review and edit before approving it.
+  body_en: `A guiding template for the company to review and edit before approving it. It is not a certificate of compliance.
 
 1. Purpose
 This policy explains how we use artificial intelligence tools at work. It applies to everyone who works here and to every tool used for work.

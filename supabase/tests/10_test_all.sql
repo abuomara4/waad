@@ -27962,17 +27962,17 @@ insert into public.risks(company_id, title, category, likelihood, impact, treatm
 set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
 select t.ok((select x->'suppliers'->0->>'name' = 'مورد الذكاء 377' and jsonb_array_length(x->'suppliers') = 1 and x->'systems' @> '[{"name":"نظام التذاكر 377"}]' from (select public.ai_lookups(:'c88') x) z), 'AI (0377): the compliance team picks a supplier and a system by name, no customers');
 insert into public.ai_systems(company_id, name, purpose, party_id, it_system_id, department_id, owner_user, status, decides_people, decides_on, human_review, personal_data, leaves_ksa, ropa_id)
-  values (:'c88', ' مساعد الردود 377 ', 'يقترح ردا على العميل', :'su88', :'it88', :'dp88', :'e88', 'trial', true, '{discipline}', true, true, false, :'ro88') returning id as s88 \gset
-select t.ok((select no like 'AI-%' and name = 'مساعد الردود 377' and created_by = :'c88u' and created_by_name is not null and decision is null from public.ai_systems where id = :'s88'), 'AI (0377): numbered, signed by who registered it, not decided');
+  values (:'c88', ' مساعد الردود 377 ', 'يقترح ردا على العميل', :'su88', :'it88', :'dp88', :'e88', 'study', true, '{discipline}', true, true, false, :'ro88') returning id as s88 \gset
+select t.ok((select no like 'AI-%' and name = 'مساعد الردود 377' and created_by = :'c88u' and decision is null from public.ai_systems where id = :'s88'), 'AI (0377): numbered, signed by who registered it, not decided');
 select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'مباشرة', 'use')$$, 'ثم يُعتمد', 'AI (0377): not in use on the day it is registered');
 select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'s88' || $$'$$, 'قبل اعتماده', 'AI (0377): nor before the decision');
 select t.err($$update public.ai_systems set decision = 'approved' where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): the decision is not written by hand');
-select t.err($$insert into public.ai_systems(company_id, name, reported_by_name) values ('$$ || :'c88' || $$', 'اسم', 'غيري')$$, '42501|permission denied', 'AI (0377): nor who reported it');
+select t.err($$insert into public.ai_systems(company_id, name, reported_by) values ('$$ || :'c88' || $$', 'اسم', '$$ || :'e88' || $$')$$, '42501|permission denied', 'AI (0377): nor who reported it');
 select t.err($$delete from public.ai_systems where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): stopped, never deleted');
 select t.err($$insert into public.ai_systems(company_id, name, party_id) values ('$$ || :'c88' || $$', 'عميل لا مورد', '$$ || :'cu88' || $$')$$, 'اختر موردا', 'AI (0377): the supplier is a supplier');
 select t.err($$insert into public.ai_systems(company_id, name, owner_user) values ('$$ || :'c88' || $$', 'مسؤول غريب', '$$ || :'x88' || $$')$$, 'ليس من مستخدمي', 'AI (0377): the person answerable is of the company');
 select t.err($$insert into public.ai_systems(company_id, name, decides_people, decides_on) values ('$$ || :'c88' || $$', 'نوع خاطئ', true, '{anything}')$$, 'check', 'AI (0377): a decision outside the list is refused');
-select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'غير من سجّله', 'AI (0377): who registered it does not approve it');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): who registered it does not approve it');
 -- the guiding questions, with a document
 select public.ai_answers_save(:'s88', jsonb_build_array(jsonb_build_object('q', 'infra1', 'a', 'yes', 'dk', 'policy', 'di', :'po88'), jsonb_build_object('q', 'gov2', 'a', 'no', 'note', 'لم تُنشر بعد')));
 select public.ai_answers_save(:'s88', '[{"q":"gov2","a":"partly","note":"نُشرت لإدارة واحدة"},{"q":"infra2","a":""}]');
@@ -27992,7 +27992,7 @@ select t.ok(public.ai_tool_report(:'c88', '{"name":"مترجم 377","purpose":"�
 select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"مترجم 377","purpose":"مرة أخرى"}')$$, 'من قبل', 'AI (0377): once while it is studied');
 select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"","purpose":"شيء"}')$$, 'اسم الأداة', 'AI (0377): with its name');
 select t.err($$select public.ai_tool_report('$$ || :'x_88' || $$', '{"name":"أداة","purpose":"شيء"}')$$, '42501|غير مصرح', 'AI (0377): not in another company');
-select t.ok((select x->'owned'->0->>'name' = 'مساعد الردود 377' and x->'reported'->0->>'name' = 'مترجم 377' and x->'reported'->0->>'status' = 'study' from (select public.ai_mine(:'c88') x) z), 'AI (0377): he sees what he answers for and what he reported');
+select t.ok((select x->'owned' = '[]' and x->'reported'->0->>'name' = 'مترجم 377' and x->'reported'->0->>'status' = 'study' from (select public.ai_mine(:'c88') x) z), 'AI (0377): he sees what he reported; the system he will answer for is not in use yet');
 select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): but not the register');
 select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'من موظف')$$, 'row-level|42501', 'AI (0377): nor writes in it');
 select t.err($$select public.ai_lookups('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor reads the suppliers');
@@ -28013,7 +28013,7 @@ select t.ok((select (x->>'v')::int = 1 from jsonb_array_elements(public.my_repor
 update public.ai_systems set used_by = 'خدمة العملاء' where id = :'s88';
 select t.ok((select decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): a small correction keeps the decision');
 update public.ai_systems set leaves_ksa = true where id = :'s88';
-select t.ok((select decision is null and decided_by_name is null and status = 'use' from public.ai_systems where id = :'s88'), 'AI (0377): what it was decided on has changed: a new decision is asked');
+select t.ok((select decision is null and decided_by is null and status = 'use' and not cancel_told from public.ai_systems where id = :'s88'), 'AI (0377): what it was decided on has changed: a new decision is asked');
 reset role;
 select t.ok((select used = 1 and attention = 1 from public.ai_counts(:'c88')), 'AI (0377): and it is counted among those needing attention');
 set role authenticated;
@@ -28037,10 +28037,89 @@ select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'
 select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, '42501|غير مصرح', 'AI (0377): nor its links');
 -- somebody limited to a branch
 select pg_temp.as88(:'b88') \g /dev/null
-select t.ok((select count(*) = 1 and bool_and(id = :'r88') from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): the risk officer of one branch does not see a system somebody of another branch answers for, nor its answers');
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): the risk officer of one branch sees neither the system nor the report of another branch, nor the answers');
 select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor acts on it');
 insert into public.ai_systems(company_id, name, owner_user) values (:'c88', 'نظام فرع جدة', :'b88');
-select t.ok((select count(*) = 2 from public.ai_systems), 'AI (0377): his own he registers and sees');
+select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): his own he registers and sees');
+-- a name of another branch is not told: a report of the other branch that he answers for
+reset role; update public.ai_systems set owner_user = :'b88' where id = :'r88'; set role authenticated;
+select t.ok((select count(*) = 1 from public.ai_systems where id = :'r88') and x::text !~ 'زميل 377 رقم (2|4)' and x->'log' @> '[{"kind":"reported","hid":true,"by":null}]' and jsonb_typeof(x->'people') = 'array', 'AI (0377): somebody of one branch reads the history without the names of the others', x::text) from (select public.ai_log(:'c88', :'r88') x) z;
+select t.err($$select * from public.ai_history$$, '42501|permission denied', 'AI (0377): the history is read through its function only');
+select t.ok(public.ai_log(:'c88', :'s88')->'log' = '[]', 'AI (0377): nor the history of a system he does not see');
+-- ===== whoever is or was tied to a system never decides on it =====
+select pg_temp.as88(:'c88u') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الترجمة', 'ترجمة', :'a88', false, true, true) returning id as n88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+update public.ai_systems set owner_user = :'e88' where id = :'n88';
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): he gives his own system another name and still does not approve it');
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', false, 'سبب')$$, 'لا يقرر فيه', 'AI (0377): nor refuses it');
+-- a trial with personal data or data going abroad takes the same decision
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): personal data: no trial without a decision');
+select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'بلا إجابات', 'trial')$$, 'تحتاج التجربة قرارا', 'AI (0377): nor with its questions open');
+insert into public.ai_systems(company_id, name, status, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة رسم', 'trial', false, false, false) returning id as f88 \gset
+select t.ok((select status = 'trial' from public.ai_systems where id = :'f88'), 'AI (0377): a harmless trial starts freely');
+select t.err($$update public.ai_systems set decides_people = true where id = '$$ || :'f88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and is free no longer when it decides about people');
+select pg_temp.as88(:'o88') \g /dev/null
+select public.ai_decide(:'n88', true, null, 'trial');
+select t.ok((select status = 'trial' and decision = 'approved' and decided_for = 'trial' from public.ai_systems where id = :'n88'), 'AI (0377): approved for a trial');
+select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'n88' || $$'$$, 'قبل اعتماده', 'AI (0377): which is not an approval for use');
+-- a refusal holds
+select public.ai_decide(:'n88', false, 'يرسل بيانات إلى الخارج');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): a refused system does not go back to a trial by hand');
+update public.ai_systems set status = 'study', personal_data = false, leaves_ksa = false where id = :'n88';
+select t.ok((select decision is null and refused_note = 'يرسل بيانات إلى الخارج' from public.ai_systems where id = :'n88'), 'AI (0377): back to study, the refusal and its reason stay on it');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and a harmless answer does not free it: a new decision');
+select t.err($$update public.ai_systems set refused_on = null where id = '$$ || :'n88' || $$'$$, '42501|permission denied', 'AI (0377): the refusal is not wiped by hand');
+select public.ai_decide(:'n88', true, null);
+select t.ok((select status = 'use' and refused_on is null from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"rejected","note":"يرسل بيانات إلى الخارج"}]', 'AI (0377): decided anew, the old refusal is in the history');
+-- the owner after the approval, the name, the date
+update public.ai_systems set owner_user = :'a88' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"owner","from":"زميل 377 رقم 4","to":"زميل 377 رقم 2"}]', 'AI (0377): a change of owner after the approval is recorded, from whom to whom');
+update public.ai_systems set name = '  أداة الترجمة ' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88'), 'AI (0377): the same name keeps the approval');
+update public.ai_systems set name = 'أداة أخرى' where id = :'n88';
+select t.ok((select decision is null and status = 'use' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log'->0->>'kind' = 'cancelled', 'AI (0377): another name cancels it');
+select t.err($$update public.ai_systems set review_on = '2999-01-01' where id = '$$ || :'n88' || $$'$$, 'ثلاث سنوات', 'AI (0377): a review within three years');
+select pg_temp.as88(:'a88') \g /dev/null
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): the owner asks for no approval of his own');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 1, 'AI (0377): the bell tells the person answerable that the approval fell');
+select public.ai_cancel_seen(:'c88');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 0 and (select decision is null from public.ai_systems where id = :'n88'), 'AI (0377): once');
+select t.err($$select public.ai_review_done('$$ || :'n88' || $$', 'مراجعة', '2999-01-01')$$, 'ثلاث سنوات', 'AI (0377): nor by the review');
+-- a stopped tool is reported again
+select pg_temp.as88(:'e88') \g /dev/null
+select public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') as again88 \gset
+reset role; update public.ai_systems set status = 'stopped' where company_id = :'c88' and no = :'again88'; set role authenticated;
+select t.ok(public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') > :'again88', 'AI (0377): stopped without a decision, it can be reported again');
+-- evidence and links of another company
+reset role; insert into public.policies(company_id, title, body) values (:'x_88', 'سياسة الأخرى', 'نص السياسة') returning id as xp88 \gset
+insert into public.company_documents(company_id, doc_type, title) values (:'x_88', 'other', 'سجل الأخرى') returning id as xd88 \gset
+set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"policy","di":"$$ || :'xp88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): no evidence from a policy of another company');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"company_doc","di":"$$ || :'xd88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): nor from its documents');
+-- the owner leaves: nobody answers for it, the team is told
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'s88'; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c88' and emp_no = '7704';
+select t.ok((select attention = 2 from public.ai_counts(:'c88')), 'AI (0377): an owner who left counts as nobody in the report', (select attention::text from public.ai_counts(:'c88')));
+set role authenticated;
+select t.ok((public.grc_bell(:'c88')->>'ai_lone')::int = 1 and public.ai_log(:'c88')->'gone' = jsonb_build_array(:'s88'::uuid), 'AI (0377): its review goes to the team', public.grc_bell(:'c88')::text);
+-- two-step verification: the password alone opens nothing
+reset role; insert into auth.mfa_factors(id, user_id, status, factor_type, created_at, updated_at) values (gen_random_uuid(), :'c88u', 'verified', 'totp', now(), now());
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers), 'AI (0377): two-step verification on: the password alone reads nothing');
+select t.err($$select public.ai_log('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor the history'); select t.err($$select public.ai_mine('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor his own part');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor writes'); select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة","purpose":"شيء ما"}')$$, '42501|غير مصرح', 'AI (0377): nor reports');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false); select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): the code opens it');
+select set_config('request.jwt.claims', '', false);
+-- a company whose subscription ended: read, not written
+reset role; select after_grace as ag88 from public.platform_settings \gset
+update public.platform_settings set after_grace = 'readonly'; update public.company_subscriptions set status = 'active', trial_ends = public.riyadh_today() - 400, sub_ends = public.riyadh_today() - 90, contract_end = null where company_id = :'c88'; select set_config('waad.ro_' || replace(:'c88', '-', ''), '', false);
+select t.ok(public.co_readonly(:'c88'), 'AI (0377): (the test company is read-only)');
+set role authenticated; select pg_temp.as88(:'a88') \g /dev/null
+select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): read-only: the register is read');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'جديد')$$, 'القراءة فقط', 'AI (0377): and takes no new system');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة ثالثة","purpose":"شيء ما"}')$$, 'القراءة فقط', 'AI (0377): no report');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, 'القراءة فقط', 'AI (0377): no link');
+reset role; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 14, sub_ends = null where company_id = :'c88'; update public.platform_settings set after_grace = :'ag88'; update public.employees set end_date = null where company_id = :'c88' and emp_no = '7704'; set role authenticated;
 -- another company, and nobody
 select pg_temp.as88(:'x88') \g /dev/null
 select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): another company sees its own only');

@@ -481,7 +481,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **admrpt.js**: ADM_S, admrB, admrNav, admrNavEmp, admrNotifs, appLink, blockSlides, bpChg, bpFmt, bpackForm, bpackHtml, bpackSlides, bpackView, chatAttachBtn, chatFilesBind, chatFilesHtml, chatFilesLoad, chatFilesSend, dtm, gateCfg, gateKeys, gateLog, gatePasses, gateRounds, imgSmaller, mpassHtml, mpassOpen, mpassPrint, odtSave, pptxSave, qrBox, qrCam, secAny, secDesk
 - **admrpure.js**: ADMR
 - **agreements.js**: agBadge, agCan, agDue, agForm, agLeft, agMonths, agNotifs, agPeriodAmount, agRenews, agSelf, agT, partyFile
-- **aireg.js**: aiArea, aiDash, aiFl, aiForm, aiGet, aiLayers, aiLoad, aiMine, aiNote, aiNt, aiOne, aiReview, aiSheet, aiTab, aiTri, aiW, aiWatch, aiWho, aiYn
+- **aireg.js**: aiArea, aiBy, aiDash, aiFl, aiForm, aiGet, aiLayers, aiLoad, aiMine, aiNote, aiNt, aiOne, aiOut, aiOwner, aiReview, aiSheet, aiTab, aiTri, aiW, aiWatch, aiWho, aiYn
 - **airegpure.js**: AIREG
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
