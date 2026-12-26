@@ -160,12 +160,13 @@ const AUD_COLS = {
   assets: [['code', 'الرمز'], ['name', 'الأصل'], ['category', 'الفئة'], ['acquired', 'تاريخ الاقتناء'], ['cost', 'التكلفة', 1], ['salvage', 'القيمة المتبقية', 1], ['life_months', 'العمر بالأشهر', 1], ['status', 'الحالة'], ['disposed_on', 'تاريخ الاستبعاد'], ['disposal_amount', 'مبلغ الاستبعاد', 1]] };
 function auditorPortal(list) {
   $('#app').innerHTML = `<div class="auth" style="align-items:flex-start"><div class="abox" style="max-width:1100px;width:100%">${brand()}<div class="card"><div class="row" style="justify-content:space-between;align-items:center">
-      <h2 style="margin:0">${esc(tr('بوابة المدقق الخارجي'))}</h2><button class="btn sm" id="aulo">${esc(tr('تسجيل الخروج'))}</button></div>
+      <h2 style="margin:0">${esc(tr('بوابة المدقق الخارجي'))}</h2><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="adb">${esc(tr('حذف حسابي'))}</button><button class="btn sm" id="aulo">${esc(tr('تسجيل الخروج'))}</button></div></div>
       <p class="small muted">${esc(tr('قراءة فقط: لا يمكن تعديل أي شيء، وكل اطلاع يُسجّل ويراه مالك المنشأة.'))}</p>
       ${field('المنشأة', `<select id="auc">${list.map(a => opt(a.id, a.company + ' · ' + a.from + ' → ' + a.to)).join('')}</select>`)}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${AUD_R.map(([k, t]) => `<button class="btn" data-ar="${k}">${esc(tr(t))}</button>`).join('')}</div>
       <div id="auv" style="margin-top:12px"></div></div></div></div>`;
   $('#aulo').onclick = async () => { await authApi.signOut(); authView(); };
+  $('#adb').onclick = () => accountDeleteBox(null);   // 0363
   $$('[data-ar]').forEach(b => b.onclick = () => busy(b, async () => { try {
     const x = await db.rpc('auditor_read', { p_access: $('#auc').value, p_what: b.dataset.ar }), cols = AUD_COLS[b.dataset.ar], title = tr(AUD_R.find(r => r[0] === b.dataset.ar)[1]);
     const shown = x.rows.slice(0, 500);

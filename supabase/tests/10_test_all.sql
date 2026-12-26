@@ -23745,7 +23745,7 @@ insert into auth.users(id, email, encrypted_password) select ('63000000-0000-000
 create function pg_temp.as63(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
 -- the request of one person, approved, its 7 days over, and the daily job
 create function pg_temp.due63(u uuid) returns void language plpgsql as $$ begin
-  update public.account_deletions set status = 'approved', run_at = now() - interval '1 minute' where user_id = u and status in ('open','approved'); perform set_config('request.jwt.claim.sub', '', false); perform public.account_delete_run_due(); end $$;
+  update public.account_deletions set status = 'approved', run_at = now() - interval '1 minute', decided_at = case when status = 'open' then now() else decided_at end where user_id = u and status in ('open','approved'); perform set_config('request.jwt.claim.sub', '', false); perform public.account_delete_run_due(); end $$;
 select pg_temp.as63(:'x63'); set role authenticated; select public.create_company('منشأة أخرى 63') as cx63 \gset
 reset role; select pg_temp.as63(:'o63'); set role authenticated; select public.create_company('منشأة الحذف') as c63 \gset
 reset role; select set_config('request.jwt.claim.sub', '', false);
@@ -23888,6 +23888,108 @@ delete from public.members where user_id = :'l63'; select pg_temp.as63(:'l63'); 
 reset role; select pg_temp.due63(:'l63'); select t.ok((select email like 'deleted-%' from auth.users where id = :'l63'), 'account deletion (0363): and his account is emptied after the 7 days');
 select t.ok(not exists(select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname like 'account_%' and prosrc ~ 'delete from auth\.users'), 'account deletion (0363): the sign-in row itself is never deleted');
 set role anon; select t.err(format('select public.account_delete_request(%L)', :'c63'), 'permission denied', 'account deletion (0363): a visitor has nothing here'); reset role;
+-- ---- review 70 of 0363: everything that names him is counted, everybody signed in has the way, nothing opens after the emptying ----
+insert into auth.users(id, email, encrypted_password, email_confirmed_at) select ('63000000-0000-0000-0000-0000000000' || n)::uuid, m, 'x', now() from (values ('70','k63@test'),('71','au63@test.sa'),('72','lm63@test'),('73','lw63@test'),('74','po63@test'),('75','pe63@test'),('76','pp63@test'),('77','po64@test'),('78','po65@test')) v(n, m);
+\set k63 '63000000-0000-0000-0000-000000000070'
+\set au63 '63000000-0000-0000-0000-000000000071'
+\set lm63 '63000000-0000-0000-0000-000000000072'
+\set lw63 '63000000-0000-0000-0000-000000000073'
+\set po63 '63000000-0000-0000-0000-000000000074'
+\set pe63x '63000000-0000-0000-0000-000000000075'
+\set pp63 '63000000-0000-0000-0000-000000000076'
+\set po64 '63000000-0000-0000-0000-000000000077'
+\set po65 '63000000-0000-0000-0000-000000000078'
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'c63','70','معتمد','m','2024-01-01',5000) returning id as pk63 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic, manager_id) values (:'c63','71','مرؤوس','m','2024-01-01',5000, :'pk63') returning id as pj63 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c63', :'k63', 'accountant', :'pk63');
+select t.ok(public.account_uses(:'c63', :'k63') = '{"team": 1}', 'account deletion (0363, review 70): only what is not zero, here the people he manages', public.account_uses(:'c63', :'k63')::text);
+update public.companies set hr_manager = :'k63', perm_deputy = :'k63', corr_signers = array[:'k63']::uuid[], chat_reviewers = array[:'k63']::uuid[] where id = :'c63';
+insert into public.departments(company_id, name, head_id) values (:'c63', 'قسم 63', :'pk63') returning id as dp63 \gset
+insert into public.workflow_routes(company_id, kind, department_id, route, step_user) values (:'c63', 'leave', :'dp63', '{m,u}', :'k63');
+insert into public.request_forms(company_id, name, fields, route, step_user) values (:'c63', 'نموذج 63', '[{"key":"note","label":"ملاحظة","type":"text"}]', '{u}', :'k63');
+insert into public.request_forms(company_id, name, fields, route, fulfil_users) values (:'c63', 'نموذج منفذ 63', '[{"key":"note","label":"ملاحظة","type":"text"}]', '{p}', array[:'k63']::uuid[]);
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'c63', 'purchase_order', 100, jsonb_build_array(jsonb_build_object('role', 'owner'), jsonb_build_object('users', jsonb_build_array(:'k63'::text, :'o63'::text), 'mode', 'any'))), (:'c63', 'payment_out', 100, jsonb_build_array(jsonb_build_object('user', :'k63'::text)));
+insert into public.cost_centers(company_id, code, name, owner_user) values (:'c63', 'CC63', 'مركز 63', :'k63');
+set session_replication_role = replica;   -- the rows as they are, without the route rules
+insert into public.requests(company_id, employee_id, kind, route, step, status, step_user) values (:'c63', :'pj63', 'cert', '{p,u}', 0, 'pending', :'k63'), (:'c63', :'pj63', 'cert', '{h}', 0, 'pending', null), (:'c63', :'pj63', 'cert', '{m}', 0, 'pending', null), (:'c63', :'pj63', 'cert', '{p}', 0, 'pending', null), (:'c63', :'pj63', 'cert', '{u}', 1, 'approved', :'k63');
+set session_replication_role = origin;
+insert into public.appr_requests(company_id, no, doc_type, amount, title, rpc, args, maker, steps, step, status) values (:'c63', 'AP63', 'payment_out', 5, 'صرف', 'payment_post', '{}', :'o63', jsonb_build_array(jsonb_build_object('role', 'finance'), jsonb_build_object('user', :'k63'::text)), 0, 'pending');
+select t.ok((select x->>'hr' = '1' and x->>'deputy' = '1' and x->>'signers' = '1' and x->>'chat' = '1' and x->>'heads' = '1' and x->>'steps' = '1' and x->>'forms' = '2' and x->>'docs' = '2' and x->>'owners' = '1' and x->>'team' = '1' and x->>'w_requests' = '3' and x->>'w_docs' = '1' from (select public.account_uses(:'c63', :'k63') x) z),
+  'account deletion (0363, review 70): the manager and deputy fields, routes, forms, document rules, budgets, department, and what waits for him now', public.account_uses(:'c63', :'k63')::text);
+select t.ok(public.account_uses(:'cx63', :'k63') = '{}', 'account deletion (0363, review 70): of that company only');
+-- a new approver, deputy or responsible column has to be counted, or named here with the reason it is not one to hand over
+select t.ok(count(*) = 0, 'account deletion (0363, review 70): every approver column of the schema is counted', string_agg(c.table_name || '.' || c.column_name, ', '))
+  from information_schema.columns c join information_schema.tables b using (table_schema, table_name) cross join (select prosrc from pg_proc where oid = 'public.account_uses(uuid, uuid)'::regprocedure) f
+ where c.table_schema = 'public' and b.table_type = 'BASE TABLE' and c.udt_name in ('uuid','_uuid')
+   and c.column_name ~ '(^|_)(approver|approvers|deputy|signers|reviewers|reviewer|step|hr|perm|rep|esc|lead|fulfil|manager|head|notify|supervisor)(_user|_users|_emp|_id|_managers|_manager)?$|^audit_chief$|^wb_indep$|^hr_manager$|^perm_deputy$'
+   and c.column_name !~ '^step_id$|^lead_id$|_by$'
+   and not (f.prosrc ~ ('public\.' || c.table_name || '\y') and f.prosrc ~ ('\y' || c.column_name || '\y'))
+   and (c.table_name || '.' || c.column_name) not in (
+     'job_history.manager_id', 'audit_qa.reviewer', 'pos_returns.supervisor', 'pos_sup_log.supervisor',   -- the record of what was
+     'exec_appts.manager_emp', 'chat_channels.lead_emp', 'it_majors.lead_user', 'it_sec_incidents.lead_user', 'pip_plans.manager_id',   -- one case, not a standing approver
+     'proj_programs.manager_emp', 'sales_territories.manager_id', 'company_groups.vat_rep',   -- a name in a report; approves nothing
+     'sales_invoices.sales_rep_id', 'sales_orders.sales_rep_id', 'parties.sales_rep_id', 'sales_mails.rep_emp', 'sales_mails.rep_user');   -- whose sale it was
+-- an external auditor: his own request, 7 days, and his reading ends with it
+select pg_temp.as63(:'o63');
+insert into public.audit_access(company_id, email, auditor, from_date, to_date, expires_on) values (:'c63', 'AU63@test.sa', 'مكتب تدقيق', '2026-01-01', '2026-12-31', public.riyadh_today() + 30) returning id as aa63 \gset
+select pg_temp.as63(:'au63'); set role authenticated;
+select t.ok((public.account_delete_mine(null)->>'audit')::boolean and not (public.account_delete_mine(null)->>'firm')::boolean, 'account deletion (0363, review 70): the portal knows an auditor');
+select public.account_delete_request(null) as al63 \gset
+select t.ok(:'al63' = 'alone' and public.account_delete_mine(null)->'req'->>'run' = (public.riyadh_today() + 7)::text, 'account deletion (0363, review 70): the auditor asks for himself, 7 days');
+reset role;
+select t.ok((select count(*) = 1 from public.f2_push_due() where user_id = :'au63' and key like 'adela:%' and body like '%إن لم تطلبه%'), 'account deletion (0363, review 70): and is told, in case it was not he');
+select public.account_delete_run_due() \g /dev/null
+select t.ok((select active from public.audit_access where id = :'aa63') and (select email = 'au63@test.sa' from auth.users where id = :'au63'), 'account deletion (0363, review 70): nothing before the 7 days');
+select pg_temp.due63(:'au63');
+select t.ok((select not active from public.audit_access where id = :'aa63') and (select email like 'deleted-%' from auth.users where id = :'au63'), 'account deletion (0363, review 70): the auditor''s account is emptied and his reading ended');
+-- a law firm: a lawyer, then its last manager
+insert into public.law_firms(name, license_no, email) values ('مكتب 63', '63', 'firm63@test.sa') returning id as fm63 \gset
+insert into public.law_firm_users(user_id, firm_id, username, name, role) values (:'lm63', :'fm63', 'boss63', 'مدير المكتب', 'manager'), (:'lw63', :'fm63', 'law63', 'محامي المكتب', 'lawyer');
+insert into public.law_firm_requests(company_id, firm_id, subject, details, contact_name, status, assigned_to, consent_at) values (:'c63', :'fm63', 'طلب 63', 'تفاصيل الطلب', 'المالك', 'accepted', :'lw63', now()) returning id as lr63 \gset
+select pg_temp.as63(:'lw63'); set role authenticated;
+select t.ok((select (x->>'firm')::boolean and not (x->>'firm_last')::boolean from (select public.account_delete_mine(null) x) z) and public.account_delete_request(null) = 'alone', 'account deletion (0363, review 70): a law firm''s lawyer asks for himself');
+reset role; select pg_temp.due63(:'lw63');
+select t.ok((select email like 'deleted-%' from auth.users where id = :'lw63') and not exists(select 1 from public.law_firm_users where user_id = :'lw63') and (select assigned_to is null and status = 'accepted' from public.law_firm_requests where id = :'lr63'), 'account deletion (0363, review 70): his place in the firm ends, his open request goes back to the firm');
+select pg_temp.as63(:'lm63'); set role authenticated;
+select t.ok((public.account_delete_mine(null)->>'firm_last')::boolean, 'account deletion (0363, review 70): the last manager is told so');
+reset role;
+-- a company nobody approved yet: its only member and the company, 7 days
+select pg_temp.as63(:'po63'); set role authenticated; select public.create_company('منشأة تنتظر') as cp63 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.company_subscriptions set status = 'pending' where company_id = :'cp63';
+select pg_temp.as63(:'po63'); set role authenticated;
+select public.account_delete_request(:'cp63') as al63 \gset
+select t.ok((public.account_delete_mine(:'cp63')->>'goes')::boolean and :'al63' = 'alone' and public.account_delete_mine(:'cp63')->'req'->>'status' = 'approved', 'account deletion (0363, review 70): a company waiting for approval: its owner asks and nobody has to answer');
+select public.account_delete_cancel(:'cp63'); select public.account_delete_request(:'cp63') \g /dev/null
+reset role; select public.account_delete_run_due() \g /dev/null
+select t.ok(exists(select 1 from public.companies where id = :'cp63'), 'account deletion (0363, review 70): the company stands until the 7 days are over');
+select pg_temp.due63(:'po63');
+select t.ok(not exists(select 1 from public.companies where id = :'cp63') and (select email like 'deleted-%' from auth.users where id = :'po63') and (select status = 'done' and account_emptied and who = '' from public.account_deletions where user_id = :'po63' and status = 'done') and exists(select 1 from public.company_deletions where company_name = 'منشأة تنتظر'), 'account deletion (0363, review 70): then both go');
+-- approved by Waad meanwhile: never a live company
+select pg_temp.as63(:'po64'); set role authenticated; select public.create_company('منشأة فُعّلت') as cq63 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.company_subscriptions set status = 'pending' where company_id = :'cq63';
+select pg_temp.as63(:'po64'); set role authenticated; select public.account_delete_request(:'cq63') \g /dev/null
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.company_subscriptions set status = 'active' where company_id = :'cq63';
+select pg_temp.due63(:'po64');
+select t.ok(exists(select 1 from public.companies where id = :'cq63') and (select email = 'po64@test' from auth.users where id = :'po64') and (select count(*) = 1 from public.support_tickets where company_id = :'cq63' and route = '#/deleteaccount'), 'account deletion (0363, review 70): activated within the 7 days: nothing is deleted, the request goes to Waad');
+-- with a second member, or paid for: to Waad, as before; the member himself needs no answer from an owner who cannot open the system
+select pg_temp.as63(:'po65'); set role authenticated; select public.create_company('منشأة باثنين') as cr63 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false); insert into public.members(company_id, user_id, role) values (:'cr63', :'pe63x', 'employee'); update public.company_subscriptions set status = 'pending' where company_id = :'cr63';
+select pg_temp.as63(:'po65'); set role authenticated; select t.ok(public.account_delete_request(:'cr63') = 'waad', 'account deletion (0363, review 70): with somebody else in it, the company is not his alone to delete');
+reset role; select pg_temp.as63(:'pe63x'); set role authenticated; select t.ok(public.account_delete_request(:'cr63') = 'alone', 'account deletion (0363, review 70): its other member asks for himself');
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.company_subscriptions set status = 'active' where company_id = :'cr63'; select pg_temp.due63(:'pe63x');
+select t.ok((select status = 'open' and due_on = public.riyadh_today() + 23 and run_at is null from public.account_deletions where user_id = :'pe63x') and exists(select 1 from public.members where user_id = :'pe63x'), 'account deletion (0363, review 70): the company activated meanwhile: its owner answers after all');
+-- a token issued before the emptying opens nothing
+select pg_temp.as63(:'au63'); set role authenticated;
+select t.err($$select public.create_company('منشأة بعد الحذف')$$, 'حُذف هذا الحساب', 'account deletion (0363, review 70): an emptied account opens no company with its old session');
+reset role; select t.err(format('insert into public.members(company_id, user_id, role) values (%L, %L, %L)', :'c63', :'au63', 'employee'), 'حُذف هذا الحساب', 'account deletion (0363, review 70): nor joins one');
+-- nobody answered: reminded 3 days before the date and on it
+update public.account_deletions set created_at = now() - interval '20 days', due_on = public.riyadh_today() + 3 where user_id = :'pe63x';
+select t.ok((select array_agg(left(key, 6)) = '{adel3:}' from public.f2_push_due() where user_id = :'po65'), 'account deletion (0363, review 70): a reminder 3 days before the last day to answer');
+update public.account_deletions set due_on = public.riyadh_today() where user_id = :'pe63x';
+select t.ok((select array_agg(left(key, 6)) = '{adeld:}' from public.f2_push_due() where user_id = :'po65'), 'account deletion (0363, review 70): and on the day itself');
+update public.account_deletions set due_on = public.riyadh_today() - 3 where user_id = :'pe63x';
+select t.ok(not exists(select 1 from public.f2_push_due() where user_id = :'po65'), 'account deletion (0363, review 70): then the line in the bell stays, without more notices');
+select t.ok(not has_function_privilege('authenticated', 'public.company_purge_do(uuid, text, boolean)', 'execute') and not has_function_privilege('authenticated', 'public.account_uses(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.account_co_goes(uuid, uuid)', 'execute'), 'account deletion (0363, review 70): the helpers are closed');
 select set_config('request.jwt.claim.sub', '', false);
 -- ================= 0363 END =================
 
@@ -23896,7 +23998,7 @@ select set_config('request.jwt.claim.sub', '', false);
 \set x63 '00000000-0000-0000-0000-000000036502'
 \set s63 '00000000-0000-0000-0000-000000036503'
 \set e63 '00000000-0000-0000-0000-000000036504'
-insert into auth.users(id, email) values (:'o63', 'o63@test'), (:'x63', 'x63@test'), (:'s63', 's63@test'), (:'e63', 'e63@test');
+insert into auth.users(id, email) values (:'o63', 'o365@test'), (:'x63', 'x365@test'), (:'s63', 's365@test'), (:'e63', 'e365@test');
 select set_config('request.jwt.claim.sub', :'x63', false); set role authenticated;
 select public.create_company('منشأة أخرى 363', '300000000036503', '1010000366') as cx63 \gset
 reset role; select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
@@ -24088,6 +24190,62 @@ select t.err($$select public.store_issue_return('$$ || :'dn63d' || $$', '[]', '�
 select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63a' || $$']::uuid[], null)$$, '42501|غير مصرح', 'store stock (0365): nor a cover');
 reset role; select set_config('request.jwt.claim.sub', '', false);
 select t.ok(not has_function_privilege('authenticated', 'public.sl_issue(uuid, date)', 'execute') and not has_function_privilege('authenticated', 'public.sl_issue_void(uuid, text)', 'execute') and not has_function_privilege('authenticated', 'public.sl_issue_partial(uuid, uuid, text)', 'execute') and not has_function_privilege('anon', 'public.store_books_count(uuid)', 'execute'), 'store stock (0365): helpers are closed');
+-- ---- review 70 of 0365 ----
+select set_config('request.jwt.claim.sub', '', false);
+select t.put63(:'l63', '81', 2, 0) as p63 \gset
+select t.put63(:'l63', '82', 6, 0) as p63 \gset
+select t.put63(:'l63', '83', 6, 0) as p63 \gset
+reset role; select public.stock_adjust(:'c63', :'av63', current_date, 20, 13, 'رصيد للمراجعة', null, null, true) from (select set_config('request.jwt.claim.sub', :'o63', false)) z \g /dev/null
+set role authenticated;
+select public.store_link_set(:'l63', jsonb_build_object('invoice_by', 'platform', 'warehouse', :'w63', 'issue_stock', false));
+select t.acc63(:'l63', '81') as so63g \gset
+select t.dlv63(:'so63g', 2, 0) as dn63g \gset
+select public.store_link_set(:'l63', jsonb_build_object('invoice_by', 'platform', 'warehouse', :'w63', 'issue_stock', true));
+select id as r63g from public.store_orders where link_id = :'l63' and ext_id = '81' \gset
+reset role; update public.delivery_notes set date = current_date - 35 where id = :'dn63g';
+set role authenticated;
+select t.ok((select (n->>'from')::date = current_date - 35 and (n->>'can')::boolean from jsonb_array_elements(public.store_order_issues(:'r63g')) n where n->>'note' = :'dn63g'), 'store stock (0365, review 70): an earlier delivery offers its own date while its month is open');
+reset role; update public.companies set books_closed_through = current_date - 10 where id = :'c63'; insert into public.module_locks(company_id, module, through) values (:'c63', 'stock', current_date - 5); set role authenticated;
+select t.ok((select (n->>'from')::date = current_date - 4 from jsonb_array_elements(public.store_order_issues(:'r63g')) n where n->>'note' = :'dn63g')
+   and (select (n->>'from')::date = current_date - 4 and n->>'no' is not null and (n->>'date')::date = current_date - 35 from jsonb_array_elements(public.store_books_view(:'c63', 'open')->'rows') r, jsonb_array_elements(r->'late') n where r->>'id' = :'r63g'), 'store stock (0365, review 70): its month closed: the screens offer the first open day, after the lock of the stock too');
+select t.err($$select public.store_issue_late('$$ || :'dn63g' || $$', null)$$, 'مقفلة', 'store stock (0365, review 70): its own date is refused in a closed month');
+select public.store_issue_late(:'dn63g', current_date - 4) as x63a \gset
+reset role; update public.companies set books_closed_through = null where id = :'c63'; delete from public.module_locks where company_id = :'c63';
+select t.ok((select i.date = current_date - 4 and e.date = current_date - 4 and i.cost > 0 from public.store_issues i join public.journal_entries e on e.id = i.entry_id where i.note_id = :'dn63g') and t.gl63(:'c63', '1300') = t.v63(:'c63'), 'store stock (0365, review 70): and leaves on the chosen day, books and stock agree');
+-- on the vehicle: what came back is said when the round ends
+set role authenticated; select t.acc63(:'l63', '82') as so63v \gset
+select t.dlv63(:'so63v', 6, 0) as dn63v \gset
+select id as al63v from public.sales_order_lines where order_id = :'so63v' and item_id = :'av63' \gset
+reset role; update public.delivery_notes set dstatus = 'out' where id = :'dn63v'; select t.q63(:'av63') as q63v \gset
+set role authenticated;
+select t.err($$select public.store_issue_return('$$ || :'dn63v' || $$', '[{"line":$$ || :al63v || $$,"qty":2}]', 'مرتجع')$$, 'مع السائق', 'store stock (0365, review 70): no return at the office while the goods are on the vehicle');
+reset role;
+select id as dl63v from public.delivery_note_lines where note_id = :'dn63v' \gset
+select public.dn_partial(:'dn63v', jsonb_build_array(jsonb_build_object('line', :dl63v, 'qty', 3)), 'أخذ نصفها') as dn63w \gset
+select t.ok(t.q63(:'av63') = :q63v + 3 and (select delivered = 3 and issued = 3 from public.sales_order_lines where id = :al63v), 'store stock (0365, review 70): the driver says 3 kept, 3 are back');
+-- returned at the office before the vehicle left: not twice
+set role authenticated; select t.acc63(:'l63', '83') as so63w \gset
+select t.dlv63(:'so63w', 6, 0) as dn63x2 \gset
+select id as al63w from public.sales_order_lines where order_id = :'so63w' and item_id = :'av63' \gset
+reset role; select t.q63(:'av63') as q63w, t.gl63(:'c63', '5100') as g63w \gset
+set role authenticated; select public.store_issue_return(:'dn63x2', jsonb_build_array(jsonb_build_object('line', :al63w, 'qty', 2)), 'بقيت في المستودع');
+reset role; update public.delivery_notes set dstatus = 'out' where id = :'dn63x2'; select id as dl63w from public.delivery_note_lines where note_id = :'dn63x2' \gset
+select t.err($$select public.dn_partial('$$ || :'dn63x2' || $$', '[{"line":$$ || :dl63w || $$,"qty":5}]', 'رفض')$$, 'أكثر ما سُلّم منها 4', 'store stock (0365, review 70): not more handed over than was on the vehicle');
+select public.dn_partial(:'dn63x2', jsonb_build_array(jsonb_build_object('line', :dl63w, 'qty', 3)), 'رفض واحدة') as dn63y \gset
+select t.ok(t.q63(:'av63') = :q63w + 3 and (select delivered = 3 and issued = 3 from public.sales_order_lines where id = :al63w) and (select qty = 6 and back_qty = 3 and undone = 3 from public.store_issue_lines where order_line = :al63w) and t.gl63(:'c63', '1300') = t.v63(:'c63'), 'store stock (0365, review 70): 2 back before, 1 with the driver: 3 are out, as the customer holds', t.q63(:'av63') || ' ' || :q63w);
+select public.dn_partial(:'dn63y', jsonb_build_array(jsonb_build_object('line', (select id from public.delivery_note_lines where note_id = :'dn63y'), 'qty', 0)), 'أعادها كلها') as dn63z \gset
+select t.ok(t.q63(:'av63') = :q63w + 6 and (select delivered = 0 and issued = 0 from public.sales_order_lines where id = :al63w), 'store stock (0365, review 70): and his round can be closed when all comes back');
+-- one lock order for everybody on an order: the order, then its lines
+select t.ok(bool_and(position('from public.sales_orders where id = n.order_id for update' in prosrc) between 1 and position('update public.sales_order_lines' in prosrc)) and count(*) = 2, 'store stock (0365, review 70): cancelling and a partial delivery lock the order before its lines, as a delivery does') from pg_proc where pronamespace = 'public'::regnamespace and proname in ('delivery_void','dn_partial');
+-- the same store linked again keeps the choice, and it sleeps until the invoicer is chosen
+update public.store_links set status = 'off', off_at = now() where id = :'l63';
+select set_config('request.jwt.claim.sub', '', false); select public.sl_create(:'c63', :'o63', 'zid', '6063', 'متجر زد', :'seal61') as l63n \gset
+select t.ok((select issue_stock and invoice_by is null from public.store_links where id = :'l63n') and :'l63n' <> :'l63', 'store stock (0365, review 70): linked again, the goods option is still on');
+select t.put63(:'l63n', '84', 1, 0) as p63 \gset
+select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select public.store_link_invoicer(:'l63n', 'platform');
+reset role; select t.ok((select issue_stock from public.store_links where id = :'l63n'), 'store stock (0365, review 70): and works once the platform is named again');
+select set_config('request.jwt.claim.sub', '', false);
 -- ===== end of 0365 =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy

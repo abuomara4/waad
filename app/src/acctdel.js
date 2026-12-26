@@ -4,9 +4,17 @@
    The owner and admins see the requests of their company below. Rules and sources: 0363_account_deletion.sql ===== */
 const AD_LAW = 'https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL';
 const AD_ST = { open: ['قيد المعالجة', 'wait'], approved: ['ينتظر التنفيذ', 'wait'], done: ['نُفّذ', 'ok'], rejected: ['رُفض', 'bad'] };
-// what still names the person: nobody could act there after he leaves, so it is handed over first
-const adUses = r => { const u = r.uses || {}, l = [[u.rules, 'قواعد اعتماد الشراء'], [u.steps, 'خطوات في مسارات الاعتماد'], [u.delegations, 'تفويضات سارية']].filter(x => x[0]);
-  return l.length ? `<div class="note warn small" style="margin-top:6px"><b>${esc(tr('مسند إليه الآن، فعيّن بديلا قبل التنفيذ'))}:</b> ${l.map(x => `${esc(tr(x[1]))} <span class="num">${x[0]}</span>`).join(' · ')}</div>` : ''; };
+// what still names the person as an approver, a deputy or a responsible person, and what waits for him: handed over first. key of account_uses → words, the
+// page where it is changed (shell_test.js compares the keys with the database function and the pages with the routes)
+const AD_USES = {
+  hr: ['مدير الموارد البشرية في مسارات الاعتماد', '#/workflows'], steps: ['خطوات في مسارات الاعتماد', '#/workflows'], forms: ['نماذج طلبات يعتمدها أو ينفذها', '#/reqforms'], rules: ['قواعد اعتماد الشراء', '#/purchmatrix/rules'],
+  owners: ['ميزانيات مراكز تكلفة', '#/purchmatrix/owners'], docs: ['قواعد اعتماد المستندات المالية', '#/docappr?t=rules'], delegations: ['تفويضات سارية', '#/approvals'], deputy: ['نائب في إعداد الصلاحيات', '#/permissions'],
+  depts: ['صلاحيات أقسام مفوضة إليه', '#/delegate'], team: ['موظفون هو مديرهم المباشر', '#/employees'], heads: ['أقسام يرأسها', '#/org'], branches: ['فروع يديرها', '#/branches'], projects: ['مشاريع يديرها', '#/projects'],
+  signers: ['مفوض بتوقيع الخطابات', '#/corr'], chat: ['مخول بالاطلاع على المحادثات', '#/chatreview'], office: ['مكتب مدير ومساعدوه', '#/agenda'], sales: ['موافقات المبيعات ورمز المشرف', '#/salesset'], it: ['تصعيد التقنية ومجموعاتها', '#/it?t=team'],
+  systems: ['أنظمة هو مالكها', '#/it?t=systems'], cs: ['تصعيد خدمة العملاء وفرقها', '#/cssetup'], face: ['مراجعة صور الحضور', '#/facecfg'], grc: ['رئاسة التدقيق أو العضو المستقل', '#/grc?t=team'],
+  w_requests: ['طلبات موظفين', '#/approvals'], w_orders: ['أوامر شراء', '#/purchappr'], w_docs: ['مستندات مالية', '#/docappr'], w_it: ['طلبات وتغييرات تقنية', '#/it?t=tickets'], w_policies: ['مسودات سياسات', '#/policies'], w_reviews: ['تقييمات أداء', '#/reviews'], w_rfqs: ['لجان تقييم عروض', '#/committee'] };
+const adUses = r => { const u = r.uses || {}, part = (t, l) => l.length ? `<div><b>${esc(tr(t))}</b><ul style="margin:4px 0;padding-inline-start:18px">${l.map(k => `<li><a href="${AD_USES[k][1]}">${esc(tr(AD_USES[k][0]))}</a> <span class="num">${+u[k]}</span></li>`).join('')}</ul></div>` : '', ks = Object.keys(AD_USES).filter(k => +u[k]);
+  return ks.length ? `<div class="note warn small" data-uses style="margin-top:6px;white-space:normal">${part('مسند إليه الآن، فعيّن بديلا قبل التنفيذ', ks.filter(k => !k.startsWith('w_')))}${part('ينتظر اعتماده الآن، فاطلب منه إنهاءه قبل التنفيذ', ks.filter(k => k.startsWith('w_')))}</div>` : ''; };
 VIEWS['#/deleteaccount'] = async page => {
   const boss = has('owner', 'admin'), [me, list] = await Promise.all([db.rpc('account_delete_mine', { p_company: S.cid }), boss ? db.rpc('account_delete_list', { p_company: S.cid }) : []]);
   const own = !!(me && me.owner), rq = me && me.req, tk = me && me.ticket, open = own ? tk && tk.status === 'open' : rq && ['open', 'approved'].includes(rq.status), top = me && me.co_owner ? 'مالك آخر' : S.role === 'admin' ? 'المالك' : 'مالك منشأتك أو مدير النظام', li = (...a) => a.map(x => `<li>${esc(tr(x))}</li>`).join('');

@@ -6,7 +6,10 @@
 --     in which the person, the owner or an admin can stop it. Then the daily job (account_delete_run_due) ends the membership in THAT
 --     company and, when no other company, group, audit, law firm or Waad role uses the account, empties it.
 --   * the only owner: his account and his company go together, so his request is a support request to Waad (as the privacy policy says).
---   * a person in no company at all asks for himself: nobody has to approve, the same 7 days run.
+--   * a person in no company at all (an external auditor and a law firm's lawyer too) asks for himself: nobody has to approve, the same 7 days
+--     run, and his read-only access or his place in the firm ends with the account.
+--   * a company still waiting for Waad's approval has nobody who could answer: the same 7 days without an answer. Its only member takes it with
+--     him (it holds nothing but what he typed at sign-up); once it is active or paid for, the ordinary way applies again.
 -- The sign-in row is never deleted, always EMPTIED (address, phone, name, password, identities, sessions, devices): approval rules,
 -- delegations, tickets and the audit trail point at it and must stand. The name of who did what stays in the company's own records
 -- (former_accounts, read by the change logs), as the law on keeping them allows, and the screen says so.
@@ -70,16 +73,77 @@ language sql stable security definer set search_path = public as $$
       then public.has_role(p_company, array['owner'])
     else public.has_role(p_company, array['owner','admin']) end, false)
 $$;
-create or replace function public.account_in_use(p_user uuid) returns boolean
+-- what only somebody else can end: a company, Waad's team, a group he owns
+create or replace function public.account_bound(p_user uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists(select 1 from public.members where user_id = p_user) or exists(select 1 from public.platform_admins where user_id = p_user)
-      or exists(select 1 from public.law_firm_users where user_id = p_user) or exists(select 1 from public.company_groups where owner = p_user)
+      or exists(select 1 from public.company_groups where owner = p_user)
+$$;
+create or replace function public.account_in_use(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.account_bound(p_user) or exists(select 1 from public.law_firm_users where user_id = p_user and active)
       or exists(select 1 from public.group_readers where user_id = p_user and active)
       or exists(select 1 from public.audit_access a join auth.users u on lower(u.email) = lower(a.email) where u.id = p_user and a.active and a.expires_on >= public.riyadh_today())
 $$;
 create or replace function public.former_name(p_company uuid, p_user uuid) returns text
 language sql stable security definer set search_path = public as $$ select who from public.former_accounts where company_id = p_company and user_id = p_user $$;
-revoke all on function public.account_delete_may(uuid, uuid), public.account_in_use(uuid), public.former_name(uuid, uuid) from public, anon, authenticated;
+create or replace function public.account_co_pending(p_company uuid) returns boolean
+language sql stable security definer set search_path = public as $$ select exists(select 1 from public.company_subscriptions s where s.company_id = p_company and s.status = 'pending') $$;
+-- a company nobody has approved, paid for or joined yet, and he is its only member: it goes with him
+create or replace function public.account_co_goes(p_company uuid, p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.company_subscriptions s where s.company_id = p_company and s.status = 'pending' and s.contract_start is null)
+     and exists(select 1 from public.members m where m.company_id = p_company and m.user_id = p_user and m.role = 'owner')
+     and not exists(select 1 from public.members m where m.company_id = p_company and m.user_id <> p_user)
+     and not exists(select 1 from public.platform_payments y where y.company_id = p_company)
+     and not exists(select 1 from public.company_subscriptions x where x.sub_of = p_company)
+$$;
+-- what still names the person as an approver, a deputy or a responsible person, and what waits for him now, to be given to somebody else before
+-- he leaves: only what is not zero. The keys are those of AD_USES in app/src/acctdel.js (shell_test.js compares them), and a test looks for new
+-- approver columns that are missing here
+create or replace function public.account_uses(p_company uuid, p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with me as (select (select m.employee_id from public.members m where m.company_id = p_company and m.user_id = p_user) emp)
+  select coalesce(jsonb_object_agg(x.k, x.n) filter (where x.n > 0), '{}') from me, lateral (values
+    ('hr', (select count(*) from public.companies c where c.id = p_company and c.hr_manager = p_user)),
+    ('steps', (select count(*) from public.workflows w where w.company_id = p_company and w.step_user = p_user) + (select count(*) from public.workflow_routes w where w.company_id = p_company and w.step_user = p_user)),
+    ('forms', (select count(*) from public.request_forms f where f.company_id = p_company and f.active and (f.step_user = p_user or p_user = any(f.fulfil_users)))),
+    ('rules', (select count(*) from public.purch_appr_rules r where r.company_id = p_company and r.approver_user = p_user and r.active)),
+    ('owners', (select count(*) from public.cost_centers c where c.company_id = p_company and c.active and c.owner_user = p_user)),
+    ('docs', (select count(*) from public.appr_rules r where r.company_id = p_company and r.active and exists(select 1 from jsonb_array_elements(r.steps) e where (public.appr_norm(e)->'users') ? p_user::text))),
+    ('delegations', (select count(*) from public.approval_delegations g where g.company_id = p_company and p_user in (g.from_user, g.to_user) and coalesce(g.to_date, public.riyadh_today()) >= public.riyadh_today())),
+    ('deputy', (select count(*) from public.companies c where c.id = p_company and c.perm_deputy = p_user)),
+    ('depts', (select count(*) from public.dept_delegations g where g.company_id = p_company and g.user_id = p_user and coalesce(g.until, public.riyadh_today()) >= public.riyadh_today())),
+    ('team', (select count(*) from public.employees e where e.company_id = p_company and e.manager_id = me.emp and (e.end_date is null or e.end_date >= public.riyadh_today()))),
+    ('heads', (select count(*) from public.departments d where d.company_id = p_company and d.head_id = me.emp)),
+    ('branches', (select count(*) from public.branches b where b.company_id = p_company and b.active and b.manager_id = me.emp)),
+    ('projects', (select count(*) from public.projects j where j.company_id = p_company and j.manager_id = me.emp and j.status in ('active','on_hold'))),
+    ('signers', (select count(*) from public.companies c where c.id = p_company and p_user = any(c.corr_signers))),
+    ('chat', (select count(*) from public.companies c where c.id = p_company and p_user = any(c.chat_reviewers))),
+    ('office', (select count(*) from public.exec_assistants a where a.company_id = p_company and a.active and (a.user_id = p_user or a.manager_emp = me.emp))),
+    ('sales', (select count(*) from public.sales_settings t where t.company_id = p_company and p_user = any(t.rep_managers)) + (select count(*) from public.pos_sup_pins t where t.company_id = p_company and t.user_id = p_user)),
+    ('it', (select count(*) from public.it_settings t where t.company_id = p_company and t.esc_user = p_user) + (select count(*) from public.it_groups g where g.company_id = p_company and g.active and g.lead_user = p_user)),
+    ('systems', (select count(*) from public.it_systems y where y.company_id = p_company and y.active and y.owner_emp = me.emp)),
+    ('cs', (select count(*) from public.cs_esc_rules r where r.company_id = p_company and r.active and r.notify_emp = me.emp) + (select count(*) from public.cs_teams t where t.company_id = p_company and t.lead_emp = me.emp)),
+    ('face', (select count(*) from public.face_reviewers f where f.company_id = p_company and f.user_id = p_user)),
+    ('grc', (select count(*) from public.grc_settings g where g.company_id = p_company and (g.audit_chief = p_user or exists(select 1 from public.gov_members v where v.id = g.wb_indep and v.user_id = p_user)))),
+    -- waiting for him now
+    ('w_requests', (select count(*) from public.requests r join public.employees e on e.id = r.employee_id where r.company_id = p_company and r.status = 'pending'
+        and ((r.step_user = p_user and 'u' = any(r.route[r.step + 1:])) or (r.route[r.step + 1] = 'm' and e.manager_id = me.emp)
+          or (r.route[r.step + 1] = 'n' and exists(select 1 from public.employees g where g.id = e.manager_id and g.manager_id = me.emp))
+          or (r.route[r.step + 1] = 'h' and exists(select 1 from public.companies c where c.id = p_company and c.hr_manager = p_user))))),
+    ('w_orders', (select count(distinct s.order_id) from public.po_appr_steps s join public.purchase_orders o on o.id = s.order_id where s.company_id = p_company and s.approver_user = p_user and s.done_at is null and o.appr = 'pending' and o.status = 'open')),
+    ('w_docs', (select count(*) from public.appr_requests q where q.company_id = p_company and q.status = 'pending' and not exists(select 1 from public.appr_actions a where a.request_id = q.id and a.actor = p_user)
+        and exists(select 1 from jsonb_array_elements(q.steps) with ordinality e(v, i) where e.i > q.step and (public.appr_norm(e.v)->'users') ? p_user::text))),
+    ('w_it', (select count(*) from public.it_tickets t where t.company_id = p_company and t.status = 'pending_approval' and t.approver_user = p_user)
+        + (select count(*) from public.it_changes c join public.it_change_approvals a on a.change_id = c.id where c.company_id = p_company and c.status = 'submitted' and a.user_id = p_user and a.ok is null)
+        + (select count(*) from public.it_review_items i join public.it_reviews v on v.id = i.review_id where i.company_id = p_company and v.status = 'open' and i.reviewer_user = p_user and i.decision is null)),
+    ('w_policies', (select count(*) from public.policy_drafts d where d.company_id = p_company and d.status = 'in_review' and p_user = any(d.approvers) and not exists(select 1 from public.policy_draft_votes v where v.draft_id = d.id and v.user_id = p_user))),
+    ('w_reviews', (select count(*) from public.reviews v where v.company_id = p_company and v.reviewer_id = me.emp and v.status = 'draft')),
+    ('w_rfqs', (select count(*) from public.rfq_committee c join public.rfqs q on q.id = c.rfq_id where c.company_id = p_company and c.user_id = p_user and q.status = 'open'))
+  ) x(k, n)
+$$;
+revoke all on function public.account_delete_may(uuid, uuid), public.account_bound(uuid), public.account_in_use(uuid), public.former_name(uuid, uuid), public.account_co_pending(uuid), public.account_co_goes(uuid, uuid), public.account_uses(uuid, uuid) from public, anon, authenticated;
 
 /* ---------- the person's side ---------- */
 create or replace function public.account_delete_mine(p_company uuid) returns jsonb
@@ -87,6 +151,11 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'owner', coalesce(m.role = 'owner', false) and not exists(select 1 from public.members o where o.company_id = p_company and o.role = 'owner' and o.user_id <> m.user_id),
     'co_owner', coalesce(m.role = 'owner', false),
+    'pending', public.account_co_pending(p_company), 'goes', public.account_co_goes(p_company, me.id),
+    'firm', p_company is null and exists(select 1 from public.law_firm_users f where f.user_id = me.id and f.active),
+    'firm_last', p_company is null and exists(select 1 from public.law_firm_users f where f.user_id = me.id and f.active and f.role = 'manager'
+                   and not exists(select 1 from public.law_firm_users o where o.firm_id = f.firm_id and o.role = 'manager' and o.active and o.user_id <> f.user_id)),
+    'audit', p_company is null and exists(select 1 from public.audit_access a join auth.users u on lower(u.email) = lower(a.email) where u.id = me.id and a.active and a.expires_on >= public.riyadh_today()),
     'req', (select jsonb_build_object('id', d.id, 'status', d.status, 'at', d.created_at, 'due', d.due_on, 'run', (d.run_at at time zone 'Asia/Riyadh')::date, 'response', d.response, 'decided_at', d.decided_at)
               from public.account_deletions d where d.company_id is not distinct from p_company and d.user_id = me.id and d.status <> 'cancelled' order by d.created_at desc limit 1),
     'ticket', (select jsonb_build_object('status', t.status, 'at', t.created_at, 'reply', t.reply)
@@ -102,12 +171,12 @@ $$;
 
 create or replace function public.account_delete_request(p_company uuid, p_note text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare me uuid := (select auth.uid()); m public.members; w text; n text := nullif(btrim(coalesce(p_note, '')), '');
+declare me uuid := (select auth.uid()); m public.members; w text; goes boolean; n text := nullif(btrim(coalesce(p_note, '')), '');
 begin
   if me is null or not coalesce(public.aal_ok_in(p_company), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if length(n) > 1000 then raise exception 'الملاحظة أطول من 1000 حرف'; end if;
   if p_company is null then
-    if public.account_in_use(me) then raise exception 'حسابك مرتبط بمنشأة أو جهة، فاطلب الحذف من داخلها'; end if;
+    if public.account_bound(me) then raise exception 'حسابك مرتبط بمنشأة أو جهة، فاطلب الحذف من داخلها'; end if;
     begin
       insert into public.account_deletions(company_id, user_id, who, role, note, status, run_at) values (null, me, '', 'none', n, 'approved', now() + interval '7 days');
     exception when unique_violation then raise exception 'طلبك وصل من قبل وهو قيد المعالجة'; end;
@@ -115,7 +184,8 @@ begin
   end if;
   select * into m from public.members where company_id = p_company and user_id = me;
   if m.user_id is null then raise exception 'غير مصرح' using errcode = '42501'; end if;
-  if m.role = 'owner' and not exists(select 1 from public.members where company_id = p_company and role = 'owner' and user_id <> me) then
+  goes := public.account_co_goes(p_company, me);
+  if m.role = 'owner' and not goes and not exists(select 1 from public.members where company_id = p_company and role = 'owner' and user_id <> me) then
     if exists(select 1 from public.support_tickets where company_id = p_company and user_id = me and route = '#/deleteaccount' and status = 'open') then raise exception 'طلبك وصل من قبل وهو قيد المعالجة'; end if;
     insert into public.support_tickets(company_id, user_id, kind, subject, body, route)
     values (p_company, me, 'question', 'طلب حذف حساب المالك وبيانات المنشأة', 'أطلب حذف حسابي وبيانات منشأتي.' || coalesce(E'\n' || n, ''), '#/deleteaccount');
@@ -123,6 +193,10 @@ begin
   end if;
   w := coalesce((select e.full_name || ' (' || e.emp_no || ')' from public.employees e where e.id = m.employee_id), (select u.email from auth.users u where u.id = me), '');
   begin
+    if public.account_co_pending(p_company) then   -- nobody there can answer yet
+      insert into public.account_deletions(company_id, user_id, employee_id, who, role, note, status, run_at) values (p_company, me, m.employee_id, case when goes then '' else w end, m.role, n, 'approved', now() + interval '7 days');
+      return 'alone';
+    end if;
     insert into public.account_deletions(company_id, user_id, employee_id, who, role, note) values (p_company, me, m.employee_id, w, m.role, n);
   exception when unique_violation then raise exception 'طلبك وصل من قبل وهو قيد المعالجة'; end;
   return 'company';
@@ -145,10 +219,7 @@ begin
   if not coalesce(public.has_role(p_company, array['owner','admin']), false) then raise exception 'للمالك ومدير النظام فقط' using errcode = '42501'; end if;
   return query select d.id, d.who, d.role, d.note, d.status, d.response, d.account_emptied, d.due_on, (d.run_at at time zone 'Asia/Riyadh')::date, d.created_at, d.decided_at, d.decided_by_name,
       d.status in ('open','approved') and public.account_delete_may(p_company, d.user_id),
-      case when d.status in ('open','approved') then jsonb_build_object(
-        'rules', (select count(*) from public.purch_appr_rules r where r.company_id = p_company and r.approver_user = d.user_id and r.active),
-        'steps', (select count(*) from public.workflows w where w.company_id = p_company and w.step_user = d.user_id),
-        'delegations', (select count(*) from public.approval_delegations g where g.company_id = p_company and d.user_id in (g.from_user, g.to_user) and coalesce(g.to_date, public.riyadh_today()) >= public.riyadh_today())) end
+      case when d.status in ('open','approved') then public.account_uses(p_company, d.user_id) end
     from public.account_deletions d where d.company_id = p_company and d.status <> 'cancelled' order by (d.status in ('open','approved')) desc, d.created_at desc limit 200;
 end $$;
 
@@ -190,6 +261,67 @@ end $$;
 drop trigger if exists account_delete_member_gone on public.members;
 create trigger account_delete_member_gone after delete on public.members for each row execute function public.account_delete_member_gone();
 
+-- a sign-in issued before the emptying lives on for up to an hour: it opens no company, new or by invitation
+create or replace function public.account_emptied_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists(select 1 from auth.users u where u.id = new.user_id and u.email = 'deleted-' || u.id || '@deleted.invalid') then raise exception 'حُذف هذا الحساب، فأنشئ حسابا جديدا' using errcode = '42501'; end if;
+  return new;
+end $$;
+drop trigger if exists account_emptied_guard on public.members;
+create trigger account_emptied_guard before insert on public.members for each row execute function public.account_emptied_guard();
+
+/* ---------- a company removed whole: the body of platform_company_purge (0104), also for a company that goes with its only member ---------- */
+create or replace function public.company_purge_do(p_company uuid, p_reason text, p_users boolean) returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare c public.companies; s public.company_subscriptions; v_users uuid[] := '{}'; v_pass int; v_left int; v_t text;
+begin
+  select * into c from public.companies where id = p_company for update;
+  select * into s from public.company_subscriptions where company_id = p_company;
+  -- sign-in accounts that belong to this company only (never a Waad team account)
+  if p_users then
+    select coalesce(array_agg(distinct m.user_id), '{}') into v_users from public.members m
+     where m.company_id = p_company
+       and not exists (select 1 from public.members o where o.user_id = m.user_id and o.company_id <> p_company)
+       and not exists (select 1 from public.platform_admins a where a.user_id = m.user_id);
+  end if;
+  update public.platform_payments set company_name = coalesce(company_name, c.name) where company_id = p_company;
+  insert into public.company_deletions(company_name, registered_on, ended_on, deleted_by, deleted_by_email, users_removed, reason)
+  values (c.name, (c.created_at at time zone 'Asia/Riyadh')::date, case when s.company_id is not null then public.sub_ended_on(s) end,
+          auth.uid(), (select email from auth.users where id = auth.uid()), coalesce(array_length(v_users, 1), 0), nullif(btrim(coalesce(p_reason, '')), ''));
+  perform set_config('waad.purge', 'on', true);
+  -- table by table: rows that other rows still point to wait for the next pass (lines go with their documents)
+  for v_pass in 1..12 loop
+    v_left := 0;
+    for v_t in select c2.table_name from information_schema.columns c2 join information_schema.tables t2 using (table_schema, table_name)
+                where c2.table_schema = 'public' and c2.column_name = 'company_id' and t2.table_type = 'BASE TABLE'
+                  and c2.table_name not in ('companies', 'platform_payments', 'company_deletions') loop
+      begin
+        execute format('delete from public.%I where company_id = $1', v_t) using p_company;
+      exception when foreign_key_violation then v_left := v_left + 1;
+      end;
+    end loop;
+    exit when v_left = 0;
+  end loop;
+  delete from public.companies where id = p_company;
+  delete from auth.users where id = any(v_users);
+  perform set_config('waad.purge', '', true);
+end $$;
+revoke all on function public.company_purge_do(uuid, text, boolean), public.account_emptied_guard() from public, anon, authenticated;
+create or replace function public.platform_company_purge(p_company uuid, p_confirm text, p_reason text default null) returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare c public.companies; s public.company_subscriptions;
+begin perform public.platform_need('purge');
+  perform public.platform_guard();
+  select * into c from public.companies where id = p_company for update;
+  if c.id is null then raise exception 'المنشأة غير موجودة'; end if;
+  if btrim(coalesce(p_confirm, '')) <> btrim(c.name) then raise exception 'اكتب اسم المنشأة كما هو للتأكيد'; end if;
+  select * into s from public.company_subscriptions where company_id = p_company;
+  if s.company_id is not null and s.status <> 'suspended' and s.status <> 'pending' and public.sub_ended_on(s) is null then
+    raise exception 'المنشأة شغّالة. أوقفها أولا ثم احذفها'; end if;
+  perform public.company_purge_do(p_company, p_reason, true);
+end $$;
+
 /* ---------- the daily job ---------- */
 -- the account as an empty number: nobody can sign in to it, and it says nothing about the person
 create or replace function public.account_empty(p_user uuid) returns void
@@ -198,10 +330,15 @@ declare em text := (select u.email from auth.users u where u.id = p_user); t tex
 begin
   -- the name first, for every company whose records carry this account
   insert into public.former_accounts(company_id, user_id, who)
-  select x.c, p_user, coalesce((select d.who from public.account_deletions d where d.company_id = x.c and d.user_id = p_user and d.who <> '' order by d.created_at desc limit 1), em, '—')
+  select x.c, p_user, coalesce((select d.who from public.account_deletions d where d.company_id = x.c and d.user_id = p_user and d.who <> '' order by d.created_at desc limit 1), (select f.name from public.law_firm_users f where f.user_id = p_user), em, '—')
     from (select a.company_id as c from public.audit_log a where a.actor = p_user union select d.company_id from public.account_deletions d where d.user_id = p_user) x
    where x.c is not null and exists(select 1 from public.companies k where k.id = x.c)
   on conflict (company_id, user_id) do nothing;
+  -- his places outside companies end with him: read-only audit access, groups he reads, his law firm (the messages keep their author's name)
+  update public.audit_access set active = false where active and lower(email) = lower(em);
+  update public.group_readers set active = false, removed_at = now() where user_id = p_user and active;
+  update public.law_firm_requests set assigned_to = null where assigned_to = p_user and status in ('sent','accepted');
+  delete from public.law_firm_users where user_id = p_user;
   update auth.users set email = 'deleted-' || p_user || '@deleted.invalid', encrypted_password = null where id = p_user;
   -- columns and tables of Supabase's own that a plain Postgres does not have
   foreach c in array array['raw_user_meta_data = ''{}''::jsonb','phone = null','banned_until = now() + interval ''100 years''','recovery_token = ''''','confirmation_token = ''''','email_change = ''''','email_change_token_new = ''''','email_change_token_current = ''''','reauthentication_token = ''''','phone_change = '''''] loop
@@ -224,6 +361,26 @@ begin
     begin
       if d.company_id is not null then
         select * into m from public.members where company_id = d.company_id and user_id = d.user_id;
+        if d.decided_at is null and not public.account_co_goes(d.company_id, d.user_id) and (m.role = 'owner' or not public.account_co_pending(d.company_id)) then
+          -- it started without an answer because the company waited for approval, and that has changed: the ordinary way from here
+          if m.role = 'owner' and not exists(select 1 from public.members where company_id = d.company_id and role = 'owner' and user_id <> d.user_id) then
+            insert into public.support_tickets(company_id, user_id, kind, subject, body, route)
+            select d.company_id, d.user_id, 'question', 'طلب حذف حساب المالك وبيانات المنشأة', 'أطلب حذف حسابي وبيانات منشأتي.' || coalesce(E'\n' || d.note, ''), '#/deleteaccount'
+             where not exists(select 1 from public.support_tickets where company_id = d.company_id and user_id = d.user_id and route = '#/deleteaccount' and status = 'open');
+            update public.account_deletions set status = 'cancelled', done_at = now() where id = d.id;
+          else
+            update public.account_deletions set who = case when who = '' then coalesce((select u.email from auth.users u where u.id = d.user_id), '') else who end, status = 'open', run_at = null, due_on = public.riyadh_today() + 23, created_at = now() where id = d.id;
+          end if;
+          continue;
+        end if;
+        if d.decided_at is null and m.role = 'owner' then   -- the company nobody approved goes with him
+          update public.account_deletions set status = 'done', done_at = now(), company_id = null, employee_id = null where id = d.id;
+          perform public.company_purge_do(d.company_id, 'طلب صاحبها حذف حسابه قبل تفعيلها', false);
+          if not public.account_in_use(d.user_id) then perform public.account_empty(d.user_id); end if;
+          update public.account_deletions set account_emptied = exists(select 1 from auth.users u where u.id = d.user_id and u.email = 'deleted-' || u.id || '@deleted.invalid') where id = d.id;
+          n := n + 1;
+          continue;
+        end if;
         if m.role = 'owner' and not exists(select 1 from public.members where company_id = d.company_id and role = 'owner' and user_id <> d.user_id) then
           -- the other owner left meanwhile: a company is never left without one
           update public.account_deletions set status = 'rejected', done_at = now(), response = 'صرت المالك الوحيد للمنشأة، فقدّم الطلب من جديد ليصل إلى وعد' where id = d.id;
@@ -231,14 +388,14 @@ begin
         end if;
         update public.account_deletions set status = 'done', done_at = now() where id = d.id;   -- before the membership goes, so its trigger leaves this one
         delete from public.members where company_id = d.company_id and user_id = d.user_id;
-      elsif public.account_in_use(d.user_id) then
+      elsif public.account_bound(d.user_id) then
         -- asked while in no company, joined one meanwhile: the account is needed there, nothing was deleted
         update public.account_deletions set status = 'cancelled', done_at = now() where id = d.id;
         continue;
       else
         update public.account_deletions set status = 'done', done_at = now() where id = d.id;
       end if;
-      e := d.user_id is not null and not public.account_in_use(d.user_id);
+      e := d.user_id is not null and not case when d.company_id is null then public.account_bound(d.user_id) else public.account_in_use(d.user_id) end;
       if e then perform public.account_empty(d.user_id); end if;
       update public.account_deletions set account_emptied = e where id = d.id;
       n := n + 1;
@@ -293,11 +450,17 @@ language sql stable security definer set search_path = public as $$
   select m.user_id, 'adel:' || d.id, 'طلب حذف حساب', 'وصل طلب حذف حساب من أحد المستخدمين، راجعه قبل نهاية مهلته.', '#/deleteaccount'
     from public.account_deletions d join public.members m on m.company_id = d.company_id and (m.role = 'owner' or (d.role not in ('owner','admin') and (m.role = 'admin' or 'admin' = any(m.extra_roles)))) and m.user_id is distinct from d.user_id
    where d.status = 'open' and d.created_at > now() - interval '2 days' and public.member_live(m.employee_id, m.role) and not exists(select 1 from public.push_sent p where p.user_id = m.user_id and p.key = 'adel:' || d.id)
-  union all
-  select d.user_id, 'adel' || left(d.status, 1) || ':' || d.id, 'رد على طلب حذف حسابك',
-         case d.status when 'approved' then 'وافقت منشأتك. يُحذف حسابك بعد 7 أيام، وتستطيع التراجع قبلها.' else 'ردت منشأتك على طلبك، افتحه لتقرأ السبب.' end, '#/deleteaccount'
+  union all   -- nobody answered: 3 days before the date, and on it
+  select m.user_id, case when d.due_on > public.riyadh_today() then 'adel3:' else 'adeld:' end || d.id, 'طلب حذف حساب ينتظر ردك', case when d.due_on > public.riyadh_today() then 'اقترب آخر موعد للرد على طلب حذف حساب، راجعه الآن.' else 'حل آخر موعد للرد على طلب حذف حساب، راجعه الآن.' end, '#/deleteaccount'
+    from public.account_deletions d join public.members m on m.company_id = d.company_id and (m.role = 'owner' or (d.role not in ('owner','admin') and (m.role = 'admin' or 'admin' = any(m.extra_roles)))) and m.user_id is distinct from d.user_id
+   where d.status = 'open' and d.due_on between public.riyadh_today() - 2 and public.riyadh_today() + 3 and public.member_live(m.employee_id, m.role)
+     and not exists(select 1 from public.push_sent p where p.user_id = m.user_id and p.key = case when d.due_on > public.riyadh_today() then 'adel3:' else 'adeld:' end || d.id)
+  union all   -- one that started without an answer is said too: somebody else may have used an open session
+  select d.user_id, 'adel' || left(d.status, 1) || ':' || d.id, case when d.decided_at is null then 'طلب حذف حسابك' else 'رد على طلب حذف حسابك' end,
+         case when d.decided_at is null then 'وصل طلب حذف حسابك، ويُحذف بعد 7 أيام. إن لم تطلبه فافتح وعد وتراجع عنه.'
+              when d.status = 'approved' then 'وافقت منشأتك. يُحذف حسابك بعد 7 أيام، وتستطيع التراجع قبلها.' else 'ردت منشأتك على طلبك، افتحه لتقرأ السبب.' end, '#/deleteaccount'
     from public.account_deletions d
-   where d.status in ('approved','rejected') and d.company_id is not null and d.user_id is not null and d.decided_at > now() - interval '2 days' and not exists(select 1 from public.push_sent p where p.user_id = d.user_id and p.key = 'adel' || left(d.status, 1) || ':' || d.id)
+   where d.status in ('approved','rejected') and (d.decided_at is not null or d.status = 'approved') and d.user_id is not null and coalesce(d.decided_at, d.created_at) > now() - interval '2 days' and not exists(select 1 from public.push_sent p where p.user_id = d.user_id and p.key = 'adel' || left(d.status, 1) || ':' || d.id)
 $$;
 revoke all on function public.f2_push_due() from public, anon, authenticated;
 grant execute on function public.f2_push_due() to service_role;
