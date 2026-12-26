@@ -51,7 +51,7 @@ async function eosFixed(page, v, em) {
 function eosDraft(page, v, x) {
   const box = $('#er', page), f = $('#ef', page); ['esign', 'epost'].forEach(id => { const b = $('#' + id, box); if (b) b.remove(); });
   const p = $('#eprint', box); if (p) { p.textContent = tr('طباعة مسودة'); const go = p.onclick; p.onclick = () => { const t = $('.tw', box), m = document.createElement('p'); m.innerHTML = `<b>${esc(tr('مسودة غير معتمدة'))}</b>`; t.prepend(m); try { go(); } finally { m.remove(); } }; p.insertAdjacentHTML('afterend', `<span class="small muted">${esc(tr('التوقيع والترحيل والصرف بعد الاعتماد من «مستحقات نهاية الخدمة»'))}</span>`); }
-  const N = x.notice || {}, note = eosNotice(N);
+  const N = x.notice || {}, note = N.ask ? '' : eosNotice(N);
   if (note) $('.tw', box).insertAdjacentHTML('afterend', note);
   if (N.ask) { const b = document.createElement('div'); b.className = 'note'; b.style.marginTop = '10px'; b.id = 'eosask'; const sv = $('#esave', box); if (sv) sv.disabled = true;
     b.innerHTML = `<b>${esc(tr('هل اتُّفق مع الموظف على آخر يوم عمل بلا مهلة إشعار؟'))}</b><p class="small" style="margin:4px 0">${esc(tr('عقده غير محدد المدة، واعتُمد طلبه دون تسجيل ذلك. «نعم»: لا مقابل عن المهلة (م74/1). «لا»: يُحسب عليه مقابل ما بقي منها (م75، م76).'))}</p>${isHR() ? `<div class="row" style="gap:8px"><button type="button" class="btn sm pri" data-deal="1">${esc(tr('نعم، اتُّفق'))}</button><button type="button" class="btn sm" data-deal="0">${esc(tr('لا'))}</button></div>` : ''}`;
