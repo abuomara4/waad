@@ -6,7 +6,7 @@
    2) job permissions by department (finance_permissions), the HR section included (hr_*);
    3) a map of what each role covers in each department. */
 const PERM_DEPTS = [
-  ['المبيعات والتسويق', ['sales', 'mkt', 'void']],
+  ['المبيعات والتسويق', ['sales', 'price', 'mkt', 'void']],
   ['المشتريات', ['purch']],
   ['المخزون', ['stock', 'stockadj', 'items']],
   ['المالية والمحاسبة', ['dash', 'je', 'jepost', 'ledger', 'reports', 'vat', 'coa', 'payroll', 'settings']],

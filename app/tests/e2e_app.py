@@ -530,7 +530,7 @@ with sync_playwright() as pw:
     o.click('[data-acc="%s"]' % uemp); o.wait_for_selector('#atpl'); o.select_option('#atpl', 'storekeeper')
     ok(o.is_checked('#dlg input[name=r_employee]') and o.is_checked('#dlg input[name=r_storekeeper]') and o.is_checked('#dlg input[name=p_stock]') and o.locator('#aperms').is_visible(), 'a quick template ticks the roles and finance permissions')
     modal_ok(o); o.wait_for_timeout(400)
-    ok(sql("select role||'|'||array_to_string(extra_roles,',') from members where user_id='%s'" % uemp) == 'storekeeper|employee' and sql("select string_agg(perm, ',' order by perm) from member_perms where user_id='%s'" % uemp) == 'items,stock,stockadj', 'the employee now also has the storekeeper role with chosen permissions')
+    ok(sql("select role||'|'||array_to_string(extra_roles,',') from members where user_id='%s'" % uemp) == 'storekeeper|employee' and sql("select string_agg(perm, ',' order by perm) from member_perms where user_id='%s'" % uemp) == 'items,price,stock,stockadj', 'the employee now also has the storekeeper role with chosen permissions')
     ok('أمين مستودع' in o.inner_text('tr:has([data-acc="%s"])' % uemp), 'the users list shows all roles of a person')
     e.reload(); e.wait_for_selector('#nav'); ok('الأصناف والمخزون' in e.text_content('#nav') and 'طلباتي' in e.text_content('#nav'), 'after the change the employee sees stock and still has self-service')
     o.click('[data-acc="%s"]' % uemp); o.wait_for_selector('#atpl'); o.select_option('#atpl', 'employee'); modal_ok(o); o.wait_for_timeout(400)
@@ -5115,7 +5115,7 @@ with sync_playwright() as pw:
     d68 = g68.evaluate("""async () => { const c = S.cid, day = n => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
       await db.rpc('opening_post', { p_company: c, p_date: day(20), p_rows: [{ t: 'acc', a: '1110', d: 2000 }, { t: 'acc', a: '1120', d: 50000 }, { t: 'cust', name: 'عميل أ 368', amount: 1000 }], p_to_equity: true });
       const p = async (kind, name, x) => (await db.ins('parties', Object.assign({ company_id: c, kind, name }, x)))[0].id, it = async (code, name, type, price) => (await db.ins('items', { company_id: c, code, name, type, sale_price: price }))[0].id;
-      const r = { a: (await db.get('parties', { company_id: 'eq.' + c, name: 'eq.عميل أ 368' }))[0].id, b: await p('customer', 'عميل ب 368', { district: 'حي النرجس', city: 'الرياض' }), s: await p('supplier', 'مورد 368'), x: await p('supplier', 'مورد ألمانيا 368', { country: 'DE' }) };
+      const r = { a: (await db.get('parties', { company_id: 'eq.' + c, name: 'eq.عميل أ 368' }))[0].id, b: await p('customer', 'عميل ب 368', { district: 'حي النرجس', city: 'الرياض' }), s: await p('supplier', 'مورد 368', { vat_no: '300000000036893' }), x: await p('supplier', 'مورد ألمانيا 368', { country: 'DE' }) };
       r.srv = await it('S368', 'خدمة 368', 'service', 100); r.pen = await it('P368', 'قلم 368', 'stock', 50); await db.rpc('currency_save', { p_company: c, p_code: 'USD', p_name: 'دولار', p_name_en: null, p_rate: 3.75 });
       await db.rpc('stock_adjust', { p_company: c, p_item: r.pen, p_date: day(1), p_qty: 100, p_unit_cost: 20, p_reason: 'رصيد أول', p_opening: true });
       r.inv = await db.rpc('post_sales_invoice_wh', { p_company: c, p_doc: { party: r.b, date: day(2), lines: [{ item: r.srv, qty: 1, price: 100, vat: 15 }] } });
@@ -5197,6 +5197,22 @@ with sync_playwright() as pw:
     for i, (a, k) in enumerate((('5300', 'd'), ('1110', 'c')), 1): g68.select_option(f'#jl tr:nth-child({i}) [data-a]', a); g68.fill(f'#jl tr:nth-child({i}) [data-{k}]', '10')
     g68.click('#mok'); g68.wait_for_selector('#merr .err, #merr:not(:empty)'); ok('الأرصدة الافتتاحية' in g68.inner_text('#merr'), 'journal (0368): a date before the opening balances is refused in words'); g68.fill('#jl tr:nth-child(2) [data-c]', '-10'); g68.click('#mok'); g68.wait_for_timeout(300)
     ok('السطر 2' in g68.inner_text('#merr'), 'journal (0368): a wrong number is named by its line'); g68.evaluate("document.getElementById('dlg').close()")
+    # the independent review: a comma does not follow the next number; the supplier's own VAT; the bank file; the slip of a return; the permission
+    go(g68, '#/purchases/new'); g68.wait_for_selector('#dpt'); typed68(px68, '1,5'); g68.keyboard.press('ControlOrMeta+a'); [g68.keyboard.insert_text(k) for k in '2.375']; ok(float(g68.input_value(px68)) == 2.375, 'numbers (0368): 2.375 typed over 1,5 stays 2.375')
+    typed68(px68, '1,5'); [g68.keyboard.press('Backspace') for _ in range(3)]; [g68.keyboard.insert_text(k) for k in '2.375']; ok(float(g68.input_value(px68)) == 2.375, 'numbers (0368): and after erasing it')
+    g68.select_option('#dcur', 'USD'); wf68(g68, "+document.querySelector('#dfx').value === 3.75"); ok(float(typed68('#dfx', '3,7575')) == 3.7575 and float(typed68('#dfx', '3,757')) == 3.757, 'numbers (0368): a rate typed with a comma'); g68.select_option('#dcur', '')
+    g68.select_option('#dpt', d68['s']); g68.select_option('#lb select[data-f=what]', 'a:5300'); g68.fill(px68, '300.30'); ok(amt(g68.inner_text('#tv')) == '45.05', 'supplier VAT (0368): 45.05 worked out'); g68.fill('#dvt', '45.06'); ok(amt(g68.inner_text('#tt')) == '345.36', 'supplier VAT (0368): 45.06 as printed on his invoice')
+    g68.fill('#df input[name=ref]', 'V-368'); g68.click('#ds'); g68.wait_for_selector('#dprint'); ok('345.36' in g68.inner_text('#dcard'), 'supplier VAT (0368): and posted so')
+    b68 = g68.evaluate("""async d => { const c = S.cid, bs = []; for (const [n, p] of [['K1', 90], ['K2', 30]]) bs.push(await db.rpc('post_purchase_bill_wh', { p_company: c, p_doc: { party: d.s, date: today(), ref: n, lines: [{ account: '5300', qty: 1, price: p, vat: 0 }] } }));
+      await db.rpc('payment_batch', { p_company: c, p_doc: { account: '1120', date: today(), items: [{ bill: bs[0], amount: 90 }, { bill: bs[1], amount: 30 }] } }); const [y] = await db.get('payments', { bill_id: 'eq.' + bs[0], select: 'id' }); await db.rpc('payment_void', { p_id: y.id, p_date: today(), p_reason: 'فاتورة خطأ' }); }""", d68)
+    go(g68, '#/payrun'); g68.wait_for_selector('[data-pbv]'); ok('90.00' in g68.inner_text('[data-pbv]'), 'supplier batch (0368): the batch says a voucher was cancelled')
+    with g68.expect_download() as dl68: g68.click('[data-pbf]')
+    cs68 = open(dl68.value.path(), encoding='utf-8-sig').read(); ok('K2' in cs68 and 'K1' not in cs68 and len(cs68.strip().splitlines()) == 2, 'supplier batch (0368): the bank file has only what is still paid')
+    go(g68, '#/permissions'); g68.wait_for_selector('#page table'); ok('تعديل أسعار البيع' in g68.inner_text('#page'), 'price (0368): the permission is in the permissions screen')
+    g68.evaluate("() => { window.print = () => { const a = document.getElementById('printarea'); window._pr = a.innerText; window._prr = !!a.querySelector('[data-ret]'); }; }")
+    g68.evaluate("async d => { await db.rpc('pos_shift_open', { p_company: S.cid, p_float: 0 }); const [s] = await db.get('pos_shifts', { opened_by: 'eq.' + posUid(), status: 'eq.open' }); await db.rpc('pos_sale', { p_company: S.cid, p_shift: s.id, p_doc: { party: d.b, lines: [{ item: d.srv, qty: 2, price: 100 }] }, p_cash: 230, p_card: 0 }); }", d68)
+    n68 = sql(f"select no from sales_invoices where company_id='{c68}' and pos_shift_id is not null"); go(g68, '#/pos'); g68.wait_for_selector('#pret'); g68.click('#pret'); g68.fill('#prn', n68); g68.click('#prf'); g68.wait_for_selector('#prgo'); g68.fill('#prfm input[name^=q_]', '1'); g68.fill('#prfm input[name=r]', 'مقاس خطأ'); g68.click('#prgo')
+    wf68(g68, 'window._prr'); sl68 = amt(g68.evaluate('window._pr')); ok(all(x in sl68 for x in ['إشعار دائن', n68, 'مقاس خطأ', '100.00', '15.00', '115.00', 'رُدّ نقدا']), 'till return (0368): a slip for the customer: the note, the invoice, the reason, 115.00 given back'); shot68(g68, 'after_return')
     for p, n in ((g68, 'finance'), (s68, 'sales'), (k68, 'store'), (q68, 'customer')): ok(not p.errors, f'finance (0368): no page errors ({n}) ' + ' | '.join(p.errors[:3]))
     for p in (g68, s68, k68, q68): p.context.close()
     # ---------- 0368 END ----------

@@ -73,6 +73,7 @@ VIEWS['#/leases'] = async page => {
     ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العقد', h: r => esc(r.name) + `<div class="small muted">${esc(pm[r.party_id] || '')}${r.exempt ? ' · ' + esc(tr('معفى')) : ''}</div>` }, { t: 'البداية', h: r => fdate(r.start_date) },
       { t: 'المدة', r: 1, h: r => r.months + ' ' + tr('شهرا') }, { t: 'الدفعة', r: 1, h: r => money(r.payment) }, { t: 'الالتزام', r: 1, h: r => bm[r.id] ? money(bm[r.id].liability) : '—' },
       { t: 'الحالة', h: r => `<span class="badge ${LS_ST[r.status][1]}">${esc(tr(LS_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد عقود', onRow: true })}`;
+  schedBlocked(page, 'lease').catch(() => {});
   $('#lsr', page).onclick = async () => { try { const n = await db.rpc('lease_run', { p_company: S.cid, p_through: today() }); toast(tr('رُحّل') + ' ' + n + ' ' + tr('شهرا')); route(); } catch (e) { toast(e.message); } };
   const form = r => modal(r ? r.no : tr('عقد إيجار'), `<div class="fg">${field('الأصل المستأجر', inp('name', r ? r.name : '', 'required maxlength="120"'), 'wide')}
       ${field('المؤجر', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('تاريخ البداية', inp('start', r ? r.start_date : today(), 'type="date" required'))}

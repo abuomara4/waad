@@ -89,7 +89,7 @@ async function curHistory(page, curs) {
   if ($('#cuf', page)) $('#cuf', page).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; try {
     const sf = await readSheetFile(file), hd = sf.hdr.map(x => String(x == null ? '' : x).trim().toLowerCase()), at = re => hd.findIndex(x => re.test(x)), ci = at(/عمل|curr|code|رمز/), di = at(/تاريخ|date|يوم|day/), ri = at(/سعر|rate|price/), si = at(/مصدر|source/);
     if (ci < 0 || di < 0 || ri < 0) throw new Error(tr('الملف يحتاج أعمدة: العملة، التاريخ، السعر'));
-    const rows = sf.body.filter(x => String(x.r[ci] == null ? '' : x.r[ci]).trim()).map(({ r, no }) => { const day = impDate(r[di]).v, rate = +NUMX.cell(r[ri]); if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || !(rate > 0)) throw new Error(tr('سطر غير صحيح') + ' ' + no); return { code: String(r[ci]).trim().toUpperCase(), day, rate, source: si < 0 ? file.name.slice(0, 120) : String(r[si] || '').slice(0, 120) }; });
+    const rows = sf.body.filter(x => String(x.r[ci] == null ? '' : x.r[ci]).trim()).map(({ r, no }) => { const day = impDate(r[di]).v, rate = +NUMX.num(r[ri], true); if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || !(rate > 0)) throw new Error(tr('سطر غير صحيح') + ' ' + no); return { code: String(r[ci]).trim().toUpperCase(), day, rate, source: si < 0 ? file.name.slice(0, 120) : String(r[si] || '').slice(0, 120) }; });
     const n = await db.rpc('currency_rates_import', { p_company: S.cid, p_rows: rows }); cache.cur = null; toast(tr('استُورد') + ' ' + n + ' ' + tr('سعر')); route();
   } catch (e) { toast(e.message); } finally { ev.target.value = ''; } };
   const h = await db.get('currency_rates', Object.assign(C(), { order: 'day.desc,code', limit: 500 })).catch(() => []), box = $('#cuh', page); if (!box) return;

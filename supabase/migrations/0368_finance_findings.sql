@@ -2,8 +2,8 @@
 --  1. A voucher is cancelled by a dated counter voucher (same direction, negative amount) and the reversal of its entry; nothing is deleted.
 --  2. What is paid on a document is worked out in one place (paid_on / pay_signed): a refund is taken away, never added.
 --  3. Foreign currency: quantity x price is rounded once, in the currency; riyals come from the document's total, not from a rounded unit price.
---  4. The list price a discount is measured against is changed only by who approves discounts, or by who does not sell.
---  5. Opening balances are not sales, purchases, VAT of the period or cash movements; the customer's link shows them.
+--  4. The list price a discount is measured against is changed by a permission of its own («تعديل أسعار البيع»), which people who only sell do not start with.
+--  5. Opening balances and advance invoices are not sales, and only money is «collected»; opening balances are no purchases, VAT of the period or cash movements.
 -- Functions are patched on their live bodies (as in 0366), so what a parallel migration changed in them stays.
 
 create or replace function public.zz_p368(p_fn text, p_old text, p_new text) returns void language plpgsql set search_path = public as $$
@@ -16,6 +16,19 @@ begin
     elsif position(p_new in d) > 0 then n := n + 1; end if;
   end loop;
   if n = 0 then raise exception '0368: % has no %', p_fn, left(p_old, 90); end if;
+end $$;
+
+-- the same by regular expression, every place in the function
+create or replace function public.zz_r368(p_fn text, p_re text, p_new text, p_done text) returns void language plpgsql set search_path = public as $$
+declare f record; d text; e text; n int := 0;
+begin
+  for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname = p_fn loop
+    d := pg_get_functiondef(f.oid);
+    if position(p_done in d) > 0 then n := n + 1; continue; end if;
+    e := regexp_replace(d, p_re, p_new, 'g');
+    if e <> d then execute e; n := n + 1; end if;
+  end loop;
+  if n = 0 then raise exception '0368: % does not match %', p_fn, left(p_re, 90); end if;
 end $$;
 
 /* ================= 1. cancelling a voucher ================= */
@@ -57,6 +70,40 @@ begin
 end $$;
 revoke all on function public.pay_mirror(uuid, date, text) from public, anon, authenticated;
 
+-- what the cancellation does not undo, in words: the screen says it before and after (internal, and for who may cancel)
+create or replace function public.payment_void_stays(p_id uuid) returns text[] language sql stable security definer set search_path = public as $$
+  with y as (select * from public.payments where id = p_id)
+  select coalesce(array_agg(t order by o), '{}') from (
+    select 1 o, format('يبقى إشعار خصم السداد المبكر %s بقيمة %s على الفاتورة، والضريبة مخفضة به: إن سقط حق العميل في الخصم فأصدر عليها إشعارا مدينا بقيمته', n.no, n.total) t
+      from public.credit_notes n, y where n.doc_id = y.invoice_id and n.created_at = y.created_at and n.reason like 'خصم سداد مبكر%'
+    union all select 2, format('تبقى تسوية التحصيل %s وأذونات التسليم فيها مسوّاة: سجّل القبض الصحيح بسند جديد', c.no) from public.cod_settlements c, y where c.company_id = y.company_id and y.id = any(c.payments)
+    union all select 3, format('يبقى الاعتماد المستندي %s مسوّى: سجّل السداد الصحيح بسند جديد', l.no) from public.letters_of_credit l, y where l.company_id = y.company_id and l.status = 'settled' and l.closed_on = y.date and y.note = 'سداد بالاعتماد المستندي ' || l.no
+    union all select 4, format('السند ضمن دفعة الموردين %s: إن لم ترسل ملفها للبنك فنزّله من جديد، فلن يظهر فيه', b.no) from public.payment_batches b, y where b.id = y.batch_id) z $$;
+revoke all on function public.payment_void_stays(uuid) from public, anon, authenticated;
+create or replace function public.payment_void_info(p_id uuid) returns text[] language plpgsql stable security definer set search_path = public as $$
+declare y public.payments;
+begin
+  select * into y from public.payments where id = p_id;
+  if not found then raise exception 'السند غير موجود'; end if;
+  perform public.require_fin(y.company_id, 'void');
+  if not coalesce(public.branch_ok(y.company_id, y.branch_id), false) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if;
+  return public.payment_void_stays(p_id);
+end $$;
+revoke all on function public.payment_void_info(uuid) from public, anon;
+grant execute on function public.payment_void_info(uuid) to authenticated;
+-- the bank file of a supplier batch: what is still to be paid, never a cancelled voucher; and how many were cancelled (the caller's own row rules)
+create or replace function public.payment_batch_lines(p_batch uuid) returns table(party_id uuid, amount numeric, bill_id uuid, no text, date date, account_code text, currency text, fx_amount numeric)
+language sql stable security invoker set search_path = public as $$
+  select y.party_id, y.amount, y.bill_id, y.no, y.date, y.account_code, y.currency, y.fx_amount from public.payments y
+   where y.batch_id = p_batch and y.void_of is null and not exists(select 1 from public.payments v where v.void_of = y.id) order by y.no $$;
+create or replace function public.payment_batch_voids(p_company uuid) returns table(batch_id uuid, n bigint, amount numeric)
+language sql stable security invoker set search_path = public as $$
+  select y.batch_id, count(*), sum(y.amount) from public.payments v join public.payments y on y.id = v.void_of where v.company_id = p_company and y.batch_id is not null group by 1 $$;
+revoke all on function public.payment_batch_lines(uuid) from public, anon;
+revoke all on function public.payment_batch_voids(uuid) from public, anon;
+grant execute on function public.payment_batch_lines(uuid) to authenticated;
+grant execute on function public.payment_batch_voids(uuid) to authenticated;
+
 create or replace function public.payment_void(p_id uuid, p_date date, p_reason text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare y public.payments; x public.payments; w public.wht_records; ids uuid[]; i uuid; rsn text := btrim(coalesce(p_reason, '')); nos text[] := '{}'; olds text[] := '{}'; n int := 0; b int := 0; k int; m record; j uuid[]; ex uuid;
@@ -65,6 +112,7 @@ begin
   if not found then raise exception 'السند غير موجود'; end if;
   perform public.require_fin(y.company_id, 'void');
   perform public.require_fin(y.company_id, case when (select kind from public.parties where id = y.party_id) = 'supplier' then 'purch' else 'sales' end);
+  if y.account_code = '1995' then perform public.require_fin(y.company_id, 'sales'); perform public.require_fin(y.company_id, 'purch'); end if;   -- a netting is on both sides
   if not coalesce(public.branch_ok(y.company_id, y.branch_id), false) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if;
   if length(rsn) < 3 then raise exception 'اكتب سبب الإلغاء'; end if;
   if p_date is null or p_date > public.riyadh_today() then raise exception 'تاريخ الإلغاء لا يكون في المستقبل'; end if;
@@ -120,7 +168,7 @@ begin
     update public.legal_executions e set status = case when exists(select 1 from public.legal_collections c where c.execution_id = e.id and c.kind = 'collection' and c.void_on is null) then 'partially_collected' else 'in_progress' end
      where e.id = ex and e.status in ('collected', 'partially_collected');
   end loop;
-  return jsonb_build_object('voided', to_jsonb(olds), 'by', to_jsonb(nos), 'bank_reopened', b);
+  return jsonb_build_object('voided', to_jsonb(olds), 'by', to_jsonb(nos), 'bank_reopened', b, 'stays', to_jsonb(public.payment_void_stays(y.id)));
 end $$;
 revoke all on function public.payment_void(uuid, date, text) from public, anon;
 grant execute on function public.payment_void(uuid, date, text) to authenticated;
@@ -155,7 +203,9 @@ select public.zz_p368('ccm_scan', 'from public.payments y join public.purchase_b
 select public.zz_p368('api_get_core', 'y.amount, y.account_code, y.created_at', 'y.amount, y.account_code, y.void_of, y.created_at');
 -- reverse_journal: an entry made from a bank statement line had no way back («اعكسه من القيود اليومية» was refused); the bank line opens again
 select public.zz_p368('reverse_journal', 'if j.source <> ''manual'' then', 'if j.source not in (''manual'', ''bank'') then');
-select public.zz_p368('reverse_journal', 'return public.post_journal(j.company_id, p_date,', 'update public.bank_lines set status = ''open'', journal_line_id = null where company_id = j.company_id and journal_line_id in (select l.id from public.journal_lines l where l.entry_id = p_entry);   -- 0368
+select public.zz_p368('reverse_journal', 'return public.post_journal(j.company_id, p_date,', 'if exists(select 1 from public.module_locks k where k.company_id = j.company_id and k.module = any(public.je_module(j.source)) and p_date <= k.through) then
+    raise exception ''وحدة البنك مقفلة في هذا التاريخ: اختر تاريخا بعد إقفالها'' using errcode = ''22023''; end if;
+  update public.bank_lines set status = ''open'', journal_line_id = null where company_id = j.company_id and journal_line_id in (select l.id from public.journal_lines l where l.entry_id = p_entry);   -- 0368
   return public.post_journal(j.company_id, p_date,');
 
 /* ================= 2. paid and refunded, everywhere they are added up ================= */
@@ -209,7 +259,7 @@ begin
     if coalesce((l->>'qty')::numeric, 0) <= 0 then raise exception 'الكمية أكبر من صفر'; end if;
     ls := ls || jsonb_build_array(l || jsonb_build_object('_fp', p, '_fa', round((l->>'qty')::numeric * p, 2)));
   end loop;
-  ls := public.fx_apply(ls, rate); fxt := public.fx_total_of(ls, false);
+  ls := public.fx_apply(ls, rate); fxt := public.fx_total_of(ls, true);
   doc := p_doc || jsonb_build_object('lines', ls);
 end $$;
 revoke all on function public.fx_sar(numeric[], numeric) from public, anon, authenticated;
@@ -233,9 +283,56 @@ select public.zz_p368('post_purchase_bill', 'pr := round((l->>''price'')::numeri
 select public.zz_p368('post_purchase_bill', 'amt := round(q * pr, 2);', 'amt := coalesce(public.fx_amt(l), round(q * pr, 2));');
 select public.zz_p368('post_purchase_bill', 'amount, vat) values (bid, it.id, q, pr, vr, amt, vt)', 'amount, vat, fx_price) values (bid, it.id, q, pr, vr, amt, vt, case when public.fx_amt(l) is not null then (l->>''_fp'')::numeric end)');
 select public.zz_p368('post_purchase_bill', 'amount, vat) values (bid, acc, q, pr, vr, amt, vt)', 'amount, vat, fx_price) values (bid, acc, q, pr, vr, amt, vt, case when public.fx_amt(l) is not null then (l->>''_fp'')::numeric end)');
-select public.zz_p368('post_purchase_bill_wh', 'bid := public.post_purchase_bill(p_company, f.doc);', 'perform set_config(''waad.fx_doc'', case when f.cur is not null then txid_current()::text else '''' end, true);   -- 0368
-  bid := public.post_purchase_bill(p_company, f.doc);
+select public.zz_p368('post_purchase_bill_wh', 'bid := public.post_purchase_bill(p_company, f.doc);', 'perform set_config(''waad.fx_doc'', case when f.cur is not null then txid_current()::text else current_setting(''waad.fx_doc'', true) end, true);   -- 0368
+  bid := public.post_purchase_bill(p_company, case when f.cur is not null and nullif(f.doc->>''vat_total'', '''') is not null then f.doc || jsonb_build_object(''vat_total'', round((f.doc->>''vat_total'')::numeric * f.rate, 2)) else f.doc end);
   perform set_config(''waad.fx_doc'', '''', true);');
+select public.zz_p368('post_purchase_bill_wh', 'fx_total = f.fxt', 'fx_total = case when f.cur is not null and nullif(p_doc->>''vat_total'', '''') is not null
+    then (select sum((x->>''_fa'')::numeric) from jsonb_array_elements(f.doc->''lines'') x) + round((p_doc->>''vat_total'')::numeric, 2) else f.fxt end');
+-- the VAT of a supplier's bill as his invoice has it: once per rate on the document (ZATCA), or the figure printed on it when it is typed
+-- (within the company's tolerance, supply_settings.vat_tol; the difference sits on the largest taxed line). p_trust: worked out by the server
+create or replace function public.bill_vat_doc(p_bill uuid, p_printed numeric, p_trust boolean default false) returns numeric language plpgsql security definer set search_path = public as $$
+declare g record; va numeric[]; v numeric; big bigint; tol numeric;
+begin
+  for g in select vat_rate, array_agg(id order by id) ids, array_agg(amount order by id) amts from public.purchase_bill_lines where bill_id = p_bill and vat_rate > 0 group by vat_rate loop
+    va := public.vat_alloc(g.amts, g.vat_rate);
+    update public.purchase_bill_lines l set vat = x.v from unnest(g.ids, va) x(id, v) where l.id = x.id and l.vat is distinct from x.v;
+  end loop;
+  select coalesce(sum(vat), 0) into v from public.purchase_bill_lines where bill_id = p_bill;
+  if p_printed is null or round(p_printed, 2) = v then return v; end if;
+  select id into big from public.purchase_bill_lines where bill_id = p_bill and vat_rate > 0 order by amount desc, id limit 1;
+  select (public.supply_cfg(b.company_id)).vat_tol into tol from public.purchase_bills b where b.id = p_bill;
+  if big is null or p_printed < 0 or (not p_trust and abs(p_printed - v) > tol) then
+    raise exception 'ضريبة الفاتورة % والمحسوبة %: الفرق أكبر من المسموح (%)، راجع نسبة الضريبة في البنود', p_printed, v, tol; end if;
+  update public.purchase_bill_lines set vat = vat + round(p_printed, 2) - v where id = big;
+  return round(p_printed, 2);
+end $$;
+revoke all on function public.bill_vat_doc(uuid, numeric, boolean) from public, anon, authenticated;
+select public.zz_p368('post_purchase_bill', 'update public.purchase_bills set subtotal = sub, vat = v_vat, total = sub + v_vat where id = bid;',
+  'v_vat := case when coalesce(current_setting(''waad.fx_doc'', true), '''') = txid_current()::text and p_doc ? ''_vt'' then public.bill_vat_doc(bid, (p_doc->>''_vt'')::numeric, true)
+    else public.bill_vat_doc(bid, nullif(p_doc->>''vat_total'', '''')::numeric) end;   -- 0368
+  update public.purchase_bills set subtotal = sub, vat = v_vat, total = sub + v_vat where id = bid;');
+select public.zz_p368('po_bill', '-- the VAT printed on the supplier''s invoice (rounding', 'v_vat := public.bill_vat_doc(bid, null);   -- 0368: once per rate
+  -- the VAT printed on the supplier''s invoice (rounding');
+create or replace function public.po_fx_total(p_order uuid) returns numeric language sql stable security definer set search_path = public as $$
+  select public.fx_total_of(jsonb_agg(jsonb_build_object('_fa', fx_amount, 'vat', vat_rate)), true) from public.purchase_order_lines where order_id = p_order $$;
+revoke all on function public.po_fx_total(uuid) from public, anon, authenticated;
+create or replace function public.po_vat_doc(p_order uuid) returns numeric language plpgsql security definer set search_path = public as $$
+declare g record; va numeric[];
+begin
+  for g in select vat_rate, array_agg(id order by id) ids, array_agg(amount order by id) amts from public.purchase_order_lines where order_id = p_order and vat_rate > 0 group by vat_rate loop
+    va := public.vat_alloc(g.amts, g.vat_rate);
+    update public.purchase_order_lines l set vat = x.v from unnest(g.ids, va) x(id, v) where l.id = x.id and l.vat is distinct from x.v;
+  end loop;
+  return (select coalesce(sum(vat), 0) from public.purchase_order_lines where order_id = p_order);
+end $$;
+revoke all on function public.po_vat_doc(uuid) from public, anon, authenticated;
+select public.zz_p368('po_fill_lines', 'update public.purchase_orders set subtotal = sub, vat = v_vat,', 'v_vat := public.po_vat_doc(p_id);   -- 0368
+  update public.purchase_orders set subtotal = sub, vat = v_vat,');
+-- M1: the sister company's bill takes the seller's amounts and VAT as they are, whatever currency he sold in
+select public.zz_p368('ic_bill_make', 'for l in select sl.id, sl.qty, sl.unit_price,', 'for l in select sl.id, sl.amount, sl.qty, sl.unit_price,');
+select public.zz_p368('ic_bill_make', '''price'', l.unit_price, ''vat'', l.vat_rate', '''price'', l.unit_price, ''_sa'', l.amount, ''vat'', l.vat_rate');
+select public.zz_p368('ic_bill_make', 'bid := public.post_purchase_bill_wh(d.company_id, jsonb_build_object(''party'', sup,', 'perform set_config(''waad.fx_doc'', txid_current()::text, true);   -- 0368: these amounts are the server''s own
+  bid := public.post_purchase_bill_wh(d.company_id, jsonb_build_object(''_vt'', (select vat from public.sales_invoices where id = d.src_invoice), ''party'', sup,');
 
 -- quotes and orders in a currency
 select public.zz_p368('so_fill_lines', 'fxp := null; pr := round((l->>''price'')::numeric, pd);', 'fxp := null; pr := round((l->>''price'')::numeric, case when o.currency is not null then 4 else pd end);');
@@ -283,18 +380,37 @@ select public.zz_p368('order_invoice', '(select sum(z.a + round(z.a * z.vr / 100
 select public.zz_p368('zatca_doc_data', '''price'', l.unit_price,', '''price'', case when l.qty > 0 and round(l.qty * l.unit_price, 2) <> l.amount then round(l.amount / l.qty, 10) else l.unit_price end,');
 
 /* ================= 4. the list price ================= */
--- A discount is measured against the item's price and the customer's list. While the company limits discounts, who sells cannot move that
--- measure unless he approves discounts: he could sell at any price and put it back.
-create or replace function public.price_limited(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce((select r.disc_limit is not null and r.disc_limit < 100 or r.min_margin is not null or r.below_cost <> 'off' from public.sales_price_rules r where r.company_id = p_company),
-                  (select c.pos_max_disc < 100 from public.companies c where c.id = p_company), false) $$;
+-- A discount is measured against the item's price and the customer's list: who sells and does not approve discounts could move that measure,
+-- sell at any price and put it back. Changing them is an ordinary permission, «تعديل أسعار البيع» (price): whoever could before has it, but
+-- for people who only sell (the sales and cashier templates). The company gives it or takes it in the permissions screen.
+do $$ declare c record; begin
+  for c in select conrelid::regclass t, conname n, pg_get_constraintdef(oid) d from pg_constraint where contype = 'c' and conrelid in ('public.member_perms'::regclass, 'public.finance_permissions'::regclass, 'public.dept_delegations'::regclass)
+             and pg_get_constraintdef(oid) like '%''stockadj''::text%' and pg_get_constraintdef(oid) not like '%''price''::text%' loop
+    execute format('alter table %s drop constraint %I', c.t, c.n);
+    execute format('alter table %s add constraint %I %s', c.t, c.n, replace(c.d, '''items''::text', '''items''::text, ''price''::text'));
+  end loop; end $$;
+select public.zz_p368('perm_module', 'p_perm in (''sales'',''mkt'')', 'p_perm in (''sales'',''mkt'',''price'')');
+select public.zz_p368('cr_perm_list', '''items'',''void''', '''items'',''price'',''void''');
+select public.zz_p368('delegable_perms', '''items'', ''void''', '''items'', ''price'', ''void''');
+select public.zz_p368('seed_company', '(''accountant'',''items'')', '(''accountant'',''items''),(''accountant'',''price'')');
+select public.zz_p368('seed_company', '(''storekeeper'',''items'')', '(''storekeeper'',''items''),(''storekeeper'',''price'')');
+-- once, when the permission is born: p_perms of a job, a person or a job of the company's own
+create or replace function public.price_perm_born(p_perms text[]) returns boolean language sql immutable set search_path = public as $$
+  select not 'price' = any(p_perms) and p_perms && array['items', 'sales'] and (not 'sales' = any(p_perms) or p_perms && array['je', 'jepost', 'ledger', 'purch', 'stock', 'stockadj']) $$;
+do $$ begin
+  if not exists(select 1 from public.finance_permissions where perm = 'price') and not exists(select 1 from public.member_perms where perm = 'price') then
+    insert into public.finance_permissions(company_id, role, perm) select company_id, role, 'price' from public.finance_permissions group by company_id, role having public.price_perm_born(array_agg(perm)) on conflict do nothing;
+    insert into public.member_perms(company_id, user_id, perm) select company_id, user_id, 'price' from public.member_perms group by company_id, user_id having public.price_perm_born(array_agg(perm)) on conflict do nothing;
+    update public.custom_roles set perms = perms || 'price'::text where public.price_perm_born(perms);
+  end if; end $$;
+drop function public.price_perm_born(text[]);
 create or replace function public.price_can_set(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.price_can_approve(p_company), false) or not coalesce(public.fin_can(p_company, 'sales'), false) or not public.price_limited(p_company) $$;
+  select coalesce(public.has_role(p_company, array['owner', 'admin']), false) or coalesce(public.price_can_approve(p_company), false) or coalesce(public.fin_can(p_company, 'price'), false)
+      or not public.module_on(p_company, 'sales') $$;
 -- what the screens ask: an outsider learns nothing
-create or replace function public.my_price_can(p_company uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select case when coalesce(public.is_member(p_company), false) then jsonb_build_object('item', public.price_can_set(p_company), 'list', coalesce(public.price_can_approve(p_company), false) or not public.price_limited(p_company)) end $$;
+create or replace function public.my_price_can(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select case when coalesce(public.is_member(p_company), false) then public.price_can_set(p_company) end $$;
 revoke all on function public.price_can_set(uuid) from public, anon, authenticated;
-revoke all on function public.price_limited(uuid) from public, anon, authenticated;
 revoke all on function public.my_price_can(uuid) from public, anon;
 grant execute on function public.my_price_can(uuid) to authenticated;
 create or replace function public.item_price_guard() returns trigger language plpgsql security definer set search_path = public as $$
@@ -302,7 +418,7 @@ begin
   if (select auth.uid()) is null then return new; end if;
   -- a first price is not a change: an item without one has nothing to measure a discount against
   if (coalesce(old.sale_price, 0) <> 0 and new.sale_price is distinct from old.sale_price or new.vat_rate is distinct from old.vat_rate and coalesce(old.sale_price, 0) <> 0) and not public.price_can_set(new.company_id) then
-    raise exception 'سعر البيع ونسبة الضريبة يغيّرهما من يعتمد الخصومات، لأن الخصم يُحسب منهما. اطلب ذلك من مديرك' using errcode = '42501'; end if;
+    raise exception 'سعر البيع ونسبة الضريبة يغيّرهما من لديه صلاحية «تعديل أسعار البيع»، لأن الخصم يُحسب منهما' using errcode = '42501'; end if;
   return new;
 end $$;
 revoke all on function public.item_price_guard() from public, anon, authenticated;
@@ -310,10 +426,13 @@ drop trigger if exists items_price_guard on public.items;
 create trigger items_price_guard before update of sale_price, vat_rate on public.items for each row execute function public.item_price_guard();
 create or replace function public.price_list_need(p_company uuid) returns void language plpgsql stable security definer set search_path = public as $$
 begin
-  if (select auth.uid()) is not null and public.price_limited(p_company) and not coalesce(public.price_can_approve(p_company), false) then
-    raise exception 'قوائم الأسعار يضعها ويربطها بالعملاء من يعتمد الخصومات' using errcode = '42501'; end if;
+  if (select auth.uid()) is not null and not public.price_can_set(p_company) then
+    raise exception 'قوائم الأسعار يضعها ويربطها بالعملاء من لديه صلاحية «تعديل أسعار البيع»' using errcode = '42501'; end if;
 end $$;
 revoke all on function public.price_list_need(uuid) from public, anon, authenticated;
+-- L4: an item file with a price he may not change is refused with its line
+select public.zz_p368('import_items', 'when raise_exception then raise exception ''%'', ln || sqlerrm;', 'when raise_exception then raise exception ''%'', ln || sqlerrm;
+      when insufficient_privilege then raise exception ''%'', ln || sqlerrm || ''. احذف عمودي السعر والضريبة من الملف لتستورد الباقي'';');
 select public.zz_p368('price_list_save', 'if coalesce(p_discount, 0) < 0 or', 'perform public.price_list_need(p_company);   -- 0368
   if coalesce(p_discount, 0) < 0 or');
 select public.zz_p368('price_list_delete', 'perform public.require_fin(c, ''sales'');', 'perform public.require_fin(c, ''sales''); perform public.price_list_need(c);   -- 0368');
@@ -339,6 +458,65 @@ select public.zz_p368('year_review_core', 'i.status = ''posted'' and i.created_a
 select public.zz_p368('year_review_core', 'b.status = ''posted'' and b.created_at', 'b.status = ''posted'' and not b.is_opening and b.created_at');
 select public.zz_p368('group_ic_match', 's.doc_type = ''invoice'' and s.date between', 's.doc_type = ''invoice'' and not s.is_opening and s.date between');
 select public.zz_p368('group_ic_match', 'where b.status = ''posted'' and b.date between', 'where b.status = ''posted'' and not b.is_opening and b.date between');
+
+-- an advance invoice (0283) is not a sale: its amount is in the final invoice, which counts in full. Its credit notes are no return of a sale,
+-- and a discount given by note (early payment, rebate: account 5965) is an expense in the income statement, not less revenue
+create or replace function public.cn_net(p_doc uuid, p_amount numeric) returns numeric language sql stable as $$
+  select case when exists(select 1 from public.sales_invoices a where a.id = p_doc and a.doc_type = 'prepay') then 0 else p_amount end $$;
+create or replace function public.cn_rev(p_note uuid, p_doc uuid, p_amount numeric, p_gross boolean default false) returns numeric language sql stable as $$
+  select case when exists(select 1 from public.sales_invoices a where a.id = p_doc and a.doc_type = 'prepay') then 0
+    else p_amount - coalesce((select sum(l.amount + case when p_gross then l.vat else 0 end) from public.credit_note_lines l where l.note_id = p_note and l.account_code = '5965'), 0) end $$;
+revoke all on function public.cn_net(uuid, numeric) from public, anon, authenticated;
+revoke all on function public.cn_rev(uuid, uuid, numeric, boolean) from public, anon, authenticated;
+do $$ declare f text; o oid; d text; e text; m text[]; pos int; head text; al text; begin
+  foreach f in array array['ask_money_sum', 'branch_sales_compare', 'branch_summary', 'commission_calc', 'company_analytics', 'customer_360', 'dash_metric', 'dash_metric_sys', 'day_brief', 'day_trend', 'gov_rpt_activity',
+                           'group_summary_local', 'home_figures', 'home_month', 'ias24_note', 'kpi_actual', 'kpi_actual_sys', 'kri_metric', 'monthly_report', 'owner_report', 'owner_report_d', 'period_stats', 'pr_buying',
+                           'quality_dashboard', 'rep_360', 'rep_list', 'rep_net_sales', 'report_why', 'sales_forecast', 'sales_goals_progress', 'sales_margin', 'segment_report', 'swot_suggest', 'tp_disclosure', 'weekly_report'] loop
+    for o in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = f loop
+      d := pg_get_functiondef(o); e := '';
+      if d like '%doc_type <> ''prepay''%' then continue; end if;
+      loop   -- one «not opening» after another: it is a sales one when the last table named before it is sales_invoices
+        m := regexp_match(d, '(not (?:coalesce\()?((?:\m[a-z]+\.)?)is_opening(?:, false\))?)');
+        exit when m is null;
+        pos := position(m[1] in d); head := e || left(d, pos + length(m[1]) - 1);
+        if length(head) - coalesce(nullif(position(reverse('sales_invoices') in reverse(head)), 0), length(head)) > length(head) - coalesce(nullif(position(reverse('purchase_bills') in reverse(head)), 0), length(head)) then
+          head := head || ' and ' || m[2] || 'doc_type <> ''prepay'''; end if;
+        e := head; d := substr(d, pos + length(m[1]));
+      end loop;
+      if (e || d) not like '%doc_type <> ''prepay''%' then raise exception '0368: advances not left out of %', f; end if;
+      execute e || d;
+    end loop;
+  end loop; end $$;
+select public.zz_p368('ask_money_sum', 'coalesce(sum(c.subtotal), 0) into cn from public.credit_notes c join public.sales_invoices', 'coalesce(sum(public.cn_rev(c.id, c.doc_id, c.subtotal)), 0) into cn from public.credit_notes c join public.sales_invoices');
+select public.zz_p368('branch_sales_compare', 'sum(n.total) v from public.credit_notes', 'sum(public.cn_rev(n.id, n.doc_id, n.total, true)) v from public.credit_notes');
+select public.zz_p368('commission_calc', 'sum(cn.subtotal) from public.credit_notes', 'sum(public.cn_net(cn.doc_id, cn.subtotal)) from public.credit_notes');
+select public.zz_p368('company_analytics', 'coalesce(sum(subtotal), 0) from public.credit_notes', 'coalesce(sum(public.cn_rev(credit_notes.id, credit_notes.doc_id, subtotal)), 0) from public.credit_notes');
+select public.zz_p368('customer_360', '''returns'', coalesce((select sum(n.total) from', '''returns'', coalesce((select sum(public.cn_rev(n.id, n.doc_id, n.total, true)) from');
+select public.zz_p368('dash_metric', 'sum(c.subtotal) from public.credit_notes', 'sum(public.cn_rev(c.id, c.doc_id, c.subtotal)) from public.credit_notes');
+select public.zz_p368('dash_metric_sys', 'sum(c.subtotal) from public.credit_notes', 'sum(public.cn_rev(c.id, c.doc_id, c.subtotal)) from public.credit_notes');
+select public.zz_p368('owner_report_x', 'coalesce(sum(n.total), 0) from public.credit_notes', 'coalesce(sum(public.cn_rev(n.id, n.doc_id, n.total, true)), 0) from public.credit_notes');
+select public.zz_p368('rep_360', 'sum(n.subtotal) from public.credit_notes', 'sum(public.cn_net(n.doc_id, n.subtotal)) from public.credit_notes');
+select public.zz_p368('rep_net_sales', 'sum(n.subtotal) from public.credit_notes', 'sum(public.cn_net(n.doc_id, n.subtotal)) from public.credit_notes');
+select public.zz_p368('sales_forecast', 'sum(n.subtotal) from public.credit_notes', 'sum(public.cn_rev(n.id, n.doc_id, n.subtotal)) from public.credit_notes');
+select public.zz_p368('segment_report', 'sum(c.subtotal) from public.credit_notes', 'sum(public.cn_rev(c.id, c.doc_id, c.subtotal)) from public.credit_notes');
+select public.zz_p368('territory_report', 'sum(n.subtotal) v from public.credit_notes', 'sum(public.cn_net(n.doc_id, n.subtotal)) v from public.credit_notes');   -- 0329: less the rebate note
+select public.zz_p368('sales_margin', 'and cl.src_line is not null', 'and cl.src_line is not null and i.doc_type <> ''prepay''');
+
+-- «collected» and «paid» are money (cash, bank, a cheque). What closed an invoice without money is not: bad debt written off (1290), netting (1995),
+-- early discount (5965, 4960), gift card (2190) and points (5975), an advance taken off (2175, collected with its own invoice), tax withheld (2360)
+create or replace function public.pay_money(p_account text) returns boolean language sql immutable as $$ select p_account not in ('1290', '1995', '5965', '4960', '2190', '5975', '2175', '2360') $$;
+revoke all on function public.pay_money(text) from public, anon, authenticated;
+do $$ declare f text; begin
+  foreach f in array array['ask_money_sum', 'branch_summary', 'dash_metric', 'dash_metric_sys', 'day_brief', 'day_trend', 'group_summary_local', 'kri_metric', 'monthly_report', 'owner_report', 'period_stats', 'weekly_report'] loop
+    perform public.zz_r368(f, '((?:\m[a-z]+\.)?)direction = ''(in|out)'' and ((?:\m[a-z]+\.)?date (?:between|>))', '\1direction = ''\2'' and public.pay_money(\1account_code) and \3', 'public.pay_money('); end loop;
+  foreach f in array array['rep_360', 'rep_list'] loop
+    perform public.zz_p368(f, '(y.direction = ''in'' or y.invoice_id is not null) and y.date', '(y.direction = ''in'' or y.invoice_id is not null) and public.pay_money(y.account_code) and y.date'); end loop; end $$;
+select public.zz_p368('company_analytics', 'direction = ''in'' and bill_id is null) and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),', 'direction = ''in'' and bill_id is null) and public.pay_money(account_code) and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),
+      ''settled'', (select coalesce(sum(public.pay_signed(direction, invoice_id, bill_id, amount)), 0) from public.payments where company_id = p_company and (invoice_id is not null or direction = ''in'' and bill_id is null) and not public.pay_money(account_code) and account_code <> ''2175'' and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),');
+select public.zz_p368('company_analytics', 'direction = ''out'' and invoice_id is null) and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),', 'direction = ''out'' and invoice_id is null) and public.pay_money(account_code) and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),
+      ''settled'', (select coalesce(sum(public.pay_signed(direction, invoice_id, bill_id, amount)), 0) from public.payments where company_id = p_company and (bill_id is not null or direction = ''out'' and invoice_id is null) and not public.pay_money(account_code) and date between p_from and p_to and (sc is null or coalesce(branch_id = any(sc), false))),');
+-- commission on what was collected: an advance was counted when it was paid, a discount was never paid
+select public.zz_p368('commission_calc', 'y.account_code not in (''1290'', ''5975'')', 'y.account_code not in (''1290'', ''5975'', ''2175'', ''5965'')');
 
 -- the opening entry (and its undoing) is no VAT, no cash movement of the period
 create or replace function public.je_is_opening(p_source text, p_reverses uuid) returns boolean language sql stable as $$
@@ -383,6 +561,50 @@ revoke all on function public.je_opening_guard() from public, anon, authenticate
 drop trigger if exists je_opening_guard on public.journal_entries;
 create trigger je_opening_guard before insert on public.journal_entries for each row execute function public.je_opening_guard();
 
+create or replace function public.opening_date(p_company uuid) returns date language sql stable security definer set search_path = public as $$
+  select max(date) from public.opening_batches where company_id = p_company and status = 'posted' $$;
+revoke all on function public.opening_date(uuid) from public, anon, authenticated;
+-- M2: a prepaid expense, a deferred income or a lease that was running before the opening balances is entered with what is left of it from that day
+create or replace function public.sched_opening(p_company uuid, p_day date, p_lease boolean) returns void language plpgsql stable security definer set search_path = public as $$
+declare d date := public.opening_date(p_company);
+begin
+  if d is null or p_day >= d then return; end if;
+  if p_lease then raise exception 'الأرصدة الافتتاحية بتاريخ %: لعقد إيجار سارٍ قبلها أدخل ما بقي منه من ذلك اليوم (تاريخ البداية بعد الأرصدة، والأشهر الباقية، والدفعة)، ولا تُدخل أصله والتزامه في الأرصدة الافتتاحية', d; end if;
+  raise exception 'الأرصدة الافتتاحية بتاريخ %: أدخل ما بقي من المبلغ وما بقي من الأشهر ابتداء من شهرها، فما قبلها داخل فيها', d;
+end $$;
+revoke all on function public.sched_opening(uuid, date, boolean) from public, anon, authenticated;
+select public.zz_p368('prepaid_create', 'insert into public.prepaid_schedules(', 'perform public.sched_opening(p_company, (date_trunc(''month'', (p_doc->>''start'')::date) + interval ''1 month - 1 day'')::date, false);   -- 0368
+  insert into public.prepaid_schedules(');
+select public.zz_p368('deferred_create', 'insert into public.deferred_schedules(', 'perform public.sched_opening(p_company, (st + interval ''1 month - 1 day'')::date, false);   -- 0368
+  insert into public.deferred_schedules(');
+select public.zz_p368('deferred_create', 'greatest(coalesce(inv.date, st), st)', 'greatest(coalesce(inv.date, st), st, public.opening_date(p_company))');
+select public.zz_p368('lease_save', 'if lid is not null then', 'if not coalesce((p->>''exempt'')::boolean, false) then perform public.sched_opening(p_company, (p->>''start'')::date, true); end if;   -- 0368
+  if lid is not null then');
+select public.zz_p368('lease_start', 'perform public.ensure_lease_accounts(l.company_id);', 'perform public.sched_opening(l.company_id, l.start_date, true);   -- 0368
+  perform public.ensure_lease_accounts(l.company_id);');
+-- one entered earlier that still has a month before the opening balances: the run leaves it out and goes on; the screens name it
+create or replace function public.sched_blocked(p_company uuid) returns table(kind text, id uuid, name text, start_on date) language sql stable security definer set search_path = public as $$
+  with d as (select public.opening_date(p_company) d)
+  select 'prepaid', s.id, s.name, s.start_month from public.prepaid_schedules s, d where s.company_id = p_company and s.status = 'active' and exists(select 1 from generate_series(0, s.months - 1) i
+     where (s.start_month + make_interval(months => i + 1) - interval '1 day')::date < d.d and not exists(select 1 from public.prepaid_postings p where p.schedule_id = s.id and p.period = (s.start_month + make_interval(months => i))::date))
+  union all select 'deferred', s.id, s.name, s.start_month from public.deferred_schedules s, d where s.company_id = p_company and s.status = 'active' and exists(select 1 from generate_series(0, s.months - 1) i
+     where (s.start_month + make_interval(months => i + 1) - interval '1 day')::date < d.d and not exists(select 1 from public.deferred_postings p where p.schedule_id = s.id and p.period = (s.start_month + make_interval(months => i))::date))
+  union all select 'lease', l.id, l.no || ' ' || l.name, l.start_date from public.leases l, d where l.company_id = p_company and l.status = 'active' and not l.exempt and exists(select 1 from generate_series(1, l.months) i
+     where (l.start_date + make_interval(months => i) - interval '1 day')::date < d.d and not exists(select 1 from public.lease_postings p where p.lease_id = l.id and p.m = i and p.kind = 'month'))
+  union all select 'draft', j.id, j.memo, j.next_run from public.journal_drafts j, d where j.company_id = p_company and j.status = 'recurring' and j.next_run < d.d $$;
+revoke all on function public.sched_blocked(uuid) from public, anon, authenticated;
+create or replace function public.schedules_blocked(p_company uuid) returns table(kind text, name text, start_on date) language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_fin(p_company, 'je');
+  return query select b.kind, b.name, b.start_on from public.sched_blocked(p_company) b order by 1, 3;
+end $$;
+revoke all on function public.schedules_blocked(uuid) from public, anon;
+grant execute on function public.schedules_blocked(uuid) to authenticated;
+select public.zz_p368('prepaid_run', 'where company_id = p_company and status = ''active'' order by', 'where company_id = p_company and status = ''active'' and id not in (select b.id from public.sched_blocked(p_company) b) order by');
+select public.zz_p368('deferred_run', 'where company_id = p_company and status = ''active'' order by', 'where company_id = p_company and status = ''active'' and id not in (select b.id from public.sched_blocked(p_company) b) order by');
+select public.zz_p368('lease_run', 'status = ''active'' and not exempt order by', 'status = ''active'' and not exempt and id not in (select b.id from public.sched_blocked(p_company) b) order by');
+select public.zz_p368('jd_run_due', 'd.status = ''recurring'' and d.next_run is not null', 'd.status = ''recurring'' and d.id not in (select b.id from public.sched_blocked(p_company) b) and d.next_run is not null');
+
 /* ================= 7. smaller ones ================= */
 -- B13: a sale by somebody with the sales template (accountant role + sales, marketing and no books) is his; a cashier's is not
 select public.zz_p368('sales_rep_guard', '(m.role = ''sales'' or ''sales'' = any(m.extra_roles)) then', '(m.role = ''sales'' or ''sales'' = any(m.extra_roles)
@@ -415,3 +637,4 @@ select public.zz_p368('subledger_recon', '''diff'', round(g_inv - inv, 2))),', '
        round(coalesce((select sum(x.cost) from public.fixed_assets f cross join lateral public.asset_fig(f.id) x where f.company_id = p_company and f.acquire_date <= p_as_of and (f.status <> ''disposed'' or f.disposed_on > p_as_of)), 0), 2) r) z)),');
 
 drop function public.zz_p368(text, text, text);
+drop function public.zz_r368(text, text, text, text);

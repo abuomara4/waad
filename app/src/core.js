@@ -401,7 +401,7 @@ const has = (...roles) => roles.some(r => (S.roles || new Set([S.role])).has(r))
 // perm outside HR (sales/purchasing/stock records feed the books: invoices, bills, payments, stock value) + the payroll it signs.
 // The menu goes further: finance's menu shows finance, not the sales/purchasing/stock departments (navCan).
 const FIN_ALL = ['owner', 'admin'];
-const permMod = p => ['sales', 'mkt'].includes(p) ? 'sales' : p === 'purch' ? 'purch' : ['stock', 'stockadj', 'items'].includes(p) ? 'stock' : (p === 'payroll' || String(p).startsWith('hr_')) ? 'hr' : p === 'proj' ? 'proj' : 'finance';
+const permMod = p => ['sales', 'mkt', 'price'].includes(p) ? 'sales' : p === 'purch' ? 'purch' : ['stock', 'stockadj', 'items'].includes(p) ? 'stock' : (p === 'payroll' || String(p).startsWith('hr_')) ? 'hr' : p === 'proj' ? 'proj' : 'finance';
 const deptCan = p => (has('hr') && permMod(p) === 'hr') || (has('finance') && (permMod(p) !== 'hr' || ['payroll', 'hr_pay'].includes(p)));
 const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
 const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu

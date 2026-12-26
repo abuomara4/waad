@@ -6370,7 +6370,7 @@ select t.ok((select count(*) from public.request_forms where company_id = :'cid'
 reset role;
 
 -- 0191: store, rental, field service, work centres
-update public.items set shop = true, sale_price = 10 where id = :'icup';
+select set_config('request.jwt.claim.sub', '', false); update public.items set shop = true, sale_price = 10 where id = :'icup';   -- 0368: nobody's session
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select public.shop_key_set(:'cid', true, 'التوصيل خلال يومين') as skey \gset
 reset role;
@@ -24523,11 +24523,11 @@ select t.ok((select total = 345.35 from public.sales_orders where id = :'so19') 
 -- ---------- the list price ----------
 select set_config('request.jwt.claim.sub', :'r68', false);
 select t.err($$select public.post_sales_invoice_wh('$$ || :'c68' || $$', jsonb_build_object('party', '$$ || :'b68' || $$', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ls68' || $$', 'qty', 1, 'price', 100, 'vat', 15)))); set constraints all immediate$$, 'خارج قواعد', 'price (0368): the representative cannot sell at 100 what is listed at 313.56');
-select t.err($$update public.items set sale_price = 100 where id = '$$ || :'ls68' || $$'$$, 'يعتمد الخصومات', 'price (0368): nor change the list first');
-select t.err($$update public.items set vat_rate = 0 where id = '$$ || :'ls68' || $$'$$, 'يعتمد الخصومات', 'price (0368): nor its VAT');
+select t.err($$update public.items set sale_price = 100 where id = '$$ || :'ls68' || $$'$$, 'تعديل أسعار البيع', 'price (0368): nor change the list first');
+select t.err($$update public.items set vat_rate = 0 where id = '$$ || :'ls68' || $$'$$, 'تعديل أسعار البيع', 'price (0368): nor its VAT');
 select t.err($$select public.price_list_save('$$ || :'c68' || $$', null, 'خصم كبير', null, 60, false, true, '[]')$$, 'قوائم الأسعار', 'price (0368): nor make a price list');
 update public.items set unit = 'ساعة', sale_price = 313.56 where id = :'ls68';
-select t.ok((select unit = 'ساعة' from public.items where id = :'ls68') and (public.my_price_can(:'c68')->>'item')::boolean = false, 'price (0368): the rest of the card is his to change, and the screen knows');
+select t.ok((select unit = 'ساعة' from public.items where id = :'ls68') and public.my_price_can(:'c68') = false, 'price (0368): the rest of the card is his to change, and the screen knows');
 select set_config('request.jwt.claim.sub', :'f68', false);
 select public.price_list_save(:'c68', null, 'خصم كبير', null, 60, false, true, '[]') as pl8 \gset
 select set_config('request.jwt.claim.sub', :'r68', false);
@@ -24542,9 +24542,26 @@ select set_config('request.jwt.claim.sub', :'e68', false);
 select t.err($$select public.doc_parties('$$ || :'c68' || $$')$$, 'غير مصرح', 'store (0368): not a plain employee');
 select set_config('request.jwt.claim.sub', :'x68', false);
 select t.ok(public.my_price_can(:'c68') is null, 'price (0368): an outsider learns nothing');
-select set_config('request.jwt.claim.sub', :'o68', false); update public.companies set pos_max_disc = 100 where id = :'c68';
+-- an ordinary permission: as before for everybody but people who only sell, given and taken away by the company
+select set_config('request.jwt.claim.sub', :'o68', false);
+select t.ok((select array_agg(role order by role) = array['accountant', 'storekeeper'] from public.finance_permissions where company_id = :'c68' and perm = 'price'), 'price (0368): accountants and storekeepers have the permission to begin with');
+select public.set_finance_permission(:'c68', 'storekeeper', 'price', false) \g /dev/null
+select set_config('request.jwt.claim.sub', :'k68', false);
+select t.err($$update public.items set sale_price = 330 where id = '$$ || :'ls68' || $$'$$, 'تعديل أسعار البيع', 'price (0368): taken away from storekeepers');
+select t.err($$select public.import_items('$$ || :'c68' || $$', '[{"_row":2,"code":"LST68","unit":"ساعة"},{"_row":3,"code":"SRV68","sale_price":"90"}]')$$, 'السطر 3: .*تعديل أسعار البيع', 'price (0368): an item file names the line with a price he may not change');
+select public.import_items(:'c68', '[{"_row":2,"code":"LST68","unit":"يوم"}]') \g /dev/null
+select set_config('request.jwt.claim.sub', :'o68', false);
+select public.set_finance_permission(:'c68', 'storekeeper', 'price', true) \g /dev/null
+select public.set_member_access(:'c68', :'r68', array['accountant'], array['sales', 'mkt', 'items', 'price']) \g /dev/null
 select set_config('request.jwt.claim.sub', :'r68', false); update public.items set sale_price = 310 where id = :'ls68';
-select t.ok((select sale_price = 310 from public.items where id = :'ls68'), 'price (0368): where discounts have no limit nothing changes');
+select t.ok((select sale_price = 310 from public.items where id = :'ls68') and public.my_price_can(:'c68'), 'price (0368): given to one representative');
+select set_config('request.jwt.claim.sub', :'o68', false);
+select public.set_member_access(:'c68', :'r68', array['accountant'], array['sales', 'mkt', 'items']) \g /dev/null
+select public.price_rules_set(:'c68', '{"disc_limit":10,"approvers":["finance"]}') \g /dev/null
+update public.items set sale_price = 311 where id = :'ls68'; select public.price_list_save(:'c68', null, 'قائمة المالك', null, 5, false, true, '[]') as pl9 \gset
+select t.ok((select sale_price = 311 from public.items where id = :'ls68') and :'pl9' is not null, 'price (0368): the owner is never locked out, whoever approves discounts');
+select public.price_rules_set(:'c68', '{"disc_limit":10}') \g /dev/null
+update public.items set sale_price = 310 where id = :'ls68'; select set_config('request.jwt.claim.sub', :'r68', false);
 -- his own sale is his (B13)
 select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'ls68', 'qty', 1, 'price', 310, 'vat', 15)))) as tmp68 \gset
 select t.ok((select sales_rep_id = :'er68' from public.sales_invoices where id = :'tmp68'), 'representative (0368): a sale by the sales template counts for him');
@@ -24565,6 +24582,99 @@ select public.post_manual_journal(:'c68', current_date, 'أصول بلا سجل'
 select t.ok((select (r->>'diff')::numeric = 3000 from jsonb_array_elements(public.subledger_recon(:'c68', current_date)->'rows') r where r->>'k' = 'fa'), 'assets (0368): 3,000 in the books and not in the register shows');
 reset role;
 select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c68'), 'finance (0368): the books balance');
+-- ---------- the independent review: a company of its own, moved in 40 days ago ----------
+\set o69 '00000000-0000-0000-0000-000000036811'
+\set s69 '00000000-0000-0000-0000-000000036812'
+insert into auth.users(id, email) values (:'o69', 'o3689@test'), (:'s69', 's3689@test');
+select set_config('request.jwt.claim.sub', :'o69', false); select public.create_company('منشأة المراجعة 368', '300000000036823', '1010036803') as c69 \gset
+insert into public.members(company_id, user_id, role) values (:'c69', :'s69', 'accountant'); insert into public.member_perms(company_id, user_id, perm) values (:'c69', :'s69', 'sales'), (:'c69', :'s69', 'void');
+insert into public.items(company_id, code, name, type, sale_price) values (:'c69', 'SV9', 'خدمة', 'service', 1000) returning id as sv9 \gset
+insert into public.parties(company_id, kind, name, cr_no) values (:'c69', 'customer', 'عميل المراجعة', '1010368900') returning id as cu9 \gset
+insert into public.parties(company_id, kind, name, cr_no, vat_no) values (:'c69', 'supplier', 'مورد المراجعة', '1010368900', '300000000036833') returning id as su9 \gset
+select (date_trunc('month', current_date) - interval '1 month')::date as od9 \gset
+set role authenticated;
+-- M2: running contracts and the opening balances
+select public.prepaid_create(:'c69', jsonb_build_object('name', 'تأمين قديم', 'expense', '5300', 'amount', 1200, 'start', :'od9'::date - 100, 'months', 12)) as ps1 \gset
+select public.opening_post(:'c69', :'od9', '[{"t":"acc","a":"1120","d":100000},{"t":"acc","a":"1600","d":900}]', true) \g /dev/null
+select t.err($$select public.prepaid_create('$$ || :'c69' || $$', jsonb_build_object('name', 'تأمين', 'expense', '5300', 'amount', 1200, 'start', '$$ || (:'od9'::date - 100) || $$', 'months', 12))$$, 'ما بقي من المبلغ', 'schedules (0368): one that began before the opening balances is entered with what is left');
+select t.err($$select public.deferred_create('$$ || :'c69' || $$', jsonb_build_object('name', 'عقد', 'revenue', '4200', 'amount', 1200, 'start', '$$ || (:'od9'::date - 100) || $$', 'months', 12))$$, 'ما بقي من المبلغ', 'schedules (0368): deferred income too');
+select t.err($$select public.lease_save('$$ || :'c69' || $$', jsonb_build_object('name', 'مكتب', 'start', '$$ || (:'od9'::date - 100) || $$', 'months', 24, 'payment', 1000, 'rate', 5))$$, 'لعقد إيجار سار', 'schedules (0368): and a lease, saying how to enter it');
+select public.lease_save(:'c69', jsonb_build_object('name', 'مكتب', 'start', :'od9', 'months', 20, 'payment', 1000, 'rate', 5)) as ls9 \gset
+select t.ok(public.lease_start(:'ls9') is not null, 'schedules (0368): what is left of the lease starts');
+select public.prepaid_create(:'c69', jsonb_build_object('name', 'تأمين جديد', 'expense', '5300', 'amount', 1200, 'start', :'od9', 'months', 12)) as ps2 \gset
+select public.prepaid_run(:'c69', current_date) as pr9 \gset
+select t.ok(:pr9 >= 1 and exists(select 1 from public.prepaid_postings where schedule_id = :'ps2') and not exists(select 1 from public.prepaid_postings where schedule_id = :'ps1'), 'schedules (0368): the run posts the new one and leaves the old one out');
+select t.ok((select count(*) = 1 and max(name) = 'تأمين قديم' and max(kind) = 'prepaid' from public.schedules_blocked(:'c69')), 'schedules (0368): the one left out is named');
+select t.ok(public.lease_run(:'c69', current_date) >= 0 and public.deferred_run(:'c69', current_date) = 0, 'schedules (0368): the other two runs go through');
+-- M3: the bank file of a batch
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'B-1', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 900, 'vat', 0)))) as pb1 \gset
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'B-2', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 300, 'vat', 0)))) as pb2 \gset
+select public.payment_batch(:'c69', jsonb_build_object('account', '1120', 'date', current_date, 'items', jsonb_build_array(jsonb_build_object('bill', :'pb1', 'amount', 900), jsonb_build_object('bill', :'pb2', 'amount', 300)))) as bt9 \gset
+select id as bv9 from public.payments where bill_id = :'pb1' \gset
+select t.ok(array_to_string(public.payment_void_info(:'bv9'), ' ') ~ 'دفعة الموردين', 'supplier batch (0368): the cancellation says the voucher is in a batch');
+select public.payment_void(:'bv9', current_date, 'فاتورة خطأ') \g /dev/null
+select t.ok((select count(*) = 1 and sum(amount) = 300 from public.payment_batch_lines(:'bt9')) and (select n = 1 and amount = 900 from public.payment_batch_voids(:'c69') where batch_id = :'bt9'), 'supplier batch (0368): the bank file leaves out a cancelled voucher, and the batch says one was cancelled');
+-- M4: early discount by credit note
+update public.parties set disc_pct = 2, disc_days = 10 where id = :'cu9';
+select public.sales_settings_set(:'c69', '{"early_disc_vat":"note"}') \g /dev/null
+select public.post_sales_invoice_wh(:'c69', jsonb_build_object('party', :'cu9', 'date', current_date, 'due', current_date + 30, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv9', 'qty', 1, 'price', 1000, 'vat', 15)))) as ie9 \gset
+select public.pay_with_discount(:'c69', :'ie9', current_date, '1120') as pe9 \gset
+select t.ok(array_to_string(public.payment_void_info(:'pe9'), ' ') ~ 'إشعار خصم السداد المبكر CN-[0-9]+ بقيمة 23.00 .*إشعارا مدينا', 'early discount (0368): what stays is said before cancelling: the 23.00 note', array_to_string(public.payment_void_info(:'pe9'), ' '));
+select (public.payment_void(:'pe9', current_date, 'شيك بلا رصيد')->'stays')::text as st9 \gset
+select t.ok(:'st9' ~ 'إشعارا مدينا' and t.paid68(:'ie9') = 23, 'early discount (0368): and after; the invoice is open but for the note');
+-- L2: a netting needs both sides
+select public.party_netting(:'c69', :'cu9', :'su9', 200, current_date, 'اتفاق مقاصة') as nt9 \gset
+select set_config('request.jwt.claim.sub', :'s69', false);
+select t.err($$select public.payment_void('$$ || :'nt9' || $$', current_date, 'خطأ')$$, 'غير مصرح', 'netting (0368): sales alone does not cancel the supplier''s side');
+select set_config('request.jwt.claim.sub', :'o69', false);
+-- (b) an advance is counted once, a discount is not less revenue; (c) only money is collected
+select public.prepay_invoice_post(:'c69', jsonb_build_object('party', :'cu9', 'amount', 500, 'date', current_date, 'vat', 15)) as pp9 \gset
+select public.record_payment(:'c69', jsonb_build_object('direction', 'in', 'party', :'cu9', 'invoice', :'pp9', 'amount', 575, 'account', '1120')) \g /dev/null
+select public.post_sales_invoice_wh(:'c69', jsonb_build_object('party', :'cu9', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv9', 'qty', 2, 'price', 1000, 'vat', 15)))) as if9 \gset
+select public.prepay_apply(:'c69', :'if9', :'pp9', 575) \g /dev/null
+select public.bad_debt_writeoff(:'c69', :'if9', 'إفلاس العميل للفحص') \g /dev/null
+select public.company_analytics(:'c69', current_date, current_date) as an9 \gset
+select t.ok((:'an9'::jsonb #>> '{sales,total}')::numeric = 3000 and (:'an9'::jsonb #>> '{sales,returns}')::numeric = 0 and -t.gl68(:'c69', '4100') - t.gl68(:'c69', '4200') = 3000 and (:'an9'::jsonb #>> '{exec,revenue}')::numeric = 3000,
+  'advance (0368): sales 1,000 + 2,000 = the income statement, the advance of 500 once', (:'an9'::jsonb->'sales')->>'total' || ' ' || (:'an9'::jsonb #>> '{exec,revenue}'));
+select t.ok((public.dash_metric(:'c69', 'net_sales', current_date, current_date)->>'value')::numeric = 3000 and (public.ask_money_sum(:'c69', 'sales', current_date, current_date)->>'net')::numeric = 3000, 'advance (0368): the own dashboard and the assistant agree');
+-- money: 1,127 - 1,127 (cancelled) + 575 = 575; without money: netting 200 and the bad debt 2,300 - 575 = 1,725
+select t.ok((:'an9'::jsonb #>> '{sales,collected}')::numeric = 575 and (:'an9'::jsonb #>> '{sales,settled}')::numeric = 1925 and (public.ask_money_sum(:'c69', 'coll', current_date, current_date)->>'v')::numeric = 575, 'collected (0368): 575 of money; 1,925 closed without it, on its own line', (:'an9'::jsonb->'sales')->>'collected' || ' ' || ((:'an9'::jsonb->'sales')->>'settled'));
+select t.ok((:'an9'::jsonb #>> '{supply,paid}')::numeric = 300 and (:'an9'::jsonb #>> '{supply,settled}')::numeric = 200, 'collected (0368): paid to suppliers 300, netted 200');
+-- (d) VAT as on the supplier's invoice
+select public.po_save_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'lines', (select jsonb_agg(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100.10, 'vat', 15)) from generate_series(1, 3)))) as po9 \gset
+select public.po_bill(:'po9', jsonb_build_object('ref', 'V-1', 'date', current_date)) as pv1 \gset
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'V-2', 'lines', (select jsonb_agg(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100.10, 'vat', 15)) from generate_series(1, 3)))) as pv2 \gset
+select t.ok((select total = 345.35 from public.purchase_orders where id = :'po9') and (select total = 345.35 from public.purchase_bills where id = :'pv1') and (select total = 345.35 and vat = 45.05 from public.purchase_bills where id = :'pv2')
+   and (select sum(vat) = 45.05 from public.purchase_bill_lines where bill_id = :'pv2'), 'supplier VAT (0368): 45.045 once: the order, its bill and a direct bill say 345.35');
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'V-3', 'vat_total', 45.04, 'lines', (select jsonb_agg(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100.10, 'vat', 15)) from generate_series(1, 3)))) as pv3 \gset
+select t.ok((select vat = 45.04 and total = 345.34 from public.purchase_bills where id = :'pv3') and (select sum(vat) = 45.04 from public.purchase_bill_lines where bill_id = :'pv3') and (select sum(debit) = 45.04 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'pv3' and l.account_code = '1400'),
+  'supplier VAT (0368): the 45.04 printed on his invoice is kept, books included');
+select t.err($$select public.post_purchase_bill_wh('$$ || :'c69' || $$', jsonb_build_object('party', '$$ || :'su9' || $$', 'date', current_date, 'ref', 'V-4', 'vat_total', 60, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 300, 'vat', 15))))$$, 'أكبر من المسموح', 'supplier VAT (0368): a wrong rate is not a rounding');
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'V-5', '_vt', 1, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 300, 'vat', 15)))) \g /dev/null
+select t.ok((select vat = 45 from public.purchase_bills where company_id = :'c69' and supplier_ref = 'V-5'), 'supplier VAT (0368): a VAT claimed to be the server''s own is not believed');
+-- L1: an entry from a bank line and the bank module's lock
+select public.bank_lines_import(:'c69', '1120', jsonb_build_array(jsonb_build_object('day', current_date, 'amount', 70, 'desc', 'فائدة'))) \g /dev/null
+select public.bank_quick_post((select id from public.bank_lines where company_id = :'c69'), '4200', 'فائدة') \g /dev/null
+select id as be9 from public.journal_entries where company_id = :'c69' and source = 'bank' \gset
+reset role; insert into public.module_locks(company_id, module, through) values (:'c69', 'bank', current_date); set role authenticated;
+select t.err($$select public.reverse_journal('$$ || :'be9' || $$', current_date)$$, 'مقفلة', 'bank entry (0368): not reversed inside a closed bank module');
+-- M1: a sister company buys in the seller's own riyals
+reset role; delete from public.module_locks where company_id = :'c69';
+insert into public.currencies(company_id, code, name, rate) values (:'c69', 'USD', 'دولار', 3.75); insert into public.items(company_id, code, name, type, sale_price) values (:'c69', 'PC9', 'قطعة', 'service', 0.1875) returning id as pc9 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c68', 'supplier', 'منشأة المراجعة 368', '300000000036823') returning id as sis9 \gset
+set session_replication_role = replica; update public.parties set group_company_id = :'c69' where id = :'sis9'; set session_replication_role = origin;
+set role authenticated;
+select public.post_sales_invoice_wh(:'c69', jsonb_build_object('party', :'cu9', 'date', current_date, 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', :'pc9', 'qty', 10000, 'price', 0.05, 'vat', 15)))) as im9 \gset
+reset role; insert into public.ic_docs(company_id, src_company, src_invoice, src_no, src_date, subtotal, vat, total) select :'c68', :'c69', id, no, date, subtotal, vat, total from public.sales_invoices where id = :'im9' returning id as ic9 \gset
+select id as il9 from public.sales_invoice_lines where invoice_id = :'im9' \gset
+select set_config('request.jwt.claim.sub', :'o68', false); set role authenticated;
+select public.ic_bill_make(:'ic9', jsonb_build_object('map', jsonb_build_object(:'il9', jsonb_build_object('account', '5300')))) as ib9 \gset
+reset role;
+select t.ok((select subtotal = 1875 and vat = 281.25 and total = 2156.25 from public.purchase_bills where id = :'ib9'), 'sister company (0368): her bill = the seller''s invoice, 2,156.25', (select subtotal || ' ' || vat from public.purchase_bills where id = :'ib9'));
+select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'prepay|doc_type in'
+     and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill')), 'advance (0368): no function adds up sales with the advances in',
+  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'prepay|doc_type in'));
+select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c69'), 'finance (0368): the second company''s books balance');
 -- ===== 0368 END =====
 
 

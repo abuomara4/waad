@@ -259,6 +259,24 @@ async function posHistory() {
   $$('[data-z]', d).forEach(b => b.onclick = async () => posZ(await db.rpc('pos_shift_summary', { p_shift: b.dataset.z })));
   $$('[data-zc]', d).forEach(b => b.onclick = () => { d.close(); posClose(b.dataset.zc); });
 }
+// 0368: the slip of a till return (80 mm): the credit note the customer is entitled to, with what was given back and how
+async function posReturnSlip(noteId, refund, how) {
+  const [n] = await db.get('credit_notes', { id: 'eq.' + noteId }); if (!n) return; const c = S.company || {}; let held = null;
+  if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
+    const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + noteId, select: 'qr,inv_type,status,last_error' }).catch(() => []); if (z && z.qr) n._zqr = z.qr; if (zatcaHeld(z)) held = z; }
+  const [ls, [iv]] = await Promise.all([db.get('credit_note_lines', { note_id: 'eq.' + noteId, order: 'id' }), db.get('sales_invoices', { id: 'eq.' + n.doc_id, select: 'no,date' })]);
+  const ids = [...new Set(ls.map(l => l.item_id).filter(Boolean))], im = {}; if (ids.length) (await db.get('items', { id: 'in.(' + ids.join(',') + ')', select: 'id,name' })).forEach(i => im[i.id] = i.name);
+  const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
+  const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.setAttribute('data-ret', ''); w.dir = 'rtl';
+  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || c.address)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'إشعار دائن للفاتورة الضريبية المبسطة<br>Simplified Tax Invoice Credit Note' : 'إشعار مرتجع<br>Return'}</div>
+      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : '')}</span></div><div>السبب Reason: ${esc(n.reason)}</div></div>
+    <table style="width:100%;border-collapse:collapse;margin-top:2mm">${ls.map(l => `<tr><td>${esc(im[l.item_id] || '')}<br><span class="num">${+l.qty} × ${moneyP(l.unit_price)}</span></td><td class="num" style="text-align:end;vertical-align:bottom">${money(l.amount)}</td></tr>`).join('')}</table>
+    <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الإجمالي قبل الضريبة', money(n.subtotal))}${ln('ضريبة القيمة المضافة', money(n.vat))}${ln('إجمالي المرتجع Total', money(n.total), 1)}
+      ${refund > 0 ? ln(how === 'card' ? 'رُدّ إلى البطاقة Refunded to card' : 'رُدّ نقدا Refunded in cash', money(refund)) : ''}${r2(n0(n.total) - refund) > 0 ? ln('يُخصم من حسابكم To your account', money(r2(n0(n.total) - refund))) : ''}</div>
+    <div style="text-align:center;margin-top:3mm">${held ? '<b>مسودة غير معتمدة من زاتكا<br>DRAFT, not cleared by ZATCA</b>' : zatcaQr(n, 150)}</div>`;
+  printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');
+}
 // the small receipt (80 mm): a simplified tax invoice with the QR; when linked to Fatoora, it waits a few seconds for the signed QR
 async function posReceipt(id, lines, pay) {
   const [doc] = await db.get('sales_invoices', { id: 'eq.' + id }), c = S.company || {}; let held = null;   // 0306: not cleared yet = a draft slip

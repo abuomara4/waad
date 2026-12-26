@@ -521,7 +521,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **face62w.js**: faceBase, faceEngine, faceMine, faceNotifs, facePrefetch, facePrep, facePunch, faceRead, faceUse
 - **field56.js**: f56Add, f56Caps, f56Close, f56Deny, f56Draw, f56Drop, f56Geo, f56Job, f56Km, f56Kpi, f56Lines, f56Load, f56Map, f56Mine, f56Num, f56Order, f56Pad, f56Photo, f56Plans, f56Res, f56ResBtns, f56Send, f56Set, f56Sheet, f56Skills, f56State, f56Sum, f56T, f56TW, f56Tabs, f56Trip, f56TripForm, f56Visits, f56Warn, f56WarnBox, offUuid
 - **field56pure.js**: F56
-- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, partyOpts, payAcc, payState, paymentForm, relPartyBadge, relPartyTag, stockMap, unitPx, voucherDlg, voucherSheet, zatcaBadge, zatcaBox
+- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, partyOpts, payAcc, payState, paymentForm, relPartyBadge, relPartyTag, schedBlocked, stockMap, unitPx, voucherDlg, voucherSheet, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs, zakatEstView
 - **finance4.js**: dimCells, dimHeads, dimName, dimRead, dimsLoad, dimsOn, leaseRemeasure
@@ -610,7 +610,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **pmo.js**: pmoB, pmoName, pmoNavEmp, pmoNotifs, pmoProgram, pmoProgramForm, pmoPrograms, pmoRank, pmoRollRows, pmoSet, pmoSettings, pmoTabs, pmoTxt, pmoUid, prjBaselineTab, prjCharterTab, prjGatesTab, prjIssuesTab, prjStatusTab, prjTabN, prjTabsN, prqFeas, prqForm, prqList, prqOpen, psrForm, psrOpen, shQuad
 - **pmopure.js**: PMO
 - **portal.js**: portalLinkDialog, portalToken, portalView
-- **pos.js**: posClose, posHeld, posHistory, posReceipt, posUid, posZ, vatByRate
+- **pos.js**: posClose, posHeld, posHistory, posReceipt, posReturnSlip, posUid, posZ, vatByRate
 - **pptx_lib.js**: pptxBlob, pptxParts, pptxPlan, pxX
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
 - **priv58.js**: p58Doc, p58Letter, p58Std

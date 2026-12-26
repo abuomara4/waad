@@ -40,7 +40,7 @@ VIEWS['#/parties'] = async (page, kind) => {
   const scm = {}; if (!cust && can('purch')) (await db.rpc('supplier_scorecard', { p_company: S.cid }).catch(() => [])).forEach(x => scm[x.party_id] = x);
   const reps = cust ? Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today()) : [];   // the customer's sales rep (0143)
   const sis = S.company && S.company.group_id ? await db.rpc('group_sisters', { p_company: S.cid }).catch(() => []) : [];   // sister companies of the group (0142)
-  const PLISTS = cust && ((await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null)) || {}).list !== false ? await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,name' }).catch(() => []) : [];   // price lists (0153)
+  const PLISTS = cust && (await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null)) !== false ? await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,name' }).catch(() => []) : [];   // price lists (0153)
   const T = cust ? ['العملاء', 'عميل'] : ['الموردون', 'مورد'];
   page.innerHTML = `<div class="head"><div><h1>${T[0]}</h1></div><div class="row"><button class="btn" id="pim">استيراد من Excel</button><button class="btn pri" id="np">إضافة ${T[1]}</button></div></div>
     ${tbl([{ t: 'الاسم', h: p => escN(p.name, p.name_en) + (p.group_company_id ? ` <span class="badge info">${esc(tr('شركة شقيقة'))}</span>` : '') + relPartyTag(p) + (p.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') }, { t: 'الرقم الضريبي', h: p => `<span class="num">${esc(p.vat_no || '—')}</span>` }, { t: 'الجوال', h: p => `<span class="num">${esc(p.phone || '—')}</span>` },
@@ -253,7 +253,7 @@ async function docForm(page, key) {
   const fxf = curs.length ? field('العملة', `<select name="currency" id="dcur"><option value="">${esc(tr('ريال سعودي'))} (SAR)</option>${curs.map(c => opt(c.code, c.code + ' · ' + ((LANG === 'en' && c.name_en) || c.name))).join('')}</select>`) + `<div id="dfxw" hidden>${field('سعر الصرف (ريال للوحدة)', inp('fx_rate', '', 'type="number" step="0.000001" min="0.000001" id="dfx"'))}</div>` : '';
   page.innerHTML = `<div class="head"><div><a href="#/${key}" class="small back">${D.t}</a><h1>${D.one} جديدة</h1></div></div>${key === 'sales' ? noVatNote() : ''}<form id="df" class="card" novalidate>
     <div class="fg">${field(key === 'sales' ? 'العميل' : 'المورد', `<select name="party" id="dpt">${partyOpts(parties)}</select>`)}${field('التاريخ', `<input type="date" name="date" id="ddt" value="${today()}" max="${today()}">`)}${field('تاريخ الاستحقاق', `<input type="date" name="due" id="ddu" value="${today()}">`)}<div class="wide small muted" id="pcr"></div>${key === 'purchases' && vatReg() ? `<div class="wide" id="dft" hidden>${field('المورد من خارج المملكة: ما هذه الفاتورة؟', `<select name="treat"><option value="">${esc(tr('اختر'))}</option>${opt('rc', tr('خدمة: احتساب عكسي للضريبة'))}${opt('import', tr('بضاعة: ضريبتها في البيان الجمركي'))}${opt('domestic', tr('غير ذلك: تُعامل كفاتورة محلية'))}</select>`)}<div class="small muted">${esc(tr('خدمة من مورد غير مقيم تُحتسب ضريبتها عكسيا: مخرجات ومدخلات معا. راجع محاسبك إن لم تكن متأكدا.'))}</div></div>` : ''}
-      ${key === 'purchases' ? field('رقم فاتورة المورد', inp('ref', '', 'dir="ltr"')) : ''}${whf}${ccf}${fxf}${field('ملاحظات', inp('note'), 'wide')}</div>
+      ${key === 'purchases' ? field('رقم فاتورة المورد', inp('ref', '', 'dir="ltr"')) + field('ضريبة الفاتورة كما كتبها المورد (إن اختلفت بهللات)', inp('vt', '', 'type="number" min="0" step="0.01" id="dvt"')) : ''}${whf}${ccf}${fxf}${field('ملاحظات', inp('note'), 'wide')}</div>
     <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>${key === 'purchases' ? 'صنف أو حساب مصروف' : 'الصنف'}</th><th>الكمية</th><th>السعر</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
     <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div><div id="tsr" hidden><span>${esc(tr('المعادل بالريال شاملا الضريبة'))}</span><b class="num" id="tsar"></b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
@@ -274,11 +274,13 @@ async function docForm(page, key) {
   // 0368: in a currency every figure is in that currency, quantity x price rounded once, and the riyals are what will be posted
   const fxNow = () => { const c = $('#dcur', page) && $('#dcur', page).value; return c ? { cur: c, rate: n0($('#dfx', page).value) } : null; };
   let sarTot = 0;
+  const vt = () => { const x = $('#dvt', page); return x ? x.value : ''; };   // the VAT the supplier wrote on his invoice
+  if ($('#dvt', page)) $('#dvt', page).oninput = () => calc();
   const calc = () => { const fx = fxNow(); if ($('#tsr', page)) $('#tsr', page).hidden = !fx;
-    if (fx) { const x = DOCP.doc(lines.map(l => ({ qty: DOCP.rd(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1), 3), price: l.price, vat: l.vat })), { rate: fx.rate || 1, perLine: key !== 'sales' }), m = q => fxAmt(q, fx.cur);
+    if (fx) { const x = DOCP.doc(lines.map(l => ({ qty: DOCP.rd(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1), 3), price: l.price, vat: l.vat })), { rate: fx.rate || 1, printed: vt() }), m = q => fxAmt(q, fx.cur);
       $$('tr', $('#lb', page)).forEach((tr, i) => { $('[data-amt]', tr).innerHTML = m(x.amounts[i]); }); $('#ts', page).innerHTML = m(x.net); $('#tv', page).innerHTML = m(x.vat); $('#tt', page).innerHTML = m(x.total);
       sarTot = fx.rate ? x.sar.total : 0; $('#tsar', page).textContent = fx.rate ? money(sarTot) : '—'; return; }
-    let s = 0, v = 0; const vr = [], lb = key === 'sales' ? cartLabels(lines) : null; $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; const a = r2(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1) * n0(l.price)); if (l.bc) { $('[data-amt]', tr).textContent = money(a); return; } const t = r2(a * n0(l.vat == null ? 15 : l.vat) / 100); s += a; v += t; vr.push([a, n0(l.vat == null ? 15 : l.vat)]); $('[data-amt]', tr).textContent = money(a); }); if (lb) { s += lb.net; v = r2(vatByRate(vr.concat(lb.vr)) + lb.vat); } $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); sarTot = r2(s + v); };
+    let s = 0, v = 0; const vr = [], lb = key === 'sales' ? cartLabels(lines) : null; $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; const a = r2(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1) * n0(l.price)); if (l.bc) { $('[data-amt]', tr).textContent = money(a); return; } const t = r2(a * n0(l.vat == null ? 15 : l.vat) / 100); s += a; v += t; vr.push([a, n0(l.vat == null ? 15 : l.vat)]); $('[data-amt]', tr).textContent = money(a); }); if (lb) { s += lb.net; v = r2(vatByRate(vr.concat(lb.vr)) + lb.vat); } else v = vt() === '' ? vatByRate(vr) : r2(vt()); $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); sarTot = r2(s + v); };
   const plQty = l => n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1);
   const plLine = (l, done) => { if (!l.bc && key === 'sales' && l.what && l.what.startsWith('i:') && typeof plApply === 'function') plApply(l, $('#dpt', page).value, l.what.slice(2), plQty(l), done); };
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const l = lines[+tr.dataset.i]; const f = e.target.dataset.f; l[f] = e.target.value;
@@ -341,7 +343,7 @@ async function docForm(page, key) {
     const treat = $('#dft', page) && !$('#dft', page).hidden ? f.treat : null;
     if (treat === '') return showErr($('#derr', page), 'حدد ما هي فاتورة المورد من خارج المملكة: خدمة أو بضاعة');
     if (treat === 'rc' && ls.some(l => l.vat > 0)) return showErr($('#derr', page), 'المورد من خارج المملكة لا يكتب ضريبة سعودية في فاتورته: اجعل ضريبة البنود 0%');
-    const doc = { party: f.party, date: f.date, due: f.due || f.date, note: blank(f.note), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (key === 'purchases') doc.ref = blank(f.ref);
+    const doc = { party: f.party, date: f.date, due: f.due || f.date, note: blank(f.note), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (key === 'purchases') { doc.ref = blank(f.ref); doc.vat_total = f.vt === '' ? null : f.vt; }
     try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); $('#df', page).dataset.done = '1'; LS.set(docDraftKey(key), null); toast('رُحّلت الفاتورة');
       if (treat && treat !== 'domestic') await db.rpc('bill_tax_set', { p_company: S.cid, p_bill: id, p: { treat, lines: [] } }).catch(e => toast(tr('رُحّلت الفاتورة ولم تُسجَّل معالجتها الضريبية') + ': ' + e.message)); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); }
   };
@@ -487,6 +489,12 @@ function debitNoteForm(doc, items) {
     } });
 }
 
+// 0368: a schedule that began before the opening balances and still has a month there is left out of the run: named, with the way out
+async function schedBlocked(page, kind) {
+  const r = (await db.rpc('schedules_blocked', { p_company: S.cid })).filter(x => x.kind === kind); if (!r.length || !page.isConnected) return;
+  $('.head', page).insertAdjacentHTML('afterend', `<div class="note" data-schb>${esc(tr('بدأت قبل الأرصدة الافتتاحية فلا تُرحَّل'))}: ${r.map(x => `<b data-nt>${esc(x.name)}</b> (<span class="num">${esc(String(x.start_on).slice(0, 7))}</span>)`).join('، ')}. ${esc(tr('أوقفها، ثم أدخل ما بقي من مبلغها وأشهرها ابتداء من شهر الأرصدة.'))}</div>`);
+}
+
 /* ===== payments ===== */
 // the choice of a party starts empty when there is more than one: a document used to open on the first name in the list (0368)
 const partyOpts = (ps, cur) => (ps.length > 1 && !cur ? `<option value="">${esc(tr('اختر من القائمة'))}</option>` : '') + ps.map(p => opt(p.id, p.name, cur)).join('');
@@ -497,7 +505,7 @@ const payAcc = (p, am) => p.account_code === '1110' ? tr('الصندوق') : p.a
 const payState = (p, all) => p.void_of ? `<span class="badge">${esc(tr('سند إلغاء'))}</span>` : (all || []).some(x => x.void_of === p.id) ? `<span class="badge bad">${esc(tr('ملغى'))}</span>` : '';
 // 0316 / 0368: a voucher with its supporting documents, its printout and its cancellation: a reversing entry with a date and a reason
 async function voucherDlg(p, party, nos, am) {
-  const [vo, acs] = await Promise.all([db.get('payments', { or: `(void_of.eq.${p.id}${p.void_of ? ',id.eq.' + p.void_of : ''})`, select: 'id,no,date,void_of,void_reason' }).catch(() => []), am ? null : accounts().catch(() => [])]);
+  const live = !p.void_of && can('void') && can(p.direction === 'in' ? 'sales' : 'purch'), [vo, acs, stays] = await Promise.all([db.get('payments', { or: `(void_of.eq.${p.id}${p.void_of ? ',id.eq.' + p.void_of : ''})`, select: 'id,no,date,void_of,void_reason' }).catch(() => []), am ? null : accounts().catch(() => []), live ? db.rpc('payment_void_info', { p_id: p.id }).catch(() => []) : []]);
   if (!am) { am = {}; acs.forEach(a => am[a.code] = a.name); }
   const by = vo.find(x => x.void_of === p.id), of = vo.find(x => x.id === p.void_of), perm = p.direction === 'in' ? 'sales' : 'purch', chq = ['1150', '2160'].includes(p.account_code), doc = p.invoice_id || p.bill_id;
   const d = modal((p.direction === 'in' ? tr('سند قبض') : tr('سند صرف')) + ' ' + p.no, `<p>${esc(party)} · ${fdate(p.date)} · <b>${money(p.amount)}</b></p>
@@ -510,7 +518,7 @@ async function voucherDlg(p, party, nos, am) {
   finFiles($('#pyf', d), 'payment', p.id, perm, can(perm)).catch(() => {});
   $('#pvp', d).onclick = () => { const w = document.createElement('div'); w.className = 'pdoc'; w.innerHTML = voucherSheet(p, party, nos, am, by); printWith(w, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:14mm}'); };
   if ($('#pvx', d)) $('#pvx', d).onclick = () => { d.close(); modal(tr('إلغاء السند') + ' ' + p.no, `<div class="fg">${field('تاريخ الإلغاء', `<input type="date" name="d" value="${today()}" min="${p.date}" max="${today()}" required>`)}${field('سبب الإلغاء', '<textarea name="r" rows="2" maxlength="300" required></textarea>', 'wide')}</div>
-      <p class="muted small">${esc(tr('يُعكس قيد السند بالتاريخ الذي تختاره، ويعود المبلغ متبقيا على الفاتورة، ويبقى السند وإلغاؤه ظاهرين في كشف الحساب. وإن كان مطابقا بحركة في كشف البنك عادت الحركة مفتوحة لتطابقها بالسند الصحيح.'))}</p>`, {
+      <p class="muted small">${esc(tr('يُعكس قيد السند بالتاريخ الذي تختاره، ويعود المبلغ متبقيا على الفاتورة، ويبقى السند وإلغاؤه ظاهرين في كشف الحساب. وإن كان مطابقا بحركة في كشف البنك عادت الحركة مفتوحة لتطابقها بالسند الصحيح.'))}</p>${stays.length ? `<div class="note" id="pvs">${stays.map(x => `<div>${esc(tr(x))}</div>`).join('')}</div>` : ''}`, {
       ok: 'إلغاء السند', onOk: async f => { if ((f.r || '').trim().length < 3) throw new Error('اكتب سبب الإلغاء'); const r = await db.rpc('payment_void', { p_id: p.id, p_date: f.d, p_reason: f.r.trim() });
         toast(tr('أُلغي السند') + ' ' + r.voided.join('، ') + (r.bank_reopened ? ' · ' + tr('حركة البنك مفتوحة للمطابقة') : '')); route(); } }); };
 }
