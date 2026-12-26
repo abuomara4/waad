@@ -501,11 +501,15 @@ video{-webkit-touch-callout:none}
       return;
     }
     var rows = P.map(function (x) { var ok = n <= x.max; return '<tr><td>' + '<span class="ar">' + x.k + '</span><span class="en">' + x.e + '</span>' + '</td><td style="text-align:end">' + (ok ? sar(costx(x, n) * mul) : '<span class="ar">فوق حدها</span><span class="en">over its limit</span>') + '</td></tr>'; }).join('');
-    var best = fits[0], top = P[2], add = n <= top.max && best !== top ? costx(top, n) - costx(best, n) : null;
+    // the lowest price among the plans that fit; at the same price the higher plan, which holds more. From 401 employees «مؤسسات» costs less than «ريادة»
+    var best = fits.reduce(function (b, x) { return costx(x, n) <= costx(b, n) ? x : b; }), top = P[2], add = n <= top.max && best.lv < top.lv ? costx(top, n) - costx(best, n) : null;
+    var less = best.lv > need && best.lv === 3 && n <= top.max ? costx(top, n) - costx(best, n) : 0;
     var ar = '<p><b>الأنسب لك: «' + best.k + '»</b> بـ' + sar(costx(best, n) * mul) + ' ' + per[0] + ' شامل الضريبة.</p>' +
-      (add !== null ? '<p class="small">' + (add <= 0 ? 'و«ريادة» لا تكلفك أكثر وفيها إدارات أكثر، فاخترها.' : 'وبزيادة ' + sar(add * mul) + ' ' + per[0] + ' تحصل على «ريادة»: المشاريع، والشؤون القانونية، ومسارات الاعتماد المتقدمة، والفروع، وتقارير الإدارة بالإيميل.') + '</p>' : '');
+      (less > 0 ? '<p class="small">لهذا العدد «مؤسسات» أقل سعرا من «ريادة» بـ' + sar(less * mul) + ' وفيها إدارات أكثر.</p>' : '') +
+      (add !== null ? '<p class="small">' + ('وبزيادة ' + sar(add * mul) + ' ' + per[0] + ' تحصل على «ريادة»: المشاريع، والشؤون القانونية، ومسارات الاعتماد المتقدمة، والفروع، وتقارير الإدارة بالإيميل.') + '</p>' : '');
     var en = '<p><b>Best fit: ' + best.e + '</b> at ' + sar(costx(best, n) * mul) + ' ' + per[1] + ' incl. VAT.</p>' +
-      (add !== null ? '<p class="small">' + (add <= 0 ? 'Riyada costs you no more and has more departments, so take it.' : 'For ' + sar(add * mul) + ' ' + per[1] + ' more you get Riyada: projects, legal affairs, advanced approval routes, branches and management reports by e-mail.') + '</p>' : '');
+      (less > 0 ? '<p class="small">For this headcount Enterprise costs ' + sar(less * mul) + ' less than Riyada and has more departments.</p>' : '') +
+      (add !== null ? '<p class="small">' + ('For ' + sar(add * mul) + ' ' + per[1] + ' more you get Riyada: projects, legal affairs, advanced approval routes, branches and management reports by e-mail.') + '</p>' : '');
     f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en">' + en + '</span><table class="small" style="width:100%;margin-top:8px">' + rows + '</table><p style="margin-top:10px"><a class="btn gold" href="app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en">Request a trial</span></a></p><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en">We review your request and contact you within one business day</span></p>';
   };
   f.addEventListener('input', run); f.addEventListener('change', run); run();

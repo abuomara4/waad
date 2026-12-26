@@ -36,17 +36,17 @@ function ptwTypes(types) {
 
 // a new permit, or a draft edited: project (when not on a project page), type, area, work, requester, validity
 async function ptwForm(w, projectId, projects) {
-  const [types, em] = await Promise.all([db.get('work_permit_types', { company_id: 'eq.' + S.cid, order: 'name' }), employeesMap().catch(() => ({}))]);
+  const [types, em] = await Promise.all([db.get('work_permit_types', { company_id: 'eq.' + S.cid, order: 'name' }), namesMap().catch(() => ({}))]);
   const act = types.filter(t => t.active || (w && t.id === w.type_id));
   if (!act.length) { toast(tr('أضف نوع تصريح أولا')); if (ptwSafety() || can('proj')) ptwTypes(types); return; }
   const staff = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const clOf = id => ((act.find(t => t.id === id) || {}).checklist || []);
   const d = modal(w ? w.no : tr('تصريح عمل جديد'), `<div class="fg">
-      ${projectId ? '' : field('المشروع', `<select name="project" required><option value="">—</option>${(projects || []).map(p => opt(p.id, p.no + ' · ' + p.name, w && w.project_id)).join('')}</select>`)}
+      ${projectId ? '' : field('المشروع', `<select name="project" required>${none(w && w.project_id)}${(projects || []).map(p => opt(p.id, p.no + ' · ' + p.name, w && w.project_id)).join('')}</select>`)}
       ${field('نوع التصريح', `<select name="type" id="ptwty" required>${act.map(t => opt(t.id, t.name, w ? w.type_id : '')).join('')}</select>`)}
       ${field('المنطقة أو موقع العمل', inp('area', w ? w.area : '', 'required maxlength="200"'))}
       ${field('العمل المطلوب', `<textarea name="work" rows="2" maxlength="1000">${esc(w ? w.work || '' : '')}</textarea>`, 'wide')}
-      ${staff.length ? field('طالب التصريح', `<select name="req"><option value="">${esc(tr('أنا'))}</option>${staff.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', w ? w.requested_by : '')).join('')}</select>`) : ''}
+      ${staff.length ? field('طالب التصريح', `<select name="req">${none(w ? w.requested_by : '', tr('أنا'))}${staff.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', w ? w.requested_by : '')).join('')}</select>`) : ''}
       ${field('صالح من', `<input type="datetime-local" name="vf" required value="${ptwLocal(w ? w.valid_from : null)}">`)}
       ${field('صالح إلى', `<input type="datetime-local" name="vt" required value="${ptwLocal(w ? w.valid_to : Date.now() + 8 * 36e5)}">`)}
       ${field('الاحتياطات (بند في كل سطر)', `<textarea name="cl" id="ptwcl" rows="5" maxlength="6000">${esc((w ? (w.checklist || []).map(c => c.item) : clOf(act[0].id)).join('\n'))}</textarea>`, 'wide')}</div>

@@ -62,6 +62,11 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
   var save = function () { try { localStorage.setItem(store, JSON.stringify(cart)); } catch (e) {} draw(); };
   var money = function (v) { return '⁦⃁ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '⁩'; };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  // a refusal is shown in the company's words only: a technical sentence of the database says nothing to a visitor (0371)
+  var say = function (m) { return /[\u0600-\u06FF]/.test(m || '') ? m : (en ? 'It could not be sent. Check the fields and try again.' : 'تعذر الإرسال. راجع الحقول ثم حاول مرة أخرى.'); };
+  // Arabic digits become 0-9 while a number is typed
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName) || !/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value || '')) return;
+    var a = t.selectionStart; t.value = t.value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) & 15); }); try { t.setSelectionRange(a, a); } catch (x) {} });
   function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error((j && j.message) || 'Error'); e.code = j && j.code; throw e; } return j; }); }); }
   $('#ft').textContent = T.foot;
@@ -143,7 +148,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
         order({ p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
           p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }), p_terms_ok: !!(agree && agree.checked), p_pay: payv || null, p_cpl: { buyer: bs.value, ok: !!(cok && cok.checked && (!cdg || cdg.checked)) } })
           .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); if (bs.value === 'consumer') d.append(el('p', 'd', K.fix)); if (payv === 'transfer') d.append(payInfo()); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
-          .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
+          .catch(function (x) { er.textContent = say(x.message); sb.disabled = false; }); };
       d.append(f);
     }
     var cl = el('button', 'ghost', T.close); cl.type = 'button'; cl.onclick = function () { $('#dlg').close(); }; d.append(cl);

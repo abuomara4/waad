@@ -6,8 +6,8 @@ const SN_ROLES = { purchasing: 'المشتريات', finance: 'المالية', 
 const SN_ISS = { disc: 'خصم فوق الحد', cost: 'تحت التكلفة', margin: 'هامش أقل من الحد', floor: 'تحت السعر الأدنى' };   // floor: 0341
 const snMgr = () => has('owner', 'admin', 'finance');
 async function snPeople() {
-  const [ms, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []), employeesMap().catch(() => ({}))]);
-  return ms.map(m => ({ id: m.user_id, name: m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : (m.user_id === ((S.session || {}).user || {}).id ? tr('أنا') : '') })).filter(x => x.name);
+  const ms = await membersNamed();
+  return ms.filter(m => !m.gone).map(m => ({ id: m.user_id, name: m.name }));
 }
 
 /* ---------- 1. contacts of a customer / supplier ---------- */

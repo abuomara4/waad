@@ -45,6 +45,11 @@ button{font:inherit;background:var(--me);color:#fff;border:0;border-radius:8px;p
   if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
   var $ = function (s) { return document.querySelector(s); }, log = $('#log'), form = $('#f'), last = 0, timer = null, store = 'waad.chat.' + k;
   var get = function (n) { try { return localStorage.getItem(n); } catch (e) { return null; } }, put = function (n, v) { try { v == null ? localStorage.removeItem(n) : localStorage.setItem(n, v); } catch (e) {} };
+  // a refusal is shown in the company's words only: a technical sentence of the database says nothing to a visitor (0371)
+  var say = function (m) { return /[\u0600-\u06FF]/.test(m || '') ? m : T.busy; };
+  // Arabic digits become 0-9 while a number is typed
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName) || !/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value || '')) return;
+    var a = t.selectionStart; t.value = t.value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) & 15); }); try { t.setSelectionRange(a, a); } catch (x) {} });
   function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || T.busy); return j; }); }); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -66,14 +71,14 @@ button{font:inherit;background:var(--me);color:#fff;border:0;border-radius:8px;p
     form.append(n, c, q, e, b);
     form.onsubmit = function (ev) { ev.preventDefault(); b.disabled = true; e.textContent = '';
       rpc('chat_open', { p_key: k, p_name: n.value, p_contact: c.value, p_body: q.value }).then(function (t) { put(store, t); log.appendChild(el('div', 'note', T.wait)); chat(t); })
-        .catch(function (x) { e.textContent = x.message; b.disabled = false; }); };
+        .catch(function (x) { e.textContent = say(x.message); b.disabled = false; }); };
   }
   function chat(tok) {
     form.innerHTML = ''; var row = el('div', 'row'), q = el('textarea'); q.rows = 2; q.placeholder = T.type; q.maxLength = 2000; q.setAttribute('aria-label', T.type);
     var b = el('button', '', T.send); b.type = 'submit'; row.append(q, b); var e = el('div', 'err'); form.append(row, e);
     q.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } };
     form.onsubmit = function (ev) { ev.preventDefault(); var v = q.value.trim(); if (!v) return; b.disabled = true; e.textContent = '';
-      rpc('chat_send', { p_token: tok, p_body: v }).then(function () { q.value = ''; b.disabled = false; poll(tok); }).catch(function (x) { e.textContent = x.message; b.disabled = false; }); };
+      rpc('chat_send', { p_token: tok, p_body: v }).then(function () { q.value = ''; b.disabled = false; poll(tok); }).catch(function (x) { e.textContent = say(x.message); b.disabled = false; }); };
     poll(tok); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) poll(tok); }, 5000);
   }
   function poll(tok) {

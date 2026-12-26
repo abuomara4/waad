@@ -68,23 +68,23 @@ VIEWS['#/crm'] = async (page, arg, q) => {
 };
 async function leadForm(l, parties, campaigns = [], pls = []) {
   const v = l || { stage: 'new', source: 'other' }; if (l && !l.id) l = null;
-  const [lms, lem] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []), employeesMap().catch(() => ({}))]);
-  const reps = lms.map(m => [m.user_id, m.employee_id && lem[m.employee_id] ? lem[m.employee_id].full_name : (m.user_id === S.session.user.id ? tr('أنا') : '')]).filter(x => x[1]);
+  const lms = await membersNamed();
+  const reps = lms.filter(m => !m.gone || m.user_id === v.owner_id).map(m => [m.user_id, m.name]);
   setTimeout(() => { const f = $('#mform'); if (!f || !f.party_id) return; f.party_id.onchange = () => { const p = parties.find(x => x.id === f.party_id.value); if (!p) return; [['contact_name', p.contact_name], ['phone', p.phone], ['email', p.email]].forEach(([k, val]) => { if (val && !f[k].value) f[k].value = val; }); }; }, 0);
   modal(l ? tr('تعديل الفرصة') : tr('فرصة جديدة'), `<div class="fg">${field('عنوان الفرصة', inp('title', v.title, 'required'), 'wide')}
-      ${field('عميل حالي', `<select name="party_id"><option value="">${esc(tr('— عميل جديد محتمل —'))}</option>${parties.map(p => opt(p.id, p.name, v.party_id)).join('')}</select>`)}${field('اسم الجهة (للعميل المحتمل)', inp('prospect', v.prospect))}
+      ${field('عميل حالي', `<select name="party_id">${none(v.party_id, tr('— عميل جديد محتمل —'))}${parties.map(p => opt(p.id, p.name, v.party_id)).join('')}</select>`)}${field('اسم الجهة (للعميل المحتمل)', inp('prospect', v.prospect))}
       ${field('الشخص المسؤول', inp('contact_name', v.contact_name))}${field('الجوال', inp('phone', v.phone, 'dir="ltr"'))}${field('البريد', inp('email', v.email, 'type="email" dir="ltr"'))}${field('المدينة', inp('city', v.city, 'maxlength="80"'))}
       ${field('المصدر', `<select name="source">${Object.entries(CRM_SRC).map(([k, t]) => opt(k, tr(t), v.source)).join('')}</select>`)}
-      ${campaigns.length ? field('الحملة التسويقية', `<select name="campaign_id"><option value="">${esc(tr('— بلا حملة —'))}</option>${campaigns.map(c => opt(c.id, c.name, v.campaign_id)).join('')}</select>`) : ''}
-      ${pls.length && !(l && l.id) ? field('خط البيع', `<select name="pipeline_id"><option value="">${esc(tr('المراحل العامة'))}</option>${pls.map(p => opt(p.id, p.name, v.pipeline_id)).join('')}</select>`) : ''}
+      ${campaigns.length ? field('الحملة التسويقية', `<select name="campaign_id">${none(v.campaign_id, tr('— بلا حملة —'))}${campaigns.map(c => opt(c.id, c.name, v.campaign_id)).join('')}</select>`) : ''}
+      ${pls.length && !(l && l.id) ? field('خط البيع', `<select name="pipeline_id">${none(v.pipeline_id, tr('المراحل العامة'))}${pls.map(p => opt(p.id, p.name, v.pipeline_id)).join('')}</select>`) : ''}
       ${v.pipeline_id ? '' : field('المرحلة', `<select name="stage">${Object.entries(CRM_STAGES).filter(([k]) => k !== 'lost').map(([k, t]) => opt(k, tr(t), v.stage)).join('')}</select>`)}
       ${field('القيمة المتوقعة (ريال)', inp('value', v.value, 'type="number" min="0" step="0.01"'))}${field('نسبة الاحتمال % (فارغ = حسب المرحلة)', inp('probability', l ? v.probability : '', 'type="number" min="0" max="100"'))}
-      ${reps.length ? field('المندوب المسؤول', `<select name="owner_id">${reps.map(([id, n]) => opt(id, n, v.owner_id || S.session.user.id)).join('')}</select>`) : ''}${field('تاريخ الإغلاق المتوقع', `<input type="date" name="expected_close" value="${esc(v.expected_close || '')}">`)}
+      ${reps.length ? field('المندوب المسؤول', `<select name="owner_id">${l && !l.owner_id ? '<option value="">—</option>' : ''}${reps.map(([id, n]) => opt(id, n, v.owner_id || (l ? '' : S.session.user.id))).join('')}</select>`) : ''}${field('تاريخ الإغلاق المتوقع', `<input type="date" name="expected_close" value="${esc(v.expected_close || '')}">`)}
       ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}</div>`, {
     wide: true, onOk: async f => {
       if (!f.party_id && (f.prospect || '').trim().length < 2) throw new Error('اختر عميلا أو اكتب اسم الجهة');
       const row = { title: f.title.trim(), party_id: blank(f.party_id), prospect: blank(f.prospect), contact_name: blank(f.contact_name), phone: blank(f.phone), email: blank(f.email), city: blank(f.city),
-        source: f.source, ...(f.stage ? { stage: f.stage } : {}), ...(f.pipeline_id ? { pipeline_id: f.pipeline_id } : {}), value: f.value === '' ? null : +f.value, expected_close: blank(f.expected_close), note: blank(f.note), ...(f.probability !== '' && f.probability != null ? { probability: Math.max(0, Math.min(100, +f.probability)) } : l ? {} : {}), ...(f.owner_id ? { owner_id: f.owner_id } : {}) };
+        source: f.source, ...(f.stage ? { stage: f.stage } : {}), ...(f.pipeline_id ? { pipeline_id: f.pipeline_id } : {}), value: f.value === '' ? null : +f.value, expected_close: blank(f.expected_close), note: blank(f.note), ...(f.probability !== '' && f.probability != null ? { probability: Math.max(0, Math.min(100, +f.probability)) } : l ? {} : {}), ...(f.owner_id !== undefined ? { owner_id: blank(f.owner_id) } : {}) };
       if (f.campaign_id !== undefined) row.campaign_id = blank(f.campaign_id);   // only when the picker was shown
       if (l) { await db.upd('crm_leads', { id: 'eq.' + l.id }, row); toast(tr('تم الحفظ')); route(); }
       else { const [n] = await db.ins('crm_leads', Object.assign(row, { company_id: S.cid })); location.hash = '#/crm/' + n.id; }
@@ -109,7 +109,7 @@ async function crmView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('عرض السعر'))}</div><div class="v">${q ? `<a href="#/quotes/${q.id}" class="num">${esc(q.no)}</a> <span class="small num">${money(q.total)}</span>` : '—'}</div></div></div>
     <div class="card"><h2>${esc(tr('التواصل'))}</h2><p>${(() => { const pp = parties.find(x => x.id === l.party_id) || {}; l.contact_name = l.contact_name || pp.contact_name; l.phone = l.phone || pp.phone; l.email = l.email || pp.email; const parts = [l.contact_name && esc(l.contact_name), l.phone && `<span class="num" dir="ltr">${esc(l.phone)}</span>`, l.email && `<span dir="ltr">${esc(l.email)}</span>`].filter(Boolean); return parts.length ? parts.join(' · ') : `<span class="muted">${esc(tr('لا توجد بيانات تواصل'))}</span>`; })()}</p>
       ${l.phone ? `<p class="row" style="gap:6px"><a class="btn sm" href="tel:${esc(l.phone)}">${esc(tr('اتصال'))}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(l.phone).replace(/^0/, '966').replace(/\D/g, ''))}">${esc(tr('واتساب'))}</a></p>` : ''}
-      ${l.note ? `<p class="muted" style="white-space:pre-wrap">${esc(l.note)}</p>` : ''}${l.stage === 'lost' ? `<div class="note">${esc(tr('سبب الخسارة'))}: ${l.lost_cat ? `<b>${esc(tr(CRM_LOST[l.lost_cat]))}</b> · ` : ''}${esc(l.lost_reason)}</div>` : ''}</div>
+      ${l.note ? `<p class="muted" style="white-space:pre-wrap">${esc(l.note)}</p>` : ''}${l.consent_at ? `<p class="small">${esc(tr('وافق على التواصل'))} <span class="num">${esc(saT(l.consent_at))}</span>${l.consent_text ? `: «<span data-nt>${esc(l.consent_text)}</span>»` : ''}</p>` : ''}${l.stage === 'lost' ? `<div class="note">${esc(tr('سبب الخسارة'))}: ${l.lost_cat ? `<b>${esc(tr(CRM_LOST[l.lost_cat]))}</b> · ` : ''}${esc(l.lost_reason)}</div>` : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المتابعات'))}</h2><button class="btn sm pri" id="nact">${esc(tr('إضافة متابعة'))}</button></div>
       ${tbl([{ t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الموعد', h: a => a.due_at ? `<span class="num">${esc(saT(a.due_at))}</span>` : '—' }, { t: 'الملاحظة', k: 'note' },
         { t: 'الحالة', h: a => a.done ? `<span class="badge ok">${esc(tr('تمت'))}</span>` : `<button type="button" class="btn sm" data-done="${a.id}">${esc(tr('تمت'))}</button>` }], acts, { empty: 'لا توجد متابعات' })}</div>`;
@@ -118,7 +118,8 @@ async function crmView(page, id) {
   notesBox(page, 'crm', id);
   $$('[data-st]', page).forEach(b => b.onclick = async () => { try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: b.dataset.st }); route(); } catch (e) { toast(e.message); } });
   $$('[data-sid]', page).forEach(b => b.onclick = async () => { try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage_id: b.dataset.sid }); route(); } catch (e) { toast(e.message); } });
-  on('#cwon', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'won' }); toast(tr('تم')); route(); });
+  on('#cwon', () => modal(tr('كسبنا الفرصة'), field('قيمة الصفقة (ريال)', inp('value', l.value == null ? '' : l.value, 'type="number" min="0" step="0.01"')) + `<p class="small muted">${esc(tr('تُغلق الفرصة رابحة. القيمة تقدير منك، والمبلغ الفعلي من الفواتير والتحصيل.'))}</p>`, { ok: 'كسبناها', onOk: async f => {   // 0371: it closed at one touch, without a question
+    await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'won', value: f.value === '' ? null : +f.value }); toast(tr('تم')); route(); } }));
   on('#creo', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, pst.length ? { stage_id: (pst.filter(x => x.kind === 'open').pop() || {}).id } : { stage: 'negotiation' }); route(); });
   on('#clost', () => modal(tr('خسرنا الفرصة'), field('نوع السبب', `<select name="cat" required><option value="">—</option>${Object.entries(CRM_LOST).map(([k, t]) => opt(k, tr(t), '')).join('')}</select>`) + field('السبب بالتفصيل', inp('reason', '', 'required')), { ok: 'حفظ', onOk: async f => {
     if (!f.cat) throw new Error('اختر نوع السبب');
@@ -349,8 +350,10 @@ const TP_ST = { planned: ['مخطط', 'wait'], in_progress: ['قيد التنف�
 VIEWS['#/trainplan'] = async (page, arg, q) => {
   if (!(isHR() || has('finance', 'manager') || hrCan('hr_train'))) { page.innerHTML = '<div class="note">غير مصرح</div>'; return; }
   const y = +(q && q.get('y')) || new Date().getFullYear();
-  const [rows, [sm], deps, trs] = await Promise.all([db.get('training_plans', { company_id: 'eq.' + S.cid, year: 'eq.' + y, order: 'quarter,title' }), db.rpc('training_plan_summary', { p_company: S.cid, p_year: y }),
+  const [rows, [sm0], deps, trs] = await Promise.all([db.get('training_plans', { company_id: 'eq.' + S.cid, year: 'eq.' + y, order: 'quarter,title' }), db.rpc('training_plan_summary', { p_company: S.cid, p_year: y }).catch(() => []),
     db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('trainings', { company_id: 'eq.' + S.cid, order: 'start_date.desc', select: 'id,title,start_date,cost' })]);
+  // 0371: whoever holds only the training permission reads the rows but not the summary (the page failed whole): the same sums from the rows
+  const sm = sm0 || { planned: rows.length, done: rows.filter(r => r.status === 'done').length, cancelled: rows.filter(r => r.status === 'cancelled').length, budget: rows.reduce((a, r) => a + n0(r.budget), 0), actual: rows.reduce((a, r) => a + n0((trs.find(t => t.id === r.training_id) || {}).cost), 0), hours: rows.reduce((a, r) => a + n0(r.hours), 0) };
   const dm = {}; deps.forEach(d => dm[d.id] = d); const tm = {}; trs.forEach(t => tm[t.id] = t); const edit = isHR();
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('خطة التدريب السنوية'))} <span class="num">${y}</span></h1></div>
       <div class="row"><a class="btn" href="#/trainplan?y=${y - 1}">${y - 1}</a><a class="btn" href="#/trainplan?y=${y + 1}">${y + 1}</a>${edit ? `<button class="btn pri" id="ntp">${esc(tr('برنامج جديد'))}</button>` : ''}</div></div>
@@ -364,10 +367,10 @@ VIEWS['#/trainplan'] = async (page, arg, q) => {
       { t: 'التنفيذ', h: r => r.training_id && tm[r.training_id] ? `<a href="#/training">${esc(tm[r.training_id].title)}</a> <span class="small num">${money(tm[r.training_id].cost)}</span>` : '—' },
       { t: 'الحالة', h: r => `<span class="badge ${TP_ST[r.status][1]}">${esc(tr(TP_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد برامج لهذه السنة', onRow: edit })}`;
   const form = r => modal(r ? tr('تعديل برنامج') : tr('برنامج جديد'), `<div class="fg">${field('عنوان البرنامج', inp('title', r && r.title, 'required'), 'wide')}${enF('title_en', r && r.title_en, undefined, 'wide')}
-      ${field('الربع', `<select name="quarter"><option value="">—</option>${[1, 2, 3, 4].map(k => opt(k, 'Q' + k, r && r.quarter)).join('')}</select>`)}${field('القسم', `<select name="dep"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(d => opt(d.id, d.name, r && r.department_id)).join('')}</select>`)}
+      ${field('الربع', `<select name="quarter"><option value="">—</option>${[1, 2, 3, 4].map(k => opt(k, 'Q' + k, r && r.quarter)).join('')}</select>`)}${field('القسم', `<select name="dep">${none(r && r.department_id, tr('كل الأقسام'))}${deps.map(d => opt(d.id, d.name, r && r.department_id)).join('')}</select>`)}
       ${field('الفئة المستهدفة', inp('audience', r && r.audience))}${field('عدد المشاركين', inp('participants', r && r.participants, 'type="number" min="1"'))}${field('الساعات', inp('hours', r && r.hours, 'type="number" min="0.5" step="0.5"'))}
       ${field('الميزانية', inp('budget', r && r.budget, 'type="number" min="0" step="0.01"'))}${field('الحالة', `<select name="status">${Object.entries(TP_ST).map(([k, [t]]) => opt(k, tr(t), r ? r.status : 'planned')).join('')}</select>`)}
-      ${field('الدورة المنفّذة (من التدريب)', `<select name="training_id"><option value="">—</option>${trs.map(t => opt(t.id, t.title + ' · ' + fdate(t.start_date), r && r.training_id)).join('')}</select>`, 'wide')}</div>`, {
+      ${field('الدورة المنفّذة (من التدريب)', `<select name="training_id">${none(r && r.training_id)}${trs.map(t => opt(t.id, t.title + ' · ' + fdate(t.start_date), r && r.training_id)).join('')}</select>`, 'wide')}</div>`, {
     wide: true, onOk: async f => { const row = { title: f.title.trim(), title_en: blank((f.title_en || '').trim()), quarter: f.quarter ? +f.quarter : null, department_id: blank(f.dep), audience: blank(f.audience),
       participants: f.participants ? +f.participants : null, hours: f.hours ? +f.hours : null, budget: f.budget === '' ? null : +f.budget, status: f.status, training_id: blank(f.training_id) };
       if (r) await db.upd('training_plans', { id: 'eq.' + r.id }, row); else await db.ins('training_plans', Object.assign(row, { company_id: S.cid, year: y }));
@@ -402,7 +405,7 @@ VIEWS['#/reps'] = async page => {
     <p class="muted small">${esc(tr('المندوب هو موظف: مسؤول العميل في بطاقته، وكل فاتورة أو عرض سعر جديد يأخذ مندوب العميل، أو منشئه إذا كان دوره مبيعات.'))}</p>`;
   bindRows(page, rows, r => location.hash = '#/rep/' + r.employee_id);
   $('#rpp', page).onchange = e => { LS.set('waad.repp', e.target.value); route(); };
-  $('#rpn', page).onclick = async () => { const em = Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today());
+  $('#rpn', page).onclick = async () => { const em = Object.values(await namesMap()).filter(e => !e.end_date || e.end_date >= today());
     if (!em.length) return toast(tr('لا يظهر لك موظفون لتحديد أهدافهم: يحددها مدير المبيعات أو المالك أو الموارد البشرية.'));
     modal(tr('اختر المندوب'), `<div class="fg">${field('الموظف', `<select name="e" required>${em.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}</div>`, {
       ok: 'التالي', onOk: async f => { const e = em.find(x => x.id === f.e); setTimeout(() => repTargetDlg(f.e, e ? e.full_name : '', () => route()), 50); } }); };

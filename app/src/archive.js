@@ -49,8 +49,8 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     const m = modal(d ? tr('تعديل مستند') : tr('مستند جديد للمنشأة'), `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(CO_DOC_T).map(([k, t]) => opt(k, t[LANG === 'en' ? 1 : 0], v.doc_type)).join('')}</select>`)}
       ${field('الاسم أو الوصف', inp('title', v.title, 'maxlength="120"'))}${enF('title_en', v.title_en)}${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr" maxlength="60"'))}
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
-      ${field('الفرع (رخصة البلدية والدفاع المدني لكل فرع)', `<select name="br"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, v.branch_id)).join('')}</select>`)}
-      ${field('المسؤول عن التجديد', `<select name="own"><option value="">—</option>${Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp).map(e => opt(e.id, e.full_name, v.owner_emp)).join('')}</select>`)}
+      ${field('الفرع (رخصة البلدية والدفاع المدني لكل فرع)', `<select name="br">${none(v.branch_id, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, b.name, v.branch_id)).join('')}</select>`)}
+      ${field('المسؤول عن التجديد', `<select name="own">${none(v.owner_emp)}${Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp).map(e => opt(e.id, e.full_name, v.owner_emp)).join('')}</select>`)}
       ${field('ملاحظات', inp('notes', v.notes, 'maxlength="500"'), 'wide')}${d ? '<div class="wide" id="cdf" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide"><button type="button" class="btn sm danger" id="cdd">' + esc(tr('حذف المستند')) + '</button></div>' : filePick()}</div>
       <p class="muted small">${esc(tr('يظهر التنبيه قبل الانتهاء بـ60 و30 يوما في الجرس والصفحة الرئيسية.'))}</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('اكتب اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
@@ -65,7 +65,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     const m = modal(c ? tr('تعديل سيارة') : tr('سيارة جديدة'), `<div class="fg">${field('رقم اللوحة', inp('plate', v.plate, 'required maxlength="20" placeholder="ا ب ج 1234"'))}
       ${field('الشركة المصنعة', inp('make', v.make, 'maxlength="60" placeholder="' + esc(tr('تويوتا، هيونداي…')) + '"'))}${field('الطراز', inp('model', v.model, 'maxlength="60"'))}
       ${field('سنة الصنع', inp('year', v.year, 'type="number" min="1950" max="2100"'))}${field('اللون', inp('color', v.color, 'maxlength="30"'))}
-      ${field('السائق المسؤول', `<select name="driver"><option value="">—</option>${Object.values(em).filter(e => !e.end_date || e.id === v.driver_id).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v.driver_id)).join('')}</select>`)}
+      ${field('السائق المسؤول', `<select name="driver">${none(v.driver_id)}${Object.values(em).filter(e => !e.end_date || e.id === v.driver_id).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v.driver_id)).join('')}</select>`)}
       ${field('انتهاء الاستمارة', `<input type="date" name="ist" value="${esc(v.istimara_expiry || '')}">`)}${field('انتهاء التأمين', `<input type="date" name="ins" value="${esc(v.insurance_expiry || '')}">`)}
       ${field('انتهاء الفحص الدوري', `<input type="date" name="insp" value="${esc(v.inspection_expiry || '')}">`)}
       ${field('قراءة العداد (كم)', inp('odo', v.odometer, 'type="number" min="0"'))}${field('الصيانة كل (كم)', inp('sek', v.service_every_km, 'type="number" min="1" placeholder="5000"'))}

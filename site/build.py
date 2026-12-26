@@ -144,6 +144,8 @@ def en_desc(body, desc):
     d = _en_text(m.group(1)) if m else ''
     if not d: return desc
     return d if len(d) <= 160 else d[:157].rsplit(' ', 1)[0] + '…'
+# an option that carries both languages shows its own page's one before any script runs
+opt_en = lambda t: re.sub(r'(<option\b[^>]*\bdata-en="([^"]*)"[^>]*>)[^<]*(</option>)', r'\1\2\3', t)
 def en_page(t):
     def fix(m):
         attr, v = m.group(1), m.group(2)
@@ -151,7 +153,7 @@ def en_page(t):
         if v.split('#')[0].split('?')[0] in PAGE_NAMES or v.startswith('./'): return m.group(0)
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
-    return t.replace('url(img/', 'url(../img/')
+    return opt_en(t.replace('url(img/', 'url(../img/'))
 
 # the main pages also in the workers' and investors' languages (owner 2026-12-13: «في السعودية مستثمرين ممكن يكون واحد من
 # هالجنسيات»): /ur/ /hi/ /tl/ /bn/ /zh/. Each Arabic/English pair shows the translation of its Arabic half (site/i18n/site_xl.json,
@@ -194,7 +196,7 @@ def xl_page(t, code):
         if f in PAGE_NAMES: return '%s="../en/%s"' % (attr, v)   # a knowledge article: its English version
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
-    t = t.replace('url(img/', 'url(../img/')
+    t = opt_en(t.replace('url(img/', 'url(../img/'))
     # the calculators page: its results in this language too (the same switch as inside the system, build.py of the app)
     a = "var ar = function () { return document.documentElement.lang !== 'en'; };"
     if a in t:
@@ -211,6 +213,7 @@ def xl_page(t, code):
 
 ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 open(os.path.join(D, 'num.js'), 'w', encoding='utf-8').write(open(os.path.join(D, '..', 'app', 'src', 'numpure.js'), encoding='utf-8').read() + 'NUMX.bind(document);\n')
+ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 for page, out, title, desc in PAGES:
     body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)

@@ -48,7 +48,8 @@ function anModel(d, lt) {
     S_.push({ k: 'exec', t: 'نظرة عامة', kpis: [K('الإيرادات', x.revenue, 'money', x.revenue_prev, 0, col(x.months, 'revenue'), '#/reports?' + q({ r: 'is' })), K('المصروفات', x.expenses, 'money', x.expenses_prev, 1, col(x.months, 'expenses'), '#/reports?' + q({ r: 'is' })), K('صافي الربح', x.profit, 'money', x.profit_prev, 0, col(x.months, 'profit'), '#/reports?' + q({ r: 'is' })),
       ...(bu ? [K('الإيرادات مقابل الموازنة', x.revenue, 'money', null, 0, null, '#/budgets?y=' + String(d.to).slice(0, 4) + '&to=' + +String(d.to).slice(5, 7), ['الموازنة', bu.rev]),
         K('المصروفات مقابل الموازنة', x.expenses, 'money', null, 1, null, '#/budgets?y=' + String(d.to).slice(0, 4) + '&to=' + +String(d.to).slice(5, 7), ['الموازنة', bu.exp])] : []),
-      ...(vd ? [K('ضريبة القيمة المضافة المستحقة', vd.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vd.from, to: vd.to }), ['آخر موعد', vd.due, 'date'])] : []),
+      // 0371: nothing due for a period that ended before the company joined
+      ...(vd && !(n0(vd.net) === 0 && String((S.company || {}).created_at || '').slice(0, 10) > String(vd.due)) ? [K('ضريبة القيمة المضافة المستحقة', vd.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vd.from, to: vd.to }), ['آخر موعد', vd.due, 'date'])] : []),
       ...(vc ? [K('ضريبة الفترة الحالية حتى اليوم', vc.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vc.from, to: today() }), ['تستحق في', vc.due, 'date'])] : []),
       K('هامش الربح', x.margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('هامش الربح الإجمالي', x.gross_margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('تكلفة الرواتب', x.payroll, 'money', x.payroll_prev, 1, null, '#/payroll'), K('الرواتب من الإيرادات', x.payroll_ratio, 'pct'),
       K('النقد في البنك والصندوق', x.cash, 'money', x.cash_prev, 0, null, '#/reports?r=ledger&code=1120&' + q()), K('ذمم العملاء', x.ar, 'money', null, 0, null, '#/reports?r=ar&to=' + d.to), K('ذمم الموردين', x.ap, 'money', null, 0, null, '#/reports?r=ap&to=' + d.to), K('قيمة المخزون', x.inventory, 'money', null, 0, null, '#/items'),
@@ -270,7 +271,8 @@ function dashKeys() {
   if (has('owner', 'admin')) return ['exec', ...gr, ...br, 'finance', 'sales', 'supply', 'hr', 'departments'];
   const k = [];
   if (has('hr')) k.push('hr');
-  if (has('finance', 'accountant')) k.push(...gr, 'finance', ...br);   // each department its own dashboard (0193)
+  if (has('finance')) k.push(...gr, 'finance', ...br);   // each department its own dashboard (0193)
+  else if (has('accountant')) { k.push(...gr); if (can('reports')) k.push('finance', ...br); }   // 0371: a marketing or a sales person has the accountant role too, and got an empty dashboard
   if (navCan('sales')) k.push('sales');
   if (navCan('purch') || navCan('stock')) k.push('supply');
   if (gr.length && !k.includes('group')) k.push('group');   // 0320: the group accountant in any role

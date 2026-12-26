@@ -52,7 +52,7 @@ const MT_SAFE = {
 VIEWS['#/maintenance'] = async page => {
   const mgr = has('owner', 'admin', 'finance') || can('stock') || can('je');
   const [plans, logs, assets, vehs, em] = await Promise.all([db.get('maint_plans', { company_id: 'eq.' + S.cid, order: 'next_due' }), db.get('maint_logs', { company_id: 'eq.' + S.cid, order: 'done_on.desc', limit: 100 }),
-    mgr ? db.get('fixed_assets', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []) : [], mgr ? db.get('vehicles', { company_id: 'eq.' + S.cid, select: 'id,plate,make,model', order: 'plate' }).catch(() => []) : [], employeesMap()]);
+    mgr ? db.get('fixed_assets', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []) : [], mgr ? db.get('vehicles', { company_id: 'eq.' + S.cid, select: 'id,plate,make,model', order: 'plate' }).catch(() => []) : [], namesMap()]);
   const am = {}; assets.forEach(a => am[a.id] = a.code + ' · ' + a.name); const vm = {}; vehs.forEach(v => vm[v.id] = [v.plate, v.make, v.model].filter(Boolean).join(' '));
   const tgt = p => p.asset_id ? '🏷 ' + (am[p.asset_id] || tr('أصل')) : p.vehicle_id ? '🚗 ' + (vm[p.vehicle_id] || tr('سيارة')) : '⚙ ' + p.equipment, td = today(), soon = addDays(td, 7);
   const due = p => p.next_due < td ? `<span class="badge bad">${esc(tr('متأخرة'))}</span>` : p.next_due <= soon ? `<span class="badge wait">${esc(tr('خلال أسبوع'))}</span>` : '';

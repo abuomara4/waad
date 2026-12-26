@@ -169,6 +169,9 @@ const EN_AR = [
   [/phone_check/i, 'رقم الجوال بصيغة 05XXXXXXXX'],
   [/full_name_check|name_check/i, 'الاسم 3 أحرف على الأقل'],
   [/violates check constraint/i, 'قيمة غير صالحة في أحد الحقول'],
+  [/violates not-null|null value in column|23502/i, 'حقل مطلوب فارغ، أكمل البيانات ثم أعد المحاولة'],
+  [/value too long for type|22001/i, 'النص أطول من المسموح في أحد الحقول'],
+  [/out of range|numeric field overflow|22003/i, 'رقم أو تاريخ خارج الحد المقبول'],
   [/violates foreign key/i, 'لا يمكن الحذف لارتباطه بسجلات أخرى'],
   [/invalid input syntax for type (numeric|integer)/i, 'أدخل رقما صحيحا'],
   [/invalid input syntax for type date/i, 'أدخل تاريخا صحيحا'],
@@ -183,7 +186,9 @@ const EN_AR = [
   [/Failed to fetch|NetworkError|Load failed/i, 'تعذّر الاتصال بالخادم، تحقق من الإنترنت'],
   [/HTTP 5\d\d|\b50[234]\b|timeout|timed out|statement_timeout|57014/i, 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'],   // brand voice (guide p. 29)
 ];
-function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
+// 0371: words only a programmer reads never reach the screen, whatever sentence the database makes of them; the console keeps them
+const DB_EN = /\b(relation|column|constraint|violates|syntax|operator|function|schema|null value|unnest|jsonb?|PGRST\d+|SQLSTATE|cardinality|permission denied|duplicate|record "|cannot|could not|must be|does not exist)\b/i;
+function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; if (m && DB_EN.test(m)) { try { console.warn(m); } catch (e) { /* no console */ } return 'تعذر إتمام العملية. راجع الحقول ثم أعد المحاولة، وإن تكرر فأبلغ دعم وعد'; } return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
@@ -500,7 +505,30 @@ document.addEventListener('input', e => { const id = e.target.dataset && e.targe
     t.idx = v.length ? t.rows.map((_, i) => i).filter(i => arHas(t.txt[i], v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
 function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = ev => { if (!rowSkip(ev)) fn(rows[+tr.dataset.row]); });
   if (root) [...(root.matches && root.matches('[data-tm]') ? [root] : []), ...$$('[data-tm]', root)].forEach(w => { const t = TBLS.get(w.dataset.tm); if (t && t.rows === rows) t.fn = fn; }); }
-const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
+// a link that names one record (#/it?id=…, the search uses them) opens it once; the address then goes back to the list
+function openById(rows, fn) {
+  const [h, qs] = location.hash.split('?'), q = new URLSearchParams(qs || ''), r = q.get('id') && rows.find(x => x.id === q.get('id')); if (!r) return;
+  q.delete('id'); history.replaceState(null, '', h + (q.toString() ? '?' + q : '')); setTimeout(() => fn(r), 0);
+}
+// 0371 (data loss): a form's list holds what its reader may see. When the saved person, customer or document was not in it, the list stood on its
+// first line and saving wrote that: the employee of a legal case was emptied without a word. Every option of a list now carries the saved
+// value it did not match (a short number in SAVED_W), and a list where nothing matched gets that value as a line of its own, chosen.
+// none(saved, text) = the empty first line, for a list that may arrive with nothing in it.
+const SAVED_W = [], SAVED_N = new Map(), UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const savedMark = v => { if (typeof v !== 'string' || !UUID_RE.test(v)) return ''; if (!SAVED_N.has(v)) { SAVED_N.set(v, SAVED_W.length); SAVED_W.push(v); } return ` data-savedw="${SAVED_N.get(v)}"`; };
+const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : savedMark(sel)}>${esc(t)}</option>`;
+const none = (sel, t = '—') => `<option value=""${savedMark(sel)}>${esc(t)}</option>`;
+function keepSaved(root) {
+  const seen = new Set(); root.querySelectorAll('option[data-savedw]').forEach(o => { const s = o.closest('select'); if (s) seen.add(s); });
+  seen.forEach(s => { const os = [...s.options], w = os.find(o => o.dataset.savedw); if (!w) return; const v = SAVED_W[+w.dataset.savedw]; os.forEach(o => o.removeAttribute("data-savedw"));
+    if (s.multiple || os.some(o => o.hasAttribute('selected') || o.value === v)) return;
+    const n = savedName(v), o = new Option(n || tr('المحفوظ حاليا (خارج قائمتك)'), v, true, true); o.dataset.saved = '1'; if (n) o.dataset.nt = ''; const moved = s.selectedIndex > 0; const at = s.value; s.add(o, os.length && os[0].value === '' ? 1 : 0); if (moved) s.value = at; });
+}
+// whose name it is, when some list of names already on hand has it
+const savedName = v => { const e = (cache.emps || []).find(x => x.id === v) || (cache.names || []).find(x => x.id === v || x.user_id === v); return e ? (LANG === 'en' && e.full_name_en) || e.full_name : ''; };
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !n.isConnected) continue;
+  if (n.tagName === 'OPTION' ? n.dataset.savedw : n.querySelector('option[data-savedw]')) keepSaved(n.closest('select') ? n.closest('select').parentNode : n);
+  if (S.cid && !ADMIN && !DEMO && waadReadyOk && n.closest('#page') && (n.tagName === 'A' || n.querySelector('a[href^="#/"]'))) deadLinks(n.tagName === 'A' ? n.parentNode : n); } }).observe(document.documentElement, { childList: true, subtree: true });
 // a field: its label is tied to its control (for / id), so screen readers announce what each input is (WCAG 1.3.1, 4.1.2)
 let FIELD_N = 0;
 const field = (label, input, cls = '') => { input = String(input); let id = (input.match(/<(?:input|select|textarea)\b[^>]*\sid="([^"]+)"/) || [])[1];
@@ -877,6 +905,7 @@ function endedView(co) {
 }
 function onboardView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox" style="max-width:520px">${brand()}
+    ${S.audEnded ? `<div class="note" id="audend">${esc(tr('انتهى اطلاعك مدققا خارجيا على سجلات'))} «<span data-nt>${esc(S.audEnded)}</span>». ${esc(tr('لإعادته تواصل مع المنشأة.'))}</div>` : ''}
     <div class="card" id="jcard"><h2>انضم إلى منشأتك</h2><p class="muted small">إذا أرسلت لك الموارد البشرية رمز دعوة، أدخله هنا.</p>
       <form id="jf" class="row" novalidate><input name="code" placeholder="رمز الدعوة" dir="ltr" style="flex:1;letter-spacing:2px;text-transform:uppercase"><button class="btn pri" id="jb">انضمام</button></form><div id="jerr"></div></div>
     <div class="card" id="ncard"><h2>أو أنشئ منشأة جديدة</h2>
@@ -1181,7 +1210,7 @@ async function boot() {
       return fm.must_change ? changePasswordView(true) : firmPortal(fm); }
     if (!(comps || []).length && await db.rpc('my_ended').catch(() => false)) return endedView(await db.rpc('account_delete_ended').catch(() => null));
     // an external auditor (0208) has no company of his own: his read-only portal instead of creating a company
-    if (!(comps || []).length && typeof auditorPortal === 'function') { const au = await db.rpc('my_audit_access').catch(() => []); if (au && au.length) return auditorPortal(au); }
+    if (!(comps || []).length && typeof auditorPortal === 'function') { const au = await db.rpc('my_audit_access').catch(() => []); if (au && au.length) return auditorPortal(au); S.audEnded = await db.rpc('my_audit_ended').catch(() => null); }
     if (!(await (ctxP || loadContext(comps)))) return onboardView();
     setTimeout(() => pushNativeEnable(true), 1500);   // the store apps keep their device token current
     if (S.mustChange) return changePasswordView(true);
@@ -1223,7 +1252,7 @@ const MOD_ROUTES = {
   purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
   finance: ['storebooks', 'cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
-  proj: ['projects', 'mytime', 'resources', 'pmo', 'projreq', 'mypmo'] };
+  proj: ['projects', 'mytime', 'resources', 'resbook', 'pmo', 'projreq', 'mypmo'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
 // a manager = the role, or simply having people who report to him (0305)
@@ -1305,6 +1334,7 @@ function navItems() {
     // an employee sees only self and own team on the chart: with nobody under them it would show just them
     if (!(isHR() || has('finance')) && (!plainEmp() || S.hasTeam) && (ov === 'all' || (ov === 'managers' && has('manager')))) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
     if (moreAt >= 0) { more = it.splice(moreAt); const top = more.filter(i => i.pill || NAV_TASK.has(i.h)); more = more.filter(i => !top.includes(i)); it.push(...top); } }
+  if (!S.emp && S.boardMember && tierOn('riyada')) it.push({ h: '#/board', t: 'بوابة المجلس' });   // 0371: an outside member has no employee file, and no «خدماتي» to find it in
   if (!plainEmp() || S.hasTeam || S.boardMember) it.push({ h: '#/myappr', t: 'بانتظار اعتمادي' });   // 0340: every kind of approval in one list
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || NAVC.approvals)) it.push({ h: '#/approvals', t: 'الاعتمادات', pill: NAVC.approvals });
   // 0228 «مسارات الاعتماد» beside the requests' approvals: one entry «الاعتمادات» with both as tabs (NAV_CYCLES), no group of its own («زائدة» 2026-12-22)
@@ -1362,7 +1392,7 @@ function navItems() {
     if (can('coa') || can('ledger')) it.push({ h: '#/coa', t: 'دليل الحسابات' });
     if (can('je')) it.push({ h: '#/bankrec', t: 'التسوية البنكية' });
     if (can('je') || can('reports')) it.push({ h: '#/assets', t: 'الأصول الثابتة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' });   // «زائدة» 2026-12-22: maintenance sits with the assets (manufacturing links to it)
-    if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }, { h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
+    if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }); if (can('reports')) it.push({ h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
     if (can('sales') || can('purch')) it.push({ h: '#/cheques', t: 'الشيكات' });
     if (can('je')) it.push({ h: '#/petty', t: 'العُهد النقدية' });
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
@@ -1371,12 +1401,12 @@ function navItems() {
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     // 0286: the finance gaps (statements, provisions, assets, budgets, close, treasury, netting, controls, auditor pack)
-    if (can('reports') || can('coa')) it.push({ h: '#/fs', t: 'القوائم المالية' }, { h: '#/segments', t: 'التقارير القطاعية' }, { h: '#/eps', t: 'ربحية السهم' });   // 0320: IFRS 8, IAS 33
+    if (can('reports')) it.push({ h: '#/fs', t: 'القوائم المالية' }, { h: '#/segments', t: 'التقارير القطاعية' }, { h: '#/eps', t: 'ربحية السهم' });   // 0320: IFRS 8, IAS 33
     if (can('je')) it.push({ h: '#/cards', t: 'بطاقات الشركة الائتمانية' });   // 0320
     if (can('sales') || can('je')) it.push({ h: '#/lessor', t: 'عقود التأجير (المؤجر)' });   // 0320
     if (can('je') || has('owner', 'admin', 'finance')) it.push({ h: '#/eosprov', t: 'مخصص مكافأة نهاية الخدمة' });
     if (can('je') || can('reports')) it.push({ h: '#/assetops', t: 'عمليات الأصول' }, { h: '#/closetasks', t: 'مهام الإقفال والتسويات' });
-    if (can('reports')) it.push({ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }, { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
+    if (can('reports')) it.push(...(can('sales') && can('purch') ? [{ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }] : []), { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
     if (can('reports') || can('coa')) it.push({ h: '#/budgetctl', t: 'رقابة الموازنة' });
     if (can('reports') || can('je')) it.push({ h: '#/treasury', t: 'الخزينة والسيولة' });
     if (can('jepost')) it.push({ h: '#/bankrules', t: 'قواعد المطابقة البنكية' });
@@ -1402,12 +1432,12 @@ function navItems() {
     if (typeof hrncNav === 'function') hrncNav(it, 'del');   // 0328: the safety officer (hr_safety)
     if (typeof hrnbNav === 'function') hrnbNav(it, 'del');
   }
-  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); if (typeof hrncNav === 'function') hrncNav(it, 'mgr'); }
+  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, ...(S.perms && S.perms.size ? [{ h: '#/delegate', t: 'تفويض صلاحيات فريقي' }] : [])]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); if (typeof hrncNav === 'function') hrncNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
-    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/audience', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' }, { h: '#/mailings', t: 'الرسائل التسويقية بالبريد' }, { h: '#/content', t: 'تقويم المحتوى' }, { h: '#/pr', t: 'العلاقات العامة' });   // 0355;   // 0329
+    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/audience', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' }, { h: '#/mailings', t: 'الرسائل التسويقية بالبريد' }, { h: '#/content', t: 'تقويم المحتوى' }, { h: '#/pr', t: 'العلاقات العامة' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' });   // 0355;   // 0329
     if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' }, { h: '#/fieldreps', t: 'الزيارات الميدانية للمندوبين' }, { h: '#/territories', t: 'المناطق البيعية' }, { h: '#/rebates', t: 'خصومات الكمية والحوافز' }, { h: '#/channels', t: 'قنوات البيع الإلكترونية' }, { h: '#/storelinks', t: 'ربط المتاجر' });   // 0329, 0361
-    if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
+    if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/creditlog', t: 'سجل اعتمادات الائتمان' }, { h: '#/salesset', t: 'إعدادات المبيعات' });
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/priceappr', t: 'اعتماد الخصومات والأسعار' }, { h: '#/custgroups', t: 'مجموعات العملاء' });   // 0323
     if (can('sales')) it.push({ h: '#/crmrules', t: 'تقييم العملاء المحتملين وتوزيعهم' }, { h: '#/salesmail', t: 'بريد المبيعات' }, { h: '#/itemopts', t: 'خيارات المنتجات وتسعيرها' });   // 0323
@@ -1455,7 +1485,7 @@ function navItems() {
     if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' }, { h: '#/scmset', t: 'إعدادات التخطيط والاعتمادات' }, { h: '#/trreq', t: 'طلبات التحويل' }, { h: '#/seasons', t: 'مواسم الطلب' }, { h: '#/fcacc', t: 'دقة توقع الطلب' }, { h: '#/safetystock', t: 'مخزون الأمان' }, { h: '#/distplan', t: 'تخطيط التوزيع' }, { h: '#/sop', t: 'تخطيط المبيعات والعمليات' }, ...(usesOn('mfg') ? [{ h: '#/mps', t: 'خطة الإنتاج الرئيسية' }] : []));   // without the finance assets group they stay here
     fm('stock');
   }
-  if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/bookings', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
+  if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/resbook', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
   // 0338 (f2): one group «الحوكمة والمخاطر والتدقيق» with names that do not overlap: the board, risks and compliance, internal audit, quality
   const gvOn = govR() && tierOn('riyada'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = !!(S.ta && S.ta.direct) && !grcOn,
     qTeam = !!(S.ta && S.ta.quality), qOn = has('owner', 'admin') || can('stock') || qTeam || !!(S.grc && S.grc.has('audit'));
@@ -1591,7 +1621,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
   ['لوحاتي وتقاريري', ['#/mydash', '#/myreports']],
   ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/swot', '#/limits', '#/empcost', '#/rptsent', '#/predict']],
-  ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']], ['الموارد والسعة', ['#/resources', '#/bookings']],   // 0334
+  ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']], ['الموارد والسعة', ['#/resources', '#/resbook']],   // 0334
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
   ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/orgplan']],
@@ -1613,6 +1643,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الائتمان والخصومات', ['#/creditlog', '#/priceappr', '#/custgroups']],   // 0323
   ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
   ['إعدادات المخزون والمشتريات', ['#/stockset', '#/scmset']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
+let NAV_MINE = new Set();   // every screen the menu gives this person, whatever entry it is folded into (0371)
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
 function navMerge(items) {
   NAV_TABS = {};
@@ -1650,7 +1681,9 @@ const NAV_SIMPLE = new Set(['#/home', '#/storebooks', '#/attendance', '#/myit', 
 function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
-  const all = navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)))));
+  const mine = navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))));
+  NAV_MINE = new Set(mine.filter(i => i.h).map(i => i.h.split('?')[0]));   // 0371: before the merging: a screen folded into a cycle's tabs is still his
+  const all = navMerge(mine);
   // 0293: the focused menu follows the activity, the size and the owner's pins (fit.js navFocus); the choice is kept in the account (navFull)
   const links = all.filter(i => !i.g).length, full = typeof navFull === 'function' ? navFull() : LS.get('waad.navfull') === true, simple = links > 25 && !full;
   const keep = i => i.g || !simple || (typeof navFocus === 'function' ? navFocus(i) : NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h))) || isOn(i);
@@ -1689,7 +1722,8 @@ const APPR_WORDS = /بانتظار (اعتماد|موافقت|تصويت|قرا�
 const apprLike = (t, h) => APPR_WORDS.test(String(t || '')) || APPR_LINK.test(String(h || ''));
 async function loadNotifs() {
   await waadReady();   // the departments' notices (finNotifs, csNotifs…) live in the rest of the page
-  const out = [], td = today(), add = (t, h, o = {}) => out.push(Object.assign({ t, h, appr: apprLike(t, h) }, o));   // 0340: «بانتظار اعتمادي» lists the appr ones
+  const out = [], td = today(), add = (t, h, o = {}) => out.push(Object.assign({ t: String(t).replace(/^(\d+) (\D.*)$/s, '$2: $1'), h, appr: apprLike(t, h) }, o));   // 0371: «قرارات: 1», not «1 قرارات»
+    // 0340: «بانتظار اعتمادي» lists the appr ones
   const safe = p => p.catch(() => null);
   const [mine, myReqs, alerts, prob, myDocs, pens, myPens] = await Promise.all([
     safe(pendingForMe()),
@@ -1780,7 +1814,8 @@ async function loadNotifs() {
   if (typeof cpNotifs === 'function') await cpNotifs(add, safe);   // 0360: refunds, authority notices, traders' notices and cheques due
   if (typeof ops57Notifs === 'function') await ops57Notifs(add, safe);   // 0357: websites down, possible sanctions matches
   if (typeof c23Notifs === 'function') await c23Notifs(add, safe);   // 0335: maintenance windows, automation rules, controls to confirm   // 0287: governance, risk, compliance, audit   // 0288: purchasing
-  if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم تقني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
+  if ((has('owner', 'admin', 'itadmin') || S.itTeam) && tierOn('numow')) { const rn = await safe(db.rpc('it_replies', { p_company: S.cid })); if (rn) add(tr('ردود جديدة على طلبات الدعم التقني') + ': ' + rn, '#/it', { hot: 1 });   // 0371
+    const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم تقني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
   { const iw = await safe(db.get('it_tickets', { approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', select: 'id' })); if (iw && iw.length) add(iw.length + ' ' + tr('طلبات خدمة تقنية بانتظار موافقتك'), '#/myit', { hot: 1 }); }   // 0232
   if (legalR()) { const lr = await safe(db.get('legal_requests', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', select: 'id' })); if (lr && lr.length) add(lr.length + ' ' + tr('طلبات قانونية مفتوحة'), '#/legal?t=requests', { hot: 1 });
@@ -1828,6 +1863,13 @@ function listSearch(page) {
   tw.insertAdjacentHTML('beforebegin', `<input type="search" class="lsq" placeholder="${esc(tr('بحث في القائمة'))}" aria-label="${esc(tr('بحث في القائمة'))}" style="margin-bottom:10px;max-width:360px">`);
   const q = $('.lsq', page); q.oninput = () => { const v = arWords(q.value); rows.forEach(r => r.hidden = !arHit(r.textContent, v)); };
 }
+// 0371: on a phone the figures and the rows of tabs stand above the content, so a tapped tab looked dead: the page moves down to the tabs, with
+// the content of the chosen one under them (only when the same page opens again with another tab, never on its first opening)
+function tabShow(page, key) {
+  const on = $$('nav.tabs a.on,.seg a.on', page).filter(a => (a.getAttribute('href') || '').split('?')[0] === key && !a.closest('dialog')).pop(); if (!on || !/\?/.test(location.hash)) return;
+  const nav = on.closest('nav,.seg'), top = $('header.top'), y = nav.getBoundingClientRect().bottom + scrollY - on.getBoundingClientRect().height - ((top && getComputedStyle(top).position === 'sticky') ? top.offsetHeight : 0) - 12;
+  if (nav.getBoundingClientRect().bottom + 80 > innerHeight || on.getBoundingClientRect().bottom > innerHeight * .55) scrollTo(0, Math.max(0, y));
+}
 // «ريادة»-only screens (0172) and the note shown instead of them
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
@@ -1859,12 +1901,30 @@ const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan', '#/offline': () => ty
 // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty
 // page with its buttons. Answers the department whose screen it is, or '' when the person may open it (0368: also asked by the tabs of a
 // cycle, so no tab leads to a refusal; a receipt or a delivery note is the storekeeper's own paper as well)
+// 0371: a screen of his own menu is always his, also when it is folded into a cycle; and the screens that let another permission in, below.
+const ROUTE_ALSO = { '#/crmlost': ['mkt'], '#/leadforms': ['mkt'], '#/agreements': ['purch'] };
+// 0371: pages that ask for more than their department's permission. Used for the links inside other pages: a link to a page the person cannot
+// open is no link for him (dashboards and reports sent marketing to the bank matching, sales to the profit and loss)
+const ROUTE_ONLY = { '#/swot': () => has('owner', 'admin'), '#/limits': () => has('owner', 'admin'), '#/branches': () => has('owner', 'admin', 'hr', 'finance'), '#/restsetup': () => has('owner', 'admin', 'finance'),
+  '#/bankmatch': () => can('je'), '#/dims': () => can('je'), '#/subledger': () => can('reports') && can('sales') && can('purch'), '#/bankrec': () => can('je'), '#/journal': () => can('je') || can('ledger') || can('reports'), '#/monthclose': () => can('reports'), '#/spend': () => can('reports'), '#/periods': () => has('owner', 'admin', 'finance'),
+  '#/nitaqat': () => isHR(), '#/leavecal': () => isHR() || isMgr() || hrCan('hr_att'), '#/docs': () => isHR() || hrCan('hr_emp'), '#/accesslog': () => has('owner', 'admin'), '#/customfields': () => has('owner', 'admin'),
+  '#/pagreements': () => can('purch'), '#/webchat': () => can('sales'), '#/shoporders': () => can('sales'), '#/rentals': () => can('sales'), '#/fieldjobs': () => can('sales'), '#/workcenters': () => can('stock'), '#/stockset': () => has('owner', 'admin', 'finance') || can('stock') || can('purch'),
+  '#/employees': () => isHR() || hrCan('hr_emp'), '#/penalties': () => isHR() || has('finance') || hrCan('hr_disc'), '#/dues': () => has('owner', 'admin', 'hr', 'finance'), '#/permits': () => isHR() || hrCan('hr_emp') || can('proj'), '#/companydocs': () => typeof coCan === 'function' && coCan(), '#/payroll': () => isHR() || has('finance') || hrCan('hr_pay'), '#/predict/finance': () => can('reports'), '#/audit': () => typeof grcAny === 'function' && grcAny(), '#/dash/branches': () => can('reports'), '#/report': q => /(^|&)v=an(&|$)/.test(q) || (typeof dashKeys === 'function' && dashKeys().length > 0),
+  '#/reports': q => /(^|&)r=(is|bs|cf|tb)(&|$)/.test(q) ? can('reports') : can('reports') || can('vat') || can('ledger') || can('sales') || can('purch') };
+function mayOpen(href) {
+  const [path, q = ''] = String(href).split('?'), key = path.split('/').slice(0, 2).join('/'), only = ROUTE_ONLY[path] || ROUTE_ONLY[key], tk = TIER_ROUTES[key];
+  return !!VIEWS[key] && !routeDenied(path) && modOn(routeModule(path)) && !(tk && !tierOn(tk)) && !(only && !only(q));
+}
+function deadLinks(root) {
+  root.querySelectorAll('a[href^="#/"]').forEach(a => { if (mayOpen(a.getAttribute('href'))) return;
+    if (a.classList.contains('btn')) a.remove(); else { a.removeAttribute('href'); a.classList.add('nolink'); } });
+}
 function routeDenied(path) {
   const key = path.split('/').slice(0, 2).join('/'), md = /^#\/(receipts|deliveries)(\/|$)/.test(path) && can('stock') ? 'stock' : routeModule(path);
   const lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
   // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
   // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
-      return (lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key) ? md : '';
+  return (lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && !NAV_MINE.has(key) && !NAV_MINE.has(path) && !(ROUTE_ALSO[key] || []).some(can) ? md : '';
 }
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
@@ -1887,14 +1947,13 @@ async function route() {
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
-  // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty page with its buttons
   { const md = routeDenied(path); if (md) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner', 'admin') ? esc(tr('لتفعيله أرسل طلبا لإدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}${salesAskBtn(tr('طلب تفعيل') + ': ' + tr(MODULES[routeModule(path)] || ''))}</div>`; return; }
   if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
@@ -1911,6 +1970,21 @@ async function teamRows() { return teamOnly() ? await db.rpc('my_team', { p_comp
 async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = new Set(rows.map(r => r.id)), t = await teamRows();
   return rows.concat(t.filter(r => !have.has(r.id) && (!ids || ids.includes(r.id)))); }
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
+// 0371: who is who by name (number, name, last day, the user behind him) for the teams that work with every colleague and read nobody's file:
+// IT, legal, the board, risk, projects, sales and service (staff_names). HR, finance and the owner have the whole rows already.
+const namesFor = () => !plainEmp() || has('itadmin') || !!(S.perms && S.perms.size) || S.itTeam || S.legalTeam || S.govTeam || S.csTeam || S.myPM || !!(S.grc && S.grc.size);   // the server decides (names_ok); this only saves asking
+async function staffNames() { if (!namesFor()) return []; if (!cache.names) cache.names = await db.rpc('staff_names', { p_company: S.cid }).catch(() => []) || []; return cache.names; }
+async function namesMap() { const m = Object.assign({}, await employeesMap()); if (has('owner', 'admin', 'hr', 'finance') || (S.perms && S.perms.has('hr_emp'))) return m;
+  (await staffNames()).forEach(x => { if (x.id && !m[x.id]) m[x.id] = { id: x.id, emp_no: x.emp_no, full_name: x.full_name, full_name_en: x.full_name_en, end_date: x.end_date, name_only: true }; }); return m; }
+// the users with their names: [{ user_id, employee_id, role, extra_roles, name, it, gone }]; a role only for who may read the members
+async function membersNamed() {
+  const [ms, us, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role,extra_roles' }).catch(() => []), userNames().catch(() => []), employeesMap().catch(() => ({}))]);
+  const u = new Map(us.map(x => [x.user_id, x])), out = ms.map(m => { const x = u.get(m.user_id) || {}, e = em[m.employee_id]; u.delete(m.user_id);
+    return Object.assign({}, m, { name: x.name || (e ? e.full_name : m.user_id === ((S.session || {}).user || {}).id ? tr('أنا') : ROLES[m.role] ? tr(ROLES[m.role]) : tr('مستخدم')), it: x.it == null ? ['owner', 'admin', 'itadmin'].includes(m.role) : x.it, gone: !!x.gone }); });
+  return out.concat([...u.values()]);
+}
+// the users of the company by name: [{ user_id, name, it }], an outside board member too (he showed as a code)
+async function userNames() { return (await staffNames()).filter(x => x.user_id).map(x => ({ user_id: x.user_id, name: LANG === 'en' && x.full_name_en || x.full_name || '', it: x.it, employee_id: x.id, gone: !!x.end_date && x.end_date < today() })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')); }
 // the requests waiting for me: the home page, the menu counts and the bell ask at the same moment on a start; one question serves them all
 let pendingP = null;
 function pendingForMe() { if (pendingP) return pendingP; pendingP = pendingForMe0(); pendingP.finally(() => { pendingP = null; }).catch(() => {}); return pendingP; }

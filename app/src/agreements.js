@@ -22,7 +22,7 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
   const agTabs = t => entOk ? `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap"><a href="#/agreements" class="${t === 'list' ? 'on' : ''}">${esc(tr('العقود'))}</a><a href="#/agreements?t=ent" class="${t === 'ent' ? 'on' : ''}">${esc(tr('استحقاقات الخدمة'))}</a></nav>` : '';
   if (entOk && p.get('t') === 'ent') { page.innerHTML = agTabs('ent') + '<div id="agent"></div>'; return csContractsView($('#agent', page), p); }
   const [rows, parties, em] = await Promise.all([db.get('agreements', { company_id: 'eq.' + S.cid, order: 'end_date.asc.nullslast,created_at.desc' }),
-    db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []), employeesMap().catch(() => ({}))]);
+    db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []), namesMap().catch(() => ({}))]);
   const pm = {}; parties.forEach(x => pm[x.id] = x);
   const due = rows.filter(a => { const d = agLeft(a); return d != null && d <= Math.max(a.notice_days, 7); });
   const shown = rows.filter(a => (!dir || a.direction === dir) && (st === 'all' || (st === 'live' ? ['active', 'draft'].includes(a.status) : st === 'due' ? due.includes(a) : a.status === st))
@@ -71,7 +71,7 @@ function agForm(a, parties, em) {
       ${field('تاريخ البداية', `<input type="date" name="from" value="${esc(v.start_date || '')}" required>`)}${field('تاريخ النهاية (اختياري)', `<input type="date" name="to" value="${esc(v.end_date || '')}">`)}
       ${field('قيمة العقد قبل الضريبة', inp('value', v.value, 'type="number" min="0" step="0.01"'))}${field('الفوترة', `<select name="bill">${Object.keys(AG_BILL).map(k => opt(k, agT(AG_BILL[k]), v.billing)).join('')}</select>`)}
       ${field('التنبيه قبل الانتهاء بـ (يوما)', inp('notice', v.notice_days, 'type="number" min="0" max="365"'))}
-      ${field('الموظف المسؤول', `<select name="owner"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, v.owner_id)).join('')}</select>`)}
+      ${field('الموظف المسؤول', `<select name="owner">${none(v.owner_id)}${emps.map(e => opt(e.id, e.full_name, v.owner_id)).join('')}</select>`)}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="renew" style="width:auto"${v.auto_renew ? ' checked' : ''}> ${esc(tr('يتجدد تلقائيا ما لم يُشعر أحد الطرفين'))}</label>
       ${field('ملاحظات وشروط مهمة', `<textarea name="notes" rows="3" maxlength="2000">${esc(v.notes || '')}</textarea>`, 'wide')}
       ${a ? `<div class="wide" id="agf" style="border-top:1px solid var(--line3);padding-top:10px"></div>

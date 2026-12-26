@@ -54,15 +54,28 @@ const csData = el => formData({ elements: el.querySelectorAll('[name]') });
 const csCustom = f => { const o = {}; Object.entries(f).forEach(([k, v]) => { if (k.startsWith('cf_') && v !== '') o[k.slice(3)] = v; }); return o; };
 const catName = (cats, id) => { const c = cats.find(x => x.id === id); if (!c) return ''; const p = cats.find(x => x.id === c.parent_id); return (p ? (LANG === 'en' && p.name_en || p.name) + ' › ' : '') + (LANG === 'en' && c.name_en || c.name); };
 const catOpts = (cats, v) => cats.filter(c => !c.parent_id && c.active).map(c => opt(c.id, LANG === 'en' && c.name_en || c.name, v) + cats.filter(s => s.parent_id === c.id && s.active).map(s => opt(s.id, '— ' + (LANG === 'en' && s.name_en || s.name), v)).join('')).join('');
-const pplOpts = (ppl, v) => ppl.map(e => opt(e.id, LANG === 'en' && e.name_en || e.name, v)).join('');
+// what happened, in words: the log kept «staff», «new→open» and the same name twice (0371)
+const CS_SRC = { staff: 'من موظف', portal: 'من بوابة العميل', email: 'بالبريد', mail: 'بالبريد', chat: 'من محادثة الموقع', api: 'من نظام مربوط' };
+function csEvTxt(e, b) {
+  const st = k => TK_S[k] ? tr(TK_S[k][0]) : TK_P[k] ? tr(TK_P[k][0]) : k;
+  if (e.kind === 'assigned') return e.target_emp || e.detail ? ` — <span data-nt>${esc((b.em[e.target_emp] || {}).name || e.detail || '')}</span>` : ` — ${esc(tr('بلا مسؤول'))}`;
+  const d = e.kind === 'created' ? (CS_SRC[e.detail] ? tr(CS_SRC[e.detail]) : '') : e.kind === 'csat' ? '' : ['status', 'reopened', 'priority'].includes(e.kind) && /→/.test(e.detail || '') ? e.detail.split('→').map(st).join(LANG === 'en' ? ' → ' : ' ← ') : e.detail || '';
+  return (d ? ` — <span data-nt>${esc(d)}</span>` : '') + (e.target_emp ? ` · ${csNm(b.em[e.target_emp])}` : '');
+}
+// the service team first, then everybody else (0371: 500 names with the team lost among them)
+const pplOpts = (ppl, v) => { const f = l => l.map(e => opt(e.id, LANG === 'en' && e.name_en || e.name, v)).join(''), t = ppl.filter(e => e.cs), r = ppl.filter(e => !e.cs);
+  return !t.length || !r.length ? f(ppl) : `<optgroup label="${esc(tr('فريق خدمة العملاء'))}">${f(t)}</optgroup><optgroup label="${esc(tr('بقية الموظفين'))}">${f(r)}</optgroup>`; };
+// 0371: customers, items and suppliers by name for an agent without the sales, purchasing or stock permission (cs_pick)
+async function csPick() { if (!cache.csPick) cache.csPick = await db.rpc('cs_pick', { p_company: S.cid }).catch(() => null) || { customers: [], items: [], suppliers: [] }; return cache.csPick; }
+const csCust = l => { const n = {}; l.forEach(p => n[p.name] = (n[p.name] || 0) + 1); return l.filter(p => p.name !== 'عميل نقدي').map(p => Object.assign({}, p, { name: n[p.name] > 1 && p.tail ? p.name + ' · …' + p.tail : p.name })); };
 async function csBase() {
   // the team's lists go out with «who am I» (speed review 2026-12-19: they waited for it); only the customers depend on it
   const meP = csMe(), [me, ppl, teams, cats, ps] = await Promise.all([meP, db.rpc('cs_people', { p_company: S.cid }).catch(() => []), db.get('cs_teams', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),
     db.get('cs_categories', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),
     meP.then(me => !me ? [] : me.admin ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone,email', order: 'name' }).catch(() => []) : db.rpc('cs_ticket_parties', { p_company: S.cid }).catch(() => []))]);
   if (!me) return null;
-  const pm = {}; (ps || []).forEach(p => pm[p.id] = p); const em = {}; (ppl || []).forEach(e => em[e.id] = e); const tmm = {}; teams.forEach(t => tmm[t.id] = t);
-  return { me, ppl: ppl || [], em, teams, tmm, cats, ps: ps || [], pm };
+  const pm = {}, pk = me.admin ? null : await csPick(); if (pk) pk.customers.forEach(p => pm[p.id] = { id: p.id, name: p.name }); (ps || []).forEach(p => pm[p.id] = p); const em = {}; (ppl || []).forEach(e => em[e.id] = e); const tmm = {}; teams.forEach(t => tmm[t.id] = t);
+  return { me, ppl: ppl || [], em, teams, tmm, cats, ps: pk ? csCust(pk.customers) : ps || [], pm };
 }
 
 /* ---------- the tickets ---------- */
@@ -100,7 +113,8 @@ VIEWS['#/tickets'] = async (page, arg, q) => {
   bindRows(page, ls, t => location.hash = '#/tickets/' + t.id);
 };
 async function csNewTicket(b) {
-  const [items, brs] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,warranty_months', order: 'code' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const [items0, brs] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,warranty_months', order: 'code' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const items = items0.length ? items0 : (await csPick()).items;
   const d = modal(tr('تذكرة جديدة'), `<div class="fg" id="tkf">${field('العميل', `<select name="p" id="tkp"><option value="">—</option>${b.ps.filter(p => p.name !== 'عميل نقدي').map(p => opt(p.id, p.name)).join('')}</select>`)}${field('جهة التواصل', inp('c', ''))}
       ${field('الموضوع', inp('s', '', 'required maxlength="200"'), 'wide')}${field('التفاصيل', '<textarea name="d" rows="3" maxlength="5000"></textarea>', 'wide')}
       ${field('الفئة', `<select name="cat" id="tkc"><option value="">—</option>${catOpts(b.cats)}</select>`)}
@@ -153,17 +167,17 @@ async function csTicketPage(page, id) {
       </div>
       <div class="card"><h3>${esc(tr('قاعدة المعرفة'))}</h3>${links.map(l => am[l.article_id] ? `<div class="row small" style="justify-content:space-between"><span>📄 ${escN(am[l.article_id].title, am[l.article_id].title_en)}</span><button type="button" class="btn sm" data-unl="${l.article_id}">${esc(tr('إلغاء الربط'))}</button></div>` : '').join('')}
         <div class="row" style="gap:6px;margin-top:6px"><input type="search" id="kbq" placeholder="${esc(tr('ابحث في المقالات'))}" aria-label="${esc(tr('ابحث في المقالات'))}" value="${esc(t.subject)}"><button type="button" class="btn sm" id="kbs">${esc(tr('بحث'))}</button></div><div id="kbr"></div></div>
-      <div class="card"><h3>${esc(tr('السجل'))}</h3>${evs.map(e => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><span class="muted num">${esc(csTime(e.at))}</span> · ${esc(tr(CS_EV[e.kind] || e.kind))}${e.detail ? ` — <span data-nt>${esc(e.detail)}</span>` : ''}${e.target_emp ? ` → ${csNm(b.em[e.target_emp])}` : ''}</div>`).join('')}</div>
+      <div class="card"><h3>${esc(tr('السجل'))}</h3>${evs.map(e => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><span class="muted num">${esc(csTime(e.at))}</span> · ${esc(tr(CS_EV[e.kind] || e.kind))}${csEvTxt(e, b)}</div>`).join('')}</div>
     </div>
     <div style="flex:1 1 280px;min-width:0">
       <div class="card"><form id="tkf2" class="fg" novalidate>
         ${field('الحالة', `<select name="st">${Object.entries(TK_S).map(([k, [x]]) => opt(k, tr(x), t.status)).join('')}</select>`)}${field('الأولوية', `<select name="pr">${Object.entries(TK_P).map(([k, [x]]) => opt(k, tr(x), t.priority)).join('')}</select>`)}
         ${field('النوع', `<select name="k">${Object.entries(TK_K).map(([k, x]) => opt(k, tr(x), t.kind)).join('')}</select>`)}${field('الفئة', `<select name="cat" id="tkc2"><option value="">—</option>${catOpts(b.cats, t.category_id)}</select>`)}
         <div class="wide fg" id="tkcf2">${csFieldsHtml(csFields(b.cats, t.category_id), t.custom || {})}</div>
-        ${field('الفريق', `<select name="tm"><option value="">—</option>${b.teams.map(x => opt(x.id, LANG === 'en' && x.name_en || x.name, t.team_id)).join('')}</select>`)}
+        ${field('الفريق', `<select name="tm">${none(t.team_id)}${b.teams.map(x => opt(x.id, LANG === 'en' && x.name_en || x.name, t.team_id)).join('')}</select>`)}
         ${field('المسؤول', `<select name="a"><option value="">—</option>${pplOpts(b.ppl, t.assigned_to)}</select>`)}
         ${field('لغة العميل', `<select name="lg">${Object.entries(CS_LANG).map(([k, x]) => opt(k, tr(x), t.language)).join('')}</select>`)}
-        ${rcs.length ? field('السبب الجذري', `<select name="rc"><option value="">—</option>${rcs.map(r => opt(r.id, LANG === 'en' && r.name_en || r.name, t.root_cause_id)).join('')}</select>`) : ''}
+        ${rcs.length ? field('السبب الجذري', `<select name="rc">${none(t.root_cause_id)}${rcs.map(r => opt(r.id, LANG === 'en' && r.name_en || r.name, t.root_cause_id)).join('')}</select>`) : ''}
         ${field('الحل', `<textarea name="res" rows="2" maxlength="3000">${esc(t.resolution || '')}</textarea>`, 'wide')}</form>
         <button class="btn pri" id="tksave" ${t.merged_into ? 'disabled' : ''}>${esc(tr('حفظ'))}</button></div>
       <div class="card small"><h3>${esc(tr('مستوى الخدمة'))}</h3>
@@ -207,9 +221,9 @@ async function csTicketPage(page, id) {
     modal(tr('دمج في تذكرة'), `<p class="small">${esc(tr('تنتقل رسائل هذه التذكرة إلى التذكرة الرئيسية وتُغلق هذه وتشير إليها.'))}</p>${field('التذكرة الرئيسية', `<select name="d" required><option value="">—</option>${os.map(o => opt(o.id, o.no + ' · ' + o.subject)).join('')}</select>`)}`,
       { ok: 'دمج', onOk: async f => { await db.rpc('cs_ticket_merge', { p_src: id, p_dst: f.d }); location.hash = '#/tickets/' + f.d; } }); };
   $('#tklink', page).onclick = async () => { const os = await others();
-    modal(tr('تذكرة أم'), `<p class="small">${esc(tr('حل التذكرة الأم يحل تذاكرها الفرعية المفتوحة.'))}</p>${field('التذكرة الأم', `<select name="p"><option value="">${esc(tr('بلا (إلغاء الربط)'))}</option>${os.map(o => opt(o.id, o.no + ' · ' + o.subject, t.parent_id)).join('')}</select>`)}`,
+    modal(tr('تذكرة أم'), `<p class="small">${esc(tr('حل التذكرة الأم يحل تذاكرها الفرعية المفتوحة.'))}</p>${field('التذكرة الأم', `<select name="p">${none(t.parent_id, tr('بلا (إلغاء الربط)'))}${os.map(o => opt(o.id, o.no + ' · ' + o.subject, t.parent_id)).join('')}</select>`)}`,
       { onOk: async f => { await db.rpc('cs_ticket_link', { p_child: id, p_parent: f.p || null }); route(); } }); };
-  $('#tkprob', page).onclick = () => modal(tr('ربط بمشكلة'), `${field('المشكلة', `<select name="p"><option value="">${esc(tr('بلا (إلغاء الربط)'))}</option>${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`)}<p class="small muted"><a href="#/tickets?s=problems">${esc(tr('المشكلات'))}</a></p>`,
+  $('#tkprob', page).onclick = () => modal(tr('ربط بمشكلة'), `${field('المشكلة', `<select name="p">${none(t.problem_id, tr('بلا (إلغاء الربط)'))}${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`)}<p class="small muted"><a href="#/tickets?s=problems">${esc(tr('المشكلات'))}</a></p>`,
     { onOk: async f => { await db.rpc('cs_ticket_problem', { p_ticket: id, p_problem: f.p || null }); route(); } });
   $('#tkrma', page).onclick = () => rmaForm({ ticket: t, b });
   if ($('#tkcsat', page)) $('#tkcsat', page).onclick = async () => { const tk = await db.rpc('csat_link', { p_company: S.cid, p_kind: 'ticket', p_ref: id, p_label: t.no + ' · ' + t.subject, p_party: t.party_id || null }); const url = csatUrl(tk);
@@ -227,7 +241,7 @@ async function csProblems(page, b) {
       { t: 'السبب الجذري', h: p => csNm(rcm[p.root_cause_id]) }, { t: 'التذاكر المفتوحة', r: 1, h: p => `${cnt(p).filter(x => !['resolved', 'closed'].includes(x.status)).length} / ${cnt(p).length}` },
       { t: 'الحالة', h: p => `<span class="badge ${PS[p.status][1]}">${esc(tr(PS[p.status][0]))}</span>` }], ps, { empty: 'لا توجد مشكلات', onRow: true, cards: true })}`;
   const form = p => { const d = modal(p ? p.no : tr('مشكلة جديدة'), `<div class="fg">${field('العنوان', inp('title', p && p.title, 'required maxlength="200"'), 'wide')}${field('الوصف', `<textarea name="description" rows="3" maxlength="5000">${esc(p && p.description || '')}</textarea>`, 'wide')}
-      ${field('الحالة', `<select name="status">${opt('open', tr(PS.open[0]), p && p.status)}${opt('known_error', tr(PS.known_error[0]), p && p.status)}</select>`)}${field('السبب الجذري', `<select name="root_cause"><option value="">—</option>${rcs.map(r => opt(r.id, r.name, p && p.root_cause_id)).join('')}</select>`)}
+      ${field('الحالة', `<select name="status">${opt('open', tr(PS.open[0]), p && p.status)}${opt('known_error', tr(PS.known_error[0]), p && p.status)}</select>`)}${field('السبب الجذري', `<select name="root_cause">${none(p && p.root_cause_id)}${rcs.map(r => opt(r.id, r.name, p && p.root_cause_id)).join('')}</select>`)}
       ${field('المسؤول', `<select name="owner"><option value="">—</option>${pplOpts(b.ppl, p && p.owner_emp)}</select>`)}${field('الحل المؤقت', `<textarea name="workaround" rows="2" maxlength="3000">${esc(p && p.workaround || '')}</textarea>`, 'wide')}</div>
       ${p ? `<button type="button" class="btn" id="prr">${esc(tr('حل المشكلة'))}</button>` : ''}`,
       { onOk: async f => { await db.rpc('cs_problem_save', { p_company: S.cid, p_id: p ? p.id : null, p_doc: f }); route(); } });
@@ -319,10 +333,10 @@ async function portalTicketsBox(box, token) {
 
 /* ---------- returns and repairs ---------- */
 async function rmaForm({ ticket, b }) {
-  const [items, whs] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, type: 'eq.stock', select: 'id,code,name', order: 'code' }).catch(() => []), db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => [])]);
-  const t = ticket || {};
+  const [items0, whs] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, type: 'eq.stock', select: 'id,code,name', order: 'code' }).catch(() => []), db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => [])]);
+  const t = ticket || {}, items = items0.length ? items0 : (await csPick()).items.filter(i => i.type === 'stock');
   modal(tr('أمر إرجاع وإصلاح'), `<div class="fg">${ticket ? `<p class="wide small">${esc(tr('التذكرة'))}: <span class="num">${esc(t.no)}</span></p>` : field('العميل', `<select name="party"><option value="">—</option>${b.ps.map(p => opt(p.id, p.name)).join('')}</select>`)}
-      ${field('الصنف', `<select name="item"><option value="">—</option>${items.map(i => opt(i.id, i.code + ' · ' + i.name, t.item_id)).join('')}</select>`)}${field('الرقم التسلسلي', inp('serial', t.serial || '', 'dir="ltr" maxlength="100"'))}
+      ${field('الصنف', `<select name="item">${none(t.item_id)}${items.map(i => opt(i.id, i.code + ' · ' + i.name, t.item_id)).join('')}</select>`)}${field('الرقم التسلسلي', inp('serial', t.serial || '', 'dir="ltr" maxlength="100"'))}
       ${field('الكمية', inp('qty', 1, 'type="number" min="1" step="1"'))}${field('النوع', `<select name="kind">${Object.entries(RMA_K).map(([k, x]) => opt(k, tr(x), 'repair')).join('')}</select>`)}
       ${field('المستودع (للقطع والبديل)', `<select name="warehouse"><option value="">${esc(tr('الافتراضي'))}</option>${whs.map(w => opt(w.id, w.name)).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="in_warranty" style="width:auto" ${t.warranty_until && t.warranty_until >= today() ? 'checked' : ''}> ${esc(tr('في الضمان'))}</label>
@@ -331,11 +345,11 @@ async function rmaForm({ ticket, b }) {
 }
 VIEWS['#/rma'] = async (page, arg, q) => {
   const f = (q && q.get('f')) || 'open';
-  const [b, rows, items, whs] = await Promise.all([csBase(), db.get('cs_rma', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }).catch(e => Object.assign([], { err: e })), db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,type,track_serial,sale_price', order: 'code' }).catch(() => []),
+  const [b, rows, items0, whs] = await Promise.all([csBase(), db.get('cs_rma', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }).catch(e => Object.assign([], { err: e })), db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,type,track_serial,sale_price', order: 'code' }).catch(() => []),
     db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => [])]);
   if (!b) return csDeny(page);
   if (rows.err) throw rows.err;
-  const im = {}; items.forEach(i => im[i.id] = i);
+  const items = items0.length ? items0 : (await csPick()).items, im = {}; items.forEach(i => im[i.id] = i);
   const ls = rows.filter(r => f === 'all' || (f === 'open' ? !['closed', 'rejected', 'returned'].includes(r.status) : r.vendor_claim !== 'none' && !['credited', 'rejected'].includes(r.vendor_claim)));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإرجاع والإصلاح'))}</h1><div class="muted">${esc(tr('استلام الجهاز المعيب وتتبعه حتى إعادته، وقطع الغيار من المخزون، والوحدة البديلة، ومطالبة المورد بالضمان.'))}</div></div><button class="btn pri" id="rmn">+ ${esc(tr('أمر إرجاع'))}</button></div>
     <nav class="tabs">${[['open', 'المفتوحة'], ['vendor', 'مطالبات الموردين'], ['all', 'الكل']].map(([k, t]) => `<a href="#/rma?f=${k}" class="${f === k ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav>
@@ -344,21 +358,22 @@ VIEWS['#/rma'] = async (page, arg, q) => {
       { t: 'المورد', h: r => r.vendor_claim !== 'none' ? esc(tr(RMA_VC[r.vendor_claim])) : '—' }, { t: 'الحالة', h: r => `<span class="badge ${RMA_S[r.status][1]}">${esc(tr(RMA_S[r.status][0]))}</span>` }], ls, { empty: 'لا توجد أوامر إرجاع', onRow: true, cards: true })}`;
   $('#rmn', page).onclick = () => rmaForm({ b });
   const view = async r => {
-    const [parts, sups] = await Promise.all([db.get('cs_rma_parts', { rma_id: 'eq.' + r.id, order: 'at' }).catch(() => []), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' }).catch(() => [])]);
+    const [parts, sups0] = await Promise.all([db.get('cs_rma_parts', { rma_id: 'eq.' + r.id, order: 'at' }).catch(() => []), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' }).catch(() => [])]);
+    const sups = sups0.length ? sups0 : (await csPick()).suppliers;   // the sales manager does not read the suppliers' files (C34)
     const stockItems = items.filter(i => i.type === 'stock'), live = ['received', 'in_repair'].includes(r.status);
     const d = modal(r.no, `<p class="small muted"><span class="badge ${RMA_S[r.status][1]}">${esc(tr(RMA_S[r.status][0]))}</span> · ${esc(tr(RMA_K[r.kind]))} · <span data-nt>${esc((b.pm[r.party_id] || {}).name || '')}</span> · <span data-nt>${esc((im[r.item_id] || {}).name || '')}</span>
         ${r.ticket_id ? ` · <a href="#/tickets/${r.ticket_id}">${esc(tr('التذكرة'))}</a>` : ''}</p>${r.fault ? `<p data-nt>${esc(r.fault)}</p>` : ''}${r.resolution ? `<div class="note ok" data-nt>${esc(r.resolution)}</div>` : ''}<div id="rmcp"></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${(RMA_NEXT[r.status] || []).map(s => `<button type="button" class="btn sm" data-mv="${s}">→ ${esc(tr(RMA_S[s][0]))}</button>`).join('')}
         ${live && !r.replacement_ref ? `<button type="button" class="btn sm" id="rmrep">${esc(tr('صرف وحدة بديلة'))}</button>` : ''}${b.me.admin && !r.invoice_id && (r.labor_charge > 0 || parts.some(p => p.billable)) ? `<button type="button" class="btn sm" id="rminv">${esc(tr('فاتورة الإصلاح'))}</button>` : ''}
         ${r.invoice_id ? `<a class="btn sm" href="#/sales/${r.invoice_id}">${esc(tr('فاتورة الإصلاح'))}</a>` : ''}</div>
-      <h3>${esc(tr('التشخيص والأجور'))}</h3><div id="rmf" class="fg">${field('التشخيص', `<textarea name="diagnosis" rows="2" maxlength="3000">${esc(r.diagnosis || '')}</textarea>`, 'wide')}${field('أجور الإصلاح على العميل', inp('labor', r.labor_charge, 'type="number" min="0" step="0.01"'))}</div><button type="button" class="btn sm" id="rmsv">${esc(tr('حفظ'))}</button>
+      <h3>${esc(tr('التشخيص والأجور'))}</h3><div id="rmf" class="fg">${field('التشخيص', `<textarea name="diagnosis" rows="2" maxlength="3000">${esc(r.diagnosis || '')}</textarea>`, 'wide')}${field('أجور الإصلاح على العميل (قبل الضريبة)', inp('labor', r.labor_charge, 'type="number" min="0" step="0.01"'))}</div><button type="button" class="btn sm" id="rmsv">${esc(tr('حفظ'))}</button>
       <h3>${esc(tr('قطع الغيار'))}</h3>${tbl([{ t: 'الصنف', h: p => esc((im[p.item_id] || {}).name || '') }, { t: 'الكمية', r: 1, h: p => qtyTxt(p.qty) }, { t: 'على', h: p => p.billable ? esc(tr('العميل')) + ' · ' + money(p.price) : esc(tr('الضمان')) + ' · ' + money(p.cost) },
         { t: '', h: p => p.billable && !p.invoiced ? `<button type="button" class="btn sm" data-rp="${p.id}">${esc(tr('حذف'))}</button>` : p.invoiced ? esc(tr('مفوترة')) : esc(tr('صُرفت')) }], parts, { empty: 'لا توجد قطع' })}
       ${live ? `<div id="rpf" class="fg">${field('القطعة', `<select name="item" required><option value="">—</option>${stockItems.filter(i => !i.track_serial).map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select>`)}${field('الكمية', inp('qty', 1, 'type="number" min="0.001" step="any"'))}
         ${field('المستودع', `<select name="warehouse"><option value="">${esc(tr('مستودع الأمر'))}</option>${whs.map(w => opt(w.id, w.name)).join('')}</select>`)}<label class="row small" style="gap:6px"><input type="checkbox" name="billable" style="width:auto" ${r.in_warranty ? '' : 'checked'}> ${esc(tr('على العميل (تُفوتر)'))}</label>
         ${field('سعر البيع', inp('price', '', 'type="number" min="0" step="0.01"'))}</div><button type="button" class="btn sm" id="rpadd">+ ${esc(tr('قطعة'))}</button>
         <p class="small muted">${esc(tr('القطعة في الضمان تُصرف من المخزون الآن بمتوسط التكلفة على حساب «تكلفة الضمان والإصلاح» 5130، والقطعة على العميل تخرج من المخزون مع فاتورة الإصلاح.'))}</p>` : ''}
-      <h3>${esc(tr('مطالبة المورد بالضمان'))}</h3><div id="rvf" class="fg">${field('المورد', `<select name="supplier"><option value="">—</option>${sups.map(s => opt(s.id, s.name, r.supplier_id)).join('')}</select>`)}
+      <h3>${esc(tr('مطالبة المورد بالضمان'))}</h3><div id="rvf" class="fg">${field('المورد', `<select name="supplier">${none(r.supplier_id)}${sups.map(s => opt(s.id, s.name, r.supplier_id)).join('')}</select>`)}
         ${field('الحالة', `<select name="status">${Object.entries(RMA_VC).map(([k, x]) => opt(k, tr(x), r.vendor_claim)).join('')}</select>`)}${field('مرجع المورد', inp('ref', r.vendor_ref || '', 'maxlength="100"'))}${field('المبلغ', inp('amount', r.vendor_amount == null ? '' : r.vendor_amount, 'type="number" min="0" step="0.01"'))}
         ${field('ملاحظة', inp('note', r.vendor_note || '', 'maxlength="1000"'), 'wide')}</div><button type="button" class="btn sm" id="rvsv">${esc(tr('حفظ المطالبة'))}</button>
       <p class="small muted">${esc(tr('إشعار المورد الدائن يُسجَّل في المشتريات.'))}</p>`, { wide: true, ok: 'إغلاق' });
@@ -403,13 +418,13 @@ async function csContractsView(page, q) {
       { t: 'المدة', h: c => `<span class="num">${fdate(c.starts)} → ${c.ends ? fdate(c.ends) : '∞'}</span>` },
       { t: 'الاستهلاك', h: c => bar(c, 'ticket', c.tickets_total, 'التذاكر') + bar(c, 'hours', c.hours_total, 'الساعات') + bar(c, 'visit', c.visits_total, 'الزيارات') || '—' },
       { t: 'الحالة', h: c => `<span class="badge ${CST[c.status][1]}">${esc(tr(CST[c.status][0]))}</span>${c.ends && c.ends < today() ? ` <span class="badge">${esc(tr('انتهى'))}</span>` : ''}` }], cs, { empty: 'لا توجد عقود خدمة', onRow: true, cards: true })}`;
-  const form = c => modal(c ? c.no : tr('عقد خدمة جديد'), `<div class="fg">${field('العميل', `<select name="party" required><option value="">—</option>${ps.map(p => opt(p.id, p.name, c && c.party_id)).join('')}</select>`)}${field('اسم العقد', inp('name', c && c.name, 'required maxlength="150"'))}
+  const form = c => modal(c ? c.no : tr('عقد خدمة جديد'), `<div class="fg">${field('العميل', `<select name="party" required>${none(c && c.party_id)}${ps.map(p => opt(p.id, p.name, c && c.party_id)).join('')}</select>`)}${field('اسم العقد', inp('name', c && c.name, 'required maxlength="150"'))}
       ${field('من', inp('starts', c ? c.starts : today(), 'type="date" required'))}${field('إلى', inp('ends', c && c.ends || '', 'type="date"'))}
       ${field('عدد التذاكر', inp('tickets', c && c.tickets_total || '', 'type="number" min="1"'))}${field('عدد الساعات', inp('hours', c && c.hours_total || '', 'type="number" min="0.5" step="0.5"'))}${field('عدد الزيارات', inp('visits', c && c.visits_total || '', 'type="number" min="1"'))}
-      ${field('سياسة مستوى الخدمة', `<select name="sla"><option value="">${esc(tr('سياسات المنشأة العامة'))}</option>${sl.map(s => opt(s.id, s.name, c && c.sla_policy_id)).join('')}</select>`)}
-      ${field('العقد الأصلي (العقود والاتفاقيات)', `<select name="agreement"><option value="">—</option>${ags.map(a => opt(a.id, a.no + ' · ' + a.title, c && c.agreement_id)).join('')}</select>`)}
+      ${field('سياسة مستوى الخدمة', `<select name="sla">${none(c && c.sla_policy_id, tr('سياسات المنشأة العامة'))}${sl.map(s => opt(s.id, s.name, c && c.sla_policy_id)).join('')}</select>`)}
+      ${field('العقد الأصلي (العقود والاتفاقيات)', `<select name="agreement">${none(c && c.agreement_id)}${ags.map(a => opt(a.id, a.no + ' · ' + a.title, c && c.agreement_id)).join('')}</select>`)}
       ${field('الحالة', `<select name="status">${Object.entries(CST).map(([k, [x]]) => opt(k, tr(x), c ? c.status : 'active')).join('')}</select>`)}${field('ملاحظات', `<textarea name="notes" rows="2" maxlength="2000">${esc(c && c.notes || '')}</textarea>`, 'wide')}</div>
-      <p class="small muted">${esc(tr('اترك العدد فارغا إن لم يكن محدودا.'))}</p>`, { onOk: async f => { await db.rpc('cs_contract_save', { p_company: S.cid, p_id: c ? c.id : null, p_doc: f }); route(); } });
+      <p class="small muted">${esc(tr('اترك العدد فارغا إن لم يكن محدودا.'))}</p>`, { onOk: async f => { if (!f.party) throw new Error(tr('اختر العميل')); await db.rpc('cs_contract_save', { p_company: S.cid, p_id: c ? c.id : null, p_doc: f }); route(); } });
   const pull = (d, ag) => { const a = ags.find(x => x.id === ag), F = $('#mform', d); if (!a || !F) return;
     if (a.party_id && F.party.querySelector(`option[value="${a.party_id}"]`)) F.party.value = a.party_id; if (!F.name.value) F.name.value = a.title || ''; if (a.start_date) F.starts.value = a.start_date; F.ends.value = a.end_date || ''; };
   const newForm = ag => { const d = form(null) || $('#dlg'), sel = $('[name=agreement]', d); if (!sel) return; sel.onchange = () => pull(d, sel.value); if (ag) { sel.value = ag; pull(d, ag); } };
@@ -432,8 +447,8 @@ VIEWS['#/complaints'] = async (page, arg, q) => {
       { t: 'النتيجة', h: r => esc(tr(REG_O[r.outcome])) }, { t: 'الحالة', h: r => `<span class="badge ${REG_S[r.status][1]}">${esc(tr(REG_S[r.status][0]))}</span>` }], rows, { empty: 'لا توجد شكاوى', onRow: true, cards: true })}`;
   const form = r => modal(r ? r.no : tr('شكوى جديدة'), `<div class="fg">${field('الجهة', `<select name="authority">${Object.entries(REG_A).map(([k, x]) => opt(k, tr(x) + (rd[k] ? ` (${rd[k]} ${tr('يوما')})` : ''), r ? r.authority : 'moc')).join('')}</select>`)}
       ${field('اسم الجهة (إن كانت أخرى)', inp('authority_name', r && r.authority_name, 'maxlength="120"'))}${field('رقم الشكوى لدى الجهة', inp('ref', r && r.authority_ref, 'maxlength="100"'))}
-      ${field('العميل', `<select name="party"><option value="">—</option>${b.ps.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('اسم الشاكي', inp('complainant', r && r.complainant, 'maxlength="150"'))}
-      ${field('التذكرة', `<select name="ticket"><option value="">—</option>${tks.map(t => opt(t.id, t.no + ' · ' + t.subject, r && r.ticket_id)).join('')}</select>`)}
+      ${field('العميل', `<select name="party">${none(r && r.party_id)}${b.ps.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('اسم الشاكي', inp('complainant', r && r.complainant, 'maxlength="150"'))}
+      ${field('التذكرة', `<select name="ticket">${none(r && r.ticket_id)}${tks.map(t => opt(t.id, t.no + ' · ' + t.subject, r && r.ticket_id)).join('')}</select>`)}
       ${field('تاريخ الاستلام', inp('received', r ? r.received_on : today(), 'type="date" required'))}${field('آخر موعد للرد', inp('due', r && r.due_on || '', 'type="date"'))}
       ${field('ملخص الشكوى', `<textarea name="summary" rows="3" required maxlength="5000">${esc(r && r.summary || '')}</textarea>`, 'wide')}${field('ردنا', `<textarea name="response" rows="3" maxlength="5000">${esc(r && r.response || '')}</textarea>`, 'wide')}
       ${field('تاريخ الرد', inp('responded', r && r.responded_on || '', 'type="date"'))}${field('الحالة', `<select name="status">${Object.entries(REG_S).map(([k, [x]]) => opt(k, tr(x), r ? r.status : 'open')).join('')}</select>`)}
@@ -515,7 +530,7 @@ VIEWS['#/cssetup'] = async (page, arg, q) => {
       ${tbl([{ t: 'السياسة', h: p => esc(p.name) }, { t: 'الأولوية', h: p => p.priority ? esc(tr(TK_P[p.priority][0])) : '—' }, { t: 'النوع', h: p => p.kind ? esc(tr(TK_K[p.kind])) : '—' }, { t: 'الفئة', h: p => esc(catName(b.cats, p.category_id) || '—') },
         { t: 'العميل', h: p => `<span data-nt>${esc((b.pm[p.party_id] || {}).name || '—')}</span>` }, { t: 'الرد (ساعة)', r: 1, h: p => +p.response_hours }, { t: 'الحل (ساعة)', r: 1, h: p => p.resolve_hours == null ? '—' : +p.resolve_hours }, { t: 'مفعّل', h: p => yes(p.active) }], ls, { empty: 'لا توجد سياسات', onRow: true, cards: true })}`;
     const form = p => modal(p ? p.name : tr('سياسة جديدة'), `<div class="fg">${field('الاسم', inp('name', p && p.name, 'required maxlength="100"'))}${field('الأولوية', priSel('priority', p && p.priority))}${field('النوع', kindSel('kind', p && p.kind))}
-        ${field('الفئة', `<select name="category"><option value="">${esc(tr('الكل'))}</option>${catOpts(b.cats, p && p.category_id)}</select>`)}${field('العميل', `<select name="party"><option value="">${esc(tr('الكل'))}</option>${b.ps.map(x => opt(x.id, x.name, p && p.party_id)).join('')}</select>`)}
+        ${field('الفئة', `<select name="category"><option value="">${esc(tr('الكل'))}</option>${catOpts(b.cats, p && p.category_id)}</select>`)}${field('العميل', `<select name="party">${none(p && p.party_id, tr('الكل'))}${b.ps.map(x => opt(x.id, x.name, p && p.party_id)).join('')}</select>`)}
         ${field('هدف الرد الأول (ساعات)', inp('response_hours', p && +p.response_hours, 'type="number" min="0.25" step="0.25" required'))}${field('هدف الحل (ساعات)', inp('resolve_hours', p && p.resolve_hours != null ? +p.resolve_hours : '', 'type="number" min="0.25" step="0.25"'))}${act(p && p.active)}</div>`,
       { onOk: async f => save('cs_sla_save', { p_company: S.cid, p_id: p ? p.id : null, p_doc: f }) });
     $('#sln', el).onclick = () => form(null); bindRows(el, ls, form);
@@ -599,6 +614,7 @@ async function csNotifs(add, safe) {
   if (!S.csTeam && !can('sales')) return;
   const a = await safe(db.rpc('cs_alerts', { p_company: S.cid })); if (!a) return;
   if (a.escalated) add(a.escalated + ' ' + tr('تذاكر عملاء صُعّدت إليك'), '#/tickets?s=active', { hot: 1 });
+  if (a.mine_new) add(a.mine_new + ' ' + tr('تذاكر أُسندت إليك ولم يُرد عليها'), '#/tickets?s=mine', { hot: 1 });   // 0371
   if (a.mine_due) add(a.mine_due + ' ' + tr('من تذاكرك تقترب من هدفها أو تجاوزته'), '#/tickets?s=mine', { hot: 1 });
   if (a.breached) add(a.breached + ' ' + tr('تذاكر عملاء تجاوزت هدف الرد أو الحل'), '#/tickets?s=late', { hot: 1 });
   if (a.poor_csat) add(a.poor_csat + ' ' + tr('تقييمات عملاء ضعيفة تحتاج متابعة'), '#/csdash', { hot: 1 });

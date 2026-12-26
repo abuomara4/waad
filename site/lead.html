@@ -41,10 +41,15 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
   var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
   var P = new URLSearchParams(location.search), k = (P.get('k') || '').toLowerCase(), en = P.get('lang') === 'en';
   var T = en ? { name: 'Your name', phone: 'Mobile', email: 'E-mail', org: 'Company', city: 'City', message: 'Your request', send: 'Send', none: 'This form is not available.', thanks: 'Thank you. We will contact you soon.', req: ' *', foot: 'Form by Waad. Your details go only to this company.' }
-    : { name: 'الاسم', phone: 'الجوال', email: 'البريد', org: 'الجهة', city: 'المدينة', message: 'طلبك', send: 'إرسال', none: 'النموذج غير متاح.', thanks: 'شكرا لك، سنتواصل معك قريبا.', req: ' *', foot: 'نموذج من وعد. بياناتك تصل إلى هذه المنشأة فقط.' };
+    : { name: 'الاسم', phone: 'الجوال', email: 'البريد', org: 'الشركة أو الجهة', city: 'المدينة', message: 'طلبك', send: 'إرسال', none: 'النموذج غير متاح.', thanks: 'شكرا لك، سنتواصل معك قريبا.', req: ' *', foot: 'نموذج من وعد. بياناتك تصل إلى هذه المنشأة فقط.' };
   if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
   var $ = function (s) { return document.querySelector(s); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  // a refusal is shown in the company's words only: a technical sentence of the database says nothing to a visitor (0371)
+  var say = function (m) { return /[\u0600-\u06FF]/.test(m || '') ? m : (en ? 'It could not be sent. Check the fields and try again.' : 'تعذر الإرسال. راجع الحقول ثم حاول مرة أخرى.'); };
+  // Arabic digits become 0-9 while a number is typed
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !/^(INPUT|TEXTAREA)$/.test(t.tagName) || !/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value || '')) return;
+    var a = t.selectionStart; t.value = t.value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) & 15); }); try { t.setSelectionRange(a, a); } catch (x) {} });
   function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Error'); return j; }); }); }
   $('#ft').textContent = T.foot;
@@ -63,7 +68,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
     f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = ''; var b = {};
       (s.fields || []).forEach(function (x) { b[x] = f[x].value; }); if (cb) b.consent = cb.checked;
       rpc('lead_form_submit', { p_key: k, p: b }).then(function () { f.innerHTML = ''; f.append(el('p', 'ok', s.thanks || T.thanks)); })
-        .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
+        .catch(function (x) { er.textContent = say(x.message); sb.disabled = false; }); };
   }).catch(function () { $('#cn').textContent = T.none; });
 })();
 </script>

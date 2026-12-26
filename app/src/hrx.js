@@ -295,7 +295,7 @@ VIEWS['#/idp'] = async (page, arg, q) => {
   const y = hxYear(q), t = (q && q.get('t')) || 'plans', base = '#/idp?y=' + y;
   const head = hxHead('خطط التطوير وأثر التدريب', 'خطة تطوير فردية من فجوات الجدارات والتقييم، وتحليل الاحتياج التدريبي على مستوى المنشأة، وأثر التدريب (رضا المتدرب، الاختبار القبلي والبعدي، الأثر على الأداء)، وتكلفة التدريب لكل موظف مقابل الميزانية.') +
     `<form id="iyf" class="row" style="gap:6px;margin-bottom:8px"><input type="number" name="y" value="${y}" min="2020" max="2100" style="width:90px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form>` +
-    hxTabs(base, t, [['plans', 'الخطط الفردية'], ['tna', 'تحليل الاحتياج'], ['cost', 'الأثر والتكلفة']]);
+    hxTabs(base, t, [['plans', 'الخطط الفردية'], ...(isHR() || hrCan('hr_train') ? [['tna', 'تحليل الاحتياج'], ['cost', 'الأثر والتكلفة']] : [])]);
   const yf = () => { $('#iyf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/idp?t=' + t + '&y=' + formData(ev.target).y; }; };
   if (t === 'tna') {
     const rows = await db.rpc('tna_report', { p_company: S.cid, p_year: y });

@@ -104,7 +104,7 @@ async function projectChangesTab(body, p) {
     const add = x => $('#coi', d).insertAdjacentHTML('beforeend', `<tr><td><input data-c="code" value="${esc(x.code || '')}" style="width:70px"></td><td><input data-c="description" value="${esc(x.description || '')}" style="min-width:180px"></td><td><input data-c="unit" value="${esc(x.unit || '')}" style="width:70px"></td>
       <td><input data-c="qty" type="number" step="0.001" min="0" value="${esc(x.qty == null ? '' : x.qty)}" style="width:90px"></td><td><input data-c="rate" type="number" step="0.01" min="0" value="${esc(x.rate == null ? '' : x.rate)}" style="width:100px"></td></tr>`);
     const editRows = () => $$('#coe tr', d).map(r => ({ boq: $('[data-e=boq]', r).value, qty: +$('[data-e=qty]', r).value || 0, rate: +$('[data-e=rate]', r).value || 0 })).filter(x => x.boq);
-    const addE = x => { $('#coe', d).insertAdjacentHTML('beforeend', `<tr><td><select data-e="boq" style="min-width:180px" aria-label="${esc(tr('البند'))}"><option value="">—</option>${boq.map(b => opt(b.id, (b.code ? b.code + ' · ' : '') + b.description, x.boq)).join('')}</select></td>
+    const addE = x => { $('#coe', d).insertAdjacentHTML('beforeend', `<tr><td><select data-e="boq" style="min-width:180px" aria-label="${esc(tr('البند'))}">${none(x.boq)}${boq.map(b => opt(b.id, (b.code ? b.code + ' · ' : '') + b.description, x.boq)).join('')}</select></td>
       <td><input data-e="qty" type="number" step="0.001" min="0" value="${esc(x.qty == null ? '' : x.qty)}" style="width:100px" aria-label="${esc(tr('الكمية الجديدة'))}"></td><td><input data-e="rate" type="number" step="0.01" min="0" value="${esc(x.rate == null ? '' : x.rate)}" style="width:100px" aria-label="${esc(tr('السعر الجديد'))}"></td></tr>`); };
     // the effect of the items on the contract, offered as the change's value
     let hintV = null;
@@ -166,7 +166,7 @@ async function projectRisksTab(body, p, em) {
   const emps = Object.values(em).filter(e => onJob(e));
   const form = r => { const d = modal(r ? tr('تعديل الخطر') : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r && r.title, 'required maxlength="200"'), 'wide')}
       ${field('الاحتمال (1–5)', `<select name="probability">${[1, 2, 3, 4, 5].map(v => opt(v, v, r ? r.probability : 3)).join('')}</select>`)}${field('الأثر (1–5)', `<select name="impact">${[1, 2, 3, 4, 5].map(v => opt(v, v, r ? r.impact : 3)).join('')}</select>`)}
-      ${field('المسؤول', `<select name="owner_id"><option value="">—</option>${emps.map(e => opt(e.id, nm(e), r && r.owner_id)).join('')}</select>`)}${field('الحالة', `<select name="status">${opt('open', tr('قائم'), r && r.status)}${opt('closed', tr('مغلق'), r && r.status)}</select>`)}
+      ${field('المسؤول', `<select name="owner_id">${none(r && r.owner_id)}${emps.map(e => opt(e.id, nm(e), r && r.owner_id)).join('')}</select>`)}${field('الحالة', `<select name="status">${opt('open', tr('قائم'), r && r.status)}${opt('closed', tr('مغلق'), r && r.status)}</select>`)}
       ${field('خطة المعالجة', `<textarea name="mitigation" rows="2" maxlength="1000">${esc(r && r.mitigation || '')}</textarea>`, 'wide')}</div>`, {
     onOk: async f => { const row = { title: f.title, probability: +f.probability, impact: +f.impact, owner_id: blank(f.owner_id), status: f.status, mitigation: blank(f.mitigation) };
       if (r) await db.upd('project_risks', { id: 'eq.' + r.id }, row); else await db.ins('project_risks', Object.assign(row, { company_id: S.cid, project_id: p.id })); toast(tr('تم الحفظ')); route(); } }); };
@@ -177,7 +177,7 @@ async function projectRisksTab(body, p, em) {
 /* ---------- «إشغال الفريق»: who is booked on which project, week by week ---------- */
 VIEWS['#/resources'] = async page => {
   if (!has('owner', 'admin') && !can('proj')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [rows, em] = await Promise.all([db.rpc('resource_load', { p_company: S.cid, p_weeks: 8 }), employeesMap(true)]);
+  const [rows, em] = await Promise.all([db.rpc('resource_load', { p_company: S.cid, p_weeks: 8 }), prjPeople()]);
   const weeks = [...Array(8)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i * 7); return d.toISOString().slice(0, 10); });
   const emps = [...new Set(rows.map(r => r.employee_id))].map(id => em[id]).filter(Boolean);
   const cell = (eid, w) => rows.find(r => r.employee_id === eid && r.week === w);
@@ -205,6 +205,6 @@ async function projNotifs(add, safe) {
 function bindMsPick(root, cur) {
   const sel = $('[name=cost_center]', root), box = $('#msw', root); if (!sel || !box) return;
   const fill = async () => { if (!sel.value) { box.innerHTML = ''; return; } const ms = await db.rpc('cc_milestones', { p_company: S.cid, p_cc: sel.value }).catch(() => []);
-    box.innerHTML = ms.length ? field('المرحلة', `<select name="milestone"><option value="">—</option>${ms.map(m => opt(m.id, m.name, cur)).join('')}</select>`) : ''; };
+    box.innerHTML = ms.length ? field('المرحلة', `<select name="milestone">${none(cur)}${ms.map(m => opt(m.id, m.name, cur)).join('')}</select>`) : ''; };
   sel.addEventListener('change', fill); fill();
 }

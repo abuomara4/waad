@@ -75,7 +75,7 @@ async function govIndepDlg(id, name) {
     db.get('gov_resolutions', { company_id: 'eq.' + S.cid, select: 'id,no,text', order: 'created_at.desc', limit: 200 }).catch(() => [])]);
   const last = rv[0], qs = last && last.answers.length ? last.answers.map(a => a.q) : INDEP_Q;
   dlg(tr('تقييم الاستقلالية السنوي') + ' — ' + name, `<p class="small muted" style="margin-top:0">${esc(tr('أي إجابة بنعم تعني أن العضو غير مستقل. للشركات المدرجة: عوارض الاستقلال في لائحة حوكمة الشركات الصادرة عن هيئة السوق المالية؛ طابق الأسئلة مع النص الرسمي (للتحقق). العضو لا يقيّم نفسه.'))}</p>
-    <div class="fg">${field('السنة', inp('y', y, 'type="number" min="2000" max="' + (y + 1) + '" required'))}${field('قرار المجلس (اختياري)', `<select name="res"><option value="">—</option>${res.map(r => opt(r.id, r.no + ' ' + r.text.slice(0, 60), last ? last.resolution_id || '' : '')).join('')}</select>`)}</div>
+    <div class="fg">${field('السنة', inp('y', y, 'type="number" min="2000" max="' + (y + 1) + '" required'))}${field('قرار المجلس (اختياري)', `<select name="res">${none(last ? last.resolution_id || '' : '')}${res.map(r => opt(r.id, r.no + ' ' + r.text.slice(0, 60), last ? last.resolution_id || '' : '')).join('')}</select>`)}</div>
     ${qs.map((q, i) => `<div class="row" style="justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0"><span class="small" style="flex:1">${esc(tr(q))}<input type="hidden" name="q_${i}" value="${esc(q)}"></span>
       <select name="a_${i}" style="width:auto" aria-label="${esc(tr('الإجابة'))}">${opt('no', tr('لا'), '')}${opt('yes', tr('نعم'), '')}</select><input name="n_${i}" maxlength="500" placeholder="${esc(tr('ملاحظة'))}" style="width:180px"></div>`).join('')}
     <div class="fg">${field('أسئلة إضافية (سؤال في كل سطر، تُجاب بلا)', '<textarea name="extra" rows="2" maxlength="2000"></textarea>', 'wide')}${field('ملاحظات', '<textarea name="notes" rows="2" maxlength="2000"></textarea>', 'wide')}</div>`,
@@ -187,7 +187,7 @@ async function gov27Annual(box) {
 /* ---------- insiders and blackout periods ---------- */
 async function gov27Insiders(box, w) {
   const [ins, bl, gs, em, mem] = await Promise.all([db.get('gov_insiders', { company_id: 'eq.' + S.cid, order: 'removed_on.nullsfirst,name' }), db.get('gov_blackouts', { company_id: 'eq.' + S.cid, order: 'from_on.desc' }),
-    db.get('grc_settings', { company_id: 'eq.' + S.cid, select: 'listed' }).catch(() => []), employeesMap(), db.get('gov_members', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+    db.get('grc_settings', { company_id: 'eq.' + S.cid, select: 'listed' }).catch(() => []), namesMap(), db.get('gov_members', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
   const listed = gs[0] && gs[0].listed, td = today(), act = Object.values(em).filter(e => onJob(e));
   box.innerHTML = (listed ? '' : `<div class="note" style="margin-bottom:12px">${esc(tr('قائمة المطلعين وفترات الحظر للشركات المدرجة. فعّل «شركة مدرجة» من إعدادات الحوكمة والمخاطر إن كانت منشأتك مدرجة؛ يمكنك استعمالها اختياريا.'))}</div>`)
     + grcCard('g27i', 'قائمة المطلعين', `<div class="row" style="gap:6px">${w ? grcBtn('g27in', '+ مطلع', 1) : ''}${grcBtn('g27ip', 'تصدير وطباعة')}</div>`, `<div id="g27it">${tbl([{ t: 'الاسم', h: x => `<b>${esc(x.name)}</b><div class="small muted">${lab(G27_INS, x.kind)}${x.id_no ? ' · <span class="num">' + esc(x.id_no) + '</span>' : ''}</div>` },
@@ -231,7 +231,7 @@ VIEWS['#/strategy'] = async (page, arg, q) => {
   if ($('#spn', page)) $('#spn', page).onclick = () => planF(null);
   if ($('#spsel', page)) $('#spsel', page).onchange = e => { location.hash = '#/strategy?id=' + e.target.value; };
   if (!id) { $('#spb', page).innerHTML = `<div class="note">${esc(tr('لا توجد خطة بعد. ابدأ بالرؤية والرسالة ثم المحاور والأهداف.'))}</div>`; return; }
-  const [v, em, kp, ok, rs] = await Promise.all([db.rpc('strat_view', { p_plan: id }), employeesMap().catch(() => ({})), db.get('kpi_lib', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name' }).catch(() => []),
+  const [v, em, kp, ok, rs] = await Promise.all([db.rpc('strat_view', { p_plan: id }), namesMap().catch(() => ({})), db.get('kpi_lib', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name' }).catch(() => []),
     db.get('okr_objectives', { company_id: 'eq.' + S.cid, scope: 'eq.company', select: 'id,title,period' }).catch(() => []), db.get('gov_resolutions', { company_id: 'eq.' + S.cid, select: 'id,no,text,outcome', order: 'created_at.desc', limit: 200 }).catch(() => [])]);
   const p = v.plan, dr = w && p.status === 'draft', act = Object.values(em).filter(e => onJob(e)), box = $('#spb', page), ob = v.objectives, ini = v.initiatives;
   const iniCost = i => i.projects.reduce((s, x) => s + (+x.cost || 0), 0), budget = ini.filter(i => i.status !== 'cancelled').reduce((s, i) => s + (+i.budget || 0), 0), spent = ini.reduce((s, i) => s + iniCost(i), 0);

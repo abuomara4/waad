@@ -68,6 +68,16 @@ with sync_playwright() as pw:
        'pricing: yearly subscription, «pay once» is the default (40 who sell = Numow 12,990 once; the Asas card shows 6,990, or 699 a month for 12 months)')
     g.click('[data-bill="m"]'); g.wait_for_timeout(100)
     ok('1,299' in g.inner_text('#pq .tout') and '2,499' in g.inner_text('#pq .tout') and '12' in g.inner_text('#pq .tout') and '6,990' in g.inner_text('#plans .pyear >> nth=0'), 'pricing: «pay monthly» stays selectable; the price calculator works (40 employees who sell = Numow 1,299, Riyada 2,499 a month for 12 months)')
+    # the advice is the cheapest plan that holds what was asked (0371): from 401 employees «مؤسسات» costs less than «ريادة»
+    g.click('[data-bill="y"]')
+    def advice(n, box=None):
+        for x in ('sell', 'stock', 'ent'):
+            if g.locator('#pq input[name=%s]' % x).count(): g.set_checked('#pq input[name=%s]' % x, x == box)
+        g.fill('#pq input[name=n]', str(n)); g.wait_for_timeout(60); return g.inner_text('#pq .tout')
+    ad = {n: advice(n, 'stock') for n in (399, 400, 401, 450, 500)}
+    ok('«ريادة»' in ad[399].split('\n')[0] and '«مؤسسات»' in ad[400].split('\n')[0] and 'أقل سعرا' not in ad[400] and all('«مؤسسات»' in ad[n].split('\n')[0] and '49,990' in ad[n] and 'أقل سعرا' in ad[n] for n in (401, 450, 500)), 'pricing: 399 employees with projects = Riyada, 400 the same price and so the plan that holds more, 401 to 500 = Enterprise at 49,990, which costs less')
+    a3 = advice(30, 'ent'); ok('«مؤسسات»' in a3.split('\n')[0] and 'لا تكلفك' not in a3 and 'تحصل على «ريادة»' not in a3, 'pricing: a group of companies is advised Enterprise, and not Riyada, which has no groups')
+    ok('«أساس»' in advice(30).split('\n')[0] and 'تحصل على «ريادة»' in advice(30), 'pricing: a small company still sees what more would buy')
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
     g.goto('file://' + os.path.join(SITE, 'index.html')); g.click('#asbtn'); g.wait_for_selector('#aspanel.on #asq')
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
@@ -127,6 +137,58 @@ with sync_playwright() as pw:
     ok(len(fn) == 2 and fn[0]['token'] == 'tok-1' and fn[1]['token'] == 'tok-2' and fn[1]['p']['email'] == 'firm@example.com' and fn[1]['p']['consents']['verify'] is True
        and not any(u.endswith('/rest/v1/rpc/law_firm_apply') for u, _ in sent), 'partners (0273): the application and a fresh token go to the Edge Function only, never the direct path')
     ok(not csp, 'partners (0273): no Content-Security-Policy error with the robot check off or on %s' % csp[:2])
+    # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
+    import mimetypes
+    LANGS = ['', 'en', 'ur', 'hi', 'tl', 'bn', 'zh']; gone = []
+    def disk(r):
+        path = r.request.url.split('?')[0].split('#')[0][len('https://site.test/'):] or 'index.html'
+        f = os.path.join(SITE, path + 'index.html' if path.endswith('/') else path)
+        if not os.path.isfile(f):
+            gone.append(path); return r.fulfill(status=404, body='')
+        r.fulfill(status=200, content_type=(mimetypes.guess_type(f)[0] or 'application/octet-stream'), body=b'' if r.request.method == 'HEAD' else open(f, 'rb').read())
+    c2 = b.new_context(locale='ar-SA')
+    c2.route(re.compile(r'^https?://'), lambda r: r.abort())
+    c2.route(sb + '/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json'}, body='[]'))
+    c2.route('https://site.test/**', disk)
+    h = c2.new_page(); wrong = []; lost = []
+    word = {'': 'كل الخدمات تعمل', 'en': 'All services are operational'}
+    xl = _json.load(open(os.path.join(SITE, 'i18n', 'site_xl.json'), encoding='utf-8'))
+    for l in LANGS:
+        base = 'https://site.test/' + (l + '/' if l else '')
+        gone.clear(); h.goto(base + 'status.html', wait_until='domcontentloaded')
+        h.wait_for_function("document.querySelectorAll('#sttab .badge').length === 3")
+        t = h.inner_text('#stall').strip(); clock = h.inner_text('#stat')
+        if h.locator('#sttab .badge.bad').count() or t != (word.get(l) or xl[l]['كل الخدمات تعمل']) or not re.fullmatch(r'\d\d:\d\d:\d\d', clock) or re.search('[٠-٩]', clock) or gone: wrong.append((l or 'ar', t, clock, gone[:2]))
+        # «Ask Rasheed» on the same page: it opens, answers in the page's language (English in the five more), and its links exist
+        h.click('#asbtn')
+        try: h.wait_for_selector('#aspanel.on #asq', timeout=5000)
+        except Exception: lost.append((l or 'ar', 'does not open', gone[:2])); continue
+        for q in ('sign in', 'price', 'annual leave', 'try'): h.fill('#asq', q); h.press('#asq', 'Enter'); h.wait_for_timeout(60)
+        if l and re.search('[ء-ي]', h.locator('#aspanel .aschips').inner_text()): lost.append((l, 'Arabic words'))
+        for u in h.eval_on_selector_all('#aspanel .asm.bot a.btn', 'e => e.map(x => x.href)'):
+            pth = u.split('?')[0].split('#')[0]
+            if pth.startswith('https://site.test/') and not os.path.isfile(os.path.join(SITE, pth[len('https://site.test/'):] + ('index.html' if pth.endswith('/') else ''))): lost.append((l or 'ar', pth))
+    ok(not wrong, 'status page: says the services work, in the page\'s own language and digits, in all seven languages %s' % wrong[:3])
+    ok(not lost, 'Ask Rasheed: opens and its links lead somewhere in all seven languages %s' % lost[:3])
+    miss = {}
+    for l in LANGS[1:]:
+        for p in sorted(glob.glob(os.path.join(SITE, l, '*.html'))):
+            gone.clear(); h.goto('https://site.test/%s/%s' % (l, os.path.basename(p)), wait_until='domcontentloaded'); h.wait_for_timeout(40)
+            for x in gone: miss.setdefault(x, l + '/' + os.path.basename(p))
+    ok(not miss, 'website: no page of the language folders asks for a file that does not exist %s' % sorted(miss.items())[:4])
+    # the company's shop and lead form (0371): Arabic digits typed by a visitor become 0-9, and a technical refusal is never shown to him
+    key = 'a' * 32; heard = []
+    def pub(r):
+        n = r.request.url.split('/rpc/')[-1]; cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json'}
+        if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers=cors)
+        if n == 'lead_form_view': return r.fulfill(status=200, headers=cors, body='{"company":"منشأة","fields":["name","phone"],"required":["phone"]}')
+        heard.append(r.request.post_data or ''); r.fulfill(status=400, headers=cors, body=_json.dumps({'code': '23514', 'message': 'new row for relation "shop_orders" violates check constraint "x"' if len(heard) == 1 else 'رقم الجوال غير صحيح'}))
+    c3 = b.new_context(locale='ar-SA'); c3.route(re.compile(r'^https?://'), lambda r: r.abort()); c3.route(re.compile(r'https://[^/]*supabase\.co/'), pub)
+    v = c3.new_page(); v.goto('file://' + os.path.join(SITE, 'lead.html') + '?k=' + key); v.wait_for_selector('#f input[name=phone]'); v.press_sequentially('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧') if hasattr(v, 'press_sequentially') else v.type('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧')
+    ok(v.input_value('#f input[name=phone]') == '0551234567', 'lead form: Arabic digits become 0-9 while typing')
+    v.click('#f button'); v.wait_for_function("document.querySelector('#f .err').textContent"); t1 = v.inner_text('#f .err'); v.click('#f button'); v.wait_for_function("t => document.querySelector('#f .err').textContent && document.querySelector('#f .err').textContent !== t", arg=t1); t2 = v.inner_text('#f .err')
+    ok('تعذر الإرسال' in t1 and 'relation' not in t1 and t2 == 'رقم الجوال غير صحيح', 'lead form: a technical refusal is said in plain words, the form\'s own words stay %s' % [t1, t2])
+    ok(all('var say = function' in open(os.path.join(SITE, x), encoding='utf-8').read() and 'textContent = x.message' not in open(os.path.join(SITE, x), encoding='utf-8').read() for x in ('shop.html', 'lead.html', 'chat.html')), 'shop, lead form and chat: every refusal goes through the same words')
     # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
     import mimetypes
     LANGS = ['', 'en', 'ur', 'hi', 'tl', 'bn', 'zh']; gone = []

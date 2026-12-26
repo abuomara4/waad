@@ -247,7 +247,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0053_units_serials.sql**: delivery_post_sn, grn_post_sn, item_serial_guard, item_unit_guard, serial_find, sn_in, sn_list, sn_out, sn_void
 - **0054_hr_extras.sql**: insurance_member_guard
 - **0056_module_report_guard.sql**: grade_exceptions, insurance_alerts, training_plan_summary
-- **0057_marketing.sql**: campaign_guard, crm_lead_campaign_guard, marketing_summary
+- **0057_marketing.sql**: campaign_guard, crm_lead_campaign_guard
 - **0058_projects.sql**: project_child_guard, project_guard, project_summary, require_proj
 - **0059_demo_data.sql**: demo_clear, demo_seed
 - **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content, site_hit
@@ -517,3 +517,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0367_riyadh_day_branch_hire.sql**: doc_alerts, emp_branch_need, employees_branch_need, probation_end_calc
 - **0368_finance_findings.sql**: bill_vat_doc, cn_net, cn_rev, doc_clean, doc_parties, fx_amt, fx_apply, fx_convert, fx_sar, fx_total_of, item_price_guard, je_is_opening, je_opening_guard, my_price_can, opening_date, paid_on, pay_mirror, pay_money, pay_signed, payment_batch_lines, payment_batch_voids, payment_void, payment_void_info, payment_void_stays, po_fx_total, po_vat_doc, price_can_set, price_list_need, price_perm_born, sched_blocked, sched_opening, schedules_blocked, so_totals, zz_p368, zz_r368
 - **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_bounds, att_device_write, att_import_punches, att_open, cal_add_months, candidate_unasked, day_time, departments_chat_close, employee_shift, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, not_yet, punch_day, punch_groups, quick_find, save_with_files, shift_span, shift_spans, ts_or_null
+- **0371_trial_findings_services.sql**: c71_patch, cs_pick, it_replies, lat_digits, marketing_summary, my_audit_ended, names_ok, quick_find_more, require_fin_any, staff_names

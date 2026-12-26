@@ -65,7 +65,7 @@ function itEdit(table, title, spec, r, ctx, o = {}) {
       if (r) await db.upd(table, { id: 'eq.' + r.id }, v); else await db.ins(table, Object.assign(v, { company_id: S.cid }));
       if (o.after) await o.after(f, dd, r); }, { wide: true });
   if (r && o.files) { const fb = $('#itfx', d); if (fb) fileBox(fb, 'it_files', 'ref_id', r.id).catch(() => {}); }
-  if (r && o.del) { const bar = $('.mb', d); if (bar) { bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn danger" id="itdel">${esc(tr('حذف'))}</button>`);
+  if (r && o.del) { const bar = $('.df', d); if (bar) { bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn danger" id="itdel">${esc(tr('حذف'))}</button>`);
     $('#itdel', d).onclick = async () => { if (!await confirmBox(tr('حذف'), tr('يُحذف السجل نهائيا. متابعة؟'), tr('حذف'))) return; try { await db.del(table, { id: 'eq.' + r.id }); route(); } catch (e) { toast(e.message); } }; } }
   if (o.init) o.init(d, r);
   return d;
@@ -194,12 +194,12 @@ async function itSoftwareTab(box, ctx) {
   const users = id => su.filter(u => u.software_id === id);
   const yearCost = s => !s.cost ? 0 : s.billing === 'monthly' ? s.cost * 12 : s.billing === 'yearly' ? s.cost : 0;
   const form = s => dlg(s ? s.name : tr('برنامج أو اشتراك'), `<div class="fg">${field('الاسم', inp('name', s ? s.name : '', 'maxlength="120" required'))}${field('المزوّد', inp('vendor', s ? s.vendor || '' : '', 'maxlength="120"'))}
-      ${ven.length ? field('مورد التقنية', `<select name="vid"><option value="">—</option>${ven.map(v => opt(v.id, v.name, s && s.vendor_id)).join('')}</select>`) : ''}
+      ${ven.length ? field('مورد التقنية', `<select name="vid">${none(s && s.vendor_id)}${ven.map(v => opt(v.id, v.name, s && s.vendor_id)).join('')}</select>`) : ''}
       ${field('النوع', `<select name="kind">${Object.entries(IT_SWK).map(([k, v]) => opt(k, tr(v), s ? s.kind : 'subscription')).join('')}</select>`)}${field('نوع الترخيص', itSel('lic', IT_LIC, s ? s.license_type : 'user'))}
       ${field('عدد التراخيص', inp('seats', s && s.seats != null ? s.seats : '', 'type="number" min="0"'))}${field('تكلفة الترخيص الواحد في السنة', inp('unit', s && s.unit_cost != null ? s.unit_cost : '', 'type="number" min="0" step="0.01"'))}
       ${field('التكلفة', inp('cost', s ? s.cost || '' : '', 'type="number" min="0" step="0.01"'))}${field('الدفع', `<select name="bill">${Object.entries(IT_BILL).map(([k, v]) => opt(k, tr(v), s ? s.billing : 'yearly')).join('')}</select>`)}
       ${field('التجديد في', `<input type="date" name="ren" value="${esc(s ? s.renews_on || '' : '')}">`)}${field('المسؤول', ctx.empSel('own', s ? s.owner_emp : ''))}
-      ${cc.length ? field('مركز التكلفة', `<select name="cc"><option value="">—</option>${cc.map(c => opt(c.id, c.name, s && s.cost_center_id)).join('')}</select>`) : ''}
+      ${cc.length ? field('مركز التكلفة', `<select name="cc">${none(s && s.cost_center_id)}${cc.map(c => opt(c.id, c.name, s && s.cost_center_id)).join('')}</select>`) : ''}
       ${field('يُسترجع الترخيص بعد عدم الاستخدام (أيام)', inp('rd', s ? s.reclaim_days : 90, 'type="number" min="7" max="730"'))}
       ${field('ملاحظات', `<textarea name="notes" rows="2" maxlength="1000">${esc(s ? s.notes || '' : '')}</textarea>`, 'wide')}
       ${s ? field('المستخدمون', `<select name="users" multiple size="8" style="height:auto">${ctx.act.map(e => `<option value="${e.id}" ${users(s.id).some(u => u.employee_id === e.id) ? 'selected' : ''}>${esc(e.full_name)}</option>`).join('')}</select>`, 'wide') : ''}
@@ -210,7 +210,7 @@ async function itSoftwareTab(box, ctx) {
       await db.upd('it_software', { id: 'eq.' + s.id }, Object.assign(row, { active: f.act === 'true' }));
       const want = [...$('select[name=users]', d).selectedOptions].map(o => o.value), had = users(s.id).map(u => u.employee_id);
       for (const e of want.filter(x => !had.includes(x))) await db.ins('it_software_users', { software_id: s.id, employee_id: e, company_id: S.cid });
-      for (const e of had.filter(x => !want.includes(x))) await db.del('it_software_users', { software_id: 'eq.' + s.id, employee_id: 'eq.' + e }); }, { wide: true });
+      for (const e of had.filter(x => !want.includes(x) && $(`select[name=users] option[value="${x}"]`, d))) await db.del('it_software_users', { software_id: 'eq.' + s.id, employee_id: 'eq.' + e }); }, { wide: true });
   box.innerHTML = '';
   itCard(box, { title: 'البرامج والاشتراكات', rows: sw, add: '+ برنامج', onRow: form, empty: 'لا توجد برامج مسجلة',
     note: tr('التكلفة السنوية للاشتراكات النشطة') + ': ' + moneyN(sw.filter(s => s.active).reduce((a, s) => a + yearCost(s), 0)),
@@ -247,7 +247,7 @@ async function itAccessTab(box, ctx) {
   const due = a => !a.revoked_on && (a.reviewed_on || a.granted_on) < addDays(today(), -days(a));
   const who = (S.myEmp && S.myEmp.full_name) || S.session.user.email;
   const form = a => { const d = dlg(a ? a.system : tr('صلاحية جديدة'), `<div class="fg">${field('الموظف', ctx.empSel('emp', a ? a.employee_id : '', true))}
-        ${field('النظام', `<select name="sid"><option value="">${esc(tr('نظام آخر (اكتب اسمه)'))}</option>${sys.filter(s => !s.is_waad && s.active).map(s => opt(s.id, s.name, a && a.system_id)).join('')}</select>`)}
+        ${field('النظام', `<select name="sid">${none(a && a.system_id, tr('نظام آخر (اكتب اسمه)'))}${sys.filter(s => !s.is_waad && s.active).map(s => opt(s.id, s.name, a && a.system_id)).join('')}</select>`)}
         ${field('اسم النظام', `<input name="sys" list="itsys" maxlength="120" value="${esc(a ? a.system : '')}"><datalist id="itsys">${['البريد الإلكتروني', 'الخدمات المصرفية للشركات', 'التخزين السحابي', 'نظام المحاسبة السابق', 'الشبكة الداخلية (VPN)', 'منصة قوى', 'منصة مدد', 'التأمينات الاجتماعية', 'فاتورة (زاتكا)'].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
         ${field('المستوى', `<input name="lvl" list="itlvl" maxlength="80" value="${esc(a ? a.level || '' : '')}" placeholder="${esc(tr('مثال: مدير، قراءة فقط'))}"><datalist id="itlvl"></datalist>`)}
         ${field('تاريخ المنح', `<input type="date" name="on" value="${esc(a ? a.granted_on : today())}" required>`)}${field('تنتهي في (للوصول المؤقت)', `<input type="date" name="exp" value="${esc(a ? a.expires_on || '' : '')}">`)}
@@ -258,7 +258,7 @@ async function itAccessTab(box, ctx) {
         if (a) await db.upd('it_access', { id: 'eq.' + a.id }, row); else await db.ins('it_access', Object.assign(row, { company_id: S.cid, granted_by: who })); });
     const fill = () => { const s = sm[$('select[name=sid]', d).value]; $('#itlvl', d).innerHTML = s ? (s.levels || []).map(l => `<option value="${esc(l)}">`).join('') : ''; };
     $('select[name=sid]', d).onchange = fill; fill();
-    if (a) { const bar = $('.mb', d); if (bar) { bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="ithx">${esc(tr('سجل التغييرات'))}</button>`); $('#ithx', d).onclick = () => { d.close(); itHistory('it_access', a.id); }; } } };
+    if (a) { const bar = $('.df', d); if (bar) { bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="ithx">${esc(tr('سجل التغييرات'))}</button>`); $('#ithx', d).onclick = () => { d.close(); itHistory('it_access', a.id); }; } } };
   box.innerHTML = '';
   const card = itCard(box, { title: 'صلاحيات الموظفين في الأنظمة', rows: live.concat(ac.filter(a => a.revoked_on).slice(0, 100)), add: '+ صلاحية', onRow: form, empty: 'لا توجد صلاحيات مسجلة',
     note: 'سجّل كل نظام عند كل موظف، وأكّد كل صلاحية في موعد مراجعتها (الصلاحية المميزة أقصر)، وأغلقها عند انتهاء خدمته. الوصول المؤقت يُغلق وحده عند انتهاء مدته.',
@@ -286,7 +286,7 @@ async function itChangesTab(box, ctx) {
         ${field('السبب', `<textarea name="reason" rows="2" maxlength="2000" ${ed ? '' : 'disabled'}>${esc(c ? c.reason || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التنفيذ', `<textarea name="plan" rows="3" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.plan || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التراجع', `<textarea name="rb" rows="2" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.rollback || '' : '')}</textarea>`, 'wide')}
-        ${projs.length || (c && c.project_id) ? field('المشروع', `<select id="chpj"><option value="">—</option>${projs.map(p => opt(p.id, p.name, c ? c.project_id : '')).join('')}</select>`) : ''}
+        ${projs.length || (c && c.project_id) ? field('المشروع', `<select id="chpj">${none(c ? c.project_id : '')}${projs.map(p => opt(p.id, p.name, c ? c.project_id : '')).join('')}</select>`) : ''}
         <div class="wide" id="chck"></div>
         ${c && !ed ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(IT_CHS[c.status]))}</b>${c.approver_name ? ' · ' + esc(c.approver_name) : ''}${c.decision_note ? ' · ' + esc(c.decision_note) : ''}${c.result_note ? `<div>${esc(tr('النتيجة'))}: ${esc(c.result_note)}</div>` : ''}
             ${c.pir ? `<div>${esc(tr('مراجعة ما بعد التنفيذ'))}: <span class="badge ${c.pir_ok ? 'ok' : 'bad'}">${esc(tr(c.pir_ok ? 'حقق هدفه' : 'لم يحقق هدفه'))}</span> ${esc(c.pir)}</div>` : ''}</div>` + field('ملاحظة', `<textarea id="chn" rows="2" maxlength="2000"></textarea>`, 'wide')
@@ -299,7 +299,7 @@ async function itChangesTab(box, ctx) {
         let id = c && c.id; if (c) await db.upd('it_changes', { id: 'eq.' + c.id }, row); else { const [n] = await db.ins('it_changes', Object.assign(row, { company_id: S.cid })); id = n && n.id; }
         const sel = $('select[name=cis]', $('#dlg')); const want = sel ? [...sel.selectedOptions].map(o => o.value) : [];
         for (const x of want.filter(x => !mine.includes(x))) await db.ins('it_change_cis', { change_id: id, ci_id: x, company_id: S.cid });
-        for (const x of mine.filter(x => !want.includes(x))) await db.del('it_change_cis', { change_id: 'eq.' + id, ci_id: 'eq.' + x });
+        for (const x of mine.filter(x => !want.includes(x) && sel && [...sel.options].some(o => o.value === x))) await db.del('it_change_cis', { change_id: 'eq.' + id, ci_id: 'eq.' + x });
         const pj = $('#chpj', $('#dlg')); if (id && pj && !c && pj.value) await db.rpc('it_project_link', { p_kind: 'change', p_id: id, p_project: pj.value });
         if (id) await db.rpc('it_change_step', { p_id: id, p_action: 'submit' }); }, { ok: ed ? tr('إرسال للاعتماد') : tr('إغلاق'), wide: true });
     // an existing change's project is saved at once (also after it was submitted)
@@ -329,14 +329,14 @@ async function itChangesTab(box, ctx) {
 
 /* ---------- the team and the settings ---------- */
 async function itTeamTab(box, ctx) {
-  const [mem, team, [st]] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), db.get('it_team', { company_id: 'eq.' + S.cid }), db.get('it_settings', { company_id: 'eq.' + S.cid }).catch(() => [])]);
-  const can = has('owner', 'admin'), em = ctx.em, nm = m => m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8);
+  const [mem, team, [st]] = await Promise.all([membersNamed(), db.get('it_team', { company_id: 'eq.' + S.cid }), db.get('it_settings', { company_id: 'eq.' + S.cid }).catch(() => [])]);
+  const can = has('owner', 'admin'), em = ctx.em, nm = m => m.name;
   const mx = (st && st.matrix) || IT_DEF_MATRIX, rs = (st && st.res_hours) || { urgent: 4, high: 24, normal: 72, low: 120 }, rp = (st && st.resp_hours) || { urgent: 0.5, high: 2, normal: 8, low: 24 };
   const vd = (st && st.vuln_days) || { critical: 15, high: 30, medium: 90, low: 180, info: 365 }, sv = (k, d) => st && st[k] != null ? st[k] : d;
-  const teamUsers = mem.filter(m => ['owner', 'admin'].includes(m.role) || team.some(t => t.user_id === m.user_id));
+  const teamUsers = mem.filter(m => m.it && !m.gone), always = m => rolesOf(m).some(r => ['owner', 'admin', 'itadmin'].includes(r)) || (m.it && !team.some(t => t.user_id === m.user_id));
   box.innerHTML = `<div class="card"><h2>${esc(tr('فريق تقنية المعلومات'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('المالك ومدير النظام يرون كل شيء. أضف من يعمل في التقنية ليرى طلبات الدعم والأجهزة والصلاحيات.'))}</p>
-      ${tbl([{ t: 'المستخدم', h: m => esc(nm(m)) + ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` },
-        { t: 'في فريق التقنية', h: m => ['owner', 'admin'].includes(m.role) ? `<span class="muted small">${esc(tr('دائما'))}</span>` : `<input type="checkbox" data-itt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في فريق التقنية'))}">` }], mem)}</div>
+      ${tbl([{ t: 'المستخدم', h: m => esc(nm(m)) + (m.role ? ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` : '') },
+        { t: 'في فريق التقنية', h: m => always(m) ? `<span class="muted small">${esc(tr('دائما'))}</span>` : `<input type="checkbox" data-itt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في فريق التقنية'))}">` }], mem)}</div>
     <form id="itsf" class="card fg" style="margin-top:14px">
       <div class="wide"><h2>${esc(tr('ربط التقنية بالموارد البشرية'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('عند إضافة موظف جديد يُفتح طلب تجهيز بخطواته، وعند تسجيل انتهاء خدمة موظف يُفتح طلب إيقاف يذكر كل صلاحياته وأجهزته المسجلة.'))}</p></div>
       <label class="row" style="gap:8px"><input type="checkbox" name="on" ${st && st.auto_onboard ? 'checked' : ''}> ${esc(tr('طلب تجهيز تلقائي للموظف الجديد'))}</label>
@@ -352,7 +352,7 @@ async function itTeamTab(box, ctx) {
         <div class="tw"><table><thead><tr><th>${esc(tr('الأولوية'))}</th><th>${esc(tr('أول استجابة'))}</th><th>${esc(tr('الحل'))}</th></tr></thead><tbody>${['urgent', 'high', 'normal', 'low'].map(p => `<tr><th>${esc(tr(IT_PRI[p]))}</th>
           <td><input type="number" name="rp_${p}" min="0.25" max="2000" step="0.25" value="${esc(rp[p])}" aria-label="${esc(tr('أول استجابة') + ' ' + tr(IT_PRI[p]))}"></td><td><input type="number" name="rs_${p}" min="0.25" max="2000" step="0.25" value="${esc(rs[p])}" aria-label="${esc(tr('الحل') + ' ' + tr(IT_PRI[p]))}"></td></tr>`).join('')}</tbody></table></div></div>
       ${field('التصعيد عند مضي نسبة من الوقت (%)', inp('esc', sv('esc_pct', 75), 'type="number" min="50" max="95"'))}
-      ${field('يُصعَّد إلى (إن لم يكن للمجموعة قائد)', `<select name="escu"><option value="">${esc(tr('المالك'))}</option>${teamUsers.map(m => opt(m.user_id, nm(m), st && st.esc_user)).join('')}</select>`)}
+      ${field('يُصعَّد إلى (إن لم يكن للمجموعة قائد)', `<select name="escu">${none(st && st.esc_user, tr('المالك'))}${teamUsers.map(m => opt(m.user_id, nm(m), st && st.esc_user)).join('')}</select>`)}
       ${field('أيام إعادة فتح الطلب بعد حله', inp('rod', sv('reopen_days', 7), 'type="number" min="1" max="60"'))}
       <label class="row" style="gap:8px"><input type="checkbox" name="ocu" ${sv('oncall_urgent', true) ? 'checked' : ''}> ${esc(tr('الطلب العاجل خارج الدوام يذهب للمناوب'))}</label>
       <div class="wide"><h3>${esc(tr('مستوى الخدمة بساعات العمل'))}</h3></div>
@@ -422,9 +422,9 @@ const IT_MORE = {
   // support groups, their members and the on-call rota
   async groups(box, ctx) {
     const [gs, gm, oc, mem, team] = await Promise.all([db.get('it_groups', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('it_group_members', { company_id: 'eq.' + S.cid }), db.get('it_oncall', { company_id: 'eq.' + S.cid, ends_at: 'gte.' + new Date(Date.now() - 7 * 864e5).toISOString(), order: 'starts_at' }),
-      db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), db.get('it_team', { company_id: 'eq.' + S.cid })]);
-    const tu = mem.filter(m => ['owner', 'admin'].includes(m.role) || team.some(t => t.user_id === m.user_id)), nm = u => { const m = mem.find(x => x.user_id === u); return m ? (m.employee_id && ctx.em[m.employee_id] ? ctx.em[m.employee_id].full_name : u.slice(0, 8)) : '—'; };
-    const uSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}><option value="">—</option>${tu.map(m => opt(m.user_id, nm(m.user_id), v)).join('')}</select>`;
+      membersNamed(), db.get('it_team', { company_id: 'eq.' + S.cid })]);
+    const tu = mem.filter(m => m.it && !m.gone), nm = u => (mem.find(x => x.user_id === u) || { name: '—' }).name;
+    const uSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}>${none(v)}${tu.map(m => opt(m.user_id, nm(m.user_id), v)).join('')}</select>`;
     itCard(box, { title: 'مجموعات الدعم', rows: gs, add: '+ مجموعة', empty: 'لا توجد مجموعات',
       note: 'يذهب الطلب للمجموعة التي تغطي نوعه، ثم لأحد أعضائها بالتناوب أو للأقل انشغالا. قائد المجموعة يصله التصعيد.',
       onRow: g => { const mine = g ? gm.filter(x => x.group_id === g.id).map(x => x.user_id) : [];
@@ -436,12 +436,12 @@ const IT_MORE = {
             let id = g && g.id; if (g) await db.upd('it_groups', { id: 'eq.' + g.id }, row); else { const [n] = await db.ins('it_groups', Object.assign(row, { company_id: S.cid })); id = n.id; }
             const want = [...$('select[name=mem]', d).selectedOptions].map(o => o.value);
             for (const u of want.filter(x => !mine.includes(x))) await db.ins('it_group_members', { group_id: id, user_id: u, company_id: S.cid });
-            for (const u of mine.filter(x => !want.includes(x))) await db.del('it_group_members', { group_id: 'eq.' + id, user_id: 'eq.' + u }); }, { wide: true }); },
+            for (const u of mine.filter(x => !want.includes(x) && tu.some(m => m.user_id === x))) await db.del('it_group_members', { group_id: 'eq.' + id, user_id: 'eq.' + u }); }, { wide: true }); },
       cols: [{ t: 'المجموعة', h: g => `<b>${esc(g.name)}</b>${g.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${(g.categories || []).map(c => esc(tr(IT_CAT[c]))).join('، ')}</div>` },
         { t: 'التوزيع', h: g => esc(tr(IT_GM[g.method])) }, { t: 'القائد', h: g => g.lead_user ? esc(nm(g.lead_user)) : '—' }, { t: 'الأعضاء', h: g => gm.filter(x => x.group_id === g.id).map(x => esc(nm(x.user_id))).join('، ') || '—' }] });
     itCard(box, { title: 'جدول المناوبة', rows: oc, add: '+ مناوبة', empty: 'لا توجد مناوبات',
       note: 'الطلب العاجل خارج الدوام يُسند للمناوب ويظهر له استدعاء في «طلب دعم تقني» وفي التنبيهات. إشعار الجوال الفوري ينتظر ربط واتساب الرسمي.',
-      onRow: o => dlg(o ? tr('مناوبة') : tr('مناوبة جديدة'), `<div class="fg">${field('المناوب', uSel('u', o && o.user_id, true))}${field('المجموعة', `<select name="g"><option value="">${esc(tr('كل الطلبات'))}</option>${gs.map(g => opt(g.id, g.name, o && o.group_id)).join('')}</select>`)}
+      onRow: o => dlg(o ? tr('مناوبة') : tr('مناوبة جديدة'), `<div class="fg">${field('المناوب', uSel('u', o && o.user_id, true))}${field('المجموعة', `<select name="g">${none(o && o.group_id, tr('كل الطلبات'))}${gs.map(g => opt(g.id, g.name, o && o.group_id)).join('')}</select>`)}
           ${field('من', `<input type="datetime-local" name="s" required value="${esc(o ? itLocal(o.starts_at) : '')}">`)}${field('إلى', `<input type="datetime-local" name="e" required value="${esc(o ? itLocal(o.ends_at) : '')}">`)}${field('ملاحظة', inp('n', o ? o.note || '' : '', 'maxlength="300"'), 'wide')}</div>`,
         async f => { const row = { user_id: f.u, group_id: blank(f.g), starts_at: new Date(f.s).toISOString(), ends_at: new Date(f.e).toISOString(), note: blank(f.n) };
           if (o) await db.upd('it_oncall', { id: 'eq.' + o.id }, row); else await db.ins('it_oncall', Object.assign(row, { company_id: S.cid })); }),

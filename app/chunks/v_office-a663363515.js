@@ -27,7 +27,7 @@ VIEWS['#/rooms'] = async (page, arg, q) => {
   $('#rmf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/rooms?d=' + formData(ev.target).d; };
   const roomForm = r => modal(r ? tr('تعديل القاعة') : tr('قاعة جديدة'), `<div class="fg">${field('الاسم', inp('n', r && r.name, 'required maxlength="80"'))}${field('السعة', inp('c', r && r.capacity, 'type="number" min="1" max="500"'))}${field('المكان', inp('l', r && r.location, 'maxlength="120"'))}
       ${field('التجهيزات', inp('f', r && r.features, 'maxlength="300" placeholder="' + esc(tr('شاشة، سبورة، اتصال مرئي')) + '"'), 'wide')}<label class="row small" style="gap:6px"><input type="checkbox" name="a" style="width:auto" ${!r || r.active ? 'checked' : ''}> ${esc(tr('مفعّلة'))}</label>
-      ${field('الفرع', `<select name="br"><option value="">—</option>${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`)}<label class="row small" style="gap:6px"><input type="checkbox" name="na" style="width:auto" ${r && r.needs_approval ? 'checked' : ''}> ${esc(tr('قاعة خاصة: الحجز يحتاج اعتماد الخدمات الإدارية'))}</label></div>`,
+      ${field('الفرع', `<select name="br">${none(r && r.branch_id)}${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`)}<label class="row small" style="gap:6px"><input type="checkbox" name="na" style="width:auto" ${r && r.needs_approval ? 'checked' : ''}> ${esc(tr('قاعة خاصة: الحجز يحتاج اعتماد الخدمات الإدارية'))}</label></div>`,
     { onOk: async f => { const id = await db.rpc('room_save', { p_company: S.cid, p_id: r ? r.id : null, p: { name: f.n, capacity: f.c, location: f.l, features: f.f, active: !!f.a } }); await db.rpc('room_opts_set', { p_room: id || r.id, p_needs: !!f.na, p_branch: f.br || null }); route(); } });
   if ($('#rmn', page)) $('#rmn', page).onclick = () => roomForm(null);
   if ($('#rml', page)) bindRows($('#rml', page), rooms, r => roomForm(r));
@@ -73,7 +73,7 @@ VIEWS['#/visitors'] = async (page, arg, q) => {
   const live = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
   const form = walk => modal(tr(walk ? 'زائر حاضر الآن' : 'زائر متوقع'), `<div class="fg">${field('اسم الزائر', inp('n', '', 'required maxlength="120"'))}${field('الجوال', inp('p', '', 'dir="ltr" inputmode="tel"'))}${field('الجهة', inp('o', '', 'maxlength="120"'))}
       ${field('آخر 4 أرقام من الهوية', inp('i', '', 'dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}${field('الغرض', inp('u', '', 'maxlength="300"'), 'wide')}
-      ${desk ? field('المضيف', `<select name="h"><option value="">—</option>${live.map(e => opt(e.id, e.full_name, S.emp || '')).join('')}</select>`) : ''}${walk ? field('رقم البطاقة', inp('b', '', 'maxlength="20"')) : field('موعد الوصول', `<input type="datetime-local" name="e" value="${today()}T10:00">`)}
+      ${desk ? field('المضيف', `<select name="h">${none(S.emp || '')}${live.map(e => opt(e.id, e.full_name, S.emp || '')).join('')}</select>`) : ''}${walk ? field('رقم البطاقة', inp('b', '', 'maxlength="20"')) : field('موعد الوصول', `<input type="datetime-local" name="e" value="${today()}T10:00">`)}
       ${field('نوع الزيارة', `<select name="k">${Object.entries(VK).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${brs.length > 1 ? field('الفرع', `<select name="br"><option value="">${esc(tr('فرع المضيف'))}</option>${brs.map(b => opt(b.id, b.name)).join('')}</select>`) : ''}</div>`,
     { onOk: async f => { await db.rpc('visitor_register', { p_company: S.cid, p: { name: f.n, phone: f.p, org: f.o, id_last4: f.i, purpose: f.u, host: desk ? f.h || '' : '', expected: f.e || '', walk_in: walk, badge: f.b || '', kind: f.k, branch: f.br || '' } }); route(); } });
   $('#vsq', page).onsubmit = e => { e.preventDefault(); location.hash = '#/visitors?v=all&q=' + encodeURIComponent(formData(e.target).q); };
@@ -234,10 +234,10 @@ VIEWS['#/changes'] = async (page, arg, q) => {
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x)) return `<span class="num small">${esc(saT(x))}</span>`;
     if (CHG_V[x] && (x === 'true' || x === 'false' || /(status|state)$/.test(f || ''))) return `<span class="small">${esc(tr(CHG_V[x]))}</span>`;
     return `<span class="small" dir="auto" data-nt>${esc(x.slice(0, 120))}</span>`; };
-  const entT = r => CHG_E[r.entity] || CHG_E2[r.entity] ? tr(CHG_E[r.entity] || CHG_E2[r.entity]) : r.entity;
+  const entT = r => CHG_E[r.entity] || CHG_E2[r.entity] ? tr(CHG_E[r.entity] || CHG_E2[r.entity]) : tblTitle(r.entity);
   const cols = [{ t: 'الوقت', h: r => `<span class="num small">${esc(saT(r.at))}</span>` },
     { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>${r.via === 'server' ? ` <span class="badge wait small">${esc(tr('مباشر'))}</span>` : ''}` },
-    { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(entT(r)) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
+    { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> <span${CHG_E[r.entity] || CHG_E2[r.entity] ? '' : ' data-nt'}>${esc(entT(r))}</span> <span class="small" data-nt>${esc(r.label || '')}</span>` },
     { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' },
     { t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام، ويرى المدير المالي سجلات المالية وحدها. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>

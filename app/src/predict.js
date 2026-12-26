@@ -183,12 +183,12 @@ async function prSales(box) {
 }
 
 async function prStock(box) {
-  const [st, su, pr, ex] = await Promise.all([db.rpc('pr_stock', { p_company: S.cid }), db.rpc('pr_suppliers', { p_company: S.cid }), db.rpc('pr_prices', { p_company: S.cid }), db.rpc('pr_expiry', { p_company: S.cid }).catch(() => [])]);
+  const [st, su, pr, ex] = await Promise.all([db.rpc('pr_stock', { p_company: S.cid }), db.rpc('pr_suppliers', { p_company: S.cid }), can('purch') ? db.rpc('pr_prices', { p_company: S.cid }) : null /* 0371: purchase prices are for purchasing; the storekeeper's page failed whole */, db.rpc('pr_expiry', { p_company: S.cid }).catch(() => [])]);
   const out = st.filter(s => s.days_left != null), slow = st.filter(s => s.slow);
   const tdo = WI.stockPlan(st).map(x => ({ lvl: x.days_left <= 7 ? 'bad' : 'wait', html: `${esc(tr('اطلب نحو'))} <b class="num">${x.qty}</b> ${esc(x.unit || '')} ${esc(tr('من'))} ${prB(x.name)} <span class="small num">(${esc(x.code)})</span>: ${esc(tr('ينفد بعد'))} <b class="num">${x.days_left}</b> ${esc(tr('يوما، والكمية تغطي'))} <span class="num">${x.cover}</span> ${esc(tr('يوما بمعدل الصرف الحالي.'))}`, go: '#/porders', goLabel: 'أوامر الشراء' }))
     .concat(WI.slowPlan(st).map(x => ({ html: `${prB(x.name)} ${esc(tr('راكد بقيمة'))} ${money(x.value)}${x.last_sale ? '، ' + esc(tr('آخر بيع')) + ' ' + fdate(x.last_sale) : ''}: ${esc(tr('اعرضه بخصم أو أوقف شراءه حتى يتحرك.'))}` })));
   box.innerHTML = `${prDo(tdo)}<div class="grid">${prCard('تنفد خلال أسبوعين', `<span class="num">${out.filter(s => s.days_left <= 14).length}</span>`)}${prCard('أصناف راكدة', `<span class="num">${slow.length}</span>`, money(slow.reduce((a, s) => a + n0(s.value), 0)))}
-      ${prCard('أسعار شراء ترتفع أكثر من 5%', `<span class="num">${pr.filter(p => +p.change_90 > 5).length}</span>`)}${prCard('دفعات لن تُباع قبل انتهاء صلاحيتها', `<span class="num">${ex.length}</span>`)}</div>
+      ${pr ? prCard('أسعار شراء ترتفع أكثر من 5%', `<span class="num">${pr.filter(p => +p.change_90 > 5).length}</span>`) : ''}${prCard('دفعات لن تُباع قبل انتهاء صلاحيتها', `<span class="num">${ex.length}</span>`)}</div>
     ${prSec('متى ينفد كل صنف', 'الرصيد الحالي ÷ متوسط الصرف اليومي في آخر 90 يوما.',
       tbl([{ t: 'الصنف', h: s => `<span class="num">${esc(s.code)}</span> <span data-nt>${esc(s.name)}</span>` }, { t: 'الرصيد', r: 1, h: s => `<span class="num">${+s.on_hand}</span>` }, { t: 'يوميا', r: 1, h: s => `<span class="num">${+s.per_day}</span>` },
         { t: 'ينفد في', h: s => s.runs_out ? fdate(s.runs_out) : '—' }, { t: 'باقي (أيام)', r: 1, h: s => `<b class="num ${s.days_left <= 14 ? 'bad' : s.days_left <= 30 ? 'wait' : ''}">${s.days_left}</b>` }], out, { empty: 'لا توجد أصناف لها صرف' }))}
@@ -198,7 +198,7 @@ async function prStock(box) {
       tbl([{ t: 'المورد', h: s => `<span data-nt>${esc(s.name)}</span>` }, { t: 'الأوامر', r: 1, h: s => `<span class="num">${s.orders}</span>` }, { t: 'مدة التوريد', r: 1, h: s => `<span class="num">${+s.lead_days}</span> ${esc(tr('يوما'))}` },
         { t: 'متوسط التأخير', r: 1, h: s => `<span class="num">${+s.late_days}</span>` }, { t: 'يتأخر في', r: 1, h: s => `<b class="num ${+s.late_pct > 30 ? 'bad' : ''}">${+s.late_pct}%</b>` },
         { t: 'الوصول المرجح', h: s => s.open_orders.slice(0, 3).map(o => `<span class="small num">${esc(o.no)}: ${fdate(o.likely)}</span>`).join('<br>') }], su, { empty: 'لا توجد استلامات كافية' }))}
-    ${prSec('اتجاه أسعار الشراء', 'ميل سعر الوحدة في فواتير الموردين (3 فواتير على الأقل): نسبة التغير كل 90 يوما والسعر المتوقع بعدها.',
+    ${!pr ? '' : prSec('اتجاه أسعار الشراء', 'ميل سعر الوحدة في فواتير الموردين (3 فواتير على الأقل): نسبة التغير كل 90 يوما والسعر المتوقع بعدها.',
       tbl([{ t: 'الصنف', h: p => `<span class="num">${esc(p.code)}</span> <span data-nt>${esc(p.name)}</span>` }, { t: 'أول سعر', r: 1, h: p => money(p.first_price) }, { t: 'آخر سعر', r: 1, h: p => money(p.last_price) },
         { t: 'التغير / 90 يوما', r: 1, h: p => p.change_90 == null ? '—' : `<b class="num ${+p.change_90 > 5 ? 'bad' : +p.change_90 < 0 ? 'ok' : ''}">${+p.change_90}%</b>` }, { t: 'المتوقع', r: 1, h: p => money(p.next_price) }], pr, { empty: 'لا توجد فواتير مشتريات كافية' }))}
     ${prSec('دفعات قد تنتهي صلاحيتها قبل بيعها', 'الكمية المتبقية بعد البيع المتوقع حتى تاريخ الانتهاء.',
