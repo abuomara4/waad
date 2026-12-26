@@ -199,6 +199,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0361_store_links.sql**: store_events, store_installs, store_items, store_link_secrets, store_link_starts, store_link_state, store_links, store_orders
 - **0362_face_match.sql**: att_face_auto, att_photo_free, face_consents, face_off, face_reviewers, face_settings, face_templates
 - **0363_account_deletion.sql**: account_deletions, former_accounts
+- **0365_store_stock_issue.sql**: store_issue_backs, store_issue_lines, store_issues
 
 ## Functions
 
@@ -511,3 +512,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0361_store_links.sql**: c61_patch, sl_admin_of, sl_create, sl_due, sl_event, sl_event_done, sl_event_get, sl_fee_item, sl_hash, sl_install_claim, sl_install_put, sl_invoice_guard, sl_invoice_vat, sl_item, sl_items_put, sl_keys, sl_known, sl_link_for_admin, sl_live, sl_off, sl_offer, sl_order_for, sl_order_gone, sl_order_put, sl_pending_put, sl_place, sl_problem, sl_progress, sl_push_done, sl_push_rows, sl_refresh_begin, sl_refresh_done, sl_shop_refused, sl_sold, sl_state_take, sl_synced, sl_uninstalled, sl_vat_spread, store_item_match, store_item_send, store_link_confirm, store_link_invoicer, store_link_off, store_link_pause, store_link_set, store_link_start, store_links_view, store_order_accept, store_order_close, store_order_fix, store_order_view, store_sync_ask
 - **0362_face_match.sql**: att_face_auto_trg, att_face_can, att_face_mark, att_face_queue, att_face_ref_set, att_photo_free_guard, att_photos, att_ways, audit_shown, face_alerts, face_confirm, face_consent, face_cover, face_end_trg, face_enrol, face_enrol_photo, face_hr_emp, face_mine, face_on, face_people, face_person_set, face_photo_ask, face_photo_lift, face_purge, face_result_put, face_reviewers_set, face_setup_get, face_setup_set, face_template_mine, face_way_set, face_ways, face_wipe
 - **0363_account_deletion.sql**: account_delete_cancel, account_delete_decide, account_delete_ended, account_delete_list, account_delete_may, account_delete_member_gone, account_delete_mine, account_delete_request, account_delete_run_due, account_delete_stop, account_empty, account_in_use, c19_uname, f2_push_due, former_name, retention_run_all, ro_exempt, user_label
+- **0365_store_stock_issue.sql**: c63_patch, sl_books_can, sl_entry_live, sl_issue, sl_issue_back, sl_issue_partial, sl_issue_void, sl_note_for, store_books_count, store_books_cover, store_books_view, store_issue_late, store_issue_return, store_order_issues

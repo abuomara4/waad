@@ -116,8 +116,9 @@ export function stores(d: Deps) {
   async function pull(a: Api, until: number): Promise<number> {
     const link = a.k.link, old = !a.k.resume_mark || Date.parse(a.k.resume_mark) < d.now() - DAY, mark = old ? new Date(d.now()).toISOString() : a.k.resume_mark!; let at = old ? null : a.k.resume, n = 0;
     const reached = (r: string | null) => d.rpc('sl_progress', { p_link: link, p_resume: r, p_mark: mark });
+    if (old && a.k.resume_mark) await reached(null);   // a place kept for more than a day is dropped with its moment, else every later run would find it old again and start over for ever
     if (a.k.platform === 'zid') {
-      const from = encodeURIComponent(riyadhText(new Date(Math.max(Date.parse(a.k.watermark), Date.parse(a.k.since)) - 15 * 60e3))); let cur: string | null = at || '';
+      const from = encodeURIComponent(riyadhText(new Date(Date.parse(a.k.watermark) - 15 * 60e3))); let cur: string | null = at || '';
       while (cur !== null) {
         if (d.now() > until) return n;
         let j: Any; try { j = await a.call('GET', `/v1/managers/store/orders?payload_type=default&date_attribute=updated_at&date_from=${from}&per_page=50&cursor=${encodeURIComponent(cur)}`); }

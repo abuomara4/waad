@@ -12,6 +12,9 @@ const STP = (() => {
   const ERR = { auth: 'لم يعد المتجر يقبل الربط: أعد ربطه من جديد', rate: 'طلبات كثيرة على المتجر، يعيد وعد المحاولة وحده', down: 'المتجر لا يرد الآن، يعيد وعد المحاولة وحده ولا يضيع طلب', scope: 'صلاحية ناقصة: افتح التطبيق في لوحة متجرك ووافق على صلاحياته ثم أعد الربط', hooks: 'التنبيه الفوري غير مفعّل، والطلبات تصل بالمزامنة الدورية', other: 'رد غير متوقع من المتجر، يعيد وعد المحاولة وحده' };
   const PERR = { refused: 'رفضه المتجر: راجع الصنف في لوحة المتجر', variant_price: 'سعر الخيارات لا يُرسل: عدّله في المتجر', location: 'لا يوجد موقع مخزون افتراضي في المتجر' };
   const BACK = { off: 'الربط مع هذه المنصة غير متاح بعد', state: 'انتهت مهلة الربط أو استُخدم الرابط من قبل: ابدأ من جديد', exchange: 'لم يكتمل الربط مع المتجر: ابدأ من جديد', store: 'لم يُعرف المتجر من حسابه: ابدأ من جديد' };
+  // the goods of a handed over order, and the total of the orders picked (in halalas, so no float noise)
+  const STOCK = { full: ['خرج من المخزون', 'ok'], part: ['خرج بعضه', 'wait'], none: ['لم يخرج', 'wait'], service: ['لا صنف مخزني', ''] };
+  const total = rs => { const h = k => (rs || []).reduce((a, r) => a + Math.round((+r[k] || 0) * 100), 0) / 100; return { n: (rs || []).length, net: h('net'), vat: h('vat'), total: h('total') }; };
   const why = r => (r || []).map(k => WHY[k] || WHY.fields);
   const canAccept = o => !!o && o.status === 'ready' && !!o.shop_order_id;
   const canFix = o => !!o && ['held', 'unpaid', 'ready'].includes(o.status);
@@ -22,6 +25,6 @@ const STP = (() => {
   }
   // a saved setting that sends something out needs its warehouse, and a person who read the warning
   const setErr = f => f.push_stock && !f.warehouse ? 'اختر المستودع الذي تُرسل كمياته' : !(+f.safety >= 0) ? 'كمية الأمان صفر أو أكثر' : '';
-  return { PLAT, LINK, ORD, PAY, ATT, WHY, ERR, PERR, BACK, why, canAccept, canFix, sums, setErr };
+  return { PLAT, LINK, ORD, PAY, ATT, WHY, ERR, PERR, BACK, STOCK, total, why, canAccept, canFix, sums, setErr };
 })();
 if (typeof module !== 'undefined') module.exports = STP;

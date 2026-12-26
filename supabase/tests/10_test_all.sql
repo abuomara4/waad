@@ -23891,6 +23891,205 @@ set role anon; select t.err(format('select public.account_delete_request(%L)', :
 select set_config('request.jwt.claim.sub', '', false);
 -- ================= 0363 END =================
 
+-- ===== 0365: goods of a store order that the platform invoices leave the stock with their cost =====
+\set o63 '00000000-0000-0000-0000-000000036501'
+\set x63 '00000000-0000-0000-0000-000000036502'
+\set s63 '00000000-0000-0000-0000-000000036503'
+\set e63 '00000000-0000-0000-0000-000000036504'
+insert into auth.users(id, email) values (:'o63', 'o63@test'), (:'x63', 'x63@test'), (:'s63', 's63@test'), (:'e63', 'e63@test');
+select set_config('request.jwt.claim.sub', :'x63', false); set role authenticated;
+select public.create_company('منشأة أخرى 363', '300000000036503', '1010000366') as cx63 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select public.create_company('متجر 363', '300000000036513', '1010000367') as c63 \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c63', 'AV', 'صنف بالمتوسط', 'stock', 50, 15) returning id as av63 \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c63', 'FF', 'صنف وارد أولا', 'stock', 60, 15) returning id as ff63 \gset
+select public.cost_method_set(:'c63', 'fifo', array[:'ff63']::uuid[], null, 'اختبار') is not null as x63a \gset
+select public.stock_adjust(:'c63', :'av63', current_date, 10, 10, 'رصيد أول', null, null, true) is not null as x63a \gset
+select public.stock_adjust(:'c63', :'av63', current_date, 10, 16, 'رصيد ثان', null, null, true) is not null as x63a \gset
+select public.stock_adjust(:'c63', :'ff63', current_date, 5, 20, 'رصيد أول', null, null, true) is not null as x63a \gset
+select public.stock_adjust(:'c63', :'ff63', current_date, 5, 30, 'رصيد ثان', null, null, true) is not null as x63a \gset
+select id as w63 from public.warehouses where company_id = :'c63' limit 1 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c63', :'s63', 'accountant');
+insert into public.member_perms(company_id, user_id, perm) values (:'c63', :'s63', 'sales');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c63', 'E63', 'موظف 363', true, 'm', 'بائع', '2024-01-01', 4000) returning id as emp63 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c63', :'e63', 'employee', :'emp63');
+select set_config('request.jwt.claim.sub', '', false);
+select public.sl_create(:'c63', :'o63', 'zid', '6063', 'متجر زد', :'seal61') as l63 \gset
+-- independent of every function under test: the balance of an account, the pieces and the value from the raw rows
+create or replace function t.gl63(p_c uuid, p_a text) returns numeric language sql as $$ select coalesce(sum(debit - credit), 0) from public.journal_lines where company_id = p_c and account_code = p_a $$;
+create or replace function t.q63(p_i uuid) returns numeric language sql as $$ select coalesce(sum(qty), 0) from public.stock_moves where item_id = p_i $$;
+create or replace function t.v63(p_c uuid) returns numeric language sql as $$ select coalesce(sum(value), 0) from public.stock_moves where company_id = p_c $$;
+create or replace function t.put63(p_l uuid, p_id text, p_av int, p_ff int) returns text language sql as $$
+  select public.sl_order_put(p_l, t.o61(p_id, (select jsonb_agg(x) from (select t.l61('AV', p_av, p_av * 50) x where p_av > 0 union all select t.l61('FF', p_ff, p_ff * 60) where p_ff > 0 union all select t.l61('x', 1, 20, 'ship')) z), (p_av * 50 + p_ff * 60 + 20) * 0.15, (p_av * 50 + p_ff * 60 + 20) * 1.15)) $$;
+create or replace function t.acc63(p_l uuid, p_id text) returns uuid language sql as $$ select public.shop_order_accept((select shop_order_id from public.store_orders where link_id = p_l and ext_id = p_id)) $$;
+create or replace function t.dlv63(p_o uuid, p_av int, p_ff int) returns uuid language sql as $$
+  select public.delivery_post(p_o, jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', l.id, 'qty', case i.code when 'AV' then p_av else p_ff end)) from public.sales_order_lines l join public.items i on i.id = l.item_id where l.order_id = p_o and case i.code when 'AV' then p_av when 'FF' then p_ff else 0 end > 0))) $$;
+grant execute on function t.acc63(uuid, text), t.dlv63(uuid, int, int) to authenticated;
+select t.eq(t.gl63(:'c63', '1300'), 510, 'store stock (0365): 260 + 250 in the books to begin with');
+select t.put63(:'l63', '1', 3, 7) as p63 \gset
+select t.put63(:'l63', '2', 2, 0) as p63 \gset
+select t.put63(:'l63', '3', 1, 0) as p63 \gset
+select t.put63(:'l63', '4', 1, 0) as p63 \gset
+select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select t.err($$select public.store_link_set('$$ || :'l63' || $$', '{"invoice_by":"waad","issue_stock":true}')$$, 'منصة المتجر', 'store stock (0365): only where the platform invoices');
+select public.store_link_set(:'l63', jsonb_build_object('invoice_by', 'platform', 'warehouse', :'w63', 'push_stock', true));
+reset role;
+select t.ok((select not issue_stock from public.store_links where id = :'l63'), 'store stock (0365): off until it is chosen');
+select set_config('request.jwt.claim.sub', :'s63', false); set role authenticated;
+select t.acc63(:'l63', '2') as so63b \gset
+select t.dlv63(:'so63b', 2, 0) as dn63b \gset
+reset role;
+select t.ok(t.gl63(:'c63', '1300') = 510 and t.q63(:'av63') = 20 and not exists(select 1 from public.store_issues where company_id = :'c63'), 'store stock (0365): off: a delivery moves nothing in the books, as before');
+select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select public.store_link_set(:'l63', jsonb_build_object('invoice_by', 'platform', 'warehouse', :'w63', 'push_stock', true, 'issue_stock', true));
+reset role; select set_config('request.jwt.claim.sub', :'s63', false); set role authenticated;
+select t.acc63(:'l63', '1') as so63 \gset
+reset role;
+select t.eq(t.ofr61(:'l63', :'av63'), 13, 'store stock (0365): offered: 20 less 2 delivered, 3 accepted, 1 and 1 waiting');
+set role authenticated;
+select t.dlv63(:'so63', 2, 7) as dn63 \gset
+reset role;
+-- average (100 + 160) / 20 = 13 → 26; first in first out 5 × 20 + 2 × 30 = 160
+select t.ok(t.q63(:'av63') = 18 and t.q63(:'ff63') = 3 and t.gl63(:'c63', '5100') = 186 and t.gl63(:'c63', '1300') = 324 and t.v63(:'c63') = 324, 'store stock (0365): handed over: the pieces leave at their own cost, 26 + 160, books and stock agree', t.gl63(:'c63', '5100') || ' ' || t.gl63(:'c63', '1300') || ' ' || t.v63(:'c63'));
+select t.ok(t.gl63(:'c63', '4100') = 0 and t.gl63(:'c63', '4200') = 0 and t.gl63(:'c63', '2200') = 0 and t.gl63(:'c63', '1200') = 0 and not exists(select 1 from public.sales_invoices where company_id = :'c63'), 'store stock (0365): no revenue, no VAT, no receivable, no invoice');
+select t.eq(t.ofr61(:'l63', :'av63'), 13, 'store stock (0365): what is offered does not change: nothing is taken off twice');
+select t.ok((select sum(out_uninvoiced) = 2 from public.stock_reserved(:'c63') where item_id = :'av63'), 'store stock (0365): delivered and not yet out of the books: only the earlier order');
+set role authenticated;
+select t.dlv63(:'so63', 1, 0) as dn63c \gset
+reset role;
+select t.ok(t.gl63(:'c63', '5100') = 199 and t.gl63(:'c63', '1300') = 311 and (select status = 'closed' and reason is null from public.sales_orders where id = :'so63'), 'store stock (0365): the last piece: 13 more, and the order is closed');
+select t.ok(public.sl_issue(:'dn63', null) is null and t.gl63(:'c63', '5100') = 199, 'store stock (0365): the same delivery never leaves twice');
+-- a return: 2 of the 7, at the cost they left with (160 × 2 / 7 = 45.71)
+select id as fl63 from public.sales_order_lines where order_id = :'so63' and item_id = :'ff63' order by id limit 1 \gset
+set role authenticated;
+select t.err($$select public.store_issue_return('$$ || :'dn63' || $$', '[{"line":$$ || :fl63 || $$,"qty":8}]', 'مرتجع')$$, 'أكبر مما خرج', 'store stock (0365): not more than left');
+select t.err($$select public.store_issue_return('$$ || :'dn63' || $$', '[{"line":$$ || :fl63 || $$,"qty":-1}]', 'مرتجع')$$, 'أكبر من صفر', 'store stock (0365): nor less than one');
+select t.err($$select public.store_issue_return('$$ || :'dn63' || $$', '[{"line":$$ || :fl63 || $$,"qty":1}]', '')$$, 'السبب', 'store stock (0365): with a reason');
+select public.store_issue_return(:'dn63', jsonb_build_array(jsonb_build_object('line', :fl63, 'qty', 2)), 'أرجعها العميل') as x63a \gset
+reset role;
+select t.ok(t.q63(:'ff63') = 5 and t.gl63(:'c63', '5100') = 153.29 and t.gl63(:'c63', '1300') = 356.71 and t.v63(:'c63') = 356.71, 'store stock (0365): two come back at the cost they left with, 45.71', t.gl63(:'c63', '5100') || ' ' || t.gl63(:'c63', '1300'));
+-- the delivery cancelled: exactly what is still out, to the halala
+set role authenticated;
+select public.delivery_void(:'dn63', 'سُجّل خطأ');
+select t.err($$select public.delivery_void('$$ || :'dn63' || $$', 'مرة أخرى')$$, 'ملغى', 'store stock (0365): cancelled once');
+select t.err($$select public.store_issue_return('$$ || :'dn63' || $$', '[{"line":$$ || :fl63 || $$,"qty":1}]', 'مرتجع')$$, 'لم تخرج|ملغى', 'store stock (0365): and nothing returns after it');
+reset role;
+select t.ok(t.q63(:'av63') = 19 and t.q63(:'ff63') = 10 and t.gl63(:'c63', '5100') = 13 and t.gl63(:'c63', '1300') = 497 and t.v63(:'c63') = 497 and (select status = 'open' from public.sales_orders where id = :'so63'), 'store stock (0365): cancelled: 186 back in all, only the single piece (13) is still out, the order is open again', t.gl63(:'c63', '5100') || ' ' || t.gl63(:'c63', '1300'));
+select t.ok(not exists(select 1 from public.journal_lines where company_id = :'c63' group by entry_id having sum(debit) <> sum(credit)), 'store stock (0365): every entry balances');
+set role authenticated;
+select t.dlv63(:'so63', 2, 7) as dn63d \gset
+reset role;
+select t.ok(t.q63(:'av63') = 17 and t.q63(:'ff63') = 3 and (select count(*) = 3 from public.store_issues where order_id = :'so63'), 'store stock (0365): delivered again: it leaves again');
+-- delivered before the option was on
+select set_config('request.jwt.claim.sub', :'s63', false); set role authenticated;
+reset role; select t.gl63(:'c63', '5100') as g63 \gset
+set role authenticated;
+select public.store_issue_late(:'dn63b', null) as x63a \gset
+select t.err($$select public.store_issue_late('$$ || :'dn63b' || $$', null)$$, 'من قبل', 'store stock (0365): an earlier delivery leaves once');
+reset role;
+select t.ok(t.q63(:'av63') = 15 and t.gl63(:'c63', '5100') = :g63 + 26 and t.gl63(:'c63', '1300') = t.v63(:'c63'), 'store stock (0365): an earlier delivery can leave afterwards');
+-- the driver hands over a part (0356): one of three
+select set_config('request.jwt.claim.sub', '', false);
+select public.sl_order_put(:'l63', t.o61('77', jsonb_build_array(t.l61('AV', 3, 150)), 22.50, 172.50)) as p63 \gset
+select set_config('request.jwt.claim.sub', :'s63', false); set role authenticated;
+select t.acc63(:'l63', '77') as so63p \gset
+reset role; select t.gl63(:'c63', '5100') as g63p, t.gl63(:'c63', '1300') as h63p, t.q63(:'av63') as q63p \gset
+set role authenticated; select t.dlv63(:'so63p', 3, 0) as dn63p \gset
+reset role;
+select t.ok(t.gl63(:'c63', '5100') = :g63p + 39, 'store stock (0365): three pieces at 13 on the vehicle');
+select id as dl63p from public.delivery_note_lines where note_id = :'dn63p' \gset
+select public.dn_partial(:'dn63p', jsonb_build_array(jsonb_build_object('line', :dl63p, 'qty', 1)), 'رفض قطعتين') as dn63q \gset
+select t.ok(t.gl63(:'c63', '5100') = :g63p + 13 and t.gl63(:'c63', '1300') = :h63p - 13 and t.gl63(:'c63', '1300') = t.v63(:'c63') and t.q63(:'av63') = :q63p - 1, 'store stock (0365): one kept, two came back: only one piece is out, books and stock agree', t.gl63(:'c63', '5100') || ' ' || t.q63(:'av63'));
+select t.ok((select delivered = 1 and issued = 1 from public.sales_order_lines where order_id = :'so63p' and item_id = :'av63') and (select status = 'open' from public.sales_orders where id = :'so63p') and (select count(*) = 1 from public.store_issues where order_id = :'so63p' and note_id = :'dn63q'), 'store stock (0365): the issue follows the new note, and two are still to deliver');
+select t.ok(public.delivered_uninvoiced(:'av63') = (select coalesce(sum(greatest(l.delivered - l.invoiced - l.issued, 0)), 0) from public.sales_order_lines l join public.sales_orders o on o.id = l.order_id where l.item_id = :'av63' and o.kind = 'order' and o.status <> 'cancelled'), 'store stock (0365): nothing is waiting twice');
+set role authenticated;
+select t.dlv63(:'so63p', 2, 0) as dn63r \gset
+select public.delivery_void(:'dn63q', 'أُعيد الطلب');
+reset role;
+select t.ok(t.gl63(:'c63', '5100') = :g63p + 26 and t.q63(:'av63') = :q63p - 2 and (select delivered = 2 and issued = 2 from public.sales_order_lines where order_id = :'so63p' and item_id = :'av63'), 'store stock (0365): the rest delivered, the first note cancelled: two pieces out, once each');
+set role authenticated; select public.delivery_void(:'dn63r', 'أُعيد الطلب');
+reset role;
+select t.ok(t.gl63(:'c63', '5100') = :g63p and t.gl63(:'c63', '1300') = :h63p and t.q63(:'av63') = :q63p and (select delivered = 0 and issued = 0 from public.sales_order_lines where order_id = :'so63p' and item_id = :'av63'), 'store stock (0365): all cancelled: the books are where they began');
+-- a recall finds the customer of a delivery that has no Waad invoice
+select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+insert into public.items(company_id, code, name, type, sale_price, vat_rate, track_expiry) values (:'c63', 'EX', 'صنف بصلاحية', 'stock', 50, 15, true) returning id as ex63 \gset
+select public.stock_adjust(:'c63', :'ex63', current_date, 4, 0.01, 'رصيد أول', null, current_date + 90, true) is not null as x63a \gset
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select public.sl_order_put(:'l63', t.o61('9', jsonb_build_array(t.l61('EX', 1, 50)), 7.50, 57.50)) as p63 \gset
+select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select t.acc63(:'l63', '9') as so63x \gset
+select public.delivery_post(:'so63x', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_order_lines where order_id = :'so63x'))) as dn63x \gset
+select t.ok((select jsonb_array_length(v->'sold') = 1 and v->'sold'->0->>'note' = :'dn63x' and v->'sold'->0->>'invoice' is null and (v->'sold'->0->>'qty')::numeric = 1 from (select public.batch_trace(:'c63', :'ex63', (select jsonb_agg(jsonb_build_object('batch', batch, 'expiry', expiry)) from public.stock_batches where item_id = :'ex63')) v) z), 'store stock (0365): a recall names the customer and his delivery note');
+select public.store_issue_return(:'dn63x', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_order_lines where order_id = :'so63x' and item_id = :'ex63'), 'أرجعها العميل');
+reset role; select set_config('request.jwt.claim.sub', :'s63', false);
+select t.ok((select count(*) = 1 from public.stock_moves where item_id = :'ex63' and source = 'return' and qty = 1), 'store stock (0365): a return is a return in the stock reports');
+select t.ok((select sum(qty) = 4 and count(*) = 1 from public.stock_batches where item_id = :'ex63'), 'store stock (0365): returned, the piece is back in its own batch');
+set role authenticated; select public.delivery_void(:'dn63x', 'اختبار الاستدعاء'); reset role;
+select t.ok(t.q63(:'ex63') = 4 and t.gl63(:'c63', '1300') = t.v63(:'c63'), 'store stock (0365): cancelled after all of it came back: nothing comes back twice');
+-- closed books
+update public.companies set books_closed_through = current_date where id = :'c63';
+set role authenticated;
+select t.acc63(:'l63', '3') as so63c \gset
+select t.err($$select t.dlv63('$$ || :'so63c' || $$', 1, 0)$$, 'الفترة مقفلة', 'store stock (0365): a closed period refuses the delivery whole');
+reset role; update public.companies set books_closed_through = null where id = :'c63';
+insert into public.module_locks(company_id, module, through) values (:'c63', 'stock', current_date);
+set role authenticated;
+select t.err($$select t.dlv63('$$ || :'so63c' || $$', 1, 0)$$, 'مقفلة', 'store stock (0365): and so does a locked stock module');
+reset role; delete from public.module_locks where company_id = :'c63';
+select t.ok(t.q63(:'av63') = 15 and (select max(delivered) = 0 from public.sales_order_lines where order_id = :'so63c'), 'store stock (0365): nothing half done');
+-- never together with a Waad invoice
+set role authenticated;
+select t.dlv63(:'so63c', 1, 0) as dn63e \gset
+reset role; select set_config('request.jwt.claim.sub', :'o63', false); set role authenticated;
+select public.store_link_invoicer(:'l63', 'waad');
+select t.ok((select not issue_stock from public.store_links where id = :'l63'), 'store stock (0365): choosing Waad to invoice turns it off');
+select t.err($$select public.order_invoice('$$ || :'so63c' || $$', '{}')$$, 'ليس مفتوح|خرجت بضاعته', 'store stock (0365): no Waad invoice for an order whose goods left this way');
+reset role; update public.sales_orders set status = 'open' where id = :'so63c'; set role authenticated;
+select t.err($$select public.order_invoice('$$ || :'so63c' || $$', '{}')$$, 'خرجت بضاعته', 'store stock (0365): nor by another way');
+select public.delivery_void(:'dn63e', 'تصدر الفاتورة من وعد');
+select public.order_invoice(:'so63c', '{}') as x63a \gset
+reset role;
+select t.ok(t.q63(:'av63') = 14 and t.gl63(:'c63', '1300') = t.v63(:'c63') and t.gl63(:'c63', '4100') = -50, 'store stock (0365): the delivery cancelled, the invoice takes the piece out, once');
+set role authenticated;
+select public.store_link_set(:'l63', jsonb_build_object('invoice_by', 'platform', 'warehouse', :'w63', 'issue_stock', true));
+select t.dlv63(:'so63c', 1, 0) as dn63f \gset
+reset role;
+select t.ok(t.q63(:'av63') = 14 and not exists(select 1 from public.store_issues where note_id = :'dn63f'), 'store stock (0365): an order Waad invoiced leaves nothing more at its delivery');
+-- the orders whose revenue the company has not recorded yet
+set role authenticated;
+select t.ok((select jsonb_array_length(v->'rows') = 2 and (select (r->>'net')::numeric = 590 and (r->>'vat')::numeric = 88.50 and (r->>'total')::numeric = 678.50 and r->>'stock' = 'full' from jsonb_array_elements(v->'rows') r where r->>'ext_no' = 'R1') from (select public.store_books_view(:'c63', 'open') v) z), 'store stock (0365): the handed over orders without a revenue entry, with their net, VAT and total', public.store_books_view(:'c63', 'open')::text);
+select t.eq(public.store_books_count(:'c63'), 2, 'store stock (0365): and their number for the bell');
+select public.post_manual_journal(:'c63', current_date, 'مبيعات المتجر من تقرير المنصة', '[{"a":"1110","d":815.35},{"a":"4100","c":690},{"a":"4200","c":19},{"a":"2200","c":106.35}]') as je63 \gset
+select id as r63a from public.store_orders where link_id = :'l63' and ext_id = '1' \gset
+select id as r63b from public.store_orders where link_id = :'l63' and ext_id = '2' \gset
+select id as r63d from public.store_orders where link_id = :'l63' and ext_id = '4' \gset
+select t.acc63(:'l63', '4') as so63d \gset
+select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63d' || $$']::uuid[], '$$ || :'je63' || $$')$$, 'لم يُسلَّم', 'store stock (0365): an order not handed over is not covered');
+select t.ok((select (v->>'orders_net')::numeric = 710 and (v->>'entry_net')::numeric = 709 and (v->>'diff')::numeric = -1 and (v->>'n')::int = 2 from (select public.store_books_cover(:'c63', array[:'r63a', :'r63b']::uuid[], :'je63') v) z), 'store stock (0365): 590 + 120 against the entry''s 709: the difference is said, not hidden');
+select t.ok(jsonb_array_length(public.store_books_view(:'c63', 'open')->'rows') = 0 and public.store_books_count(:'c63') = 0, 'store stock (0365): covered, and off the list');
+select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63a' || $$']::uuid[], '$$ || :'je63' || $$')$$, 'من قبل', 'store stock (0365): an order is covered once');
+select public.reverse_journal(:'je63') is not null as x63a \gset
+select t.eq(public.store_books_count(:'c63'), 2, 'store stock (0365): the entry reversed: its orders are back on the list');
+select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63a' || $$']::uuid[], '$$ || :'je63' || $$')$$, 'معكوس', 'store stock (0365): a reversed entry covers nothing');
+select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63a' || $$']::uuid[], (select entry_id from public.store_issues where note_id = '$$ || :'dn63d' || $$'))$$, 'قيد', 'store stock (0365): nor the stock entry itself');
+-- who may
+reset role; select set_config('request.jwt.claim.sub', :'s63', false); set role authenticated;
+select t.err($$select public.store_books_view('$$ || :'c63' || $$', 'open')$$, '42501|غير مصرح', 'store stock (0365): costs and entries are not for the sales role');
+select t.ok(public.store_books_count(:'c63') is null and (select count(*) = 0 from public.store_issues) and (select count(*) = 0 from public.store_issue_lines), 'store stock (0365): nor the issues and their cost');
+select t.ok((select jsonb_array_length(v) >= 3 and v::text !~ 'cost' from (select public.store_order_issues(:'r63a') v) z), 'store stock (0365): it sees what left and what came back, without the cost');
+reset role; select set_config('request.jwt.claim.sub', :'e63', false); set role authenticated;
+select t.err($$select public.store_order_issues('$$ || :'r63a' || $$')$$, '42501|غير مصرح', 'store stock (0365): not for a plain employee');
+select t.err($$select public.store_issue_return('$$ || :'dn63d' || $$', '[{"line":$$ || :fl63 || $$,"qty":1}]', 'مرتجع')$$, '42501|غير مصرح', 'store stock (0365): nor a return');
+reset role; select set_config('request.jwt.claim.sub', :'x63', false); set role authenticated;
+select t.err($$select public.store_books_view('$$ || :'c63' || $$', 'open')$$, '42501|غير مصرح', 'store stock (0365): not for another company');
+select t.err($$select public.store_issue_late('$$ || :'dn63d' || $$', null)$$, '42501|غير مصرح', 'store stock (0365): nor an issue');
+select t.err($$select public.store_issue_return('$$ || :'dn63d' || $$', '[]', 'مرتجع')$$, '42501|غير مصرح', 'store stock (0365): nor a return from it');
+select t.err($$select public.store_books_cover('$$ || :'c63' || $$', array['$$ || :'r63a' || $$']::uuid[], null)$$, '42501|غير مصرح', 'store stock (0365): nor a cover');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok(not has_function_privilege('authenticated', 'public.sl_issue(uuid, date)', 'execute') and not has_function_privilege('authenticated', 'public.sl_issue_void(uuid, text)', 'execute') and not has_function_privilege('authenticated', 'public.sl_issue_partial(uuid, uuid, text)', 'execute') and not has_function_privilege('anon', 'public.store_books_count(uuid)', 'execute'), 'store stock (0365): helpers are closed');
+-- ===== end of 0365 =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

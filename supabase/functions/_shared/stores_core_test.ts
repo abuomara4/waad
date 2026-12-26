@@ -19,7 +19,7 @@ function world(env: Record<string, string> = ENV) {
     sl_install_put: a => { const l: any = Object.values(w.links).find((x: any) => x.platform === a.p_platform && x.merchant === a.p_merchant && x.status !== 'off'); if (l) { l.s = a.p_sealed; l.ver++; l.lease = null; l.status = 'on'; return 'renewed'; } w.installs[a.p_merchant] = a; return 'waiting'; },
     sl_install_claim: a => { const c = a.p_code.replace(/\W/g, '').toUpperCase(), s = w.starts[c]; if (!s) return 'bad_code'; const i = w.installs[a.p_merchant]; if (!i) return 'no_install'; delete w.starts[c]; mk('salla', a.p_merchant, i.p_sealed); return 'linked'; },
     sl_keys: a => { const l = w.links[a.p_link]; return l && l.s ? { link: l.id, platform: l.platform, merchant: l.merchant, live: live(l), status: l.status, access: l.s.access, refresh: l.s.refresh, bearer: l.s.bearer, hook: l.s.hook, expires: l.s.expires, issued: l.issued, ver: l.ver, watermark: l.watermark, since: l.since, err: l.err, resume: l.resume || null, resume_mark: l.resume_mark || null } : null; },
-    sl_progress: a => { const l = w.links[a.p_link]; l.resume = a.p_resume; l.resume_mark = a.p_resume === null ? null : l.resume_mark || a.p_mark; },
+    sl_progress: a => { const l = w.links[a.p_link]; l.resume_mark = a.p_resume === null ? null : l.resume && l.resume_mark < a.p_mark ? l.resume_mark : a.p_mark; l.resume = a.p_resume; },
     sl_refresh_begin: a => { const l = w.links[a.p_link]; if (!l?.s || l.ver !== a.p_ver || l.lease) return null; return l.lease = 'lease' + ++n; },
     sl_refresh_done: a => { if (w.failSave-- > 0) throw new Error('db'); const l = w.links[a.p_link]; if (!l?.s || l.lease !== a.p_lease) return false; l.s = { ...l.s, ...a.p_sealed, hook: l.s.hook }; l.ver++; l.lease = null; l.issued = new Date(w.t).toISOString(); return true; },
     sl_problem: a => { w.problems.push(a.p_err); const l = w.links[a.p_link]; if (l) { l.err = a.p_err; if (a.p_err === 'auth' && l.status === 'on') l.status = 'reconnect'; } },
@@ -138,6 +138,15 @@ Deno.test('Salla catch-up: more than 600 orders in one run', async () => {
 Deno.test('Zid catch-up: a backlog longer than one run is finished by the next ones', async () => {
   const x = world(), l = await x.linkZid(), mark = l.watermark = l.since; x.S.zid.orders = backlog(260, (i, t) => zidSample({ set: { id: i, created_at: t, updated_at: t } })); x.w.t = NOW + 7200e3; slow(x, 9000);
   for (let k = 0; k < 4 && l.watermark === mark; k++) await x.app.sync(l.id, x.w.t + 20000); assertEquals([Object.keys(x.w.orders).length, l.watermark === mark], [260, false]);
+});
+Deno.test('Zid catch-up: cut, then stopped for more than a day: it starts over and finishes', async () => {
+  const x = world(), l = await x.linkZid(), mark = l.watermark = l.since; x.S.zid.orders = backlog(260, (i, t) => zidSample({ set: { id: i, created_at: t, updated_at: t } })); x.w.t = NOW + 7200e3; slow(x, 9000);
+  await x.app.sync(l.id, x.w.t + 20000); assertEquals([Object.keys(x.w.orders).length < 260, !!l.resume], [true, true]); x.w.t += 30 * 3600e3;
+  for (let k = 0; k < 4 && l.watermark === mark; k++) await x.app.sync(l.id, x.w.t + 20000); assertEquals([Object.keys(x.w.orders).length, l.watermark === mark], [260, false]);
+});
+Deno.test('Zid: linked again, what changed while it was apart is read', async () => {
+  const x = world(), l = await x.linkZid(); l.watermark = new Date(NOW - 3 * 864e5).toISOString(); l.since = new Date(NOW).toISOString();   // disconnected three days ago, linked again now
+  x.S.zid.orders[8001] = zidSample({ set: { order_status: { code: 'cancelled' }, created_at: '2026-12-20 09:00:00', updated_at: '2026-12-24 09:00:00' } }); await x.app.sync(l.id, NOW + 1e6); assertEquals(x.w.orders['8001']?.state, 'cancelled');
 });
 Deno.test('new keys that arrive during a renewal are used, not taken for a refusal', async () => {
   for (const refuse of [false, true]) { const x = world(), l = await x.linkSalla(); x.S.salla.orders[9001] = sallaSample(); x.S.salla.tokens = {};
