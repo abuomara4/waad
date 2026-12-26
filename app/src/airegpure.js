@@ -25,6 +25,7 @@ const AIREG = (() => {
   const flags = (s, today) => { const u = s.status === 'use', f = [];
     if (u && (!s.owner_user || s.gone)) f.push('owner');
     if ((u || (s.status === 'trial' && sensitive(s))) && s.decision !== 'approved') f.push('decision');
+    if ((u || s.status === 'trial') && s.peer_due) f.push('peer');
     if (u && s.decides_people === true && s.human_review !== true) f.push('human');
     if (u && s.personal_data === true && !s.ropa_id) f.push('ropa');
     if ((u || s.status === 'trial') && s.review_on && s.review_on <= today) f.push('review');

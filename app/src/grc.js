@@ -729,7 +729,7 @@ async function grcNotifs(add, safe) {
   const a = (n, t, h, hot) => { if (n) add(n + ' ' + tr(t), h, hot ? { hot: 1 } : undefined); };
   a(r.findings, 'ملاحظات تدقيق مسندة إليك', '#/mygrc', r.findings_late); a(r.doc_requests, 'طلبات مستندات من المدققين', '#/mygrc', 1); a(r.draft_votes, 'مسودات سياسات بانتظار اعتمادك', '#/mygrc', 1);
   a(r.minutes, 'محاضر بانتظار اعتمادك وتوقيعك', '#/board', 1); if (r.coi_due) add(tr('مطلوب منك إفصاح تعارض المصالح لهذه السنة'), '#/mygrc', { hot: 1 });
-  a(r.ai_review, 'أنظمة ذكاء اصطناعي حان موعد مراجعتها', '#/mygrc', 1); a(r.ai_cancel, 'أنظمة ذكاء اصطناعي أُلغي اعتمادها وأنت المسؤول عنها', '#/mygrc', 1); a(r.ai_lone, 'أنظمة ذكاء اصطناعي بلا مسؤول تحتاج مراجعة', '#/grc?t=ai', 1); a(r.ai_new, 'أدوات ذكاء اصطناعي أبلغ عنها الموظفون', '#/grc?t=ai');   // 0377
+  a(r.ai_review, 'أنظمة ذكاء اصطناعي حان موعد مراجعتها', '#/mygrc', 1); a(r.ai_cancel, 'أنظمة ذكاء اصطناعي أُلغي اعتمادها وأنت المسؤول عنها', '#/mygrc', 1); a(r.ai_lone, 'أنظمة ذكاء اصطناعي بلا مسؤول تحتاج مراجعة', '#/grc?t=ai', 1); a(r.ai_peer, 'أنظمة ذكاء اصطناعي تحتاج مراجعة شخص آخر', '#/grc?t=ai', 1); a(r.ai_new, 'أدوات ذكاء اصطناعي أبلغ عنها الموظفون', '#/grc?t=ai');   // 0377
   a(r.wb_new, 'بلاغات جديدة', '#/grc?t=cases', 1); a(r.wb_waiting, 'رسائل من مبلّغين', '#/grc?t=cases', 1); a(r.wb_late, 'بلاغات تجاوزت هدف المعالجة', '#/grc?t=cases', 1);
   a(r.verify, 'ملاحظات بانتظار تحقق المدقق', '#/iaudit?t=eng'); a(r.extensions, 'طلبات تمديد ملاحظات', '#/iaudit?t=eng', 1); a(r.requests_answered, 'ردود على طلبات المستندات', '#/iaudit?t=eng');
   a(r.dsr_due, 'طلبات أصحاب بيانات تقترب مهلتها', '#/grc?t=pdpl', 1); a(r.breach_notify, 'حوادث تسرب لم تُبلّغ الجهة المختصة عنها', '#/grc?t=pdpl', 1); a(r.gifts, 'هدايا بانتظار القرار', '#/grc?t=ethics');

@@ -3,7 +3,8 @@
 --   ai_answers        Waad's own guiding questions by the six layers and the two that cross them (yes / partly / no / not applicable), with a document
 --   ai_system_risks   the risks of the system in the company's own risk register (0207): no second matrix
 -- Links go to what exists: suppliers and their assessment (parties, vendor_risk), IT systems (0289), the record of processing (0287), documents.
--- In use only by a decision of the risk or compliance team, never of anybody who is or was its owner, registered it or reported it. A trial starts
+-- In use only by a decision of the risk or compliance team, never of anybody who is or was its owner, registered it, reported it or
+-- changed what it is decided on; when nobody else is left the company's owner decides, and the history says he was alone. A trial starts
 -- freely only when the system handles no personal data, sends nothing out of the Kingdom and decides about nobody, and was not refused; otherwise it
 -- takes the same decision. A change of what was decided on (its name too) cancels the approval, and the person answerable is told once.
 -- ai_history keeps every decision with its reason, every change of owner, every cancellation and review; names are read through ai_log only, so that
@@ -51,7 +52,10 @@ create table if not exists public.ai_systems (
   decision text check (decision in ('approved','rejected')), decided_for text check (decided_for in ('trial','use')), decided_by uuid, decided_at timestamptz, decision_note text check (length(decision_note) <= 2000),
   refused_on date, refused_note text check (length(refused_note) <= 2000),   -- the last refusal, until a new approval
   cancelled_at timestamptz, cancel_told boolean not null default true,       -- the approval fell; the person answerable has not seen it yet
-  involved uuid[] not null default '{}',                                     -- whoever is or was its owner, registered or reported it: never decides on it
+  involved uuid[] not null default '{}',                                     -- whoever is or was its owner, registered or reported it: does not decide on it
+  editors uuid[] not null default '{}',                                      -- whoever changed a key answer since the last decision: neither
+  decided_alone boolean not null default false,                              -- the company's owner decided though tied, nobody else could
+  peer_due boolean not null default false,                                   -- the decider became the owner afterwards: the next review is another person's
   reported_by uuid,
   created_by uuid default auth.uid(), created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   unique (company_id, no)
@@ -90,7 +94,7 @@ create table if not exists public.ai_history (
   system_id uuid not null references public.ai_systems(id) on delete cascade,
   kind text not null check (kind in ('created','reported','approved','rejected','cancelled','owner','review')),
   note text check (length(note) <= 2000),
-  by_uid uuid, by_name text, from_uid uuid, from_name text, to_uid uuid, to_name text,
+  alone boolean not null default false, by_uid uuid, by_name text, from_uid uuid, from_name text, to_uid uuid, to_name text,
   at timestamptz not null default clock_timestamp()
 );
 create index if not exists ai_history_sys on public.ai_history(system_id, id);
@@ -107,7 +111,7 @@ create or replace function public.ai_sensitive(s public.ai_systems) returns bool
   select not coalesce(s.personal_data = false and s.leaves_ksa = false and s.decides_people = false and s.refused_on is null, false) $$;
 revoke all on function public.ai_sensitive(public.ai_systems) from public, anon, authenticated;
 create or replace function public.ai_systems_guard() returns trigger language plpgsql security definer set search_path = public as $$
-declare td date := public.riyadh_today(); ok boolean;
+declare td date := public.riyadh_today(); ok boolean; keyed boolean; me uuid := (select auth.uid());
 begin
   if not coalesce(public.c23_same(new.company_id, 'parties', new.party_id) and public.c23_same(new.company_id, 'departments', new.department_id)
       and public.c23_same(new.company_id, 'it_systems', new.it_system_id) and public.c23_same(new.company_id, 'pdpl_ropa', new.ropa_id), false) then raise exception 'السجل المرتبط ليس في منشأتك'; end if;
@@ -127,15 +131,18 @@ begin
   end if;
   new.no := old.no; new.company_id := old.company_id; new.created_by := old.created_by; new.reported_by := old.reported_by;
   if new.owner_user is distinct from old.owner_user then new.involved := array(select distinct u from unnest(old.involved || old.owner_user || new.owner_user) u where u is not null); else new.involved := old.involved; end if;
-  if new.decided_at is distinct from old.decided_at then return new; end if;   -- the decision itself (ai_decide)
+  if new.decided_at is distinct from old.decided_at then new.editors := '{}'; new.peer_due := false; return new; end if;   -- the decision itself (ai_decide)
+  keyed := (new.name, new.purpose, new.in_house, new.party_id, new.supplier_name, new.decides_people, new.decides_on, new.human_review, new.personal_data, new.leaves_ksa, new.data_where)
+          is distinct from (old.name, old.purpose, old.in_house, old.party_id, old.supplier_name, old.decides_people, old.decides_on, old.human_review, old.personal_data, old.leaves_ksa, old.data_where);
+  new.editors := case when keyed and me is not null and not me = any(old.editors) then old.editors || me else old.editors end;
   -- what the decision was taken on has changed, or a stopped system comes back: a new decision
-  if old.decision is not null and ((old.status = 'stopped' and new.status <> 'stopped')
-       or (new.name, new.purpose, new.in_house, new.party_id, new.supplier_name, new.decides_people, new.decides_on, new.human_review, new.personal_data, new.leaves_ksa, new.data_where)
-          is distinct from (old.name, old.purpose, old.in_house, old.party_id, old.supplier_name, old.decides_people, old.decides_on, old.human_review, old.personal_data, old.leaves_ksa, old.data_where)) then
+  if old.decision is not null and ((old.status = 'stopped' and new.status <> 'stopped') or keyed) then
     if old.decision = 'approved' and old.status <> 'stopped' then new.cancelled_at := clock_timestamp(); new.cancel_told := false; end if;
     new.decision := null; new.decided_for := null; new.decided_by := null; new.decided_at := null; new.decision_note := null;
   end if;
   ok := coalesce(new.decision = 'approved', false);
+  -- the decider answers for it now: the approval stays, the next review is somebody else's
+  if not ok or new.owner_user is distinct from new.decided_by then new.peer_due := false; elsif new.owner_user is distinct from old.owner_user then new.peer_due := true; end if;
   if new.status = 'use' and old.status <> 'use' and not (ok and coalesce(new.decided_for = 'use', false)) then raise exception 'لا يبدأ استخدام النظام قبل اعتماده'; end if;
   -- into a trial, or a free trial that is free no longer. A trial whose approval has just fallen goes on, and is shown as such
   if new.status = 'trial' and not ok and public.ai_sensitive(new) and (old.status <> 'trial' or (not public.ai_sensitive(old) and old.decision is distinct from 'approved')) then
@@ -154,7 +161,7 @@ declare me uuid := (select auth.uid()); k text; nt text; o uuid; begin
     values (new.company_id, new.id, 'owner', me, public.signer_name(new.company_id), old.owner_user, public.c23_name(new.company_id, old.owner_user), new.owner_user, public.c23_name(new.company_id, new.owner_user)); end if;
   if new.decided_at is not null and new.decided_at is distinct from old.decided_at then k := new.decision; nt := new.decision_note;
   elsif new.cancelled_at is distinct from old.cancelled_at then k := 'cancelled'; nt := case when new.name is distinct from old.name then old.name || ' ← ' || new.name end; end if;
-  if k is not null then insert into public.ai_history(company_id, system_id, kind, note, by_uid, by_name) values (new.company_id, new.id, k, left(nt, 2000), me, public.signer_name(new.company_id)); end if;
+  if k is not null then insert into public.ai_history(company_id, system_id, kind, note, alone, by_uid, by_name) values (new.company_id, new.id, k, left(nt, 2000), k in ('approved', 'rejected') and new.decided_alone, me, public.signer_name(new.company_id)); end if;
   if (new.reviewed_on, new.review_note) is distinct from (old.reviewed_on, old.review_note) then insert into public.ai_history(company_id, system_id, kind, note, by_uid, by_name) values (new.company_id, new.id, 'review', new.review_note, me, public.signer_name(new.company_id)); end if;
   return null;
 end $$;
@@ -217,20 +224,32 @@ begin
 end $$;
 revoke all on function public.ai_scope_need(uuid) from public, anon, authenticated;
 
+-- is there anybody of the risk or compliance team, besides the caller, who sees the system and is not among p_not?
+create or replace function public.ai_scope_others(s public.ai_systems, p_not uuid[]) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.members m where m.company_id = s.company_id and m.user_id is distinct from (select auth.uid()) and not m.user_id = any(p_not) and public.member_live(m.employee_id, m.role)
+    and (m.role in ('owner', 'admin') or coalesce(m.extra_roles && array['owner', 'admin'], false) or exists(select 1 from public.grc_team t where t.company_id = m.company_id and t.user_id = m.user_id and t.area in ('risk', 'compliance')))
+    and public.member_sees(m, (select o.employee_id from public.members o where o.company_id = s.company_id and o.user_id = coalesce(s.owner_user, s.reported_by)))) $$;
+-- may the caller decide: 'yes', 'alone' (tied, but he owns the company and nobody else can), 'other' (somebody else can), 'none'
+create or replace function public.ai_scope_may(s public.ai_systems) returns text language sql stable security definer set search_path = public as $$
+  select case when not (select auth.uid()) = any(s.involved || s.editors) then 'yes' when public.ai_scope_others(s, s.involved || s.editors) then 'other'
+              when coalesce(public.has_role(s.company_id, array['owner']), false) then 'alone' else 'none' end $$;
+revoke all on function public.ai_scope_others(public.ai_systems, uuid[]), public.ai_scope_may(public.ai_systems) from public, anon, authenticated;
+
 create or replace function public.ai_decide(p_id uuid, p_ok boolean, p_note text default null, p_for text default 'use') returns void language plpgsql security definer set search_path = public as $$
-declare s public.ai_systems := public.ai_scope_need(p_id); me uuid := (select auth.uid()); ok boolean := coalesce(p_ok, false);
+declare s public.ai_systems := public.ai_scope_need(p_id); me uuid := (select auth.uid()); ok boolean := coalesce(p_ok, false); may text := public.ai_scope_may(s);
 begin
   if s.status = 'stopped' then raise exception 'النظام متوقف، أعده إلى الدراسة أولا'; end if;
   if coalesce(p_for, '') not in ('trial', 'use') then raise exception 'اختر الحالة'; end if;
   if ok and s.decision = 'approved' and (s.decided_for = 'use' or p_for = 'trial') then raise exception 'النظام معتمد'; end if;
   if ok and p_for = 'trial' and s.status = 'use' then raise exception 'النظام مستخدم، فالقرار للاستخدام'; end if;
-  if me = any(s.involved) and not coalesce(public.sole_owner_ok(s.company_id, array['owner','admin']), false) then raise exception 'لا يقرر فيه من سجّله أو أبلغ عنه أو كان مسؤولا عنه'; end if;
+  if may = 'other' then raise exception 'لا يقرر فيه من سجّله أو أبلغ عنه أو كان مسؤولا عنه أو غيّر إجاباته الأساسية'; end if;
+  if may = 'none' then raise exception 'كل من يستطيع القرار مرتبط بهذا النظام. أضف شخصا آخر إلى فريق المخاطر، أو يقرر مالك المنشأة ويُسجّل ذلك'; end if;
   if length(coalesce(p_note, '')) > 2000 then raise exception 'الملاحظة أطول من 2000 حرف'; end if;
   if ok then
     if not coalesce(public.member_now(s.company_id, s.owner_user), false) or length(btrim(coalesce(s.purpose, ''))) = 0 or s.decides_people is null or s.personal_data is null or s.leaves_ksa is null or (s.decides_people and s.human_review is null) then
       raise exception 'أكمل الغرض والمسؤول وأسئلة القرار والبيانات قبل الاعتماد'; end if;
   elsif length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;
-  update public.ai_systems set decision = case when ok then 'approved' else 'rejected' end, decided_for = case when ok then p_for end, decided_by = me, decided_at = clock_timestamp(), decision_note = nullif(btrim(coalesce(p_note, '')), ''),
+  update public.ai_systems set decision = case when ok then 'approved' else 'rejected' end, decided_for = case when ok then p_for end, decided_by = me, decided_alone = (may = 'alone'), decided_at = clock_timestamp(), decision_note = nullif(btrim(coalesce(p_note, '')), ''),
     status = case when ok then p_for else 'stopped' end, cancel_told = true, refused_on = case when not ok then public.riyadh_today() end, refused_note = case when not ok then btrim(p_note) end,
     review_on = case when ok and coalesce(review_on <= public.riyadh_today(), true) then (public.riyadh_today() + make_interval(months => review_months))::date else review_on end where id = p_id;
 end $$;
@@ -242,11 +261,12 @@ begin
   select * into s from public.ai_systems where id = p_id for update;
   if not coalesce(s.owner_user = (select auth.uid()) and s.status in ('trial', 'use') and public.is_member(s.company_id), false) then s := public.ai_scope_need(p_id); end if;
   if s.status = 'stopped' then raise exception 'النظام متوقف، أعده إلى الدراسة أولا'; end if;
+  if s.peer_due and s.owner_user = (select auth.uid()) and (public.ai_scope_others(s, '{}') or not coalesce(public.has_role(s.company_id, array['owner']), false)) then raise exception 'اعتمدت النظام ثم صرت مسؤولا عنه: يراجعه هذه المرة شخص آخر من فريق المخاطر'; end if;
   if length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'اكتب نتيجة المراجعة'; end if;
   if length(p_note) > 2000 then raise exception 'الملاحظة أطول من 2000 حرف'; end if;
   nx := coalesce(p_next, (public.riyadh_today() + make_interval(months => s.review_months))::date);
   if nx <= public.riyadh_today() then raise exception 'موعد المراجعة القادمة بعد اليوم'; end if;
-  update public.ai_systems set reviewed_on = public.riyadh_today(), review_note = btrim(p_note), review_on = nx where id = p_id;
+  update public.ai_systems set reviewed_on = public.riyadh_today(), review_note = btrim(p_note), review_on = nx, peer_due = false where id = p_id;
   return nx;
 end $$;
 
@@ -309,7 +329,7 @@ declare me uuid := (select auth.uid()); td date := public.riyadh_today();
 begin
   perform public.c23_need(public.is_member(p_company));
   return jsonb_build_object(
-    'owned', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'no', a.no, 'name', a.name, 'status', a.status, 'review_on', a.review_on, 'due', coalesce(a.review_on <= td, false), 'cancelled', not a.cancel_told) order by a.review_on nulls last)
+    'owned', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'no', a.no, 'name', a.name, 'status', a.status, 'review_on', a.review_on, 'due', coalesce(a.review_on <= td, false), 'cancelled', not a.cancel_told, 'peer', a.peer_due) order by a.review_on nulls last)
         from public.ai_systems a where a.company_id = p_company and a.owner_user = me and a.status in ('trial', 'use')), '[]'),
     'reported', coalesce((select jsonb_agg(jsonb_build_object('no', a.no, 'name', a.name, 'status', a.status, 'decision', case when a.decision is null and a.refused_on is not null then 'rejected' else a.decision end, 'note', coalesce(a.decision_note, a.refused_note), 'at', a.created_at) order by a.created_at desc)
         from public.ai_systems a where a.company_id = p_company and a.reported_by = me), '[]'));
@@ -327,10 +347,10 @@ declare me uuid := (select auth.uid()); un boolean := p_company in (select publi
 begin
   perform public.c23_need(p_company in (select public.grc_cos('read')));
   ppl := array(select z.user_id from public.scoped_users() z where z.company_id = p_company) || me; vis := array(select public.ai_scoped_docs(p_company));
-  return jsonb_build_object(
+  return jsonb_build_object('may', case when p_id = any(vis) and p_company in (select public.ai_cos()) then (select public.ai_scope_may(s) from public.ai_systems s where s.id = p_id and s.company_id = p_company) end,
     'gone', coalesce((select jsonb_agg(s.id) from public.ai_systems s where s.id = any(vis) and s.owner_user is not null and not public.member_now(p_company, s.owner_user)), '[]'),
     'people', case when not un then to_jsonb(ppl) end,
-    'log', coalesce((select jsonb_agg(jsonb_build_object('sys', h.system_id, 'kind', h.kind, 'note', h.note, 'at', h.at, 'by', case when un or h.by_uid = any(ppl) then h.by_name end,
+    'log', coalesce((select jsonb_agg(jsonb_build_object('sys', h.system_id, 'kind', h.kind, 'note', h.note, 'at', h.at, 'alone', h.alone, 'by', case when un or h.by_uid = any(ppl) then h.by_name end,
         'from', case when un or h.from_uid = any(ppl) then h.from_name end, 'to', case when un or h.to_uid = any(ppl) then h.to_name end,
         'hid', not un and (coalesce(h.by_uid <> all(ppl), false) or coalesce(h.from_uid <> all(ppl), false) or coalesce(h.to_uid <> all(ppl), false))) order by h.id desc)
       from (select * from public.ai_history x where p_id is not null and x.system_id = p_id and x.system_id = any(vis)
@@ -345,18 +365,20 @@ end $$;
 
 /* ================= 4. the bell, the report, the change log, whoever leaves ================= */
 -- one line for the person answerable when the review is due; the team sees what waits for its decision
-select public.c77_patch('grc_bell', '''coi_due'', case when me is not null', '''ai_review'', (select count(*) from public.ai_systems where company_id = p_company and owner_user = (select auth.uid()) and status in (''trial'', ''use'') and review_on <= td),
+select public.c77_patch('grc_bell', '''coi_due'', case when me is not null', '''ai_review'', (select count(*) from public.ai_systems where company_id = p_company and owner_user = (select auth.uid()) and status in (''trial'', ''use'') and review_on <= td and not peer_due),
     ''ai_cancel'', (select count(*) from public.ai_systems where company_id = p_company and owner_user = (select auth.uid()) and not cancel_told and status in (''trial'', ''use'')),
     ''coi_due'', case when me is not null');
 select public.c77_patch('grc_bell', 'if p_company in (select public.pol_cos()) then', 'if p_company in (select public.ai_cos()) then
     r := r || jsonb_build_object(''ai_new'', (select count(*) from public.ai_systems where id in (select public.ai_scoped_docs(p_company)) and reported_by is not null and decision is null and status = ''study''),
+      ''ai_peer'', (select count(*) from public.ai_systems where id in (select public.ai_scoped_docs(p_company)) and peer_due and status in (''trial'', ''use'') and owner_user is distinct from (select auth.uid())),
       ''ai_lone'', (select count(*) from public.ai_systems where id in (select public.ai_scoped_docs(p_company)) and status in (''trial'', ''use'') and (review_on <= td or not cancel_told) and not coalesce(public.member_now(p_company, owner_user), false)));   -- nobody answers for it: the team is told
   end if;
   if p_company in (select public.pol_cos()) then');
 -- counts only; needs attention = the list of the dashboard (airegpure.js AIREG.flags)
 create or replace function public.ai_counts(p_company uuid) returns table(used bigint, attention bigint) language sql stable security definer set search_path = public as $$
   select count(*) filter (where s.status = 'use'),
-         count(*) filter (where (s.status = 'use' and (not coalesce(public.member_now(p_company, s.owner_user), false) or s.decision is distinct from 'approved' or (s.decides_people is true and s.human_review is not true) or (s.personal_data is true and s.ropa_id is null)))
+         count(*) filter (where (s.status in ('trial', 'use') and s.peer_due)
+                             or (s.status = 'use' and (not coalesce(public.member_now(p_company, s.owner_user), false) or s.decision is distinct from 'approved' or (s.decides_people is true and s.human_review is not true) or (s.personal_data is true and s.ropa_id is null)))
                              or (s.status = 'trial' and s.decision is distinct from 'approved' and public.ai_sensitive(s))
                              or (s.status in ('trial', 'use') and s.review_on <= public.riyadh_today()))
     from public.ai_systems s where s.company_id = p_company $$;

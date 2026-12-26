@@ -931,6 +931,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أضف سطرا واحدا على الأقل	Add at least one line
 أضف سطراً لكل مستند آخر للموظف نفسه	add a row for every other document of the same employee
 أضف شخصا آخر أولا	Add another person first
+أضف شخصا آخر إلى فريق المخاطر	Add another person to the risk team
 أضف شريحة واحدة على الأقل وعشرا على الأكثر	Add at least one tier and at most ten
 أضف شكل الباركود أولا	Add the barcode shape first
 أضف شكل باركود ميزانك من دليله	add your scale's barcode shape from its manual
@@ -1511,6 +1512,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنت في إجازة هذا اليوم	You are on leave this day
 أنت في قائمة الانتظار	You are on the waiting list
 أنت محاسب المجموعة	You are the group accountant
+أنت مرتبط بهذا النظام أو غيّرت إجاباته	You are tied to this system or changed its answers
 أنت مسجل في الدورة	You are enrolled in the course
 أنت معفى من تسجيل الحضور	You are exempt from attendance
 أنت من أعدّ المخالصة	You prepared the settlement
@@ -1553,6 +1555,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنظمة ذكاء اصطناعي أُلغي اعتمادها وأنت المسؤول عنها	AI systems you are responsible for whose approval was cancelled
 أنظمة ذكاء اصطناعي بلا مسؤول تحتاج مراجعة	AI systems with nobody responsible that need a review
 أنظمة ذكاء اصطناعي تحتاج متابعة	AI systems needing attention
+أنظمة ذكاء اصطناعي تحتاج مراجعة شخص آخر	AI systems needing another person's review
 أنظمة ذكاء اصطناعي حان موعد مراجعتها	AI systems due for review
 أنظمة ذكاء اصطناعي قيد الاستخدام	AI systems in use
 أنظمة ذكاء اصطناعي هو المسؤول عنها	AI systems he is responsible for
@@ -1793,6 +1796,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو يرحّلها من يملك الاعتماد	or someone who can approve posts it
 أو يعيّنه فريق وعد بطلب من المكتب	or the Waad team appoints one when the firm asks
 أو يفكه المالك أو مدير النظام	or the owner or the system administrator unlocks it
+أو يقرر مالك المنشأة ويُسجّل ذلك	or the company's owner decides and this is recorded
 أو يُعدَّل ويُعاد تقديمه	or revise and resubmit
 أوافق	I agree
 أوافق تماما	strongly agree
@@ -4876,6 +4880,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اعتمد مسير الأسبوع قبل الصرف	Approve the week's sheet before payment
 اعتمد مسير رواتب الشهر	Approve the month's payroll
 اعتمدت	You approved
+اعتمدت النظام ثم صرت مسؤولا عنه	You approved the system and then became responsible for it
 اعتمدت خطوة سابقة من هذا الأمر	You approved an earlier step of this request
 اعتمدته	Approved by
 اعتمدته الموارد البشرية	Approved by HR
@@ -22225,6 +22230,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فلبيني	Filipino
 فلتر الفرع يطبق على المبيعات والتحصيل والمدفوعات والمشتريات	The branch filter applies to sales, collections, payments and purchases
 فلسطيني	Palestinian
+فلك أن تقرر بصفتك مالك المنشأة ويُسجّل ذلك	so you may decide as the company's owner, and this is recorded
 فللعامل الاعتراض أمام المحاكم العمالية خلال	the worker may object before the labour courts within
 فلم تدخل	so they are not in it
 فلم نضعه هنا	so we left it out here
@@ -22476,6 +22482,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فيدخل بكلمة المرور ويفعّله من جديد على جواله الجديد	so they sign in with the password and turn it on again on the new phone
 فيدخل في الكشف الشهري والرواتب مثل الحضور من الجوال	so it enters the monthly sheet and payroll like phone attendance
 فيديو	video
+فيراجعه هذه المرة شخص آخر من فريق المخاطر	so this time another person from the risk team reviews it
 فيرد المستلم عليكم مباشرة	so the recipient replies to you directly
 فيسبوك	Facebook
 فيستطيع أي مراجع سحبها من جديد والحصول على العناصر نفسها	so any reviewer can draw it again and get the same items
@@ -22488,6 +22495,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فيعرض	so it shows
 فيعرف الصنف ووزنه أو سعره	and so knows the item and its weight or price
 فيقترح وعد الجدول	so Waad suggests the schedule
+فيقرر فيه شخص آخر من فريق المخاطر أو الالتزام	so another person from the risk or compliance team decides
 فيم تستخدمها	What do you use it for
 فيمكن حذفها عند طلب المالك	so it can be deleted when the owner asks
 فيه	It has
@@ -22819,6 +22827,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرر إضافتها إلى المخالصة أو تركها	decide whether to add them to the settlement or drop them
 قرر المالك في طلبه بنفسه	The owner decided his own request
 قرر المهلة	Notice decided by
+قرر مالك المنشأة وحده لعدم وجود شخص آخر	The company's owner decided alone, as there was nobody else
 قرص مشفر	Encrypted disk
 قرض	Loan
 قرض آخر	Other loan
@@ -23423,6 +23432,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 كل من له الصلاحية يرى كما كان	everyone with the permission sees as before
 كل من ليست له قائمة	everyone without a list
 كل من يتبعك مباشرة أو عبر مدرائهم	Everyone who reports to you directly or through their managers
+كل من يستطيع القرار مرتبط بهذا النظام	Everyone who can decide is tied to this system
 كل منشأة كيان مستقل ببياناتها	Each company is a separate entity with its own data
 كل منشأة كيان مستقل ببياناتها واشتراكها	Each company is a separate entity with its own data and subscription
 كل موظف	Each employee
@@ -24593,7 +24603,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا ملفات حتى	no files up to
 لا من المخالصة	not from the settlement
 لا من المستودع الافتراضي	not from the default warehouse
-لا من سجّل النظام أو أبلغ عنه أو كان مسؤولا عنه	not anyone who registered the system, reported it or was responsible for it
+لا من سجّل النظام أو أبلغ عنه أو كان مسؤولا عنه أو غيّر إجاباته الأساسية	not anyone who registered the system, reported it, was responsible for it or changed its key answers
 لا مناسبات هذا الأسبوع	No occasions this week
 لا مندوبين لديهم توصيلات اليوم	No drivers with deliveries today
 لا مهارات بعد	No skills yet
@@ -24770,7 +24780,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يقبل قيودا جديدة	Does not accept new entries
 لا يقبل هذه الطريقة	does not accept this method
 لا يقرر الموظف في مخالفة منسوبة إليه	No one decides a fine in his own name
-لا يقرر فيه من سجّله أو أبلغ عنه أو كان مسؤولا عنه	It is not decided by anyone who registered it, reported it or was responsible for it
+لا يقرر فيه من سجّله أو أبلغ عنه أو كان مسؤولا عنه أو غيّر إجاباته الأساسية	It is not decided by anyone who registered it, reported it, was responsible for it or changed its key answers
 لا يقرر من طلب الاستبعاد ولا المطلوب استبعاده	Neither the one who asked nor the handler concerned decides
 لا يقيّد ما يراه	It does not limit what they see
 لا يقيّم العضو استقلاليته بنفسه	A member does not review his own independence
@@ -24919,6 +24929,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يوجد سعر لهذا البند في العرض	There is no price for this item in the offer
 لا يوجد سكن مسجل	No housing recorded
 لا يوجد سند استلام أو تسليم في هذه الفترة	No receipt or delivery note in this period
+لا يوجد شخص آخر يستطيع القرار	Nobody else can decide
 لا يوجد شرح لهذه الصفحة بعد	No guide for this page yet
 لا يوجد شركاء بعدد أسهم في الكيان	The entity has no partners with a number of shares
 لا يوجد شعار	No logo
@@ -28484,6 +28495,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من اشتراها	Who bought it
 من اطّلع	Who viewed
 من اعتماد المستندات المالية	From financial document approvals
+من اعتمد النظام صار مسؤولا عنه	The person who approved the system is now responsible for it
 من اعتمد ماذا ومتى	Who approved what and when
 من اعتمده	who approved it
 من الآيبان	from the IBAN
@@ -30561,6 +30573,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والأصول غير الملموسة	intangible assets
 والأعلى قد يفوّت اسما كُتب بصورة أخرى	and a higher one may miss a name written another way
 والأعلى لا يقل عنه	and the 75th percentile is not below it
+والأفضل أن تضيف شخصا إلى فريق المخاطر	It is better to add a person to the risk team
 والأقسام المستعملة من أقسام الباقة في	plan departments used in
 والأكثر يُقسم على ملفات	split a larger number over several files
 والأوقات	and the times
@@ -32579,6 +32592,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يحتاج مبيعات شهرية	Needs monthly sales of
 يحتاج متابعة	Needs follow-up
 يحتاج مراجعة	Needs review
+يحتاج مراجعة شخص آخر	Needs another person's review
 يحتاج موافقة	Needs approval
 يحتاج موافقة كل عامل كتابيا	it needs each worker's written consent
 يحتاج موافقة كل عامل كتابياً	it needs each worker's written consent
@@ -32668,6 +32682,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يراجع فريق المشتريات بياناتكم ومستنداتكم	The purchasing team reviews your data and documents
 يراجع ورقة العمل شخص غير من أعدّها	A working paper is reviewed by someone other than its preparer
 يراجعه من يملك صلاحية سببه	It is reviewed by whoever holds the permission for its reason
+يراجعه هذه المرة شخص آخر من فريق المخاطر	this time another person from the risk team reviews it
 يراجعها المدقق ويكتب ملاحظته	the auditor reviews them and writes his note
 يراجعها عضو آخر غير من أدخلها	Reviewed by a member other than the one who entered it
 يراجعها مكتب البحث والتطوير وينقلها بين المراحل	The R&D office reviews it and moves it through the stages

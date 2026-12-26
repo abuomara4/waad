@@ -28017,6 +28017,7 @@ select t.ok((select decision is null and decided_by is null and status = 'use' a
 reset role;
 select t.ok((select used = 1 and attention = 1 from public.ai_counts(:'c88')), 'AI (0377): and it is counted among those needing attention');
 set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): not by the one who changed it'); select pg_temp.as88(:'o88') \g /dev/null
 select public.ai_decide(:'s88', true, 'بعد مراجعة مكان الحفظ');
 select t.ok((select leaves_ksa and decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): decided again');
 select t.ok((select count(*) >= 1 from jsonb_array_elements(to_jsonb(array(select l.entity from public.audit_log l where l.company_id = :'c88' and l.entity = 'ai_systems'))) x), 'AI (0377): every change is in the change log');
@@ -28081,11 +28082,52 @@ update public.ai_systems set name = 'أداة أخرى' where id = :'n88';
 select t.ok((select decision is null and status = 'use' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log'->0->>'kind' = 'cancelled', 'AI (0377): another name cancels it');
 select t.err($$update public.ai_systems set review_on = '2999-01-01' where id = '$$ || :'n88' || $$'$$, 'ثلاث سنوات', 'AI (0377): a review within three years');
 select pg_temp.as88(:'a88') \g /dev/null
-select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): the owner asks for no approval of his own');
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه|مرتبط بهذا النظام', 'AI (0377): the owner asks for no approval of his own');
 select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 1, 'AI (0377): the bell tells the person answerable that the approval fell');
 select public.ai_cancel_seen(:'c88');
 select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 0 and (select decision is null from public.ai_systems where id = :'n88'), 'AI (0377): once');
 select t.err($$select public.ai_review_done('$$ || :'n88' || $$', 'مراجعة', '2999-01-01')$$, 'ثلاث سنوات', 'AI (0377): nor by the review');
+-- whoever writes what is decided on does not decide on it (n88 waits for a decision again; its owner is the admin)
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'ملخص الاجتماعات', 'تلخيص', :'e88', true, true, true) returning id as k88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): the admin may decide on it');
+update public.ai_systems set used_by = 'الإدارة' where id = :'k88';
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): a small correction does not tie him');
+update public.ai_systems set decides_people = false, personal_data = false, leaves_ksa = false where id = :'k88';
+select t.err($$select public.ai_decide('$$ || :'k88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): he made its answers harmless, so he does not approve them');
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'other', 'AI (0377): and the screen knows that somebody else decides');
+select pg_temp.as88(:'c88u') \g /dev/null
+select public.ai_decide(:'k88', true, null);
+select t.ok((select status = 'use' and editors = '{}' and not decided_alone from public.ai_systems where id = :'k88'), 'AI (0377): the compliance officer does, and the list of editors starts again');
+-- the decider becomes the person responsible: the approval stays, the next review is not his
+select pg_temp.as88(:'o88') \g /dev/null
+update public.ai_systems set owner_user = :'c88u' where id = :'k88';
+select t.ok((select decision = 'approved' and peer_due from public.ai_systems where id = :'k88') and (public.grc_bell(:'c88')->>'ai_peer')::int = 1, 'AI (0377): the decider answers for it now: approved still, flagged, the team is told');
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'k88'; set role authenticated;
+select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((public.grc_bell(:'c88')->>'ai_review')::int = 0 and (public.grc_bell(:'c88')->>'ai_peer')::int = 0, 'AI (0377): he is not asked for the review');
+select t.err($$select public.ai_review_done('$$ || :'k88' || $$', 'راجعته بنفسي')$$, 'شخص آخر', 'AI (0377): nor may he do it');
+select pg_temp.as88(:'a88') \g /dev/null
+select public.ai_review_done(:'k88', 'راجعه غير من اعتمده') \g /dev/null
+select t.ok((select not peer_due and decision = 'approved' from public.ai_systems where id = :'k88'), 'AI (0377): another person reviewed it, the flag goes');
+-- nobody else can decide: said, and the company's owner may, with that recorded
+reset role; update public.members set role = 'employee' where company_id = :'c88' and user_id = :'b88'; delete from public.grc_team where company_id = :'c88' and user_id in (:'c88u', :'b88') and area in ('compliance', 'risk'); set role authenticated;
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الاثنين', 'كتابة', :'a88', false, true, false) returning id as w88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'none', 'AI (0377): owner and admin both tied: the admin is told that nobody can decide');
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'أضف شخصا', 'AI (0377): and how out of it');
+select pg_temp.as88(:'o88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'alone', 'AI (0377): the owner of the company may');
+reset role; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'); set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): not while somebody else can');
+reset role; delete from public.grc_team where company_id = :'c88' and user_id = :'c88u'; set role authenticated;
+select public.ai_decide(:'w88', true, null);
+select t.ok((select status = 'use' and decided_alone from public.ai_systems where id = :'w88') and public.ai_log(:'c88', :'w88')->'log' @> '[{"kind":"approved","alone":true}]', 'AI (0377): and the history says he decided alone');
+reset role; update public.members set role = 'manager' where company_id = :'c88' and user_id = :'b88'; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'), (:'c88', :'b88', 'risk');
+select t.ok((select x->'tables' ? 'ai_systems' and x->'tables' ? 'ai_answers' and x->'tables' ? 'ai_system_risks' and jsonb_array_length(x->'tables'->'ai_history') > 5 from (select public.company_export_data(:'c88', false) x) z), 'AI (0377): the company''s own copy holds the register and its history');
+set role authenticated;
 -- a stopped tool is reported again
 select pg_temp.as88(:'e88') \g /dev/null
 select public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') as again88 \gset
@@ -28099,7 +28141,7 @@ select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1"
 select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"company_doc","di":"$$ || :'xd88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): nor from its documents');
 -- the owner leaves: nobody answers for it, the team is told
 reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'s88'; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c88' and emp_no = '7704';
-select t.ok((select attention = 2 from public.ai_counts(:'c88')), 'AI (0377): an owner who left counts as nobody in the report', (select attention::text from public.ai_counts(:'c88')));
+select t.ok((select attention = 3 from public.ai_counts(:'c88')), 'AI (0377): an owner who left counts as nobody in the report', (select attention::text from public.ai_counts(:'c88')));
 set role authenticated;
 select t.ok((public.grc_bell(:'c88')->>'ai_lone')::int = 1 and public.ai_log(:'c88')->'gone' = jsonb_build_array(:'s88'::uuid), 'AI (0377): its review goes to the team', public.grc_bell(:'c88')::text);
 -- two-step verification: the password alone opens nothing
