@@ -8,12 +8,13 @@ const agCan = () => can('sales') || can('purch');
 // days left, and the alert state of an active contract with an end date
 function agLeft(a) { if (!a.end_date || a.status !== 'active') return null; return Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5); }
 // 0376: needs a person: near its end or past it, unless it renews itself for a term that is written (agreements_due counts the same)
-const agDue = a => { const d = agLeft(a); return d != null && !(a.auto_renew && a.renew_months) && d <= Math.max(a.notice_days, 7) + (a.auto_renew ? 14 : 0); };
-const agRenews = a => { const d = agLeft(a); return d != null && a.auto_renew && !!a.renew_months && d <= a.notice_days + 14; };
+const agSelf = a => !!(a.auto_renew && a.renew_months && a.renew_set_on && a.end_date && (!a.lifecycle || a.lifecycle === 'signed') && a.end_date >= a.renew_set_on && a.end_date >= addDaysU(today(), -31));   // the server renews it (agreement_self)
+const agDue = a => { const d = agLeft(a); return d != null && !agSelf(a) && d <= Math.max(a.notice_days, 7) + (a.auto_renew ? 14 : 0); };
+const agRenews = a => { const d = agLeft(a); return d != null && agSelf(a) && d <= a.notice_days + 14; };
 function agBadge(a) { const d = agLeft(a); if (d == null) return `<span class="badge ${AG_ST[a.status][1]}">${esc(tr(AG_ST[a.status][0]))}</span>`;
-  if (d < 0 && !(a.auto_renew && a.renew_months)) return `<span class="badge bad">${esc(tr('انتهى ولم يُجدد'))}</span>`;
-  if (a.auto_renew && a.renew_months) return `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>${d <= Math.max(a.notice_days, 7) + 14 ? ` <span class="badge info">${esc(tr('يتجدد في'))} <span class="num">${esc(addDaysU(a.end_date, 1))}</span></span>` : ''}`;
-  if (a.auto_renew && d <= Math.max(a.notice_days, 7) + 14) return `<span class="badge wait">${esc(tr('اكتب مدة تجديده'))}</span>`;
+  if (d < 0 && !agSelf(a)) return `<span class="badge bad">${esc(tr('انتهى ولم يُجدد'))}</span>`;
+  if (agSelf(a)) return `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>${d <= Math.max(a.notice_days, 7) + 14 ? ` <span class="badge info">${esc(tr('يتجدد في'))} <span class="num">${esc(addDaysU(a.end_date, 1))}</span></span>` : ''}`;
+  if (a.auto_renew && !a.renew_months && d <= Math.max(a.notice_days, 7) + 14) return `<span class="badge wait">${esc(tr('اكتب مدة تجديده'))}</span>`;
   return d <= Math.max(a.notice_days, 7) ? `<span class="badge wait">${esc(tr('ينتهي خلال'))} <span class="num">${d}</span> ${esc(tr('يوما'))}</span>` : `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>`; }
 // whole months between two days of a term (1 Jan to 31 Dec = 12), as term_months in the database; 0 when it is not whole months
 function agMonths(from, to) { if (!from || !to || to < from) return 0; const f = new Date(from + 'T12:00:00Z'), end = addDaysU(to, 1);
@@ -91,12 +92,12 @@ function agForm(a, parties, em) {
       const d = a ? a.direction : f.dir;
       if (!f.party) throw new Error(tr(d === 'sale' ? 'اختر العميل' : 'اختر المورد')); if ((f.title || '').trim().length < 2) throw new Error(tr('اكتب عنوان العقد'));
       if (f.to && f.to < f.from) throw new Error(tr('تاريخ النهاية قبل البداية'));
-      if (f.renew && f.to && !(+f.rmon >= 1 && +f.rmon <= 120)) throw new Error(tr('اكتب مدة التجديد المتفق عليها بالأشهر'));
-      const row = { party_id: f.party, title: f.title.trim(), kind: f.kind, status: f.st, start_date: f.from, end_date: blank(f.to), value: +f.value || 0, billing: f.bill, notice_days: Math.round(+f.notice || 0), owner_id: blank(f.owner), auto_renew: !!f.renew, renew_months: f.renew && f.to ? Math.round(+f.rmon) : null, notes: blank((f.notes || '').trim()) };
+      if (f.renew && f.to && !(+f.rmon >= 1 && +f.rmon <= 120) && !(a && a.auto_renew && !a.renew_months && !f.rmon)) throw new Error(tr('اكتب مدة التجديد المتفق عليها بالأشهر'));
+      const row = { party_id: f.party, title: f.title.trim(), kind: f.kind, status: f.st, start_date: f.from, end_date: blank(f.to), value: +f.value || 0, billing: f.bill, notice_days: Math.round(+f.notice || 0), owner_id: blank(f.owner), auto_renew: !!f.renew, renew_months: f.renew && f.to && f.rmon ? Math.round(+f.rmon) : null, notes: blank((f.notes || '').trim()) };
       if (a) await db.upd('agreements', { id: 'eq.' + a.id }, row);
       else { await saveWithFiles('agreement', Object.assign(row, { company_id: S.cid, direction: d }), $('#mform').files.files); }
       toast(tr('تم الحفظ')); route(); } });
-  { const F = $('#mform', m), say = () => { $('#agrm', m).hidden = !F.renew.checked; if (F.renew.checked && !F.rmon.value) F.rmon.value = agMonths(F.from.value, F.to.value) || '';   // the same term is proposed; saving confirms it
+  { const F = $('#mform', m), say = ev => { $('#agrm', m).hidden = !F.renew.checked; if (ev && ev.target === F.renew && F.renew.checked && !F.rmon.value && F.to.value >= today()) F.rmon.value = agMonths(F.from.value, F.to.value) || '';   // the same term is proposed to whoever ticks it, never by opening an old contract
       const last = F.to.value ? addDaysU(F.to.value, -Math.round(+F.notice.value || 0)) : '';
       $('#agrn', m).textContent = last && last < today() ? tr('يتجدد وحده بعد يوم نهايته للمدة المكتوبة ويُحفظ في سجله') + '. ' + tr('آخر موعد للإشعار بعدم التجديد') + ' ' + last : last ? tr('يتجدد وحده بعد يوم نهايته للمدة المكتوبة ويُحفظ في سجله. إن لم ترغبوا في التجديد فأشعروا الطرف الآخر وأزيلوا العلامة قبل') + ' ' + last : tr('اكتب تاريخ نهاية العقد ليُعرف موعد تجديده'); };
     for (const k of ['renew', 'from', 'to', 'notice']) F[k].addEventListener('change', say); say(); }

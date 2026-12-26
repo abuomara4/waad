@@ -31,6 +31,9 @@ if not TEST and not db.startswith(('postgres://', 'postgresql://')):
 import mailer   # the SMTP server and sender: repository secrets MAIL_* (or the older NOTIFY_GMAIL_*), see mailer.py
 USER = mailer.SENDER
 
+FAILED = []
+def part_failed(name, e): FAILED.append(name); print('::warning::%s failed: %s' % (name, type(e).__name__))
+
 def psql(q):
     return subprocess.run(['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', q], check=True, capture_output=True, text=True).stdout.strip()
 
@@ -381,7 +384,11 @@ def push_notices():
     vapid = Vapid01.from_pem(k['pem'].encode())
     try: psql('select public.metric_alert_scan()')   # 0347: the limits the owners set are read again before the alerts leave
     except Exception as e: print('::warning::limits not read:', type(e).__name__)
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.absence_push_due() union all select * from public.report_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due() union all select * from public.adm24_push_due() union all select * from public.f2_push_due() union all select * from public.b75_push_due() union all select * from public.w76_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held; 0324: mail and parcels
+    rows = []   # each part by itself: one that fails (a function not there yet while a release runs) never stops the others
+    for fn in ('push_due', 'predict_push_due', 'appr_push_due', 'it_review_push_due', 'hr5_push_due', 'absence_push_due', 'report_push_due', 'gov7_push_due', 'c21_push_due', 'adm24_push_due', 'f2_push_due', 'b75_push_due', 'w76_push_due'):
+        try: rows += json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.%s() u where not public.push_muted(u.user_id, u.key) limit 300) x" % fn))   # 0332: muted categories and quiet hours held
+        except Exception as e: part_failed('push ' + fn, e)
+    rows = rows[:300]
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -1658,7 +1665,7 @@ def purges():
     psql("select public.login_events_purge()")   # 0332: the sign-in log keeps 400 days
     psql("select public.driver_pings_purge()")   # 0331: drivers' positions kept the company's days (30 by default)
     try: print('contracts renewed for their agreed term: %d' % int(psql("select public.agreements_renew_due()") or 0))   # 0376
-    except Exception as e: print('::warning::contracts not renewed:', type(e).__name__)
+    except Exception as e: part_failed('contract renewals', e)
     psql("select public.field_sweep()")   # 0356: today's planned visits, and the sales representatives' positions past the company's days
     print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
 
@@ -1797,6 +1804,13 @@ def housekeeping():
         try: print('%s: %s' % (name, ', '.join('%s %s' % (k, int(v or 0)) for k, v in sorted(json.loads(psql(q) or '{}').items()))))
         except Exception as e: print('%s failed: %s' % (name, type(e).__name__))
 
-team()
+def run_part(f):
+    try: f()
+    except Exception as e: part_failed(f.__name__, e)
+
+run_part(team)
 if not TEST:
-    group_started(); follow_up(); purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention(); marketing_mails()
+    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
+        run_part(part)
+if FAILED:   # the rest has run: now the run says it, by the names of the parts only (the log is public)
+    print('::error::parts that failed: %d (%s)' % (len(FAILED), ', '.join(FAILED))); sys.exit(1)

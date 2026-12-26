@@ -29,6 +29,7 @@ do $$ declare f text; begin
     execute format('revoke all on function public.%I() from public, anon, authenticated', f);
   end loop;
 end $$;
+select public.c76_patch('item_unit_guard', 'if new.barcode is not null and exists(', 'if new.barcode is not null and ((select auth.uid()) is null or new.company_id in (select public.my_cos())) and exists(');   -- another company's barcodes are not told
 -- sales may write a contract's lines without reading the project's claims: «an approved claim locks them» asks this instead
 create or replace function public.project_billed(p_project uuid) returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(exists(select 1 from public.project_claims c where c.project_id = p_project and c.status = 'approved' and c.kind <> 'advance'
@@ -130,6 +131,11 @@ begin
   perform public.require_fin(m.company_id, 'stock');
   if m.status not in ('requested', 'partial') then raise exception 'تم البت في الطلب'; end if;
   if jsonb_typeof(coalesce(p_lines, '[]')) <> 'array' then raise exception 'اكتب الكمية المصروفة'; end if;
+  -- somebody limited to branches issues from a warehouse of his (none named = his first one), or from one that serves every branch
+  if public.branch_scope(m.company_id) is not null then
+    if p_warehouse is null then select w.id into p_warehouse from public.warehouses w where w.company_id = m.company_id and w.active and w.branch_id in (select public.scoped_branch_ids()) order by w.is_default desc, w.code limit 1; end if;
+    perform public.doc_scope_need('warehouses', (select w.id from public.warehouses w where w.id = coalesce(p_warehouse, public.wh_default(m.company_id)) and w.branch_id is not null));
+  end if;
   nl := m.lines;
   for l in select (x->>'i')::int i, round((x->>'qty')::numeric, 3) qty from jsonb_array_elements(coalesce(p_lines, '[]')) x loop
     q := coalesce(l.qty, 0); if q = 0 then continue; end if;
@@ -173,6 +179,17 @@ select public.c76_patch('project_site_guard', 'if tg_op = ''INSERT'' then new.no
   'if current_setting(''waad.mr'', true) is distinct from ''1'' and jsonb_typeof(new.lines) = ''array'' then new.lines := coalesce((select jsonb_agg(x - ''issued'' order by o) from jsonb_array_elements(new.lines) with ordinality t(x, o)), ''[]''); end if;
     if tg_op = ''INSERT'' then new.no := public.next_doc_no(new.company_id, ''MR'');');
 
+-- a request something was issued on is kept: the stock and its entry name it (it goes only with its project)
+create or replace function public.project_mr_keep() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists(select 1 from jsonb_array_elements(case when jsonb_typeof(old.lines) = 'array' then old.lines else '[]' end) x where coalesce((x->>'issued')::numeric, 0) > 0)
+     and exists(select 1 from public.projects p where p.id = old.project_id) and not public.purging() then raise exception 'صُرف من هذا الطلب: لا يُحذف'; end if;
+  return old;
+end $$;
+revoke all on function public.project_mr_keep() from public, anon, authenticated;
+drop trigger if exists project_mr_keep on public.project_material_requests;
+create trigger project_mr_keep before delete on public.project_material_requests for each row execute function public.project_mr_keep();
+
 -- ---------- G26: a project's documents and entries carry the project's branch ----------
 -- The branch of its cost centre; when the company set none there, the branch its first progress bill was issued under. Null = company level, as before.
 create or replace function public.project_branch(p_project uuid) returns uuid language sql stable security definer set search_path = public as $$
@@ -191,34 +208,39 @@ select public.c76_patch('claim_approve', 'iid := public.post_sales_invoice_wh(c.
     iid := public.post_sales_invoice_wh(c.company_id, jsonb_build_object(''party'', p.party_id,');
 select public.c76_patch('claim_approve', 'if c.kind = ''advance'' then
     perform public.post_journal(', 'perform set_config(''waad.doc_branch'', '''', true);
-  br := coalesce((select s.branch_id from public.sales_invoices s where s.id = iid), public.project_branch(p.id));
+  br := case when iid is not null then (select s.branch_id from public.sales_invoices s where s.id = iid) else public.project_branch(p.id) end;
   if c.kind = ''advance'' then
     perform public.post_journal(');
 select public.c76_patch('claim_approve', '''d'', c.net, ''cc'', cc), jsonb_build_object(''a'', ''2170'', ''c'', c.net)', '''d'', c.net, ''cc'', cc, ''br'', br), jsonb_build_object(''a'', ''2170'', ''c'', c.net, ''br'', br)');
 select public.c76_patch('claim_approve', '''d'', c.advance_recovery), jsonb_build_object(''a'', ''4200'', ''c'', c.advance_recovery, ''cc'', cc)', '''d'', c.advance_recovery, ''br'', br), jsonb_build_object(''a'', ''4200'', ''c'', c.advance_recovery, ''cc'', cc, ''br'', br)');
 select public.c76_patch('claim_credit', 'ao numeric; cc uuid;', 'ao numeric; cc uuid; br uuid;');
 select public.c76_patch('claim_credit', 'cc := public.project_cc(p.id);', 'cc := public.project_cc(p.id);
-  br := coalesce((select s.branch_id from public.sales_invoices s where s.id = c.invoice_id), public.project_branch(p.id));');
+  br := case when c.invoice_id is not null then (select s.branch_id from public.sales_invoices s where s.id = c.invoice_id) else public.project_branch(p.id) end;');
 select public.c76_patch('claim_credit', '''d'', g), jsonb_build_object(''a'', ''4200'', ''c'', g, ''cc'', cc)', '''d'', g, ''br'', br), jsonb_build_object(''a'', ''4200'', ''c'', g, ''cc'', cc, ''br'', br)');
 select public.c76_patch('claim_credit', '''d'', rr, ''cc'', cc), jsonb_build_object(''a'', ''2170'', ''c'', rr)', '''d'', rr, ''cc'', cc, ''br'', br), jsonb_build_object(''a'', ''2170'', ''c'', rr, ''br'', br)');
 
 -- Entries posted before today: the branch is a dimension of the reports (owner's decision of 0272, which filled it on older entries the same way):
 -- only an empty branch is filled, on project entries and their reversals; dates, accounts and amounts stay as posted. A year already closed is left
 -- alone: its closing entry is made branch by branch from these lines.
+-- The entries of a progress bill follow their bill, also when it has no branch: then they stay together where they are. The project's other entries
+-- (hours, equipment) are filled only when every one of its bills has a branch, so a project never stands half in a branch and half outside it.
 create or replace function public.project_branch_backfill() returns int language plpgsql set search_path = public as $$
 declare n int; m int;
 begin
   alter table public.journal_lines disable trigger jl_immutable;
   alter table public.journal_entries disable trigger je_immutable;
   create temp table _pb on commit drop as
-    select j.id, coalesce((select s.branch_id from public.project_claims k join public.sales_invoices s on s.id = k.invoice_id
-                            where k.project_id = j.source_id and k.no is not null and position(' ' || k.no || ' ' in ' ' || j.memo || ' ') > 0 limit 1),
-                          public.je_source_branch(j.company_id, j.source, j.source_id)) b
-      from public.journal_entries j where j.source = 'project' and j.reverses is null
-       and not exists(select 1 from public.fiscal_closings f where f.company_id = j.company_id and j.date between f.year_start and f.year_end)
+    select j.id, case when k.invoice_id is not null then (select s.branch_id from public.sales_invoices s where s.id = k.invoice_id)
+                      when exists(select 1 from public.project_claims q join public.sales_invoices s on s.id = q.invoice_id where q.project_id = pj.id and q.status = 'approved' and s.branch_id is null) then null
+                      else public.project_branch(pj.id) end b
+      from public.journal_entries j
+      cross join lateral (select coalesce((select g.project_id from public.project_equipment_logs g where g.id = j.source_id), j.source_id) id) pj
+      left join lateral (select c.invoice_id from public.project_claims c where c.project_id = pj.id and c.no is not null and position(' ' || c.no || ' ' in ' ' || j.memo || ' ') > 0 order by c.id limit 1) k on true
+     where j.source = 'project' and j.reverses is null
+       and not exists(select 1 from public.fiscal_closings f where f.company_id = j.company_id and f.status = 'closed' and j.date between f.year_start and f.year_end)
        and exists(select 1 from public.journal_lines l where l.entry_id = j.id and l.branch_id is null);
   insert into _pb select r.id, o.b from public.journal_entries r join _pb o on o.id = r.reverses
-     where not exists(select 1 from public.fiscal_closings f where f.company_id = r.company_id and r.date between f.year_start and f.year_end);
+     where not exists(select 1 from public.fiscal_closings f where f.company_id = r.company_id and f.status = 'closed' and r.date between f.year_start and f.year_end);
   delete from _pb where b is null;
   update public.journal_lines l set branch_id = x.b from _pb x where l.entry_id = x.id and l.branch_id is null;
   get diagnostics n = row_count;
@@ -233,6 +255,23 @@ select public.project_branch_backfill();
 
 -- ---------- G14: «renews by itself unless one side gives notice» does what it says ----------
 alter table public.agreements add column if not exists renew_months int check (renew_months between 1 and 120);
+-- the day somebody switched it on with a term; the job looks only at last days from then on. A contract that had ended before is a person's decision
+alter table public.agreements add column if not exists renew_set_on date;
+create or replace function public.agreements_renew_set() returns trigger language plpgsql set search_path = public as $$
+begin
+  new.renew_set_on := case when not (new.auto_renew and new.renew_months is not null) then null when tg_op = 'UPDATE' and old.auto_renew and old.renew_months is not null and old.renew_set_on is not null then old.renew_set_on else public.riyadh_today() end;
+  return new;
+end $$;
+revoke all on function public.agreements_renew_set() from public, anon, authenticated;
+drop trigger if exists agreements_renew_set on public.agreements;
+create trigger agreements_renew_set before insert or update on public.agreements for each row execute function public.agreements_renew_set();
+-- does the server renew this one? (agreements.js agSelf says the same)
+create or replace function public.agreement_self(a public.agreements) returns boolean language sql stable set search_path = public as $$
+  select coalesce(a.auto_renew and a.renew_months is not null and (a.lifecycle is null or a.lifecycle = 'signed') and a.end_date >= greatest(a.renew_set_on, public.riyadh_today() - 31), false) and a.renew_set_on is not null $$;
+revoke all on function public.agreement_self(public.agreements) from public, anon, authenticated;
+-- a signed contract is not made to renew itself afterwards, nor for another term; taking the mark off is allowed. The other steps as for its other terms
+select public.c76_patch('agreements_cycle_lock', 'old.party_id, old.direction, old.kind, old.billing);', 'old.party_id, old.direction, old.kind, old.billing)
+             or (coalesce(new.auto_renew, false) and (new.auto_renew, new.renew_months) is distinct from (old.auto_renew, old.renew_months));');
 create table if not exists public.agreement_renewals (
   id uuid primary key default gen_random_uuid(), company_id uuid not null references public.companies(id) on delete cascade,
   agreement_id uuid not null references public.agreements(id) on delete cascade,
@@ -252,16 +291,21 @@ create or replace function public.term_months(p_from date, p_to date) returns in
 revoke all on function public.term_months(date, date) from public, anon;
 grant execute on function public.term_months(date, date) to authenticated;
 create or replace function public.agreement_renew_do(p_id uuid, p_months int, p_auto boolean) returns date language plpgsql security definer set search_path = public as $$
-declare a public.agreements; ns date; ne date; k int;
+declare a public.agreements; ns date; ne date; k int := p_months; f date; n int;
 begin
-  select * into a from public.agreements where id = p_id for update;
-  k := coalesce(p_months, public.term_months(a.start_date, a.end_date)); ns := a.end_date + 1;
-  ne := case when k is not null then (ns + make_interval(months => k))::date - 1 else ns + (a.end_date - a.start_date) end;
+  select * into a from public.agreements where id = p_id for update; ns := a.end_date + 1;
+  -- months are counted from the first day of the first term, so a term from the 31st does not lose days month after month
+  f := coalesce((select r.from_start from public.agreement_renewals r where r.agreement_id = a.id order by r.from_start limit 1), a.start_date);
+  select g into n from generate_series(1, 2400) g where (f + make_interval(months => g))::date = ns limit 1;
+  if n is null then f := ns; n := 0; end if;
+  if k is null then k := coalesce(public.term_months(a.start_date, a.end_date), (select n - g from generate_series(0, n - 1) g where (f + make_interval(months => g))::date = a.start_date limit 1)); end if;
+  ne := case when k is not null then (f + make_interval(months => n + k))::date - 1 else ns + (a.end_date - a.start_date) end;
   insert into public.agreement_renewals(company_id, agreement_id, from_start, from_end, to_start, to_end, value, auto, by_user, by_name)
     values (a.company_id, a.id, a.start_date, a.end_date, ns, ne, a.value, p_auto, (select auth.uid()), case when not p_auto then public.signer_name(a.company_id) end);
   update public.agreements set start_date = ns, end_date = ne, status = 'active' where id = a.id;
-  -- its recurring invoice stopped on the old last day: it goes on with the contract
-  update public.recurring_invoices set end_date = ne where id = a.recurring_id and company_id = a.company_id and end_date = a.end_date;
+  -- its recurring invoice goes on with the contract: switched on again when it stopped because the term had ended (its next day is after the old
+  -- last day, recurring_issue), not when a person paused it before that
+  update public.recurring_invoices set end_date = ne, active = active or next_date > a.end_date where id = a.recurring_id and company_id = a.company_id and end_date = a.end_date;
   return ne;
 end $$;
 revoke all on function public.agreement_renew_do(uuid, int, boolean) from public, anon, authenticated;
@@ -278,19 +322,16 @@ begin
 end $$;
 revoke all on function public.agreement_renew(uuid, int) from public, anon;
 grant execute on function public.agreement_renew(uuid, int) to authenticated;
--- the server's daily work: the day after the last day, for the term agreed. No term written = nothing is assumed: the bell asks for it
+-- the server's daily work: the day after the last day, for the term agreed, one term in a run. No term written, or a contract that ended before it
+-- was switched on or more than 31 days ago = nothing is assumed: a person decides. A training copy renews nothing.
 create or replace function public.agreements_renew_due() returns int language plpgsql security definer set search_path = public as $$
-declare r record; n int := 0; k int;
+declare r record; n int := 0;
 begin
-  for r in select a.id from public.agreements a join public.company_subscriptions s on s.company_id = a.company_id
-            where a.auto_renew and a.renew_months is not null and a.status = 'active' and a.end_date < public.riyadh_today() and (a.lifecycle is null or a.lifecycle = 'signed') and not coalesce(a.archived, false)
-              and public.sub_phase(s) in ('live', 'grace') loop
+  for r in select a.id, a.renew_months from public.agreements a join public.company_subscriptions s on s.company_id = a.company_id join public.companies c on c.id = a.company_id
+            where a.auto_renew and a.status = 'active' and a.end_date < public.riyadh_today() and public.agreement_self(a) and not coalesce(a.archived, false)
+              and c.sandbox_of is null and public.sub_phase(s) in ('live', 'grace') loop
     begin   -- one contract that cannot be saved never stops the others
-      k := 0;
-      while (select end_date < public.riyadh_today() from public.agreements where id = r.id) and k < 120 loop
-        perform public.agreement_renew_do(r.id, (select renew_months from public.agreements where id = r.id), true); k := k + 1;
-      end loop;
-      n := n + k;
+      perform public.agreement_renew_do(r.id, r.renew_months, true); n := n + 1;
     exception when others then perform public.srv_err_note('cron', 'agreements_renew_due', sqlstate); end;
   end loop;
   return n;
@@ -299,11 +340,10 @@ revoke all on function public.agreements_renew_due() from public, anon, authenti
 -- a contract that renews itself for a known term does not «end»: it is not in this list; one whose term is not written is
 drop function if exists public.agreements_due(uuid);
 create function public.agreements_due(p_company uuid) returns table(id uuid, no text, title text, direction text, end_date date, days int, ask boolean) language sql stable security definer set search_path = public as $$
-  select a.id, a.no, a.title, a.direction, a.end_date, (a.end_date - public.riyadh_today())::int, a.auto_renew
+  select a.id, a.no, a.title, a.direction, a.end_date, (a.end_date - (select public.riyadh_today()))::int, a.auto_renew and a.renew_months is null and a.end_date >= (select public.riyadh_today())
     from public.agreements a
-   where a.company_id = p_company and a.status = 'active' and a.end_date is not null and not (a.auto_renew and a.renew_months is not null)
-     and public.fin_can(p_company, case when a.direction = 'sale' then 'sales' else 'purch' end)
-     and a.end_date <= public.riyadh_today() + greatest(a.notice_days, 7) + case when a.auto_renew then 14 else 0 end
+   where a.company_id = p_company and a.status = 'active' and a.end_date is not null and a.end_date <= (select public.riyadh_today()) + greatest(a.notice_days, 7) + case when a.auto_renew then 14 else 0 end
+     and case when a.direction = 'sale' then (select public.fin_can(p_company, 'sales')) else (select public.fin_can(p_company, 'purch')) end and not public.agreement_self(a)
    order by a.end_date $$;
 revoke all on function public.agreements_due(uuid) from public, anon;
 grant execute on function public.agreements_due(uuid) to authenticated;
@@ -336,6 +376,9 @@ select public.c76_patch('compliance_more', '(select count(*) from public.safety_
 
 -- ---------- G1, G14, G18, G19, G21, G23, G42: whoever is waited for, and whoever asked ----------
 -- One call for the bell of every page: each part reads by the person (indexed) or by his own right, and says a number or a short list.
+-- who I am and what I may do is asked once, not for every plan (5,000 employees: 1.3 s of every bell)
+select public.c76_patch('maint_due', 'public.my_employee(p_company)', '(select public.my_employee(p_company))', 2);
+select public.c76_patch('maint_due', '(public.maint_can(p_company)', '((select public.maint_can(p_company))');
 create index if not exists risks_owner_user on public.risks(owner_user) where status = 'open';
 create index if not exists corr_items_assignee on public.corr_items(assignee) where status = 'open';
 create index if not exists sales_orders_online on public.sales_orders(company_id, decided_at) where decided_online;
@@ -361,7 +404,7 @@ begin
   -- given to me by name
   r := r || jsonb_build_object('corr', (select jsonb_build_object('n', count(*), 'late', count(*) filter (where x.reply_due < td)) from public.corr_items x where x.assignee = me and x.company_id = p_company and x.direction = 'in' and x.status = 'open'
                           and not exists(select 1 from public.corr_refs f where f.item_id = x.id and f.to_user = me and f.status = 'open')),
-    'risks', (select count(*) from public.risks k where k.owner_user = me and k.company_id = p_company and k.status = 'open' and k.due < td and public.tier_ok(p_company, 'riyada')));
+    'risks', (select count(*) from public.risks k where k.owner_user = me and k.company_id = p_company and k.status = 'open' and k.due < td and (select public.tier_ok(p_company, 'riyada'))));
   if emp is not null then
     r := r || jsonb_build_object('decisions', (select jsonb_build_object('n', count(*), 'late', count(*) filter (where g.due < td)) from public.gov_resolutions g where g.owner_emp = emp and g.company_id = p_company and g.status in ('open', 'in_progress')),
       'reg', (select jsonb_build_object('n', count(*), 'late', count(*) filter (where c.due_on <= td)) from public.cs_reg_complaints c where c.owner_emp = emp and c.company_id = p_company and c.status = 'open'
@@ -383,10 +426,10 @@ begin
   end if;
   -- the customer answered a quote on his link: the representative, else whoever wrote it; until the order is closed
   if sales then
-    r := r || jsonb_build_object('quotes', (select coalesce(jsonb_agg(jsonb_build_object('no', q.no, 'ok', q.status <> 'rejected', 'order', o.id, 'order_no', o.no, 'at', q.decided_at)), '[]')
+    r := r || jsonb_build_object('quotes', (select coalesce(jsonb_agg(jsonb_build_object('no', z.no, 'ok', z.ok, 'order', z.oid, 'order_no', z.ono, 'at', z.at)), '[]') from (select q.no, q.status <> 'rejected' ok, o.id oid, o.no ono, q.decided_at at
         from public.sales_orders q left join public.sales_orders o on o.quote_id = q.id and o.kind = 'order'
        where q.company_id = p_company and q.kind = 'quote' and q.decided_online and q.decided_at > wk and (o.id is null or o.status = 'open')
-         and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = q.sales_rep_id limit 1), q.created_by) = me));
+         and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = q.sales_rep_id limit 1), q.created_by) = me order by q.decided_at desc limit 10) z));
   end if;
   -- the other side signed: whoever looks after the contract
   if sales or purch then
@@ -395,11 +438,11 @@ begin
           and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = a.owner_id limit 1), a.created_by) = me),
       -- renews by itself: the last days to say no, and what was renewed
       'renew', (select coalesce(jsonb_agg(jsonb_build_object('no', a.no, 'end', a.end_date, 'last', a.end_date - a.notice_days, 'months', a.renew_months) order by a.end_date), '[]') from public.agreements a
-        where a.company_id = p_company and a.status = 'active' and a.auto_renew and a.renew_months is not null and td between a.end_date - a.notice_days - 14 and a.end_date - a.notice_days and case when a.direction = 'sale' then sales else purch end
+        where a.company_id = p_company and a.status = 'active' and a.auto_renew and public.agreement_self(a) and td between a.end_date - a.notice_days - 14 and a.end_date - a.notice_days and case when a.direction = 'sale' then sales else purch end
           and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = a.owner_id and public.member_live(u.employee_id, u.role) limit 1), me) = me),   -- whoever looks after it; nobody named = whoever may renew
-      'renewed', (select coalesce(jsonb_agg(jsonb_build_object('no', a.no, 'to', n.to_end, 'at', n.at)), '[]') from public.agreement_renewals n join public.agreements a on a.id = n.agreement_id
+      'renewed', (select coalesce(jsonb_agg(jsonb_build_object('no', z.no, 'to', z.to_end, 'at', z.at)), '[]') from (select a.no, n.to_end, n.at from public.agreement_renewals n join public.agreements a on a.id = n.agreement_id
         where n.company_id = p_company and n.auto and n.at > wk and case when a.direction = 'sale' then sales else purch end
-          and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = a.owner_id and public.member_live(u.employee_id, u.role) limit 1), me) = me));
+          and coalesce((select u.user_id from public.members u where u.company_id = p_company and u.employee_id = a.owner_id and public.member_live(u.employee_id, u.role) limit 1), me) = me order by n.at desc, a.no limit 5) z));
   end if;
   -- a law firm answered or wrote: whoever sent the request, or the legal team when he has left
   if p_company in (select public.legal_read_cos()) then
@@ -450,9 +493,9 @@ create or replace function public.w76_push_due() returns table(user_id uuid, key
     union all
     select m.company_id, m.user_id, 'agn:' || a.id || ':' || a.end_date, 'عقد يتجدد تلقائيا', coalesce(a.no, '') || ' · آخر موعد للإشعار بعدم التجديد ' || (a.end_date - a.notice_days), '#/agreements?s=renew'
       from public.agreements a join public.members m on m.company_id = a.company_id and m.user_id = coalesce((select u.user_id from public.members u where u.company_id = a.company_id and u.employee_id = a.owner_id limit 1), a.created_by)
-     where a.status = 'active' and a.auto_renew and a.renew_months is not null and public.riyadh_today() between a.end_date - a.notice_days - 14 and a.end_date - a.notice_days and public.member_live(m.employee_id, m.role)
-  ) z(co, user_id, key, title, body, url) join public.company_subscriptions b on b.company_id = z.co
-  where public.sub_phase(b) in ('live', 'grace') and z.user_id in (select v.user_id from public.push_receivers v)
+     where a.status = 'active' and a.auto_renew and public.agreement_self(a) and public.riyadh_today() between a.end_date - a.notice_days - 14 and a.end_date - a.notice_days and public.member_live(m.employee_id, m.role)
+  ) z(co, user_id, key, title, body, url) join public.company_subscriptions b on b.company_id = z.co join public.companies c on c.id = z.co
+  where c.sandbox_of is null and public.sub_phase(b) in ('live', 'grace') and z.user_id in (select v.user_id from public.push_receivers v)
     and not exists(select 1 from public.push_sent s where s.user_id = z.user_id and s.key = z.key) $$;
 revoke all on function public.w76_push_due() from public, anon, authenticated;
 select public.c76_patch('notif_cat', 'when ''ginv'' then ''gov''', 'when ''itw'' then ''it'' when ''mnt'' then ''reminders'' when ''agn'' then ''reminders'' when ''ptk'' then ''reminders'' when ''lga'' then ''myreq''
