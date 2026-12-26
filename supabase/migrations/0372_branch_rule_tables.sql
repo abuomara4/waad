@@ -91,6 +91,16 @@ begin
     end loop;
   end loop;
 end $$;
+-- a rule that names the person himself also waits for his second factor and his open account (0364); these two had none
+do $$
+declare t text; x text := '(company_id is null or ((select public.aal_ok()) and company_id not in (select public.shut_cos())))';
+begin
+  foreach t in array array['invites', 'mo_op_logs'] loop
+    execute format('drop policy if exists person_open on public.%I', t);
+    execute format('create policy person_open on public.%I as restrictive for all to authenticated using %s with check %s', t, x, x);
+  end loop;
+end $$;
+
 /* ================= 3. the functions on these tables ================= */
 -- a fine or an accident names its driver as emp_id
 do $$
