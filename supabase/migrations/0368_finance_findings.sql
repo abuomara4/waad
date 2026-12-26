@@ -370,8 +370,9 @@ select public.zz_p368('order_invoice', 'inv := inv || jsonb_build_object(''item'
 select public.zz_p368('order_invoice', 'iid := public.post_sales_invoice(o.company_id,', 'if o.currency is not null and not exists(select 1 from jsonb_array_elements(inv) x where not x ? ''_fa'') then
     inv := public.fx_apply(inv, o.fx_rate); perform set_config(''waad.fx_doc'', txid_current()::text, true); end if;   -- 0368
   iid := public.post_sales_invoice(o.company_id,');
-select public.zz_p368('order_invoice', '-- post_sales_invoice writes its lines in the order given', 'perform set_config(''waad.fx_doc'', '''', true);
-  -- post_sales_invoice writes its lines in the order given');
+-- (found by its code, never by a comment: on the live database the first migrations were pasted without their comments)
+select public.zz_p368('order_invoice', 'update public.sales_invoice_lines il set order_line = m.line', 'perform set_config(''waad.fx_doc'', '''', true);
+  update public.sales_invoice_lines il set order_line = m.line');
 select public.zz_p368('order_invoice', '(select sum(z.a + round(z.a * z.vr / 100, 2)) from (
       select round((x->>''qty'')::numeric * round(coalesce(s.fx_price, s.unit_price / o.fx_rate) * (1 - s.disc_pct / 100), public.price_dec(o.company_id)), 2) a, s.vat_rate vr
         from jsonb_array_elements(map) x join public.sales_order_lines s on s.id = (x->>''line'')::bigint) z)',

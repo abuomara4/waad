@@ -10,14 +10,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
-    services:
-      pg:
-        image: public.ecr.aws/docker/library/postgres:17   # official image via the AWS mirror: Docker Hub refused GitHub runners (toomanyrequests, 2026-12-16)
-        env: { POSTGRES_PASSWORD: drill }
-        ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
+      - name: A throwaway PostgreSQL 17
+        run: bash .github/scripts/pg17.sh drill
       - name: PostgreSQL 17 client
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
