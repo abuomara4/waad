@@ -917,7 +917,7 @@ select t.ok((select step = 4 and action = 'd5' from public.pen_preview(:'e_mgr',
 reset role;
 update public.companies set penalty_base = 'basic' where id = :'cid';
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select t.ok((select daily_wage = 266.67 and fine = 533.34 from public.pen_preview(:'e_emp', 'O08', current_date)), 'fines can be based on the basic wage instead of the actual wage');
+select t.ok((select daily_wage = 266.67 and fine = 533.33 from public.pen_preview(:'e_emp', 'O08', current_date)), 'fines can be based on the basic wage instead of the actual wage');
 reset role;
 update public.companies set penalty_base = 'gross' where id = :'cid';
 -- employee side
@@ -17060,12 +17060,13 @@ select base as gb4e0 from public.gosi_report(:'gr4e') where employee_id = :'ge4e
 select public.gosi_inkind_set(:'cid', 12);
 select public.housing_inkind_set(:'cid', :'ge4e', true);
 reset role;
-select public.gosi_base(w.rate_basic, public.gosi_housing_for(e, w.rate_basic, w.rate_housing)) as gb4e1, coalesce(e.housing_in_kind_since < make_date(r.year, r.month, 1), false) as since4e
+select public.gosi_base(w.rate_basic, public.gosi_housing_for(e, w.rate_basic, w.rate_housing)) as gb4e1, coalesce(e.housing_in_kind_since < make_date(r.year, r.month, 1), false) as since4e, r.status <> 'draft' as closed4e
   from public.employees e, public.payroll_runs r, public.wage_month(e.id, make_date(r.year, r.month, 1), (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date) w
  where e.id = :'ge4e' and r.id = :'gr4e' \gset
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select t.ok((select g.base > :gb4e0 and g.base = :gb4e1 and (g.prev_base is null or g.prev_base < g.base or :'since4e'::boolean) from public.gosi_report(:'gr4e') g where g.employee_id = :'ge4e'),
-  'GOSI report (0319 fix): the base follows the in-kind housing the deduction uses, and the month it starts shows as a change');
+select t.ok((select case when :'closed4e'::boolean then g.base = :gb4e0 and :gb4e1 > :gb4e0   -- 0375: a closed month keeps the base its shares were worked out on
+    else g.base > :gb4e0 and g.base = :gb4e1 and (g.prev_base is null or g.prev_base < g.base or :'since4e'::boolean) end from public.gosi_report(:'gr4e') g where g.employee_id = :'ge4e'),
+  'GOSI report (0319 fix): the base is the one the deduction used: with the in-kind housing in a draft, as it was in a closed month', (select row_to_json(g)::text from public.gosi_report(:'gr4e') g where g.employee_id = :'ge4e'));
 reset role;
 select t.ok((select housing_in_kind and housing_in_kind_since = public.riyadh_today() from public.employees where id = :'ge4e'), 'GOSI in kind (0319 fix): the day it was switched on is kept');
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
@@ -26151,6 +26152,256 @@ select t.err(q, '42501|مصرح', 'closed (0370): a plain employee, ' || n) from
   ($$select public.nursing_set('$$ || :'c75' || $$', '$$ || :'e6' || $$', current_date - 9, null, 'end')$$, 'the nursing hour of another'), ($$select public.expat_set_many('$$ || :'c75' || $$', array['$$ || :'e3' || $$']::uuid[], 'company')$$, 'sponsorship')) v(q, n);
 select t.ok((select count(*) = 0 from public.nursing_hours), 'closed (0370): nor does he read the nursing hours');
 reset role; select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------- 0375 START ----------
+-- ================= 0375: the last month in a settlement, its loans and its entry, the hour of a part-time worker, a cancelled fine, the insurance list (findings E, round 2) =================
+\set o81 '00000000-0000-0000-0000-000000037501'
+\set h81 '00000000-0000-0000-0000-000000037502'
+\set g81 '00000000-0000-0000-0000-000000037503'
+\set f81 '00000000-0000-0000-0000-000000037504'
+\set u81 '00000000-0000-0000-0000-000000037505'
+\set x81 '00000000-0000-0000-0000-000000037506'
+\set j81 '00000000-0000-0000-0000-000000037507'
+insert into auth.users(id, email) values (:'o81', 'o81@s81.test'), (:'h81', 'h81@s81.test'), (:'g81', 'g81@s81.test'), (:'f81', 'f81@s81.test'), (:'u81', 'u81@s81.test'), (:'x81', 'x81@s81.test'), (:'j81', 'j81@s81.test');
+select set_config('request.jwt.claim.sub', :'x81', false);
+select public.create_company('منشأة أخرى 375', '300000000037503', '1010037502') as cx81 \gset
+select set_config('request.jwt.claim.sub', :'o81', false);
+select public.create_company('منشأة 375', '300000000037513', '1010037501') as c81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'c81';
+insert into public.accounts(company_id, code, name, type, parent_code, is_header) values (:'c81', '2500', 'مخصص نهاية الخدمة', 'liab', '2000', false), (:'c81', '2510', 'مخصص الإجازات', 'liab', '2000', false) on conflict do nothing;
+-- a = the month before the last one, b = the last one (all of it has passed), l = the last day of b
+select (date_trunc('month', public.riyadh_today()) - interval '2 months')::date a81, (date_trunc('month', public.riyadh_today()) - interval '1 month')::date b81, (date_trunc('month', public.riyadh_today()))::date - 1 l81 \gset
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (:'c81', 'مكتب 375', '08:00', '17:00', '{0,1,2,3,4}', 10, 60, true) returning id as s81 \gset
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min) values (:'c81', 'مسائي جزئي', '16:00', '20:00', '{0,1,2,3,4}', 10, 0) returning id as p81 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport, iban)
+  select :'c81', v.n, v.f, v.id, true, 'm', '2023-01-01', 6000, 1500, 500, v.i from (values ('1', 'مغادر بمسير', '1000003751', 'SA0380000000608010167519'), ('2', 'مغادر بقيد', '1000003752', null), ('3', 'جزئي', '1000003753', null), ('4', 'صاحب زيادة', '1000003754', null),
+    ('5', 'صاحب غرامة', '1000003755', null), ('6', 'عامل يومية', '1000003756', null), ('7', 'موارد أ', '1000003757', null), ('8', 'موارد ب', '1000003758', null)) v(n, f, id, i);
+select max(id::text) filter (where emp_no = '1') e1, max(id::text) filter (where emp_no = '2') e2, max(id::text) filter (where emp_no = '3') e3, max(id::text) filter (where emp_no = '4') e4, max(id::text) filter (where emp_no = '5') e5,
+  max(id::text) filter (where emp_no = '6') e6, max(id::text) filter (where emp_no = '7') e7, max(id::text) filter (where emp_no = '8') e8 from public.employees where company_id = :'c81' \gset
+alter table public.employees disable trigger user; update public.employees set shift_id = :'p81', basic = 3000, housing = 0, transport = 0 where id = :'e3'; update public.salary_history set basic = 3000, housing = 0, transport = 0, gross = 3000 where employee_id = :'e3'; alter table public.employees enable trigger user;
+update public.employees set pay_basis = 'daily', daily_rate = 240 where id = :'e6';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c81', :'h81', 'hr', :'e7'), (:'c81', :'g81', 'hr', :'e8'), (:'c81', :'f81', 'finance', null), (:'c81', :'u81', 'employee', :'e5');
+update public.companies set att_enabled = true, att_start = :'a81', att_deduct_late = true, att_geofence = false where id = :'c81';
+-- everybody at work, on time, on every working day of the two months
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source)
+  select :'c81', e.id, g::date, coalesce(e.shift_id, :'s81'), public.riyadh_ts(g::date, case when e.shift_id is null then '08:00' else '16:00' end::time), public.riyadh_ts(g::date, case when e.shift_id is null then '17:00' else '20:00' end::time), 'hr'
+    from public.employees e cross join generate_series(:'a81'::date, :'l81'::date, interval '1 day') g where e.company_id = :'c81' and extract(dow from g) between 0 and 4;
+create function t.day81(p_from date, p_n int) returns date language sql as $$ select d::date from generate_series(p_from, p_from + 40, interval '1 day') d where extract(dow from d) between 0 and 4 order by d offset p_n - 1 limit 1 $$;
+create function t.ot81(p_emp uuid, p_day date, p_extra int, p_ok int, p_late int default 0) returns void language sql as $$ update public.attendance set extra_min = p_extra, ot_min = p_ok, late_min = p_late where employee_id = p_emp and day = p_day $$;
+create function t.je81(p_entry uuid) returns jsonb language sql as $$ select jsonb_object_agg(a, v) from (select account_code a, sum(debit - credit) v from public.journal_lines where entry_id = p_entry group by 1) z where v <> 0 $$;
+grant execute on all functions in schema t to authenticated;
+
+-- the first month, paid
+select set_config('request.jwt.claim.sub', :'o81', false);
+select t.ot81(:'e4', t.day81(:'a81', 3), 60, 60), t.ot81(:'e4', :'b81'::date - (case extract(dow from :'b81'::date - 1) when 5 then 2 when 6 then 3 else 1 end)::int, 120, 120);
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) values (:'c81', :'e5', 'O08', :'a81', :'a81', 2, 'd2', 533.33, 'applied', :'a81') returning id as pn81 \gset
+select public.payroll_prepare(:'c81', extract(year from :'a81'::date)::int, extract(month from :'a81'::date)::int, public.riyadh_today() + 3) ra81 \gset
+select t.ok((select overtime = round((8000 + 3000) / 240.0 * 3, 2) and ot_from = :'a81' and day_hours = 8 and gosi_base = 7500 from public.payroll_lines where run_id = :'ra81' and employee_id = :'e4'), 'overtime (0375): three hours at 45.83 = 137.50 (Art. 107), and how it was worked out is kept with the line', (select row_to_json(l)::text from public.payroll_lines l where run_id = :'ra81' and employee_id = :'e4'));
+select t.ok((select penalty_fine = 533.33 from public.payroll_lines where run_id = :'ra81' and employee_id = :'e5'), 'fine (0375): two days of 8,000 = 533.33');
+update public.payroll_runs set hr_ok_at = now(), hr_ok_by = :'h81', fin_ok_at = now(), fin_ok_by = :'f81' where id = :'ra81';
+select public.payroll_approve(:'ra81') ja81 \gset
+select t.eq((t.je81(:'ja81')->>'2450')::numeric, -533.33, 'fine (0375): it lies in 2450');
+select public.payroll_mark_paid(:'ra81') jp81 \gset
+select t.ok((select date = public.riyadh_today() from public.journal_entries where id = :'jp81'), 'payment (0375): recorded today, dated today, not the day it was planned for');
+
+-- E1: two people leave on the 19th of the next month, with the same dues. The draft of that month is there
+select (:'b81'::date + 18) z81, t.day81(:'b81', 2) d81 \gset
+insert into public.requests(company_id, employee_id, kind, status, amount, payload, created_at) select :'c81', e, 'advance', 'approved', 900, '{"inst":3}', now() - interval '20 days' from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, end_date, monthly_paid, status) select :'c81', e, 'fixed', '2025-01-01', '2023-01-01', :'z81', true, 'active' from unnest(array[:'e1', :'e2']::uuid[]) e;
+select t.ot81(e, :'d81', 500, 453, 40), t.ot81(e, t.day81(:'b81', 3), 45, 0) from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount, status) select :'c81', e, extract(year from :'a81'::date)::int, extract(month from :'a81'::date)::int, 'invoiced', 8000, 5, 400, 'approved' from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount, status) select :'c81', e, extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int, 'invoiced', 2000, 5, 100, 'calculated' from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.requests(company_id, employee_id, kind, status, amount, payload) select :'c81', e, 'expense', 'pending', 120, '{}' from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.comp_credits(company_id, employee_id, ot_hours, hours, earned_on, use_by) select :'c81', e, 8, 12, :'a81', :'a81'::date + 60 from unnest(array[:'e1', :'e2']::uuid[]) e;
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) select :'c81', e, 'leave', 'comp', 'pending', :'z81'::date + 10, :'z81'::date + 10, 1 from unnest(array[:'e1', :'e2']::uuid[]) e;
+update public.employees set end_date = :'z81', end_reason = 'expiry' where id in (:'e1', :'e2');
+select public.payroll_prepare(:'c81', extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int) rb81 \gset
+select public.commission_to_payroll(:'rb81') is not null z \gset
+select public.payroll_set_line(:'rb81', e, 2, l.bonus + 250, 0) from public.payroll_lines l, unnest(array[:'e1', :'e2']::uuid[]) e where l.run_id = :'rb81' and l.employee_id = e;
+select net n81, advance v81 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e1' \gset
+select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
+select public.settlement_calc(:'e1', :'z81', 'expiry') as a1 \gset
+-- by hand: day 266.67, hour 33.33; 19 days 5,066.67; 453 + 120 min at 45.8333 = 437.71; late 40 min 22.22; insurance 9.75% of 7,500 x 19/30 = 463.13
+select t.ok((x->>'days')::int = 19 and (x->>'amount')::numeric = 5066.67 and (x->>'ot')::numeric = 437.71 and (x->>'late')::numeric = 22.22 and (x->>'commission')::numeric = 400 and (x->>'bonus')::numeric = 250 and (x->>'gosi')::numeric = 463.13 and (x->>'gosi_er')::numeric = 558.13 and (x->>'absent')::numeric = 0
+  and (x->>'net')::numeric = 5669.03, 'settlement (0375): the last month with its overtime, lateness, commission and bonus: 5,669.03', x::text) from (select :'a1'::jsonb->'last' x) z;
+select t.eq((:'a1'::jsonb->'last'->>'net')::numeric, :n81 + :v81, 'settlement (0375): the same as his line of the payroll before the loan, to the halala');
+select t.ok((:'a1'::jsonb->>'comp_hours')::numeric = 12 and (:'a1'::jsonb->>'comp_pay')::numeric = round((:'a1'::jsonb->>'wage')::numeric / 30 / 8 * 12, 2), 'settlement (0375): twelve compensatory hours, those of a day asked for and never taken included (Reg. 22 bis)', :'a1'::jsonb->>'comp_hours');
+select t.ok((:'a1'::jsonb->>'advance')::numeric = 900 and :'a1'::jsonb->'takes'->0->>'k' = 'advance', 'settlement (0375): the whole loan, the instalment of the draft with it', :'a1'::jsonb->>'advance');
+select t.ok((select array_agg(x->>'k' order by x->>'k') = array['commission','expense','ot_open'] from jsonb_array_elements(:'a1'::jsonb->'left') x) and (select (x->>'n')::int = 92 from jsonb_array_elements(:'a1'::jsonb->'left') x where x->>'k' = 'ot_open'), 'settlement (0375): what is left out is said: 47 + 45 minutes not approved, an expense and a commission waiting', :'a1'::jsonb->>'left');
+select t.eq((:'a1'::jsonb->>'grand')::numeric, (:'a1'::jsonb->>'award')::numeric + (:'a1'::jsonb->>'leave_pay')::numeric + (:'a1'::jsonb->>'comp_pay')::numeric + 5669.03 - 900, 'settlement (0375): the total is the sum of its rows');
+select public.settlement_save(:'e1', :'z81', 'expiry') fs1 \gset
+select public.settlement_save(:'e2', :'z81', 'expiry') fs2 \gset
+reset role;
+select t.ot81(:'e1', t.day81(:'b81', 3), 45, 30);
+select set_config('request.jwt.claim.sub', :'g81', false); set role authenticated;
+select t.err($$select public.settlement_act('$$ || :'fs1' || $$', 'approve', null, 'سلّم كل شيء')$$, 'أعد حسابها', 'settlement (0375): thirty minutes approved after it was worked out: not approved as it was');
+reset role;
+select t.ot81(:'e1', t.day81(:'b81', 3), 45, 0);
+set role authenticated;
+select public.settlement_act(:'fs1', 'approve', null, 'سلّم كل شيء'); select public.settlement_act(:'fs2', 'approve', null, 'سلّم كل شيء');
+reset role;
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'rb81' and employee_id in (:'e1', :'e2')) and (select count(*) = 2 and bool_and(status = 'payroll' and payroll_run_id is null) from public.commissions where settled_fs in (:'fs1', :'fs2')), 'settlement (0375): approved: his line and his commission left the payroll, once');
+select t.ok(public.advance_remaining((select id from public.requests where employee_id = :'e1' and kind = 'advance')) = 900 and public.att_day_locked(:'e1', :'d81') and not public.att_day_locked(:'e4', :'d81'), 'settlement (0375): nothing repaid before it is posted; his days are closed, nobody else''s');
+select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
+select t.err($$select public.att_approve_ot('$$ || a.id || $$', 45)$$, 'مخالصة', 'settlement (0375): overtime approved later is refused with the reason') from public.attendance a where a.employee_id = :'e1' and a.day = t.day81(:'b81', 3);
+
+-- E4, E5: one by the run, one by the entry of #/eos: the same accounts
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); set role authenticated;
+select public.pay_oc_create(:'c81', 'settlement', 'مخالصات 375', extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int) oc81 \gset
+select t.eq(public.pay_oc_fill_final(:'oc81', :'fs1'), (:'a1'::jsonb->>'grand')::numeric, 'settlement (0375): the run pays the approved sum');
+reset role; update public.pay_oc_runs set hr_ok_at = now(), hr_ok_by = :'h81' where id = :'oc81'; set role authenticated;
+select public.pay_oc_approve(:'oc81') jr81 \gset
+select t.eq((select sum(amount) from public.loans_settled(:'c81')), 900, 'loan (0375): the entry is written and the loan list has it');
+select public.settlement_entry(:'fs2', '1120') en81 \gset
+select public.settlement_post(:'fs2', public.riyadh_today(), null, '1120') jd81 \gset
+reset role;
+-- wages 5,066.67 + 437.71 - 22.22 + 650 = 6,132.16; insurance 463.13 + 558.13 = 1,021.26
+select t.ok((x->>'5200')::numeric = 6132.16 and (x->>'5210')::numeric = 558.13 and (x->>'2400')::numeric = -1021.26 and (x->>'1500')::numeric = -900 and (x->>'2500')::numeric = (:'a1'::jsonb->>'award')::numeric
+  and (x->>'2510')::numeric = (:'a1'::jsonb->>'leave_pay')::numeric + (:'a1'::jsonb->>'comp_pay')::numeric and (x->>'2300')::numeric = -(:'a1'::jsonb->>'grand')::numeric, 'entry (0375): wages to wages, the award and the leave to their provisions, both shares of insurance, the loan to 1500', x::text) from (select t.je81(:'jr81') x) z;
+select t.ok(t.je81(:'jd81') - '1120' = t.je81(:'jr81') - '2300' and (t.je81(:'jd81')->>'1120') = (t.je81(:'jr81')->>'2300'), 'entry (0375): the same from #/eos, account by account', t.je81(:'jd81')::text);
+select t.ok((select sum((y->>'d')::numeric) = sum((y->>'c')::numeric) and count(*) = 7 from jsonb_array_elements(:'en81'::jsonb) y), 'entry (0375): and it is shown before it is posted', :'en81');
+select t.ok((select sum(public.advance_remaining(id)) = 0 from public.requests where kind = 'advance' and employee_id in (:'e1', :'e2')), 'loan (0375): closed with the settlement, by either way');
+select t.eq(public.account_balance(:'c81', '1500', public.riyadh_today()), -1800, 'loan (0375): account 1500 moved by the same 1,800');
+set role authenticated;
+select t.ok((select ok from public.clearance_status(:'e2') where step = 'advance'), 'loan (0375): the clearance says so');
+select public.reverse_journal(:'jd81') is not null z \gset
+reset role;
+select t.eq(public.advance_remaining((select id from public.requests where employee_id = :'e2' and kind = 'advance')), 900, 'loan (0375): the entry reversed, the loan is open again');
+set role authenticated;
+select public.settlement_reopen(:'fs2', 'مراجعة العمولات');
+reset role;
+select t.ok((select status = 'approved' and settled_fs is null from public.commissions where employee_id = :'e2' and amount = 400) and not exists(select 1 from public.settlement_takes where settlement_id = :'fs2'), 'settlement (0375): reopened: the commission is free, nothing taken back');
+set role authenticated;
+select t.ok((x->'last'->>'bonus')::numeric = 250 and (x->'last'->>'ot_typed')::numeric = 2 and (x->>'grand')::numeric = (:'a1'::jsonb->>'grand')::numeric, 'settlement (0375): and what HR had typed in the payroll line is not lost', x->>'last') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+-- a loan larger than his dues: they pay what they reach, the rest stays open
+reset role;
+insert into public.requests(company_id, employee_id, kind, status, amount, payload) values (:'c81', :'e2', 'advance', 'approved', 500000, '{}') returning id as big81 \gset
+set role authenticated;
+select t.ok((x->>'grand')::numeric = 0 and (select (y->>'amt')::numeric = 500900 - (x->>'advance')::numeric from jsonb_array_elements(x->'left') y where y->>'k' = 'debt'), 'loan (0375): never below nil, and what stays on him is said', x->>'left') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+reset role; delete from public.requests where id = :'big81';
+-- wage paid before a leave, not taken back yet
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'c81', :'e2', 'leave', 'annual', 'approved', :'z81'::date - 3, :'z81'::date, 4) returning id as lv81 \gset
+insert into public.leave_advances(company_id, employee_id, request_id, from_date, to_date, days, daily, amount, status) values (:'c81', :'e2', :'lv81', :'z81'::date - 3, :'z81', 4, 266.67, 1066.67, 'paid');
+set role authenticated;
+select t.ok((x->'owes'->>'leave')::numeric = 1066.67 and (x->>'advance')::numeric = 900, 'settlement (0375): four days of leave paid before they began are not paid twice', x->>'owes') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+reset role;
+
+-- E6: the insurance list of the month
+select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
+select t.ok((select status = 'settled' and base = 7500 and employee_share = 463.13 and employer_share = 558.13 from public.gosi_report(:'rb81') where employee_id = :'e1') and (select count(*) = 1 from public.gosi_report(:'rb81') where employee_id = :'e1'), 'insurance (0375): whoever was paid by a settlement is in the list of the month');
+reset role;
+-- a raise from the last days of the first month, written after it was paid: 6,000 to 7,000
+select set_config('request.jwt.claim.sub', :'o81', false);
+insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, prev_gross, created_at) values (:'c81', :'e4', '2023-01-01', 6000, 1500, 500, 8000, null, '2023-01-01'), (:'c81', :'e4', :'b81'::date - 5, 7000, 1500, 500, 9000, 8000, now());
+alter table public.employees disable trigger user; update public.employees set basic = 7000 where id = :'e4'; alter table public.employees enable trigger user;
+select t.eq((select base from public.gosi_report(:'ra81') where employee_id = :'e4'), 7500, 'insurance (0375): a closed month keeps the base it was worked out on');
+select public.payroll_line_recalc(:'rb81', :'e4');
+select t.ok((select base = 8500 and prev_base = 7500 from public.gosi_report(:'rb81') where employee_id = :'e4'), 'insurance (0375): and the next one says that the wage changed');
+alter table public.payroll_lines disable trigger user; update public.payroll_lines set gosi_base = null where run_id = :'ra81' and employee_id = :'e4'; alter table public.payroll_lines enable trigger user;
+select t.eq((select base from public.gosi_report(:'ra81') where employee_id = :'e4'), 7500, 'insurance (0375): of an old payroll the base comes from the share it took');
+-- E12, E10, E16: what to look at before approval
+set role authenticated;
+select t.ok((x->'raises') = jsonb_build_array(:'e4') and jsonb_array_length(x->'no_iban') >= 4 and not (x->>'limited')::boolean, 'payroll (0375): a raise that reaches into a paid month, and who has no IBAN, are named on the draft', x::text) from (select public.payroll_ready(:'rb81') x) z;
+reset role;
+-- E23: back pay: the hour of the 3rd at the old wage, the two of the last day at the new one: 2 x (9,000 + 3,500 - 11,000) / 240 = 12.50
+select t.eq((select d_overtime from public.retro_line_delta(:'ra81', :'e4')), 12.50, 'back pay (0375): overtime by the wage of its own day');
+set role authenticated;
+select public.retro_scan(:'c81') is not null z \gset
+select t.ok(public.payroll_ready(:'rb81')->'raises' = '[]', 'payroll (0375): once looked at, it is not said again');
+reset role;
+
+-- E3: the hour of a four-hour day. 3,000 a month: 12.50 or 25.00; 60 minutes = 1.5 hours of basic
+select t.ot81(:'e3', :'d81', 60, 60, 30);
+select public.payroll_line_recalc(:'rb81', :'e3');
+select t.ok((select overtime = 18.75 and late_deduction = 6.25 and day_hours = 8 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 'hour (0375): as before by default: a day ÷ 8');
+select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
+select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'مصرح|صلاحية|42501', 'hour (0375): the owner decides it, not HR');
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); set role authenticated;
+select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', 'x')$$, 'غير صحيح', 'hour (0375): one of the two'); select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', null)$$, 'غير صحيح', 'hour (0375): never nothing');
+select public.hour_basis_set(:'c81', 'shift');
+reset role;
+select public.payroll_line_recalc(:'rb81', :'e3'), public.payroll_line_recalc(:'rb81', :'e4');
+select t.ok((select overtime = 37.50 and late_deduction = 12.50 and day_hours = 4 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3') and public.emp_day_hours(:'e4') = 8, 'hour (0375): by the shift: four hours for him, eight for a nine-hour day with its break', (select row_to_json(l)::text from public.payroll_lines l where run_id = :'rb81' and employee_id = :'e3'));
+select t.eq((select d_overtime from public.retro_line_delta(:'ra81', :'e3')), 0, 'hour (0375): a closed payroll is not reopened by the choice');
+select public.hour_basis_set(:'c81', 'day8');
+
+-- E9: the complaint is accepted: 533.33 comes back in the next payroll, out of 2450
+update public.penalties set griev_on = public.riyadh_today(), griev_text = 'لم أكن حاضرا' where id = :'pn81';
+select set_config('request.jwt.claim.sub', :'g81', false); set role authenticated;
+select t.eq(public.pen_grievance_decide(:'pn81', true, 'ثبت عذره'), 533.33, 'fine (0375): cancelled after the complaint');
+reset role;
+select t.ok((select retro = 533.33 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e5') and (select count(*) = 1 from public.pay_retro_items where employee_id = :'e5' and acc = '2450'), 'fine (0375): it is in his next payslip by itself, once');
+select set_config('request.jwt.claim.sub', :'o81', false);
+select t.ok((select sum((y->>'d')::numeric - coalesce((y->>'c')::numeric, 0)) = 533.33 from jsonb_array_elements(public.payroll_je_lines(:'rb81')) y where y->>'a' = '2450')
+  and (select sum((y->>'d')::numeric) from jsonb_array_elements(public.payroll_je_lines(:'rb81')) y where y->>'a' = '5200') = (select sum(gross + arrears + overtime + bonus - absence - att_absence - late_deduction - sick_deduction - damages) - 533.33 from public.payroll_lines where run_id = :'rb81')
+  and (select sum(coalesce((y->>'d')::numeric, 0) - coalesce((y->>'c')::numeric, 0)) = 0 from jsonb_array_elements(public.payroll_je_lines(:'rb81')) y), 'fine (0375): from the fines account, not from wages, and the entry balances');
+select public.pay_oc_create(:'c81', 'retro', 'فروقات 375', extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int) or81 \gset
+select public.pay_oc_fill_retro(:'or81') is not null z \gset
+select t.ok((select sum((y->>'d')::numeric) = 533.33 from jsonb_array_elements(public.pay_oc_je_lines(:'or81')) y where y->>'a' = '2450'), 'fine (0375): paid by a run of differences: the same account');
+-- E15: days x a day that was already rounded: 6,200 / 30 = 206.6667, two days 413.33 (not 413.34)
+alter table public.employees disable trigger user; update public.employees set basic = 4200 where id = :'e8'; alter table public.employees enable trigger user;
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) select :'c81', :'e8', 'O08', :'b81', :'b81', k, 'x', 0, 'applied', :'b81' from generate_series(1, 0) k;
+select t.ok((select bool_and(fine = least(round(6200 / 30.0 * 5, 2), case when action ~ '^d' then round(6200 / 30.0 * substr(action, 2)::int, 2) when action ~ '^p' then round(6200 / 30.0 * substr(action, 2)::int / 100, 2) else 0 end)) from public.pen_calc(:'e8', 'O08', public.riyadh_today())), 'fine (0375): rounded once');
+
+-- E7: the week of a daily worker: 90 minutes approved on a working day, and a Friday of eight approved hours
+select (:'b81'::date + ((7 - extract(dow from :'b81'::date)::int) % 7) + 7)::date w81 \gset
+select t.ot81(:'e6', :'w81'::date + 1, 90, 90);
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) values (:'c81', :'e6', :'w81'::date + 5, :'s81', public.riyadh_ts(:'w81'::date + 5, '08:00'), public.riyadh_ts(:'w81'::date + 5, '17:00'), 'hr');
+select t.ot81(:'e6', :'w81'::date + 5, 480, 480);
+select public.wage_week_prepare(:'c81', :'w81') wk81 \gset
+select t.ok((select att_days = 5 and days = 5 and ot_hours = 9.5 and overtime = 427.5 and gross = 1627.5 from public.wage_week_lines where week_id = :'wk81' and employee_id = :'e6'), 'weekly wage (0375): 5 days of 240 and 9.5 hours at 45 = 1,627.50 (Art. 107)', (select row_to_json(l)::text from public.wage_week_lines l where week_id = :'wk81' and employee_id = :'e6'));
+select public.wage_week_set_line(:'wk81', :'e6', 5, 8, 0); select public.wage_week_prepare(:'c81', :'w81') is not null z \gset
+select t.ok((select ot_hours = 8 and att_ot_hours = 9.5 from public.wage_week_lines where week_id = :'wk81' and employee_id = :'e6'), 'weekly wage (0375): the hours HR wrote are kept, and what was approved is beside them');
+select t.ot81(:'e6', :'w81'::date + 5, 480, 60); select public.wage_week_set_line(:'wk81', :'e6', 5, 9.5, 0); select public.wage_week_prepare(:'c81', :'w81') is not null z \gset
+select t.ok((select att_days = 6 and att_ot_hours = 1.5 from public.wage_week_lines where week_id = :'wk81' and employee_id = :'e6'), 'weekly wage (0375): one hour approved of the Friday: the day is paid, which is more');
+
+-- E8: only the evening punch: never more than the eight hours of the day
+update public.attendance set check_in = public.riyadh_ts(day, '16:55') where employee_id = :'e7' and day = :'d81' returning id as at81 \gset
+select public.att_recalc(:'at81');
+select t.ok((select late_min = 480 from public.attendance where id = :'at81'), 'lateness (0375): 535 minutes on a nine-hour shift with its break: a day, not more');
+update public.attendance set check_in = public.riyadh_ts(day, '10:00'), check_out = public.riyadh_ts(day, '10:30') where id = :'at81'; select public.att_recalc(:'at81');
+select t.ok((select late_min = 120 and early_min = 360 from public.attendance where id = :'at81'), 'lateness (0375): late and early together no more than the day');
+
+-- E11: unpaid leave of the first month from which he had come back
+select t.day81(:'a81', 6) q81 \gset
+delete from public.attendance where employee_id = :'e8' and day = :'q81';
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'c81', :'e8', 'leave', 'unpaid', 'approved', :'q81', :'q81', 1) returning id as ul81 \gset
+select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
+select public.att_set(:'c81', :'e8', :'q81', '08:00', '17:00', 'عاد قبل نهاية إجازته');
+select t.err($$select public.att_set('$$ || :'c81' || $$', '$$ || :'e8' || $$', '$$ || :'q81' || $$', '09:00', '17:00', 'تعديل آخر')$$, 'مقفلة', 'closed days (0375): recorded once, not rewritten');
+select t.err($$select public.att_set('$$ || :'c81' || $$', '$$ || :'e4' || $$', '$$ || t.day81(:'a81', 4) || $$', '09:00', '17:00', 'تعديل')$$, 'مقفلة', 'closed days (0375): only the days of a leave');
+select t.ok(public.leave_change_preview(:'ul81', 'cancel', null) is not null, 'closed days (0375): and then the leave can be taken back');
+reset role; select set_config('request.jwt.claim.sub', :'u81', false); set role authenticated;
+select case when public.riyadh_today() - (:'b81'::date - 1) <= 30 then t.err($$select public.submit_request('$$ || :'c81' || $$', 'punch', null, '$$ || (:'b81'::date - 1) || $$', null, null, '{"in":"08:00"}')$$, 'مسير رواتب معتمد', 'closed days (0375): a forgotten punch of a closed day is refused when it is sent')
+  else t.ok(true, 'closed days (0375): the last closed day is more than thirty days ago') end;
+reset role;
+
+-- E19, E22, E24
+insert into public.branches(company_id, code, name) values (:'c81', 'J81', 'جدة 375') returning id as bj81 \gset
+insert into public.holidays(company_id, day, name, branch_ids) values (:'c81', :'b81'::date + 5, 'عطلة جدة', array[:'bj81']::uuid[]);
+select t.ok(public.pen_griev_until(:'e5', :'b81') = :'b81'::date + 30, 'complaint (0375): a holiday of Jeddah does not lengthen the period of whoever is not there');
+update public.employees set branch_id = :'bj81' where id = :'e5';
+select t.ok(public.pen_griev_until(:'e5', :'b81') = :'b81'::date + 31, 'complaint (0375): and does for its own people (Art. 72)');
+update public.attendance set in_lat = 24.70, in_lng = 46.70, out_lat = 24.90, out_lng = 46.70, check_out = check_in + interval '9 minutes' where employee_id = :'e7' and day = :'d81';
+select set_config('request.jwt.claim.sub', :'o81', false); set role authenticated;
+select t.ok(exists(select 1 from public.att_suspects(:'c81', :'b81', :'l81') where emp = :'e7' and kind = 'jump'), 'punches (0375): 22 km in nine minutes is shown');
+select t.ok((select count(*) >= 2 from jsonb_array_elements(public.wps_index(:'c81', 6)->'rows') y where y->>'status' <> 'none') and (select min(y->>'ym') = to_char(:'a81'::date, 'YYYY-MM') from jsonb_array_elements(public.wps_index(:'c81', 6)->'rows') y), 'wages (0375): a month paid in Waad before the company joined is in the index');
+-- E13: whoever sees one branch
+reset role; insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c81', :'j81', 'hr', array[:'bj81']::uuid[], true);
+select set_config('request.jwt.claim.sub', :'j81', false); set role authenticated;
+select t.ok((x->>'limited')::boolean and (x->>'mine')::int = 1 and (x->>'all')::int = 5 and x->'raises' = '[]', 'payroll (0375): one branch of it is said to be one branch', x::text) from (select public.payroll_ready(:'rb81') x) z;
+select t.ok((select count(*) = 0 from public.gosi_report(:'rb81') where employee_id = :'e1'), 'insurance (0375): and the settlements of the others are not his to see');
+-- closed to everybody else
+reset role; select set_config('request.jwt.claim.sub', :'u81', false); set role authenticated;
+select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): a plain employee, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
+  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'the hour')) v(q, n);
+reset role; select set_config('request.jwt.claim.sub', :'x81', false); set role authenticated;
+select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): another company, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
+  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement')) v(q, n);
+reset role;
+select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
+  and not has_table_privilege('authenticated', 'public.settlement_takes', 'select'), 'closed (0375): the helpers and the table to everybody');
+-- ---------- 0375 END ----------
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

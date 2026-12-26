@@ -178,7 +178,7 @@ async function payAndRequestsSection(page, e) {
   bindRows($('#rqcard', page), rqs, r => requestDetail(Object.assign({ _emp: e }, r)));
   const alForm = a => modal(a ? 'تعديل بدل' : 'بدل جديد', `<div class="fg">${field('اسم البدل', inp('name', a ? a.name : '', 'required placeholder="مثال: بدل اتصال، بدل طبيعة عمل"'))}${enF('name_en', a ? a.name_en : '', 'اسم البدل بالإنجليزية')}
       ${field('المبلغ الشهري', inp('amount', a ? a.amount : '', 'type="number" step="0.01" min="0"'))}${field('من تاريخ', `<input type="date" name="st" value="${esc(a ? a.start_on : today())}">`)}${field('إلى تاريخ (اتركه فارغا إن كان مستمرا)', `<input type="date" name="en" value="${esc(a && a.end_on || '')}">`)}${field('ملاحظة', inp('note', a ? a.note : ''), 'wide')}</div>
-      <p class="muted small">لإيقاف البدل حدد تاريخ النهاية؛ لا يُحذف حتى يبقى في السجل. يدخل البدل مسير الشهر إذا كان ساريا في آخر يوم منه.</p>`, {
+      <p class="muted small">لإيقاف البدل حدد تاريخ النهاية؛ لا يُحذف حتى يبقى في السجل. يدخل البدل مسير الشهر بعدد أيام سريانه فيه (الشهري ÷ 30 × الأيام).</p>`, {
       onOk: async f => { const x = await db.rpc('allowance_save', { p_id: a ? a.id : null, p_emp: e.id, p_name: f.name, p_name_en: blank(f.name_en), p_amount: +f.amount || 0, p_start: blank(f.st), p_end: blank(f.en), p_note: blank(f.note) });
         if (f.name_en) learnName(f.name, f.name_en); cache.emps = null; toast('تم الحفظ'); route(); } });
   if (fpHid(e, 'pay')) { ['#alnew', '#salch', '#altbl'].forEach(k => $(k, page) && $(k, page).remove()); $$('#paycard details', page).forEach(x => x.remove()); $('#paycard', page).insertAdjacentHTML('beforeend', `<p class="note small">${esc(tr('الأجور مخفية عنك بإعداد المالك.'))}</p>`); }   // 0358

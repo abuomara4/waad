@@ -201,6 +201,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0363_account_deletion.sql**: account_deletions, former_accounts
 - **0365_store_stock_issue.sql**: store_issue_backs, store_issue_lines, store_issues
 - **0370_trial_findings_hr2.sql**: leave_changes, nursing_hours, payroll_takes, payroll_takes_gaps, settle_links
+- **0375_trial_findings_hr3.sql**: settlement_takes
 
 ## Functions
 
@@ -520,3 +521,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_bounds, att_device_write, att_import_punches, att_open, cal_add_months, candidate_unasked, day_time, departments_chat_close, employee_shift, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, not_yet, punch_day, punch_groups, quick_find, save_with_files, shift_span, shift_spans, ts_or_null
 - **0370_trial_findings_hr2.sql**: absent_excused, att_month_days, att_off_days, b75_push_due, employees_gcc, expat_set_many, ga_doc_of, holiday_step, holidays_del, holidays_ins, holidays_upd, leave_change, leave_change_decide, leave_change_now, leave_change_plan, leave_change_preview, leave_change_run, leave_change_view, leave_change_who, leave_change_withdraw, leave_days_of, nursing_at, nursing_end, nursing_set, onboard_buddy, pay_oc_fill_settlement, pay_oc_settled, payroll_gaps, payroll_give_back, payroll_line_left, payroll_takes_fill, payroll_takes_leave, payroll_takes_put, requests_leave_warn, resign_notice_set, roster_rest_check, roster_rest_days, roster_rest_fix, settle_link_get, settle_link_sign, settle_link_view, settle_refunds, settlement_link, settlement_post, settlement_reopen, settlement_unpost, settlements_to_pay, sick_days_w, sick_give_back, sick_stops_annual, trip_on, trips_taken, unpaid_open_days
 - **0371_trial_findings_services.sql**: c71_patch, cs_pick, it_replies, lat_digits, marketing_summary, my_audit_ended, names_ok, phone_clean, quick_find_more, require_fin_any, staff_names
+- **0375_trial_findings_hr3.sql**: emp_day_hours, fines_back, gosi_line_base, hour_basis_set, loans_settled, ot_by_day, pay_account_left, payroll_ready, pen_griev_until, raise_unpaid, settle_debts, settle_month, settled_back, settlement_entry, settlement_je_lines, settlement_parts
