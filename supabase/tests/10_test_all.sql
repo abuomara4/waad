@@ -24727,6 +24727,7 @@ create temp table z67 as select * from pg_temp.zones67(:'cid', '00000000-0000-00
 select t.ok((select count(*) = 0 from z67 where res = 'DIFF') and (select count(*) > 300 from z67 where res = 'same'), 'Saudi day (0367): every reading function gives the same answer whatever the zone of the session',
   (select count(*) filter (where res = 'same') || ' same, ' || count(*) filter (where res = 'DIFF') || ' differ: ' || coalesce(string_agg(fn, ' ') filter (where res = 'DIFF'), '') from z67));
 -- writing: defaults, «not in the future», the day of a posting
+select case when (now() at time zone 'Etc/GMT+12')::date <> public.riyadh_today() then 'Etc/GMT+12' else 'Pacific/Kiritimati' end as z67 \gset
 select set_config('TimeZone', :'z67', false) \g /dev/null
 select t.ok(current_date <> public.riyadh_today(), 'Saudi day (0367): the session is on another date');
 insert into public.employee_allowances(company_id, employee_id, name, amount) values (:'c66', :'e1_66', 'بدل يوم', 1) returning start_on as so67 \gset
