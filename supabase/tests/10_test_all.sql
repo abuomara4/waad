@@ -24151,10 +24151,14 @@ select t.ok(t.reach(:'c64') like '%gov_meetings%' and t.reach(:'c64') like '%it_
   'personal rows (0364): signed in as usual he reads them', t.reach(:'c64'));
 select set_config('request.jwt.claim.sub', :'b64', false);
 select t.ok(t.reach(:'c64') like '%gov_meetings%' and t.reach(:'c64') like '%gov_disclosures%' and t.reach(:'c64') like '%board_packs_fp%' and (select count(*) = 1 from public.company_groups where id = :'gr64'), 'personal rows (0364): so does a board member with no other role, and a group''s owner', t.reach(:'c64'));
+reset role; update public.companies set hr_manager = :'h64' where id = :'c64'; select set_config('request.jwt.claim.sub', :'h64', false);
+select t.ok((select public.can_act_self(r, 'h') and public.can_act(r, 'h') from public.requests r where r.id = :'rm64'), 'personal rows (0364): the HR manager named in the settings decides his step');
 -- locked in this company
 reset role; select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.64"}', false); set role anon; select public.login_fail_note('h364@test') from generate_series(1, 12); reset role;
 select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated;
 select t.ok(not public.is_member(:'c64') and t.reach(:'c64') = '', 'personal rows (0364): a locked manager reads no row of that company', t.reach(:'c64'));
+reset role; select t.ok(not (select public.can_act_self(r, 'h') or public.can_act(r, 'h') from public.requests r where r.id = :'rm64'), 'personal rows (0364): a locked HR manager does not decide the step that names him');
+update public.companies set hr_manager = null where id = :'c64'; set role authenticated;
 select t.ok((select count(*) = 0 from public.my_gov_bodies()) and (select count(*) = 0 from public.my_ann_ids()) and (select count(*) = 0 from public.my_room_private()) and public.my_manager(:'c64') is null, 'personal rows (0364): nor through the sets');
 select t.ok(:'c64' in (select public.shut_cos()) and :'cx64' not in (select public.shut_cos()) and t.reach(:'cx64') <> '', 'personal rows (0364): his own company stays open');
 select t.err($$select public.gov_disclose('$$ || :'gm64' || $$', 2026, false, null, null)$$, '42501|العضو نفسه', 'personal rows (0364): he signs no disclosure');
