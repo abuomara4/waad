@@ -676,3 +676,118 @@ end $$;
 revoke all on function public.requests_leave_warn() from public, anon, authenticated;
 drop trigger if exists requests_leave_warn on public.requests;
 create trigger requests_leave_warn before insert on public.requests for each row when (new.kind = 'leave') execute function public.requests_leave_warn();
+
+/* ================= 7. the smaller ones ================= */
+-- D17. A renewal is finished with the new expiry date, and the date goes to the employee's file
+create or replace function public.ga_doc_of(p_kind text) returns text language sql immutable set search_path = public as $$
+  select case when p_kind !~ '(تجديد|renew|Renew)' then null when p_kind ~* '(إقامة|اقامة|iqama|residence)' then 'iqama' when p_kind ~* '(رخصة العمل|رخصة عمل|رخص العمل|work permit)' then 'work_permit'
+              when p_kind ~* '(جواز|passport)' then 'passport' when p_kind ~* '(رخصة القيادة|رخصة قيادة|driving)' then 'driving' when p_kind ~* '(الهوية|هوية|national id)' then 'national_id' end $$;
+revoke all on function public.ga_doc_of(text) from public, anon; grant execute on function public.ga_doc_of(text) to authenticated;
+select pg_temp.p70sig('ga_step', 'p_expiry date DEFAULT NULL::date', array[
+  $o$  update public.ga_txns set status = p_status, updated_at = now(),$o$, $n$  if p_status = 'done' and t.employee_id is not null and public.ga_doc_of(t.kind) is not null then
+    if p_expiry is null then raise exception 'اكتب تاريخ الانتهاء الجديد: يُحدَّث به ملف الموظف وتقف التنبيهات'; end if;
+    if p_expiry <= public.riyadh_today() then raise exception 'تاريخ الانتهاء الجديد بعد اليوم'; end if;
+    update public.employee_documents set expiry_date = p_expiry where id = (select d.id from public.employee_documents d where d.employee_id = t.employee_id and d.doc_type = public.ga_doc_of(t.kind) order by d.expiry_date desc nulls last, d.created_at desc limit 1);
+    if not found then insert into public.employee_documents(company_id, employee_id, doc_type, expiry_date) values (t.company_id, t.employee_id, public.ga_doc_of(t.kind), p_expiry); end if;
+    p_note := left(p_note || ' · ينتهي ' || p_expiry, 2000);
+  end if;
+  update public.ga_txns set status = p_status, updated_at = now(),$n$]);
+
+-- D18. A visa that ends before the day he said he returns is a trap for him: recorded only when HR says it knows. A return is a day that has come.
+select pg_temp.p70sig('visa_record', 'p_short_ok boolean DEFAULT false', array[
+  $o$  n := public.travel_store_files($o$, $n$  if v.return_on is not null and p_expires < v.return_on and not coalesce(p_short_ok, false) then raise exception 'التأشيرة تنتهي في % قبل عودته المسجلة في %: مددها أو أكد أن موعد عودته تغيّر', p_expires, v.return_on; end if;
+  n := public.travel_store_files($n$]);
+select pg_temp.p70('visa_close', $o$then raise exception 'حدد تاريخ العودة'; end if;$o$, $n$then raise exception 'حدد تاريخ العودة'; end if;
+  if p_status = 'returned' and p_on > public.riyadh_today() then raise exception 'تاريخ العودة لم يأت بعد'; end if;   -- 0370$n$);
+
+-- D19. What the offer agreed goes with the hire: the contract with its term, the branch and the manager (from the position when nobody writes them)
+select pg_temp.p70('offer_hire', $o$    'department_id', coalesce(nullif(p_emp->>'department_id', ''),$o$, $n$    'branch_id', coalesce(nullif(p_emp->>'branch_id', ''), (select branch_id::text from public.positions where id = o.position_id)),
+    'manager_id', coalesce(nullif(p_emp->>'manager_id', ''), (select m.id::text from public.positions x join public.employees m on m.position_id = x.reports_to where x.id = o.position_id and m.company_id = o.company_id and (m.end_date is null or m.end_date >= public.riyadh_today()) order by m.hire_date limit 1)),
+    'department_id', coalesce(nullif(p_emp->>'department_id', ''),$n$),
+  pg_temp.p70('offer_hire', $o$  update public.job_offers set employee_id = eid where id = p_offer;$o$, $n$  if nullif(p_emp->>'branch_id', '') is not null and not exists(select 1 from public.branches where id = (p_emp->>'branch_id')::uuid and company_id = o.company_id) then raise exception 'الفرع غير موجود'; end if;
+  perform set_config('waad.job_source', 'hire', true);
+  update public.employees e set branch_id = coalesce(e.branch_id, nullif(p_emp->>'branch_id', '')::uuid, (select branch_id from public.positions where id = o.position_id)) where e.id = eid;
+  perform set_config('waad.job_source', '', true);
+  if o.contract_type = 'indefinite' or o.contract_months > 0 then              -- the term agreed, from the day he starts
+    perform public.contract_add(o.company_id, eid, coalesce(o.contract_type, 'fixed'), h.hire_date, case when o.contract_type <> 'indefinite' then (h.hire_date + make_interval(months => o.contract_months))::date - 1 end, true, false, 'من العرض الوظيفي')
+      from public.employees h where h.id = eid; end if;
+  update public.job_offers set employee_id = eid where id = p_offer;$n$);
+
+-- D26. An offer without a wage or with a start that has passed is a slip of the hand; «within the limits» is said only when there are limits
+select pg_temp.p70('offer_save', $o$if coalesce(nullif(p->>'basic', '')::numeric, -1) < 0 then$o$, $n$if coalesce(nullif(p->>'basic', '')::numeric, 0) <= 0 then$n$),
+  pg_temp.p70('offer_save', $o$  if nullif(p->>'probation_days', '') is not null and$o$, $n$  if nullif(p->>'start_on', '') is not null and (p->>'start_on')::date < public.riyadh_today() then raise exception 'تاريخ المباشرة مضى'; end if;   -- 0370
+  if nullif(p->>'probation_days', '') is not null and$n$),
+  pg_temp.p70('offer_submit', $o$'reasons', to_jsonb(rs));$o$, $n$'reasons', to_jsonb(rs), 'checked', g.id is not null or lim is not null or bud is not null);$n$);
+
+-- D27. The leavers by reason are the same people as the leavers beside them
+select pg_temp.p70('company_analytics', $o$          where company_id = p_company and end_date between p_from and p_to group by 1) q), '{}'),$o$, $n$          where company_id = p_company and (es is null or id = any(es)) and end_date between p_from and p_to group by 1) q), '{}'),$n$);
+
+-- D30. The tasks of the companion find him when he is named
+create or replace function public.onboard_buddy() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.onboard_tasks set assignee_emp = new.buddy_id where employee_id = new.id and role = 'buddy' and status = 'open' and assignee_emp is not distinct from old.buddy_id;
+  return null;
+end $$;
+revoke all on function public.onboard_buddy() from public, anon, authenticated;
+drop trigger if exists zz_onboard_buddy on public.employees;
+create trigger zz_onboard_buddy after update of buddy_id on public.employees for each row when (new.buddy_id is distinct from old.buddy_id) execute function public.onboard_buddy();
+
+-- D32. Citizens of the Gulf states need no sponsor: known from the nationality. And one state for many people at once.
+create or replace function public.employees_gcc() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.sponsorship is null and not new.is_saudi and new.nationality in ('AE','KW','QA','BH','OM') then new.sponsorship := 'gcc'; end if;
+  return new;
+end $$;
+revoke all on function public.employees_gcc() from public, anon, authenticated;
+drop trigger if exists employees_gcc on public.employees;
+create trigger employees_gcc before insert or update of nationality, is_saudi on public.employees for each row execute function public.employees_gcc();
+update public.employees set sponsorship = 'gcc' where sponsorship is null and not is_saudi and nationality in ('AE','KW','QA','BH','OM');
+create or replace function public.expat_set_many(p_company uuid, p_emps uuid[], p_sponsorship text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not coalesce(public.has_role(p_company, array['owner','admin','hr']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if p_sponsorship is null or p_sponsorship not in ('company','transfer','ajeer') then raise exception 'اختر الحالة. كفيل آخر أو ذوي مواطن يُكتب لكل موظف مع اسم الكفيل'; end if;
+  if coalesce(cardinality(p_emps), 0) = 0 then raise exception 'اختر موظفا واحدا على الأقل'; end if;
+  if exists(select 1 from unnest(p_emps) x where not coalesce(public.hr4_emp_ok(p_company, x), false)) then raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
+  update public.employees set sponsorship = p_sponsorship where company_id = p_company and id = any(p_emps) and not is_saudi;
+  get diagnostics n = row_count; return n;
+end $$;
+select pg_temp.p70('position_save', $o$  if coalesce(p->>'status', 'active') not in$o$, $n$  if cd !~ '^[A-Z0-9._-]{1,20}$' then raise exception 'رقم المنصب بحروف إنجليزية وأرقام وبلا مسافات، حتى 20 خانة، مثل HR-01. اتركه فارغا ليُرقَّم تلقائيا'; end if;   -- 0370
+  if coalesce(p->>'status', 'active') not in$n$);
+
+-- D9, D14, D30: the phone tells HR a leave change waits, and the worker what became of it, of his grievance, and of a task given to him
+create or replace function public.b75_push_due() returns table(user_id uuid, key text, title text, body text, url text)
+language sql stable security definer set search_path = public as $$
+  select z.* from (
+    select m.user_id, 'lvc:' || k.id, 'طلب تعديل إجازة بانتظارك', e.full_name || ' · ' || case k.act when 'cancel' then 'إلغاء إجازة' else 'إنهاء الإجازة في ' || k.new_to end, '#/leavecal'
+      from public.leave_changes k join public.employees e on e.id = k.employee_id join public.members m on m.company_id = k.company_id and (m.role in ('owner','admin','hr') or 'hr' = any(m.extra_roles) or 'admin' = any(m.extra_roles))
+     where k.status = 'pending' and k.created_at > now() - interval '2 days' and public.member_live(m.employee_id, m.role) and m.employee_id is distinct from k.employee_id
+       and (not coalesce(m.branch_strict, false) or m.role in ('owner','admin') or cardinality(coalesce(m.branches, '{}')) = 0 or e.branch_id = any(m.branches))
+    union all
+    select m.user_id, 'lvd:' || k.id, case when k.act = 'sick' then 'توقفت إجازتك السنوية لمرضك' when k.status = 'rejected' then 'رُفض تعديل إجازتك' when k.act = 'cancel' then 'أُلغيت إجازتك' else 'عُدّلت إجازتك' end,
+           case when k.act = 'sick' then coalesce('تستأنف بقيتها من ' || (k.effect->>'rest_from') || ' إلى ' || (k.effect->>'rest_to'), 'عادت الأيام الباقية إلى رصيدك') when k.status = 'rejected' then coalesce(k.decide_note, '') when k.act = 'cancel' then coalesce(k.decide_note, k.reason) else 'آخر يوم فيها ' || k.new_to end, '#/requests'
+      from public.leave_changes k join public.members m on m.company_id = k.company_id and m.employee_id = k.employee_id
+     where k.status in ('applied','rejected') and k.decided_at > now() - interval '2 days' and public.member_live(m.employee_id, m.role)
+    union all
+    select m.user_id, 'grv:' || p.id, 'صدر الرد على تظلمك', case p.griev_result when 'overturned' then 'قُبل التظلم وأُلغي الجزاء' else 'رُفض التظلم، افتحه لتقرأ السبب وموعد الاعتراض' end, '#/profile'
+      from public.penalties p join public.members m on m.company_id = p.company_id and m.employee_id = p.employee_id
+     where p.griev_result is not null and p.griev_on_decided >= public.riyadh_today() - 2 and public.member_live(m.employee_id, m.role)
+    union all
+    select m.user_id, 'obt:' || t.id, 'مهمة تهيئة لزميل جديد', t.title || ' · ' || e.full_name, '#/mytasks'
+      from public.onboard_tasks t join public.employees e on e.id = t.employee_id join public.members m on m.company_id = t.company_id and m.employee_id = t.assignee_emp
+     where t.status = 'open' and t.assignee_emp <> t.employee_id and t.created_at > now() - interval '2 days' and public.member_live(m.employee_id, m.role)
+  ) z(user_id, key, title, body, url) where not exists(select 1 from public.push_sent s where s.user_id = z.user_id and s.key = z.key) $$;
+revoke all on function public.b75_push_due() from public, anon, authenticated;
+grant execute on function public.b75_push_due() to service_role;
+
+/* ================= 8. who may call what ================= */
+revoke all on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
+  public.roster_rest_check(uuid), public.roster_rest_fix(uuid, uuid[]), public.nursing_set(uuid, uuid, date, date, text, text), public.nursing_end(uuid), public.leave_change_preview(uuid, text, date),
+  public.leave_change(uuid, text, date, text, boolean), public.leave_change_decide(uuid, boolean, text), public.leave_change_withdraw(uuid), public.expat_set_many(uuid, uuid[], text) from public, anon;
+grant execute on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
+  public.roster_rest_check(uuid), public.roster_rest_fix(uuid, uuid[]), public.nursing_set(uuid, uuid, date, date, text, text), public.nursing_end(uuid), public.leave_change_preview(uuid, text, date),
+  public.leave_change(uuid, text, date, text, boolean), public.leave_change_decide(uuid, boolean, text), public.leave_change_withdraw(uuid), public.expat_set_many(uuid, uuid[], text) to authenticated;
+revoke all on function public.settle_link_view(text), public.settle_link_sign(text, text, text) from public;
+grant execute on function public.settle_link_view(text), public.settle_link_sign(text, text, text) to anon, authenticated;
+select public.fp_rebuild();

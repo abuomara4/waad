@@ -1458,7 +1458,7 @@ select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticat
 select public.roster_assign(:'cid', array[:'k1']::uuid[], '2026-09-12', '2026-09-12', array[null]::uuid[], 1);
 reset role;
 select t.ok(not public.is_workday(:'k1', '2026-09-12') and public.is_workday(:'k1', '2026-09-11'), 'a roster day off is not a working day (no absence)');
-select t.ok(public.is_workday(:'k1', '2026-09-18'), 'a roster shift makes Friday a working day');
+select t.ok((public.is_workday(:'k1', '2026-09-18')) = (extract(dow from date '2026-09-18')::int = any((select work_days from public.shifts where id = :'sh2')::int[])), 'a rotation keeps the days the shift works (0370, Art. 104)');
 insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source)
 values (:'cid', :'k2', '2026-09-08', :'sh_day', public.riyadh_ts('2026-09-08', '01:00'), public.riyadh_ts('2026-09-08', '09:00'), 'hr') returning id as ka \gset
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
@@ -1601,7 +1601,8 @@ select t.ok((select count(*) from public.travel_files where visa_id = :'vz') = 0
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.err($$select public.visa_close('$$ || :'vz' || $$', 'returned', null)$$, 'تاريخ العودة', 'return needs a date');
-select public.visa_close(:'vz', 'returned', current_date + 33);
+update public.exit_visas set issued_on = current_date - 1 where id = :'vz';
+select public.visa_close(:'vz', 'returned', current_date);   -- 0370: a day that has come
 select t.ok((select status = 'returned' and visa_no = '4401234567' from public.exit_visas where id = :'vz'), 'HR records the visa and the return');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
@@ -2197,7 +2198,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -12764,9 +12765,14 @@ select public.pay_oc_delete(:'oc282c');
 select t.ok(not exists(select 1 from public.pay_oc_runs where id = :'oc282c'), 'off-cycle (0298): a draft run can be deleted');
 -- a final settlement through a run: the award on the end-of-service provision (2500)
 select public.pay_oc_create(:'c282', 'settlement', 'مخالصة عامل', 2026, 12) as oc282s \gset
+reset role; update public.employees set end_date = '2026-11-30', end_reason = 'employer' where id = :'e282b';
+select set_config('request.jwt.claim.sub', :'u282o', false); set role authenticated;
+select public.settlement_save(:'e282b', '2026-11-30', 'employer') as fs282 \gset
+select public.settlement_act(:'fs282', 'approve', null, 'سلّم كل شيء');   -- 0370: the run pays an approved settlement
+reset role; select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
 select public.pay_oc_fill_settlement(:'oc282s', :'e282b', '2026-11-30', 'employer') as oc282sn \gset
-select t.ok((select parts->0->>'a' = '2500' and other = (select award + leave_pay from public.eos_for_employee(:'e282b', '2026-11-30', 'employer')) from public.pay_oc_lines where run_id = :'oc282s'),
-  'off-cycle (0298): a settlement pays the award (on 2500) and the leave pay from the end-of-service calculation');
+select t.ok((select exists(select 1 from jsonb_array_elements(parts) y where y->>'a' = '2500' and (y->>'amt')::numeric = (select award from public.eos_for_employee(:'e282b', '2026-11-30', 'employer'))) and net = (select total from public.final_settlements where id = :'fs282')
+   from public.pay_oc_lines where run_id = :'oc282s'), 'off-cycle (0298): a settlement pays the award on 2500, and its net is the approved total');
 select public.pay_oc_sign(:'oc282s');
 reset role;
 select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
@@ -13761,7 +13767,7 @@ select t.ok((:'sc305'::jsonb->'last'->>'amount')::numeric > 0 and (:'sc305'::jso
 select t.ok(exists(select 1 from jsonb_array_elements(public.dues_list(:'cid')) x where (x->>'emp')::uuid = :'w305' and (x->>'late')::int = 3 and x->>'status' = 'none'), 'dues (0305): who left and waits past the Art. 88 date is listed');
 select public.settlement_save(:'w305', public.riyadh_today() - 10, 'employer', null, public.riyadh_today() - 30) as fs305 \gset
 select t.err($$select public.settlement_act('$$ || :'fs305' || $$', 'paid')$$, 'اعتمد', 'settlement (0305): paid only after approval');
-select public.settlement_act(:'fs305', 'approve');
+select public.settlement_act(:'fs305', 'approve', null, 'سلّم عهدته');   -- 0370: with an open clearance the reason is written
 select t.ok(public.fs_covers(:'w305', date_trunc('month', public.riyadh_today() - 10)::date), 'settlement (0305): the month''s payroll leaves out the wage the settlement already pays');
 select t.err($$select public.settlement_save('$$ || :'w305' || $$', public.riyadh_today() - 10, 'employer')$$, 'معتمدة', 'settlement (0305): an approved one is not rewritten');
 select public.pay_oc_create(:'cid', 'settlement', 'مخالصة 0305', extract(year from public.riyadh_today())::int, extract(month from public.riyadh_today())::int, public.riyadh_today(), null) as oc305 \gset
@@ -20302,7 +20308,7 @@ select set_config('request.jwt.claim.sub', :'u_fin', false); set role authentica
 select t.ok((select jsonb_array_length(x) = 1 and jsonb_array_length(x->0->'docs') = 2 from public.my_ga_tasks(:'cid') x), 'government relations (0322): the agent''s day with the documents needed');
 select public.ga_step(:'ga322', 'waiting_docs', null, '[{"t":"صورة الإقامة","ok":true}]', null);
 select t.err($$select public.ga_step('$$ || :'ga322' || $$', 'done', null, null, null)$$, 'النتيجة', 'government relations (0322): a closed transaction states its result');
-select public.ga_step(:'ga322', 'done', 'جُددت الإقامة سنة', null, 'R-322');
+select public.ga_step(:'ga322', 'done', 'جُددت الإقامة سنة', null, 'R-322', current_date + 350);
 reset role;
 select t.ok((select status = 'done' and ref_no = 'R-322' and (docs->0->>'ok')::boolean and not (docs->1->>'ok')::boolean from public.ga_txns where id = :'ga322')
   and (select count(*) >= 4 from public.ga_log where txn_id = :'ga322'), 'government relations (0322): steps, documents and the log are kept');
@@ -20630,13 +20636,13 @@ select public.settlement_calc(:'e37w2', '2026-11-15', 'employer', null, '2026-11
 select t.ok((:'st37'::jsonb->'notice'->>'short')::int = 60 and (:'st37'::jsonb->'notice'->>'amount')::numeric > 0, 'notice (0337): no notice given = the whole 60 days paid to the worker (Art. 75, 76)');
 select t.ok(public.settlement_save(:'e37w2', '2026-11-15', 'employer', null, '2026-11-15') is not null, 'notice (0337): saved with the notice date');
 reset role;
-insert into public.requests(company_id, employee_id, kind, status, created_at) values (:'c37', :'e37s', 'resign', 'approved', '2026-11-01 09:00+03');
+insert into public.requests(company_id, employee_id, kind, status, created_at) values (:'c37', :'e37s', 'resign', 'pending', '2026-11-01 09:00+03');
 insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, status) values (:'c37', :'e37s', 'indefinite', '2021-01-01', '2021-01-01', 'active');
 select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
 set role authenticated;
 select public.settlement_calc(:'e37s', '2026-11-20', 'resign') as st37b \gset
 select t.ok((:'st37b'::jsonb->'notice'->>'auto')::boolean and (:'st37b'::jsonb->'notice'->>'given')::int = 19 and (:'st37b'::jsonb->'notice'->>'short')::int = 11,
-  'notice (0337): a resignation''s notice starts on the day it was submitted when no date is written');
+  'notice (0337): a resignation''s notice starts on the day it was submitted when no date is written (not accepted yet: 0370)');
 reset role;
 
 -- 5. punch photos against a reference photo
@@ -24357,6 +24363,324 @@ select t.err($$select public.price_pending_count('$$ || :'c66' || $$')$$, 'مص�
 reset role;
 select t.ok(not has_function_privilege('anon', 'public.scoped_emps()', 'execute') and not has_function_privilege('anon', 'public.scoped_branches()', 'execute') and not has_function_privilege('anon', 'public.employees_file_check(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.employees_one_id()', 'execute'), 'stage (0366): closed to the public');
+
+-- ================= 0370: one settlement one sum, trips are work, a rest day in the rotation, an approved leave can change (findings D) =================
+\set o75 '00000000-0000-0000-0000-000000037001'
+\set h75 '00000000-0000-0000-0000-000000037002'
+\set g75 '00000000-0000-0000-0000-000000037003'
+\set f75 '00000000-0000-0000-0000-000000037004'
+\set u75 '00000000-0000-0000-0000-000000037005'
+\set m75 '00000000-0000-0000-0000-000000037006'
+\set x75 '00000000-0000-0000-0000-000000037007'
+insert into auth.users(id, email) values (:'o75', 'o75@s70.test'), (:'h75', 'h75@s70.test'), (:'g75', 'g75@s70.test'), (:'f75', 'f75@s70.test'), (:'u75', 'u75@s70.test'), (:'m75', 'm75@s70.test'), (:'x75', 'x75@s70.test');
+select set_config('request.jwt.claim.sub', :'x75', false);
+select public.create_company('منشأة أخرى 370', '300000000037003', '1010000370') as cx75 \gset
+select set_config('request.jwt.claim.sub', :'o75', false);
+select public.create_company('منشأة 370', '300000000037013', '1010000371') as c75 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'c75';
+select public.riyadh_today() as td75, (date_trunc('week', public.riyadh_today())::date - 8) as sun75 \gset
+-- a Sunday to Thursday shift with an hour's break; a factory pair for the rotation
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (:'c75', 'مكتب 370', '08:00', '17:00', '{0,1,2,3,4}', 10, 60, true) returning id as s75 \gset
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min) values (:'c75', 'صباحي 370', '07:00', '15:30', '{0,1,2,3,4,6}', 10, 30) returning id as s75a \gset
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min) values (:'c75', 'مسائي 370', '15:30', '23:59', '{0,1,2,3,4,6}', 10, 30) returning id as s75b \gset
+update public.companies set att_enabled = true, att_start = :'td75'::date - 90, att_geofence = true where id = :'c75';
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'c75', v.n, v.f, true, v.g, v.h, 6000, 1500, 500 from (values ('1', 'مستقيل', 'm', :'td75'::date - 1500), ('2', 'مفصول', 'm', :'td75'::date - 400), ('3', 'مسافر', 'm', :'td75'::date - 800), ('4', 'عامل مصنع', 'm', :'td75'::date - 800),
+    ('5', 'صاحب إجازة', 'm', :'td75'::date - 1500), ('6', 'أم سعد', 'f', :'td75'::date - 1500), ('7', 'موارد أ', 'f', :'td75'::date - 800), ('8', 'موارد ب', 'm', :'td75'::date - 800), ('9', 'مغادر', 'm', :'td75'::date - 1500)) v(n, f, g, h);
+select max(id::text) filter (where emp_no = '1') e1, max(id::text) filter (where emp_no = '2') e2, max(id::text) filter (where emp_no = '3') e3, max(id::text) filter (where emp_no = '4') e4, max(id::text) filter (where emp_no = '5') e5,
+  max(id::text) filter (where emp_no = '6') e6, max(id::text) filter (where emp_no = '7') e7, max(id::text) filter (where emp_no = '8') e8, max(id::text) filter (where emp_no = '9') e9 from public.employees where company_id = :'c75' \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c75', :'h75', 'hr', :'e7'), (:'c75', :'g75', 'hr', :'e8'), (:'c75', :'f75', 'finance', null), (:'c75', :'u75', 'employee', :'e5'), (:'c75', :'m75', 'employee', :'e6');
+
+-- D1: the resignation
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, monthly_paid, status) values (:'c75', :'e1', 'indefinite', :'td75'::date - 1500, :'td75'::date - 1500, true, 'active');
+insert into public.requests(company_id, employee_id, kind, status, from_date, created_at) values (:'c75', :'e1', 'resign', 'pending', :'td75'::date - 10, (:'td75'::date - 10) + time '10:00') returning id as rs75 \gset
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.settlement_calc(:'e1', :'td75', 'resign') as a75 \gset
+select t.ok((:'a75'::jsonb->'notice'->>'required')::int = 30 and (:'a75'::jsonb->'notice'->>'given')::int = 10 and (:'a75'::jsonb->'notice'->>'amount')::numeric = round(8000 / 30.0 * 20, 2), 'notice (0370): not accepted yet and gone after 10 days: 20 days of 8,000 are owed (Art. 75, 76)', :'a75');
+reset role;
+update public.requests set status = 'approved', decided_at = now(), to_date = :'td75' where id = :'rs75';
+insert into public.request_actions(request_id, actor, action, actor_step) values (:'rs75', :'g75', 'approved', 'hr');
+update public.employees set end_date = :'td75', end_reason = 'resign' where id = :'e1';
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.settlement_calc(:'e1', :'td75', 'resign') as b75 \gset
+select t.ok((:'b75'::jsonb->'notice'->>'amount')::numeric = 0 and (:'b75'::jsonb->'notice'->>'required')::int = 0 and :'b75'::jsonb->'notice'->'accepted'->>'on' = :'td75' and :'b75'::jsonb->'notice'->'accepted'->>'by' = 'موارد ب'
+  and :'b75'::jsonb->'notice'->'accepted'->>'asked' = (:'td75'::date - 10)::text, 'notice (0370): an accepted resignation owes nothing; the day it was written and who accepted it are kept (Art. 79 bis)', :'b75');
+select t.eq((:'b75'::jsonb->>'grand')::numeric - (:'a75'::jsonb->>'grand')::numeric, round(8000 / 30.0 * 20, 2), 'notice (0370): and the total is higher by exactly that');
+select public.settlement_calc(:'e1', :'td75'::date - 4, 'resign') as d75 \gset
+select t.ok((:'d75'::jsonb->'notice'->>'given')::int = 6 and (:'d75'::jsonb->'notice'->>'amount')::numeric = round(8000 / 30.0 * 24, 2), 'notice (0370): who stopped before the acceptance ended it alone: 24 days');
+select t.ok((x->'notice'->>'amount')::numeric = 0 and x->'notice'->>'waived' = 'المدير العام', 'notice (0370): the company lets go of what is owed to it, with the name of who did') from (select public.settlement_calc(:'e1', :'td75'::date - 4, 'resign', p_waived => 'المدير العام') x) z;
+select t.err($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'td75' || $$', 'employer', p_waived => 'المدير')$$, 'م8', 'notice (0370): what is owed to the worker is not let go of by the company');
+reset role;
+-- D8: the term of the contract
+insert into public.contracts(company_id, employee_id, contract_type, start_date, end_date, first_start, status) values (:'c75', :'e2', 'fixed', :'td75'::date - 400, :'td75'::date + 300, :'td75'::date - 400, 'active');
+set role authenticated;
+select t.ok((x->>'compensation')::numeric = 80000 and x->>'contract_end' = (:'td75'::date + 300)::text and (x->>'contract_end_auto')::boolean, 'Art. 77 (0370): 300 days left of his contract = 80,000, read from the contract', x::text) from (select public.settlement_calc(:'e2', :'td75', 'noreason') x) z;
+select t.eq((public.settlement_calc(:'e2', :'td75', 'noreason', :'td75'::date + 90)->>'compensation')::numeric, 24000, 'Art. 77 (0370): the end HR writes goes first (90 days)');
+
+-- D16, D3, D2: one sum from the approval to the bank
+select public.settlement_save(:'e1', :'td75', 'resign') as fs75 \gset
+select total as tot75 from public.final_settlements where id = :'fs75' \gset
+select t.eq(:tot75, (:'b75'::jsonb->>'grand')::numeric, 'settlement (0370): saved as shown');
+select t.err($$select public.settlement_link('$$ || :'fs75' || $$')$$, 'اعتمد', 'settlement (0370): no link before the approval');
+select t.err($$select public.settlement_act('$$ || :'fs75' || $$', 'approve', null, 'مستعجل جدا')$$, 'أنت من أعد', 'settlement (0370): whoever prepared it does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'g75', false); set role authenticated;
+select t.err($$select public.settlement_act('$$ || :'fs75' || $$', 'approve')$$, 'إخلاء الطرف', 'settlement (0370): an open clearance asks why');
+select public.settlement_act(:'fs75', 'approve', null, 'سلّم عهدته اليوم والباقي غدا');
+select t.ok((select status = 'approved' and jsonb_array_length(open_steps) = 4 and open_note like 'سلّم%' from public.final_settlements where id = :'fs75'), 'settlement (0370): approved with the four open steps and the reason on record', (select open_steps::text from public.final_settlements where id = :'fs75'));
+select t.err($$select public.settlement_act('$$ || :'fs75' || $$', 'cancel')$$, 'أعد فتحها', 'settlement (0370): an approved one is not cancelled in silence');
+reset role;
+update public.employees set basic = 9000 where id = :'e1';
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.pay_oc_create(:'c75', 'settlement', 'مخالصة 370', extract(year from :'td75'::date)::int, extract(month from :'td75'::date)::int, :'td75', null) as oc75 \gset
+select t.ok(jsonb_array_length(public.settlements_to_pay(:'c75')) = 1 and (public.settlements_to_pay(:'c75')->0->>'total')::numeric = :tot75, 'settlement (0370): the run is offered the approved settlements');
+select t.err($$select public.pay_oc_fill_settlement('$$ || :'oc75' || $$', '$$ || :'e1' || $$', '$$ || :'td75' || $$', 'employer')$$, 'المبلغ المعتمد', 'settlement (0370): the run takes no other reason');
+select t.err($$select public.pay_oc_fill_settlement('$$ || :'oc75' || $$', '$$ || :'e2' || $$')$$, 'لا توجد مخالصة معتمدة', 'settlement (0370): and nobody without an approved one');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc75' || $$', '$$ || :'e1' || $$', 0, 0, 99999, 0)$$, 'المخالصة المعتمدة', 'settlement (0370): nor an amount typed by hand');
+select t.eq(public.pay_oc_fill_settlement(:'oc75', :'e1'), :tot75, 'settlement (0370): the run pays the approved sum, whatever his wage became since');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc75' || $$', '$$ || :'e1' || $$', 0, 0, 5, 0)$$, 'المخالصة المعتمدة', 'settlement (0370): the line is not edited');
+select t.err($$select public.settlement_reopen('$$ || :'fs75' || $$', 'خطأ في الأيام')$$, 'في المسير', 'settlement (0370): not reopened while a run holds it');
+select public.pay_oc_remove_line(:'oc75', :'e1');
+select t.err($$select public.settlement_reopen('$$ || :'fs75' || $$', '')$$, 'سبب', 'settlement (0370): reopening says why');
+select public.settlement_reopen(:'fs75', 'تعديل الأجر');
+select t.ok((select status = 'draft' and reopened->0->>'reason' = 'تعديل الأجر' and (reopened->0->>'total')::numeric = :tot75 and reopened->0->>'by' is not null from public.final_settlements where id = :'fs75'), 'settlement (0370): reopened, with who, why and the sum it had');
+select public.settlement_save(:'e1', :'td75', 'resign') is not null as z75 \gset
+select total as tot75 from public.final_settlements where id = :'fs75' \gset
+reset role; select set_config('request.jwt.claim.sub', :'o75', false); set role authenticated;
+select public.settlement_act(:'fs75', 'approve', null, 'اعتماد المالك');
+select t.err($$select public.settlement_post('$$ || :'fs75' || $$', '$$ || :'td75' || $$'::date + 1, '5200', '1120')$$, 'المستقبل', 'settlement (0370): no entry in the future');
+select public.settlement_post(:'fs75', :'td75', '5200', '1120') as j75 \gset
+select t.ok((select sum(debit) = :tot75 and sum(credit) = :tot75 from public.journal_lines where entry_id = :'j75') and (select status = 'paid' and entry_id = :'j75' from public.final_settlements where id = :'fs75'), 'settlement (0370): the entry is the approved sum and it is paid with it');
+select t.err($$select public.settlement_post('$$ || :'fs75' || $$', '$$ || :'td75' || $$', '5200', '1120')$$, 'مصروفة', 'settlement (0370): once');
+select t.err($$select public.settlement_reopen('$$ || :'fs75' || $$', 'تعديل بعد الصرف')$$, 'مصروفة', 'settlement (0370): a paid one stays');
+select t.err($$select public.pay_oc_fill_final('$$ || :'oc75' || $$', '$$ || :'fs75' || $$')$$, 'اعتمد', 'settlement (0370): nor is it paid twice by a run');
+reset role;
+
+-- D15: who left signs by a link
+update public.employees set end_date = :'td75'::date - 5, end_reason = 'agree' where id = :'e9';
+select set_config('request.jwt.claim.sub', :'o75', false); set role authenticated;
+select public.settlement_save(:'e9', :'td75'::date - 5, 'agree') as fl75 \gset
+select public.settlement_act(:'fl75', 'approve', null, 'سلّم كل شيء');
+select t.err($$select public.sign_request_create('$$ || :'c75' || $$', '$$ || :'e9' || $$', 'clearance', null, 'مخالصة نهائية', 'أقر')$$, 'لا يستطيع الدخول', 'link (0370): no request to somebody who cannot sign in');
+select public.settlement_link(:'fl75') as k0 \gset
+select public.settlement_link(:'fl75') as k75 \gset
+select t.ok(length(:'k75') = 64 and (select count(*) = 1 from public.signature_requests where ref_id = :'fl75'), 'link (0370): one request, one link');
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok(public.settle_link_view(:'k0') is null and public.settle_link_view(repeat('a', 64)) is null and public.settle_link_view('x') is null, 'link (0370): the old link and a guess open nothing');
+select public.settle_link_view(:'k75') as v75 \gset
+reset role;
+select t.ok(:'v75'::jsonb->>'name' = 'مغادر' and (:'v75'::jsonb->>'total')::numeric = (select total from public.final_settlements where id = :'fl75') and :'v75' !~ 'iban|national', 'link (0370): his settlement, without identity or bank numbers');
+set role anon;
+select t.err($$select public.settle_link_sign('$$ || :'k75' || $$', 'مغادر بن علي', 'x')$$, 'وقّع', 'link (0370): a drawing is needed');
+select public.settle_link_sign(:'k75', 'مغادر بن علي', 'data:image/png;base64,' || repeat('A', 300));
+select t.err($$select public.settle_link_sign('$$ || :'k75' || $$', 'مغادر بن علي', 'data:image/png;base64,$$ || repeat('A', 300) || $$')$$, 'سبق', 'link (0370): signed once');
+select t.err($$select * from public.settle_links$$, 'permission denied', 'link (0370): the table is closed');
+reset role;
+select t.ok((select status = 'signed' and body like '%مغادر بن علي%' from public.signature_requests where ref_id = :'fl75'), 'link (0370): HR has the signature with his name');
+select set_config('request.jwt.claim.sub', :'o75', false); set role authenticated;
+select t.err($$select public.settlement_reopen('$$ || :'fl75' || $$', 'تعديل بعد التوقيع')$$, 'وقّع', 'link (0370): what he signed is not changed under him');
+reset role;
+
+-- D4: a trip from Sunday to Tuesday, no punch. Sunday to Thursday of that week: five working days, two without a reason
+select t.eq((select absent_days from public.att_month(:'e3', :'sun75', :'sun75'::date + 6)), 5, 'trip (0370): five absences before it is approved');
+insert into public.requests(company_id, employee_id, kind, status, from_date, to_date, days, payload) values (:'c75', :'e3', 'trip', 'approved', :'sun75', :'sun75'::date + 2, 3, '{"dest":"الدمام"}');
+select t.eq((select absent_days from public.att_month(:'e3', :'sun75', :'sun75'::date + 6)), 2, 'trip (0370): the payroll deducts the other two only');
+select t.eq((select count(*) from public.absent_dates(:'e3', :'sun75', :'sun75'::date + 6)), 2, 'trip (0370): so does the counter of Art. 80');
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.ok((select count(*) filter (where status = 'trip') = 3 and count(*) filter (where status = 'absent') = 2 from public.att_sheet(:'c75', :'sun75', :'sun75'::date + 6, :'e3')), 'trip (0370): the sheet says on a trip');
+reset role;
+insert into public.work_sites(company_id, name, lat, lng, radius_m) values (:'c75', 'المقر 370', 24.7, 46.7, 200) returning id as w75 \gset
+insert into public.work_sites(company_id, name, lat, lng, radius_m) values (:'c75', 'المصنع 370', 24.9, 46.9, 200) returning id as w75b \gset
+insert into public.requests(company_id, employee_id, kind, status, from_date, to_date, days, payload) values (:'c75', :'e5', 'trip', 'approved', :'td75', :'td75', 1, '{"dest":"الدمام"}') returning id as tr75 \gset
+select set_config('request.jwt.claim.sub', :'u75', false); set role authenticated;
+select t.ok(public.clock(:'c75', 26.4, 50.1, 10)->>'action' = 'in', 'trip (0370): he punches from Dammam');
+reset role; delete from public.attendance where employee_id = :'e5'; delete from public.requests where id = :'tr75';
+select set_config('request.jwt.claim.sub', :'u75', false); set role authenticated;
+select t.err($$select public.clock('$$ || :'c75' || $$', 26.4, 50.1, 10)$$, 'خارج نطاق', 'trip (0370): without a trip the site rule stays');
+reset role;
+
+-- D5: the rotation keeps the rest day
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.roster_assign(:'c75', array[:'e4']::uuid[], :'td75'::date + 1, :'td75'::date + 28, array[:'s75a', :'s75b']::uuid[], 7) as n75 \gset
+select t.ok((select count(*) = 28 and count(*) filter (where off) = 4 and bool_and(off = (extract(dow from day) = 5)) and count(distinct shift_id) = 2 from public.shift_roster where employee_id = :'e4'), 'rest (0370): four weeks of rotation, the four Fridays off (Art. 104)');
+select t.ok(jsonb_array_length(public.roster_rest_check(:'c75')) = 0, 'rest (0370): nothing to repair');
+-- as 0035 wrote it: every day; HR may still ask for that
+select public.roster_assign(:'c75', array[:'e4']::uuid[], :'sun75', :'td75'::date + 28, array[:'s75a', :'s75b']::uuid[], 7, false) as n75 \gset
+reset role;
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) values (:'c75', :'e4', :'sun75'::date + 5, :'s75a', public.riyadh_ts(:'sun75'::date + 5, '07:00'), public.riyadh_ts(:'sun75'::date + 5, '15:30'), 'hr') returning id as at75 \gset
+select public.att_recalc(:'at75');
+select count(*) as fr75 from generate_series(:'sun75'::date, :'td75'::date + 28, interval '1 day') g where extract(dow from g) = 5 \gset
+select absent_days as ab75 from public.att_month(:'e4', :'sun75', :'td75') \gset
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.ok((x->>'days')::int = :fr75 and (x->>'worked')::int = 1 and jsonb_array_length(public.roster_rest_check(:'c75')) = 1, 'rest (0370): the rosters already written are found, every Friday of them', x::text) from (select public.roster_rest_check(:'c75')->0 x) z;
+select t.eq(public.roster_rest_fix(:'c75', array[:'e4']::uuid[]), :fr75, 'rest (0370): and put right');
+reset role;
+select t.ok((select bool_and(off = (extract(dow from day) = 5)) from public.shift_roster where employee_id = :'e4') and (select extra_min = 480 and late_min = 0 from public.attendance where id = :'at75'), 'rest (0370): Fridays are rest; the Friday he worked is eight extra hours for HR to approve', (select extra_min::text from public.attendance where id = :'at75'));
+select t.ok((select absent_days from public.att_month(:'e4', :'sun75', :'td75')) <= :ab75 and not exists(select 1 from public.absent_dates(:'e4', :'sun75', :'td75') a where extract(dow from a) = 5), 'rest (0370): no Friday is an absence');
+-- six days a week from the department's needs stay as they are
+delete from public.shift_roster where employee_id = :'e4';
+insert into public.shift_roster(company_id, employee_id, day, shift_id, off) select :'c75', :'e4', g::date, case when extract(dow from g) <> 2 then :'s75a'::uuid end, extract(dow from g) = 2 from generate_series(:'td75'::date + 1, :'td75'::date + 28, interval '1 day') g;
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.ok(jsonb_array_length(public.roster_rest_check(:'c75')) = 0, 'rest (0370): a rest on another day of the week is a rest');
+reset role;
+
+-- D11, D12, D29: the minutes. Sunday 08:40 to 17:00 on an 8 to 5 shift: 40 late, then the day turns out to be a holiday
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) values (:'c75', :'e8', :'sun75', :'s75', public.riyadh_ts(:'sun75', '08:40'), public.riyadh_ts(:'sun75', '17:00'), 'hr') returning id as ho75 \gset
+select public.att_recalc(:'ho75');
+select t.ok((select late_min = 40 and extra_min = 0 from public.attendance where id = :'ho75'), 'holiday (0370): 40 minutes late to begin with');
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'c75', :'e2', 'leave', 'annual', 'approved', :'sun75'::date - 1, :'sun75'::date + 3, 5) returning id as hl75 \gset
+insert into public.holidays(company_id, day, name) values (:'c75', :'sun75', 'عطلة أُعلنت بعد يومها');
+select t.ok((select late_min = 0 and extra_min = 440 and worked_min = 440 from public.attendance where id = :'ho75'), 'holiday (0370): announced late, no lateness, and 8 h 20 less the hour of rest = 440 minutes extra', (select extra_min::text from public.attendance where id = :'ho75'));
+select t.eq((select days from public.requests where id = :'hl75'), 4, 'holiday (0370): and a day of annual leave comes back');
+delete from public.holidays where company_id = :'c75';
+select t.ok((select late_min = 40 and extra_min = 0 from public.attendance where id = :'ho75'), 'holiday (0370): taken back, the day is as it was');
+update public.attendance set check_in = public.riyadh_ts(:'sun75', '00:30'), check_out = public.riyadh_ts(:'sun75', '00:50') where id = :'ho75'; select public.att_recalc(:'ho75');
+select t.eq((select early_min from public.attendance where id = :'ho75'), 540, 'early (0370): never more than the shift (9 hours)');
+
+-- D13: the nursing hour
+select t.err($$select public.nursing_set('$$ || :'c75' || $$', '$$ || :'e5' || $$', '$$ || :'td75' || $$'::date - 60, null, 'start')$$, 'م154|مصرح', 'nursing (0370): for the mother');
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) values (:'c75', :'e6', :'sun75', :'s75', public.riyadh_ts(:'sun75', '09:05'), public.riyadh_ts(:'sun75', '17:00'), 'hr'), (:'c75', :'e6', :'sun75'::date + 1, :'s75', public.riyadh_ts(:'sun75'::date + 1, '09:20'), public.riyadh_ts(:'sun75'::date + 1, '16:10'), 'hr');
+select public.att_recalc(id) from public.attendance where employee_id = :'e6';
+select set_config('request.jwt.claim.sub', :'m75', false); set role authenticated;
+select t.err($$select public.nursing_set('$$ || :'c75' || $$', null, '$$ || :'td75' || $$'::date - 60, '$$ || :'td75' || $$'::date - 20, 'start')$$, 'الموارد البشرية', 'nursing (0370): she sets it from today');
+select t.err($$select public.nursing_set('$$ || :'c75' || $$', null, '$$ || :'td75' || $$'::date - 800, null, 'start')$$, '24', 'nursing (0370): two years from the birth');
+reset role; select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.nursing_set(:'c75', :'e6', :'td75'::date - 60, :'sun75', 'start', 'رضاعة') as nu75 \gset
+reset role;
+select t.ok((select to_date = ((birth_on + interval '24 months')::date - 1) from public.nursing_hours where id = :'nu75'), 'nursing (0370): it ends two years after the birth (Implementing Regulation, Art. 31)');
+select t.ok((select late_min from public.attendance where employee_id = :'e6' and day = :'sun75') = 0 and (select late_min = 20 and early_min = 50 from public.attendance where employee_id = :'e6' and day = :'sun75'::date + 1), 'nursing (0370): 09:05 is on time, 09:20 is 20 minutes late, leaving at 16:10 is still 50 early');
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.nursing_set(:'c75', :'e6', :'td75'::date - 60, :'sun75', 'end') as nu75 \gset
+reset role;
+select t.ok((select late_min = 80 and early_min = 0 from public.attendance where employee_id = :'e6' and day = :'sun75'::date + 1), 'nursing (0370): at the end of the day, 16:10 is fine and 09:20 is not');
+
+-- D20: the kiosk
+update public.employees set work_site_id = :'w75b' where id = :'e4';
+insert into public.att_kiosks(company_id, name, site_id, token, active) values (:'c75', 'كشك المقر', :'w75', repeat('7', 64), true);
+insert into public.kiosk_pins(employee_id, hash) values (:'e4', encode(sha256(convert_to(:'e4' || ':' || '4826', 'UTF8')), 'hex'));
+select t.err($$select public.kiosk_punch_at(repeat('7', 64), '4', '4826', null, null)$$, 'المصنع 370', 'kiosk (0370): who works elsewhere is sent there, with its name');
+
+-- D9: the employee asks, HR decides
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step) values (:'c75', :'e5', 'leave', 'annual', 'approved', :'td75'::date + 10, :'td75'::date + 19, 10, '{hr}', 1) returning id as l75 \gset
+select public.annual_leave_unused(:'e5', :'td75'::date + 30) as bal75 \gset
+select set_config('request.jwt.claim.sub', :'u75', false); set role authenticated;
+select t.err($$select public.cancel_request('$$ || :'l75' || $$')$$, 'البت فيه', 'leave (0370): the old way stays closed');
+select t.ok((public.leave_change_preview(:'l75', 'shorten', :'td75'::date + 15)->>'back')::int = 4, 'leave (0370): the days that come back are shown first');
+select t.err($$select public.leave_change('$$ || :'l75' || $$', 'shorten', '$$ || :'td75' || $$'::date + 25, 'عدت')$$, 'قبل نهاية', 'leave (0370): shorter means shorter');
+select public.leave_change(:'l75', 'shorten', :'td75'::date + 15, 'ظرف عائلي')->>'id' as lc75 \gset
+select t.ok((select status = 'pending' from public.leave_changes where id = :'lc75') and (select to_date = :'td75'::date + 19 from public.requests where id = :'l75'), 'leave (0370): asked, nothing changes yet');
+select t.err($$select public.leave_change('$$ || :'l75' || $$', 'cancel', null, 'مرة أخرى')$$, 'قائم', 'leave (0370): one request at a time');
+select t.err($$select public.leave_change_decide('$$ || :'lc75' || $$', true)$$, '42501|مصرح', 'leave (0370): he does not decide it');
+reset role; select set_config('request.jwt.claim.sub', :'x75', false); set role authenticated;
+select t.err($$select public.leave_change_preview('$$ || :'l75' || $$', 'cancel', null)$$, '42501|مصرح', 'leave (0370): nor another company');
+select t.ok((select count(*) = 0 from public.leave_changes) and (select count(*) = 0 from public.nursing_hours), 'leave (0370): another company reads nothing');
+reset role; select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.leave_change_decide(:'lc75', true, null);
+reset role;
+select t.ok((select to_date = :'td75'::date + 15 and days = 6 and status = 'approved' from public.requests where id = :'l75') and public.annual_leave_unused(:'e5', :'td75'::date + 30) = :bal75 + 4, 'leave (0370): six days taken, four back in the balance');
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.err($$select public.leave_change('$$ || :'l75' || $$', 'cancel', null, 'ضغط عمل')$$, 'بموافقته', 'leave (0370): HR does not take it back alone');
+select public.leave_change(:'l75', 'cancel', null, 'بطلبه', true) is not null as z75 \gset
+reset role;
+select t.ok((select status = 'cancelled' from public.requests where id = :'l75') and public.annual_leave_unused(:'e5', :'td75'::date + 30) = :bal75 + 10, 'leave (0370): cancelled, all ten back');
+
+-- sickness in the middle: days 1 to 10 of annual leave, sick on 4 to 6 → 3 taken, 7 go on from day 7 to 13
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step) values (:'c75', :'e5', 'leave', 'annual', 'approved', :'td75'::date + 1, :'td75'::date + 10, 10, '{hr}', 1) returning id as an75 \gset
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, payload, route) values (:'c75', :'e5', 'leave', 'sick', 'pending', :'td75'::date + 4, :'td75'::date + 6, 3, '{"doc_ref":"PSL370001"}', '{hr}') returning id as sk75 \gset
+select t.ok((select to_date = :'td75'::date + 10 from public.requests where id = :'an75'), 'sick (0370): asked only, nothing moves');
+update public.requests set status = 'approved', step = 1 where id = :'sk75';
+select t.ok((select to_date = :'td75'::date + 3 and days = 3 from public.requests where id = :'an75') and (select count(*) = 1 and min(from_date) = :'td75'::date + 7 and max(to_date) = :'td75'::date + 13 and sum(days) = 7 from public.requests where payload->>'cont_of' = :'an75' and status = 'approved'),
+  'sick (0370): the annual leave stops and its seven days go on after it (model work regulation, Art. 41)');
+select t.ok((select act = 'sick' and (effect->>'rest')::int = 7 from public.leave_changes where request_id = :'an75'), 'sick (0370): and it is on record');
+select set_config('request.jwt.claim.sub', :'u75', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'annual', '$$ || :'td75' || $$'::date + 9, '$$ || :'td75' || $$'::date + 9)$$, 'تتداخل', 'sick (0370): any other overlap is still refused');
+reset role;
+
+-- unpaid leave shortened after the payroll took ten days for it, of which he worked four
+select make_date(extract(year from :'td75'::date - 40)::int, extract(month from :'td75'::date - 40)::int, 1) as ms75 \gset
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step) values (:'c75', :'e3', 'leave', 'unpaid', 'approved', :'ms75', :'ms75'::date + 9, 10, '{hr}', 1) returning id as up75 \gset
+insert into public.payroll_runs(company_id, year, month, status) values (:'c75', extract(year from :'ms75'::date)::int, extract(month from :'ms75'::date)::int, 'draft') returning id as pr75 \gset
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, absence, absence_days, net) values (:'pr75', :'e3', 6000, 1500, 500, 8000, 2666.67, 10, 5333.33);
+select set_config('request.jwt.claim.sub', '', false);
+update public.payroll_runs set status = 'approved', approved_at = now() where id = :'pr75';   -- as a server step (the sign-off is tested above)
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.err($$select public.leave_change('$$ || :'up75' || $$', 'shorten', '$$ || :'ms75' || $$'::date + 5, 'عاد مبكرا', true)$$, 'مسير معتمد', 'payroll (0370): days of a closed payroll come back only with a punch');
+reset role;
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) select :'c75', :'e3', g::date, :'s75', public.riyadh_ts(g::date, '08:00'), public.riyadh_ts(g::date, '17:00'), 'hr' from generate_series(:'ms75'::date + 6, :'ms75'::date + 9, interval '1 day') g;
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select public.leave_change(:'up75', 'shorten', :'ms75'::date + 5, 'عاد مبكرا', true) is not null as z75 \gset
+reset role;
+select t.eq((select amount from public.pay_retro_items where employee_id = :'e3' and status = 'approved'), round(8000 / 30.0 * 4, 2), 'payroll (0370): four days of 8,000 are paid back in the next payroll');
+select t.eq(public.unpaid_leave_undeducted(:'e3', :'td75'), 0, 'payroll (0370): and not deducted again');
+
+-- D10: what the law gives
+select set_config('request.jwt.claim.sub', :'m75', false); set role authenticated;
+\set doc75 '[{"name":"r.pdf","mime":"application/pdf","data":"JVBERi0xLjQKJSVFT0Y="}]'
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'maternity', '$$ || :'td75' || $$'::date + 1, '$$ || :'td75' || $$'::date + 20, null, jsonb_build_object('event_date', '$$ || :'td75' || $$'::date + 1, 'files', '$$ || :'doc75' || $$'::jsonb))$$, 'الستة', 'maternity (0370): the six weeks after the birth are compulsory');
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'maternity', '$$ || :'td75' || $$'::date + 1, '$$ || :'td75' || $$'::date + 60, null, jsonb_build_object('event_date', '$$ || :'td75' || $$'::date + 40, 'files', '$$ || :'doc75' || $$'::jsonb))$$, 'أربعة أسابيع', 'maternity (0370): from four weeks before the expected date');
+select public.submit_request(:'c75', 'leave', 'maternity', :'td75'::date + 1, :'td75'::date + 60, null, jsonb_build_object('event_date', :'td75'::date + 10, 'files', :'doc75'::jsonb)) as ma75 \gset
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'maternity', '$$ || :'td75' || $$'::date + 61, '$$ || :'td75' || $$'::date + 85, null, jsonb_build_object('files', '$$ || :'doc75' || $$'::jsonb))$$, '84', 'maternity (0370): 60 taken, 25 more pass the 84 days');
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'iddah', '$$ || :'td75' || $$', '$$ || :'td75' || $$'::date + 399, null, jsonb_build_object('event_date', '$$ || :'td75' || $$', 'files', '$$ || :'doc75' || $$'::jsonb))$$, 'تتداخل|أربعة أشهر', 'iddah (0370): not four hundred paid days');
+reset role;
+update public.requests set status = 'approved' where id = :'ma75';
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.err($$select public.leave_change('$$ || :'ma75' || $$', 'shorten', '$$ || :'td75' || $$'::date + 30, 'عودة', true)$$, 'م151', 'maternity (0370): nor shortened below them');
+reset role;
+update public.requests set status = 'cancelled' where id = :'ma75';
+update public.employees set marital_status = 'single' where id = :'e6';
+select set_config('request.jwt.claim.sub', :'m75', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c75' || $$', 'leave', 'iddah', '$$ || :'td75' || $$', (date '$$ || :'td75' || $$' + interval '4 months')::date + 10, null, jsonb_build_object('event_date', '$$ || :'td75' || $$', 'files', '$$ || :'doc75' || $$'::jsonb))$$, 'أربعة أشهر', 'iddah (0370): one day beyond four months and ten days');
+select public.submit_request(:'c75', 'leave', 'iddah', :'td75', (:'td75'::date + interval '4 months')::date + 9, null, jsonb_build_object('event_date', :'td75', 'files', :'doc75'::jsonb)) as id75 \gset
+reset role;
+select t.ok((select payload->'cal_warn'->>0 ~ 'ملف الموظف' from public.requests where id = :'id75'), 'iddah (0370): the approver is told when the file says otherwise, and decides');
+update public.requests set status = 'cancelled' where id = :'id75';
+
+-- D14, D17, D18, D26, D27, D30, D32 and the notices
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'c75', :'e3', 'iqama', '2100000370', :'td75'::date - 40);
+insert into public.ga_txns(company_id, agency, kind, employee_id, status, agent_id) values (:'c75', 'الجوازات', 'تجديد إقامة', :'e3', 'in_progress', :'e8') returning id as ga75 \gset
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.err($$select public.ga_step('$$ || :'ga75' || $$', 'done', 'جُددت', null, null)$$, 'الانتهاء الجديد', 'renewal (0370): finished with its new date');
+select public.ga_step(:'ga75', 'done', 'جُددت', null, null, :'td75'::date + 365);
+select t.ok((select count(*) = 1 and max(expiry_date) = :'td75'::date + 365 from public.employee_documents where employee_id = :'e3' and doc_type = 'iqama') and not exists(select 1 from public.doc_alerts(:'c75', 90) a where a.employee_id = :'e3' and a.label = 'iqama'), 'renewal (0370): the file has it and the alert goes');
+reset role;
+insert into public.exit_visas(company_id, employee_id, visa_type, travel_on, return_on, status) values (:'c75', :'e3', 'single', :'td75'::date - 5, :'td75'::date + 12, 'requested') returning id as vi75 \gset
+set role authenticated;
+select t.err($$select public.visa_record('$$ || :'vi75' || $$', '44010370', '$$ || :'td75' || $$'::date - 6, '$$ || :'td75' || $$'::date + 10, null, '$$ || :'doc75' || $$')$$, 'تنتهي في', 'visa (0370): ending before his return is said');
+select public.visa_record(:'vi75', '44010370', :'td75'::date - 6, :'td75'::date + 10, null, :'doc75', true);
+select t.err($$select public.visa_close('$$ || :'vi75' || $$', 'returned', '$$ || :'td75' || $$'::date + 60)$$, 'لم يأت', 'visa (0370): nobody has come back in the future');
+select t.err($$select public.position_save('$$ || :'c75' || $$', null, '{"code":"موارد-1","title":"أخصائي"}')$$, 'بحروف إنجليزية', 'position (0370): the number says what it takes');
+insert into public.job_openings(company_id, title, positions) values (:'c75', 'محلل 370', 1) returning id as op75 \gset
+insert into public.candidates(company_id, opening_id, full_name, is_saudi, gender) values (:'c75', :'op75', 'مرشحة 370', true, 'f') returning id as ca75 \gset
+select t.err($$select public.offer_save('$$ || :'c75' || $$', null, jsonb_build_object('candidate_id', '$$ || :'ca75' || $$', 'basic', 0, 'contract_months', 12, 'expires_on', '$$ || :'td75' || $$'::date + 5))$$, 'الراتب الأساسي', 'offer (0370): not without a wage');
+select t.err($$select public.offer_save('$$ || :'c75' || $$', null, jsonb_build_object('candidate_id', '$$ || :'ca75' || $$', 'basic', 7000, 'contract_months', 12, 'start_on', '2025-01-01', 'expires_on', '$$ || :'td75' || $$'::date + 5))$$, 'مضى', 'offer (0370): nor with a start that has passed');
+select public.offer_save(:'c75', null, jsonb_build_object('candidate_id', :'ca75', 'basic', 7000, 'housing', 1750, 'contract_type', 'fixed', 'contract_months', 12, 'start_on', :'td75'::date + 3, 'expires_on', :'td75'::date + 5)) as of75 \gset
+select t.ok(not (public.offer_submit(:'of75')->>'checked')::boolean, 'offer (0370): «within the limits» only where there are limits');
+reset role; update public.job_offers set status = 'accepted' where id = :'of75';
+insert into public.branches(company_id, code, name) values (:'c75', 'B70', 'فرع 370') returning id as br75 \gset
+set role authenticated;
+select public.offer_hire(:'of75', jsonb_build_object('emp_no', '70', 'branch_id', :'br75', 'manager_id', :'e8')) as eh75 \gset
+select t.ok((select branch_id = :'br75' and manager_id = :'e8' from public.employees where id = :'eh75') and (select count(*) = 1 and bool_and(contract_type = 'fixed' and start_date = :'td75'::date + 3 and end_date = (:'td75'::date + 3 + interval '12 months')::date - 1 and status = 'active') from public.contracts where employee_id = :'eh75'),
+  'offer (0370): the hire has the agreed twelve-month contract, his branch and his manager');
+reset role;
+insert into public.onboard_tasks(company_id, employee_id, title, role, due_on) values (:'c75', :'eh75', 'جولة في المكان', 'buddy', :'td75');
+update public.employees set buddy_id = :'e8' where id = :'eh75';
+select t.ok((select assignee_emp = :'e8' from public.onboard_tasks where employee_id = :'eh75' and role = 'buddy'), 'companion (0370): the task finds whoever is named');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, nationality, gender, hire_date, basic) values (:'c75', '71', 'خليجي', false, 'KW', 'm', '2024-01-01', 5000), (:'c75', '72', 'وافد', false, 'IN', 'm', '2024-01-01', 5000);
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
+select t.eq((public.expat_overview(:'c75')->'by_sponsor'->>'unset')::numeric, 1, 'sponsorship (0370): a Gulf citizen is not counted as missing');
+select t.eq(public.expat_set_many(:'c75', (select array_agg(id) from public.employees where company_id = :'c75' and emp_no in ('71','72','1')), 'company'), 2, 'sponsorship (0370): many at once, never a Saudi');
+select t.err($$select public.expat_set_many('$$ || :'c75' || $$', array['$$ || :'e3' || $$']::uuid[], 'other')$$, 'اسم الكفيل', 'sponsorship (0370): another sponsor needs his name');
+reset role;
+-- notices: each goes to its own person
+insert into public.penalties(company_id, employee_id, step, action, code, occurred_on, discovered_on, status, notified_on, griev_on, griev_result, griev_on_decided, griev_note) select :'c75', :'e5', 1, 'warn', (select code from public.violation_types limit 1), :'td75', :'td75', 'applied', :'td75', :'td75', 'upheld', :'td75', 'السبب ثابت';
+select t.ok((select count(*) = 1 from public.b75_push_due() where user_id = :'u75' and key like 'grv:%') and (select count(*) >= 1 from public.b75_push_due() where user_id = :'g75' and key like 'obt:%') and not exists(select 1 from public.b75_push_due() where user_id = :'x75'), 'notices (0370): the answer to a grievance and a companion''s task reach the person, nobody else');
+-- a plain employee and another company
+select set_config('request.jwt.claim.sub', :'u75', false); set role authenticated;
+select t.err(q, '42501|مصرح', 'closed (0370): a plain employee, ' || n) from (values
+  ($$select public.settlement_reopen('$$ || :'fl75' || $$', 'سبب كاف')$$, 'reopening'), ($$select public.settlement_post('$$ || :'fl75' || $$', current_date, '5200', '1120')$$, 'posting'), ($$select public.settlement_link('$$ || :'fl75' || $$')$$, 'the link'),
+  ($$select public.settlements_to_pay('$$ || :'c75' || $$')$$, 'the list to pay'), ($$select public.roster_rest_check('$$ || :'c75' || $$')$$, 'the rosters'), ($$select public.roster_rest_fix('$$ || :'c75' || $$', array['$$ || :'e4' || $$']::uuid[])$$, 'their repair'),
+  ($$select public.nursing_set('$$ || :'c75' || $$', '$$ || :'e6' || $$', current_date - 9, null, 'end')$$, 'the nursing hour of another'), ($$select public.expat_set_many('$$ || :'c75' || $$', array['$$ || :'e3' || $$']::uuid[], 'company')$$, 'sponsorship')) v(q, n);
+select t.ok((select count(*) = 0 from public.nursing_hours), 'closed (0370): nor does he read the nursing hours');
+reset role; select set_config('request.jwt.claim.sub', '', false);
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
