@@ -3568,6 +3568,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اجتماعات منعقدة بلا محضر	Meetings held without minutes
 اجر	Wage
 اجعل الحد اليومي أقل من حد مزود بريدكم	Keep the daily limit below your e-mail provider's
+اجعل الكمية	Make the quantity
 اجعل تاريخ الإشعار في الفترة الحالية	date the note in the present period
 اجعل ضريبة البنود	set the VAT of the lines to
 اجعل نسبة الضريبة	set the VAT rate to
@@ -4373,6 +4374,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 استُرد	Returned
 استُرد جزء من الدفعة المقدمة في المستخلصات	Part of the down payment was recovered in claims
 استُعمل	Used
+استُعمل باقيها في	the rest of it was used in
 استُعيد	Restored
 استُعيد هذا السجل من قبل	This record was already restored
 استُعيدت مبيعات محفوظة على الجهاز لم تُرسل بعد	Recovered unsent sales kept on this device
@@ -5203,6 +5205,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب رقمك الوظيفي	Type your employee number
 اكتب رقمك الوظيفي أولا	Enter your employee number first
 اكتب رمز الأصل	Enter asset code
+اكتب رمز الدولة بحرفين مثل	write the country code in two letters such as
 اكتب رمز الصنف أو اسمه	Type the item's code or name
 اكتب رمزك السري	Type your PIN
 اكتب سؤالا واحدا على الأقل	Write at least one question
@@ -11852,6 +11855,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 باسم	named
 باسمك أو دون اسم	with your name or without it
 باعتماد	approved by
+باعه	Sold by
 باقات بأسعار ثابتة تُفوتر تلقائيا كل فترة عبر	Fixed-price plans invoiced automatically each period through
 باقة	Plan
 باقة جديدة	New plan
@@ -12439,6 +12443,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بقي أن تلتقط صورة واضحة لوجهك	What is left is a clear photo of your face
 بقي بلا منطقة	left without a territory
 بقي للعميل	the customer is still owed
+بقي من الدفعة المقدمة	Left of the advance
 بقية الإجازة السنوية بعد انتهاء الإجازة المرضية	The rest of the annual leave after the sick leave ended
 بقية الإعلان في نظام وعد	Read the rest in Waad
 بقية الموظفين	Other employees
@@ -12580,7 +12585,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بلد الوجهة	Destination country
 بلد الوصول	Destination country
 بلد وصول البضاعة	Destination country of the goods
+بلد وصول التصدير	The export destination
 بلد وصول التصدير حرفان لدولة خارج المملكة مثل	The destination of an export is two letters of a country outside the Kingdom, such as
+بلد وصول التصدير دولة خارج المملكة برمزها من حرفين مثل	The export destination is a country outside the Kingdom, by its two-letter code such as
 بلدي	Municipal
 بلغ العلاج سنة	Treatment has reached a year
 بلوحات تحليل لكل قسم ومقارنة بالفترة السابقة وبنفس الفترة من العام الماضي	with analysis dashboards for every department, compared with the previous period and the same period last year
@@ -19432,6 +19439,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شاغر غير مكتمل	Incomplete vacancy
 شاكرين تعاونكم	Thank you for your cooperation
 شامل الضريبة	Including tax
+شاملا الضريبة	including VAT
 شاملة الضريبة	Incl. VAT
 شبكة	Card
 شبكة وإنترنت	Network and internet
@@ -22426,6 +22434,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قبل سنتين	Two years ago
 قبل صرف المخالصة	before paying the final settlement
 قبل عودته المسجلة في	before the recorded return on
+قبل فتحها أو بتاريخ بعدها	before it is opened, or with a later date
 قبلتم الطلب	You accepted the request
 قبلتها زاتكا مع ملاحظات	Accepted by ZATCA with warnings
 قبلتَ العرض	You accepted the offer
@@ -24240,6 +24249,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا عملاء في الخطة بعد	No customers in the plan yet
 لا عميل له رصيد يُرد	No customer has a credit to pay back
 لا عنوان	not an
+لا عنوان داخل المملكة	not an address in the Kingdom
 لا عوائد جديدة حتى هذا التاريخ	No new returns until this date
 لا فاتورة ولا ضريبة عند إصدارها	no invoice and no VAT when it is issued
 لا فترات مقفلة	No closed periods
@@ -24799,6 +24809,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُرحّل قيد للانحرافات	No entry is posted for the variances
 لا يُرحّل قيدا	Does not post an entry
 لا يُرد أكثر مما خُفّض للصنف	No more is reversed than was written down for the item
+لا يُرد من الدفعة المقدمة	From the advance
 لا يُرسل أي بريد ولا رسالة خارج النظام	No e-mail or message is sent outside the system
 لا يُرسل النموذج أي بيانات خارج وعد	The form sends no data outside Waad.
 لا يُستهلك في التصنيع هنا بعد	cannot be consumed in manufacturing here yet
@@ -24842,6 +24853,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُعدّل ولا يُنقص	it cannot be changed or reduced
 لا يُعرض مرة أخرى	Not shown again
 لا يُعرض مرة أخرى ولا يمكن استعادته	it is not shown again and cannot be recovered
+لا يُعكس قيد الفرق	the entry for the difference is not reversed
 لا يُعيَّن مرشح قبل اكتمال كل بنود التحقق	A candidate isn't hired until every verification item is complete
 لا يُعيّن	Do not hire
 لا يُغلق الإجراء قبل كتابة السبب الجذري والإجراء ونتيجة التحقق من فاعليته	An action is not closed before the root cause, the action and the effectiveness check are written
@@ -25398,6 +25410,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم يباشر بعد	Not started yet
 لم يبدأ	Not started
 لم يبدأ الإهلاك	Depreciation not started
+لم يبق من الدفعة المقدمة	Nothing is left of the advance
 لم يبلغ العميل أي شريحة	The customer has not reached any tier
 لم يتحقق	Not met
 لم يتصل بعد	Not connected yet
@@ -25837,6 +25850,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ما احتمال أن توصي بنا لصديق أو زميل	How likely are you to recommend us to a friend or colleague
 ما اختاره العميل عند الاشتراك أو بعده	What the customer chose at or after subscribing
 ما اختاره العميل عند الاشتراك أو بعده، كل 50 جيجابايت بـ 49 ريالا شهريا. يصبح حد المنشأة مساحة باقتها مع الإضافية.	What the customer chose at or after subscribing, 49 SAR a month per 50 GB. The company limit becomes its plan space plus the extra.
+ما استُعمل في	is not paid back what was used in
 ما اكتمل عليه علامة	completed steps carry the mark
 ما الذي تعطل	What broke down
 ما الذي تغيّر	What changed
@@ -25993,6 +26007,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ما يُسجّل دون اتصال يُحفظ في مكانين على هذا الجهاز	What is recorded offline is kept in two places on this device
 ما يُصنَّع من ماذا	What is made from what
 ما يُعترض عليه	What is disputed
+ما يُلغى أو يُرد	to cancel or pay back
 ما يُنسخ	What is backed up
 ماجستير	Master's
 مادة	entry
@@ -30206,6 +30221,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والافتراضي	default
 والالتزامات التنظيمية	regulatory obligations
 والباقون	and the others
+والباقي استُعمل في	and the rest was used in
 والباقي بالإنجليزية	and the rest in English
 والباقي تعلّمه هنا	you tick the rest here
 والباقي للصنف الرئيسي	and the rest goes to the main item
@@ -30788,6 +30804,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وحدة	unit
 وحدة أو عملية	Unit or process
 وحدة الائتمان المتوقعة	Projected unit credit
+وحدة البنك مقفلة حتى	The bank module is closed through
 وحدة البنك مقفلة في هذا التاريخ	The bank module is closed on this date
 وحدة الفوترة غير مربوطة	The e-invoicing unit is not linked
 وحدة القياس	Unit of measure

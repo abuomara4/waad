@@ -93,9 +93,13 @@ alter table public.sales_invoices add column if not exists adv_net numeric(14,2)
 alter table public.sales_invoices add column if not exists adv_vat numeric(14,2) not null default 0;
 create index if not exists sales_invoices_asset on public.sales_invoices(asset_id) where asset_id is not null;
 
+-- the countries of the world by their two letters (ISO 3166-1 alpha-2, as in iso3166.tab of the IANA time zone database); «XX» is none
+create or replace function public.country_ok(p text) returns boolean language sql immutable set search_path = public as $$
+  select coalesce(upper(btrim(p)) = any(string_to_array('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW', ' ')), false) $$;
+revoke all on function public.country_ok(text) from public, anon, authenticated;
 -- where the goods go: written on the invoice, else the customer's country (none = the Kingdom)
 create or replace function public.export_country(p_party uuid) returns text language sql stable security definer set search_path = public as $$
-  select case when upper(btrim(coalesce(p.country, ''))) ~ '^[A-Z]{2}$' and upper(btrim(p.country)) <> 'SA' then upper(btrim(p.country)) end from public.parties p where p.id = p_party $$;
+  select case when public.country_ok(p.country) and upper(btrim(p.country)) <> 'SA' then upper(btrim(p.country)) end from public.parties p where p.id = p_party $$;
 revoke all on function public.export_country(uuid) from public, anon, authenticated;
 
 -- one answer for quotes, orders and invoices: the code of a line at 0%, or a clear refusal
@@ -110,6 +114,7 @@ begin
   if c is null and it.type <> 'service' and dest is not null and dest <> 'SA' then c := 'VATEX-SA-32'; end if;
   if c is null then return null; end if;
   if c not in ('VATEX-SA-32', 'VATEX-SA-33') and c is distinct from it.vat_exempt_code then raise exception 'سبب الصفر على البند «%» يُختار من بطاقة الصنف؛ في الفاتورة التصدير فقط', it.name; end if;
+  if c = 'VATEX-SA-32' and dest is not null and not public.country_ok(dest) then raise exception 'بلد وصول التصدير «%» غير معروف: اكتب رمز الدولة بحرفين مثل AE', dest; end if;
   if c = 'VATEX-SA-32' and (dest is null or dest = 'SA') then
     raise exception 'البند «%» بنسبة 0%% لأنه تصدير، والعميل داخل المملكة: حدّد البلد الذي تُشحن إليه البضاعة، أو اجعل الضريبة 15%%', it.name; end if;
   if c = 'VATEX-SA-33' and ctry is null then
@@ -177,7 +182,8 @@ revoke all on function public.vatex_text(text, text, text) from public, anon, au
 -- the destination and the code travel with the document
 select public.zz_p374('post_sales_invoice', 'insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total, note)
   values (p_company, no, d, coalesce((p_doc->>''due'')::date, d), pid, 0, 0, 0, p_doc->>''note'') returning id, warehouse_id into iid, wid;',
-  'if nullif(btrim(coalesce(p_doc->>''export_to'', '''')), '''') is not null and upper(btrim(p_doc->>''export_to'')) !~ ''^[A-Z]{2}$'' then raise exception ''رمز الدولة حرفان مثل AE''; end if;
+  'if nullif(btrim(coalesce(p_doc->>''export_to'', '''')), '''') is not null and (not public.country_ok(p_doc->>''export_to'') or upper(btrim(p_doc->>''export_to'')) = ''SA'') then
+    raise exception ''بلد وصول التصدير دولة خارج المملكة برمزها من حرفين مثل AE، لا عنوان داخل المملكة''; end if;
   insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total, note, export_doc, asset_id, no_rev)
   values (p_company, no, d, coalesce((p_doc->>''due'')::date, d), pid, 0, 0, 0, p_doc->>''note'', case when nullif(btrim(coalesce(p_doc->>''export_to'', '''')), '''') is not null then jsonb_build_object(''to'', upper(btrim(p_doc->>''export_to''))) end,
           case when coalesce(current_setting(''waad.asset_sale'', true), '''') = txid_current()::text then (p_doc->>''asset'')::uuid end, coalesce(current_setting(''waad.asset_sale'', true), '''') = txid_current()::text) returning id, warehouse_id into iid, wid;');
@@ -204,7 +210,7 @@ begin
   if not found or not coalesce(public.branch_ok(s.company_id, s.branch_id), false) then raise exception 'الفاتورة غير موجودة'; end if;
   if not (public.fin_can(s.company_id, 'sales') or public.fin_can(s.company_id, 'vat')) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if not exists(select 1 from public.sales_invoice_lines where invoice_id = s.id and vat_code = 'VATEX-SA-32') then raise exception 'ليست فاتورة تصدير سلع'; end if;
-  if dest !~ '^[A-Z]{2}$' or dest = 'SA' then raise exception 'اكتب بلد الوصول خارج المملكة، حرفان مثل AE'; end if;
+  if not public.country_ok(dest) or dest = 'SA' then raise exception 'اكتب بلد الوصول خارج المملكة، حرفان مثل AE'; end if;
   begin dt := nullif(p->>'decl_on', '')::date; st := nullif(p->>'ship_on', '')::date; exception when others then raise exception 'التاريخ غير صحيح'; end;
   if dt > public.riyadh_today() or st > public.riyadh_today() then raise exception 'التاريخ لا يكون في المستقبل'; end if;
   update public.sales_invoices set export_doc = jsonb_strip_nulls(jsonb_build_object('to', dest, 'decl_no', left(nullif(btrim(coalesce(p->>'decl_no', '')), ''), 80), 'decl_on', dt, 'ship_no', left(nullif(btrim(coalesce(p->>'ship_no', '')), ''), 80),
@@ -241,6 +247,11 @@ create unique index if not exists rescissions_payment_one on public.rescissions(
 create or replace function public.party_loose(p_party uuid) returns numeric language sql stable security definer set search_path = public as $$
   select coalesce(sum(case when (y.direction = 'in') = (p.kind = 'customer') then y.amount else -y.amount end), 0)
     from public.payments y join public.parties p on p.id = y.party_id where y.party_id = p_party and y.invoice_id is null and y.bill_id is null $$;
+-- what may be paid back on an invoice: its credit; on an advance never what invoices have used of the money received
+create or replace function public.doc_credit(p_invoice uuid) returns numeric language sql stable security definer set search_path = public as $$
+  select case when s.doc_type = 'prepay' then least(public.paid_on(s.id) - s.total, coalesce((select sum(public.pay_signed(y.direction, y.invoice_id, y.bill_id, y.amount)) from public.payments y where y.invoice_id = s.id), 0)
+      - coalesce((select sum(a.amount) from public.prepay_applications a where a.prepay_id = s.id), 0)) else public.paid_on(s.id) - s.total end from public.sales_invoices s where s.id = p_invoice $$;
+revoke all on function public.doc_credit(uuid) from public, anon, authenticated;
 create or replace function public.customer_refund(p_company uuid, p_doc jsonb) returns uuid language plpgsql security definer set search_path = public as $$
 declare pid uuid := (p_doc->>'party')::uuid; inv uuid := nullif(p_doc->>'invoice', '')::uuid; amt numeric := round((p_doc->>'amount')::numeric, 2); d date := coalesce(nullif(p_doc->>'date', '')::date, public.riyadh_today());
   acc text := coalesce(p_doc->>'account', '1120'); s public.sales_invoices; av numeric; no text; id_ uuid; ls date;
@@ -259,8 +270,10 @@ begin
     if s.party_id <> pid then raise exception 'المستند لا يخص هذا الطرف'; end if;
     if not coalesce(public.branch_ok(p_company, s.branch_id), false) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if;
     if s.pos_shift_id is not null and exists(select 1 from public.pos_shifts x where x.id = s.pos_shift_id and x.status = 'open') then raise exception 'فاتورة وردية مفتوحة: رُد المبلغ من نقطة البيع حتى يبقى حساب الوردية صحيحا'; end if;
-    av := public.paid_on(inv) - s.total;
+    av := public.doc_credit(inv);
     select greatest(max(x), s.date) into ls from (select date x from public.credit_notes where doc_id = inv union all select date from public.payments where invoice_id = inv and direction = 'in') z;
+    if av <= 0.004 and s.doc_type = 'prepay' and exists(select 1 from public.prepay_applications a where a.prepay_id = inv) then
+      raise exception 'لا يُرد من الدفعة المقدمة % ما استُعمل في %', s.no, (select string_agg(distinct i.no, '، ') from public.prepay_applications a join public.sales_invoices i on i.id = a.invoice_id where a.prepay_id = inv); end if;
     if av <= 0.004 then raise exception 'لا رصيد للعميل على الفاتورة %: أصدر الإشعار الدائن أولا', s.no; end if;
   else
     if public.branch_scope(p_company) is not null then raise exception 'رد دفعة على الحساب لمن يرى كل الفروع: اختر الفاتورة' using errcode = '42501'; end if;
@@ -292,6 +305,23 @@ select public.zz_p374('company_analytics', 'or direction = ''out'' and invoice_i
 select public.zz_p374('ias24_note', 'coalesce((select sum(y.amount) from public.payments y where y.company_id = p_company and y.party_id = p.id and y.direction = ''in'' and y.invoice_id is null', 'coalesce((select sum(case when y.direction = ''in'' then y.amount else -y.amount end) from public.payments y where y.company_id = p_company and y.party_id = p.id and p.kind = ''customer'' and y.invoice_id is null');
 
 -- the credit note of an advance invoice takes the advance back from where it lies (2175), not from the income of the services (4200)
+-- never more than its unused part: what an invoice has used is earned, its VAT stays declared. The invoice row is locked before (as prepay_apply_core does), so
+-- two notes, or a note and a use, wait for each other. A quantity has three decimals only: the last step takes exactly what is left
+select public.zz_p374('post_credit_note', 'hi numeric[]; x jsonb;', 'hi numeric[]; x jsonb; pa public.sales_invoices; lf numeric; lv numeric; ud text;');
+select public.zz_p374('post_credit_note', 'no := public.next_doc_no(p_company, case k when ''sales'' then ''CN'' else ''DN'' end);', 'if k = ''sales'' then   -- 0374
+    select * into pa from public.sales_invoices where id = did and doc_type = ''prepay'';
+    if found and exists(select 1 from public.prepay_applications where prepay_id = did) then
+      select pa.total - sum(z.amount), pa.vat - sum(z.vat) into lf, lv from public.prepay_applications z where z.prepay_id = did;
+      select lf - coalesce(sum(n.total), 0), lv - coalesce(sum(n.vat), 0) into lf, lv from public.credit_notes n where n.doc_id = did;
+      select sum((e->>''amt'')::numeric + (e->>''vt'')::numeric) into r from jsonb_array_elements(prep) e;
+      if r > lf + 0.001 and lf > 0 and lv >= 0 and jsonb_array_length(prep) = 1 and r - lf <= round(pa.total * 0.001, 2) + 0.01 then
+        prep := jsonb_build_array(prep->0 || jsonb_build_object(''amt'', lf - lv, ''vt'', lv));
+      elsif r > lf + 0.001 then
+        select string_agg(distinct s.no, ''، '') into ud from public.prepay_applications z join public.sales_invoices s on s.id = z.invoice_id where z.prepay_id = did;
+        if lf <= 0 then raise exception ''لم يبق من الدفعة المقدمة % ما يُلغى أو يُرد: استُعمل باقيها في %'', pa.no, ud; end if;
+        raise exception ''بقي من الدفعة المقدمة % مبلغ % شاملا الضريبة، والباقي استُعمل في %. اجعل الكمية % على الأكثر'', pa.no, round(lf, 2), ud, trim_scale(ceil(lf / pa.total * 1000) / 1000);
+      end if; end if; end if;
+  no := public.next_doc_no(p_company, case k when ''sales'' then ''CN'' else ''DN'' end);');
 select public.zz_p374('post_credit_note', 'a := case when it.type = ''service'' then ''4200'' else ''4100'' end;', 'a := case when exists(select 1 from public.sales_invoices zp where zp.id = did and zp.doc_type = ''prepay'') then ''2175'' when it.type = ''service'' then ''4200'' else ''4100'' end;');
 
 -- what may be paid back to a customer, for the voucher and the cancellation screens
@@ -299,7 +329,7 @@ create or replace function public.customer_credits(p_company uuid, p_party uuid 
 begin
   perform public.require_fin(p_company, 'sales');
   return jsonb_build_object('invoices', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'no', x.no, 'date', x.date, 'party', x.party_id, 'credit', x.cr) order by x.date, x.no) from (
-      select s.id, s.no, s.date, s.party_id, round(public.paid_on(s.id) - s.total, 2) cr from public.sales_invoices s
+      select s.id, s.no, s.date, s.party_id, round(public.doc_credit(s.id), 2) cr from public.sales_invoices s
        where s.company_id = p_company and s.status = 'posted' and (p_party is null or s.party_id = p_party)
          and s.id in (select n.doc_id from public.credit_notes n where n.company_id = p_company and n.kind = 'sales' and (p_party is null or n.party_id = p_party))
          and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id)) and (p_company not in (select public.rep_own_cos()) or s.sales_rep_id in (select public.my_emp_ids()))) x where x.cr > 0.004), '[]'),
@@ -540,6 +570,7 @@ declare v boolean := coalesce(public.fin_can(p_company, 'vat'), false); k boolea
 begin
   if not (v or k) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('client', o.client_id, 'invoice', s.id, 'no', s.no, 'sold', (o.sold_at at time zone 'Asia/Riyadh')::date, 'date', s.date, 'total', s.total, 'vat', s.vat, 'review', o.review,
+      'by', coalesce((select e.full_name from public.members m join public.employees e on e.id = m.employee_id where m.company_id = p_company and m.user_id = o.synced_by), (select u.email from auth.users u where u.id = o.synced_by)),
       'late', case when o.review ? 'vat' then (select sum(y.vat) from public.pos_offline_sales z join public.sales_invoices y on y.id = z.invoice_id and y.status = 'posted' where z.company_id = p_company and z.review->'vat' = o.review->'vat') end,
       'done', o.reviewed_at, 'note', o.review_note, 'mine', (v or not (o.review ?| array['vat', 'books'])) and (k or not o.review ? 'expired')) order by o.sold_at, o.client_id)
     from public.pos_offline_sales o join public.sales_invoices s on s.id = o.invoice_id
@@ -746,12 +777,15 @@ select public.zz_p374('bank_match', 'update public.bank_lines set status = ''mat
     update public.bank_lines set status = ''matched'', journal_line_id = l.id, jl_more = nullif(ids[2:], ''{}'') where id = b.id;');
 -- a split match that is undone takes back the fee it booked, once: undone by hand, or because one of its entries or vouchers was cancelled
 create or replace function public.bank_fee_undo(p_company uuid, p_line uuid, p_entries uuid[], p_date date) returns int language plpgsql security definer set search_path = public as $$
-declare f record; n int := 0; js bigint[] := array(select l.id from public.journal_lines l where l.entry_id = any(p_entries));
+declare f record; k date; n int := 0; js bigint[] := array(select l.id from public.journal_lines l where l.entry_id = any(p_entries));
 begin
   for f in select e.id, e.no, e.memo, e.date from public.bank_lines b join public.journal_entries e on e.source_id = b.id and e.source = 'bank' and e.company_id = b.company_id and e.reverses is null
             where b.company_id = p_company and b.status = 'matched' and (b.id = p_line or b.journal_line_id = any(js) or b.jl_more && js)
               and exists(select 1 from public.journal_lines l where l.entry_id = e.id and (l.id = b.journal_line_id or l.id = any(b.jl_more)))
               and not (e.id = any(coalesce(p_entries, '{}'))) and not exists(select 1 from public.journal_entries r where r.reverses = e.id) loop
+    -- a reversal has no module of its own: the bank's lock holds for it as in reverse_journal
+    select max(l.through) into k from public.module_locks l where l.company_id = p_company and l.module = any(public.je_module('bank')) and greatest(p_date, f.date) <= l.through;
+    if k is not null then raise exception 'وحدة البنك مقفلة حتى %: لا يُعكس قيد الفرق % قبل فتحها أو بتاريخ بعدها', k, f.no using errcode = '22023'; end if;
     perform public.post_journal(p_company, greatest(p_date, f.date), 'عكس ' || f.no || ' — ' || f.memo, 'reversal', null,
       (select jsonb_agg(jsonb_build_object('a', l.account_code, 'd', l.credit, 'c', l.debit, 'cc', l.cost_center_id, 'br', l.branch_id) order by l.id) from public.journal_lines l where l.entry_id = f.id), f.id);
     n := n + 1;
