@@ -3,12 +3,12 @@
 // 0371: what the services keep: customer tickets, repairs, IT tickets and devices, legal cases, projects (quick_find_more reads as the person
 // himself, so each table's own rules decide what he finds)
 const QF_MORE = { ticket: ['تذاكر الدعم والصيانة', x => '#/tickets/' + x.id], rma: ['الإرجاع والإصلاح', x => '#/rma?id=' + x.id], it: ['طلبات الدعم التقني', x => (x.desk ? '#/it?id=' : '#/myit?id=') + x.id],
-  device: ['الأجهزة', x => '#/it?t=assets&id=' + x.id], case: ['القضايا', x => '#/legal?t=cases&id=' + x.id], project: ['المشاريع', x => '#/projects/' + x.id] };
+  device: ['الأجهزة', x => '#/it?t=assets&id=' + x.id], case: ['القضايا', x => '#/legal?t=cases&id=' + x.id], project: ['المشاريع', x => '#/projects/' + x.id], agr: ['العقود والاتفاقيات', x => '#/agreements?s=all&q=' + encodeURIComponent(x.no)], meet: ['اجتماعات المجلس', x => '#/gov?t=meeting&id=' + x.id] };
 async function moreFinds(v) {
   const r = DEMO ? null : await db.rpc('quick_find_more', { p_company: S.cid, p_q: v }).catch(() => null); if (!r) return [];
   return Object.entries(QF_MORE).flatMap(([k, [g, h]]) => (r[k] || []).map(x => ({ g, t: x.t || x.no, s: x.no, h: h(x) })).filter(x => mayOpen(x.h)));
 }
-const pageWord = (h, v) => (PAGE_WORDS[h] || '').split(' ').some(w => v.length > 2 && w.startsWith(v));
+const pageWord = (h, v) => { const k = arKey(v); return k.length > 2 && arKey(PAGE_WORDS[h] || '').split(' ').some(w => w.startsWith(k)); };   // 0376: the same word with or without its hamza finds the same pages
 function searchOpen() {
   const d = modal(tr('بحث'), `<input id="gsq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث: موظف، عميل، رقم فاتورة أو تذكرة، صنف، مشروع، صفحة…'))}">
     <div id="gsr" class="gsr" role="listbox"></div><p class="small muted" style="margin:8px 0 0">${esc(tr('اختصار: Ctrl+K أو ⌘K · الأسهم للتنقل · Enter للفتح'))}</p>`, { wide: true });
@@ -60,7 +60,7 @@ async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind
   const co = (S.company || {}).name || '', type = kind || 'invoice', tpl = typeof msgTemplate === 'function' ? await msgTemplate(type).catch(() => null) : null;
   const facts = { name: party.name || '', no: no || '', amount: total != null ? money(total) : '', remaining: rem != null && rem > 0.001 && rem !== total ? money(rem) : '', due: due || '', company: co, title: title || '', link: '' };
   const deflt = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no}${total != null ? ` ${tr('بمبلغ')} ${money(total)}` : ''}${facts.remaining ? ` (${tr('المتبقي')} ${facts.remaining})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n{link}\n${co}`;
-  const body = () => msgFill(tpl ? tpl.body : deflt, facts), subj = () => tpl && tpl.subject ? msgFill(tpl.subject, facts) : title + ' ' + no + ' · ' + co;
+  const body = () => sarWords(msgFill(tpl ? tpl.body : deflt, facts)), subj = () => tpl && tpl.subject ? msgFill(tpl.subject, facts) : title + ' ' + no + ' · ' + co;
   const mail = () => party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(subj())}&body=${encodeURIComponent($('#sdm', d).value)}` : '';
   const d = modal(tr('إرسال للطرف الآخر') + ' · ' + no, `<p class="small muted" style="margin-top:0">${esc(tr('واتساب والبريد لا يحملان مرفقا من المتصفح: أرسل رابطا آمنا ينتهي بعد مدة، أو أنشئ ملف PDF وشاركه من جوالك.'))}</p>
     <textarea id="sdm" rows="7" data-nt>${esc(body())}</textarea>

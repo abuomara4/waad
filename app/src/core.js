@@ -387,6 +387,8 @@ const esc = v => String(v == null ? '' : v).replace(NOTANWEEN, '').replace(/[&<>
 // moneyN is the number alone (inputs, calculations)
 const moneyN = v => (v == null || v === '' ? '—' : (Math.abs(+v) < 0.005 ? 0 : Number(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.company.book_currency; return c && c !== 'SAR' ? c + '\u00A0' : '\u20C1\u00A0'; };   // 0229: a group company keeping its books in another currency
+// 0376: in a message that leaves Waad the riyal is a word: most phones have no glyph yet for the new sign (an empty box)
+const sarWords = s => String(s == null ? '' : s).replace(/\u2066?\u20C1[\u00A0 ]?(-?[\d,.]+)\u2069?/g, (m, n) => n + ' ' + tr('ريال'));
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
 // half away from zero on the decimal value, as the database rounds (review 2026-12-15: 16.675 gave 16.67 here and 16.68 in the books)
@@ -1275,7 +1277,7 @@ const MOD_ROUTES = {
   hr: ['jobshare', 'paymarket', 'safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
   sales: ['fieldreps', 'techboard', 'trips', 'myvisits', 'mytrips', 'rebates', 'territories', 'recipes', 'channels', 'storelinks', 'audience', 'mailings', 'pr', 'content', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
   purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
-  stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
+  stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'sitereqs', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
   finance: ['storebooks', 'cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
   proj: ['projects', 'mytime', 'resources', 'resbook', 'pmo', 'projreq', 'mypmo'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
@@ -1344,6 +1346,7 @@ function navItems() {
     it.push({ h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
     if (typeof cardNavEmp === 'function') cardNavEmp(it);   // 0320
+    if (NAVC.wmnt && !can('stock') && !can('je') && !can('reports')) it.push({ h: '#/maintenance', t: 'الصيانة الوقائية', pill: NAVC.wmnt }); if (NAVC.wreg && !can('sales')) it.push({ h: '#/complaints', t: 'الشكاوى عبر الجهات', pill: NAVC.wreg });   // 0376: given to me by name
     if (typeof pmoNavEmp === 'function') pmoNavEmp(it);   // 0326: project requests, my project issues and charters
     if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
     if (typeof hrnaNav === 'function') hrnaNav(it, 'emp');   // 0319: referrals
@@ -1509,7 +1512,7 @@ function navItems() {
     if ((can('stock') || can('sales')) && usesOn('mfg')) it.push({ h: '#/batchcerts', t: 'شهادات جودة الدفعات' });
     if (usesOn('mfg') && (has('owner', 'admin', 'finance') || can('je') || can('reports'))) it.push({ h: '#/mfgcost', t: 'تكاليف التصنيع المعيارية' });
     if (can('stock') || can('sales') || can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/scmkpi', t: 'مؤشرات سلسلة الإمداد' });
-    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' }, { h: '#/scmset', t: 'إعدادات التخطيط والاعتمادات' }, { h: '#/trreq', t: 'طلبات التحويل' }, { h: '#/seasons', t: 'مواسم الطلب' }, { h: '#/fcacc', t: 'دقة توقع الطلب' }, { h: '#/safetystock', t: 'مخزون الأمان' }, { h: '#/distplan', t: 'تخطيط التوزيع' }, { h: '#/sop', t: 'تخطيط المبيعات والعمليات' }, ...(usesOn('mfg') ? [{ h: '#/mps', t: 'خطة الإنتاج الرئيسية' }] : []));   // without the finance assets group they stay here
+    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, ...(modOn('proj') ? [{ h: '#/sitereqs', t: 'طلبات مواد المشاريع', pill: NAVC.wmr }] : []), { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' }, { h: '#/scmset', t: 'إعدادات التخطيط والاعتمادات' }, { h: '#/trreq', t: 'طلبات التحويل' }, { h: '#/seasons', t: 'مواسم الطلب' }, { h: '#/fcacc', t: 'دقة توقع الطلب' }, { h: '#/safetystock', t: 'مخزون الأمان' }, { h: '#/distplan', t: 'تخطيط التوزيع' }, { h: '#/sop', t: 'تخطيط المبيعات والعمليات' }, ...(usesOn('mfg') ? [{ h: '#/mps', t: 'خطة الإنتاج الرئيسية' }] : []));   // without the finance assets group they stay here
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/resbook', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
@@ -1668,7 +1671,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/crmrules', '#/salesmail', '#/audience', '#/events', '#/consents']], ['المحتوى والرسائل', ['#/content', '#/mailings', '#/pr']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
   ['المندوبون والمناطق', ['#/reps', '#/fieldreps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels', '#/storelinks']],   // 0329, 0361
   ['الائتمان والخصومات', ['#/creditlog', '#/priceappr', '#/custgroups']],   // 0323
-  ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
+  ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq', '#/sitereqs']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
   ['إعدادات المخزون والمشتريات', ['#/stockset', '#/scmset']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
 let NAV_MINE = new Set();   // every screen the menu gives this person, whatever entry it is folded into (0371)
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
@@ -1792,7 +1795,8 @@ async function loadNotifs() {
   if (typeof t75Bell === 'function') await t75Bell(add);
   if (has('owner', 'admin', 'hr') && typeof GUIDE_QUIZ !== 'undefined') { const gq = await safe(db.get('guide_quiz_results', { company_id: 'eq.' + S.cid, taken_at: 'gte.' + new Date(Date.now() - 7 * 864e5).toISOString(), user_id: 'neq.' + S.session.user.id, select: 'id' }));
     if (gq && gq.length) add(gq.length + ' نتائج جديدة لاختبار دليل الاستخدام', '#/guide?t=results'); }
-  if (alerts) { const u = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; if (u) add(u + ' مستندات أو عقود منتهية أو تنتهي خلال 30 يوما', '#/docs', { hot: 1 }); }
+  if (alerts) { const due = alerts.filter(a => a.level === 'expired' || a.level === 'd30'), u = due.filter(a => a.kind === 'doc' || a.kind === 'contract').length, y5 = due.filter(a => a.kind === 'service5').length;   // 0376: documents and contracts only; the end of a probation has its own line
+    if (y5) add(y5 + ' ' + tr('موظفون يتمون خمس سنوات خلال 30 يوما'), '#/docs'); if (u) add(u + ' مستندات أو عقود منتهية أو تنتهي خلال 30 يوما', '#/docs', { hot: 1 }); }
   if (prob) { const em = await employeesMap().catch(() => ({})); const soon = prob.filter(p => p.effective_end >= td && (new Date(p.effective_end) - new Date(td)) / 864e5 <= 14 && em[p.employee_id] && !em[p.employee_id].end_date);
     soon.forEach(p => add('تنتهي فترة تجربة', '#/hrreports', { hot: 1, n: em[p.employee_id].full_name, tail: 'بتاريخ ' + p.effective_end })); }
   if (myDocs) myDocs.forEach(d => add((d.expiry_date < td ? 'انتهت ' : 'تنتهي ') + (typeof docName === 'function' ? docName(d) : d.doc_type) + ' بتاريخ ' + d.expiry_date + '، تواصل مع الموارد البشرية', '#/profile', { hot: 1 }));
@@ -1811,6 +1815,7 @@ async function loadNotifs() {
   if (typeof gridNotifs === 'function') await gridNotifs(add, safe);   // 0315: 9-box proposals waiting for HR / HR's decision
   if (typeof admNotifs === 'function') await admNotifs(add, safe);
   if (typeof adm30Notifs === 'function') await adm30Notifs(add, safe);   // 0330: letters passed to me, fines to answer, trips to drive, ride requests   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
+  await waitNotifs(add, safe);   // 0376: whoever is waited for, and whoever asked
   if (typeof csNotifs === 'function') await csNotifs(add, safe);
   if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
   // «زائدة» 2026-12-22: «مهامي في التهيئة» shows in the menu only with an open task assigned to me
@@ -1850,7 +1855,6 @@ async function loadNotifs() {
   if (legalR()) { const lr = await safe(db.get('legal_requests', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', select: 'id' })); if (lr && lr.length) add(lr.length + ' ' + tr('طلبات قانونية مفتوحة'), '#/legal?t=requests', { hot: 1 });
 }   // 0226
   if (govR()) { const gr = await safe(db.get('gov_resolutions', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', due: 'lt.' + today(), or: '(outcome.is.null,outcome.eq.approved)', select: 'id' })); if (gr && gr.length) add(gr.length + ' ' + tr('قرارات مجلس متأخرة عن موعدها'), '#/gov', { hot: 1 }); }
-  if (S.myRes) add(S.myRes + ' ' + tr('قرارات مطلوب منك تنفيذها'), '#/myres');   // 0227
   if (S.boardMember) { const [ov, mv] = await Promise.all([safe(db.get('gov_resolutions', { vote_status: 'eq.open', vote_ends: 'gt.' + new Date().toISOString(), select: 'id' })), safe(db.get('gov_votes', { select: 'resolution_id' }))]);
     const n = (ov || []).filter(r => !(mv || []).some(v => v.resolution_id === r.id)).length; if (n) add(n + ' ' + tr('قرارات بانتظار تصويتك'), '#/board', { hot: 1 }); }   // 0234
   if (has('admin', 'hr', 'finance') && !has('owner')) { const op = await safe(db.get('owner_password_requests', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id' })); if (op && op.length) add(tr('المالك يطلب إعادة كلمة المرور'), '#/home', { hot: 1 }); }   // 0217
@@ -1862,6 +1866,29 @@ async function loadNotifs() {
   if (typeof notifFilter === 'function') return notifFilter(out);   // 0332: categories muted in «إعدادات التنبيهات»
   return out;
 }
+// 0376: one call answers for all of it (waited_bell); each line goes when the matter is done
+async function waitNotifs(add, safe) {
+  const b = await safe(db.rpc('waited_bell', { p_company: S.cid })); if (!b || typeof b !== 'object') { if (S.myRes) add(S.myRes + ' ' + tr('قرارات مطلوب منك تنفيذها'), '#/myres'); return; }
+  const num = (x, t, h) => { if (x && x.n) add(tr(t) + ': ' + x.n + (x.late ? ' · ' + tr('متأخرة') + ': ' + x.late : ''), h, x.late ? { hot: 1 } : undefined); }, each = (l, f) => (l || []).forEach(f);
+  each(b.it_wait, t => add(tr('طلبك للدعم التقني ينتظر ردك') + ': ' + t.no, '#/myit?id=' + t.id, { hot: 1 }));
+  each(b.legal_ans, q => add(tr('وصل الرد على طلبك القانوني') + ': ' + q.no, '#/mylegal', { at: q.at }));
+  each(b.support, q => add(tr('ردّ فريق وعد على رسالتك'), '#/support', { at: q.at, tail: '· ' + q.t }));
+  num(b.corr, 'معاملات واردة محالة إليك', '#/corr'); num(b.reg, 'شكاوى عبر جهات رسمية مسندة إليك', '#/complaints'); num(b.tasks, 'مهام مشاريع مسندة إليك', '#/mypmo'); num(b.mr, 'طلبات مواد من المواقع تنتظر الصرف', '#/sitereqs');
+  if (b.risks) add(tr('مخاطر أنت مالكها فات موعد معالجتها') + ': ' + b.risks, '#/mygrc', { hot: 1 });
+  for (const [k, x] of [['wmnt', b.maint], ['wreg', b.reg], ['wmr', b.mr], ['wtask', b.tasks]]) { const v = (x && x.n) || 0; if (v !== (NAVC[k] || 0)) { NAVC[k] = v; NAVC.redraw = 1; } }
+  if (b.decisions && b.decisions.n !== S.myRes) { S.myRes = b.decisions.n; NAVC.redraw = 1; }
+  num(b.decisions, 'قرارات مطلوب منك تنفيذها', '#/myres');
+  each(b.mr_done, m => add(tr(m.st === 'issued' ? 'صُرفت مواد طلبك' : m.st === 'partial' ? 'صُرف جزء من مواد طلبك' : 'رُفض طلب المواد') + ': ' + m.no, S.myPM || prjSees() ? '#/projects/' + m.project + '?t=site' : '#/home', { at: m.at, ok: m.st !== 'rejected' }));
+  each(b.co, o => add(tr(o.ok ? 'وافق العميل على أمر التغيير' : 'رفض العميل أمر التغيير') + ': ' + o.no, '#/projects/' + o.project + '?t=changes', { at: o.at, ok: o.ok }));
+  each(b.quotes, q => add(tr(q.ok ? 'وافق العميل على عرض السعر' : 'اعتذر العميل عن عرض السعر') + ': ' + q.no, q.order ? '#/orders/' + q.order : '#/quotes', { at: q.at, ok: q.ok, tail: q.order_no ? '· ' + q.order_no : '' }));
+  each(b.signed, a => add(tr(a.ours ? 'وقّع الطرف الآخر العقد وينتظر توقيعكم' : 'اكتمل توقيع العقد') + ': ' + a.no, '#/agreements?q=' + encodeURIComponent(a.no), a.ours ? { hot: 1 } : { at: a.at, ok: true }));
+  each(b.renew, a => add(tr('عقد يتجدد تلقائيا، آخر موعد للإشعار بعدم التجديد') + ' ' + a.last + ': ' + a.no, '#/agreements?s=renew', { hot: 1 }));
+  each(b.renewed, a => add(tr('تجدد العقد تلقائيا حتى') + ' ' + a.to + ': ' + a.no, '#/agreements?q=' + encodeURIComponent(a.no), { at: a.at }));
+  if (b.firm) add(tr('ردود مكاتب محاماة لم تُقرأ') + ': ' + b.firm, '#/legal?t=firms', { hot: 1 });
+  if (b.safety) { if (b.safety.gosi) add(tr('إصابات لم يُسجّل تاريخ إبلاغ التأمينات الاجتماعية عنها') + ': ' + b.safety.gosi, '#/safety', { hot: 1 }); if (b.safety.late) add(tr('إجراءات تصحيحية فات موعدها') + ': ' + b.safety.late, '#/safety', { hot: 1 }); }
+  num(b.maint, 'صيانة حان موعدها', '#/maintenance');
+}
+const prjSees = () => has('owner', 'admin') || can('proj');
 let bellP = null;
 async function drawBell(open) {
   if (!$('#bell')) return;
@@ -1955,7 +1982,7 @@ function routeDenied(path) {
   const lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
   // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
   // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
-  return (lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && !NAV_MINE.has(key) && !NAV_MINE.has(path) && !(ROUTE_ALSO[key] || []).some(can) ? md : '';
+  return (lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && !(S.emp && ['#/complaints', '#/maintenance'].includes(key)) && !NAV_MINE.has(key) && !NAV_MINE.has(path) && !(ROUTE_ALSO[key] || []).some(can) ? md : '';
 }
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
@@ -1981,6 +2008,7 @@ async function route() {
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
   { const md = routeDenied(path); if (md) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
+  if (S.renew && S.renew.phase === 'locked' && routeModule(path) && typeof stoppedText === 'function') { page.innerHTML = `<div class="note bad" data-stopped>${stoppedText()}</div>`; return; }   // 0376: stopped, not «outside your plan»
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner', 'admin') ? esc(tr('لتفعيله أرسل طلبا لإدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}${salesAskBtn(tr('طلب تفعيل') + ': ' + tr(MODULES[routeModule(path)] || ''))}</div>`; return; }
   if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden
   appReady();

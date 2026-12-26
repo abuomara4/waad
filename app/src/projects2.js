@@ -21,7 +21,7 @@ async function projectClaimsTab(body, p) {
       ${tbl([{ t: 'الرمز', h: b => `<span class="num">${esc(b.code || '')}</span>` }, { t: 'البند', h: b => esc(b.description) + (b.co_id ? ` <span class="badge info small">${esc(tr('أمر تغيير'))}</span>` : '') }, { t: 'الوحدة', h: b => esc(b.unit || '') },
         { t: 'الكمية', r: 1, h: b => qtyTxt(b.qty) }, { t: 'السعر', r: 1, h: b => money(b.rate) }, { t: 'القيمة', r: 1, h: b => money(r2(n0(b.qty) * n0(b.rate))) },
         { t: 'المنفذ', r: 1, h: b => `${qtyTxt(lastQty[b.id] || 0)} <span class="small muted">${n0(b.qty) ? Math.round(100 * n0(lastQty[b.id]) / n0(b.qty)) : 0}%</span>` }], boq,
-        { empty: 'أضف بنود العقد بكمياتها وأسعارها', onRow: true, foot: `<td colspan="5">${esc(tr('الإجمالي'))}</td><td class="r num">${money(ct.boq_total)}</td><td></td>` })}
+        { empty: can('sales') ? 'أضف بنود العقد بكمياتها وأسعارها' : 'لا بنود بعد. يكتب المبيعات أو المالية بنود العقد وأسعارها', onRow: true, foot: `<td colspan="5">${esc(tr('الإجمالي'))}</td><td class="r num">${money(ct.boq_total)}</td><td></td>` })}
       ${!boqOpen && approved.some(c => c.kind !== 'advance') ? `<p class="small muted">${esc(tr('بعد اعتماد مستخلص تتغير بنود العقد بأمر تغيير يوافق عليه العميل.'))}</p>` : ''}</div>
     <div class="card" id="clmc"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2>${esc(tr('المستخلصات'))}</h2>
       ${can('sales') && !hasFinal ? `<div class="row" style="gap:6px"><button class="btn sm" id="nadv">${esc(tr('دفعة مقدمة'))}</button><button class="btn sm pri" id="nclm">${esc(tr('مستخلص جديد'))}</button></div>` : ''}</div>

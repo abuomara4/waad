@@ -30,6 +30,7 @@ async function calEvents(ms, me) {
   ap.forEach(b => add('appt', b.start_at, saT(b.start_at).slice(11) + ' ' + b.name, '#/bookings'));
   cd.forEach(c => add('intv', c.interview_at, tr('مقابلة') + ': ' + c.full_name, '#/recruit'));
   tk.forEach(t => add('task', t.due_date, t.title, '#/projects/' + t.project_id + '?t=plan'));
+  if (S.emp && modOn('proj')) { const seen = new Set(tk.map(t => t.id)); (await db.rpc('my_project_tasks', { p_company: S.cid }).catch(() => [])).filter(t => t.status !== 'done' && t.due >= ms && t.due <= me && !seen.has(t.id)).forEach(t => add('task', t.due, t.title, '#/mypmo')); }   // 0376: given to me in a project I do not run
   mst.forEach(m => add('ms', m.end_date, m.name, '#/projects/' + m.project_id + '?t=plan'));
   ed.forEach(d => add('doc', d.expiry_date, (d.employee_id === S.emp ? tr('مستندي') : nm(d.employee_id)) + ' — ' + (d.title || tr((typeof DOC_T !== 'undefined' && DOC_T[d.doc_type]) || d.doc_type || '')), d.employee_id === S.emp ? '#/profile' : '#/docs'));
   cdoc.forEach(d => add('doc', d.expiry_date, d.title, '#/companydocs'));
