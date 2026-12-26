@@ -209,6 +209,7 @@ def xl_page(t, code):
         t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
     return t
 
+ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 for page, out, title, desc in PAGES:
     body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
@@ -217,6 +218,7 @@ for page, out, title, desc in PAGES:
     url = BASE if out == 'index.html' else BASE + out
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
     fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
+               .replace('__ROOT__app/', SC['app_url'] if SC['layout'] == 'subdomains' else ROOT_OF(cur) + 'app/').replace('__ROOT__', ROOT_OF(cur))   # addresses inside scripts: a language folder is one level down
                .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SC['supabase_url']).replace('__SB_KEY__', SC['supabase_key'])
                .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page == 'partners' else '').replace('__CSP_FRAME__', TS if page == 'partners' else "'none'")
                .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))

@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=optional" rel="stylesheet">
 <script>
 /* Supabase e-mail links (password reset, confirmations) that land here are forwarded to the system untouched */
-(function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('app/'+q+h);}})();
+(function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('../app/'+q+h);}})();
 /* the site used to be one page: send old #section links to their new page */
 (function(){var m={'#modules':'modules.html','#saudi':'security.html#saudi','#security':'security.html','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
@@ -464,7 +464,7 @@ document.addEventListener('input',function(e){var t=e.target;if(!(t instanceof H
 </script>
 <script>
 (function(){var b=document.getElementById('asbtn'),busy=0;var load=function(s){return new Promise(function(ok,no){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)})};
-b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');load('assistant-kb.js').then(function(){return load('assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
+b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');window.WAAD_ROOT='../';window.WAAD_APP='../app/';load('../assistant-kb.js').then(function(){return load('../assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>

@@ -38,7 +38,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=optional" rel="stylesheet">
 <script>
 /* Supabase e-mail links (password reset, confirmations) that land here are forwarded to the system untouched */
-(function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('app/'+q+h);}})();
+(function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('../app/'+q+h);}})();
 /* the site used to be one page: send old #section links to their new page */
 (function(){var m={'#modules':'modules.html','#saudi':'security.html#saudi','#security':'security.html','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
@@ -299,6 +299,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 video{-webkit-touch-callout:none}
 .secdoc table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:.95em}.secdoc th,.secdoc td{border:1px solid rgba(127,127,127,.3);padding:8px 10px;vertical-align:top;text-align:start}.secdoc th{white-space:nowrap;background:rgba(127,127,127,.08)}@media(max-width:640px){.secdoc th{white-space:normal}}
 </style>
+<script>window.WAAD_SITE_XL = {"الموقع": "网站", "النظام (التطبيق)": "系统（应用）", "جاري الفحص…": "正在检测…", "قيد المعالجة": "处理中", "التزامات الخدمة": "服务承诺", "بعض الخدمات لا تستجيب الآن": "部分服务目前无响应", "كل الخدمات تعمل": "所有服务均正常运行", "تعمل": "正常", "لا تستجيب": "无响应", "تعذّر تحميل السجل الآن.": "目前无法加载记录。", "لا حوادث مسجلة في آخر 90 يوما": "最近 90 天内没有记录的事件", "مخطط لها": "已计划", "جارية": "进行中", "انتهت": "已完成", "حُلّت": "已解决", "صيانة": "维护", "حادثة": "事件", "يبدأ السجل من تاريخ تفعيل هذه الميزة.": "记录从启用此功能之日开始。", "موقع الإدارة": "管理网站", "خادم البيانات": "数据服务器", "قاعدة البيانات": "数据库", "الإتاحة الشهرية المستهدفة": "每月可用性目标", "أول رد على الدعم خلال": "首次支持回复时间", "أقصى مدة لاستعادة الخدمة": "服务恢复最长时间", "أقصى فقد للبيانات": "最大数据丢失量", "إشعار الصيانة المجدولة قبل": "计划维护提前通知", "ساعة": "小时"};</script>
 </head>
 <body data-page="status">
 <a class="skipl" href="#top"><span class="ar">تخطَّ إلى المحتوى</span><span class="en" lang="zh">跳到内容</span></a>
@@ -332,7 +333,7 @@ video{-webkit-touch-callout:none}
   <div class="wrap">
     <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جاري الفحص…</span><span class="en" lang="zh">正在检测…</span></b></div>
     <div class="card"><table style="width:100%;border-collapse:collapse" id="sttab">
-      <thead><tr><th style="text-align:start"><span class="ar">الخدمة</span><span class="en" lang="zh">服务</span></th><th style="text-align:start"><span class="ar">الحالة</span><span class="en" lang="zh">状态</span></th><th style="text-align:end"><span class="ar">زمن الاستجابة</span><span class="en" lang="zh">响应时间</span></th></tr></thead>
+      <thead><tr><th style="text-align:start;white-space:nowrap"><span class="ar">الخدمة</span><span class="en" lang="zh">服务</span></th><th style="text-align:start;white-space:nowrap"><span class="ar">الحالة</span><span class="en" lang="zh">状态</span></th><th style="text-align:end;white-space:nowrap"><span class="ar">زمن الاستجابة</span><span class="en" lang="zh">响应时间</span></th></tr></thead>
       <tbody>
         <tr data-svc="site"><td><span class="ar">الموقع</span><span class="en" lang="zh">网站</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
         <tr data-svc="app"><td><span class="ar">النظام (التطبيق)</span><span class="en" lang="zh">系统（应用）</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
@@ -352,7 +353,7 @@ video{-webkit-touch-callout:none}
 <script>
 (function () {
   var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
-  var L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en" lang="zh">' + en + '</span>'; };
+  var X = window.WAAD_SITE_XL||{}, L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en" lang="zh">' + (X[ar] || en) + '</span>'; };
   function check(url, opt) {
     var t0 = performance.now(), ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
     opt = opt || {}; if (ctl) opt.signal = ctl.signal; opt.cache = 'no-store';
@@ -362,7 +363,7 @@ video{-webkit-touch-callout:none}
     document.getElementById('stall').innerHTML = '<b>' + L('جاري الفحص…', 'Checking…') + '</b>';
     var jobs = {
       site: check('index.html', { method: 'HEAD' }),
-      app: check('app/index.html', { method: 'HEAD' }),
+      app: check('../app/index.html', { method: 'HEAD' }),
       db: check(DB + '/rest/v1/rpc/ping', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' })
     };
     var keys = Object.keys(jobs), bad = 0, done = 0;
@@ -374,7 +375,7 @@ video{-webkit-touch-callout:none}
         if (!r.ok) bad++;
         if (++done === keys.length) {
           document.getElementById('stall').innerHTML = bad ? '<b style="color:#b3261e">' + L('بعض الخدمات لا تستجيب الآن', 'Some services are not responding now') + '</b>' : '<b style="color:#1f7a4d">' + L('كل الخدمات تعمل', 'All services are operational') + '</b>';
-          document.getElementById('stat').textContent = new Date().toLocaleTimeString();
+          document.getElementById('stat').textContent = new Date().toLocaleTimeString('en-GB');
         }
       });
     });
@@ -561,7 +562,7 @@ document.addEventListener('input',function(e){var t=e.target;if(!(t instanceof H
 </script>
 <script>
 (function(){var b=document.getElementById('asbtn'),busy=0;var load=function(s){return new Promise(function(ok,no){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)})};
-b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');load('assistant-kb.js').then(function(){return load('assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
+b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');window.WAAD_ROOT='../';window.WAAD_APP='../app/';load('../assistant-kb.js').then(function(){return load('../assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>
