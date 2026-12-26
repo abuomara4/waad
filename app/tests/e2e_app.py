@@ -5116,7 +5116,7 @@ with sync_playwright() as pw:
       await db.rpc('opening_post', { p_company: c, p_date: day(20), p_rows: [{ t: 'acc', a: '1110', d: 2000 }, { t: 'acc', a: '1120', d: 50000 }, { t: 'cust', name: 'عميل أ 368', amount: 1000 }], p_to_equity: true });
       const p = async (kind, name, x) => (await db.ins('parties', Object.assign({ company_id: c, kind, name }, x)))[0].id, it = async (code, name, type, price) => (await db.ins('items', { company_id: c, code, name, type, sale_price: price }))[0].id;
       const r = { a: (await db.get('parties', { company_id: 'eq.' + c, name: 'eq.عميل أ 368' }))[0].id, b: await p('customer', 'عميل ب 368', { district: 'حي النرجس', city: 'الرياض' }), s: await p('supplier', 'مورد 368'), x: await p('supplier', 'مورد ألمانيا 368', { country: 'DE' }) };
-      r.srv = await it('S368', 'خدمة 368', 'service', 100); r.pen = await it('P368', 'قلم 368', 'stock', 50); await db.ins('currencies', { company_id: c, code: 'USD', name: 'دولار', rate: 3.75 });
+      r.srv = await it('S368', 'خدمة 368', 'service', 100); r.pen = await it('P368', 'قلم 368', 'stock', 50); await db.rpc('currency_save', { p_company: c, p_code: 'USD', p_name: 'دولار', p_name_en: null, p_rate: 3.75 });
       await db.rpc('stock_adjust', { p_company: c, p_item: r.pen, p_date: day(1), p_qty: 100, p_unit_cost: 20, p_reason: 'رصيد أول', p_opening: true });
       r.inv = await db.rpc('post_sales_invoice_wh', { p_company: c, p_doc: { party: r.b, date: day(2), lines: [{ item: r.srv, qty: 1, price: 100, vat: 15 }] } });
       r.pay = await db.rpc('record_payment', { p_company: c, p_doc: { direction: 'in', party: r.b, invoice: r.inv, amount: 115, date: day(1), account: '1120' } });
@@ -5153,7 +5153,7 @@ with sync_playwright() as pw:
     g68.wait_for_selector('#vd', timeout=10000); tx68 = g68.inner_text('#page'); ok('ملغى' in tx68 and 'سند إلغاء' in tx68 and '115.00' in g68.inner_text('#dcard'), 'voucher (0368): cancelled with a reason, both shown, the invoice is due again'); shot68(g68, 'invoice_after')
     go(g68, '#/payments'); g68.wait_for_selector('#page tbody tr'); ok(g68.locator('#page tbody tr').count() == 2 and 'النوع' in g68.inner_text('#page thead'), 'voucher (0368): the list shows both'); shot68(g68, 'payments')
     g68.locator('#page tbody tr', has_text='ملغى').first.click(); g68.wait_for_selector('#pvd'); ok('سُجل على عميل آخر' in g68.inner_text('#pvd') and g68.locator('#pvx').count() == 0, 'voucher (0368): the cancelled one says why and is not cancelled twice')
-    g68.evaluate("window.print = () => { window._pr = document.getElementById('printarea').innerText; }"); g68.click('#pvp'); wf68(g68, 'window._pr'); pr68 = g68.evaluate('window._pr'); ok('سند قبض' in pr68 and 'مائة وخمسة عشر' in pr68 and 'VOID' in pr68, 'voucher (0368): printed with the amount in words and marked cancelled'); g68.evaluate("document.getElementById('dlg').close()")
+    g68.evaluate("() => { window.print = () => { window._pr = document.getElementById('printarea').innerText; }; }"); g68.click('#pvp'); wf68(g68, 'window._pr'); pr68 = g68.evaluate('window._pr'); ok('سند قبض' in pr68 and 'مائة وخمسة عشر' in pr68 and 'VOID' in pr68, 'voucher (0368): printed with the amount in words and marked cancelled'); g68.evaluate("document.getElementById('dlg').close()")
     # B9: the first year's cash flow
     go(g68, '#/reports?r=cf'); wf68(g68, "document.querySelector('#page').innerText.includes('النقدية آخر الفترة')"); cf68 = amt(g68.inner_text('#page')); ok('52,000.00' in cf68 and '-52,000' not in cf68, 'cash flow (0368): the first year opens with the opening balances'); shot68(g68, 'cashflow')
     # B4: the till's limit; B8: the dashboard
@@ -5186,6 +5186,12 @@ with sync_playwright() as pw:
     # B6, B21: the customer's link on a small phone
     q68 = new_page(b, mobile=True); q68.set_viewport_size({'width': 360, 'height': 740}); q68.goto(BASE + '/waad-app.html#/portal/' + d68['link']); q68.reload(); q68.wait_for_selector('.portal .kpi'); q6 = amt(q68.inner_text('.portal'))
     ok('1,000.00' in q6 and 'رصيد سابق' in q6 and q68.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), 'customer link (0368): the opening balance is there, and the page fits 360 px'); shot68(q68, 'portal360')
+    # B27: a reconciliation starts with what the bank's file matched
+    rc68 = g68.evaluate("""async d => { const c = S.cid, t = today(), pay = await db.rpc('record_payment', { p_company: c, p_doc: { direction: 'in', party: d.b, invoice: d.inv, amount: 115, date: t, account: '1120' } });
+      await db.rpc('bank_lines_import', { p_company: c, p_account: '1120', p_rows: [{ day: t, amount: 115, desc: 'حوالة 368' }] }); const [bl] = await db.get('bank_lines', { company_id: 'eq.' + c, select: 'id' });
+      const [je] = await db.get('journal_entries', { source_id: 'eq.' + pay, reverses: 'is.null', select: 'id' }), [jl] = await db.get('journal_lines', { entry_id: 'eq.' + je.id, account_code: 'eq.1120', select: 'id' });
+      await db.rpc('bank_match', { p_lines: [{ line: bl.id, jl: jl.id }] }); return db.rpc('recon_start', { p_company: c, p_account: '1120', p_date: t, p_balance: 115, p_note: null }); }""", d68)
+    go(g68, '#/bankrec/' + rc68); g68.wait_for_selector('[data-pre]'); ok(g68.locator('[data-ln]:checked').count() == 1 and amt(g68.inner_text('#rdf')) == '0.00', 'bank (0368): the matched line is ticked to begin with, the difference is nothing')
     # B16, B29: the manual entry
     go(g68, '#/journal'); g68.wait_for_selector('#nj'); g68.click('#nj'); g68.wait_for_selector('#jl'); g68.fill('#dlg input[name=memo]', 'قيد فحص 368'); g68.fill('#dlg input[name=date]', '2020-01-01')
     for i, (a, k) in enumerate((('5300', 'd'), ('1110', 'c')), 1): g68.select_option(f'#jl tr:nth-child({i}) [data-a]', a); g68.fill(f'#jl tr:nth-child({i}) [data-{k}]', '10')

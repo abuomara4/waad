@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="0386a4f25b1c">
+<meta name="waad-build" content="816fd8d0c44b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-BIPauEoNlbTXtbUDadvr7kBdTgFBSOTaY0Sigh1XAUU=' 'sha256-Ctoo7N/zMgJ8ip7VYlhAfinZOkXpJMtHwiy/Bm+RMxU=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MUEDHZe/wXB2BsyQ7p3xgUNX/eHbwRamJVPJUTC6TqY=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vPY2zqFFIPdKgyY3/tLTRPFudnc9sznBOjZcuiV2U6c=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -1337,7 +1337,7 @@ const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
 const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu
 // the job shown beside the company's name: an accountant role narrowed to one department is named after it (0368: a sales representative read «محاسب»)
 const roleLabel = () => { const p = S.perms, one = S.role === 'accountant' && p && p.size && !['je', 'ledger', 'reports', 'coa'].some(x => p.has(x));
-  return ROLES[one ? (p.has('sales') ? 'sales' : p.has('purch') ? 'purch' : S.role) : S.role] || S.role; };
+  return one && p.has('sales') ? 'المبيعات' : one && p.has('purch') ? 'المشتريات' : one && p.has('mkt') ? 'التسويق' : ROLES[S.role] || S.role; };
 const isFin = () => has(...FIN_ALL, 'finance', 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
 // an HR-section permission HR gave this job or person (0112); HR, the owner, the admin and the finance manager have them all
 // delegated «do» permissions (0214): correct attendance, prepare the payroll
@@ -2369,7 +2369,7 @@ function shell() {
       <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(roleLabel())}</span></div><div class="sp"></div>
       ${multi ? `<select id="cs" style="width:auto;min-height:32px" aria-label="${esc(tr('المنشأة'))}">${csOpts()}</select>` : ''}
       ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
-      <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(ROLES[S.role] || ''))}</span><span class="bdot" id="bcnt" hidden></span></button>
+      <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(roleLabel()))}</span><span class="bdot" id="bcnt" hidden></span></button>
         <div class="umenu" id="umenu" role="menu" hidden>
           <button type="button" class="mi" id="bell" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>التنبيهات</span><span class="mcnt" id="bcnt2" hidden></span></button>
           <button type="button" class="mi" id="lg" role="menuitem" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg><span>${LANG === 'en' ? 'العربية' : 'English'}</span></button><button type="button" class="mi" id="th" role="menuitem" data-theme-btn="menu"></button>
@@ -9603,7 +9603,7 @@ async function docForm(page, key) {
     $('#pcr', page).textContent = bits.join(' · ');
     if ($('#dft', page)) $('#dft', page).hidden = !(p.country && p.country !== 'SA');   // 0368: a supplier abroad
   };
-  $('#dpt', page).onchange = () => { syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) dayRate(); }; $('#ddu', page).oninput = () => { dueTouched = true; };
+  $('#dpt', page).onchange = () => { $('#derr', page).innerHTML = ''; syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) dayRate(); }; $('#ddu', page).oninput = () => { dueTouched = true; };
   if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
   draw(); syncParty();
   docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
@@ -11104,6 +11104,8 @@ VIEWS['#/bankrec'] = async (page, arg) => {
 async function reconView(page, id) {
   const [[r], lines, acc, tt] = await Promise.all([db.get('bank_recons', { id: 'eq.' + id }), db.rpc('recon_lines', { p_id: id }), accounts(), db.rpc('recon_totals', { p_id: id })]);
   if (!r) throw new Error('التسوية غير موجودة');
+  // 0368: what was matched with the bank's file is ticked to begin with (B27); the person checks and saves
+  const pre = r.status === 'open' && can('je') && !lines.some(l => l.cleared) ? await db.get('bank_lines', { company_id: 'eq.' + S.cid, account_code: 'eq.' + r.account_code, status: 'in.(matched,posted)', day: 'lte.' + r.statement_date, select: 'journal_line_id' }).catch(() => []) : [];
   const open = r.status === 'open' && can('je'), an = (acc.find(a => a.code === r.account_code) || {}).name || '';
   const prior = n0(tt.prior), book = n0(tt.book);
   page.innerHTML = `<div class="head"><div><a href="#/bankrec" class="small back">التسوية البنكية</a><h1>${esc(r.account_code + ' · ' + an)} ${r.status === 'done' ? `<span class="badge ok">${esc(tr('مكتملة'))}</span>` : `<span class="badge wait">${esc(tr('مفتوحة'))}</span>`}</h1><div class="muted">${esc(tr('كشف بتاريخ'))} ${fdate(r.statement_date)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>
@@ -11118,9 +11120,8 @@ async function reconView(page, id) {
       ${lines.map(l => `<tr><td><input type="checkbox" data-ln="${l.line_id}" ${l.cleared ? 'checked' : ''} ${open ? '' : 'disabled'} style="width:auto"></td><td>${fdate(l.date)}</td><td class="num">${esc(l.entry_no)}</td><td>${esc(l.memo)}</td>
         <td class="r num">${n0(l.debit) ? money(l.debit) : ''}</td><td class="r num">${n0(l.credit) ? money(l.credit) : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="muted">${esc(tr('لا توجد حركات غير مطابقة'))}</td></tr>`}</tbody></table></div>
       <p class="muted small">${esc(tr('حركة في الكشف وليست في الدفاتر (رسوم أو عمولة أو فائدة)؟ سجّلها بقيد يدوي من «القيود اليومية» ثم عد هنا.'))}</p></div>`;
-  // 0368: what was matched with the bank's file is ticked to begin with (B27); the person checks and saves
-  if (open && !lines.some(l => l.cleared)) { const m = await db.get('bank_lines', { company_id: 'eq.' + S.cid, account_code: 'eq.' + r.account_code, status: 'in.(matched,posted)', day: 'lte.' + r.statement_date, select: 'journal_line_id' }).catch(() => []);
-    const ids = new Set(m.map(x => String(x.journal_line_id))), es = new Set(lines.filter(l => ids.has(String(l.line_id))).map(l => l.entry_no)); let n = 0;
+  if (pre.length) {
+    const ids = new Set(pre.map(x => String(x.journal_line_id))), es = new Set(lines.filter(l => ids.has(String(l.line_id))).map(l => l.entry_no)); let n = 0;
     $$('[data-ln]', page).forEach((c, i) => { if (es.has(lines[i].entry_no)) { c.checked = true; n++; } });
     if (n) $('.tw', page).insertAdjacentHTML('beforebegin', `<div class="note small" data-pre>${esc(tr('حُددت الحركات المطابقة بكشف البنك، راجعها ثم احفظ'))}: <b class="num">${n}</b></div>`); }
   const ln = new Map(lines.map(l => [String(l.line_id), l]));

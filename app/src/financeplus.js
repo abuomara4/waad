@@ -50,6 +50,8 @@ VIEWS['#/bankrec'] = async (page, arg) => {
 async function reconView(page, id) {
   const [[r], lines, acc, tt] = await Promise.all([db.get('bank_recons', { id: 'eq.' + id }), db.rpc('recon_lines', { p_id: id }), accounts(), db.rpc('recon_totals', { p_id: id })]);
   if (!r) throw new Error('التسوية غير موجودة');
+  // 0368: what was matched with the bank's file is ticked to begin with (B27); the person checks and saves
+  const pre = r.status === 'open' && can('je') && !lines.some(l => l.cleared) ? await db.get('bank_lines', { company_id: 'eq.' + S.cid, account_code: 'eq.' + r.account_code, status: 'in.(matched,posted)', day: 'lte.' + r.statement_date, select: 'journal_line_id' }).catch(() => []) : [];
   const open = r.status === 'open' && can('je'), an = (acc.find(a => a.code === r.account_code) || {}).name || '';
   const prior = n0(tt.prior), book = n0(tt.book);
   page.innerHTML = `<div class="head"><div><a href="#/bankrec" class="small back">التسوية البنكية</a><h1>${esc(r.account_code + ' · ' + an)} ${r.status === 'done' ? `<span class="badge ok">${esc(tr('مكتملة'))}</span>` : `<span class="badge wait">${esc(tr('مفتوحة'))}</span>`}</h1><div class="muted">${esc(tr('كشف بتاريخ'))} ${fdate(r.statement_date)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>
@@ -64,9 +66,8 @@ async function reconView(page, id) {
       ${lines.map(l => `<tr><td><input type="checkbox" data-ln="${l.line_id}" ${l.cleared ? 'checked' : ''} ${open ? '' : 'disabled'} style="width:auto"></td><td>${fdate(l.date)}</td><td class="num">${esc(l.entry_no)}</td><td>${esc(l.memo)}</td>
         <td class="r num">${n0(l.debit) ? money(l.debit) : ''}</td><td class="r num">${n0(l.credit) ? money(l.credit) : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="muted">${esc(tr('لا توجد حركات غير مطابقة'))}</td></tr>`}</tbody></table></div>
       <p class="muted small">${esc(tr('حركة في الكشف وليست في الدفاتر (رسوم أو عمولة أو فائدة)؟ سجّلها بقيد يدوي من «القيود اليومية» ثم عد هنا.'))}</p></div>`;
-  // 0368: what was matched with the bank's file is ticked to begin with (B27); the person checks and saves
-  if (open && !lines.some(l => l.cleared)) { const m = await db.get('bank_lines', { company_id: 'eq.' + S.cid, account_code: 'eq.' + r.account_code, status: 'in.(matched,posted)', day: 'lte.' + r.statement_date, select: 'journal_line_id' }).catch(() => []);
-    const ids = new Set(m.map(x => String(x.journal_line_id))), es = new Set(lines.filter(l => ids.has(String(l.line_id))).map(l => l.entry_no)); let n = 0;
+  if (pre.length) {
+    const ids = new Set(pre.map(x => String(x.journal_line_id))), es = new Set(lines.filter(l => ids.has(String(l.line_id))).map(l => l.entry_no)); let n = 0;
     $$('[data-ln]', page).forEach((c, i) => { if (es.has(lines[i].entry_no)) { c.checked = true; n++; } });
     if (n) $('.tw', page).insertAdjacentHTML('beforebegin', `<div class="note small" data-pre>${esc(tr('حُددت الحركات المطابقة بكشف البنك، راجعها ثم احفظ'))}: <b class="num">${n}</b></div>`); }
   const ln = new Map(lines.map(l => [String(l.line_id), l]));
