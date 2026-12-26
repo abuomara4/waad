@@ -9,6 +9,7 @@ export const FILE_TABLES: Record<string, number> = {
   purchase_bill_files: 5 * 1048576, request_attachments: 5 * 1048576, supplier_inbox_files: 5 * 1048576, travel_files: 5 * 1048576,
   vehicle_files: 5 * 1048576, mail_applications: 3 * 1048576, gov_docs: 15 * 1048576,   // board packs (0237)
   law_firm_files: 15 * 1048576,   // documents between a company and its law firm (0241)
+  acct_files: 15 * 1048576,   // documents between a company and its accounting office (0380)
   supplier_files: 5 * 1048576,   // a supplier's qualification documents and tender proposals (0288)
   it_files: 5 * 1048576,   // IT ticket and register attachments (0289)
   legal_files: 15 * 1048576,   // documents of cases, legal requests, matters and the other legal registers (0291)

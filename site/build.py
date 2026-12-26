@@ -18,7 +18,7 @@ core = open(os.path.join(D, '..', 'app', 'src', 'core.js'), encoding='utf-8').re
 # repo: it is the Supabase Edge Functions secret TURNSTILE_SECRET. Setup and the switch-on step: docs/map/platform.md.
 TURNSTILE_SITE_KEY = '0x4AAAAAAGy395cwFgF_LB3B'   # public site key (Cloudflare Turnstile widget «Waad law-firm applications», 2026-12-16)
 assert re.fullmatch(r'(0x[0-9A-Za-z_-]{10,90}|[0-9]x[0-9A-Za-z_-]{10,90})?', TURNSTILE_SITE_KEY), 'TURNSTILE_SITE_KEY looks wrong'
-# CSP (layout.html __CSP_SCRIPT__ / __CSP_FRAME__): only the partners page lets Turnstile's script and frame in; every other page keeps
+# CSP (layout.html __CSP_SCRIPT__ / __CSP_FRAME__): only the two application pages (partners, accountants) let Turnstile's script and frame in; every other page keeps
 # frame-src 'none'. Its form posts to the Edge Function «lawfirm» on Waad's Supabase, already in connect-src.
 TS = 'https://challenges.cloudflare.com'
 logo = {n: re.search(n + r" = '(data:image/webp;base64,[^']+)'", core).group(1) for n in ('LOGO_D', 'LOGO_L')}
@@ -56,6 +56,8 @@ PAGES = [  # page, output file, title, description
      'فحص مباشر لحالة خدمات وعد الآن: الموقع والنظام وقاعدة البيانات وتسجيل الدخول.'),
     ('partners', 'partners.html', 'انضم كمكتب محاماة شريك في شبكة وعد | وعد',
      'مكاتب المحاماة المرخصة: انضموا لشبكة وعد، واستقبلوا طلبات المنشآت التي تستخدم النظام، وردوا عليها برابط خاص. وعد منصة ربط ولا يقدم رأيا قانونيا.'),
+    ('accountants', 'accountants.html', 'انضم كمكتب محاسبة أو مراجعة حسابات | وعد',
+     'مكاتب المحاسبة ومراجعو الحسابات المرخصون: بوابة واحدة لكل منشآتكم في وعد، دفاتر للقراءة ومستندات وقيود مقترحة. وعد منصة ربط، والعقد بينكم وبين المنشأة.'),
     ('enterprise', 'enterprise.html', 'وعد للشركات الكبرى: القانونية والحوكمة وتقنية المعلومات',
      'للشركات الكبرى ومجموعاتها: الشؤون القانونية ومكاتب المحاماة، والحوكمة ومجلس الإدارة، وتقنية المعلومات، ومسارات الاعتماد، والقوائم الموحدة.'),
     ('contact', 'contact.html', 'أسئلة شائعة عن وعد والتواصل مع فريقه | وعد',
@@ -133,6 +135,7 @@ EN_TITLES = {   # the main pages: what people search for in English
     'contact.html': 'Waad FAQ and contact',
     'tools.html': 'Free Saudi HR and payroll calculators | Waad',
     'partners.html': 'Join Waad as a partner law firm',
+    'accountants.html': 'Join Waad as an accounting or audit office',
 }
 def en_title(body, title, out=''):
     if out in EN_TITLES: return EN_TITLES[out]
@@ -213,9 +216,17 @@ def xl_page(t, code):
 
 ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 open(os.path.join(D, 'num.js'), 'w', encoding='utf-8').write(open(os.path.join(D, '..', 'app', 'src', 'numpure.js'), encoding='utf-8').read() + 'NUMX.bind(document);\n')
+# 0380: the accounting offices' form is the law firms' form with other questions: the shared fields and the script live in partners.html once
+APPLY = ('partners', 'accountants')
+def apply_parts(body):
+    p = src('partners.html'); one = lambda rx: re.search(rx, p, re.S).group(0)
+    row = lambda n: one(r'      <label>(?:(?!</label>).)*name="%s".*?</label>' % n)
+    return (body.replace('__APPLY_CITY__', row('city')).replace('__APPLY_PLACE__', '\n'.join(row(n) for n in ('sa', 'map', 'web')))
+            .replace('__APPLY_END__', one(r'      <label style="display:none".*?<p id="lfmsg".*?</p>')).replace('__APPLY_JS__', one(r'<script>\n\(function\(\)\{\n  var f=.*?</script>')))
 ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 for page, out, title, desc in PAGES:
     body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
+    if page == 'accountants': body = apply_parts(body)
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
     if 'type="number"' in body or 'NUMX' in body: body = '<script src="num.js"></script>\n' + body   # 0368: Arabic digits, ٫ and ٬ in the calculators, as in the system
     title = seo_title(page, out, title)
@@ -225,7 +236,7 @@ for page, out, title, desc in PAGES:
     fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
                .replace('__ROOT__app/', SC['app_url'] if SC['layout'] == 'subdomains' else ROOT_OF(cur) + 'app/').replace('__ROOT__', ROOT_OF(cur))   # addresses inside scripts: a language folder is one level down
                .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SC['supabase_url']).replace('__SB_KEY__', SC['supabase_key'])
-               .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page == 'partners' else '').replace('__CSP_FRAME__', TS if page == 'partners' else "'none'")
+               .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page in APPLY else '').replace('__CSP_FRAME__', TS if page in APPLY else "'none'")
                .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))
     t = fill(layout, title, desc, url, en_url)
     hide = lambda x: x.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if out in HIDDEN else x
@@ -280,7 +291,7 @@ print('built site/sitemap.xml + site/robots.txt')
 
 # llms.txt (llmstxt.org): a plain summary of the site and its main pages for AI assistants and answer engines. Like robots.txt
 # it is read at the domain root (the own domain later); built from PAGES so it never drifts.
-_main = ['index.html', 'modules.html', 'enterprise.html', 'pricing.html', 'one-system.html', 'security.html', 'procurement.html', 'partners.html', 'contact.html']
+_main = ['index.html', 'modules.html', 'enterprise.html', 'pricing.html', 'one-system.html', 'security.html', 'procurement.html', 'partners.html', 'accountants.html', 'contact.html']
 _by = {out: (t, d) for _, out, t, d in PAGES}
 _guides = [out for _, out, _, _ in PAGES if out.startswith('blog-')]
 llms = ['# وعد · Waad', '',

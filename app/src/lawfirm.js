@@ -4,6 +4,19 @@
    requests companies sent the firm, the firm's team and its profile. Waad gives no legal advice; the firm does, under its own
    engagement with the company (Advocacy Law art. 26). Every opening of a request is logged (executive regulation art. 19/1-b). */
 const firmEmail = (code, user) => String(user).trim().toLowerCase() + '.' + String(code).trim().toLowerCase() + '@firm.waad.app';
+// 0380: an accounting office uses the same sign-in, accounts and team screens, in its own words; its clients: acctfirm.js
+const LF_W = {
+  law: { portal: 'بوابة مكاتب المحاماة', firm: 'مكتب المحاماة', staff: 'محامي المكتب', add: '+ حساب محام', one: 'محام جديد', made: 'أُنشئ حساب المحامي',
+    send: 'أرسلها للمحامي، ويغيّر كلمة المرور عند أول دخول:',
+    team: 'كل محام يدخل برمز المكتب واسم المستخدم. المحامي يرى الطلبات المكلف بها والطلبات غير المكلفة بعد، والمدير يرى كل الطلبات.',
+    note: 'وعد منصة ربط ولا يقدم رأيا قانونيا. العقد والأتعاب بين مكتبكم والمنشأة مباشرة، وكل فتح لطلب يُسجّل ويراه مدير المكتب.',
+    setup: 'أنشئ حساب مدير المكتب. بعدها تضيف محامي المكتب من البوابة، ويدخل كل واحد برمز المكتب واسم المستخدم.' },
+  acct: { portal: 'بوابة مكاتب المحاسبة والمراجعة', firm: 'المكتب', staff: 'موظف المكتب', add: '+ حساب موظف', one: 'موظف جديد في المكتب', made: 'أُنشئ حساب الموظف',
+    send: 'أرسلها للموظف، ويغيّر كلمة المرور عند أول دخول:',
+    team: 'كل موظف يدخل برمز المكتب واسم المستخدم. الموظف يرى المنشآت المكلف بها فقط، والمدير يرى كل المنشآت ويكلف بها. إيقاف الحساب يوقف الاطلاع فورا ويلغي تكليفاته.',
+    note: 'وعد منصة ربط. العقد والأتعاب بين مكتبكم والمنشأة مباشرة، وكل ما تفتحونه من بياناتها يُسجّل وتراه المنشأة.',
+    setup: 'أنشئ حساب مدير المكتب. بعدها تضيف موظفي المكتب من البوابة وتكلفهم بالمنشآت، ويدخل كل واحد برمز المكتب واسم المستخدم.' } };
+const lfW = k => LF_W[k === 'acct' ? 'acct' : 'law'];
 const LFR_ST = { sent: ['جديد، بانتظار ردكم', 'wait'], accepted: ['مقبول', 'ok'], declined: ['اعتذرتم', 'bad'], closed: ['مغلق', ''] };
 
 // a new firm account: the server's one-time code, the account made with it, then the proof with the account's own token (as 0186)
@@ -18,16 +31,16 @@ async function firmMakeAccount(prep, pw) {
 /* ---------- sign-in with the firm code ---------- */
 function firmAuthView(msg = '') {
   capWarm();
-  const code = LS.get('waad.fcode') || '', name = LS.get('waad.fname') || '';
+  const code = LS.get('waad.fcode') || '', name = LS.get('waad.fname') || '', W = lfW(code[0] === 'A' ? 'acct' : 'law');
   if (!code) { LS.set('waad.authtab', null); return authView('staff', msg); }
   if (!name) {   // the code came in a link: resolve the firm's name first
     $('#app').innerHTML = `<div class="auth"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
     db.rpc('law_firm_by_code', { p_code: code }).then(n => { if (n) { LS.set('waad.fname', n); firmAuthView(msg); } else { LS.set('waad.fcode', null); LS.set('waad.authtab', null); authView('staff', tr('رمز المكتب غير صحيح')); } })
       .catch(() => authView('staff')); return;
   }
-  $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<h2 style="margin-bottom:4px">${esc(tr('بوابة مكاتب المحاماة'))}</h2>
+  $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<h2 style="margin-bottom:4px">${esc(tr(W.portal))}</h2>
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
-    <div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(tr('مكتب المحاماة'))}: <b data-nt>${esc(name)}</b></span><a href="#" id="fchg" class="small">${esc(tr('تغيير'))}</a></div>
+    <div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(tr(W.firm))}: <b data-nt>${esc(name)}</b></span><a href="#" id="fchg" class="small">${esc(tr('تغيير'))}</a></div>
     <form id="ff" novalidate>${field('اسم المستخدم', `<input name="user" required dir="ltr" autocomplete="username" autocapitalize="none" value="${esc(LS.get('waad.fuser') || '')}">`)}<div style="height:10px"></div>
       ${field('كلمة المرور', pwInput('password', 'current-password'))}${rememberBox()}<div id="ferr"></div><div style="height:12px"></div><button class="btn pri full" id="fb">${esc(tr('دخول'))}</button>
       <p class="muted small" style="margin:10px 0 0;text-align:center">${esc(tr('نسيت كلمة المرور؟ يعيّنها لك مدير مكتبك من بوابة المكاتب.'))}</p></form></div></div>`;
@@ -50,7 +63,7 @@ async function lfSetupView(token) {
   if (!o) { $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('رابط الإعداد غير صالح أو انتهى'))}</h2><p class="small muted">${esc(tr('اطلب رابطا جديدا من فريق وعد.'))}</p></div></div></div>`; return; }
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<h2 style="margin-bottom:4px">${esc(tr('إعداد بوابة المكتب'))}</h2>
     <p class="muted small" style="margin-top:0"><b data-nt>${esc(o.firm)}</b> · ${esc(tr('رمز المكتب'))} <b class="num" dir="ltr">${esc(o.code)}</b></p>
-    <p class="small">${esc(tr('أنشئ حساب مدير المكتب. بعدها تضيف محامي المكتب من البوابة، ويدخل كل واحد برمز المكتب واسم المستخدم.'))}</p>
+    <p class="small">${esc(tr(lfW(o.kind).setup))}</p>
     <form id="lsf" novalidate>${field('اسمك', '<input name="name" maxlength="150" required>')}<div style="height:8px"></div>
       ${field('اسم المستخدم (حروف إنجليزية صغيرة وأرقام)', '<input name="user" required dir="ltr" autocapitalize="none" maxlength="30">')}<div style="height:8px"></div>
       ${field('كلمة المرور (8 أحرف على الأقل)', pwInput('password', 'new-password'))}<div style="height:8px"></div>${field('تأكيد كلمة المرور', pwInput('password2', 'new-password'))}
@@ -73,14 +86,15 @@ async function lfSetupView(token) {
 
 /* ---------- the portal ---------- */
 async function firmPortal(me, tab = 'inbox') {
-  document.title = tr('بوابة مكاتب المحاماة') + ' · ' + tr('وعد');
-  const T = [['inbox', 'الطلبات']].concat(me.role === 'manager' ? [['team', 'فريق المكتب'], ['profile', 'ملف المكتب']] : []);
+  const W = lfW(me.kind), acct = me.kind === 'acct';
+  document.title = tr(W.portal) + ' · ' + tr('وعد');
+  const T = [['inbox', acct ? 'المنشآت' : 'الطلبات']].concat(me.role === 'manager' ? [['team', 'فريق المكتب'], ['profile', 'ملف المكتب']] : []);
   $('#app').innerHTML = `<div class="auth" style="align-items:flex-start"><div class="abox" style="max-width:1100px;width:100%">${brand()}<div class="card">
       <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><h2 style="margin:0" data-nt>${esc(me.firm)}</h2>
-        <div class="small muted">${esc(tr('بوابة مكاتب المحاماة'))} · <span data-nt>${esc(me.name)}</span> (${esc(tr(me.role === 'manager' ? 'مدير المكتب' : 'محامي المكتب'))}) · ${esc(tr('رمز المكتب'))} <span class="num" dir="ltr">${esc(me.code)}</span></div></div>
+        <div class="small muted">${esc(tr(W.portal))} · <span data-nt>${esc(me.name)}</span> (${esc(tr(me.role === 'manager' ? 'مدير المكتب' : W.staff))}) · ${esc(tr('رمز المكتب'))} <span class="num" dir="ltr">${esc(me.code)}</span></div></div>
         <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="fplg">${LANG === 'en' ? 'عربي' : 'English'}</button><button class="btn sm" id="fpmfa">${esc(tr('التحقق بخطوتين'))}</button>
           <button class="btn sm" id="fppw">${esc(tr('تغيير كلمة المرور'))}</button><button type="button" class="btn sm" id="adb">${esc(tr('حذف حسابي'))}</button><button class="btn sm" id="fplo">${esc(tr('تسجيل الخروج'))}</button></div></div>
-      <p class="small muted">${esc(tr('وعد منصة ربط ولا يقدم رأيا قانونيا. العقد والأتعاب بين مكتبكم والمنشأة مباشرة، وكل فتح لطلب يُسجّل ويراه مدير المكتب.'))}</p>
+      <p class="small muted">${esc(tr(W.note))}</p>
       <nav class="tabs ctabs" style="margin-bottom:12px">${T.map(([k, t]) => `<a href="#" data-ft="${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="fpb"></div></div></div></div>`;
   $('#fplo').onclick = async () => { await authApi.signOut(); authView('firm'); };
   $('#adb').onclick = () => accountDeleteBox(null);   // 0363
@@ -90,16 +104,16 @@ async function firmPortal(me, tab = 'inbox') {
   $$('[data-ft]').forEach(a => a.onclick = e => { e.preventDefault(); firmPortal(me, a.dataset.ft); });
   const box = $('#fpb');
   try {
-    if (tab === 'inbox') await firmInbox(box, me);
+    if (tab === 'inbox') await (acct ? VIEWS['#/acctportal'](box, me) : firmInbox(box, me));
     else if (tab === 'team') await firmTeam(box, me);
     else await firmProfile(box, me);
   } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
 async function firmInbox(box, me) {
-  const [rs, unr] = await Promise.all([db.rpc('law_firm_inbox'), db.rpc('law_unread').catch(() => ({}))]);
+  const [rs, unr, held] = await Promise.all([db.rpc('law_firm_inbox'), db.rpc('law_unread').catch(() => ({})), db.rpc('law_firm_held').catch(() => [])]);
   const open = rs.filter(r => ['sent', 'accepted'].includes(r.status));
-  box.innerHTML = `<div class="grid" style="margin-bottom:12px">${[['طلبات جديدة', rs.filter(r => r.status === 'sent').length], ['طلبات جارية', rs.filter(r => r.status === 'accepted').length], ['بانتظار ردكم', open.filter(r => r.waiting).length]]
+  box.innerHTML = `${held.length ? `<div class="note" id="lfheld" style="margin-bottom:12px"><b>${esc(tr('توقف اطلاعكم مؤقتا'))}</b><p class="small">${esc(tr('تغيّر بريد مكتبكم أو أُنشئ له مدير جديد برابط إعداد جديد، فتنتظر هذه الطلبات حتى توافق المنشأة من جديد. تواصلوا معها لتوافق من صفحة مكاتب المحاماة في حسابها.'))}</p>${held.map(h => `<div class="small"><b data-nt>${esc(h.company)}</b> · <span data-nt>${esc(h.subject)}</span></div>`).join('')}</div>` : me.relinked ? `<p class="note small">${esc(tr('أُنشئ لمكتبكم أكثر من مدير برابط إعداد. الطلبات السابقة لا تظهر لمن انضم بعد ذلك حتى توافق كل منشأة من جديد.'))}</p>` : ''}<div class="grid" style="margin-bottom:12px">${[['طلبات جديدة', rs.filter(r => r.status === 'sent').length], ['طلبات جارية', rs.filter(r => r.status === 'accepted').length], ['بانتظار ردكم', open.filter(r => r.waiting).length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     ${tbl([{ t: 'المنشأة', h: r => `<b data-nt>${esc(r.company)}</b>` }, { t: 'الموضوع', h: r => `<span data-nt>${esc(r.subject)}</span>${unr[r.id] ? ` <span class="badge wait"><span class="num">${unr[r.id]}</span> ${esc(tr('جديد'))}</span>` : r.waiting && r.status !== 'closed' ? ` <span class="badge wait">${esc(tr('بانتظار ردكم'))}</span>` : ''}` },
       { t: 'المحامي المكلف', h: r => r.assignee ? `<span data-nt>${esc(r.assignee)}</span>` : '—' }, { t: 'الحالة', h: r => `<span class="badge ${LFR_ST[r.status][1]}">${esc(tr(LFR_ST[r.status][0]))}</span>` },
@@ -108,21 +122,22 @@ async function firmInbox(box, me) {
 }
 
 async function firmTeam(box, me) {
+  const W = lfW(me.kind);
   const us = await db.rpc('law_firm_team');
-  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(tr('فريق المكتب'))}</h3><button class="btn pri" id="fun">${esc(tr('+ حساب محام'))}</button></div>
-    <p class="small muted">${esc(tr('كل محام يدخل برمز المكتب واسم المستخدم. المحامي يرى الطلبات المكلف بها والطلبات غير المكلفة بعد، والمدير يرى كل الطلبات.'))}</p>
-    ${tbl([{ t: 'الاسم', h: u => `<b data-nt>${esc(u.name)}</b>` }, { t: 'اسم المستخدم', h: u => `<span dir="ltr">${esc(u.username)}</span>` }, { t: 'الدور', h: u => esc(tr(u.role === 'manager' ? 'مدير المكتب' : 'محامي المكتب')) },
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(tr('فريق المكتب'))}</h3><button class="btn pri" id="fun">${esc(tr(W.add))}</button></div>
+    <p class="small muted">${esc(tr(W.team))}</p>
+    ${tbl([{ t: 'الاسم', h: u => `<b data-nt>${esc(u.name)}</b>` }, { t: 'اسم المستخدم', h: u => `<span dir="ltr">${esc(u.username)}</span>` }, { t: 'الدور', h: u => esc(tr(u.role === 'manager' ? 'مدير المكتب' : W.staff)) },
       { t: 'التحقق بخطوتين', h: u => u.mfa ? `<span class="badge ok">${esc(tr('مفعّل'))}</span>` : '—' }, { t: 'آخر دخول', h: u => u.last_in ? `<span class="num">${esc(saT(u.last_in).slice(0, 10))}</span>` : '—' },
       { t: 'الحالة', h: u => `<span class="badge ${u.active ? 'ok' : ''}">${esc(tr(u.active ? 'نشط' : 'موقوف'))}</span>` },
       { t: '', h: u => u.username === me.username ? '' : `<button class="btn sm" data-fpw="${u.user_id}">${esc(tr('كلمة مرور مؤقتة'))}</button> <button class="btn sm" data-fac="${u.user_id}" data-on="${u.active ? 0 : 1}">${esc(tr(u.active ? 'إيقاف' : 'تفعيل'))}</button>` }], us)}`;
-  const shown = (title, user, pw) => modal(title, `<p>${esc(tr('أرسلها للمحامي، ويغيّر كلمة المرور عند أول دخول:'))}</p>
+  const shown = (title, user, pw) => modal(title, `<p>${esc(tr(W.send))}</p>
       <div class="card"><div>${esc(tr('رمز المكتب'))}: <b class="num" dir="ltr">${esc(me.code)}</b></div><div>${esc(tr('اسم المستخدم'))}: <b dir="ltr">${esc(user)}</b></div><div>${esc(tr('كلمة المرور المؤقتة'))}: <b class="num" dir="ltr">${esc(pw)}</b></div>
       <div class="small muted" dir="ltr">${esc(APP_URL.startsWith('http') ? APP_URL : new URL(APP_URL, location.href).href)}?f=${esc(me.code)}</div></div>`, { ok: tr('تم'), onOk: async () => {} });
-  $('#fun').onclick = () => modal(tr('محام جديد'), `<div class="fg">${field('الاسم', inp('name', '', 'maxlength="150" required'))}${field('اسم المستخدم (حروف إنجليزية صغيرة وأرقام)', inp('user', '', 'maxlength="30" required dir="ltr" autocapitalize="none"'))}
-      ${field('الدور', `<select name="role">${opt('lawyer', tr('محامي المكتب'), 'lawyer')}${opt('manager', tr('مدير المكتب'), 'lawyer')}</select>`)}</div>`,
+  $('#fun').onclick = () => modal(tr(W.one), `<div class="fg">${field('الاسم', inp('name', '', 'maxlength="150" required'))}${field('اسم المستخدم (حروف إنجليزية صغيرة وأرقام)', inp('user', '', 'maxlength="30" required dir="ltr" autocapitalize="none"'))}
+      ${field('الدور', `<select name="role">${opt('lawyer', tr(W.staff), 'lawyer')}${opt('manager', tr('مدير المكتب'), 'lawyer')}</select>`)}</div>`,
     { onOk: async f => { const u = f.user.trim().toLowerCase(), pw = tempPassword();
       const prep = await db.rpc('law_firm_user_prepare', { p_username: u, p_name: f.name.trim(), p_role: f.role });
-      await firmMakeAccount(prep, pw); setTimeout(() => { firmPortal(me, 'team'); setTimeout(() => shown(tr('أُنشئ حساب المحامي'), u, pw), 100); }, 50); } });
+      await firmMakeAccount(prep, pw); setTimeout(() => { firmPortal(me, 'team'); setTimeout(() => shown(tr(W.made), u, pw), 100); }, 50); } });
   $$('[data-fpw]', box).forEach(b => b.onclick = () => busy(b, async () => { try { const pw = tempPassword(), u = us.find(x => x.user_id === b.dataset.fpw);
     await db.rpc('law_firm_user_set', { p_user: u.user_id, p_password: pw }); shown(tr('كلمة مرور مؤقتة'), u.username, pw); } catch (e) { toast(e.message); } }));
   $$('[data-fac]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('law_firm_user_set', { p_user: b.dataset.fac, p_active: b.dataset.on === '1' }); firmPortal(me, 'team'); } catch (e) { toast(e.message); } }));
@@ -130,9 +145,9 @@ async function firmTeam(box, me) {
 
 async function firmProfile(box, me) {
   box.innerHTML = `<p class="small muted">${esc(tr('هذا ما تراه المنشآت عن مكتبكم. الاسم ورقم الترخيص يعدّلهما فريق وعد بعد التحقق.'))}</p>
-    <form id="fpf" class="fg"><div>${esc(tr('رقم الترخيص'))}: <b class="num" dir="ltr">${esc(me.license_no)}</b>${me.city ? ' · ' + esc(me.city) : ''}</div>
+    <form id="fpf" class="fg"><div>${esc(tr('رقم الترخيص'))}: <b class="num" dir="ltr">${esc(me.license_no)}</b>${me.city ? ' · ' + esc(me.city) : ''}${me.kind === 'acct' ? ` · ${esc(tr('يشمل الترخيص'))}: <span data-nt>${esc(me.license_scope || '')}</span>` : ''}</div>
       ${field('نبذة عن المكتب', `<textarea name="about" rows="4" maxlength="1500">${esc(me.about || '')}</textarea>`, 'wide')}
-      ${field('تخصصات المكتب مفصولة بفواصل', inp('sp', (me.specialties || []).join('، '), 'maxlength="400"'), 'wide')}
+      ${field(me.kind === 'acct' ? 'مجالات خبرة المكتب مفصولة بفواصل' : 'تخصصات المكتب مفصولة بفواصل', inp('sp', (me.specialties || []).join('، '), 'maxlength="400"'), 'wide')}
       ${field('الجوال', inp('phone', me.phone || '', 'maxlength="30" dir="ltr"'))}${field('الموقع', inp('web', me.website || '', 'maxlength="200" dir="ltr"'))}
       <div class="wide"><button class="btn pri" id="fps">${esc(tr('حفظ'))}</button></div></form>`;
   $('#fpf').onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
@@ -155,13 +170,13 @@ function lawItem(x, mine) {
 }
 // opens the chat of one request; me = the firm user (firm portal) or null (company side); after = redraw the list behind it
 async function lawChat(id, me, after) {
-  const x = await db.rpc('law_chat', { p_request: id }), side = x.side, live = ['sent', 'accepted'].includes(x.status);
+  const x = await db.rpc('law_chat', { p_request: id }), side = x.side, live = ['sent', 'accepted'].includes(x.status) && !x.held;
   const phone = side === 'company' ? x.firm_phone : x.contact_phone, wa = p => 'https://wa.me/' + String(p).replace(/[^0-9]/g, '').replace(/^0/, '966');
   const other = side === 'company' ? x.firm : x.company;
   const team = me && me.role === 'manager' && live ? await db.rpc('law_firm_team').catch(() => []) : [];
   const req = me ? await db.rpc('law_firm_request_open', { p_request: id }).catch(() => null) : null;
   const canDecide = me && x.status === 'sent' && (me.role === 'manager' || !req || !req.assigned_to || req.assigned_to === (S.session.user || {}).id);
-  const d = modal(other, `<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+  const d = modal(other, `${x.held && side === 'company' ? `<div class="note" style="margin-bottom:8px">${esc(tr('تغيّر بريد المكتب أو أُنشئ له مدير جديد برابط إعداد جديد، فتوقف اطلاعه على هذا الطلب ومحادثته ومستنداته حتى توافقوا من جديد. تأكدوا من المكتب أولا.'))}<div style="margin-top:6px"><button type="button" class="btn sm pri" id="lcres">${esc(tr('أوافق على اطلاع المكتب من جديد'))}</button></div></div>` : ''}<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
         <span class="badge ${LFR_ST[x.status][1]}">${esc(tr(side === 'firm' ? LFR_ST[x.status][0] : { sent: 'بانتظار رد المكتب', accepted: 'قبل المكتب', declined: 'اعتذر المكتب', closed: 'مغلق' }[x.status]))}</span>
         ${live ? `<button type="button" class="btn sm pri" data-lcall="audio">📞 ${esc(tr('مكالمة صوتية'))}</button><button type="button" class="btn sm pri" data-lcall="video">🎥 ${esc(tr('مكالمة فيديو'))}</button>` : ''}
         ${phone ? `<a class="btn sm" href="tel:${esc(String(phone).replace(/[^0-9+]/g, ''))}">${esc(tr('اتصال بالهاتف'))}</a><a class="btn sm" href="${esc(wa(phone))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a>` : ''}</div>
@@ -178,6 +193,7 @@ async function lawChat(id, me, after) {
         <p class="small muted" style="margin:4px 0 0">${esc(tr('المستند حتى 15 ميجابايت، ويُحفظ في وعد ويراه طرفا الطلب فقط.'))}</p>` : ''}
       ${!me && live ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('إغلاق الطلب وتقييم المكتب'))}</summary><div class="row" style="gap:6px;margin-top:6px"><select id="lcrate" style="width:auto">${[5, 4, 3, 2, 1].map(n => opt(n, '★'.repeat(n), '')).join('')}</select><button type="button" class="btn sm" id="lcclose">${esc(tr('إغلاق الطلب'))}</button></div></details>` : ''}`,
     { wide: true });
+  if ($('#lcres', d)) $('#lcres', d).onclick = () => busy($('#lcres', d), async () => { try { await db.rpc('law_request_resume', { p_request: id, p_consent: true }); d.close(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   const log = $('#lclog', d); log.scrollTop = log.scrollHeight;
   let last = x.now, stop = false;
   const pull = async () => { if (stop || !d.open) return; try { const y = await db.rpc('law_chat', { p_request: id, p_after: last }); last = y.now;
@@ -289,7 +305,7 @@ function lawRingStop() { if (LCALL.ring) { clearInterval(LCALL.ring.t); try { LC
 // someone is calling: shown wherever the user is in Waad (legal team / firm portal)
 const LSEEN = new Set();
 async function lawCallCheck() {
-  if (!S.session || LCALL.id || document.visibilityState !== 'visible') return;
+  if (!S.session || LCALL.id || document.visibilityState !== 'visible' || S.officeKind === 'acct') return;
   const firm = /@firm\.waad\.app$/i.test((S.session.user || {}).email || '');
   if (!firm && !(S.cid && typeof legalTeam === 'function' && legalTeam())) return;
   const xs = await db.rpc('law_call_incoming').catch(() => []); const c = (xs || []).find(z => !LSEEN.has(z.id)); if (!c) return;

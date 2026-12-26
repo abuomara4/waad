@@ -143,6 +143,16 @@ with sync_playwright() as pw:
     ok(len(fn) == 2 and fn[0]['token'] == 'tok-1' and fn[1]['token'] == 'tok-2' and fn[1]['p']['email'] == 'firm@example.com' and fn[1]['p']['consents']['verify'] is True
        and not any(u.endswith('/rest/v1/rpc/law_firm_apply') for u, _ in sent), 'partners (0273): the application and a fresh token go to the Edge Function only, never the direct path')
     ok(not csp, 'partners (0273): no Content-Security-Policy error with the robot check off or on %s' % csp[:2])
+    # 0380: the accounting offices' page runs the same script with its own questions
+    ac = re.sub(r"var TSK='[^']*'", "var TSK=''", open(os.path.join(SITE, 'accountants.html'), encoding='utf-8').read()); sent.clear()
+    ok('frame-src https://challenges.cloudflare.com;' in ac and 'محام' not in re.search(r'<form.*?</form>', ac, re.S).group(0) and '__' not in re.search(r'<form.*?</form>', ac, re.S).group(0), 'accountants (0380): the robot check may load there too, and the form asks an accounting office only')
+    c.route('https://waad.test/accountants.html', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=ac)); g.goto('https://waad.test/accountants.html'); g.wait_for_selector('#lfap')
+    g.fill('#lfap [name=name]', 'مكتب الميزان'); g.select_option('#lfap [name=ft]', 'individual'); g.fill('#lfap [name=lic]', 'A-1234'); g.fill('#lfap [name=scope]', 'مراجعة الحسابات'); g.select_option('#lfap [name=city]', 'الرياض'); g.fill('#lfap [name=addr]', 'حي العليا شارع 5'); g.click('#lfnext')
+    ok('اختر ما يقدمه المكتب' in g.inner_text('#lfmsg'), 'accountants (0380): what the office offers is asked'); g.check('#lfap [name=of][value=audit]'); g.click('#lfnext')
+    g.fill('#lfap [name=contact]', 'محاسب الاختبار'); g.select_option('#lfap [name=role]', 'accountant'); g.fill('#lfap [name=phone]', '0551234567'); g.fill('#lfap [name=email]', 'office@example.com'); g.click('#lfnext')
+    for x in ('c1', 'c2', 'c3', 'c4'): g.check('#lfap [name=%s]' % x)
+    g.click('#lfsend'); g.locator('#lfmsg', has_text='بقيت خطوة').wait_for(timeout=5000); ap = [_json.loads(b)['p'] for u, b in sent if u.endswith('/rest/v1/rpc/law_firm_apply')]
+    ok(len(ap) == 1 and ap[0]['kind'] == 'acct' and ap[0]['offers'] == ['audit'] and ap[0]['license_scope'] == 'مراجعة الحسابات' and ap[0]['consents']['verify'] is True, 'accountants (0380): the application goes with its kind, its offers and what the licence covers')
     # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
     import mimetypes
     LANGS = ['', 'en', 'ur', 'hi', 'tl', 'bn', 'zh']; gone = []
@@ -239,7 +249,7 @@ with sync_playwright() as pw:
     for w in (360, 390, 1001, 1100, 1280, 1366, 1440):
         g2.set_viewport_size({'width': w, 'height': 800})
         for l in LANGS:
-            for p in ('index.html', 'partners.html', 'pricing.html'):
+            for p in ('index.html', 'partners.html', 'accountants.html', 'pricing.html'):
                 g2.goto('https://site.test/' + (l + '/' if l else '') + p, wait_until='load'); g2.evaluate('document.fonts.ready')
                 o = g2.evaluate("""() => { const W = document.documentElement.clientWidth, b = [...document.querySelectorAll('header .bar > *, header nav a')].filter(x => x.offsetWidth).map(x => x.getBoundingClientRect());
                   return Math.round(Math.max(document.documentElement.scrollWidth - W, Math.max(...b.map(r => r.right)) - W, -Math.min(...b.map(r => r.left)))); }""")

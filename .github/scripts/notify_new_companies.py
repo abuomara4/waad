@@ -223,13 +223,21 @@ def filing_reminders():
     if not rows:
         print('filing reminders: none due'); return
     what = {'vat': ('إقرار ضريبة القيمة المضافة وسدادها', 'the VAT return and payment'), 'zakat': ('إقرار الزكاة وسدادها', 'the zakat return and payment'),
-            'wht': ('توريد ضريبة الاستقطاع', 'paying the withholding tax')}
+            'wht': ('توريد ضريبة الاستقطاع', 'paying the withholding tax'), 'deposit': ('إيداع القوائم المالية', 'depositing the financial statements')}
     n = 0
     for r in rows:
         if not r.get('email'):
             psql("select public.filing_reminder_sent('%s', '%s', '%s')" % (r['company_id'], r['kind'], r['due'])); continue
         ar, en = what[r['kind']]
         subject = 'تذكير: آخر موعد لـ%s %s' % (ar, r['due'])
+        if r['kind'] == 'deposit':   # 0380: the statements go to the Saudi Business Center, not to ZATCA (Companies Law art. 17/2, its regulation art. 5)
+            body, html = letter('موعد قريب: ' + ar, ['السلام عليكم ورحمة الله،', 'آخر موعد لإيداع القوائم المالية لمنشأة «%s» هو %s، بعد %d أيام.' % (r['name'], r['due'], int(r['days'])),
+                'القوائم جاهزة في وعد، وتودعها أنت لدى المركز السعودي للأعمال عبر برنامج الإيداع الإلكتروني.'],
+                facts=[('المنشأة', r['name']), ('آخر موعد', r['due'])], btn=(APP + '#/fs', 'افتح القوائم المالية'),
+                en=('Due soon: ' + en, ['The last day to deposit the financial statements of «%s» is %s, in %d days. The statements are ready in Waad; you deposit them with the Saudi Business Center.' % (r['name'], r['due'], int(r['days']))], 'Open it'))
+            if mail(r['email'], subject, body, html):
+                psql("select public.filing_reminder_sent('%s', '%s', '%s')" % (r['company_id'], r['kind'], r['due'])); n += 1
+            continue
         body, html = letter('موعد قريب: ' + ar, ['السلام عليكم ورحمة الله،', 'آخر موعد لـ%s لمنشأة «%s» هو %s، بعد %d أيام.' % (ar, r['name'], r['due'], int(r['days'])),
             'وعد جهّز الأرقام في «محاسبك في وعد»، وتقدّمه أنت في بوابة هيئة الزكاة والضريبة والجمارك.'],
             facts=[('المنشأة', r['name']), ('آخر موعد', r['due'])], btn=(APP + '#/mybooks', 'افتح محاسبك في وعد'),
@@ -1504,6 +1512,30 @@ def link_mails():
                 facts=[('الموضوع', p.get('subject', ''))], btn=(url, 'افتح الطلب'),
                 after=['الرابط خاص بمكتبكم لهذا الطلب، لا تشاركوه. والعقد والأتعاب بينكم وبين المنشأة مباشرة.'],
                 en=('A request for your firm' if p.get('new') else 'A new message on a request', ['«%s» sent your firm a request through Waad. The private link opens it; the engagement and fees are between you and the company.' % p.get('company', '')]))
+        elif r['kind'] == 'acctreq':   # 0380: a company's request to an accounting office, or something new from it; never what it is
+            url = APP + '?f=' + p.get('code', '')
+            subject = ('طلب جديد من «%s» عبر وعد' if p.get('new') else 'جديد من «%s» في بوابة المكاتب') % p.get('company', '')
+            job = {'books': 'مسك الدفاتر', 'audit': 'مراجعة الحسابات'}.get(p.get('role'), '')
+            body, html = letter('طلب جديد لمكتبكم' if p.get('new') else 'رد جديد من المنشأة', ['السلام عليكم «%s»،' % p.get('firm', ''),
+                ('اختارت منشأة «%s» مكتبكم في وعد. افتحوا بوابة المكاتب لقراءة الطلب وقبوله أو الاعتذار عنه.' if p.get('new') else 'أرسلت منشأة «%s» ردا أو مستندا إلى مكتبكم. تجدونه في بوابة المكاتب.') % p.get('company', '')],
+                facts=[('العمل', job)], btn=(url, 'افتح بوابة المكاتب'), after=['ادخلوا برمز مكتبكم واسم المستخدم. العقد والأتعاب بينكم وبين المنشأة مباشرة.'],
+                en=('A request for your office' if p.get('new') else 'Something new from a company', ['«%s» is waiting for you in the offices portal on Waad. Sign in with your office code and username.' % p.get('company', '')]))
+        elif r['kind'] == 'lawinvite' and p.get('kind') == 'acct':   # 0380: an approved accounting office
+            url = APP + '#/lfsetup/' + p['token']
+            subject = 'رمز مكتبكم ورابط إعداد بوابة المكاتب في وعد'
+            body, html = letter('أهلا بكم في مكاتب المحاسبة والمراجعة في وعد' if not p.get('again') else 'رابط إعداد جديد لبوابة المكاتب', ['السلام عليكم «%s»،' % p.get('firm', ''),
+                'اعتُمد مكتبكم في وعد. أنشئوا حساب مدير المكتب من الرابط أدناه، ثم أضيفوا موظفي المكتب من البوابة وكلفوا كل واحد بمنشآته.' if not p.get('again') else
+                'هذا رابط لإنشاء حساب مدير جديد لمكتبكم. لحماية المنشآت يتوقف اطلاع المكتب على كل منشأة بعد استخدامه حتى توافق المنشأة من جديد.'],
+                facts=[('رمز المكتب', p.get('code', '')), ('صفحة الدخول', APP + '?f=' + p.get('code', ''))], btn=(url, 'إعداد حساب مدير المكتب'),
+                after=['رابط الإعداد يعمل مرة واحدة خلال 14 يوما. لا تشاركوه.'],
+                en=('Welcome to accounting offices on Waad', ['Your office is approved. Sign in on Waad with your office code %s, then a username and password. Make the manager account from the link; it works once within 14 days.' % p.get('code', '')]))
+        elif r['kind'] == 'lawapply' and p.get('kind') == 'acct':   # 0380: an accounting office confirms its application
+            url = SITE + 'accountants.html#lfc=' + p['token']
+            subject = 'أكّدوا طلب انضمام مكتبكم إلى وعد'
+            body, html = letter('أكّدوا طلب الانضمام', ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
+                'وصلنا طلب انضمام «%s» إلى مكاتب المحاسبة والمراجعة في وعد بهذا البريد. افتحوا الرابط أدناه لتأكيده، فيصل الطلب إلى فريق وعد للتحقق.' % p.get('firm', '')],
+                btn=(url, 'تأكيد الطلب'), after=['الرابط صالح 24 ساعة. إن لم تقدّموا هذا الطلب فتجاهلوا الرسالة، ولن يُحفظ شيء.'],
+                en=('Confirm your application', ['An application for «%s» to join the accounting and audit offices on Waad was sent with this address. Open the link to confirm it (valid for 24 hours); if it was not you, ignore this e-mail and nothing is kept.' % p.get('firm', '')]))
         elif r['kind'] == 'lawinvite':   # 0240: an approved firm gets its code and the set-up link of its portal
             url = APP + '#/lfsetup/' + p['token']
             subject = 'رمز مكتبكم ورابط إعداد بوابة المكاتب في وعد'
