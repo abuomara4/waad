@@ -2684,7 +2684,9 @@ with sync_playwright() as pw:
     if o.locator('#rpbody [data-rt=adm]').count(): o.click('#rpbody [data-rt=adm]'); ok('معاملات واردة' in o.inner_text('#rpsec'), 'interactive report (0345): a department page shows its figures'); o.click('#rpbody [data-rt] >> nth=0')
     o.hover('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(200)
     ok(o.is_visible('#rptip') and '\n' in o.inner_text('#rptip'), 'interactive report: a chart shows its values on hover')
-    o.click('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(600)
+    o.click('#rpbody .rpch .rphit >> nth=-1')
+    try: o.wait_for_function("location.hash.includes('k=month') && document.querySelectorAll('#rpbody [data-rt]').length >= 5", timeout=15000)
+    except Exception: pass   # the check below says what is missing
     ok('k=month' in o.evaluate('location.hash') and o.locator('#rpbody [data-rt]').count() >= 5, 'interactive report: a chart column opens that period')
     o.select_option('#rpc', 'ly'); o.wait_for_selector('#rpbody [data-rt]'); o.wait_for_timeout(400)
     ok('c=ly' in o.evaluate('location.hash') and o.locator('#rpbody a.card.kpi[href]').count() >= 3, 'interactive report: compares with last year; each figure opens its screen')
