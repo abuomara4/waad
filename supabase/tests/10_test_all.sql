@@ -28325,6 +28325,92 @@ select t.ok(public.law_portal_view(:'lt80') is null and (select held_at is not n
 select t.err(format('select public.law_portal_reply(%L, %L)', :'lt80', 'رد'), 'غير صالح', 'law firms (0380): nor is it answered');
 select pg_temp.as80(:'o80') \g /dev/null
 set role authenticated;
+-- ---------- after the second review ----------
+reset role;
+-- B1: an advance from a customer on a project is no pay; the hours of staff on it are
+select public.post_journal(:'c80', (:y80 || '-03-10')::date, 'دفعة مقدمة من عميل مشروع', 'project', null, '[{"a":"1110","d":50000},{"a":"2100","c":50000}]') is not null \g /dev/null
+select public.post_journal(:'c80', (:y80 || '-03-20')::date, 'تكلفة ساعات العمل', 'project', null, '[{"a":"5100","d":640},{"a":"5200","c":640}]') is not null \g /dev/null
+select public.acct_journal(:'c80', make_date(:y80, 3, 1), make_date(:y80, 3, 31), false, make_date(:y80, 3, 1), make_date(:y80, 3, 31)) as jp80 \gset
+select t.ok((select count(*) = 2 and sum((x->>'debit')::numeric) = 50000 from jsonb_array_elements(:'jp80'::jsonb) x where x->>'memo' = 'دفعة مقدمة من عميل مشروع' and x->>'date' = :'y80' || '-03-10')
+  and (select sum((x->>'debit')::numeric) = 640 and count(*) = 2 from jsonb_array_elements(:'jp80'::jsonb) x where x->>'source' = 'payroll'), 'offices (0380): a customer''s project advance stands on its own line, only the hours of staff are pay', left(:'jp80', 500));
+-- names of businesses, streets and customers; names far apart
+select t.ok((select x->>'t' = v from jsonb_array_elements(public.acct_clean(:'c80', jsonb_build_array(jsonb_build_object('t', v)), '{t}', '{}')) x), 'offices (0380): no person of the staff: ' || v)
+  from unnest(array['مؤسسة أحمد الغامدي للمقاولات', 'إيجار شارع الأمير أحمد بن سالم', 'للعميل أحمد سالم فاتورة 12', 'أحمد مندوب مصنع الرياض عند الغامدي']) v;
+select t.ok((select x->>'t' = 'مخفي: قد يكون فيه بيانات موظف' from jsonb_array_elements(public.acct_clean(:'c80', jsonb_build_array(jsonb_build_object('t', v)), '{t}', '{}')) x), 'offices (0380): still hidden: ' || v)
+  from unnest(array['أحمد بن سالم الغامدي', 'مصروف مؤسسة النور سلمه أحمد الغامدي', 'حوالة SA0380000000608010167519', 'هوية 1055667788']) v;
+-- B2: many hidden texts in one journal: the same answer as one by one, and in time
+select t.ok((select jsonb_agg(public.acct_clean(:'c80', jsonb_build_array(x), '{t}', '{p}')->0 order by o) = public.acct_clean(:'c80', jsonb_agg(x order by o), '{t}', '{p}') and count(*) = 60
+    from (select g o, jsonb_build_object('i', g, 't', case g % 4 when 0 then 'سلفة أحمد الغامدي ' || g when 1 then null when 2 then 'فاتورة ' || (g % 6) else 'نورة عبدالله' end, 'p', case when g % 5 = 0 then 'أحمد بن سالم الغامدي' else 'مورد ' || g end) x from generate_series(1, 60) g) z), 'offices (0380): all at once hides what one by one hides, in the same order');
+set statement_timeout = '8s';
+select jsonb_agg(jsonb_build_object('i', g, 't', case when g % 2 = 0 then 'سلفة أحمد الغامدي رقم ' || g else 'مصروف رقم ' || g end)) as big80 from generate_series(1, 6000) g \gset
+select count(*) as nh80 from jsonb_array_elements(public.acct_clean(:'c80', :'big80'::jsonb, '{t}', '{}')) x where x->>'t' like 'مخفي%' \gset
+set statement_timeout = 0;
+select t.ok(:nh80 = 3000, 'offices (0380): three thousand hidden texts inside the time a user has');
+-- the first link of an office keeps the request that waits for it; a later one, or another address, holds it
+create function pg_temp.bossa80(f uuid, u uuid, n text) returns void language plpgsql as $$
+declare p jsonb; tk text; begin
+  perform pg_temp.as80('00000000-0000-0000-0000-000000038005'); perform public.platform_law_firm_invite(f);
+  select o.payload->>'token' into tk from public.mail_outbox o join public.law_firm_invites i on i.firm_id = f and i.used_at is null and i.expires_at > now() and i.token = encode(sha256(convert_to(o.payload->>'token', 'UTF8')), 'hex') where o.kind = 'lawinvite' and o.ref_id = f;
+  perform set_config('request.jwt.claim.sub', '', false); p := public.law_firm_setup_prepare(tk, n, 'مدير ' || n);
+  insert into auth.users(id, email) values (u, p->>'email'); perform pg_temp.as80(u::text); perform public.law_firm_user_claim(p->>'nonce'); end $$;
+insert into public.law_firms(name, license_no, email, kind, offers, code) values ('مكتب جديد 380', 'NEW-380', 'new@380.sa', 'acct', '{books}', 'A380NEW') returning id as fn80 \gset
+\set v80 '00000000-0000-0000-0000-000000038021'
+\set w81 '00000000-0000-0000-0000-000000038022'
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.acct_engage(:'c80', replace('{"role":"books","firm":"' || :'fn80' || '",' || :'eg80', :'y80' || ',"contact', :y80 || ',"contact')::jsonb, true) as en80 \gset
+reset role; select pg_temp.bossa80(:'fn80', :'v80', 'firstone') \g /dev/null
+set role authenticated;
+select t.ok((select x->>'status' = 'sent' from jsonb_array_elements(public.acct_clients()) x), 'offices (0380): the first link keeps the request sent before it');
+select public.acct_decide(:'en80', true, '{"secrecy":true}') \g /dev/null
+reset role; select pg_temp.bossa80(:'fn80', :'w81', 'later') \g /dev/null
+set role authenticated;
+select t.ok(public.acct_clients() = '[]' and (public.law_firm_me()->>'relinked')::boolean, 'offices (0380): a manager from a later link learns no client, not even that one waits');
+select pg_temp.as80(:'v80') \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(x->>'status' = 'held' and x->>'company' = 'منشأة الدفاتر 380' and not (x->>'open')::boolean and not x ?| array['contact_name', 'scope', 'dates', 'unread']) from jsonb_array_elements(public.acct_clients()) x), 'offices (0380): who knew the client before sees that it waits, and no more');
+select t.err(format('select public.acct_room(%L)', :'en80'), 'غير مصرح', 'offices (0380): and opens nothing of it');
+reset role; select t.ok((select hold_note like '%تأكدوا من المكتب%' and held_at is not null from public.acct_engagements where id = :'en80'), 'offices (0380): the owner reads why');
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select t.ok((public.acct_waiting(:'c80')->>'approve')::int >= 1, 'offices (0380): and has it among his alerts'); select public.acct_approve(:'en80', true, true) \g /dev/null
+reset role; update public.law_firms set email = 'moved@380.sa' where id = :'fn80';
+select t.ok((select status = 'owner_wait' from public.acct_engagements where id = :'en80'), 'offices (0380): another address of the office asks for consent again');
+-- papers: what the office sent stays while the engagement goes on; a deletion is no opening
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.acct_approve(:'en80', true, true) \g /dev/null
+select pg_temp.as80(:'v80') \g /dev/null
+select public.acct_decide(:'en80', true, '{"secrecy":true}') \g /dev/null
+insert into public.acct_files(engagement_id, company_id, side, file_name, mime, data) values (:'en80', :'c80', 'firm', 'paper.pdf', 'application/pdf', 'JVBERi0xLjQKJSBvayB0ZXN0') returning id as pf80 \gset
+select public.acct_room(:'en80') is not null \g /dev/null
+select pg_temp.as80(:'o80') \g /dev/null
+insert into public.acct_files(engagement_id, company_id, side, file_name, mime, data) values (:'en80', :'c80', 'company', 'mine.pdf', 'application/pdf', 'JVBERi0xLjQKJSBvayB0ZXN0') returning id as pc80 \gset
+select t.err(format('select public.acct_file_delete(%L)', :'pf80'), 'قبل إنهاء الارتباط', 'offices (0380): the office''s papers are not deleted while it works');
+select (x->>'opens')::int as op80 from jsonb_array_elements(public.acct_company(:'c80')->'list') x where x->>'id' = :'en80' \gset
+select public.acct_file_delete(:'pc80') \g /dev/null
+select t.ok((select (x->>'opens')::int = :op80 and :op80 > 0 from jsonb_array_elements(public.acct_company(:'c80')->'list') x where x->>'id' = :'en80') and (select l->>'what' = 'delete' from jsonb_array_elements(public.acct_room(:'en80')->'log') l limit 1), 'offices (0380): the owner deletes his own, it is written as a deletion and counted as no opening');
+select public.acct_end(:'en80', 'اختبار') \g /dev/null
+select public.acct_file_delete(:'pf80') \g /dev/null
+reset role; select t.ok(not exists(select 1 from public.acct_files where id = :'pf80'), 'offices (0380): after the end he may');
+-- a law firm without accounts whose address changed: the old link stays dead after the company agrees, a new one goes to the new address
+select t.ok(not exists(select 1 from public.law_firm_users where firm_id = :'lw80'), 'law firms (0380): (no account)');
+delete from public.mail_outbox where ref_id = :'lq80';
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.law_request_resume(:'lq80', true) \g /dev/null
+reset role;
+select t.ok(public.law_portal_view(:'lt80') is null, 'law firms (0380): the link in the old mailbox stays dead after the company agrees');
+select t.err(format('select public.law_portal_reply(%L, %L)', :'lt80', 'رد'), 'غير صالح', 'law firms (0380): for answers too');
+select t.ok((select count(*) = 1 and bool_and(to_email = 'other@380.sa' and public.law_portal_view(payload->>'token')->>'subject' = 'استشارة 380') from public.mail_outbox where ref_id = :'lq80' and kind = 'lawfirm'), 'law firms (0380): a new link goes to the new address and opens it');
+-- the firm is told what waits, as far as it knew it
+insert into public.law_firms(name, license_no, email) values ('محاماة ثانية 380', 'LW-381', 'law2@380.sa') returning id as lx80 \gset
+\set y81 '00000000-0000-0000-0000-000000038023'
+\set z81 '00000000-0000-0000-0000-000000038024'
+select pg_temp.lawboss80(:'lx80', :'y81', 'knew') \g /dev/null
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.law_request_open(:'c80', :'lx80', 'طلب معروف 380', 'تفاصيل سرية لا يراها غريب', 'المالك', null, null, null, false, true) as lz80 \gset
+reset role; select pg_temp.lawboss80(:'lx80', :'z81', 'came') \g /dev/null
+set role authenticated; select t.ok(public.law_firm_held() = '[]' and public.law_firm_inbox() = '[]' and (public.law_firm_me()->>'relinked')::boolean, 'law firms (0380): who came later gets neither a name nor a number');
+select pg_temp.as80(:'y81') \g /dev/null
+select t.ok(public.law_firm_held() = '[{"company": "منشأة الدفاتر 380", "subject": "طلب معروف 380"}]'::jsonb, 'law firms (0380): who knew the request sees that it waits for the company', public.law_firm_held()::text);
+select pg_temp.as80(:'o80') \g /dev/null
+select t.err('select public.law_firm_held()', 'غير مصرح', 'law firms (0380): for firms only');
 -- the bookkeeper: drafts, never postings
 select public.acct_engage(:'c80', replace('{"role":"books","firm":"' || :'fi80' || '",' || :'eg80', :'y80' || ',"contact', (:y80 + 1) || ',"contact')::jsonb || jsonb_build_object('fy_from', :y80 + 1), true) as w80 \gset
 select pg_temp.as80(:'m80') \g /dev/null

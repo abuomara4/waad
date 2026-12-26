@@ -111,6 +111,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
     const fn = id => (fs.find(f => f.id === id) || {}).name || '—';
     const RST = { sent: ['بانتظار رد المكتب', 'wait'], accepted: ['قبل المكتب', 'ok'], declined: ['اعتذر المكتب', 'bad'], closed: ['مغلق', ''] };
     box.innerHTML = `<div class="note" style="margin-bottom:12px">${esc(tr('مكاتب محاماة مرخصة شريكة لوعد. وعد يوصلك بالمكتب فقط ولا يقدم رأيا قانونيا، والعقد والأتعاب بينك وبين المكتب مباشرة.'))}</div>
+      ${rq.some(r => r.held_at) ? `<div class="note" id="lgheld" style="margin-bottom:12px"><b>${esc(tr('طلبات تنتظر موافقتكم من جديد'))}</b><p class="small">${esc(tr('تغيّر بريد المكتب أو أُنشئ له مدير جديد برابط إعداد جديد، فتوقف اطلاعه. تأكدوا من المكتب على رقم تعرفونه، ثم افتحوا الطلب ووافقوا، أو أغلقوه.'))}</p>${rq.filter(r => r.held_at).map(r => `<button type="button" class="btn sm" data-lgh="${r.id}" style="margin:2px"><span data-nt>${esc(r.subject)}</span> · <span data-nt>${esc(fn(r.firm_id))}</span></button>`).join('')}</div>` : ''}
       <div class="grid" style="margin-bottom:14px">${fs.map(f => `<div class="card"><h3 style="margin-top:0" data-nt>${esc(LANG === 'en' && f.name_en ? f.name_en : f.name)}</h3>
           <div class="small muted">${esc(tr('رقم الترخيص'))} <span class="num" dir="ltr">${esc(f.license_no)}</span>${f.city ? ' · ' + esc(f.city) : ''}${f.rating ? ` · ★ <span class="num">${f.rating}</span> (<span class="num">${f.ratings}</span>)` : ''}</div>
           ${(f.specialties || []).length ? `<div style="margin:6px 0">${f.specialties.map(x => `<span class="badge" data-nt>${esc(x)}</span>`).join(' ')}</div>` : ''}
@@ -128,6 +129,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
         async x => { await db.rpc('law_request_open', { p_company: S.cid, p_firm: f.id, p_subject: x.sub, p_details: x.det, p_contact_name: x.cn, p_contact_phone: blank(x.cp), p_contact_email: blank(x.ce),
           p_case: blank(x.case), p_share_case: !!x.shc, p_consent: !!x.ok }); toast(tr('أُرسل الطلب، ويصل المكتب بريد من وعد خلال دقائق')); }, { wide: true, ok: tr('إرسال') }); });
     bindRows(box, rq, r => lawChat(r.id, null, () => route()));
+    $$('[data-lgh]', box).forEach(b => b.onclick = () => lawChat(b.dataset.lgh, null, () => route()));
   }
 
   if (tab === 'poas') {

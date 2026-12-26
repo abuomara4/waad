@@ -1637,6 +1637,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو أصناف يدويا	Or items by hand
 أو أضف زيارة بنفسك	or add a visit yourself
 أو أعفه من صورة البصمة إن كانت مطلوبة منه	or lift the punch photo if it is required from him
+أو أغلقوه	or close it
 أو أكثر من الإيرادات	or more of revenue
 أو ألغه	or cancel it
 أو ألغه وقدّم طلبا جديدا إن تغيرت التواريخ أو المبلغ	or cancel it and submit a new one if the dates or the amount change
@@ -1882,6 +1883,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أوجه الإخفاق أو الضعف أو الطوارئ التي أثرت أو قد تؤثر في الأداء المالي	Failures, weaknesses or emergencies that affected or may affect financial performance
 أوراق العمل	Working papers
 أوراق العمل والعينات والأدلة محفوظة لا تُعدّل ولا تُحذف	Working papers, samples and evidence are kept; they cannot be edited or deleted
+أوراق المكتب لا تُحذف قبل إنهاء الارتباط	The office's papers are not deleted before the engagement ends
 أوزان المراحل	milestone weights
 أوزبكي	Uzbek
 أوصى المكتب به	The office recommended it
@@ -2317,6 +2319,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُنشئ حساب بهذا الرقم للتو من مكان آخر	An account with this number was just created elsewhere
 أُنشئ حساب بهذا الرقم من مكان آخر	An account with this number was created from somewhere else
 أُنشئ للمكتب حساب مدير جديد برابط إعداد جديد	A new manager account was made for the office from a new set-up link
+أُنشئ للمكتب حساب مدير من قبل	A manager account was already made for the office
+أُنشئ لمكتبكم أكثر من مدير برابط إعداد	More than one manager was made for your office from a set-up link
 أُنشئ منصب لهذا البند من قبل	A position was already created for this item
 أُنشئت	Created
 أُنشئت أو حُدّثت قواعد الاعتماد	Approval rules created or updated
@@ -8884,6 +8888,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الطلبات التي تنتظر قرارك	Requests awaiting your decision
 الطلبات السابقة	Earlier requests
 الطلبات السابقة باقية	earlier orders are kept
+الطلبات السابقة لا تظهر لمن انضم بعد ذلك حتى توافق كل منشأة من جديد	Earlier requests do not show to who joined later until each company agrees again
 الطلبات القانونية	Legal requests
 الطلبات المؤجلة	Backorders
 الطلبات المحددة	Chosen orders
@@ -13128,6 +13133,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تأكد موعدك	Your appointment is confirmed
 تأكدت من جهود التحصيل ومن إشعار العميل وفق شروط المادة	I have confirmed the collection efforts and the customer notice under the conditions of Article
 تأكدوا من المكتب أولا	Check with the office first
+تأكدوا من المكتب على رقم تعرفونه	Check with the office on a number you already know
 تأكيد	Confirm
 تأكيد الأمر والمواعيد	Confirm the order and dates
 تأكيد الإرسال	Confirm sending
@@ -14710,6 +14716,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيير الاسم	Rename
 تغيير الباقة	Change plan
 تغيير الباقة للاشتراك المفعّل فقط	A plan can be changed on an active subscription only
+تغيير البريد يوقف اطلاع المكتب على كل منشأة حتى توافق من جديد	Changing the e-mail stops the office's access to each company until it agrees again
 تغيير التكلفة	Cost change
 تغيير التكليف أو المستندات	Change the assignment or documents
 تغيير الحالة	Change status
@@ -14768,6 +14775,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيّر المسؤول	Person responsible changed
 تغيّر المستند عن المعتمد	The document changed from what was approved
 تغيّر بريد المكتب أو أُنشئ له مدير جديد	The office's e-mail changed or a new manager was made for it
+تغيّر بريد المكتب أو أُنشئ له مدير جديد برابط إعداد جديد	The office's e-mail changed, or a new manager was made for it from a new set-up link
+تغيّر بريد مكتبكم أو أُنشئ له مدير جديد برابط إعداد جديد	Your office's e-mail changed, or a new manager was made for it from a new set-up link
 تغيّر بعد القبول	Changed after acceptance
 تغيّر رصيد	The balance changed for
 تغيّر سعر	The price changed for
@@ -15391,6 +15400,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تواصل معهم قبل ما تنتهي التجربة	Contact them before the trial ends
 تواصل معهم قبل موعد قرار الحذف	contact them before the deletion decision date
 تواصلت مع المالك ويرغب في باقة أكبر	I contacted the owner, who wants a larger plan
+تواصلوا معها لتوافق من صفحة المكتب في حسابها	Ask it to agree from the office page in its account
+تواصلوا معها لتوافق من صفحة مكاتب المحاماة في حسابها	Ask it to agree from the law firms page in its account
 توافق منشأتك أولا	Your company approves first
 توثيق العقد في قوى	Authenticate the contract on Qiwa
 توثيق العقد في منصة قوى	Contract documented in Qiwa
@@ -15475,6 +15486,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 توقف	paused
 توقف إرسال الإشعارات الآلية	Automatic notifications stopped reaching
 توقف اطلاع المكتب	The office's access has stopped
+توقف اطلاع مكتب المحاماة	A law firm's access has stopped
+توقف اطلاعكم مؤقتا	Your access is paused
 توقف الاطلاع	Access has stopped
 توقف التواصل	Stopped responding
 توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة	sign-in to it from the same network stops until the time is over
@@ -15855,6 +15868,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم اعتمدها من	then approve it from
 ثم افتح الرابط مرة أخرى	then open the link again
 ثم افتحه من أيقونته وفعّل التنبيهات	then open it from its icon and turn notifications on
+ثم افتحوا الطلب ووافقوا	then open the request and agree
 ثم الأرصدة الافتتاحية في تاريخ البدء	then the opening balances at the start date
 ثم الأقرب زيارة إلى هذا العميل بخط مستقيم	then the nearest other visit to this customer in a straight line
 ثم الأقل حملا في اليوم	then the lowest load that day
@@ -17958,6 +17972,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع سببه	Check why
 راجع سياسة المنشأة وأمانة المجلس	Check the company's policy and the board secretariat
 راجع شروط البرنامج في حسابك لدى الصندوق قبل كل مطالبة	Check the programme's terms in your account with the fund before each claim
+راجع طلباتك له ووافق من جديد	review your requests to it and agree again
 راجع عنوان الخطة ومدتها	Check the plan title and period
 راجع في الدليل ما يخص هذه الأسئلة ثم أعد الاختبار	Review these questions in the guide, then retake the quiz
 راجع في الدليل ما يخص هذه الأسئلة ثم أعد الاختبار:	Review these questions in the guide, then retake the quiz:
@@ -17981,6 +17996,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع نص الأمر قبل التنفيذ	Check the order's text before applying it
 راجع نوع القناة واسمها ونسبة الزيادة	Check the channel's platform, name and markup
 راجع نوع الموسم واسمه ونسبة التغيير	Check the season type, name and change percentage
+راجع ووافق من جديد	Review and agree again
 راجعه	Reviewed by
 راجعه الآن	Review it now
 راجعه في المتجر	review it in the store
@@ -20864,6 +20880,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلبات تنتظر	Requests waiting
 طلبات تنتظر الاعتماد	Requests awaiting approval
 طلبات تنتظر قبولك	Requests awaiting your approval
+طلبات تنتظر موافقتكم من جديد	Requests waiting for you to agree again
 طلبات جارية	Requests in progress
 طلبات جديدة	New requests
 طلبات جديدة من المتجر الإلكتروني	new orders from the online store
@@ -22148,8 +22165,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فتظهر هنا قيد الدراسة	and it appears here as under study
 فتعتمدها الموارد البشرية ثم المالية	HR then finance approve them
 فتعود إلى دفعتها	and it goes back to its batch
+فتنتظر هذه الطلبات حتى توافق المنشأة من جديد	so these requests wait until the company agrees again
+فتنتظر هذه المنشآت حتى توافق من جديد	so these companies wait until they agree again
 فتنتهي في	so it ends on
 فتنقل أحد أوامره	and you move one of its orders
+فتوقف اطلاعه	so its access stopped
 فتوقف اطلاعه حتى توافقوا من جديد	so its access stopped until you agree again
 فتوقف اطلاعه على هذا الطلب ومحادثته ومستنداته حتى توافقوا من جديد	so its access to this request, its chat and documents stopped until you agree again
 فتُباع قبل وصول فاتورة المورد	so they can be sold before the supplier bill arrives
@@ -22944,6 +22964,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قد يكون الرمز منسوخا أو الخطاب غير صادر من وعد	The code may be copied or the letter was not issued from Waad
 قد يكون المالك هو المبلَّغ عنه	The owner may be the person reported
 قد يكون سببه طلبات أخرى في التقرير أو مبالغ مردودة	It may come from other orders in the report or refunded amounts
+قد يكون فيه بيانات موظف	may hold staff details
 قد يمر اسم كُتب ناقصا أو بخطأ	a name written in part or misspelt may pass
 قديم	old
 قديمة	Old
@@ -29142,6 +29163,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 منسقة عمليات	Operations Coordinator
 منشآت	Companies
 منشآت الآن	companies now
+منشآت المكتب السابقة لا تظهر حتى توافق كل منشأة من جديد	The office's earlier companies do not show until each agrees again
 منشآت تأثرت	Companies affected
 منشآت دخلت آخر	Companies signed in, last
 منشآت لكل حساب	companies per account
@@ -30728,6 +30750,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وإذا اختلفت السنة المالية تُحسب بالأيام الفعلية	and when the financial year differs it is by actual days
 وإذا امتلأت تدخل قائمة الانتظار وتأخذ أول مقعد يُفرغ	and if it is full you join the waiting list and take the first seat that frees
 وإذا تأخر الوضع فنقص ما بعده عن ستة أسابيع فالباقي إجازة بدون أجر	If the birth is late and less than six weeks remain after it, the rest is leave without pay
+وإذا سجلتم موظفا موردا ظهر مبلغ كل سند له بيومه	If you entered an employee as a supplier, each voucher shows its amount and day
 وإذا فيه رسالة خطأ اكتبها	and if there is an error message, write it
 وإذا كان لديكم موظف واحد فالإجمالي هو راتبه	If you have one employee, the total is that person's pay
 وإذا كان مطابقا له لا يتغير شيء	and if it matches nothing changes
@@ -32696,6 +32719,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويُخرج ملف حماية الأجور	with the wage protection file
 ويُخصم الفرق في مسير الراتب بعد الاعتماد	and the difference is deducted in payroll after approval
 ويُخصم المخزون وتُقيد تكلفة المبيعات	stock is reduced and cost of sales is posted
+ويُخفى اسمه إن طابق سجل الموظفين	and the name is hidden when it matches the staff record
 ويُخفى كل بيان فيه اسم موظف	and any description with an employee's name is hidden
 ويُدفع بفاتورة مورد في المشتريات	and paid through a supplier bill in purchasing
 ويُذكَّر المتأخر منهم بإشعار على جواله قبل الموعد بثلاثة أيام وكل يوم بعد تجاوزه	and those running late get a reminder on their phone three days before the due date and every day after it passes
