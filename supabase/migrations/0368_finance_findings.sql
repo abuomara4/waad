@@ -636,5 +636,23 @@ select public.zz_p368('subledger_recon', '''diff'', round(g_inv - inv, 2))),', '
           where l.company_id = p_company and e.date <= p_as_of and (a.code = ''1700'' or a.code in (select f.asset_account from public.fixed_assets f where f.company_id = p_company))), 0), 2) g,
        round(coalesce((select sum(x.cost) from public.fixed_assets f cross join lateral public.asset_fig(f.id) x where f.company_id = p_company and f.acquire_date <= p_as_of and (f.status <> ''disposed'' or f.disposed_on > p_as_of)), 0), 2) r) z)),');
 
+-- N1: keys that begin with «_» are the server's own words between its functions (_sa, _fa, _fp, _vt, _lt, _li). They are taken out of every document
+-- that comes from outside, in its head and its lines, before anything reads it; they stay only inside the call that made them (waad.fx_doc)
+create or replace function public.doc_clean(p_doc jsonb) returns jsonb language sql stable set search_path = public as $$
+  select case when jsonb_typeof(p_doc) <> 'object' or coalesce(current_setting('waad.fx_doc', true), '') = txid_current()::text then p_doc else
+    (select coalesce(jsonb_object_agg(k, case when k = 'lines' and jsonb_typeof(v) = 'array' then (select coalesce(jsonb_agg(case when jsonb_typeof(l) = 'object'
+         then (select coalesce(jsonb_object_agg(x.key, x.value), '{}') from jsonb_each(l) x where left(x.key, 1) <> '_') else l end order by o), '[]') from jsonb_array_elements(v) with ordinality t(l, o)) else v end), '{}')
+       from jsonb_each(p_doc) e(k, v) where left(k, 1) <> '_') end $$;
+revoke all on function public.doc_clean(jsonb) from public, anon, authenticated;
+do $$ declare f text; o oid; d text; begin
+  foreach f in array array['post_purchase_bill', 'post_purchase_bill_wh', 'post_sales_invoice', 'post_sales_invoice_wh', 'post_sales_invoice_sn', 'post_sales_invoice_tax', 'post_debit_note', 'pos_sale', 'order_invoice',
+                           'sales_doc_save', 'sales_doc_save_wh', 'po_save', 'po_save_wh', 'po_bill'] loop
+    for o in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = f loop
+      d := pg_get_functiondef(o); if position('public.doc_clean(p_doc)' in d) > 0 then continue; end if;
+      if d !~ '\nbegin\s' or d !~ 'p_doc jsonb' then raise exception '0368: % has no document to clean', f; end if;
+      execute regexp_replace(d, '\nbegin\s', E'\nbegin\n  p_doc := public.doc_clean(p_doc);   -- 0368\n  ');
+    end loop;
+  end loop; end $$;
+
 drop function public.zz_p368(text, text, text);
 drop function public.zz_r368(text, text, text, text);
