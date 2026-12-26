@@ -62,9 +62,12 @@ create or replace function public.pay_taken(p_emp uuid, p_kind text, p_from date
   select coalesce(sum(case when p_kind = 'sick' then 1 else k.part - k.refunded_part end), 0), coalesce(sum(k.weight), 0) from public.payroll_takes k join public.payroll_runs r on r.id = k.run_id
    where k.employee_id = p_emp and k.kind = p_kind and k.day between p_from and p_to and k.refunded_part < k.part and r.status <> 'draft' and r.id is distinct from p_run $$;
 revoke all on function public.pay_lock(uuid), public.pay_week_day(uuid, date), public.pay_taken(uuid, text, date, date, uuid) from public, anon, authenticated;
--- days a weekly payroll has paid are not paid again by the month
+-- the days of wage an off-cycle run pays (pay_days_run): known by their dates, so that no payroll pays them again and they leave the look-back list once approved
+alter table public.pay_oc_lines add column if not exists wage_days datemultirange;
+-- days a weekly payroll has paid are not paid again by the month, nor those an approved off-cycle run has paid
 select pg_temp.p78('wage_month', $a$(coalesce(p_last, e.end_date) is null or coalesce(p_last, e.end_date) >= s.d)$a$, $n$(coalesce(p_last, e.end_date) is null or coalesce(p_last, e.end_date) >= s.d)
-           and not exists(select 1 from public.wage_week_lines wl join public.wage_weeks wk on wk.id = wl.week_id where wl.employee_id = p_emp and wk.status <> 'draft' and wl.gross > 0 and s.d between coalesce(wl.pay_from, wk.week_start) and coalesce(wl.pay_to, wk.week_end))$n$);
+           and not exists(select 1 from public.wage_week_lines wl join public.wage_weeks wk on wk.id = wl.week_id where wl.employee_id = p_emp and wk.status <> 'draft' and wl.gross > 0 and s.d between coalesce(wl.pay_from, wk.week_start) and coalesce(wl.pay_to, wk.week_end))
+           and not exists(select 1 from public.pay_oc_lines ol join public.pay_oc_runs ok_ on ok_.id = ol.run_id where ol.employee_id = p_emp and ok_.status <> 'draft' and ol.wage_days is not null and s.d <@ ol.wage_days)$n$);
 -- attendance goes on from the day after the last one counted, also when that is inside this period (his last month ran to its end, then he stayed)
 select pg_temp.p78('payroll_line_recalc', $a$  vas := case when prev_thr is not null and prev_thr + 1 < vps then prev_thr + 1 else vps end;$a$, $n$  vas := case when prev_thr is not null then prev_thr + 1 else vps end;$n$);
 select pg_temp.p78('payroll_line_recalc', $a$status = 'approved' and from_date <= vpe and to_date >= vps;$a$, $n$status = 'approved' and from_date <= vpe and to_date >= vps;
@@ -178,6 +181,9 @@ begin
   union all
   select l.employee_id, 'week', w.id::text, wl.gross, wl.days, to_char(w.week_start, 'YYYY-MM') from l join public.wage_week_lines wl on wl.employee_id = l.employee_id and wl.gross > 0 join public.wage_weeks w on w.id = wl.week_id and w.status <> 'draft' and w.approved_at > l.c_at and w.week_end >= least(pp.ps, l.ot_from) and w.week_start <= me
   union all
+  select l.employee_id, 'days', 'oc ' || q.rid, q.am, l.paid_days - w_.days, to_char(ms, 'YYYY-MM') from l join (select ol.employee_id e, max(ol.run_id::text) rid, sum(ol.basic + ol.housing + ol.other) am from public.pay_oc_lines ol join public.pay_oc_runs ok_ on ok_.id = ol.run_id and ok_.status <> 'draft' and ok_.company_id = r.company_id
+       where ol.wage_days && daterange(ms, me, '[]') group by 1) q on q.e = l.employee_id cross join lateral public.wage_month(l.employee_id, ms, me) w_ where l.paid_days > w_.days
+  union all
   select l.employee_id, 'retro', coalesce((select md5(string_agg(i.id::text, ',' order by i.id)) from public.pay_retro_items i where i.employee_id = l.employee_id and i.status = 'approved'), '-'), l.retro - coalesce(i_.a, 0), null, (select to_char(max(make_date(y.year, y.month, 1)), 'YYYY-MM') from public.pay_retro_items i join public.payroll_runs y on y.id = i.settled_run where i.employee_id = l.employee_id and i.status = 'approved' and i.settled_run <> p_run)
      from l left join lateral (select sum(i.amount) a from public.pay_retro_items i where i.settled_run = p_run and i.employee_id = l.employee_id and i.status = 'approved') i_ on true where abs(l.retro - coalesce(i_.a, 0)) > 0.004
   union all
@@ -254,7 +260,7 @@ end $$;
 revoke all on function public.payroll_words_keep(uuid) from public, anon, authenticated;
 
 /* ================= 2. entered after the draft was prepared (H2): said, with a recalculation ================= */
--- end / hire: his first or last day; wage: a raise or an allowance; leave: unpaid or sick leave, or leave over a day counted as absence; att: overtime, lateness or
+-- basis: his pay basis; end / hire: his first or last day; wage: a raise or an allowance; leave: unpaid or sick leave, or leave over a day counted as absence; att: overtime, lateness or
 -- a punch corrected on a day the line has counted; prev: days of the month before that are due now; new: he belongs in this payroll and is not in it;
 -- late: days between this line and the approved one before or after it, or his settlement, that nobody would count; gap: days of the month before that no payroll will pay
 create or replace function public.payroll_changed_rows(p_run uuid) returns table(employee_id uuid, why text) language plpgsql stable security definer set search_path = public as $$
@@ -278,6 +284,9 @@ begin
   u as (select q.employee_id e, sum(greatest(0, least(q.to_date, case when l.z between ms and me then least(me, l.z) else vpe end) - greatest(q.from_date, vps, l.h) + 1)) n from l join public.requests q on q.employee_id = l.employee_id
          where q.kind = 'leave' and q.sub = 'unpaid' and q.status = 'approved' and q.from_date <= me and q.to_date >= vps group by 1)
   select l.employee_id, case when l.h > pe then 'hire' else 'end' end from l where l.h > pe or l.z < ms
+  union all
+  -- monthly when this was worked out, daily now
+  select l.employee_id, 'basis' from l where l.pb is distinct from 'monthly'
   union all
   select d.employee_id, case when d.kd is distinct from d.paid_days then case when d.h > ms then case when d.z between ms and me then 'end' else 'hire' end else 'end' end else 'wage' end from d where not (d.h > pe or coalesce(d.z < ms, false)) and (d.kd is distinct from d.paid_days or d.kg is distinct from d.gross)
   union all
@@ -311,18 +320,83 @@ begin
 end $$;
 revoke all on function public.payroll_stale_rows(uuid), public.payroll_changed_rows(uuid) from public, anon, authenticated;
 
--- monthly until a day inside the month, then daily: the monthly payroll leaves him out (it goes by his file today) and the weeks begin later. The days before the first week
--- that has him are in neither: named with the monthly wage of those days, and never paid by themselves
+-- the days of a month that somebody works by his file, less those a week (approved, or a draft with wages in it) or an off-cycle run has
+create or replace function public.pay_days_free(p_emp uuid, p_ms date, p_oc_draft boolean default true) returns datemultirange language sql stable security definer set search_path = public as $$
+  select case when x.f > x.t then '{}'::datemultirange else datemultirange(daterange(x.f, x.t, '[]'))
+      - coalesce((select range_agg(daterange(coalesce(wl.pay_from, w.week_start), coalesce(wl.pay_to, w.week_end), '[]')) from public.wage_week_lines wl join public.wage_weeks w on w.id = wl.week_id where wl.employee_id = p_emp and w.week_end >= p_ms and w.week_start <= p_ms + 31 and (wl.gross > 0 or w.status = 'draft')), '{}'::datemultirange)
+      - coalesce((select range_agg(g) from public.pay_oc_lines ol join public.pay_oc_runs o on o.id = ol.run_id cross join lateral unnest(ol.wage_days) g where ol.employee_id = p_emp and ol.wage_days is not null and (p_oc_draft or o.status <> 'draft')), '{}'::datemultirange) end
+    from (select greatest(p_ms, e.hire_date) f, least((p_ms + interval '1 month - 1 day')::date, public.riyadh_today() - 1, coalesce(e.end_date, 'infinity'::date)) t from public.employees e where e.id = p_emp) x $$;
+-- the wage of a stretch of days inside one month, by the payroll's own engine
+create or replace function public.pay_days_wage(p_emp uuid, p_from date, p_to date) returns table(days int, basic numeric, housing numeric, other numeric, rate_basic numeric, rate_housing numeric) language sql stable security definer set search_path = public as $$
+  select b.days - a.days, b.basic - a.basic, b.housing - a.housing, b.transport + b.allowances - a.transport - a.allowances, b.rate_basic, b.rate_housing from (select date_trunc('month', p_from)::date ms) m
+    cross join lateral public.wage_month(p_emp, m.ms, (m.ms + interval '1 month - 1 day')::date, p_to) b cross join lateral public.wage_month(p_emp, m.ms, (m.ms + interval '1 month - 1 day')::date, p_from - 1) a $$;
+-- monthly, then daily inside a month (or daily, monthly for some days, then daily again): the monthly payroll leaves him out, for it goes by his file today, and the weeks
+-- have other days. The days before a week that has him are in neither: named with the monthly wage of those days, and never paid by themselves. Somebody who still has a
+-- line in any payroll of that month is not here: that payroll is recalculated first (payroll_changed_rows, basis). When his pay basis changed is read from the audit log
 create or replace function public.pay_basis_gap(p_company uuid, p_ms date) returns table(employee_id uuid, f date, t date, days int, amount numeric) language sql stable security definer set search_path = public as $$
-  select x.id, x.f, x.t, k.days, k.basic + k.housing + k.transport + k.allowances from (
-    select e.id, greatest(p_ms, e.hire_date) f, least((p_ms + interval '1 month - 1 day')::date, public.riyadh_today() - 1, coalesce(e.end_date, 'infinity'::date), coalesce((select min(coalesce(wl.pay_from, w.week_start)) from public.wage_week_lines wl join public.wage_weeks w on w.id = wl.week_id
-         where wl.employee_id = e.id and w.week_end >= p_ms and w.week_start < (p_ms + interval '1 month')::date), 'infinity'::date) - 1) t
-      from public.employees e where e.company_id = p_company and e.pay_basis = 'daily' and e.hire_date < (p_ms + interval '1 month')::date
-        and exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and r.status <> 'draft' and l.paid_days > 0 and make_date(r.year, r.month, 1) = (p_ms - interval '1 month')::date)
-        and not exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and r.status <> 'draft' and make_date(r.year, r.month, 1) = p_ms)
-        and not exists(select 1 from public.final_settlements s where s.employee_id = e.id and s.status in ('approved', 'paid'))) x
-    cross join lateral public.wage_month(x.id, p_ms, (p_ms + interval '1 month - 1 day')::date, x.t) k where x.f <= x.t $$;
-revoke all on function public.pay_basis_gap(uuid, date) from public, anon, authenticated;
+  with x as materialized (select e.id, public.pay_days_free(e.id, p_ms, false) mr from public.employees e where e.company_id = p_company and e.pay_basis = 'daily' and e.hire_date < (p_ms + interval '1 month')::date
+        and (exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and r.status <> 'draft' and l.paid_days > 0 and make_date(r.year, r.month, 1) = (p_ms - interval '1 month')::date)
+          or exists(select 1 from public.audit_log a where a.entity_id = e.id::text and a.entity = 'employees' and a.action = 'update' and a.data->'new'->>'pay_basis' = 'monthly' and a.data->'old'->>'pay_basis' = 'daily' and a.at >= p_ms and a.at < p_ms + interval '2 months'))
+        and not exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and make_date(r.year, r.month, 1) = p_ms)
+        and not exists(select 1 from public.final_settlements s where s.employee_id = e.id and s.status in ('approved', 'paid'))),
+  w as materialized (select x.id, max(coalesce(wl.pay_from, k.week_start)) l from x join public.wage_week_lines wl on wl.employee_id = x.id join public.wage_weeks k on k.id = wl.week_id and k.week_end >= p_ms and k.week_start < (p_ms + interval '1 month')::date group by 1)
+  select x.id, lower(g), upper(g) - 1, k.days, k.basic + k.housing + k.other from x left join w on w.id = x.id cross join lateral unnest(x.mr) g cross join lateral public.pay_days_wage(x.id, lower(g), upper(g) - 1) k
+   where (w.l is null or lower(g) < w.l) and k.days > 0 $$;
+-- why days can not be paid by an off-cycle run: they are in a payroll of their month (open or approved), in the next one as first-month days, in a settlement, or in a week.
+-- By number and not by date, for a payroll line keeps how many days it pays
+create or replace function public.pay_days_taken(p_emp uuid, p_days datemultirange, p_run uuid) returns boolean language sql stable security definer set search_path = public as $$
+  with m as (select date_trunc('month', lower(p_days))::date ms)
+  select (select coalesce(sum(k.days), 0) from unnest(p_days) g cross join lateral public.pay_days_wage(p_emp, lower(g), upper(g) - 1) k)
+       + (select coalesce(sum(l.paid_days), 0) from m join public.payroll_runs r on make_date(r.year, r.month, 1) = m.ms join public.payroll_lines l on l.run_id = r.id and l.employee_id = p_emp)
+       + (select coalesce(sum(l.arrears_days), 0) from m join public.payroll_runs r on make_date(r.year, r.month, 1) = (m.ms + interval '1 month')::date join public.payroll_lines l on l.run_id = r.id and l.employee_id = p_emp)
+       + (select coalesce(sum(case when date_trunc('month', f.end_date)::date = m.ms then coalesce((f.data->'last'->>'days')::numeric, 0) else 0 end + case when date_trunc('month', (f.data->'last'->>'prev_from')::date)::date = m.ms then coalesce((f.data->'last'->>'prev_days')::numeric, 0) else 0 end), 0)
+            from m join public.final_settlements f on f.employee_id = p_emp and f.status in ('approved', 'paid'))
+       > (select k.days from m cross join lateral public.wage_month(p_emp, m.ms, (m.ms + interval '1 month - 1 day')::date) k)
+    or p_days && coalesce((select range_agg(daterange(coalesce(wl.pay_from, w.week_start), coalesce(wl.pay_to, w.week_end), '[]')) from public.wage_week_lines wl join public.wage_weeks w on w.id = wl.week_id where wl.employee_id = p_emp and wl.gross > 0), '{}'::datemultirange)
+    or p_days && coalesce((select range_agg(g) from public.pay_oc_lines ol cross join lateral unnest(ol.wage_days) g where ol.employee_id = p_emp and ol.wage_days is not null and ol.run_id <> p_run), '{}'::datemultirange) $$;
+revoke all on function public.pay_days_free(uuid, date, boolean), public.pay_days_wage(uuid, date, date), public.pay_basis_gap(uuid, date), public.pay_days_taken(uuid, datemultirange, uuid) from public, anon, authenticated;
+-- the button beside the named days: an off-cycle run with exactly those days and their insurance, waiting for its two approvals like any other
+create or replace function public.pay_days_run(p_company uuid, p_emp uuid, p_month date) returns uuid language plpgsql security definer set search_path = public as $$
+declare e public.employees; ms date := date_trunc('month', p_month)::date; me date; mr datemultirange; id uuid; n int; g daterange; b numeric := 0; h numeric := 0; o numeric := 0; dd int := 0; k record; ge numeric; gr numeric; nw boolean;
+begin
+  perform public.emps_scope_need(array[p_emp]); perform public.pay_lock(p_company);
+  if not coalesce(public.pay_prep_ok(p_company), false) then raise exception 'غير مصرح: إعداد المسير للموارد البشرية أو لمن فوّضه مديرها' using errcode = '42501'; end if;
+  perform public.fp_need(p_company, array['pay'], p_emp); perform public.not_own_pay(p_company, p_emp);
+  select * into e from public.employees x where x.id = p_emp and x.company_id = p_company; if not found then raise exception 'الموظف غير موجود في المنشأة'; end if;
+  select l.run_id into id from public.pay_oc_lines l join public.pay_oc_runs r on r.id = l.run_id and r.status = 'draft' where l.employee_id = p_emp and l.wage_days && daterange(ms, (ms + interval '1 month')::date) limit 1;
+  if id is not null then return id; end if;                                    -- prepared already: that one
+  if exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id and r.status = 'draft' where l.employee_id = p_emp and make_date(r.year, r.month, 1) = ms) then
+    raise exception 'له بند في مسير هذا الشهر المسودة: أعد احتساب المسير أولا' using errcode = '55000'; end if;
+  me := (ms + interval '1 month - 1 day')::date;
+  if e.pay_basis = 'daily' then select range_agg(daterange(x.f, x.t, '[]')) into mr from public.pay_basis_gap(p_company, ms) x where x.employee_id = p_emp;
+  else
+    -- the last days are the missing ones when an approved line has the first of them
+    select coalesce(sum(l.paid_days), 0) into n from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = p_emp and make_date(r.year, r.month, 1) = ms;
+    mr := public.pay_days_free(p_emp, ms); if n > 0 and not isempty(mr) then mr := mr * datemultirange(daterange(greatest(ms, e.hire_date) + n, null)); end if;
+  end if;
+  if mr is null or isempty(mr) or public.pay_days_taken(p_emp, mr, gen_random_uuid()) then raise exception 'لا أيام له في هذا الشهر بلا مسير' using errcode = '55000'; end if;
+  for g in select unnest(mr) loop select * into k from public.pay_days_wage(p_emp, lower(g), upper(g) - 1); dd := dd + k.days; b := b + k.basic; h := h + k.housing; o := o + k.other; end loop;
+  if b + h + o <= 0 then raise exception 'لا أيام له في هذا الشهر بلا مسير' using errcode = '55000'; end if;
+  nw := public.gosi_is_new(e.gosi_new, e.hire_date);
+  ge := round(public.gosi_emp_for(e, k.rate_basic, k.rate_housing, nw, me) * dd / 30.0, 2); gr := round(public.gosi_er_for(e, k.rate_basic, k.rate_housing, nw, me) * dd / 30.0, 2);
+  id := public.pay_oc_create(p_company, 'correction', 'أيام لم تدخل في مسير', extract(year from ms)::int, extract(month from ms)::int);
+  perform set_config('waad.pay_days', p_emp::text, true); perform public.pay_oc_set_line(id, p_emp, b, h, o, 0, 'أجر ' || dd || ' يوم'); perform set_config('waad.pay_days', '', true);
+  update public.pay_oc_lines set wage_days = mr, gosi = ge, employer_gosi = gr, net = b + h + o - ge where run_id = id and employee_id = p_emp;
+  return id;
+end $$;
+revoke all on function public.pay_days_run(uuid, uuid, date) from public, anon; grant execute on function public.pay_days_run(uuid, uuid, date) to authenticated;
+-- a wage typed by hand for days that are named, or that still stand in a payroll waiting to be recalculated, would be paid without anybody knowing which days it is
+select pg_temp.p78('pay_oc_set_line', $a$  if r.kind = 'settlement' and coalesce(current_setting('waad.fs_line', true), '') <> p_emp::text then$a$, $n$  if p_basic + p_housing > 0 and e.pay_basis = 'daily' and coalesce(current_setting('waad.pay_days', true), '') <> p_emp::text
+     and not exists(select 1 from public.pay_oc_lines ol where ol.run_id = p_run and ol.employee_id = p_emp and ol.wage_days is not null and p_basic <= ol.basic and p_housing <= ol.housing) then
+    if exists(select 1 from public.payroll_lines l_ join public.payroll_runs r_ on r_.id = l_.run_id and r_.status = 'draft' where l_.employee_id = p_emp) then raise exception 'له بند في مسير هذا الشهر المسودة: أعد احتساب المسير أولا' using errcode = '55000'; end if;
+    if exists(select 1 from generate_series(0, 3) m_ cross join lateral public.pay_basis_gap(r.company_id, (date_trunc('month', public.riyadh_today()) - make_interval(months => m_))::date) b_ where b_.employee_id = p_emp) then
+      raise exception 'له أيام لم تدخل في مسير: أعدّها بزر «صرف هذه الأيام» من المسير أو من «الأثر الرجعي للرواتب»' using errcode = '55000'; end if;
+  end if;
+  if r.kind = 'settlement' and coalesce(current_setting('waad.fs_line', true), '') <> p_emp::text then$n$);
+-- asked again when the run is approved: meanwhile a payroll may have taken the days
+select pg_temp.p78('pay_oc_approve', $a$  perform public.pay_oc_settled(p_run);$a$, $n$  if exists(select 1 from public.pay_oc_lines l where l.run_id = p_run and l.wage_days is not null and public.pay_days_taken(l.employee_id, l.wage_days, p_run)) then
+    raise exception 'في المسير أيام دخلت في مسير شهري أو أسبوعي: أعد احتساب ذلك المسير أو احذف البند من هذا' using errcode = '55000'; end if;
+  perform public.pay_oc_settled(p_run);$n$);
 -- told with the payroll and asked again at the moment of approval
 select pg_temp.p78('payroll_check_data', $a$return '{"settle_miss": [], "kept": []}'; end if;$a$, $n$return '{"settle_miss": [], "kept": [], "changed": [], "earlier": [], "basis": []}'::jsonb || public.payroll_words_data(p_run, p_lim); end if;$n$);
 select pg_temp.p78('payroll_check_data', $a$  return jsonb_build_object('settle_miss',$a$, $n$  return public.payroll_words_data(p_run, p_lim) || jsonb_build_object('basis', coalesce((select jsonb_agg(jsonb_build_object('emp', b.employee_id, 'from', b.f, 'to', b.t, 'days', b.days, 'amount', b.amount)) from public.pay_basis_gap(r.company_id, ms) b
@@ -353,7 +427,8 @@ do $$ declare x text; w text := '  perform public.pay_lock((select z_.company_id
 end $$;
 alter table public.wage_week_lines add column if not exists calc_at timestamptz default clock_timestamp();
 select pg_temp.p78('wage_week_prepare', $a$and a.check_in is not null) z;$a$, $n$and a.check_in is not null
-         and not exists(select 1 from public.payroll_lines pl join public.payroll_runs pr on pr.id = pl.run_id where pl.employee_id = e.id and pr.status <> 'draft' and pl.paid_days > 0 and make_date(pr.year, pr.month, 1) = date_trunc('month', a.day)::date)) z;$n$);
+         and not exists(select 1 from public.payroll_lines pl join public.payroll_runs pr on pr.id = pl.run_id where pl.employee_id = e.id and pr.status <> 'draft' and pl.paid_days > 0 and make_date(pr.year, pr.month, 1) = date_trunc('month', a.day)::date)
+         and not exists(select 1 from public.pay_oc_lines ol join public.pay_oc_runs o_ on o_.id = ol.run_id where ol.employee_id = e.id and o_.status <> 'draft' and a.day <@ ol.wage_days)) z;$n$);
 select pg_temp.p78('wage_week_prepare', $a$set att_days = excluded.att_days, rate = excluded.rate,$a$, $n$set calc_at = clock_timestamp(), att_days = excluded.att_days, rate = excluded.rate,$n$);
 select pg_temp.p78('wage_week_prepare', $a$  return wid;$a$, $n$  update public.wage_week_lines l set pay_from = case when m.a then date_trunc('month', we)::date end, pay_to = case when m.b then (date_trunc('month', we) - interval '1 day')::date end from (select wl.employee_id e,
       exists(select 1 from public.payroll_lines pl join public.payroll_runs pr on pr.id = pl.run_id where pl.employee_id = wl.employee_id and pr.status <> 'draft' and pl.paid_days > 0 and make_date(pr.year, pr.month, 1) = date_trunc('month', p_start)::date) a,
@@ -362,8 +437,10 @@ select pg_temp.p78('wage_week_prepare', $a$  return wid;$a$, $n$  update public.
   return wid;$n$);
 select pg_temp.p78('wage_week_approve', $a$  select * into w from public.wage_weeks where id = p_week for update;$a$, $n$  perform public.pay_lock((select z_.company_id from public.wage_weeks z_ where z_.id = p_week)); select * into w from public.wage_weeks where id = p_week for update;
   if w.status = 'draft' and exists(select 1 from public.wage_week_lines l join public.payroll_lines pl on pl.employee_id = l.employee_id join public.payroll_runs pr on pr.id = pl.run_id where l.week_id = p_week and l.att_days > 0 and pl.paid_days > 0 and pr.status <> 'draft'
-      and pr.approved_at > l.calc_at and make_date(pr.year, pr.month, 1) <= w.week_end and (make_date(pr.year, pr.month, 1) + interval '1 month')::date > w.week_start) then
-    raise exception 'دخلت أيام من هذا الأسبوع في مسير شهري معتمد: أعد إعداد مسير الأسبوع ثم اعتمده' using errcode = '55000'; end if;$n$);
+      and pr.approved_at > l.calc_at and make_date(pr.year, pr.month, 1) <= w.week_end and (make_date(pr.year, pr.month, 1) + interval '1 month')::date > w.week_start)
+     or w.status = 'draft' and exists(select 1 from public.wage_week_lines l join public.pay_oc_lines ol on ol.employee_id = l.employee_id and ol.wage_days && daterange(w.week_start, w.week_end, '[]') join public.pay_oc_runs o_ on o_.id = ol.run_id and o_.status <> 'draft' and o_.approved_at > l.calc_at
+      where l.week_id = p_week and l.att_days > 0) then
+    raise exception 'دخلت أيام من هذا الأسبوع في مسير آخر معتمد: أعد إعداد مسير الأسبوع ثم اعتمده' using errcode = '55000'; end if;$n$);
 select pg_temp.p78('payroll_approve', $a$  if t.c = 0 then raise exception 'المسير فارغ'; end if;$a$, $n$  if t.c = 0 then raise exception 'المسير فارغ'; end if;
   perform public.payroll_stale_stop(p_run); perform public.payroll_words_keep(p_run);   -- 0378$n$);
 select pg_temp.p78('payroll_sign', $a$then raise exception 'المسير فارغ'; end if;$a$, $n$then raise exception 'المسير فارغ'; end if;
@@ -457,6 +534,10 @@ begin
     -- monthly, then daily inside the month: the days before his first week
     union all select b.employee_id, r.y, r.m, 'missed', b.days, b.amount from r cross join lateral public.pay_basis_gap(p_company, r.ms) b join public.employees e on e.id = b.employee_id and e.pay_group_id is not distinct from r.gid
        where (p_parts <= 1 or abs(hashtext(b.employee_id::text)::bigint) % p_parts = p_part) and (p_company in (select public.unscoped_cos()) or (p_company, b.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))
+    -- days an approved off-cycle run paid, and the month too
+    union all select b.employee_id, b.y, b.m, 'oc', b.paid_days - k.days, round(q.am * least(1, (b.paid_days - k.days)::numeric / nullif(q.dd, 0)), 2) from l0 b join (select ol.employee_id e, date_trunc('month', lower(ol.wage_days))::date ms, sum(ol.basic + ol.housing + ol.other) am, sum((select sum(upper(g) - lower(g)) from unnest(ol.wage_days) g)) dd
+         from public.pay_oc_lines ol join public.pay_oc_runs o_ on o_.id = ol.run_id and o_.status <> 'draft' and o_.company_id = p_company where ol.wage_days is not null group by 1, 2) q on q.e = b.employee_id and q.ms = b.ms
+       cross join lateral public.wage_month(b.employee_id, b.ms, (b.ms + interval '1 month - 1 day')::date) k where b.paid_days > k.days
     -- a week paid by the weekly payroll inside a month paid whole
     union all select b.employee_id, b.y, b.m, 'week', sum(n.d), sum(round(wl.gross * n.d / wl.days, 2)) from l0 b join public.wage_week_lines wl on wl.employee_id = b.employee_id and wl.gross > 0 and wl.days > 0 join public.wage_weeks w on w.id = wl.week_id and w.status <> 'draft'
          and w.week_end >= b.ms and w.week_start < (b.ms + interval '1 month')::date

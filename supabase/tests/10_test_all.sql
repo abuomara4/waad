@@ -28634,6 +28634,78 @@ select t.ok88(:'rb'); select t.ok((select kind = 'missed' and qty = :'wk2'::date
 select public.wage_week_prepare(:'d12', :'wk2'::date - 7) kw \gset
 select t.ok(not exists(select 1 from public.payroll_twice(:'d12') where qty >= 7), 'monthly to daily (0378): weeks prepared for them later take them off the list');
 
+-- ---- C1 (0378): the pay basis changed while a payroll of that month still has the whole month, and days paid by an off-cycle run
+create function t.tw88(p_co uuid) returns text language sql as $$ select coalesce((select string_agg(e.emp_no || ':' || w.kind || ':' || w.month || ':' || w.qty || ':' || w.amount, ' ' order by e.emp_no, w.kind) from public.payroll_twice(p_co) w join public.employees e on e.id = w.employee_id), '') $$;
+create function t.ch88(p_run uuid) returns text language sql as $$ select coalesce((select string_agg(e.emp_no || ':' || (y->>'why'), ' ' order by e.emp_no) from jsonb_array_elements(public.payroll_check(p_run)->'changed') y join public.employees e on e.id = (y->>'emp')::uuid), '') $$;
+create function t.bs88(p_run uuid) returns text language sql as $$ select coalesce((select string_agg(e.emp_no || ':' || (y->>'days') || ':' || (y->>'amount'), ' ' order by e.emp_no, y->>'from') from jsonb_array_elements(public.payroll_check(p_run)->'basis') y join public.employees e on e.id = (y->>'emp')::uuid), '') $$;
+create function t.oc88(p_run uuid) returns void language plpgsql as $$ begin perform public.pay_oc_sign(p_run); perform public.pay_oc_approve(p_run); update public.pay_oc_runs set approved_at = clock_timestamp() where id = p_run; end $$;
+select extract(year from :'b88'::date)::int by, extract(month from :'b88'::date)::int bm \gset
+select t.co88(null, 5) d20 \gset
+select t.n88(:'d20', '1') p1, t.n88(:'d20', '2') p2, t.n88(:'d20', '3') p3 \gset
+select t.run88(:'d20', :'a88') ra \gset
+select t.ok88(:'ra'); select t.run88(:'d20', :'b88') rb \gset
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'p1';
+select t.ok(t.bs88(:'rb') = '' and t.ch88(:'rb') ~ '1:\[.*"basis"', 'basis (C1): his line is in the draft: recalculate it, not pay him outside it', t.bs88(:'rb') || ' / ' || t.ch88(:'rb'));
+select public.pay_oc_create(:'d20', 'correction', 'أيام قبل التحويل', :by, :bm, null) oc \gset
+select t.err($$select public.pay_oc_set_line('$$ || :'oc' || $$', '$$ || :'p1' || $$', 6037, 1500, 500, 0, 'x')$$, 'أعد احتساب المسير أولا', 'basis (C1): the same days typed into an off-cycle run while the draft has them are refused');
+select t.err($$select public.pay_days_run('$$ || :'d20' || $$', '$$ || :'p1' || $$', '$$ || :'b88' || $$')$$, 'أعد احتساب المسير أولا', 'basis (C1): and by the button');
+select public.payroll_refresh(:'rb', array[:'p1'::uuid]) is not null z \gset
+select t.ok((t.line88(:'rb', :'p1')).employee_id is null and t.bs88(:'rb') ~ '^1:\d+:' and t.ch88(:'rb') !~ '1:', 'basis (C1): recalculated, his line is gone and his days are named', t.bs88(:'rb') || ' / ' || t.ch88(:'rb'));
+select t.err($$select public.pay_oc_set_line('$$ || :'oc' || $$', '$$ || :'p1' || $$', 6000, 1500, 500, 0, 'x')$$, 'صرف هذه الأيام', 'basis (C1): named days are paid by the button, not typed');
+select public.pay_days_run(:'d20', :'p1', :'b88') od \gset
+select t.ok(public.pay_days_run(:'d20', :'p1', :'b88') = :'od'::uuid and (select basic + housing + other = 8000 and gosi > 0 and wage_days is not null from public.pay_oc_lines where run_id = :'od'), 'basis (C1): the month at his monthly wage, once, however often the button is pressed', (select row_to_json(l)::text from public.pay_oc_lines l where run_id = :'od'));
+select t.oc88(:'od'); select t.ok88(:'rb');
+select t.ok(t.tw88(:'d20') = '' and t.bs88(:'rb') = '', 'basis (C2): days paid off-cycle leave the look-back list and the note', t.tw88(:'d20') || ' / ' || t.bs88(:'rb'));
+select t.err($$select public.pay_days_run('$$ || :'d20' || $$', '$$ || :'p1' || $$', '$$ || :'b88' || $$')$$, 'لا أيام له', 'basis (C1): and can not be paid again');
+select t.err($$select public.pay_days_run('$$ || :'d20' || $$', '$$ || :'p2' || $$', '$$ || :'b88' || $$')$$, 'لا أيام له', 'basis (C1): days in an approved line are refused');
+-- daily after the month was approved with his whole month: nothing is owed for it
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'p2';
+select t.ok(t.tw88(:'d20') = '', 'basis (C1): approved whole, then daily: nothing is named', t.tw88(:'d20'));
+select t.err($$select public.pay_days_run('$$ || :'d20' || $$', '$$ || :'p2' || $$', '$$ || :'b88' || $$')$$, 'لا أيام له', 'basis (C1): nor paid');
+-- the other order: paid off-cycle, back to monthly, and the month's draft worked out again
+select t.co88(null, 4) d21 \gset
+select t.n88(:'d21', '1') p1, t.n88(:'d21', '2') p2, t.n88(:'d21', '3') p3, (:'b88'::date + ((7 - extract(dow from :'b88'::date)::int) % 7) + 7) wk \gset
+select t.run88(:'d21', :'a88') ra \gset
+select t.ok88(:'ra');
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id in (:'p1', :'p2');
+-- p1: changes twice, his days paid off-cycle in between, no week. p2: a week approved, then back to monthly
+select public.wage_week_prepare(:'d21', :'wk') kw \gset
+delete from public.wage_week_lines where week_id = :'kw' and employee_id = :'p1';
+select public.wage_week_approve(:'kw') is not null z \gset
+select t.run88(:'d21', :'b88') rb \gset
+select t.ok(t.bs88(:'rb') ~ ('^1:\d+:8000.00 2:' || (:'wk'::date - :'b88'::date) || ':'), 'weekly (C1): with no week the month, with a week the days before it', t.bs88(:'rb'));
+select public.pay_days_run(:'d21', :'p2', :'b88') o2 \gset
+select t.ok((select basic + housing + other = round(8000 * (:'wk'::date - :'b88'::date) / 30.0, 2) from public.pay_oc_lines where run_id = :'o2'), 'weekly (C1): the days before his first week, at his monthly wage', (select row_to_json(l)::text from public.pay_oc_lines l where run_id = :'o2'));
+update public.employees set pay_basis = 'monthly' where id in (:'p1', :'p2');
+select t.run88(:'d21', :'b88') rb \gset
+select t.ok((t.line88(:'rb', :'p1')).paid_days = 30 and (t.line88(:'rb', :'p2')).paid_days = 23, 'twice in a month (C1): monthly again, the draft has all but the paid week', (t.line88(:'rb', :'p1')).paid_days || ' ' || (t.line88(:'rb', :'p2')).paid_days);
+select t.err($$select t.oc88('$$ || :'o2' || $$')$$, 'دخلت في مسير شهري', 'twice in a month (C1): the off-cycle run prepared before is not approved on top of the draft');
+-- approved off-cycle first, then the month: worked out before, the draft is refused; worked out again it leaves the days out
+delete from public.payroll_lines where run_id = :'rb' and employee_id = :'p2';
+select t.oc88(:'o2');
+select t.run88(:'d21', :'b88') rb \gset
+select t.ok((t.line88(:'rb', :'p2')).paid_days = 23 - (:'wk'::date - :'b88'::date), 'daily to monthly (C1): days an off-cycle run paid are not in the month', (t.line88(:'rb', :'p2')).paid_days::text);
+update public.payroll_lines set paid_days = 23 where run_id = :'rb' and employee_id = :'p2';
+select t.ok(t.chk88(:'rb') ~ '2:.*"days"', 'daily to monthly (C1): a draft that still has them is refused', t.chk88(:'rb'));
+select t.run88(:'d21', :'b88') rb \gset
+select t.ok88(:'rb'); select t.ok(t.tw88(:'d21') = '', 'twice in a month (C2): nothing twice, nothing missing', t.tw88(:'d21'));
+-- and if both were ever paid (no door does it: put there past the guards), the look-back list has it
+set session_replication_role = replica; update public.payroll_lines set paid_days = 23 where run_id = :'rb' and employee_id = :'p2'; reset session_replication_role;
+select t.ok(t.tw88(:'d21') ~ '2:oc:', 'paid twice (C1): days in the month and in an off-cycle run stand on the list', t.tw88(:'d21'));
+-- daily to monthly with days no payroll has: the button pays exactly those
+select t.co88(null, 2) d22 \gset
+select t.n88(:'d22', '1') p1 \gset
+select t.run88(:'d22', :'a88') ra \gset
+select t.ok88(:'ra'); update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'p1'; select t.run88(:'d22', :'b88') rb \gset
+select t.ok88(:'rb'); update public.employees set pay_basis = 'monthly' where id = :'p1';
+select t.ok(t.tw88(:'d22') ~ '^1:missed:.*:8000.00$', 'daily to monthly (C1): the month closed without him is on the list', t.tw88(:'d22'));
+select public.pay_days_run(:'d22', :'p1', :'b88') o3 \gset
+select t.oc88(:'o3'); select t.ok(t.tw88(:'d22') = '', 'daily to monthly (C2): paid off-cycle, it leaves the list', t.tw88(:'d22'));
+-- ordinary corrections and bonuses go on as they were
+select public.pay_oc_create(:'d22', 'correction', 'فرق', :by, :bm, null) oc \gset
+select t.ok(public.pay_oc_set_line(:'oc', :'p1', 100, 0, 0, 0, 'x') > 0, 'off-cycle (C1): an ordinary correction is not refused');
+select t.err(q, '42501|مصرح|صلاحية', 'closed (C1): ' || w) from (values ('00000000-0000-0000-0000-000000037802', 'a plain employee'), ('00000000-0000-0000-0000-000000037803', 'another company')) p(u, w) cross join lateral (select set_config('request.jwt.claim.sub', p.u, false)) s cross join (values ($$select public.pay_days_run('$$ || :'d22' || $$', '$$ || :'p1' || $$', '$$ || :'b88' || $$')$$)) v(q);
+-- ---- C1 end
 -- S1: a returned amount standing in the later draft, taken by the earlier one prepared after it
 select t.co88(null, 2) d3 \gset
 select t.run88(:'d3', :'z88') r0 \gset
@@ -28759,7 +28831,7 @@ select t.run88(:'d10', :'a88') ra \gset
 select t.run88(:'d10', :'b88'::date + 40) rc \gset
 select t.ok(public.payroll_check(:'rc')->'earlier' = jsonb_build_array(to_char(:'a88'::date, 'YYYY-MM')), 'order (0378): the earlier month still a draft is said');
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0378): another company, ' || n) from (select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037803', false)) s cross join (values ($$select public.payroll_line_accept('$$ || :'rc' || $$', t.n88('$$ || :'d10' || $$', '1'), 'سبب واضح', '[]')$$, 'HR''s word')) v(q, n);
-select t.ok(not exists(select 1 from unnest(array['pay_counted_to','pay_line_from','pay_later','payroll_stale_rows','payroll_changed_rows','payroll_stale_stop','pay_lock','pay_week_day','pay_taken','payroll_stale_items','payroll_words_data','payroll_words_keep','pay_basis_gap']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')), 'closed (0378): the helpers to everybody');
+select t.ok(not exists(select 1 from unnest(array['pay_counted_to','pay_line_from','pay_later','payroll_stale_rows','payroll_changed_rows','payroll_stale_stop','pay_lock','pay_week_day','pay_taken','payroll_stale_items','payroll_words_data','payroll_words_keep','pay_basis_gap','pay_days_free','pay_days_wage','pay_days_taken']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')), 'closed (0378): the helpers to everybody');
 select t.ok(not has_table_privilege('authenticated', 'public.payroll_line_words', 'select') and (select relrowsecurity from pg_class where oid = 'public.payroll_line_words'::regclass), 'closed (0378): and the table of HR''s words');
 -- ---------- 0378 END ----------
 

@@ -1062,9 +1062,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد	Repeat
 أعد إعداد مسير الأسبوع ثم اعتمده	prepare the week's payroll again, then approve it
 أعد احتساب التذاكر المفتوحة	Recalculate open tickets
+أعد احتساب المسير أولا	recalculate the payroll first
 أعد احتساب المسير المسودة ليظهر أثره	Recalculate the draft payroll to see its effect
 أعد احتساب المسير ليدخلوا فيه	Recalculate the payroll so that they are in it
 أعد احتساب بنده أولا	Recalculate the line first
+أعد احتساب ذلك المسير أو احذف البند من هذا	recalculate that payroll or delete the line from this one
 أعد الإرسال	Send again
 أعد الإرسال الآن	Resend now
 أعد الاختبار	Retake the quiz
@@ -1105,6 +1107,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعدّه	Prepared by
 أعدّه واعتمده	Prepared and approved by
 أعدّها	Prepared by
+أعدّها بزر	prepare them with the button
 أعرف هذا الموظف	I know this employee
 أعزب	Single
 أعضاء	members
@@ -2033,6 +2036,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام دون سبب	days without a reason
 أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة	Approved business trip days deducted as absence in approved payrolls
 أيام رحلات عمل وإجازات معتمدة حُسمت غيابا في مسيرات معتمدة	Days of approved trips and leaves deducted as absence in approved payrolls
+أيام صُرفت خارج الدورة وبالمسير الشهري	Days paid off-cycle and by the monthly payroll
 أيام ضائعة	Days lost
 أيام على الأقل	days minimum
 أيام عمل	working days
@@ -2048,6 +2052,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام كل فئة	Days per class
 أيام لتقرر	days to decide
 أيام للإرجاع و	days to return and
+أيام لم تدخل في مسير	Days in no payroll
 أيام ما بعد خمس سنوات لا تقل عن أيام ما قبلها	Days after five years are not less than the days before
 أيام متتالية	consecutive days
 أيام مجانية حصلت عليها	Free days earned
@@ -14807,6 +14812,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغييرها	Change it
 تغيّر	Change
 تغيّر أجر الشهر الأخير أو ما على الموظف بعد حساب المخالصة	The last month's wage or what the employee owes changed after the settlement was worked out
+تغيّر أساس الأجر	pay basis changed
 تغيّر أساس العميل منذ الاقتراح	The customer's base changed since the proposal
 تغيّر الأجر	Wage changed
 تغيّر الإيجار أو المدة	rent or term changed
@@ -17609,6 +17615,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 دخل في مخالصة الموظف المعتمدة	is in the employee's approved settlement
 دخل في مسير الشهر المعتمد	Included in the month's approved payroll
 دخل في مسير رواتب معتمد	is in an approved payroll
+دخلت أيام من هذا الأسبوع في مسير آخر معتمد	Days of this week are already in another approved payroll
 دخلت أيام من هذا الأسبوع في مسير شهري معتمد	Days of this week are in an approved monthly payroll
 دخلت بكلمة مرور مؤقتة	You signed in with a temporary password
 دخلت بكلمة مرور مؤقتة من الموارد البشرية	You signed in with a temporary password from HR
@@ -20307,6 +20314,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صرف مواد للمشروع	Issue materials to the project
 صرف مواد مع الاستلام	Materials issued with the receipt
 صرف مواد من المخزون	Issue materials from stock
+صرف هذه الأيام	Pay these days
 صرف وحدة بديلة	Issue a replacement unit
 صعب الاستخدام	Hard to use
 صعوبة في المراجعة	Audit difficulty
@@ -22677,6 +22685,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في المستودع فعليا	Physically in the warehouse
 في المسودة موظف ليس من المنشأة	The draft has an employee who is not in the company
 في المسير	In the payroll
+في المسير أيام دخلت في مسير شهري أو أسبوعي	This run has days that are already in a monthly or weekly payroll
 في المسير الرئيسي	In the main payroll
 في المسير وليس في الفاتورة	In the payroll run but not in the invoice
 في المشروع	in the project
@@ -23950,6 +23959,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا أوامر مفتوحة	No open orders
 لا أوامر منتهية في الفترة	No orders finished in the period
 لا أوصي أبدا	would never recommend
+لا أيام له في هذا الشهر بلا مسير	He has no days in this month without a payroll
 لا إجراء متاح لك	No action available to you
 لا إصابات بلا إبلاغ ولا إجراءات متأخرة	No unreported injuries and no overdue actions
 لا إضافات ولا حذف في هذه الفترة	No additions or removals in this period
@@ -26325,6 +26335,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لنا عليه	Receivable from them
 لنشاطك	For your business
 لنظام المراقبة	for the monitoring system
+له أيام لم تدخل في مسير	He has days in no payroll
+له بند في مسير هذا الشهر المسودة	He has a line in a draft payroll of this month
 له حساب	has an account
 له دخول	Has sign-in
 له رقم ضريبي فيُعامل كتاجر ما لم تحدد غير ذلك	Has a VAT number, so is treated as a trader unless you choose otherwise
@@ -28959,6 +28971,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من المتأثر	Who is affected
 من المحادثة	From chat
 من المدقق	From the auditor
+من المسير أو من	from the payroll or from
 من المشتريات من	of purchases from
 من المصدر	From the source
 من المطالبة	From claim
