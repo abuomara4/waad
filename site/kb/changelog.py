@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('المستودع والحراسة والسلامة (0379): نموذج الصرف يقترح المتوفر في المستودع المختار، ويظهر اسم صاحب الطلب للحارس وأمين المخزن، وجولات السلامة المخالفة وإصابات العمل تظهر في الجرس والتقرير',
+   'Store, guards and safety (0379): the issue form proposes what the chosen warehouse holds, the guard and the storekeeper see who asked, and failed safety rounds and work injuries appear in the bell and the report'),
+  ('أرقام واحدة في كل الشاشات (0379): المستندات المنتهية والموظفون على رأس العمل والديون المتأخرة تُحسب بتعريف واحد، والوجبات المقدمة في السكن العمالي تُحفظ، وتاريخ الخطابات المطبوعة مرتب',
+   "One figure on every screen (0379): expiring papers, staff in service and overdue receivables follow one definition, meals served in workers' housing are saved, and the date on printed letters is in order"),
   ('سجل أنظمة الذكاء الاصطناعي (0377) في «المخاطر والالتزام»: الغرض والمورد والمسؤول ومكان البيانات والمراجعة البشرية، وأسئلة استرشادية على طبقات النظام، ومخاطره من سجل المخاطر نفسه، واعتماد قبل الاستخدام من شخص لا صلة له بالنظام ومراجعة دورية، وقالب سياسة تعدّله المنشأة، وبلاغ الموظف عن الأداة التي يستخدمها. السجل للاسترشاد وليس شهادة التزام',
    'Register of AI systems (0377) in “Risks and compliance”: purpose, supplier, person responsible, where the data is and human review, guiding questions on the layers of the system, its risks from the same risk register, approval before use by someone not tied to the system and a periodic review, a policy template the company edits, and an employee can report a tool he uses. The register is guidance, not a certificate of compliance'),
  ]),
