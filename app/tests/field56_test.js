@@ -7,7 +7,8 @@ const eq = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n, a);
 const it = { id: 'a', price: 10 }, L = { pct: 5, rules: [['a', 1, 9, null], ['a', 10, null, 20], ['b', 1, 3, null]] };
 eq([F.price(it, null, 1), F.price(it, L, 1), F.price(it, L, 9.5), F.price(it, L, 10), F.price({ id: 'z', price: 33.33 }, L, 1)], [10, 9, 9, 8, 31.66], 'price: the list\'s rule by quantity, else its percentage, else the item\'s price');
 eq(F.price({ id: 'z', price: 1.005 }, { pct: 50, rules: [] }, 1, 4), 0.5025, 'price: the company\'s decimals');
-eq(F.totals([{ qty: 3, price: 10, vat: 15 }, { qty: 1, price: 20, vat: 0, disc: 10 }], 2), { net: 48, vat: 4.5, gross: 52.5 }, 'totals: discount and VAT by line');
+eq(F.totals([{ qty: 3, price: 10, vat: 15 }, { qty: 1, price: 20, vat: 0, disc: 10 }], 2), { net: 48, vat: 4.5, gross: 52.5 }, 'totals: discount and VAT');
+eq(F.totals([1, 2, 3].map(() => ({ qty: 1, price: 100.1, vat: 15 })), 2), { net: 300.3, vat: 45.05, gross: 345.35 }, 'totals (0368): 45.045 of VAT once, not 15.02 three times');
 // the suggested order
 const P = [{ id: 1, lat: 24.9, lng: 46.7 }, { id: 2, lat: 24.7, lng: 46.7 }, { id: 3, lat: null, lng: null }, { id: 4, lat: 24.8, lng: 46.7 }];
 const r = F.stops(P, { lat: 24.6, lng: 46.7 });

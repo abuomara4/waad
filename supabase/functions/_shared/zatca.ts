@@ -44,6 +44,8 @@ const opt = (tag: string, v: unknown) => (v == null || String(v).trim() === '') 
 export const r2 = (n: number) => { const a = Math.abs(n), c = Number((Number(a.toPrecision(12)) * 100).toPrecision(12)); return Math.sign(n) * Math.round(c) / 100 || 0; };
 const a2 = (n: number) => r2(n).toFixed(2);
 const SAR = ' currencyID="SAR"';
+// a price agreed in a foreign currency may need more decimals for quantity x price to give the line amount (0368)
+const unitPrice = (n: number) => { const t = Number(n).toFixed(10); return t.replace(/\.?0+$/, ''); };
 
 // money as Waad posts it: line amount = qty × price rounded, line VAT = amount × rate rounded (or the stored figures when the line carries
 // them), and every total is the sum of the lines — the invoice Waad posted (sales_invoices.vat = Σ line VAT, 0003 post_sales_invoice).
@@ -128,7 +130,7 @@ export function invoiceParts(d: ZDoc) {
     + t.lines.map(l => `<cac:InvoiceLine>${el('cbc:ID', l.i)}${el('cbc:InvoicedQuantity', +l.qty.toFixed(6), ' unitCode="PCE"')}${el('cbc:LineExtensionAmount', a2(l.amount), SAR)}`
       + `<cac:TaxTotal>${el('cbc:TaxAmount', a2(l.vat), SAR)}${el('cbc:RoundingAmount', a2(l.amount + l.vat), SAR)}</cac:TaxTotal>`
       + `<cac:Item>${el('cbc:Name', l.name)}<cac:ClassifiedTaxCategory>${el('cbc:ID', catOf(l))}${el('cbc:Percent', a2(l.rate))}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>`
-      + `<cac:Price>${el('cbc:PriceAmount', +l.price.toFixed(6), SAR)}</cac:Price></cac:InvoiceLine>`).join('')
+      + `<cac:Price>${el('cbc:PriceAmount', unitPrice(l.price), SAR)}</cac:Price></cac:InvoiceLine>`).join('')
     + pre.map((x, k) => `<cac:InvoiceLine>${el('cbc:ID', t.lines.length + k + 1)}${el('cbc:InvoicedQuantity', '0.000000', ' unitCode="PCE"')}${el('cbc:LineExtensionAmount', '0.00', SAR)}`
       + `<cac:DocumentReference>${el('cbc:ID', x.no)}${x.uuid ? el('cbc:UUID', x.uuid) : ''}${el('cbc:IssueDate', x.issueDate)}${el('cbc:IssueTime', x.issueTime)}${el('cbc:DocumentTypeCode', 386)}</cac:DocumentReference>`
       + `<cac:TaxTotal>${el('cbc:TaxAmount', '0.00', SAR)}${el('cbc:RoundingAmount', '0.00', SAR)}<cac:TaxSubtotal>${el('cbc:TaxableAmount', a2(x.amount), SAR)}${el('cbc:TaxAmount', a2(x.vat), SAR)}`

@@ -8,14 +8,15 @@ async function portalView(token) {
   const box = $('.portal');
   if (!d) { box.innerHTML = `${brand()}<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(tr('انتهى هذا الرابط أو أُلغي. اطلب رابطا جديدا من المنشأة.'))}</p></div>`; return; }
   const co = d.company, inv = d.invoices || [], rem = i => Math.max(0, r2(n0(i.total) - n0(i.paid) - n0(i.credit)));
-  const due = inv.reduce((a, i) => a + rem(i), 0);
+  // 0368: what the statement says: every open invoice, the opening ones too, less what is on account or credited beyond its invoice
+  const due = r2(inv.reduce((a, i) => a + n0(i.total) - n0(i.paid) - n0(i.credit), 0) - n0(d.on_account)), acct = r2(inv.reduce((a, i) => a + rem(i), 0) - due);
   box.innerHTML = `<div class="phead">${co.logo ? `<img src="${esc(co.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(co.name)}</h1><div class="small muted">${[co.cr_no && tr('السجل التجاري') + ' ' + co.cr_no, co.vat_no && tr('الرقم الضريبي') + ' ' + co.vat_no].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="sp"></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     <div class="card"><div class="muted small">${esc(tr('بوابة العميل'))}</div><h2 style="margin:4px 0">${esc(d.party.name)}</h2>
       <div class="grid" style="margin-top:10px"><div class="card kpi"><div class="muted small">${esc(tr('عدد الفواتير'))}</div><div class="v num">${inv.length}</div></div>
-        <div class="card kpi"><div class="muted small">${esc(tr('المستحق عليكم'))}</div><div class="v num ${due > 0.001 ? 'bad' : 'ok'}">${money(due)}</div></div></div></div>
-    <div class="card"><h2>${esc(tr('الفواتير'))}</h2>${tbl([{ t: 'الرقم', h: i => `<span class="num">${esc(i.no)}</span>` }, { t: 'التاريخ', h: i => fdate(i.date) }, { t: 'الاستحقاق', h: i => fdate(i.due_date) },
-      { t: 'الإجمالي', r: 1, h: i => money(i.total) }, { t: 'المتبقي', r: 1, h: i => rem(i) > 0.001 ? `<b class="bad">${money(rem(i))}</b>` : `<span class="badge ok">${esc(tr('مسددة'))}</span>` }], inv, { empty: 'لا توجد فواتير', onRow: true })}</div>
+        <div class="card kpi"><div class="muted small">${esc(tr('المستحق عليكم'))}</div><div class="v num ${due > 0.001 ? 'bad' : 'ok'}">${money(due > 0 ? due : 0)}</div>${acct > 0.004 ? `<div class="small muted">${esc(tr('بعد خصم رصيد لكم'))} <span class="num">${money(acct)}</span></div>` : ''}</div></div></div>
+    <div class="card"><h2>${esc(tr('الفواتير'))}</h2>${tbl([{ t: 'الرقم', h: i => `<span class="num">${esc(i.no)}</span>${i.opening ? `<div class="small muted">${esc(tr('رصيد سابق'))}</div>` : ''}` }, { t: 'التاريخ', h: i => fdate(i.date) }, { t: 'الاستحقاق', h: i => fdate(i.due_date) },
+      { t: 'الإجمالي', r: 1, h: i => money(i.total) }, { t: 'المتبقي', r: 1, h: i => rem(i) > 0.001 ? `<b class="bad">${money(rem(i))}</b>` : `<span class="badge ok">${esc(tr('مسددة'))}</span>` }], inv, { empty: 'لا توجد فواتير', onRow: true, cards: true })}</div>
     <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); portalView(token); };
   if (typeof cpPortalBox === 'function') cpPortalBox(box, token);   // 0360: repair estimates to approve
@@ -25,7 +26,7 @@ async function portalView(token) {
     const m = modal(tr('فاتورة') + ' ' + i.no, `<p class="small muted">${fdate(i.date)} · ${esc(tr('الاستحقاق'))} ${fdate(i.due_date)}</p>
       ${tbl([{ t: 'البند', h: l => esc(l.item) }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }, { t: 'السعر', r: 1, h: l => money(l.price) }, { t: 'الضريبة', r: 1, h: l => money(l.vat) }, { t: 'المبلغ', r: 1, h: l => money(n0(l.amount) + n0(l.vat)) }], lines)}
       <p class="r">${esc(tr('قبل الضريبة'))} <span class="num">${money(i.subtotal)}</span> · ${esc(tr('الضريبة'))} <span class="num">${money(i.vat)}</span> · <b>${esc(tr('الإجمالي'))} <span class="num">${money(i.total)}</span></b></p>
-      <p class="r">${esc(tr('المدفوع'))} <span class="num">${money(n0(i.paid) + n0(i.credit))}</span> · <b>${esc(tr('المتبقي'))} <span class="num">${money(rem(i))}</span></b></p>
+      <p class="r">${esc(tr('المدفوع'))} <span class="num">${money(i.paid)}</span>${n0(i.credit) ? ` · ${esc(tr('إشعارات دائنة'))} <span class="num">${money(i.credit)}</span>` : ''} · <b>${esc(tr('المتبقي'))} <span class="num">${money(rem(i))}</span></b></p>
       <button type="button" class="btn" id="ppr">${esc(tr('طباعة'))}</button>`, { wide: true });
     $('#ppr', m).onclick = () => { const n = document.createElement('div'); n.className = 'pdoc';
       n.innerHTML = `<h2>${esc(co.name)}</h2><p>${esc(tr('فاتورة'))} <b class="num">${esc(i.no)}</b> · ${esc(d.party.name)} · ${fdate(i.date)}</p>` + $('.tw', m).outerHTML + $$('p.r', m).map(x => x.outerHTML).join('');

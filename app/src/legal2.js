@@ -137,7 +137,7 @@ async function legalPoaExtras(d, p) {
 
 /* ---------- 12. execution and collection of a case ---------- */
 async function legalExec(c) {
-  const [xs, cols] = await Promise.all([db.get('legal_executions', { case_id: 'eq.' + c.id, order: 'created_at' }), db.get('legal_collections', { company_id: 'eq.' + S.cid, order: 'received_on' }).catch(() => [])]);
+  const [xs, cols] = await Promise.all([db.get('legal_executions', { case_id: 'eq.' + c.id, order: 'created_at' }), db.get('legal_collections', { company_id: 'eq.' + S.cid, void_on: 'is.null', order: 'received_on' }).catch(() => [])]);
   const sales = can('sales'), [invs, accs] = sales && c.party_id ? await Promise.all([db.get('sales_invoices', { party_id: 'eq.' + c.party_id, status: 'eq.posted', select: 'id,no,total,date', order: 'date' }).catch(() => []),
     db.get('accounts', { company_id: 'eq.' + S.cid, parent_code: 'eq.1100', is_header: 'eq.false', select: 'code,name', order: 'code' }).catch(() => [])]) : [[], []];
   const got = x => cols.filter(k => k.execution_id === x.id && k.kind === 'collection').reduce((t, k) => t + +k.amount, 0);

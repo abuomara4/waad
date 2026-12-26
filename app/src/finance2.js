@@ -38,7 +38,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
       const fi = re => h.findIndex(x => re.test(x));
       const cD = fi(/date|تاريخ/), cDesc = fi(/desc|details|narr|بيان|وصف|تفاصيل/), cRef = fi(/ref|مرجع/), cAmt = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|withdraw|مدين|سحب|خصم/), cCr = fi(/credit|deposit|دائن|إيداع|ايداع/);
       if (cD < 0 || (cAmt < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
-      const num = v => +String(v == null ? '' : v).replace(/[^\d.\-]/g, '') || 0, dt = v => { const s = String(v || '').trim(); let m;
+      const num = v => +NUMX.num(v) || 0, dt = v => { const s = String(v || '').trim(); let m;
         if ((m = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
         if ((m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return null; };
       // a bank statement debit is money out of the account (−), a credit is money in (+)
@@ -81,6 +81,7 @@ VIEWS['#/prepaid'] = async page => {
       { t: 'من شهر', h: s => `<span class="num">${esc(String(s.start_month).slice(0, 7))}</span>` }, { t: 'الأشهر', r: 1, h: s => `<span class="num">${(done[s.id] || {}).n || 0} / ${s.months}</span>` },
       { t: 'المتبقي', r: 1, h: s => money(n0(s.total) - n0((done[s.id] || {}).a)) }, { t: 'الحالة', h: s => `<span class="badge ${s.status === 'active' ? 'info' : s.status === 'done' ? 'ok' : ''}">${esc(tr({ active: 'جارٍ', done: 'اكتمل', stopped: 'أُوقف' }[s.status]))}</span>` }], rows, { empty: 'لا توجد مصروفات مقدمة', onRow: true })}`;
   bindRows(page, rows, s => { if (s.status !== 'active' || !can('jepost')) return; confirmBox(tr('إيقاف التوزيع'), tr('يتوقف ترحيل الأشهر الباقية؛ ما رُحّل يبقى كما هو.'), tr('إيقاف')).then(async y => { if (y) { await db.rpc('prepaid_stop', { p_id: s.id }); route(); } }); });
+  schedBlocked(page, 'prepaid').catch(() => {});
   if ($('#ppr', page)) $('#ppr', page).onclick = () => busy($('#ppr', page), async () => { const n = await db.rpc('prepaid_run', { p_company: S.cid, p_through: today() }); toast(tr('رُحّل') + ' ' + n + ' ' + tr('قيد')); route(); });
   if ($('#ppn', page)) $('#ppn', page).onclick = () => modal(tr('توزيع مصروف مقدم'), `<div class="fg">${field('البيان', inp('n', '', 'maxlength="120" placeholder="' + esc(tr('إيجار المكتب 2027')) + '"'))}${field('المبلغ الإجمالي', inp('a', '', 'type="number" min="0.01" step="0.01"'))}
       ${field('حساب المصروف', `<select name="e">${accOpts(acc, a => a.type === 'exp', '5300')}</select>`)}${field('حساب المدفوع مقدما', `<select name="pp">${accOpts(acc, a => a.type === 'asset' && /^1[5-6]/.test(a.code), '1600')}</select>`)}

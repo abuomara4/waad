@@ -935,8 +935,8 @@ const INVITABLE = () => has('owner') ? ['employee', 'manager', 'hr', 'finance', 
   : has('hr') ? ['employee', 'manager', 'finance', 'accountant', 'storekeeper'] : has('finance') ? ['accountant', 'storekeeper'] : has('itadmin') ? ['employee', 'manager'] : [];   // 0340: the IT manager
 const ROLE_DESC = { employee: 'خدماته الذاتية: الطلبات وقسائم الراتب وملفه', manager: 'اعتماد طلبات فريقه ومتابعة حضورهم', hr: 'الموظفون والرواتب والحضور والمستندات وصلاحيات الموظفين',
   finance: 'كل المالية واعتماد المسير والقيود', accountant: 'المالية حسب الصلاحيات المحددة له تحت', storekeeper: 'المخزون والأصناف حسب الصلاحيات المحددة له تحت', admin: 'كل شيء عدا ملكية المنشأة', itadmin: 'المستخدمون والدخول وتقنية المعلومات، دون الرواتب وبيانات الأقسام' };
-const ACCESS_TPL = { employee: [['employee'], []], manager: [['employee', 'manager'], []], accountant: [['employee', 'accountant'], ['dash', 'sales', 'purch', 'je', 'ledger', 'reports', 'vat']],
-  storekeeper: [['employee', 'storekeeper'], ['stock', 'stockadj', 'items']], sales: [['employee', 'accountant'], ['sales', 'mkt', 'items']], purch: [['employee', 'accountant'], ['purch', 'items', 'stock']],
+const ACCESS_TPL = { employee: [['employee'], []], manager: [['employee', 'manager'], []], accountant: [['employee', 'accountant'], ['dash', 'sales', 'price', 'purch', 'je', 'ledger', 'reports', 'vat']],
+  storekeeper: [['employee', 'storekeeper'], ['stock', 'stockadj', 'items', 'price']], sales: [['employee', 'accountant'], ['sales', 'mkt', 'items']], purch: [['employee', 'accountant'], ['purch', 'items', 'stock', 'price']],
   marketing: [['employee', 'accountant'], ['mkt']], projects: [['employee', 'accountant'], ['proj']],
   finance: [['employee', 'finance'], []], hr: [['employee', 'hr'], []] };
 const ACCESS_TPL_NAME = { employee: 'موظف', manager: 'مدير قسم', accountant: 'محاسب', storekeeper: 'أمين مستودع', sales: 'مندوب / مسؤول مبيعات', purch: 'مسؤول مشتريات', marketing: 'التسويق', projects: 'المشاريع', finance: 'مدير مالي', hr: 'موارد بشرية' };
@@ -1078,7 +1078,7 @@ function inviteBox(i) {
 }
 
 /* ===== company settings & finance permissions ===== */
-const FPERMS = { mkt: 'التسويق والحملات والفرص', proj: 'المشاريع وجداول الوقت', dash: 'لوحة المالية', sales: 'المبيعات والعملاء', purch: 'المشتريات والموردون', stock: 'عرض المخزون', stockadj: 'تسوية المخزون', items: 'إدارة الأصناف', void: 'الإلغاء والإشعارات الدائنة', je: 'عرض القيود', jepost: 'ترحيل القيود اليدوية', ledger: 'دفتر الأستاذ', reports: 'القوائم المالية', vat: 'إقرار الضريبة', coa: 'دليل الحسابات', payroll: 'قيود الرواتب', settings: 'إعدادات المالية',
+const FPERMS = { mkt: 'التسويق والحملات والفرص', proj: 'المشاريع وجداول الوقت', dash: 'لوحة المالية', sales: 'المبيعات والعملاء', purch: 'المشتريات والموردون', stock: 'عرض المخزون', stockadj: 'تسوية المخزون', items: 'إدارة الأصناف', price: 'تعديل أسعار البيع', void: 'الإلغاء والإشعارات الدائنة', je: 'عرض القيود', jepost: 'ترحيل القيود اليدوية', ledger: 'دفتر الأستاذ', reports: 'القوائم المالية', vat: 'إقرار الضريبة', coa: 'دليل الحسابات', payroll: 'قيود الرواتب', settings: 'إعدادات المالية',
   hr_emp: 'عرض ملفات الموظفين والمستندات والعقود', hr_att: 'عرض الحضور وتقويم الإجازات', hr_att_edit: 'تصحيح الحضور واعتماد الإضافي', hr_pay: 'عرض مسيرات الرواتب', hr_pay_prep: 'إعداد مسير الرواتب وتعديله', hr_disc: 'عرض الجزاءات وتقييم الأداء',
   hr_recruit: 'التوظيف وخطة القوى العاملة', hr_train: 'التدريب وخطته السنوية', hr_ann: 'الإعلانات الداخلية والاستبيانات', hr_cdocs: 'مستندات المنشأة والسيارات', hr_safety: 'السلامة المهنية وجولات التفتيش' };
 // «الربط مع فاتورة» (ZATCA Phase 2): the owner / an admin pastes the OTP from the Fatoora portal; the server does the rest

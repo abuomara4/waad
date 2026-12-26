@@ -53,10 +53,12 @@ VIEWS['#/items'] = async (page, arg, q) => {
         { t: 'إجمالي تكلفة المخزون', r: 1, h: i => i.type === 'stock' && st[i.id] ? money(st[i.id].value) : '—' }] : [])],
       items, { empty: cur.q || cur.f ? 'لا توجد أصناف بهذا البحث' : 'لا توجد أصناف', onRow: can('items') })}`;
   pgBind(page, '#/items', cur);
+  // 0368: the list price and the VAT rate are what a discount is measured against: who sells and does not approve discounts sees them, no more
+  const pc = can('items') ? await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null) : null, locked = it => !!it && n0(it.sale_price) !== 0 && pc === false;
   const form = it => modal(it ? 'تعديل صنف' : 'صنف جديد', `<div class="fg">${field('الرمز', inp('code', it ? it.code : 'IT-' + String(pg.total + 1).padStart(3, '0'), 'dir="ltr"'))}${field('الاسم', inp('name', it && it.name))}${enF('name_en', it && it.name_en)}
       ${field('النوع', `<select name="type" ${it ? 'disabled' : ''}>${opt('stock', 'مخزني', it && it.type)}${opt('service', 'خدمة', it && it.type)}</select>`)}${field('الوحدة', inp('unit', it && it.unit))}${field('التصنيف', inp('category', it && it.category, 'list="icats"') + `<datalist id="icats">${pg.cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`)}${field('الباركود', inp('barcode', it && it.barcode, 'dir="ltr" maxlength="32"'))}${field('رقم الصنف في الميزان (PLU)', inp('plu', it && it.plu, 'dir="ltr" maxlength="8" inputmode="numeric" pattern="[0-9]*" placeholder="—"'))}
-      ${field('سعر البيع', inp('sale_price', it ? it.sale_price : '', 'type="number" step="0.01" min="0"'))}${field('الضمان الإضافي من المنشأة (شهرا)', inp('warranty_months', it ? it.warranty_months : '', 'type="number" min="1" max="120" placeholder="—"'))}${field('سعر الشراء الافتراضي', inp('purchase_price', it && it.purchase_price, 'type="number" step="0.01" min="0"'))}
-      ${field('ضريبة القيمة المضافة', `<select name="vat_rate">${opt(15, '15%', it ? +it.vat_rate : sVat(15))}${opt(0, tr('0% (صفرية أو معفاة)'), it ? +it.vat_rate : 15)}</select>`)}
+      ${field('سعر البيع', inp('sale_price', it ? it.sale_price : '', 'type="number" step="any" min="0"' + (locked(it) ? ' readonly' : '')) + (locked(it) ? `<div class="small muted" data-plock>${esc(tr('السعر ونسبة الضريبة يغيّرهما من لديه صلاحية «تعديل أسعار البيع»'))}</div>` : ''))}${field('الضمان الإضافي من المنشأة (شهرا)', inp('warranty_months', it ? it.warranty_months : '', 'type="number" min="1" max="120" placeholder="—"'))}${field('سعر الشراء الافتراضي', inp('purchase_price', it && it.purchase_price, 'type="number" step="0.01" min="0"'))}
+      ${field('ضريبة القيمة المضافة', `<select name="vat_rate" ${locked(it) ? 'disabled' : ''}>${opt(15, '15%', it ? +it.vat_rate : sVat(15))}${opt(0, tr('0% (صفرية أو معفاة)'), it ? +it.vat_rate : 15)}</select>`)}
       ${field('سبب الصفر أو الإعفاء (زاتكا)', `<select name="vat_exempt_code"><option value="">—</option>${VATEX.map(([c, l]) => opt(c, c.replace('VATEX-SA-', '') + ' · ' + tr(l), it && it.vat_exempt_code)).join('')}</select>`, 'vatex')}${it ? field('الحالة', `<label class="row" style="gap:6px"><input type="checkbox" name="active" ${it.active !== false ? 'checked' : ''}> ${esc(tr('نشط، يظهر في الفواتير والأوامر الجديدة'))}</label>`) : ''}
       ${field('حد إعادة الطلب', inp('reorder_level', it ? it.reorder_level : 0, 'type="number" min="0" step="0.001"'))}${field('كمية إعادة الطلب', inp('reorder_qty', it ? it.reorder_qty : 0, 'type="number" min="0" step="0.001"'))}
       ${field('تتبع الصلاحية', `<select name="track_expiry">${opt('false', tr('لا'), String(!!(it && it.track_expiry)))}${opt('true', tr('نعم، دفعات وتواريخ انتهاء'), String(!!(it && it.track_expiry)))}</select>`)}
@@ -71,6 +73,7 @@ VIEWS['#/items'] = async (page, arg, q) => {
       const row = { shop: f.shop === 'true', shop_desc: (f.shop_desc || '').trim() || null, kit_auto: f.kit_auto === 'true', code: f.code, name: f.name, name_en: blank((f.name_en || '').trim()), unit: blank(f.unit), sale_price: +f.sale_price || 0, reorder_level: +f.reorder_level || 0, reorder_qty: +f.reorder_qty || 0, warranty_months: f.warranty_months ? +f.warranty_months : null, track_expiry: f.track_expiry === 'true', shelf_days: f.shelf_days ? +f.shelf_days : null, weight_kg: f.weight_kg === '' ? null : +f.weight_kg, volume_m3: f.volume_m3 === '' ? null : +f.volume_m3, qc_hold: f.qc_hold === 'true',
         category: blank(f.category), barcode: blank(f.barcode), plu: pluClean(f.plu), purchase_price: f.purchase_price === '' ? null : +f.purchase_price, vat_rate: +f.vat_rate,
         vat_exempt_code: +f.vat_rate === 0 ? blank(f.vat_exempt_code) : null, vat_exempt_reason: +f.vat_rate === 0 && f.vat_exempt_code ? (VATEX.find(x => x[0] === f.vat_exempt_code) || [])[2] || null : null };
+      if (locked(it)) { row.vat_rate = +it.vat_rate; ['sale_price', 'vat_exempt_code', 'vat_exempt_reason'].forEach(k => { row[k] = it[k]; }); }
       if (row.vat_rate === 0 && !row.vat_exempt_code && S.zatcaOn) throw new Error('اختر سبب الصفر أو الإعفاء، فاتورة زاتكا تطلبه');
       if (f.track_serial !== undefined) row.track_serial = f.track_serial === 'true';
       if (it) row.active = !!f.active;
@@ -121,7 +124,7 @@ function itemImport() {
       if (!body.length) throw new Error('لا توجد صفوف تحت العناوين');
       if (body.length > 3000) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
       const seen = {}, rows = body.map(({ r, no }) => { const x = { _row: no }, errs = [];
-        ITEM_COLS.forEach(([k]) => { if (idx[k] != null) { const v = arDigits(String(r[idx[k]] == null ? '' : r[idx[k]]).trim()); if (v) x[k] = v; } });
+        ITEM_COLS.forEach(([k]) => { if (idx[k] != null) { const v = arDigits(String(r[idx[k]] == null ? '' : r[idx[k]]).trim()); if (v) x[k] = ['sale_price', 'purchase_price', 'reorder_level'].includes(k) ? NUMX.cell(v) : v; } });
         if (!x.code) errs.push(tr('رمز الصنف مطلوب')); else if (seen[x.code]) errs.push(tr('الرمز مكرر في الملف')); seen[x.code] = 1;
         ['sale_price', 'purchase_price', 'reorder_level'].forEach(k => { if (x[k] && !(+x[k] >= 0)) errs.push(tr('الأسعار والكميات أرقام فقط')); });
         if (x.vat_rate && !['0', '15'].includes(x.vat_rate.replace('%', ''))) errs.push(tr('نسبة الضريبة 0 أو 15'));
@@ -149,7 +152,7 @@ VIEWS['#/warehouses'] = async page => {
     onOk: async f => { await db.rpc('warehouse_save', { p_company: S.cid, p_doc: { id: w ? w.id : null, code: f.code, name: f.name, name_en: blank(f.name_en), active: w ? f.active === 'true' : true } }); cache.wh = null; toast('تم الحفظ'); route(); } });
   if ($('#nw', page)) $('#nw', page).onclick = () => form(null);
   if (can('items')) bindRows(page, ws, w => { if (!w.is_transit) form(w); });
-  $$('[data-def]', page).forEach(b => b.onclick = async e => { e.stopPropagation(); await db.rpc('warehouse_set_default', { p_company: S.cid, p_id: b.dataset.def }); cache.wh = null; toast('تم الحفظ'); route(); });
+  $$('[data-def]', page).forEach(b => b.onclick = async e => { e.stopPropagation(); const w = ws.find(x => x.id === b.dataset.def); if (!await confirmBox(tr('المستودع الافتراضي'), tr('يصبح هذا المستودع هو الافتراضي لكل المنشأة: تُصرف منه الفواتير الجديدة ويُستلم فيه ما لم يُختر غيره.') + ' (' + whName(w) + ')', 'اجعله الافتراضي')) return; await db.rpc('warehouse_set_default', { p_company: S.cid, p_id: b.dataset.def }); cache.wh = null; toast('تم الحفظ'); route(); });
 };
 
 /* ----- transfers ----- */

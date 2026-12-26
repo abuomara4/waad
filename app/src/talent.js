@@ -437,13 +437,13 @@ function moreCell(k, v) {
   if (k === 'gosi_new') { const n = normHead(v); return /^(جديد|الجديد|النظام الجديد|new|true)$/.test(n) ? ['true', null] : /^(سابق|السابق|النظام السابق|قديم|القديم|old|previous|false)$/.test(n) ? ['false', null] : ['', 'نظام التأمينات: سابق أو جديد']; }
   if (k === 'is_muslim') { const n = normHead(v); return /^(غير مسلم|non.?muslim|not muslim)|^(لا|no|false)$/.test(n) ? ['false', null] : /^(مسلم|muslim|islam)|^(نعم|yes|true)$/.test(n) ? ['true', null] : ['', 'الديانة: مسلم أو غير مسلم']; }
   if (k === 'pay_basis') { const n = normHead(v); return /^(شهري|month)/.test(n) ? ['monthly', null] : /يومي|^(daily|day)$/.test(n) ? ['daily', null] : ['', 'طريقة الأجر: شهري أو يومي']; }
-  if (k === 'daily_rate') { const n = v.replace(/[,\s]/g, ''); return /^\d+(\.\d+)?$/.test(n) ? [String(+n), null] : ['', 'الأجر اليومي رقم']; }
+  if (k === 'daily_rate') { const n = NUMX.cell(v); return /^\d+(\.\d+)?$/.test(n) ? [String(+n), null] : ['', 'الأجر اليومي رقم']; }
   if (k === 'att_any_place') { const n = normHead(v); return /^(نعم|yes|true|1)$/.test(n) ? ['true', null] : /^(لا|no|false|0)$/.test(n) ? ['false', null] : ['', 'الحضور من أي مكان: نعم أو لا']; }
   return [v, null];
 }
 const moreShow = (k, v) => v === '' || v == null ? '' : k === 'is_muslim' ? (v === 'true' ? 'مسلم' : 'غير مسلم') : k === 'pay_basis' ? (v === 'daily' ? 'يومي' : 'شهري') : k === 'att_any_place' ? (v === 'true' ? 'نعم' : 'لا') : v;
 const normHead = h => String(h || '').replace(/\(.*?\)|\*/g, '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
-const arDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const arDigits = s => NUMX.text(s);   // 0368: ٫ and ٬ as well
 function mapHeaders(hdr) {
   const idx = {};
   hdr.forEach((h, i) => { const n = normHead(h); if (!n) return;
@@ -459,7 +459,7 @@ function cellDate(v) {
 }
 function importRow(raw, idx, rowNo) {
   const g = k => idx[k] == null ? '' : arDigits(String(raw[idx[k]] == null ? '' : raw[idx[k]]).trim());
-  const num = k => g(k).replace(/[,\s]/g, '').replace(/\.0+$/, '');
+  const num = k => NUMX.cell(g(k)).replace(/[,\s]/g, '').replace(/\.0+$/, '');
   const r = { _row: rowNo, emp_no: num('emp_no'), full_name: g('full_name'), full_name_en: g('full_name_en'), job_title_en: g('job_title_en'), national_id: num('national_id'), job_title: g('job_title'), department: g('department'),
     manager_emp_no: num('manager_emp_no'), hire_date: cellDate(raw[idx.hire_date]), probation_end: cellDate(raw[idx.probation_end]), basic: num('basic'), housing: num('housing'), transport: num('transport'),
     iban: g('iban').replace(/\s/g, '').toUpperCase(), phone: IMP66.phone(g('phone')), email: g('email').trim() };

@@ -92,6 +92,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         $('#pchg', page).innerHTML = rest < 0 ? `<span class="bad">${esc(tr('المدفوع أكبر من الإجمالي'))}</span>` : rest > 0 ? `${esc(tr('الباقي آجل على العميل'))} <b class="num">${money(rest)}</b>` : `<span class="ok">${esc(tr('مدفوع بالكامل'))}</span>`; } };
     ['#prc', '#pmc', '#pmd', '#pmq'].forEach(x => { if ($(x, page)) $(x, page).oninput = upd; }); upd(); };
   const grid = $('#pgrid', page), draw = () => {
+    if ($('#perr', page) && $('#perr .err', page)) $('#perr', page).innerHTML = '';   // 0368: the cart changed, the last refusal is about another one
     const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc, bc: l.bc })) : null);
     $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => l.bc ? labelRow(l, i) : `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
         <td style="white-space:nowrap"><button class="btn sm" data-m="${i}" aria-label="-">−</button> <b class="num">${+l.qty}</b> <button class="btn sm" data-p="${i}" aria-label="+">+</button></td>
@@ -125,7 +126,8 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     try { const c = await db.rpc('pos_coupon_check', { p_company: S.cid, p_code: code, p_total: r2(cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price), 0)) });
       coupon = Object.assign({ code }, c); cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(l.disc || 0, extra(l.it))); $('#pcpm', page).textContent = tr('طُبّق الكوبون') + ': ' + c.name + ' ' + c.pct + '%'; draw();
     } catch (e) { coupon = null; $('#pcpm', page).textContent = e.message; } });
-  $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
+  $('#pdall', page).oninput = e => { let d = n0(e.target.value); if (d < 0 || !okDisc(d)) { d = d < 0 ? 0 : lim; e.target.value = d; toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); }   // 0368: what the box says is what the cart gets
+    cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
   const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
     const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
@@ -149,9 +151,12 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     loop(); };
   $('#pcl', page).onclick = () => posClose(shift.id);
   if (typeof posRetBind === 'function') posRetBind(page, shift);   // 0310: returns, exchanges and the drawer at the till
+  let selling = false;
   $('#pok', page).onclick = async () => {
+    if (selling) return;   // 0368: a second tap while the first sale is being saved or printed
     $('#perr', page).innerHTML = '';   // an old message beside a finished sale looked like a refusal
     if (!cart.length) return showErr($('#perr', page), new Error('السلة فارغة'));
+    selling = true;
     try { await busy($('#pok', page), async () => {
       const t = tot(), m = $('#ppm', page).value, v = x => $(x, page) ? r2(n0($(x, page).value)) : 0;
       let party = $('#pcu', page).value;
@@ -202,7 +207,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw();
       toast(tr('تم البيع')); if (typeof posxCast === 'function') posxCast(null, null, null, { total: t.total, change: got >= t.total ? r2(got - t.total) : 0 });
       await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
-    }); } catch (er) { showErr($('#perr', page), er); }
+    }); } catch (er) { showErr($('#perr', page), er); } finally { selling = false; }
   };
   // 0352: leaving the till no longer empties the cart: it waits on this device until the sale or the shift's end
   if (!cart.length) (LS.get('waad.poscart.' + shift.id) || []).forEach(l => { const it = sellable.find(i => i.id === l.id); if (it && l.bc) { const sc = scaleHit(l.bc, [it]); if (sc && sc.bc) cart.push({ it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); } else if (it) cart.push({ it, qty: l.qty, disc: Math.min(n0(l.disc), mgr ? 100 : extra(it) + lim) }); });
@@ -253,6 +258,24 @@ async function posHistory() {
     { t: '', h: s => s.status === 'closed' ? `<button type="button" class="btn sm" data-z="${s.id}">${esc(tr('طباعة'))}</button>` : mgr && s.opened_by !== posUid() ? `<button type="button" class="btn sm" data-zc="${s.id}">${esc(tr('إغلاق'))}</button>` : '' }], rows, { empty: 'لا توجد ورديات' }), { wide: true });
   $$('[data-z]', d).forEach(b => b.onclick = async () => posZ(await db.rpc('pos_shift_summary', { p_shift: b.dataset.z })));
   $$('[data-zc]', d).forEach(b => b.onclick = () => { d.close(); posClose(b.dataset.zc); });
+}
+// 0368: the slip of a till return (80 mm): the credit note the customer is entitled to, with what was given back and how
+async function posReturnSlip(noteId, refund, how) {
+  const [n] = await db.get('credit_notes', { id: 'eq.' + noteId }); if (!n) return; const c = S.company || {}; let held = null;
+  if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
+    const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + noteId, select: 'qr,inv_type,status,last_error' }).catch(() => []); if (z && z.qr) n._zqr = z.qr; if (zatcaHeld(z)) held = z; }
+  const [ls, [iv]] = await Promise.all([db.get('credit_note_lines', { note_id: 'eq.' + noteId, order: 'id' }), db.get('sales_invoices', { id: 'eq.' + n.doc_id, select: 'no,date' })]);
+  const ids = [...new Set(ls.map(l => l.item_id).filter(Boolean))], im = {}; if (ids.length) (await db.get('items', { id: 'in.(' + ids.join(',') + ')', select: 'id,name' })).forEach(i => im[i.id] = i.name);
+  const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
+  const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.setAttribute('data-ret', ''); w.dir = 'rtl';
+  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || c.address)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'إشعار دائن للفاتورة الضريبية المبسطة<br>Simplified Tax Invoice Credit Note' : 'إشعار مرتجع<br>Return'}</div>
+      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : '')}</span></div><div>السبب Reason: ${esc(n.reason)}</div></div>
+    <table style="width:100%;border-collapse:collapse;margin-top:2mm">${ls.map(l => `<tr><td>${esc(im[l.item_id] || '')}<br><span class="num">${+l.qty} × ${moneyP(l.unit_price)}</span></td><td class="num" style="text-align:end;vertical-align:bottom">${money(l.amount)}</td></tr>`).join('')}</table>
+    <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الإجمالي قبل الضريبة', money(n.subtotal))}${ln('ضريبة القيمة المضافة', money(n.vat))}${ln('إجمالي المرتجع Total', money(n.total), 1)}
+      ${refund > 0 ? ln(how === 'card' ? 'رُدّ إلى البطاقة Refunded to card' : 'رُدّ نقدا Refunded in cash', money(refund)) : ''}${r2(n0(n.total) - refund) > 0 ? ln('يُخصم من حسابكم To your account', money(r2(n0(n.total) - refund))) : ''}</div>
+    <div style="text-align:center;margin-top:3mm">${held ? '<b>مسودة غير معتمدة من زاتكا<br>DRAFT, not cleared by ZATCA</b>' : zatcaQr(n, 150)}</div>`;
+  printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');
 }
 // the small receipt (80 mm): a simplified tax invoice with the QR; when linked to Fatoora, it waits a few seconds for the signed QR
 async function posReceipt(id, lines, pay) {

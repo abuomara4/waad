@@ -90,6 +90,7 @@ async function posReturnDlg(shift) {
         if (x && x.error) throw new Error(x.error);
         d.close(); toast(tr('سُجّل المرتجع') + ' ' + (x.no || '') + (n0(x.refund) ? ' · ' + tr('الرد') + ' ' + money(x.refund) : ''));
         if (f.x && n0(x.refund)) toast(tr('اقبض المبلغ في البيع الجديد'));
+        await posReturnSlip(x.note, n0(x.refund), f.m).catch(e => toast(e.message));   // 0368
         route(); }); } catch (er) { showErr($('#pre', d), er); } };
   };
   $('#prf', d).onclick = find; $('#prn', d).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } }; $('#prn', d).focus();

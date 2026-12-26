@@ -285,17 +285,8 @@ async function pushEnable() {
 }
 document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#ainst')) installApp(); });
 // Arabic-Indic digits typed or pasted anywhere become 0-9 (owner's decision: numbers are kept in English digits)
-const AR_DIG = /[\u0660-\u0669\u06F0-\u06F9]/g, toLatinDigits = v => String(v).replace(AR_DIG, d => String((d.charCodeAt(0) & 0xF) % 10));
-const noCaret = t => /^(number|email|date|time|datetime-local|month|week|range|color)$/.test(t.type);
-document.addEventListener('beforeinput', e => { const t = e.target, d = e.data;
-  if (!d || !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) || !/[\u0660-\u0669\u06F0-\u06F9]/.test(d)) return;
-  e.preventDefault(); const c = toLatinDigits(d);
-  if (noCaret(t)) t.value = (t.value || '') + c; else t.setRangeText(c, t.selectionStart, t.selectionEnd, 'end');
-  t.dispatchEvent(new Event('input', { bubbles: true })); }, true);
-document.addEventListener('input', e => { const t = e.target;   // paste, autofill or a keyboard that skips beforeinput
-  if (!(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) || !t.value || !/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value)) return;
-  if (noCaret(t)) { t.value = toLatinDigits(t.value); return; }
-  const s0 = t.selectionStart, s1 = t.selectionEnd; t.value = toLatinDigits(t.value); try { t.setSelectionRange(s0, s1); } catch (er) { /* not every input has a caret */ } }, true);   // the button on the sign-in screen
+// 0368: the decimals and thousands signs too, at the caret and over the selection (numpure.js, shared with the website)
+const toLatinDigits = NUMX.digits; NUMX.bind(document);
 async function installApp() {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') toast(tr('تم تثبيت وعد')); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -410,10 +401,13 @@ const has = (...roles) => roles.some(r => (S.roles || new Set([S.role])).has(r))
 // perm outside HR (sales/purchasing/stock records feed the books: invoices, bills, payments, stock value) + the payroll it signs.
 // The menu goes further: finance's menu shows finance, not the sales/purchasing/stock departments (navCan).
 const FIN_ALL = ['owner', 'admin'];
-const permMod = p => ['sales', 'mkt'].includes(p) ? 'sales' : p === 'purch' ? 'purch' : ['stock', 'stockadj', 'items'].includes(p) ? 'stock' : (p === 'payroll' || String(p).startsWith('hr_')) ? 'hr' : p === 'proj' ? 'proj' : 'finance';
+const permMod = p => ['sales', 'mkt', 'price'].includes(p) ? 'sales' : p === 'purch' ? 'purch' : ['stock', 'stockadj', 'items'].includes(p) ? 'stock' : (p === 'payroll' || String(p).startsWith('hr_')) ? 'hr' : p === 'proj' ? 'proj' : 'finance';
 const deptCan = p => (has('hr') && permMod(p) === 'hr') || (has('finance') && (permMod(p) !== 'hr' || ['payroll', 'hr_pay'].includes(p)));
 const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
 const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu
+// the job shown beside the company's name: an accountant role narrowed to one department is named after it (0368: a sales representative read «محاسب»)
+const roleLabel = () => { const p = S.perms, one = S.role === 'accountant' && p && p.size && !['je', 'ledger', 'reports', 'coa'].some(x => p.has(x));
+  return one && p.has('sales') ? 'المبيعات' : one && p.has('purch') ? 'المشتريات' : one && p.has('mkt') ? 'التسويق' : ROLES[S.role] || S.role; };
 const isFin = () => has(...FIN_ALL, 'finance', 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
 // an HR-section permission HR gave this job or person (0112); HR, the owner, the admin and the finance manager have them all
 // delegated «do» permissions (0214): correct attendance, prepare the payroll
@@ -1446,10 +1440,10 @@ function shell() {
   $('#app').innerHTML = `<a class="skip" href="#" data-skip="page">${esc(tr('تخطَّ إلى المحتوى'))}</a><div class="shell"><aside class="side" id="side">${brand()}<nav class="nav" id="nav"></nav></aside>
     <div class="main"><header class="top"><button class="btn sm menu" id="mb" aria-label="القائمة"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <a href="#/home" class="tlogo" aria-label="وعد Waad"><img class="wlogo wl-d" src="${LOGO_D}" alt="وعد Waad"><img class="wlogo wl-l" src="${LOGO_L}" alt="وعد Waad"></a>
-      <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(ROLES[S.role] || S.role)}</span></div><div class="sp"></div>
+      <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(roleLabel())}</span></div><div class="sp"></div>
       ${multi ? `<select id="cs" style="width:auto;min-height:32px" aria-label="${esc(tr('المنشأة'))}">${csOpts()}</select>` : ''}
       ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
-      <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(ROLES[S.role] || ''))}</span><span class="bdot" id="bcnt" hidden></span></button>
+      <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(roleLabel()))}</span><span class="bdot" id="bcnt" hidden></span></button>
         <div class="umenu" id="umenu" role="menu" hidden>
           <button type="button" class="mi" id="bell" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>التنبيهات</span><span class="mcnt" id="bcnt2" hidden></span></button>
           <button type="button" class="mi" id="lg" role="menuitem" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg><span>${LANG === 'en' ? 'العربية' : 'English'}</span></button><button type="button" class="mi" id="th" role="menuitem" data-theme-btn="menu"></button>
@@ -1593,7 +1587,8 @@ function navMerge(items) {
 }
 // the tabs of a cycle at the top of each of its pages
 function cycleTabs(page, key) {
-  const tabs = NAV_TABS[key]; if (!tabs || $('.ctabs', page)) return;
+  const all = NAV_TABS[key]; if (!all || $('.ctabs', page)) return;
+  const tabs = all.filter(t => t[0] === key || !routeDenied(t[0])); if (tabs.length < 2) return;
   const a = ([h, t]) => `<a href="${h}" class="${h === key ? 'on' : ''}"${h === key ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`, many = tabs.length > 8;
   const top = many ? tabs.filter((t, i) => i < 6 || t[0] === key) : tabs, more = many ? tabs.filter(t => !top.includes(t)) : [];   // a long cycle (payroll): the rest under «المزيد»
   page.insertAdjacentHTML('afterbegin', `<nav class="tabs ctabs" aria-label="${esc(tr('أقسام هذه الدورة'))}" style="margin-bottom:12px;flex-wrap:wrap">${top.map(a).join('')}${more.length ? `<details class="ctmore"><summary>${esc(tr('المزيد'))} ▾</summary><div>${more.map(a).join('')}</div></details>` : ''}</nav>`);
@@ -1813,6 +1808,16 @@ const RPT_LOG = { '#/report': 'التقرير التفاعلي', '#/empcost': '�
 // the new page and tab. Each group adds its own lines here: old path → new hash (query of the old address is kept after the new one's)
 // a value may be a function of the person (null = no move): #/offline lands in the attendance or the POS settings (offline.js offMoved)
 const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan', '#/offline': () => typeof offMoved === 'function' ? offMoved() : null };
+// a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty
+// page with its buttons. Answers the department whose screen it is, or '' when the person may open it (0368: also asked by the tabs of a
+// cycle, so no tab leads to a refusal; a receipt or a delivery note is the storekeeper's own paper as well)
+function routeDenied(path) {
+  const key = path.split('/').slice(0, 2).join('/'), md = /^#\/(receipts|deliveries)(\/|$)/.test(path) && can('stock') ? 'stock' : routeModule(path);
+  const lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
+  // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
+  // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
+      return (lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key) ? md : '';
+}
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
@@ -1835,10 +1840,7 @@ async function route() {
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
   // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty page with its buttons
-  { const md = routeModule(path), lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
-    // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
-    // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
-    if ((lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
+  { const md = routeDenied(path); if (md) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner', 'admin') ? esc(tr('لتفعيله أرسل طلبا لإدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}${salesAskBtn(tr('طلب تفعيل') + ': ' + tr(MODULES[routeModule(path)] || ''))}</div>`; return; }
   if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden

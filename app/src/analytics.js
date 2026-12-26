@@ -71,7 +71,7 @@ function anModel(d, lt) {
     const mrow = r => [anNm(r), r.total, r.cost, n0(r.total) - n0(r.cost), RPX.margin(r.total, r.cost)];
     S_.push({ k: 'sales', t: 'المبيعات', kpis: [K('المبيعات قبل الضريبة', x.total, 'money', x.total_prev, 0, col(x.months, 'total'), sq), K('صافي المبيعات بعد المرتجعات', net, 'money', netp, 0, null, sq),
       K('هامش الربح الإجمالي', gm, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('عدد الفواتير', x.count, 'num', null, 0, null, sq), K('متوسط الفاتورة', x.count ? x.total / x.count : null, 'money'),
-      K('المرتجعات', x.returns, 'money', null, 1, null, sq), K('المحصّل', x.collected, 'money', null, 0, null, '#/payments')],
+      K('المرتجعات', x.returns, 'money', null, 1, null, sq), K('المحصّل', x.collected, 'money', null, 0, null, '#/payments'), ...(n0(x.settled) ? [K('سُوّي بلا نقد (شطب ومقاصة وخصم)', x.settled, 'money', null, 0, null, '#/payments')] : [])],
       notes: sn,
       charts: [{ t: 'المبيعات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.total] })), series: ['المبيعات'], f: 'money' },
         { t: 'أكبر العملاء', h: x.customers.map(c => ({ label: anNm(c), v: c.total, href: '#/sales?' + q({ party: c.id }) })), f: 'money' }],
@@ -80,7 +80,7 @@ function anModel(d, lt) {
         { t: 'هامش الربح حسب العميل', cols: [['العميل'], ['المبيعات', 'money'], ['التكلفة', 'money'], ['الربح الإجمالي', 'money'], ['الهامش', 'pct']], rows: x.customers.map(mrow), links: x.customers.map(c => '#/sales?' + q({ party: c.id })) },
         { t: 'أقل الأصناف هامشا', cols: [['الصنف'], ['المبيعات', 'money'], ['التكلفة', 'money'], ['الربح الإجمالي', 'money'], ['الهامش', 'pct']], rows: (x.low_margin || []).map(mrow), links: (x.low_margin || []).map(i => '#/items') }] }); }
   if (d.supply) { const x = d.supply;
-    S_.push({ k: 'supply', t: 'المشتريات والمخزون', kpis: [K('المشتريات قبل الضريبة', x.purchases, 'money', x.purchases_prev, 1, col(x.months, 'total'), '#/purchases?' + q()), K('المدفوع للموردين', x.paid, 'money', null, 0, null, '#/payments'), K('قيمة المخزون', x.stock_value, 'money', null, 0, null, '#/items'),
+    S_.push({ k: 'supply', t: 'المشتريات والمخزون', kpis: [K('المشتريات قبل الضريبة', x.purchases, 'money', x.purchases_prev, 1, col(x.months, 'total'), '#/purchases?' + q()), K('المدفوع للموردين', x.paid, 'money', null, 0, null, '#/payments'), ...(n0(x.settled) ? [K('سُوّي للموردين بلا نقد (مقاصة وخصم وضريبة محتجزة)', x.settled, 'money', null, 0, null, '#/payments')] : []), K('قيمة المخزون', x.stock_value, 'money', null, 0, null, '#/items'),
       K('أصناف تحت حد الطلب', x.low_stock.length, 'num', null, 1, null, '#/demand'), K('أصناف راكدة', x.slow.length, 'num', null, 1, null, '#/predict/stock')],
       charts: [{ t: 'المشتريات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.total] })), series: ['المشتريات'], f: 'money' },
         { t: 'أكبر الموردين', h: x.suppliers.map(c => ({ label: anNm(c), v: c.total, href: '#/purchases?' + q({ party: c.id }) })), f: 'money' }],

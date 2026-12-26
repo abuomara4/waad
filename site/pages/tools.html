@@ -519,8 +519,8 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
         + row('صافي ما يصرف للعامل', 'Net paid to the worker', fmt(w - Math.min(tot, half)))); },
     // «افحص مسيرك»: GOSI shares, net pay, deduction limit (Art. 93: half the wage due), IBAN shape and check digits (ISO 13616: SA + 22 digits), duplicates; all in the browser
     tcheck: function (f) { var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-      var dig = function (t) { return String(t || '').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[,\s]/g, ''); };
-      var num = function (t) { var v = parseFloat(dig(t)); return isFinite(v) ? v : NaN; };
+      var dig = function (t) { return NUMX.digits(t).replace(/[,\s]/g, ''); };
+      var num = function (t) { var v = parseFloat(dig(NUMX.cell(t))); return isFinite(v) ? v : NaN; };
       var ibanOk = function (i) { if (!/^SA\d{22}$/.test(i)) return false; var r = (i.slice(4) + '2810' + i.slice(2, 4)), m = 0; for (var k = 0; k < r.length; k++) m = (m * 10 + +r[k]) % 97; return m === 1; };
       var lines = (f.rows.value || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean), seen = {}, res = [], T = { g: 0, e: 0, r: 0, n: 0 }, bad = 0;
       lines.forEach(function (l) { var c = l.split(l.indexOf('\t') >= 0 ? '\t' : (l.indexOf(';') >= 0 ? ';' : ',')).map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
