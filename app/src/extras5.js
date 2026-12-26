@@ -2,7 +2,7 @@
    own website («محادثات الزوار»), and the internal chat («المحادثة الداخلية»). The pages poll every few seconds while open. */
 let x5Timer = null;
 const x5Tick = (fn, ms, h) => { clearInterval(x5Timer); x5Timer = setInterval(() => { if (!location.hash.startsWith(h)) { clearInterval(x5Timer); return; } if (document.hidden || document.querySelector('dialog[open]')) return; fn().catch(() => {}); }, ms); };
-const x5Time = t => { const d = new Date(t); return (saT(t).slice(0, 10) === today() ? '' : fdate(t) + ' ') + d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); };
+const x5Time = t => { const d = new Date(t); return (saT(t).slice(0, 10) === today() ? '' : fdate(t) + ' ') + d.toLocaleTimeString(dLoc('ar-SA-u-nu-latn'), { hour: '2-digit', minute: '2-digit' }); };
 
 /* ----- 1. support mailbox and response time (in «تذاكر الدعم والصيانة») ----- */
 // late = no staff answer yet and older than the company's response time
@@ -160,7 +160,7 @@ VIEWS['#/chat'] = async (page, arg, q) => {
   const grpBox = c => { const d = modal(tr(c ? 'أعضاء المجموعة' : 'مجموعة خاصة'), field('اسم المجموعة', inp('n', c ? c.name : '', 'required maxlength="60"')) + ticks(people.filter(p => p.user_id !== me).map(p => [p.user_id, p.name]), c ? c.members || [] : []), { onOk: async f => {
     const ids = $$('[data-cg]:checked', d).map(x => x.dataset.cg); if (c) { await db.rpc('chat_group_set', { p_channel: c.id, p_name: f.n, p_users: ids }); route(); } else { const id = await db.rpc('chat_group_new', { p_company: S.cid, p_name: f.n, p_users: ids }); location.hash = '#/chat?c=' + id; } } }); };
   $('#chgr', page).onclick = () => grpBox(null);
-  if ($('#chex', page)) $('#chex', page).onclick = async () => { const em = await employeesMap(), d = modal(tr('أعضاء الإدارة العليا'), `<p class="small muted" style="margin-top:0">${esc(tr('المالك ومدير النظام أعضاء دائما. اختر من ينضم إليهم، مثل الرئيس التنفيذي ونوابه.'))}</p>` + ticks(Object.values(em).filter(e => !e.end_date).map(e => [e.id, e.full_name + ' · ' + (e.job_title || e.emp_no)]), (S.company || {}).exec_members || []),
+  if ($('#chex', page)) $('#chex', page).onclick = async () => { const em = await employeesMap(), d = modal(tr('أعضاء الإدارة العليا'), `<p class="small muted" style="margin-top:0">${esc(tr('المالك ومدير النظام أعضاء دائما. اختر من ينضم إليهم، مثل الرئيس التنفيذي ونوابه.'))}</p>` + ticks(Object.values(em).filter(e => onJob(e)).map(e => [e.id, e.full_name + ' · ' + (e.job_title || e.emp_no)]), (S.company || {}).exec_members || []),
     { onOk: async () => { const ids = $$('[data-cg]:checked', d).map(x => x.dataset.cg); await db.rpc('exec_members_set', { p_company: S.cid, p_emps: ids }); S.company.exec_members = ids; toast(tr('تم الحفظ')); route(); } }); };
   if ($('#chnew', page)) $('#chnew', page).onclick = () => modal(tr('قناة جديدة'), field('اسم القناة', inp('n', '', 'required maxlength="60"')) + `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" name="ro" style="width:auto"> ${esc(tr('قناة إعلانات: يكتب فيها منشئها والمالك ومدير النظام، ويقرأ الجميع'))}</label>`, { onOk: async f => {
     const [r] = await db.ins('chat_channels', { company_id: S.cid, kind: 'channel', name: f.n.trim(), created_by: me, post_by: f.ro ? 'admins' : 'all' }); location.hash = '#/chat?c=' + r.id; } });
@@ -226,7 +226,7 @@ VIEWS['#/picking'] = async (page, arg, q) => {
     <div class="tabs" style="max-width:420px">${[['active', 'الجارية'], ['done', 'المنتهية'], ['all', 'الكل']].map(([k, t]) => `<button type="button" class="${st === k ? 'on' : ''}" data-go="#/picking?s=${k}">${esc(tr(t))}</button>`).join('')}</div>
     ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'أمر البيع', h: r => esc((orders.find(o => o.id === r.order_id) || {}).no || (r.order_id ? '✓' : '—')) }, { t: 'العميل', h: r => esc(pm[r.party_id] || '—') },
       { t: 'المستودع', h: r => esc(whm[r.warehouse_id] || '') }, { t: 'المسؤول', h: r => esc((em[r.assigned_to] || {}).full_name || '—') }, { t: 'الحالة', h: r => `<span class="badge ${PK_S[r.status][1]}">${esc(tr(PK_S[r.status][0]))}</span>` }], ls, { empty: 'لا توجد قوائم', onRow: true })}`;
-  const emps = Object.values(em).filter(e => !e.end_date);
+  const emps = Object.values(em).filter(e => onJob(e));
   $('#pkn', page).onclick = () => { const d = modal(tr('قائمة تجهيز'), `<div class="fg">${field('من أمر بيع مفتوح', `<select name="o"><option value="">${esc(tr('— أصناف يدويا —'))}</option>${orders.map(o => opt(o.id, o.no + ' · ' + (pm[o.party_id] || ''))).join('')}</select>`, 'wide')}
       ${field('المستودع', `<select name="w">${whs.map(w => opt(w.id, w.name)).join('')}</select>`)}${field('المسؤول', `<select name="a"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name)).join('')}</select>`)}</div>
       <div id="pkman"><p class="small muted">${esc(tr('أو أصناف يدويا:'))}</p><div class="fg" id="pkl"></div></div>`,

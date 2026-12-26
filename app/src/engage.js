@@ -46,9 +46,9 @@ VIEWS['#/announcements'] = async (page, arg, q) => {
         const row = { title: f.title.trim(), body: f.body.trim(), department_id: null, dept_ids: $$('[data-ad]:checked', d).map(x => x.dataset.ad), branch_ids: $$('[data-ab]:checked', d).map(x => x.dataset.ab), roles: $$('[data-ar]:checked', d).map(x => x.dataset.ar),
           expires_on: cir ? null : blank(f.exp), pinned: !!f.pin, requires_ack: cir || !!f.ack };
         if (cir) row.effective_on = blank(f.eff);
-        let made = null;
-        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else made = (await db.ins('company_announcements', Object.assign(row, { company_id: S.cid, kind: v.kind })))[0];
-        const fl = $('#anf1', d).files[0]; if (fl) { if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('ann_file_add', { p_ann: (made || a).id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); }
+        let made = null; const fl = $('#anf1', d).files[0], fd = a && fl ? await readFile5(fl) : null;   // 0369: the file is checked before anything is saved
+        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else { const nid = await saveWithFiles('announcement', Object.assign(row, { company_id: S.cid, kind: v.kind }), fl ? [fl] : [], readFile5); made = (await db.get('company_announcements', { id: 'eq.' + nid }))[0]; }
+        if (a && fd) await db.rpc('ann_file_add', { p_ann: a.id, p_name: fd.file_name, p_mime: fd.mime, p_data: fd.data });
         toast(tr(a ? 'تم الحفظ' : 'نُشر الإعلان')); route(); if (made) setTimeout(() => annSend(made), 0); } });
     if ($('#annd', m)) $('#annd', m).onclick = async () => { if (!await confirmBox(tr('إيقاف'), tr('يختفي من عند الموظفين، ويبقى نصه ومن اطّلع عليه في السجل.'), tr('إيقاف'))) return; await db.upd('company_announcements', { id: 'eq.' + a.id }, { archived_at: new Date().toISOString() }); route(); };
   }
@@ -139,12 +139,13 @@ VIEWS['#/surveys'] = async page => {
 /* ----- 360 feedback (used from talent.js) ----- */
 const FB_C = [['c1', 'التعاون وروح الفريق'], ['c2', 'التواصل'], ['c3', 'جودة العمل'], ['c4', 'المبادرة وحل المشكلات'], ['c5', 'الالتزام والانضباط']];
 const FB_KIND = { self: 'التقييم الذاتي', peer: 'الزملاء', report: 'الفريق (من يرفعون له)' };
-function feedbackAsk(cycleId, emp, em) {
+async function feedbackAsk(cycleId, emp, em) {
+  await whoDeps();
   const others = Object.values(em).filter(e => e.id !== emp.id && (!e.end_date || e.end_date >= today())).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)));
-  modal(tr('تقييم 360') + ' · ' + emp.full_name, `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
-    <div style="max-height:280px;overflow:auto;display:grid;gap:4px">${others.map(e => `<label class="row" style="gap:8px"><input type="checkbox" data-fr="${e.id}"${e.manager_id === emp.manager_id && emp.manager_id ? '' : ''}> ${esc(e.full_name)} <span class="small muted">${esc(e.job_title || '')}</span></label>`).join('')}</div>`, {
+  const wd = modal(tr('تقييم 360') + ' · ' + emp.full_name, `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
+    ${whoChecks(others, e => `data-fr="${e.id}"`)}`, {
     ok: 'إرسال الطلب', onOk: async () => { const ids = $$('[data-fr]').filter(x => x.checked).map(x => x.dataset.fr);
-      const n = await db.rpc('feedback_request', { p_cycle: cycleId, p_employee: emp.id, p_raters: ids }); toast(tr('أُرسلت طلبات التقييم') + ': ' + n); } });
+      const n = await db.rpc('feedback_request', { p_cycle: cycleId, p_employee: emp.id, p_raters: ids }); toast(tr('أُرسلت طلبات التقييم') + ': ' + n); } }); whoBind(wd);
 }
 async function feedbackMine(page, em) {
   if (!S.emp) return;

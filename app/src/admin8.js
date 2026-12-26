@@ -103,8 +103,7 @@ function corrForm(x, dir, { deps, brs, people }, near) {
     ${x ? '' : `<div class="wide"><label for="crf1">${esc(tr('المسح الضوئي أو صورة الخطاب (حتى 5 ميجابايت)'))}</label><input type="file" id="crf1" accept="image/*,application/pdf" capture="environment"></div>`}</div>`, {
     wide: true, ok: out ? 'حفظ المسودة' : 'قيد', onOk: async (f, dd) => {
       const p = Object.assign({ direction: v.direction, readers: $$('[data-rd]:checked', dd).map(c => c.dataset.rd) }, f); if (x) p.id = x.id;
-      const id = await db.rpc('corr_save', { p_company: S.cid, p });
-      const fl = $('#crf1', dd) && $('#crf1', dd).files[0]; if (fl) { if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('corr_file_add', { p_item: id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); }
+      const fl = $('#crf1', dd) && $('#crf1', dd).files[0]; await saveWithFiles('corr', Object.assign(p, { company_id: S.cid }), fl ? [fl] : [], readFile5);
       toast(tr('تم الحفظ')); route(); } });
   return d;
 }
@@ -114,7 +113,7 @@ async function corrOpen(id, picks) {
   const pn = {}; (picks.people || []).forEach(p => pn[p.user_id] = p.name);
   const d = modal((x.no || tr('مسودة')) + ' · ' + x.subject, `<p class="small muted" style="margin-top:0">${esc(tr(x.direction === 'in' ? 'وارد من' : 'صادر إلى'))} <b data-nt>${esc(x.party)}</b> · ${fdate(x.date)} <span class="num">(${esc(hijriNum(x.date))})</span> · ${admB(CORR_ST, x.status)} ${x.conf !== 'normal' ? `<span class="badge bad">${esc(tr(CORR_CONF[x.conf]))}</span>` : ''}</p>
     ${x.their_no ? `<p class="small">${esc(tr('رقم خطابهم'))}: <span class="num">${esc(x.their_no)}</span>${x.their_date ? ' · ' + fdate(x.their_date) : ''}</p>` : ''}${x.assignee ? `<p class="small">${esc(tr('المحال إليه'))}: ${esc(pn[x.assignee] || '')}${x.reply_due ? ' · ' + esc(tr('الرد قبل')) + ' ' + fdate(x.reply_due) : ''}</p>` : ''}
-    ${x.body ? `<div class="card" style="white-space:pre-wrap" data-nt>${esc(x.body)}</div>` : ''}${x.signed_name ? `<p class="small">${esc(tr('التوقيع'))}: <b data-nt>${esc(x.signed_name)}</b> · ${esc(new Date(x.signed_at).toLocaleString())} <span class="muted">${esc(tr('(توقيع داخل وعد، وليس توقيعا رقميا معتمدا)'))}</span></p>` : ''}
+    ${x.body ? `<div class="card" style="white-space:pre-wrap" data-nt>${esc(x.body)}</div>` : ''}${x.signed_name ? `<p class="small">${esc(tr('التوقيع'))}: <b data-nt>${esc(x.signed_name)}</b> · ${esc(saT(x.signed_at))} <span class="muted">${esc(tr('(توقيع داخل وعد، وليس توقيعا رقميا معتمدا)'))}</span></p>` : ''}
     ${x.void_reason ? `<p class="small bad">${esc(tr('سبب الإلغاء'))}: ${esc(x.void_reason)}</p>` : ''}
     <h3>${esc(tr('المرفقات'))}</h3>${files.length ? files.map(f => `<div class="small"><a href="#" data-cf="${f.id}">${esc(f.file_name)}</a> <span class="muted num">${Math.ceil(f.size / 1024)} KB</span></div>`).join('') : `<p class="small muted">${esc(tr('لا مرفقات'))}</p>`}
     ${x.status !== 'void' && admDesk() ? `<div class="row" style="gap:6px;margin-top:6px"><input type="file" id="crf2" accept="image/*,application/pdf" capture="environment" aria-label="${esc(tr('إرفاق مسح ضوئي'))}"><button type="button" class="btn sm" id="crfa">${esc(tr('إرفاق'))}</button></div>` : ''}
@@ -208,7 +207,7 @@ VIEWS['#/secinc'] = async page => {
 VIEWS['#/circulars'] = async (page, arg, q) => {
   const s = ((q && q.get('q')) || '').trim();
   const [rows, reads] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, kind: 'eq.circular', order: 'created_at.desc', limit: 1000 }), db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id,acked_at' }).catch(() => [])]);
-  const rs = s ? rows.filter(r => (r.no + ' ' + r.title + ' ' + r.body).includes(s)) : rows, ack = id => (reads.find(x => x.announcement_id === id) || {}).acked_at;
+  const rs = s ? rows.filter(r => arHit([r.no, r.title, r.body], s)) : rows, ack = id => (reads.find(x => x.announcement_id === id) || {}).acked_at;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التعاميم'))}</h1><div class="muted small">${esc(tr('كل تعميم برقم وتاريخ سريان وإقرار بالاطلاع، ويبقى في الأرشيف بنصوصه السابقة.'))}</div></div>${has('owner', 'admin', 'hr') || can('hr_ann') || (S.company && (S.company.exec_members || []).includes(S.emp)) ? `<a class="btn pri" href="#/announcements?new=circular">${esc(tr('تعميم جديد'))}</a>` : ''}</div>
     <form id="ciq" class="row" style="gap:6px;margin-bottom:10px"><input name="q" value="${esc(s)}" placeholder="${esc(tr('رقم أو كلمة'))}" aria-label="${esc(tr('بحث'))}" style="max-width:300px"><button class="btn">${esc(tr('بحث'))}</button></form>
     <div class="card" id="cil">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no || '')}</span>` }, { t: 'التعميم', h: r => `<b data-nt>${esc(r.title)}</b>${r.archived_at ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}` }, { t: 'يسري من', h: r => fdate(r.effective_on) },

@@ -148,7 +148,7 @@ async function myGrc8(page) {
 const MR_K = { improvement: 'تحسين', change: 'تغيير في النظام', resources: 'موارد' };
 const MR_IN = [['policy', 'تحقق أهداف الجودة وملاءمة السياسة'], ['customers', 'رضا العملاء وملاحظاتهم'], ['process', 'أداء العمليات ومطابقة المنتجات والخدمات'], ['audits', 'نتائج التدقيق'], ['suppliers', 'أداء الموردين'], ['risks', 'المخاطر والفرص'], ['changes', 'التغييرات المؤثرة في نظام الجودة']];
 async function qmsReviewTab(box) {
-  const [rs, em] = await Promise.all([db.get('qms_reviews', { company_id: 'eq.' + S.cid, order: 'held_on.desc' }), employeesMap()]), act = Object.values(em).filter(e => !e.end_date);
+  const [rs, em] = await Promise.all([db.get('qms_reviews', { company_id: 'eq.' + S.cid, order: 'held_on.desc' }), employeesMap()]), act = Object.values(em).filter(e => onJob(e));
   box.innerHTML = grcCard('mrl', 'مراجعة الإدارة لنظام الجودة', grcBtn('mrn', '+ مراجعة', 1), tbl([{ t: 'المراجعة', h: r => `<span class="num">${esc(r.no || '')}</span> · ${fdate(r.held_on)}<div class="small muted num">${esc(r.period_from)} → ${esc(r.period_to)}</div>` }, { t: 'القرارات', r: 1, h: r => String((r.outputs || []).length) }, { t: 'الحالة', h: r => r.status === 'approved' ? bdg('معتمدة', 'ok') : bdg('مسودة', 'wait') }], rs, { onRow: true, empty: 'لا توجد مراجعات' })
     + `<p class="small muted">${esc(tr('يقرأ وعد المدخلات من الجودة والإجراءات التصحيحية والتدقيق والموردين والخسائر، وتكتب الإدارة ملاحظاتها وقراراتها. عند الاعتماد يصبح كل قرار له مسؤول إجراء وقائيا في «الإجراءات التصحيحية».'))}</p>`);
   const view = r => { const x = r.inputs || {}, qd = x.quality || {}, nt = r.notes || {};

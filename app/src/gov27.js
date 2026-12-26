@@ -188,7 +188,7 @@ async function gov27Annual(box) {
 async function gov27Insiders(box, w) {
   const [ins, bl, gs, em, mem] = await Promise.all([db.get('gov_insiders', { company_id: 'eq.' + S.cid, order: 'removed_on.nullsfirst,name' }), db.get('gov_blackouts', { company_id: 'eq.' + S.cid, order: 'from_on.desc' }),
     db.get('grc_settings', { company_id: 'eq.' + S.cid, select: 'listed' }).catch(() => []), employeesMap(), db.get('gov_members', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
-  const listed = gs[0] && gs[0].listed, td = today(), act = Object.values(em).filter(e => !e.end_date);
+  const listed = gs[0] && gs[0].listed, td = today(), act = Object.values(em).filter(e => onJob(e));
   box.innerHTML = (listed ? '' : `<div class="note" style="margin-bottom:12px">${esc(tr('قائمة المطلعين وفترات الحظر للشركات المدرجة. فعّل «شركة مدرجة» من إعدادات الحوكمة والمخاطر إن كانت منشأتك مدرجة؛ يمكنك استعمالها اختياريا.'))}</div>`)
     + grcCard('g27i', 'قائمة المطلعين', `<div class="row" style="gap:6px">${w ? grcBtn('g27in', '+ مطلع', 1) : ''}${grcBtn('g27ip', 'تصدير وطباعة')}</div>`, `<div id="g27it">${tbl([{ t: 'الاسم', h: x => `<b>${esc(x.name)}</b><div class="small muted">${lab(G27_INS, x.kind)}${x.id_no ? ' · <span class="num">' + esc(x.id_no) + '</span>' : ''}</div>` },
         { t: 'سبب الاطلاع', h: x => esc(x.reason || '') }, { t: 'من', h: x => fdate(x.added_on) }, { t: 'إلى', h: x => x.removed_on ? fdate(x.removed_on) : '—' }, { t: 'أُبلغ', h: x => x.informed_on ? fdate(x.informed_on) : '—' },
@@ -233,7 +233,7 @@ VIEWS['#/strategy'] = async (page, arg, q) => {
   if (!id) { $('#spb', page).innerHTML = `<div class="note">${esc(tr('لا توجد خطة بعد. ابدأ بالرؤية والرسالة ثم المحاور والأهداف.'))}</div>`; return; }
   const [v, em, kp, ok, rs] = await Promise.all([db.rpc('strat_view', { p_plan: id }), employeesMap().catch(() => ({})), db.get('kpi_lib', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name' }).catch(() => []),
     db.get('okr_objectives', { company_id: 'eq.' + S.cid, scope: 'eq.company', select: 'id,title,period' }).catch(() => []), db.get('gov_resolutions', { company_id: 'eq.' + S.cid, select: 'id,no,text,outcome', order: 'created_at.desc', limit: 200 }).catch(() => [])]);
-  const p = v.plan, dr = w && p.status === 'draft', act = Object.values(em).filter(e => !e.end_date), box = $('#spb', page), ob = v.objectives, ini = v.initiatives;
+  const p = v.plan, dr = w && p.status === 'draft', act = Object.values(em).filter(e => onJob(e)), box = $('#spb', page), ob = v.objectives, ini = v.initiatives;
   const iniCost = i => i.projects.reduce((s, x) => s + (+x.cost || 0), 0), budget = ini.filter(i => i.status !== 'cancelled').reduce((s, i) => s + (+i.budget || 0), 0), spent = ini.reduce((s, i) => s + iniCost(i), 0);
   const empO = () => Object.fromEntries(act.map(e => [e.id, e.full_name + ' (' + e.emp_no + ')']));
   box.innerHTML = `<div id="spdoc">` + grcCard('spp', p.title, `<div class="row" style="gap:6px;flex-wrap:wrap">${bdg(...SP_ST[p.status])}${p.version > 1 ? ` <span class="small muted">${esc(tr('الإصدار'))} <span class="num">${p.version}</span></span>` : ''}

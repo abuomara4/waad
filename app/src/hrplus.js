@@ -214,6 +214,6 @@ async function leaveStatementCard(box, e) {
     <div class="grid" style="margin-bottom:8px"><div class="card kpi"><div class="muted small">${esc(tr('المستحق حتى اليوم'))}</div><div class="v num">${r2(b && b.accrued)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المأخوذ والمحجوز'))}</div><div class="v num">${r2(b && b.taken)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('الرصيد'))}</div><div class="v num ${n0(b && b.balance) > 30 ? 'bad' : ''}">${Math.floor(n0(b && b.balance))}</div></div></div>
-    <p class="muted small">${esc(tr('الاستحقاق'))}: <b class="num">${yrs >= 5 ? 30 : 21}</b> ${esc(tr('يوما في السنة (م109)'))}${n0(b && b.balance) > 30 ? ' · ' + esc(tr('رصيد متراكم: يُنصح بجدولة إجازة')) : ''}</p>
+    <p class="muted small"><span>${esc(tr(`الاستحقاق ${yrs >= 5 ? 30 : 21} يوما في السنة (م109)`))}</span>${n0(b && b.balance) > 30 ? ' · ' + esc(tr('رصيد متراكم: يُنصح بجدولة إجازة')) : ''}</p>
     ${tbl([{ t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) }, { t: 'الأيام', r: 1, h: r => String(r.days) }, { t: 'الحالة', h: r => badge(r.status) }], lv, { empty: 'لا توجد إجازات سنوية' })}</div>`;
 }

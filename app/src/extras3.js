@@ -154,7 +154,7 @@ async function reportRun(page, d) {
     d.fields.includes('employee_id') ? employeesMap(true).catch(() => ({})) : {}, d.fields.includes('department_id') ? db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {}]);
   const stl = (RB_ST[d.dataset] || []).reduce((o, [k, t]) => Object.assign(o, { [k]: t }), {});
   const show = (k, v) => v == null ? '' : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && hijriOn() ? fdate(v) : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : k === 'status' && stl[v] ? tr(stl[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);
-  if (f.q) { const s = f.q.toLowerCase(); rows = rows.filter(r => d.fields.some(k => show(k, r[k]).toLowerCase().includes(s))); }
+  if (f.q) { const s = arWords(f.q); rows = rows.filter(r => arHit(d.fields.map(k => show(k, r[k])), s)); }
   const sums = d.fields.filter(k => RB_SUM.includes(k)), total = n => n.length ? RPX.totals(n, sums) : null;
   let cols = d.fields.map(k => ({ t: ds[2][k], r: RB_MONEY.includes(k) || RB_SUM.includes(k) ? 1 : 0, h: r => RB_MONEY.includes(k) && r[k] != null ? money(r[k]) : esc(show(k, r[k])) })), view = rows;
   if (f.group && ds[2][f.group]) {   // one line per value of the grouping column: its count and the sums of the number columns

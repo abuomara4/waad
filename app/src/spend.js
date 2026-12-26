@@ -34,9 +34,8 @@ VIEWS['#/supinbox'] = async page => {
       ${field('المبلغ شامل الضريبة', inp('a', '', 'type="number" min="0" step="0.01"'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}
       <div class="wide"><label>${esc(tr('ملف الفاتورة (PDF أو صورة)'))}</label><input type="file" name="files" id="sif" accept="application/pdf,image/*"></div></div>`, {
     onOk: async f => { if (!f.p && !(f.pn || '').trim()) throw new Error(tr('اختر المورد أو اكتب اسمه'));
-      const [row] = await db.ins('supplier_inbox', Object.assign({ company_id: S.cid, party_id: f.p || null, supplier_name: f.p ? null : f.pn.trim(), supplier_ref: blank(f.ref), inv_date: f.d || null, amount: f.a === '' ? null : +f.a, note: blank(f.n) },
-        rz ? { receipt_key: rz.key, vat_no: /^3[0-9]{13}3$/.test(rz.vat_no || '') ? rz.vat_no : null, vat: rz.tax == null ? null : rz.tax } : {}));
-      const fl = $('#sif').files; if (fl && fl.length) await attachFiles('supplier_inbox_files', 'inbox_id', row.id, fl);
+      await saveWithFiles('inbox', Object.assign({ company_id: S.cid, party_id: f.p || null, supplier_name: f.p ? null : f.pn.trim(), supplier_ref: blank(f.ref), inv_date: f.d || null, amount: f.a === '' ? null : +f.a, note: blank(f.n) },
+        rz ? { receipt_key: rz.key, vat_no: /^3[0-9]{13}3$/.test(rz.vat_no || '') ? rz.vat_no : null, vat: rz.tax == null ? null : rz.tax } : {}), $('#sif').files);
       toast(tr('سُجّلت الفاتورة وتنتظر مراجعة المالية')); route(); } });
     // a photographed invoice picks the supplier by its VAT number (or writes its name), the date and the total (0160)
     if (typeof receiptReader === 'function') receiptReader($('#sif', d), z => { rz = z; const sp = sup.find(p => p.vat_no && p.vat_no === z.vat_no);

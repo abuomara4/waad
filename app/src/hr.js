@@ -9,7 +9,7 @@ VIEWS['#/requests'] = async page => {
   S.ecats = ecats;
   S.canPR = cpr === true;
   const lt = await LEAVE_TYPES(); const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);
-  page.innerHTML = `<div class="head"><div><h1>طلباتي</h1><div class="muted">رصيد الإجازة السنوية المتراكم: <b class="num">${bal.left}</b> يوما · الاستحقاق ${bal.ent} يوما في السنة (م109)</div></div><button class="btn pri" id="nr">طلب جديد</button></div>
+  page.innerHTML = `<div class="head"><div><h1>طلباتي</h1><div class="muted">رصيد الإجازة السنوية المتراكم: <b class="num">${bal.left}</b> يوما · <span>الاستحقاق ${bal.ent} يوما في السنة (م109)</span></div></div><button class="btn pri" id="nr">طلب جديد</button></div>
     ${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) + `<div class="mob">${badge(r.status)}</div>` }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
       { t: 'أيام/مبلغ', r: 1, h: r => r.amount != null ? money(r.amount) : (r.days || (r.payload && r.payload.hours ? r.payload.hours + ' س' : '—')) },
       { t: 'الحالة', h: r => badge(r.status) + (r.status === 'pending' ? ` <span class="muted small">${esc(tr('عند'))} ${esc(tr(STEP[r.route[r.step]] || ''))} · ${esc(waitTxt(r.step_at))}</span>` : '') },
@@ -175,8 +175,8 @@ function newRequest(lt) {
         $('#trph', D).innerHTML = +rate ? `${esc(tr('بدل الانتداب'))}: <b class="num">${money(rate)}</b> × <span class="num">${days}</span> ${esc(tr('يوم'))} = <b class="num">${money(r2(rate * days))}</b> · ${esc(tr('حسب درجتك الوظيفية وسياسة المنشأة، ويُصرف بعد الاعتماد.'))}`
           : esc(tr('لم تحدد منشأتك بدل انتداب بعد؛ يُرسل الطلب للاعتماد بدون مبلغ.')); }).catch(() => {}); } }
     if (k === 'swap' && !$('#sww', D).dataset.done) { $('#sww', D).dataset.done = 1; db.rpc('swap_colleagues', { p_company: S.cid }).then(cs => { $('#sww', D).innerHTML = `<option value="">${esc(tr('اختر الزميل'))}</option>` + cs.map(c => opt(c.id, c.name + (c.department ? ' · ' + c.department : ''))).join(''); }).catch(() => {}); }
-    if (k === 'advance') $('#advh', D).textContent = gross ? `القسط الشهري لا يزيد على 10% من أجرك (${money(cap)})، م92.` + (amt ? ` أقل عدد أقساط لهذا المبلغ: ${Math.ceil(amt / cap)}.` : '') : '';
-    if (advX) $('#advx', D).textContent = tr('أوافق كتابيا على حسم قسط شهري قدره') + ' ' + money(advP) + ' (' + r2(advP / gross * 100) + '%) ' + tr('من أجري، وهو أكثر من 10% (م92)');
+    if (k === 'advance') $('#advh', D).innerHTML = gross ? `<span>${esc(`القسط الشهري لا يزيد على 10% من أجرك (${money(cap)})، م92.`)}</span>` + (amt ? ` <span>أقل عدد أقساط لهذا المبلغ: ${Math.ceil(amt / cap)}.</span>` : '') : '';
+    if (advX) $('#advx', D).textContent = tr('أوافق كتابيا على حسم قسط شهري قدره ' + money(advP) + ' (' + r2(advP / gross * 100) + '%) من أجري، وهو أكثر من 10% (م92)');
   };
   const prTot = () => { $('#prt', D).textContent = money($$('#prl tr', D).reduce((t, tr) => t + r2(n0($('[data-p=q]', tr).value) * n0($('[data-p=p]', tr).value)), 0)); };
   $('#pra', D).onclick = () => { $('#prl', D).insertAdjacentHTML('beforeend', prRow($$('#prl tr', D).length)); };
@@ -411,7 +411,7 @@ VIEWS['#/employees'] = async (page, arg, q) => {
       { t: 'الإجمالي', r: 1, h: e => fpHid(e, 'pay') ? FP_DOTS : money(n0(e.basic) + n0(e.housing) + n0(e.transport) + n0(alSum[e.id])) },
       { t: 'الدخول', h: e => { const l = cache.logins[e.id]; return !l ? '<span class="badge">بدون حساب</span>' : l.by_number ? '<span class="badge info">بالرقم الوظيفي</span>' + (l.must_change_password ? ' <span class="badge wait" title="' + esc(tr('لم يغيّر كلمة المرور بعد')) + '">' + esc(tr('كلمة مرور مؤقتة')) + '</span>' : '') : '<span class="badge info">بالبريد</span>'; } }, { t: 'الحالة', h: e => e.end_date && e.end_date < today() ? '<span class="badge bad">منتهية</span>' : e.end_date ? '<span class="badge wait">آخر يوم ' + fdate(e.end_date) + '</span>' : (pend[e.id] || e.probation_end) && (pend[e.id] || e.probation_end) >= today() ? '<span class="badge info">تحت التجربة حتى ' + fdate(pend[e.id] || e.probation_end) + '</span>' : '<span class="badge ok">على رأس العمل</span>' }];
   // one search box over everything: employee number, name (ar/en), job title, department, manager, national id, mobile
-  const searchStr = e => [e.emp_no, e.full_name, e.full_name_en, e.job_title, e.job_title_en, dm[e.department_id], e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '', e.national_id, e.email, e.phone, e.phone ? IMP66.phoneKey(e.phone) : ''].filter(Boolean).join(' ').toLowerCase();
+  const searchStr = e => [e.emp_no, e.full_name, e.full_name_en, e.job_title, e.job_title_en, dm[e.department_id], e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '', e.national_id, e.email, e.phone, e.phone ? IMP66.phoneKey(e.phone) : ''].filter(Boolean).join(' '), keyOf = new Map(rows.map(e => [e, arKey(searchStr(e))]));   // 0369: made once for the page, compared at every letter
   if (isHR()) setTimeout(() => staffPwBanner(page, em), 0);
   page.innerHTML = `<div class="head"><div><h1>الموظفون</h1><div class="muted" id="ecount" data-nt>${esc(arCount(rows.length, 'موظف'))}</div></div><div class="row">
      <a class="btn" href="#/employees${showEnded ? '' : '?all=1'}">${showEnded ? 'على رأس العمل فقط' : 'إظهار المنتهية خدماتهم'}</a><button class="btn" id="dep">الأقسام</button>
@@ -421,8 +421,8 @@ VIEWS['#/employees'] = async (page, arg, q) => {
      <select id="efnat" style="width:auto" aria-label="${esc(tr('الجنسية'))}"><option value="">${esc(tr('كل الجنسيات'))}</option><option value="sa">${esc(tr('سعودي'))}</option><option value="nsa">${esc(tr('غير سعودي'))}</option></select>
      <select id="eflog" style="width:auto" aria-label="${esc(tr('الدخول'))}"><option value="">${esc(tr('كل حالات الدخول'))}</option><option value="yes">${esc(tr('له دخول'))}</option><option value="no">${esc(tr('بدون حساب'))}</option></select></div>
    <div id="emptbl"></div>`;
-  const draw = term => { const t = arDigits((term || '').trim().toLowerCase()), tn = t.replace(/[\s()+-]/g, ''), tp = /^\d{9,}$/.test(tn) ? IMP66.phoneKey(tn) : '', fd = $('#efdep', page).value, fn = $('#efnat', page).value, fl = $('#eflog', page).value;
-    const fr = rows.filter(e => (!t || searchStr(e).includes(t) || (tp && String(e.phone || '').replace(/\D/g, '').endsWith(tp))) && (!fd || (fd === 'none' ? !e.department_id : e.department_id === fd)) && (!fn || (fn === 'sa') === !!e.is_saudi) && (!fl || (fl === 'yes') === !!cache.logins[e.id])); const ec = $('#ecount', page); if (ec) ec.textContent = arCount(fr.length, 'موظف'); $('#emptbl', page).innerHTML = tbl(cols, fr, { empty: t ? 'لا نتائج مطابقة' : 'لم تُضف موظفين بعد', onRow: true, cards: true, search: false }); bindRows(page, fr, e => employeeForm(e)); };
+  const draw = term => { const t = arDigits((term || '').trim()), tw = arWords(term), tn = t.replace(/[\s()+-]/g, ''), tp = /^\d{9,}$/.test(tn) ? IMP66.phoneKey(tn) : '', fd = $('#efdep', page).value, fn = $('#efnat', page).value, fl = $('#eflog', page).value;
+    const fr = rows.filter(e => (!t || arHas(keyOf.get(e), tw) || (tp && String(e.phone || '').replace(/\D/g, '').endsWith(tp))) && (!fd || (fd === 'none' ? !e.department_id : e.department_id === fd)) && (!fn || (fn === 'sa') === !!e.is_saudi) && (!fl || (fl === 'yes') === !!cache.logins[e.id])); const ec = $('#ecount', page); if (ec) ec.textContent = arCount(fr.length, 'موظف'); $('#emptbl', page).innerHTML = tbl(cols, fr, { empty: t ? 'لا نتائج مطابقة' : 'لم تُضف موظفين بعد', onRow: true, cards: true, search: false }); bindRows(page, fr, e => employeeForm(e)); };
   draw('');
   $('#esrch', page).oninput = e => draw(e.target.value);
   ['#efdep', '#efnat', '#eflog'].forEach(id => $(id, page).onchange = () => draw($('#esrch', page).value));
@@ -436,7 +436,9 @@ VIEWS['#/employees'] = async (page, arg, q) => {
 function departmentsDlg() {
   const list = () => (cache.deps || []).map(d => `<li class="row" style="justify-content:space-between"><span>${esc(d.name)}${d.name_en ? ' <span class="muted small" dir="ltr" data-nt>' + esc(d.name_en) + '</span>' : ''}</span><button type="button" class="btn sm danger" data-del="${d.id}">حذف</button></li>`).join('') || '<li class="muted">لا توجد أقسام</li>';
   const d = modal('الأقسام', `<ul class="timeline" id="dl">${list()}</ul><div class="row" style="margin-top:10px"><input name="name" placeholder="اسم القسم" style="flex:1"><input name="name_en" placeholder="الاسم بالإنجليزية" dir="ltr" style="flex:1"><button type="button" class="btn pri" id="da">إضافة</button></div>`);
-  const redraw = () => { $('#dl', d).innerHTML = list(); $$('[data-del]', d).forEach(b => b.onclick = async () => { try { await db.del('departments', { id: 'eq.' + b.dataset.del }); cache.deps = cache.deps.filter(x => x.id !== b.dataset.del); redraw(); } catch (e) { showErr($('#merr', d), e); } }); };
+  const redraw = () => { $('#dl', d).innerHTML = list(); $$('[data-del]', d).forEach(b => { const n = (cache.emps || []).filter(e => e.department_id === b.dataset.del && onJob(e)).length;
+    sureBtn(b, async () => { try { await db.del('departments', { id: 'eq.' + b.dataset.del }); cache.deps = cache.deps.filter(x => x.id !== b.dataset.del); cache.emps = null; redraw(); } catch (e) { showErr($('#merr', d), e); } },
+      n ? tr('فيه') + ' ' + arCount(n, 'موظف') + ' ' + tr('ويبقون بلا قسم. اضغط مرة أخرى للحذف') : ''); }); };
   redraw();
   $('#da', d).onclick = async () => { const n = $('#mform', d).name.value.trim(); if (n.length < 2) return; try { const ne = $('#mform', d).name_en.value.trim(); const [x] = await db.ins('departments', { company_id: S.cid, name: n, name_en: ne || null }); learnNames(x, BILINGUAL.departments); cache.deps.push(x); $('#mform', d).name.value = ''; $('#mform', d).name_en.value = ''; redraw(); } catch (e) { showErr($('#merr', d), e); } };
   d.addEventListener('close', () => route(), { once: true });
@@ -444,7 +446,7 @@ function departmentsDlg() {
 async function employeeForm(e, { linkMe } = {}) {
   if (e && e.id) accessNote('employee', { emp: e.id, ref: e.id });
   const em = await employeesMap(); const deps = cache.deps || (cache.deps = await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }));
-  const v = e || { is_saudi: true, gender: 'm', hire_date: today(), basic: '', housing: '', transport: '', emp_no: String(Math.max(1000, ...Object.values(em).map(x => /^\d+$/.test(x.emp_no || '') ? +x.emp_no : 0)) + 1) };
+  const v = e || { is_saudi: null, gender: '', hire_date: today(), basic: '', housing: '', transport: '', emp_no: String(Math.max(1000, ...Object.values(em).map(x => /^\d+$/.test(x.emp_no || '') ? +x.emp_no : 0)) + 1) };
   const others = Object.values(em).filter(x => !e || x.id !== e.id);
   const grades = await db.get('job_grades', { company_id: 'eq.' + S.cid, order: 'code' }).catch(() => []);
   const [shifts, ccs, sites] = await Promise.all([db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
@@ -455,8 +457,8 @@ async function employeeForm(e, { linkMe } = {}) {
   const body = `<div class="fg">
     ${field('الرقم الوظيفي', inp('emp_no', v.emp_no, 'required dir="ltr"'))}${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${field('الاسم بالإنجليزية', inp('full_name_en', v.full_name_en, 'dir="ltr"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-    ${field('الجنسية', `<select name="nationality">${natOpts(v.nationality, v.is_saudi)}</select>`)}
-    ${field('الجنس', `<select name="gender">${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
+    ${field('الجنسية', `<select name="nationality">${e ? '' : opt('', tr('اختر الجنسية'), '')}${e ? natOpts(v.nationality, v.is_saudi) : natOpts('-', false)}</select>`)}
+    ${field('الجنس', `<select name="gender">${e ? '' : opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
     ${field('المسمى الوظيفي', inp('job_title', v.job_title))}${field('المسمى الوظيفي بالإنجليزية', inp('job_title_en', v.job_title_en, 'dir="ltr"'))}
     ${field('القسم', `<select name="department_id"><option value="">—</option>${deps.map(d => opt(d.id, d.name, v.department_id)).join('')}</select>`)}
     ${grades.length ? field('الدرجة الوظيفية', `<select name="grade_id"><option value="">—</option>${grades.filter(g => g.active !== false || g.id === v.grade_id).map(g => opt(g.id, g.code + ' · ' + ((LANG === 'en' && g.name_en) || g.name) + ' (' + money(g.min_basic) + ' – ' + money(g.max_basic) + ')', v.grade_id)).join('')}</select>`) : ''}
@@ -506,7 +508,7 @@ async function employeeForm(e, { linkMe } = {}) {
     ${sec('رصيد الإجازة السنوية الافتتاحي')}
     <p class="wide muted small" style="margin:0">${esc(tr('للموظفين المنقولين من نظام سابق: رصيده من الإجازة السنوية كما في نهاية التاريخ المحدد، وما يُطلب بعده يُخصم منه. اتركه فارغا إذا كانت كل إجازاته منذ المباشرة مسجّلة في النظام.'))}</p>
     ${field('الرصيد (يوم)', inp('leave_open_days', v.leave_open_days, 'type="number" step="0.5" min="0" max="999"'))}${field('كما في تاريخ', `<input type="date" name="leave_open_date" value="${esc(v.leave_open_date || '')}">`)}
-    ${e ? sec('انتهاء الخدمة') + field('تاريخ انتهاء الخدمة', `<input type="date" name="end_date" value="${esc(v.end_date || '')}">`) + field('سبب الانتهاء', `<select name="end_reason"><option value="">—</option>${Object.entries(EOS_REASONS).map(([k, t]) => opt(k, tr(t), v.end_reason)).join('')}${v.end_reason && !EOS_REASONS[v.end_reason] ? opt(v.end_reason, v.end_reason, v.end_reason) : ''}</select>`) : ''}
+    ${e ? sec('انتهاء الخدمة') + field('تاريخ انتهاء الخدمة', `<input type="date" name="end_date" value="${esc(v.end_date || '')}">`) + field('سبب الانتهاء', `<select name="end_reason">${eosOpts(v.end_reason, v.gender)}${v.end_reason && !EOS_REASONS[v.end_reason] ? opt(v.end_reason, v.end_reason, v.end_reason) : ''}</select>`) : ''}
     ${linkMe ? `<div class="wide note">سيُربط هذا السجل بحسابك.</div>` : ''}
     ${e && !linkMe ? (() => { const l = (cache.logins || {})[e.id]; return `<div class="wide card" style="margin:0;padding:12px"><b>حساب الدخول</b> <span class="muted small">${!l ? 'لا يملك حسابا بعد' : l.by_number ? 'يدخل بالرقم الوظيفي ' + esc(e.emp_no) : 'يدخل ببريده الإلكتروني'}</span>
       <div class="row" style="margin-top:8px"><a class="btn sm" href="#/docs/${e.id}" data-ia="dlgx">المستندات والعقود والخطابات</a>${!S.emp && has('owner', 'admin') && !l ? '<button type="button" class="btn pri sm" id="linkself">هذا أنا، اربط هذا السجل بحسابي</button>' : ''}${!l ? '<button type="button" class="btn sm" id="mklogin">إنشاء دخول للموظف</button>' : l.by_number ? '<button type="button" class="btn sm" id="rspw">إعادة تعيين كلمة المرور</button>' : ''}${e.id !== S.emp ? `<button type="button" class="btn sm danger" id="edel" title="${esc(tr('لسجل أُضيف بالخطأ ولا توجد عليه أي حركات'))}">${esc(tr('حذف السجل'))}</button>` : ''}</div>${!S.emp && has('owner', 'admin') && !l ? `<p class="muted small" style="margin:6px 0 0">${esc('إن كان هذا سجلك أنت، اربطه بحسابك لتظهر لك خدمات الطلبات والإجازات وقسائم راتبك.')}</p>` : ''}</div>`; })() : ''}</div>`;
@@ -516,6 +518,8 @@ async function employeeForm(e, { linkMe } = {}) {
       fpDrop.forEach(k => { f[k] = k === 'basic' ? '0' : ''; });
       if (!f.emp_no) throw new Error('أدخل الرقم الوظيفي'); if (f.full_name.length < 3) throw new Error('أدخل الاسم الكامل');
       if (f.national_id && !/^[12]\d{9}$/.test(f.national_id)) throw new Error('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
+      if (!e && !f.nationality) throw new Error(tr('اختر الجنسية: عليها تُحسب التأمينات والتوطين'));   // 0369: asked, never assumed
+      if (!e && !f.gender) throw new Error(tr('اختر الجنس: عليه أنواع من الإجازات والحقوق'));
       if (/^2/.test(f.national_id || '') && f.nationality === 'SA') throw new Error(tr('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية «سعودي». صحّح الرقم أو اختر الجنسية: عليها تُحسب التأمينات والتوطين'));
       if (f.iban && !/^SA\d{22}$/.test(f.iban.replace(/\s/g, '').toUpperCase())) throw new Error('الآيبان يبدأ بـ SA ويليه 22 رقما');
       if (!(+f.basic >= 0) || f.basic === '') throw new Error('أدخل الراتب الأساسي');
@@ -526,6 +530,13 @@ async function employeeForm(e, { linkMe } = {}) {
       if (f.leave_open_date && f.leave_open_date < f.hire_date) throw new Error('تاريخ الرصيد الافتتاحي قبل تاريخ المباشرة');
       if (!e && f.nationality === 'SA' && f.hire_date >= '2024-07-03' && f.gosi_new === '') throw new Error('حدد نظام التأمينات للموظف السعودي: السابق إن كان مسجلا قبل 3 يوليو 2024، أو الجديد');
       if (f.service_from && f.service_from > f.hire_date) throw new Error('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
+      // 0369: the same checks as the import file. What cannot be right stops; what may be right is shown once, and a second press saves it
+      f.phone = IMP66.phone(f.phone);
+      { const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), key = chk.warns.join('|');
+        if (chk.errs.length) throw new Error(chk.errs.join('\n'));
+        if (key && dlg.warned !== key) { dlg.warned = key; throw new Error(chk.warns.join('\n') + '\n' + tr('إن كان صحيحا فاضغط «حفظ» مرة أخرى.')); } }
+      if (e && f.end_date && !f.end_reason) throw new Error(tr('اختر سبب انتهاء الخدمة: عليه تُحسب المكافأة'));   // a day without its reason became a resignation in the settlement
+      if (e && !f.end_date && f.end_reason) f.end_reason = '';
       const pickedShift = await shiftPick(blank(f.shift_id));
       const row = { emp_no: f.emp_no, full_name: f.full_name, national_id: blank(f.national_id), nationality: blank(f.nationality), is_saudi: f.nationality ? f.nationality === 'SA' : (e ? !!e.is_saudi : false), gender: f.gender,
         birth_date: blank(f.birth_date), marital_status: blank(f.marital_status), dependents: f.dependents === '' ? null : +f.dependents, education: blank(f.education), specialization: blank((f.specialization || '').trim()),
@@ -553,6 +564,7 @@ async function employeeForm(e, { linkMe } = {}) {
     try { await db.rpc('att_device_reset', { p_emp: e.id }); b.parentElement.textContent = tr('أُلغي الربط: أول بصمة من الجوال الجديد تسجّله'); cache.emps = null; } catch (er) { toast(er.message); } };
   const ibf = $('#mform', dlg).iban, ibu = () => { const i = (ibf.value || '').replace(/\s/g, '').toUpperCase(), b = /^SA\d{4}/.test(i) && SA_BANKS[i.slice(4, 6)]; $('#ibk', dlg).textContent = b ? tr(b[1]) : ''; };
   ibf.addEventListener('input', ibu); ibu();
+  if (e && $('[name=end_reason]', dlg)) eosReason(dlg, $('[name=end_reason]', dlg), () => $('[name=gender]', dlg).value);
   if (typeof sensForm === 'function') sensForm(dlg, e);   // 0332: ID, IBAN and pay masked when the company asks
   // probation end is computed from hire date + chosen duration (still editable by hand)
   const _hd = $('#mform', dlg).hire_date, _pd = $('#mform', dlg).prob_days, _pe = $('#mform', dlg).probation_end;
@@ -619,7 +631,7 @@ function waPhone(p) {   // Saudi numbers in any usual form, and international nu
   if (/^9665\d{8}$/.test(d)) return d;
   return !/^966/.test(d) && (/^(\+|00)/.test(s) ? /^[1-9]\d{7,14}$/ : /^[1-9]\d{10,14}$/).test(d) ? d : '';
 }
-const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(text);
+const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(xClean(text));
 const waBtn = (phone, text, label = 'إرسال واتساب', cls = 'btn wa') => `<a class="${cls}" target="_blank" rel="noopener" href="${esc(waUrl(phone, text))}">${esc(label)}</a>`;
 async function credentialsBox(e, pw, warnConfirm, mail) {
   let held = {}; if (e.id) { try { held = await contactHeld(e.id, e.phone, ''); } catch (er) { held = { phone: true }; } if (held.phone) e = { ...e, phone: '' }; }   // 0358
@@ -743,10 +755,8 @@ async function payrollRun(page, id) {
 const SA_BANKS = { '05': ['INMA', 'مصرف الإنماء'], '10': ['NCBK', 'البنك الأهلي السعودي'], '15': ['ALBI', 'بنك البلاد'], '20': ['RIBL', 'بنك الرياض'], '30': ['ARNB', 'البنك العربي الوطني'],
   '40': ['SAMB', 'البنك الأهلي السعودي (سامبا سابقا)'], '45': ['SABB', 'البنك السعودي الأول'], '50': ['AAAL', 'البنك السعودي الأول (الأول سابقا)'], '55': ['BSFR', 'البنك السعودي الفرنسي'],
   '60': ['BJAZ', 'بنك الجزيرة'], '65': ['SIBC', 'البنك السعودي للاستثمار'], '80': ['RJHI', 'مصرف الراجحي'] };
-function ibanOk(v) { const s = String(v || '').replace(/\s/g, '').toUpperCase(); if (!/^SA\d{22}$/.test(s)) return false;
-  const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => c.charCodeAt(0) - 55); let m = 0; for (const ch of r) m = (m * 10 + +ch) % 97; return m === 1; }
-// the check digit of a national ID or iqama number (Luhn, the usual public check): a typing mistake shows before the file is uploaded
-const nidOk = v => { const s = String(v || ''); if (!/^[12]\d{9}$/.test(s)) return false; let t = 0; for (let i = 0; i < 10; i++) { let d = +s[i]; if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; } t += d; } return t % 10 === 0; };
+const ibanOk = v => { const s = String(v || '').replace(/\s/g, '').toUpperCase(); return /^SA\d{22}$/.test(s) && IMP66.ibanOk(s); };
+const nidOk = v => /^[12]\d{9}$/.test(String(v || '')) && IMP66.nidOk(String(v));
 const lineOther = l => r2(n0(l.transport) + n0(l.allowances) + n0(l.arrears) + n0(l.overtime) + n0(l.bonus));
 const lineDed = l => r2(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid) + n0(l.housing_paid) + n0(l.carry_in));
 // the bank's own salary-upload layout (Al Rajhi «تبادل» and others): the company uploads the bank's sample file once and maps
@@ -861,7 +871,12 @@ async function gosiReport(run, em) {
 }
 
 /* ===== end of service ===== */
-const EOS_REASONS = { resign: 'استقالة العامل (م85)', agree: 'اتفاق الطرفين (م74/1)', expiry: 'انتهاء العقد محدد المدة (م74/2)', employer: 'إنهاء من صاحب العمل لسبب مشروع (م75)', noreason: 'إنهاء دون سبب مشروع (م77)', art81: 'ترك العمل مع بقاء الحقوق (م81)', resignw: 'استقالة العاملة للزواج أو الولادة (م87)', resignfm: 'ترك العمل لقوة قاهرة (م87)', force: 'القوة القاهرة (م74)', ret: 'بلوغ سن التقاعد (م74)', disab: 'العجز الكلي (م74)', death: 'الوفاة (م74)', art80: 'فسخ بدون مكافأة (م80)', probation: 'إنهاء خلال فترة التجربة (م54)' };
+const EOS_REASONS = { resign: 'استقالة العامل (م85)', agree: 'اتفاق الطرفين (م74/1)', expiry: 'انتهاء العقد محدد المدة (م74/2)', employer: 'إنهاء من صاحب العمل لسبب مشروع (م75)', noreason: 'إنهاء دون سبب مشروع (م77)', art81: 'ترك العمل مع بقاء الحقوق (م81)', resignw: 'استقالة العاملة للزواج أو الولادة (م87)', resignfm: 'ترك العمل لقوة قاهرة (م87)', force: 'القوة القاهرة (م74)', ret: 'بلوغ سن التقاعد (م74)', disab: 'العجز الكلي (م74)', death: 'الوفاة (م74)', art80: 'فسخ بدون مكافأة (م80)', probation: 'إنهاء خلال فترة التجربة (م54)', closure: 'إغلاق المنشأة نهائيا (م74/6)', activity: 'إنهاء النشاط الذي يعمل فيه (م74/7)' };
+// 0369: the reason is chosen, never assumed; «marriage or birth» (Art. 87) is offered to women only and asks which of the two and its date. The server checks all of it (eos_rule)
+const eosOpts = (sel, gender) => `<option value="">${esc(tr('اختر السبب'))}</option>` + Object.entries(EOS_REASONS).filter(([k]) => k !== 'resignw' || gender !== 'm' || sel === k).map(([k, t]) => opt(k, tr(t), sel)).join('');
+const eosEvent = () => `<div data-ev hidden>${field('ما الذي حدث؟ (م87)', `<select name="ev"><option value="">—</option>${opt('marriage', tr('عقد زواجها'))}${opt('birth', tr('الوضع'))}</select>`)}</div><div data-ev hidden>${field('تاريخ عقد الزواج أو الوضع', '<input type="date" name="evd">')}</div>`;
+function eosReason(root, sel, genderOf) { const evs = () => $$('[data-ev]', root).forEach(x => x.hidden = sel.value !== 'resignw'); sel.addEventListener('change', evs); evs();
+  return () => { const v = sel.value, g = genderOf(); sel.innerHTML = eosOpts(v === 'resignw' && g === 'm' ? '' : v, g); evs(); }; }
 VIEWS['#/eos'] = async (page, arg, q) => {
   accessNote('report', { ref: 'eos', label: 'مكافأة نهاية الخدمة' });
   const em = await employeesMap();
@@ -869,7 +884,7 @@ VIEWS['#/eos'] = async (page, arg, q) => {
     ${field('الموظف', `<select name="e"><option value="">— إدخال يدوي —</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
     <div data-m="manual">${field('الأجر الفعلي الشهري', inp('w', '', 'type="number" step="0.01" min="0"'))}</div><div data-m="manual">${field('تاريخ المباشرة', '<input type="date" name="s">')}</div>
     ${field('آخر يوم عمل', `<input type="date" name="t" value="${today()}">`)}
-    ${field('سبب انتهاء العلاقة', `<select name="r">${Object.entries(EOS_REASONS).map(([k, t]) => opt(k, t)).join('')}</select>`)}
+    ${field('سبب انتهاء العلاقة', `<select name="r">${eosOpts('')}</select>`)}${eosEvent()}
     <div data-m="manual">${field('أيام إجازة غير مستخدمة', inp('l', '0', 'type="number" min="0" step="0.5"'))}</div>
     <div data-m="emp">${field('نهاية العقد محدد المدة (إن وجد)', '<input type="date" name="ce">')}</div>
     <div data-m="emp">${field('تاريخ الإشعار الكتابي بالإنهاء (م75)', '<input type="date" name="nd">')}<label class="row small" style="gap:6px"><input type="checkbox" name="nn" style="width:auto"> ${esc(tr('لم يُعطَ إشعار مكتوب'))}</label></div>
@@ -877,17 +892,20 @@ VIEWS['#/eos'] = async (page, arg, q) => {
   new MutationObserver(() => { const x = $('#er .tw', page); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }).observe($('#er', page), { childList: true });
   const f = $('#ef', page);
   const mode = () => { const m = f.e.value ? 'emp' : 'manual'; $$('[data-m]', page).forEach(d => d.hidden = d.dataset.m !== m); };
-  f.e.onchange = () => { mode(); const x = em[f.e.value]; if (x && x.end_date) { f.t.value = x.end_date; if (x.end_reason && EOS_REASONS[x.end_reason]) f.r.value = x.end_reason; } }; mode();
+  const reasons = eosReason(f, f.r, () => (em[f.e.value] || {}).gender);
+  f.e.onchange = () => { mode(); const x = em[f.e.value]; f.r.value = ''; f.ev.value = ''; f.evd.value = ''; if (x && x.end_date) { f.t.value = x.end_date; if (x.end_reason && EOS_REASONS[x.end_reason]) f.r.value = x.end_reason; } reasons(); }; mode();
+  const evOf = v => v.r === 'resignw' ? { p_event: blank(v.ev), p_event_on: blank(v.evd) } : {};
   const row = (t, v) => `<tr><td>${t}</td><td class="r num">${v}</td></tr>`;
   if (q && q.get('e') && em[q.get('e')]) { f.e.value = q.get('e'); f.e.onchange(); setTimeout(() => f.requestSubmit(), 0); }
   if ($('#ecm', page)) $('#ecm', page).onclick = () => { const c = S.company || {}; modal(tr('العمولات في أجر المكافأة'), `<p class="small" style="margin-top:0">${esc(tr('العمولة جزء من الأجر الفعلي (م2)، وتدخل في أجر المكافأة إلا إذا اتُّفق مع العامل على استبعادها (م86).'))}</p><div class="fg">${field('العمولات', `<select name="m">${opt('include', tr('تدخل في أجر المكافأة'), c.eos_commission)}${opt('exclude', tr('مستبعدة باتفاق في العقد (م86)'), c.eos_commission)}</select>`)}
       ${field('المتوسط على آخر كم شهر (للتحقق)', inp('n', c.eos_commission_months || 12, 'type="number" min="1" max="24" required'))}</div><p class="small muted">${esc(tr('لا يحدد النظام مدة المتوسط لمن أجره أساسي وعمولة، فاختر ما تعتمده منشأتك وراجعه مع مختص.'))}</p>`,
     { onOk: async g => { await db.rpc('eos_commission_set', { p_company: S.cid, p_mode: g.m, p_months: +g.n }); Object.assign(S.company, { eos_commission: g.m, eos_commission_months: +g.n }); toast(tr('تم الحفظ')); } }); };
   f.onsubmit = async ev => { ev.preventDefault(); const v = formData(f);
+    if (!v.r) return showErr($('#er', page), tr('اختر سبب انتهاء العلاقة'));
     if (v.nn) v.nd = v.t;   // 0337: no written notice = notice on the last day (the whole period is due, Art. 76)
     try {
       if (v.e) {
-        const x = await db.rpc('settlement_calc', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }), L = x.last || {}, N = x.notice || {}, tk = x.tickets;
+        const x = await db.rpc('settlement_calc', Object.assign({ p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }, evOf(v))), L = x.last || {}, N = x.notice || {}, tk = x.tickets;
         const clr = await db.rpc('clearance_status', { p_emp: v.e }).catch(() => []), open = clr.filter(r => !r.ok && r.step !== 'advance');
         const [fs] = await db.get('final_settlements', { employee_id: 'eq.' + v.e, status: 'neq.cancelled' }).catch(() => []);
         const e = em[v.e], due = x.due_on, grand = n0(x.grand), nd = N.auto ? `<div class="note info" style="margin-top:10px">${esc(tr('تاريخ الإشعار مأخوذ من طلب الاستقالة في وعد'))}: <span class="num">${esc(N.on || '')}</span></div>` : N.required && N.given == null ? `<div class="note" style="margin-top:10px">${esc(tr('العقد غير محدد المدة ومهلة الإشعار'))} <b class="num">${N.required}</b> ${esc(tr('يوما (م75). اكتب تاريخ الإشعار ليُحسب مقابل المهلة إن لم تُراعَ (م76). الاستقالة المقبولة قبل تمام المهلة لا يلزم عنها مقابل.'))}</div>` : '';
@@ -898,19 +916,19 @@ VIEWS['#/eos'] = async (page, arg, q) => {
           ${n0(N.amount) ? row(tr(N.side === 'company' ? 'مقابل مهلة الإشعار التي لم تُراعَ، للموظف (م76)' : 'مقابل مهلة الإشعار التي لم تُراعَ، على الموظف (م76)') + ' (' + N.short + ' ' + tr('يوم') + ')', (N.side === 'company' ? '' : '−') + money(N.amount)) : ''}
           ${n0(x.comp_hours) ? row(tr('رصيد الإجازة التعويضية') + ' (' + r2(x.comp_hours) + ' ' + tr('ساعة') + ')', money(x.comp_pay)) : ''}${tk ? row(tr('تذاكر سفر مستحقة لم تُستخدم، حسب العقد') + ' (' + tk.n + ' × ' + n0(tk.persons) + ')', tk.amount != null ? money(tk.pay) : tr('حدد قيمة التذكرة في ملف الموظف')) : ''}
           ${n0(x.advance) ? row(tr('سلفة متبقية تُحسم'), '−' + money(x.advance)) : ''}</tbody>
-          <tfoot><tr><td>الإجمالي</td><td class="r num">${money(grand)}</td></tr></tfoot></table></div>${nd}
+          <tfoot><tr><td>الإجمالي</td><td class="r num">${money(grand)}</td></tr></tfoot></table></div>${nd}${(x.notes || []).map(t => `<div class="note" style="margin-top:10px">${esc(tr(t))}</div>`).join('')}
           ${open.length ? `<div class="note" style="margin-top:10px">${esc(tr('إخلاء الطرف غير مكتمل'))}: ${open.map(r => esc(tr(CLR_T[r.step]))).join('، ')} · <a href="#/docs/${v.e}">${esc(tr('افتح ملف الموظف'))}</a></div>` : ''}
           ${fs ? `<div class="note" style="margin-top:10px">${esc(tr('المخالصة المحفوظة'))}: <b>${esc(tr({ draft: 'مسودة', approved: 'معتمدة', paid: 'مصروفة' }[fs.status]))}</b> · <span class="num">${money(fs.total)}</span> · <a href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a></div>` : ''}
           <div class="row" style="margin-top:10px">${isHR() && (!fs || fs.status === 'draft') ? `<button type="button" class="btn pri" id="esave">${esc(tr(fs ? 'تحديث المخالصة المحفوظة' : 'حفظ المخالصة'))}</button>` : ''}<button type="button" class="btn" id="eprint">${esc(tr('طباعة المخالصة النهائية'))}</button>${isHR() ? `<button type="button" class="btn" id="esign">${esc(tr('طلب توقيع المخالصة'))}</button>` : ''}${isFin() && (has('owner', 'admin', 'finance') || can('jepost')) ? `<button type="button" class="btn" id="epost">${esc(tr('ترحيل المخالصة محاسبيا'))}</button>` : ''}</div>
           <p class="muted small">يُصرف خلال ${v.r.startsWith('resign') ? 'أسبوعين' : 'أسبوع'} من انتهاء العلاقة، أي حتى ${due} (م88)، ويجوز حسم الديون المستحقة بسبب العمل كرصيد السلف. ${esc(tr('أجر الشهر الأخير على أساس 30 يوما كما في المسير. تقدير استرشادي؛ راجع الحالات الخاصة مع مختص.'))}</p>`;
-        if ($('#esave', page)) $('#esave', page).onclick = () => busy($('#esave', page), async () => { try { await db.rpc('settlement_save', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }); toast(tr('حُفظت المخالصة')); f.requestSubmit(); } catch (er) { toast(er.message); } });
+        if ($('#esave', page)) $('#esave', page).onclick = () => busy($('#esave', page), async () => { try { await db.rpc('settlement_save', Object.assign({ p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }, evOf(v))); toast(tr('حُفظت المخالصة')); f.requestSubmit(); } catch (er) { toast(er.message); } });
         $('#eprint', page).onclick = () => { const n = document.createElement('div');
           n.innerHTML = `<p>${esc(tr('الموظف'))}: <b>${esc(e.full_name)}</b> · ${esc(tr('الرقم الوظيفي'))} <span class="num">${esc(e.emp_no)}</span></p><p>${esc(tr('آخر يوم عمل'))}: <span class="num">${esc(v.t)}</span> · ${esc(tr(EOS_REASONS[v.r] || ''))}</p>`
             + $('#er .tw', page).outerHTML
             + `<p>${esc(tr('أقر أنا الموقع أدناه باستلامي جميع مستحقاتي المبينة أعلاه، وأنه لا توجد لي أي مطالبات أخرى لدى المنشأة.'))}</p>`
             + `<div class="row" style="justify-content:space-between;margin-top:14mm">${['الموظف: الاسم والتوقيع والتاريخ', 'الموارد البشرية', 'المالية'].map(t => `<div style="min-width:52mm"><div>${esc(tr(t))}</div><div style="border-bottom:1px dotted #777;height:12mm"></div></div>`).join('')}</div>`;
           printBlock(n, tr('مخالصة نهائية')); };
-        if ($('#esign', page)) $('#esign', page).onclick = () => signAsk(e, 'clearance', null, tr('مخالصة نهائية') + ' · ' + e.full_name, tr('أقر أنا الموقع أدناه باستلامي جميع مستحقاتي، وإجماليها') + ' ' + money(grand) + ' ' + tr('ريال') + '، ' + tr('وأنه لا توجد لي أي مطالبات أخرى لدى المنشأة.') + ' ' + tr('آخر يوم عمل') + ': ' + v.t);
+        if ($('#esign', page)) $('#esign', page).onclick = () => signAsk(e, 'clearance', null, tr('مخالصة نهائية') + ' · ' + e.full_name, tr('أقر أنا الموقع أدناه باستلامي جميع مستحقاتي، وإجماليها') + ' ' + money(grand) + '، ' + tr('وأنه لا توجد لي أي مطالبات أخرى لدى المنشأة.') + ' ' + tr('آخر يوم عمل') + ': ' + v.t);
         // post the settlement: debit the end-of-service provision or expense the company uses, credit the cash or bank account it is paid from
         if ($('#epost', page)) $('#epost', page).onclick = async () => {
           const [acs, cash] = await Promise.all([accounts(), cashAccounts()]), total = r2(grand);
@@ -925,8 +943,9 @@ VIEWS['#/eos'] = async (page, arg, q) => {
         return;
       }
       if (!(+v.w > 0) || !v.s || !v.t) return showErr($('#er', page), 'أكمل الأجر والتواريخ');
+      const chk = await db.rpc('eos_rule', { p_reason: v.r, p_end: v.t, f: { event: blank(v.ev), event_on: blank(v.evd), cal: (S.company || {}).contract_calendar || 'g' } }); if (chk.err) return showErr($('#er', page), tr(chk.err));
       const [x] = await db.rpc('eos_calc', { p_wage: +v.w, p_start: v.s, p_end: v.t, p_reason: v.r, p_unused_leave: +v.l || 0, p_cal: (S.company || {}).contract_calendar || 'g' });
-      $('#er', page).innerHTML = `<div class="tw" style="margin-top:14px"><table><tbody>${row('مدة الخدمة', (+x.years).toFixed(2) + ' سنة')}${row('المكافأة الكاملة', money(x.full_award))}${row('النسبة المستحقة', Math.round(x.fraction * 100) + '%')}${row('المكافأة المستحقة', money(x.award))}${row('بدل الإجازات', money(x.leave_pay))}</tbody><tfoot><tr><td>الإجمالي</td><td class="r num">${money(x.total)}</td></tr></tfoot></table></div><p class="muted small">تقدير استرشادي؛ اختر الموظف من القائمة لحساب المخالصة كاملة من بياناته.</p>`;
+      $('#er', page).innerHTML = `<div class="tw" style="margin-top:14px"><table><tbody>${row('مدة الخدمة', (+x.years).toFixed(2) + ' سنة')}${row('المكافأة الكاملة', money(x.full_award))}${row('النسبة المستحقة', Math.round(x.fraction * 100) + '%')}${row('المكافأة المستحقة', money(x.award))}${row('بدل الإجازات', money(x.leave_pay))}</tbody><tfoot><tr><td>الإجمالي</td><td class="r num">${money(x.total)}</td></tr></tfoot></table></div><p class="muted small">تقدير استرشادي؛ اختر الموظف من القائمة لحساب المخالصة كاملة من بياناته.</p>` + (chk.notes || []).map(t => `<div class="note">${esc(tr(t))}</div>`).join('');
     } catch (e) { showErr($('#er', page), e); } };
 };
 
@@ -1384,7 +1403,7 @@ VIEWS['#/emp'] = async (page, id, q) => {
       <div class="card"><h2>${esc(tr('العهد المسلّمة للموظف'))}</h2>${tbl([{ t: 'العهدة', h: x => `<span data-nt>${esc(x.name)}</span>${x.serial ? ` <span class="small muted num">${esc(x.serial)}</span>` : ''}` }, { t: 'منذ', h: x => fdate(x.issued_on) },
         { t: 'القيمة', r: 1, h: x => x.value != null ? money(x.value) : '—' }], r.custody, { empty: 'لا توجد عهد' })}</div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
-      <div class="card"><h2>${esc(tr('المستندات'))}</h2>${tbl([{ t: 'المستند', h: x => `<span data-nt>${esc(x.title || x.type)}</span>${x.no ? ` <span class="small muted num">${esc(x.no)}</span>` : ''}` },
+      <div class="card"><h2>${esc(tr('المستندات'))}</h2>${tbl([{ t: 'المستند', h: x => `<span data-nt>${esc(x.title || tr(DOC_T[x.type] || x.type))}</span>${x.no ? ` <span class="small muted num">${esc(x.no)}</span>` : ''}` },
         { t: 'ينتهي', h: x => x.expiry ? fdate(x.expiry) + ' ' + docSt(x) : '—' }], r.documents, { empty: 'لا توجد مستندات' })}</div>
       <div class="card"><h2>${esc(tr('تقييم الأداء'))}</h2>${tbl([{ t: 'الدورة', h: x => `<span data-nt>${esc(x.cycle || '—')}</span>` }, { t: 'التقييم', r: 1, h: x => x.overall != null ? `<b class="num">${x.overall}</b>` : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.reviews, { empty: 'لا توجد تقييمات' })}
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },

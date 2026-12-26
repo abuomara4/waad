@@ -8,38 +8,43 @@
 function selFind(sel, kind, min = 30) {
   if (!sel || sel.dataset.sf || !sel.isConnected) return;
   sel.dataset.sf = '1';
-  const all = [...sel.options].map(o => ({ v: o.value, t: o.textContent }));
+  // the options themselves are kept (0369), with whatever a screen put on them; a screen that fills the list again gives a new set
+  const read = () => [...sel.options].map(n => ({ v: n.value, t: n.textContent, n })); let all = read(), mine = null;
   if (all.length < min && !sel.dataset.cap) return;
   const box = document.createElement('input');
   box.type = 'search'; box.className = 'sfq'; box.autocomplete = 'off'; box.style.marginBottom = '4px';
-  box.placeholder = tr('ابحث بالاسم أو الجوال أو الرقم الضريبي'); box.setAttribute('aria-label', tr('بحث في القائمة'));
+  box.placeholder = tr(kind === false ? 'بحث في القائمة' : 'ابحث بالاسم أو الجوال أو الرقم الضريبي'); box.setAttribute('aria-label', tr('بحث في القائمة'));
   sel.before(box);
   const draw = (rows, want) => {
-    const cur = want != null ? want : sel.value, keep = rows.some(r => r.v === cur) ? rows : (all.find(r => r.v === cur) ? [all.find(r => r.v === cur)].concat(rows) : rows);
-    sel.innerHTML = keep.slice(0, 500).map(r => opt(r.v, r.t)).join('');
-    if (want != null && keep.some(r => r.v === want)) sel.value = want;
-    if (!keep.some(r => r.v === cur) && keep.length) { sel.value = keep[0].v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    const cur = want != null ? want : sel.value, on = new Set(sel.multiple ? [...sel.selectedOptions] : [(all.find(r => r.v === cur) || {}).n]), has = new Set(rows), keep = all.filter(r => on.has(r.n) && !has.has(r)).concat(rows);
+    const top = sel.scrollTop; sel.replaceChildren(...(mine = keep.map(r => r.n))); if (sel.multiple) { sel.scrollTop = top; return; }
+    if (keep.some(r => r.v === cur)) sel.value = cur;
+    else if (keep.length) { sel.value = keep[0].v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
   };
   let tm = null, seq = 0;
   box.addEventListener('input', () => {
+    if (mine && (sel.options.length !== mine.length || [...sel.options].some((o, i) => o !== mine[i]))) all = read();
     const q = box.value, hit = SFX.findMatch(all, q);
     // one match: it becomes the choice before the list is redrawn, so the old choice is not kept on top of it
-    const one = hit.length === 1 && sel.value !== hit[0].v ? hit[0].v : null;
+    const one = !sel.multiple && hit.length === 1 && sel.value !== hit[0].v ? hit[0].v : null;
     draw(hit.length ? hit : all, one);
     if (one != null) sel.dispatchEvent(new Event('change', { bubbles: true }));
     clearTimeout(tm);
-    if (q.trim().length < 2 || !S.cid) return;
+    if (kind === false || q.trim().length < 2 || !S.cid) return;
     const my = ++seq;
     // the server holds every customer, even those a long list did not load
     tm = setTimeout(async () => {
       const rows = await db.rpc('party_find', { p_company: S.cid, p_kind: kind || null, p_q: q.trim(), p_limit: 30 }).catch(() => []);
       if (my !== seq || !Array.isArray(rows)) return;
       const have = new Set(all.map(r => r.v)); let added = 0;
-      rows.forEach(r => { if (!have.has(r.id) && r.active !== false) { all.push({ v: r.id, t: r.name }); added++; if (typeof sel.sfAdd === 'function') sel.sfAdd(r); } });
+      rows.forEach(r => { if (!have.has(r.id) && r.active !== false) { const n = document.createElement('option'); n.value = r.id; n.textContent = r.name; all.push({ v: r.id, t: r.name, n }); added++; if (typeof sel.sfAdd === 'function') sel.sfAdd(r); } });
       if (added) draw(SFX.findMatch(all, box.value));
     }, 300);
   });
 }
+
+// 0369: any long list in a form (500 employees, a chart of accounts) gets the same box
+function longSelects(root) { $$('select', root).forEach(s => { if (s.options.length >= 30 && s.parentElement && s.parentElement.querySelector(':scope > label') && !s.querySelector('optgroup') && !s.dataset.nofind && !s.parentElement.querySelector('input[type=search]')) selFind(s, false); }); }
 
 /* ---------- 2. intercompany credit notes (the sister's inbox) ---------- */
 async function icCnList(page) {

@@ -51,7 +51,7 @@ VIEWS['#/calendar'] = async (page, arg, q) => {
     const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), cells = [];
     for (let i = 0; i < first; i++) cells.push(null);
     for (let d = 1; d <= nd; d++) cells.push(m + '-' + String(d).padStart(2, '0'));
-    const dn = LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const dn = LANG === 'en' ? [0, 1, 2, 3, 4, 5, 6].map(i => xMark(new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(dLoc(''), { weekday: 'short', timeZone: 'UTC' }))) : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     page.innerHTML = `<div class="head"><div><h1>${esc(tr('التقويم'))}</h1><div class="muted small">${esc(tr('كل ما له تاريخ في وعد مما يحق لك رؤيته، في مكان واحد.'))}</div></div>
         <div class="row" style="gap:6px;align-items:center"><a class="btn sm" href="#/calendar?m=${shiftM(-1)}" aria-label="${esc(tr('الشهر السابق'))}">‹</a><b class="num">${m}</b><a class="btn sm" href="#/calendar?m=${shiftM(1)}" aria-label="${esc(tr('الشهر التالي'))}">›</a>
           <a class="btn sm" href="#/calendar">${esc(tr('اليوم'))}</a><button class="btn sm" id="cics">${esc(tr('تصدير .ics'))}</button></div></div>

@@ -594,7 +594,7 @@ VIEWS['#/coa'] = async page => {
   $$('[data-am]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); acctMeta(acc.find(a => a.code === b.dataset.am)); });
   if (can('ledger')) bindRows(page, acc, a => { if (!a.is_header) location.hash = '#/reports?r=ledger&code=' + a.code; });
   const coaF = () => { const q = $('#coaq', page).value.trim().toLowerCase(), t = $('#coat', page).value;
-    $$('tbody tr', page).forEach((tr, i) => { const a = acc[i]; if (!a) return; tr.style.display = (!q || (a.code + ' ' + a.name + ' ' + (a.name_en || '')).toLowerCase().includes(q)) && (!t || a.type === t) ? '' : 'none'; }); };
+    $$('tbody tr', page).forEach((tr, i) => { const a = acc[i]; if (!a) return; tr.style.display = arHit([a.code, a.name, a.name_en], q) && (!t || a.type === t) ? '' : 'none'; }); };
   $('#coaq', page).oninput = coaF; $('#coat', page).onchange = coaF;
   const folded = new Set(); $$('[data-tg]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); const c = b.dataset.tg; folded.has(c) ? folded.delete(c) : folded.add(c);
     b.textContent = folded.has(c) ? '◂' : '▾'; b.setAttribute('aria-expanded', !folded.has(c));

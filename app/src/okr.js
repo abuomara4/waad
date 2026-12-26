@@ -95,7 +95,7 @@ async function devImport() {
   const d = modal(tr('استيراد من جهاز البصمة'), `<ol class="small" style="padding-inline-start:18px;margin-top:0">
       <li>${esc(tr('من برنامج الجهاز أو ذاكرة USB صدّر سجل البصمات (مثل ملف attlog.dat من أجهزة ZKTeco، أو تقرير Excel/CSV فيه الرقم والتاريخ والوقت).'))}</li>
       <li>${esc(tr('رقم المستخدم في الجهاز يجب أن يساوي الرقم الوظيفي في وعد.'))}</li>
-      <li>${esc(tr('أول بصمة في اليوم حضور، وآخر بصمة انصراف، ويُحسب التأخير والإضافي تلقائيا.'))}</li></ol>
+      <li>${esc(tr('أول بصمة في الوردية حضور، وآخر بصمة انصراف، ويُحسب التأخير والإضافي تلقائيا. ما بعد منتصف الليل يتبع الوردية التي بدأت قبله.'))}</li></ol>
     <div class="row"><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="devf" accept=".dat,.txt,.csv,.xlsx" hidden></label><button type="button" class="btn" id="devx">${esc(tr('تنزيل قائمة الموظفين للجهاز'))}</button></div><div id="devp"></div>`, { wide: true });
   $('#devx', d).onclick = async () => { const em = Object.values(await employeesMap(true)).filter(e => !e.end_date || e.end_date >= today());
     const csv = '﻿' + [['No', 'Name'], ...em.map(e => [e.emp_no, csvSafe((e.full_name_en || e.full_name || '').replace(/[,\r\n]/g, ' '))])].map(r => r.join(',')).join('\r\n');
@@ -105,15 +105,18 @@ async function devImport() {
     if (/\.(dat|txt)$/i.test(file.name)) rows = (await file.text()).split(/\r?\n/).map(l => { const m = /^\s*([^\s,]+)[\s,]+(\d{4}-\d{1,2}-\d{1,2})[\sT,]+(\d{1,2}:\d{2})/.exec(l); return m ? [m[1], m[2] + ' ' + m[3]] : null; }).filter(Boolean);
     else { const sf = await readSheetFile(file); rows = [sf.hdr, ...sf.body.map(x => x.r)]; }
     const punches = devParse(rows); if (!punches.length) { box.innerHTML = `<div class="err">${esc(tr('لم نجد بصمات في الملف: تأكد أن فيه رقم الموظف والتاريخ والوقت.'))}</div>`; return; }
-    const g = {}; punches.forEach(p => { const k = p.no + '|' + p.day; (g[k] = g[k] || []).push(p.tm); });
-    const days = Object.entries(g).map(([k, ts]) => { const [no, day] = k.split('|'); ts.sort(); return { no, day, in: ts[0], out: ts.length > 1 ? ts[ts.length - 1] : null }; }).filter(x => x.day <= today());
-    const nos = new Set(days.map(x => x.no)), dr = days.map(x => x.day).sort();
-    box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('بصمات'))}: <b class="num">${punches.length}</b> · ${esc(tr('أيام حضور'))}: <b class="num">${days.length}</b> · ${esc(tr('موظفون'))}: <b class="num">${nos.size}</b> · <span class="num">${dr[0] || ''} → ${dr[dr.length - 1] || ''}</span></div>
+    // 0369: the punches go as they are, one row a person; the server knows the shifts and puts a night together
+    const g = {}, dr = punches.map(p => p.day).sort(); punches.forEach(p => (g[p.no] = g[p.no] || []).push(p.day + ' ' + p.tm));
+    const nos = new Set(Object.keys(g)), people = Object.entries(g).map(([no, at]) => ({ no, at: [...new Set(at)].sort() }));
+    const send = async check => { const o = { days: 0, failed: 0, last: '', unknown: new Set() };
+      for (let i = 0; i < people.length; i += 40) { const r = await db.rpc('att_import_punches', { p_company: S.cid, p_rows: people.slice(i, i + 40), p_check: check }); o.days += r.days; o.failed += r.failed; if (r.last_error) o.last = r.last_error; (r.unknown || []).forEach(u => o.unknown.add(u)); } return o; };
+    box.innerHTML = `<div class="muted small" style="margin-top:10px">${esc(tr('جارٍ التحميل…'))}</div>`;
+    let pre; try { pre = await send(true); } catch (e) { return showErr(box, e); }
+    box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('بصمات'))}: <b class="num">${punches.length}</b> · ${esc(tr('أيام حضور'))}: <b class="num">${pre.days}</b> · ${esc(tr('موظفون'))}: <b class="num">${nos.size}</b> · <span class="num">${dr[0] || ''} → ${dr[dr.length - 1] || ''}</span></div>
       <p class="muted small">${esc(tr('الأيام المستوردة تحل محل ما سُجل لنفس الموظف في نفس اليوم.'))}</p><button type="button" class="btn pri" id="devgo">${esc(tr('استيراد'))}</button>`;
     $('#devgo', d).onclick = () => busy($('#devgo', d), async () => {
-      let done = 0, failed = 0; const unknown = new Set();
-      for (let i = 0; i < days.length; i += 500) { const r = await db.rpc('att_import', { p_company: S.cid, p_rows: days.slice(i, i + 500) }); done += r.days; failed += r.failed; (r.unknown || []).forEach(u => unknown.add(u)); }
-      box.innerHTML = `<div class="note">${esc(tr('استُورد'))}: <b class="num">${done}</b> ${esc(tr('يوم'))}${failed ? ` · ${esc(tr('تعذّر'))}: <b class="num">${failed}</b>` : ''}${unknown.size ? `<br>${esc(tr('أرقام في الجهاز لا تطابق رقما وظيفيا'))}: <span class="num">${[...unknown].slice(0, 30).map(esc).join('، ')}</span>` : ''}</div>`;
+      const { days: done, failed, last, unknown } = await send(false);
+      box.innerHTML = `<div class="note">${esc(tr('استُورد'))}: <b class="num">${done}</b> ${esc(tr('يوم'))}${failed ? ` · ${esc(tr('تعذّر'))}: <b class="num">${failed}</b> · ${esc(tr(last))}` : ''}${unknown.size ? `<br>${esc(tr('أرقام في الجهاز لا تطابق رقما وظيفيا'))}: <span class="num">${[...unknown].slice(0, 30).map(esc).join('، ')}</span>` : ''}</div>`;
       toast(tr('تم الاستيراد')); });
   };
 }

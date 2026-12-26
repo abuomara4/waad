@@ -174,7 +174,7 @@ async function welcomePlay(kind, opts = {}) {
   const pause = () => { playing = false; cancelAnimationFrame(raf); st.classList.add('paused'); pp.textContent = '▶'; pp.setAttribute('aria-label', W('تشغيل', 'Play')); };
   const seek = i => { t = starts[i]; fired = new Set([...fired].filter(k => +k.split(':')[0] < i)); cur = -1; st.classList.remove('done'); show(i); paint(); if (!playing) play(); };
   const restart = () => { fired = new Set(); st.classList.remove('done'); seek(0); };
-  const close = () => { pause(); if (st.classList.contains('done') && !opts.emp && !opts.company) LS.set(wvKey(kind), 1); ov.remove(); WV = {}; if (opts.keepOpen) opts.keepOpen.showModal(); document.removeEventListener('keydown', key); const card = $('#wvcard'); if (card && st.classList.contains('done')) card.remove(); };
+  const close = () => { pause(); if (st.classList.contains('done') && !opts.emp && !opts.company) LS.set(wvKey(kind), 1); ov.remove(); WV = {}; window.removeEventListener('hashchange', away); if (opts.keepOpen) opts.keepOpen.showModal(); document.removeEventListener('keydown', key); const card = $('#wvcard'); if (card && st.classList.contains('done')) card.remove(); };
   const key = e => { if (ov.classList.contains('mini')) return; if (e.key === 'Escape') close(); else if (e.key === ' ' && !st.classList.contains('pre')) { e.preventDefault(); playing ? pause() : play(); } };
   document.addEventListener('keydown', key);
   st.classList.add('pre');
@@ -182,6 +182,8 @@ async function welcomePlay(kind, opts = {}) {
   pp.onclick = () => (playing ? pause() : play());
   $('.wv-mute', ov).onclick = e => { muted = !muted; LS.set('waad.wv.mute', muted ? 1 : 0); e.currentTarget.textContent = muted ? '🔇' : '🔊'; };
   $$('[data-seek]', ov).forEach(b => b.onclick = () => seek(+b.dataset.seek));
+  // 0369: the phone's back button (or any other screen) closes it, unless it was shrunk to keep browsing
+  const away = () => { if (!ov.classList.contains('mini')) close(); }; window.addEventListener('hashchange', away);
   $('.wv-x', ov).onclick = close; $('.wv-mx', ov).onclick = close;
   // shrink to a small window in the corner and keep using Waad; a tap on it brings it back
   const mini = on => { ov.classList.toggle('mini', on); ov.setAttribute('aria-modal', on ? 'false' : 'true'); if (on && st.classList.contains('pre')) { st.classList.remove('pre'); play(); } };

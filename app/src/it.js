@@ -62,8 +62,8 @@ function itTicketForm(assets, cis) {
     ${field('التفاصيل', `<textarea name="body" rows="4" maxlength="4000" placeholder="${esc(tr('ما المشكلة، ومتى بدأت، وما الذي جربته'))}"></textarea>`, 'wide')}
     ${filePick()}<p class="muted small wide">${esc(tr('تُحسب الأولوية من عدد المتأثرين ومدى توقف العمل، ويراها فريق التقنية ويعدّلها عند الحاجة.'))}</p></div>`, {
     ok: tr('إرسال'), wide: true, onOk: async f => {
-      const id = await db.rpc('it_ticket_new', { p_company: S.cid, p_category: f.cat, p_impact: f.imp, p_urgency: f.urg, p_subject: f.subject, p_body: f.body, p_asset: blank(f.asset), p_ci: blank(f.ci), p_kb: null });
-      const fl = $('#mform input[type=file]'); if (fl && fl.files.length) await attachFiles('it_files', 'ref_id', id, fl.files).catch(e => toast(e.message));
+      const fl = $('#mform input[type=file]');
+      await saveWithFiles('ticket', { p_company: S.cid, p_category: f.cat, p_impact: f.imp, p_urgency: f.urg, p_subject: f.subject, p_body: f.body, p_asset: blank(f.asset), p_ci: blank(f.ci), p_kb: null }, fl && fl.files);
       toast(tr('وصل طلبك إلى فريق تقنية المعلومات')); route(); } });
   let tm = null;
   $('input[name=subject]', d).addEventListener('input', e => { clearTimeout(tm); const q = e.target.value.trim(); if (q.length < 4) { $('#itkbs', d).innerHTML = ''; return; }
@@ -222,7 +222,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
   const emP = employeesMap(); emP.catch(() => {});   // the staff list alongside the housekeeping (the alerts must follow it)
   await db.rpc('it_housekeep', { p_company: S.cid }).catch(() => {});
   const [al, em] = await Promise.all([db.rpc('it_alerts', { p_company: S.cid }), emP]);
-  const en = id => (em[id] || {}).full_name || '—', act = Object.values(em).filter(e => !e.end_date);
+  const en = id => (em[id] || {}).full_name || '—', act = Object.values(em).filter(e => onJob(e));
   const empSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}><option value="">—</option>${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
   const L = (a, f) => (a || []).map(f);
   const alerts = [].concat(L(al.leavers_access, x => `${esc(tr('صلاحية مفتوحة لموظف انتهت خدمته'))}: <b>${esc(x.name)}</b> · ${esc(x.system)}`),

@@ -26,7 +26,7 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
   const pm = {}; parties.forEach(x => pm[x.id] = x);
   const due = rows.filter(a => { const d = agLeft(a); return d != null && d <= Math.max(a.notice_days, 7); });
   const shown = rows.filter(a => (!dir || a.direction === dir) && (st === 'all' || (st === 'live' ? ['active', 'draft'].includes(a.status) : st === 'due' ? due.includes(a) : a.status === st))
-    && (!qq || [a.no, a.title, (pm[a.party_id] || {}).name].join(' ').toLowerCase().includes(qq.toLowerCase())));
+    && arHit([a.no, a.title, (pm[a.party_id] || {}).name], qq));
   const act = rows.filter(a => a.status === 'active'), sumV = l => l.reduce((t, a) => t + n0(a.value), 0);
   const link = (k, v) => { const n = new URLSearchParams({ d: dir, s: st, q: qq }); n.set(k, v); return '#/agreements?' + n.toString(); };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('العقود والاتفاقيات'))}</h1><div class="muted">${esc(tr('عقود الخدمات والصيانة والإيجار والتوريد مع العملاء والموردين: المدة والقيمة والفوترة وتنبيه قبل الانتهاء.'))}</div></div>
@@ -83,7 +83,7 @@ function agForm(a, parties, em) {
       if (f.to && f.to < f.from) throw new Error(tr('تاريخ النهاية قبل البداية'));
       const row = { party_id: f.party, title: f.title.trim(), kind: f.kind, status: f.st, start_date: f.from, end_date: blank(f.to), value: +f.value || 0, billing: f.bill, notice_days: Math.round(+f.notice || 0), owner_id: blank(f.owner), auto_renew: !!f.renew, notes: blank((f.notes || '').trim()) };
       if (a) await db.upd('agreements', { id: 'eq.' + a.id }, row);
-      else { const [n] = await db.ins('agreements', Object.assign(row, { company_id: S.cid, direction: d })); await attachFiles('agreement_files', 'agreement_id', n.id, $('#mform').files.files); }
+      else { await saveWithFiles('agreement', Object.assign(row, { company_id: S.cid, direction: d }), $('#mform').files.files); }
       toast(tr('تم الحفظ')); route(); } });
   if (!a) { const F = $('#mform', m); F.dir.onchange = () => { v.party_id = ''; F.party.innerHTML = partyOpts(F.dir.value); }; return; }
   fileBox($('#agf', m), 'agreement_files', 'agreement_id', a.id).catch(() => {});

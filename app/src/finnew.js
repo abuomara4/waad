@@ -30,8 +30,9 @@ async function cardExplainForm(t, fin) {
       ${field('صورة الفاتورة (صورة أو PDF)', '<input type="file" name="rf" accept="image/*,.pdf">', 'wide')}</div>
       <p class="muted small">${esc(tr('ضريبة المدخلات لا تُخصم إلا بفاتورة فيها الرقم الضريبي للبائع.'))}</p>`, {
     onOk: async f => {
+      const fl = $('input[name=rf]', d).files[0], a = fl ? await readAttachment(fl) : null;   // 0369: a file that is refused stops here, before anything is saved
       await db.rpc('corp_card_explain', { p_txn: t.id, p: { purpose: f.purpose, personal: !!f.personal, account: f.account, vat: +f.vat || 0, vat_no: blank((f.vat_no || '').trim()), cc: blank(f.cc) } });
-      const fl = $('input[name=rf]', d).files[0]; if (fl) { const a = await readAttachment(fl); await db.rpc('corp_card_receipt_set', { p_txn: t.id, p: a }); }
+      if (a) { await db.rpc('corp_card_receipt_set', { p_txn: t.id, p: a }); }
       toast(tr('تم الحفظ')); route(); } });
 }
 async function cardReceiptOpen(id) {

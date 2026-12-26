@@ -425,7 +425,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0263_review_ops.sql**: claim_approve, claim_calc, project_equipment_post
 - **0264_review_platform.sql**: assistant_mask, pr_reps, rep_360, rep_list, rep_net_sales
 - **0265_review_low.sql**: block_truncate, claim_figures
-- **0266_review_low_law.sql**: eos_fraction
 - **0267_round2_hr.sql**: annual_entitlement, annual_leave_accrued, att_approve_ot, att_day_locked, att_month, att_ot_to_comp, att_set, cal_add_years, contract_calendar_set, eos_calc, eos_for_employee, members_guard, not_own_pay, ot_preapproved_apply, payroll_carry_due, payroll_carry_waive, payroll_child_guard, payroll_line_recalc, payroll_recalc_emp, payroll_set_line, service_years, sick_undeducted, unpaid_leave_excluded, wage_month
 - **0268_round2_finance.sql**: appr_act, appr_acts_for, pos_appr_complete, pos_appr_status, pos_appr_submit, pos_sale, pos_sale_held, pos_sale_offline, post_sales_invoice, vat_alloc, zatca_unit_prev_hash
 - **0269_round2_ops.sql**: claim_retention_released, count_post, expiry_list, mrp_plan, po_editor_trg, po_lines_editor, project_boq_api_guard, project_claims_cap, project_invoice_hours, project_members_rate_guard, projects_terms_guard, purchase_limits_set, rental_invoice, reorder_list, retention_due, rfq_portal_answer, rfq_quote_save, rfq_quotes_co, sc_claim_approve, sc_claim_save, sc_retention_release, shop_order_accept, shop_price, stock_demand, stock_levels, stock_wh_scope
@@ -515,3 +514,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0364_personal_rows_lock.sql**: c64_patch, cs_rma_buyer, cs_rma_cp_trg, shut_cos
 - **0365_store_stock_issue.sql**: c63_patch, sl_books_can, sl_entry_live, sl_issue, sl_issue_back, sl_issue_partial, sl_issue_void, sl_note_for, store_books_count, store_books_cover, store_books_view, store_issue_late, store_issue_return, store_order_issues
 - **0366_stage_findings.sql**: emp_apply_more, employees_file_check, employees_one_id, import_employees, member_branches_set, price_pending_count, scoped_branches, scoped_emps, update_employees
+- **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_import_punches, att_open, cal_add_months, day_time, departments_chat_close, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, punch_day, punch_groups, quick_find, save_with_files, shift_span

@@ -353,12 +353,12 @@ const HX_OFR = { draft: ['مسودة', 'wait'], pending: ['بانتظار الا
 const HX_WHY = { out_of_range: 'الأساسي خارج نطاق الدرجة', over_limit: 'فوق حد الاعتماد للمنشأة', over_budget: 'فوق ميزانية المنصب' };
 VIEWS['#/offers'] = async (page, arg, q) => {
   if (!(isHR() || hrCan('hr_recruit') || has('finance'))) return hxNo(page);
-  const [offers, cands, pos, grades] = await Promise.all([hxGet('job_offers', { order: 'created_at.desc', limit: 300 }), hxGet('candidates', { stage: 'not.in.(hired,rejected)', select: 'id,full_name,phone,opening_id,stage,expected_salary', order: 'created_at.desc', limit: 500 }),
+  const [offers, cands, pos, grades] = await Promise.all([hxGet('job_offers', { order: 'created_at.desc', limit: 300 }), hxGet('candidates', { stage: 'not.in.(hired,rejected)', select: 'id,full_name,phone,is_saudi,gender,national_id,opening_id,stage,expected_salary', order: 'created_at.desc', limit: 500 }),
     hxGet('positions', { status: 'eq.active', select: 'id,code,title,grade_id,budget_monthly' }), hxGet('job_grades', { select: 'id,name,min_basic,max_basic', order: 'name' })]);
   const cm = Object.fromEntries(cands.map(c => [c.id, c])), rec = isHR() || hrCan('hr_recruit'), co = S.company || {};
   const one = arg && offers.find(o => o.id === arg);
   if (one) {
-    const o = one, c = cm[o.candidate_id] || (await hxGet('candidates', { id: 'eq.' + o.candidate_id, select: 'id,full_name,phone' }))[0] || {};
+    const o = one, c = cm[o.candidate_id] || (await hxGet('candidates', { id: 'eq.' + o.candidate_id, select: 'id,full_name,phone,is_saudi,gender,national_id' }))[0] || {};
     const myTurn = o.status === 'pending' && ((o.needs || [])[0] === 'fin' ? has('owner', 'finance') : has('owner'));
     page.innerHTML = `<div class="head"><div><a href="#/offers" class="small back">${esc(tr('العروض الوظيفية'))}</a><h1>${esc(c.full_name || '')} ${hxB(HX_OFR, o.status)}</h1><div class="muted">${esc(o.job_title)} · ${esc(tr('ينتهي'))} <span class="num">${fdate(o.expires_on)}</span></div></div>
       <div class="row">${rec && o.status === 'draft' ? hxBtn('ofe', 'تعديل') + hxBtn('ofs', 'إرسال للاعتماد', 'pri') : ''}${myTurn ? hxBtn('ofa', 'اعتماد', 'pri') + hxBtn('ofr', 'إعادة للتعديل') : ''}
@@ -375,8 +375,8 @@ VIEWS['#/offers'] = async (page, arg, q) => {
     hxOn(page, 'ofr', () => modal(tr('إعادة للتعديل'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إعادة', onOk: async f => { await db.rpc('offer_decide', { p_offer: o.id, p_approve: false, p_note: f.n }); route(); } }));
     hxOn(page, 'ofl', b => busy(b, async () => { try { const t = await db.rpc('offer_send', { p_offer: o.id }); hxShare(t, 'رابط العرض الوظيفي', c.phone, 'عرضنا الوظيفي لك، اطّلع عليه واقبله من الرابط:', c.id); } catch (e) { toast(e.message); } }));
     hxOn(page, 'ofw', () => modal(tr('سحب العرض'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'سحب', onOk: async f => { await db.rpc('offer_withdraw', { p_offer: o.id, p_note: f.n }); route(); } }));
-    hxOn(page, 'ofh', async () => { const ds = await hxDepts(); modal(tr('تعيين المرشح'), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', '', 'required maxlength="20"'))}${field('تاريخ المباشرة', hxDate('hire_date', o.start_on, 1))}${field('القسم', hxPick(ds, '', 'department_id', 'قسم المنصب'))}</div>`,
-      { ok: 'تعيين', onOk: async f => { await db.rpc('offer_hire', { p_offer: o.id, p_emp: { emp_no: f.emp_no, hire_date: f.hire_date, department_id: f.department_id || null } }); cache.emps = null; toast(tr('عُيّن المرشح')); route(); } }); });
+    hxOn(page, 'ofh', async () => { const ds = await hxDepts(); modal(tr('تعيين المرشح'), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', '', 'required maxlength="20"'))}${field('تاريخ المباشرة', hxDate('hire_date', o.start_on, 1))}${hireAsk(c)}${field('القسم', hxPick(ds, '', 'department_id', 'قسم المنصب'))}</div>`,
+      { ok: 'تعيين', onOk: async f => { await db.rpc('offer_hire', { p_offer: o.id, p_emp: Object.assign({ emp_no: f.emp_no, hire_date: f.hire_date, department_id: f.department_id || null }, hireSaid(f, f.hire_date)) }); cache.emps = null; toast(tr('عُيّن المرشح')); route(); } }); });
     hxOn(page, 'ofp', () => printBlock($('#ofb', page), tr('العرض الوظيفي') + ' · ' + (c.full_name || '')));
     return;
   }
@@ -480,7 +480,7 @@ VIEWS['#/talentpool'] = async (page, arg, q) => {
 VIEWS['#/interviews'] = async (page, arg, q) => {
   const rec = isHR() || hrCan('hr_recruit');
   const mine = await db.rpc('my_interviews', { p_company: S.cid }).catch(() => []);
-  const when = t => new Date(t).toLocaleString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = t => new Date(t).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const myCard = `<div class="card"><h2>${esc(tr('مقابلاتي القادمة'))}</h2><div id="ivm">${tbl([{ t: 'الموعد', h: s => `<span class="num">${esc(when(s.starts_at))}</span>` }, { t: 'المرشح', h: s => esc(s.candidate || '') }, { t: 'الوظيفة', h: s => esc(s.job || '') },
     { t: 'النوع', h: s => esc(tr(HRX_MODE[s.mode] || s.mode)) + (s.place ? ' · ' + esc(s.place) : '') }], mine, { onRow: true, empty: 'لا توجد مقابلات قادمة' })}</div></div>`;
   if (!rec) { page.innerHTML = hxHead('مقابلاتي', '') + myCard; bindRows($('#ivm', page), mine, s => hrxIcs(s.starts_at, s.minutes, tr('مقابلة') + ': ' + (s.candidate || ''), s.place || s.link || '')); return; }
@@ -650,7 +650,7 @@ const HX_VISA_DAYS = 730, HX_VISA_SRC = 'https://www.hrsd.gov.sa/ar/ministry-ser
 const HX_CO = { visa: 'التأشيرة', agency: 'الوكالة', medical: 'الفحص الطبي', stamping: 'التفييز', ticket: 'التذكرة', iqama: 'الإقامة', work_permit: 'رخصة العمل', insurance: 'التأمين', other: 'أخرى' };
 VIEWS['#/recruitabroad'] = async page => {
   if (!(isHR() || hrCan('hr_recruit'))) return hxNo(page);
-  const [rows, cands] = await Promise.all([hxGet('expat_recruits', { order: 'created_at.desc' }), hxGet('candidates', { stage: 'not.in.(rejected)', is_saudi: 'eq.false', select: 'id,full_name', limit: 300 })]);
+  const [rows, cands] = await Promise.all([hxGet('expat_recruits', { order: 'created_at.desc' }), hxGet('candidates', { stage: 'not.in.(rejected)', or: '(is_saudi.is.false,is_saudi.is.null)', select: 'id,full_name', limit: 300 })]);
   const dl = (S.company || {}).recruit_deadlines || {}, cost = r => Object.values(r.costs || {}).reduce((s, v) => s + n0(v), 0);
   const late = r => { const d = r.dates || {}, add = (x, n) => x && n ? new Date(new Date(x).getTime() + n * 864e5).toISOString().slice(0, 10) : null;
     const ds = [!d.arrived && add(d.visa_issued, dl.visa_days || HX_VISA_DAYS), !d.medical_done && add(d.visa_issued, dl.medical_days), !d.iqama_issued && add(d.arrived, dl.iqama_days)];

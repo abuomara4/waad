@@ -49,7 +49,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     const it = sellable.find(i => i.barcode === v || i.code === v); if (it) return { it, f: 1 };
     const u = units.find(x => x.barcode === v); if (u) { const i2 = sellable.find(i => i.id === u.item_id); if (i2) return { it: i2, f: +u.factor }; }
     const sc = scaleHit(v, sellable); if (sc) return { it: sc.it, f: sc.qty, sc };
-    const byName = sellable.filter(i => i.name.includes(v) || (i.name_en || '').toLowerCase().includes(v.toLowerCase()));
+    const byName = sellable.filter(i => arHit([i.name, i.name_en], v));
     return byName.length === 1 ? { it: byName[0], f: 1 } : null; };
   let coupon = null;   // { code, pct, items, category } from pos_coupon_check (0180)
   let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
@@ -128,7 +128,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
   $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
   const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
-    const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
+    const list = (q ? sellable.filter(i => arHit([i.name, i.name_en, i.code], q)) : sellable).slice(0, 60);
     grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
       || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`;
     $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i))); };

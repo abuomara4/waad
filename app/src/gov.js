@@ -21,7 +21,7 @@ VIEWS['#/doa'] = async page => {
   const rows = await db.get('doa_rules', { company_id: 'eq.' + S.cid, order: 'sort,area,limit_from.nullsfirst' });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('جدول الصلاحيات المالية والإدارية'))}</h1><div class="muted">${esc(tr('من يعتمد ماذا، وحتى أي مبلغ، كما أقرته المنشأة.'))}</div></div><button class="btn" id="doap">${esc(tr('طباعة'))}</button></div>
     <div class="card">${doaTable(rows)}</div>`;
-  $('#doap', page).onclick = () => window.print();
+  $('#doap', page).onclick = () => printWhenReady(document.body, () => window.print());
 };
 // resolutions assigned to me: report progress
 VIEWS['#/myres'] = async page => {
@@ -40,7 +40,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   const top = tierOn('enterprise');   // 0359: the board from «ريادة»; its pay, the authority matrix and the strategic plan in «مؤسسات»
   if (!top && ['remun', 'doa'].includes(tab)) { page.innerHTML = tierNote('enterprise'); return; }
   const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), employeesMap()]);
-  const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => !e.end_date);
+  const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => onJob(e));
   const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['register', 'سجل الأعضاء والحضور'], ['remun', 'المكافآت والبدلات'], ['annual', 'التقرير السنوي'], ['shares', 'المساهمون'], ['insiders', 'المطلعون وفترات الحظر'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']].filter(x => top || !['remun', 'doa'].includes(x[0]));
   const alerts = [].concat(al.meetings.map(m => `${esc(tr('اجتماع'))} <b>${esc(m.body)}</b> <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span>${m.place ? ' · ' + esc(m.place) : ''}`),
     al.overdue.map(r => `${esc(tr('قرار متأخر'))} <span class="num">${esc(r.no)}</span>: ${esc(r.text)}${r.owner ? ' · ' + esc(r.owner) : ''} · <span class="num">${esc(r.due)}</span>`),

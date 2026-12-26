@@ -9,14 +9,14 @@ const SFX = (() => {
     [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(x => { if (x && x.id && !m.has(x.id)) m.set(x.id, x); });
     return [...m.values()].sort((x, y) => String(x.at || '').localeCompare(String(y.at || '')));
   };
-  // Arabic letters that are typed in more than one way are compared as one; digits in either script
-  const fold = s => String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A')
-    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s+/g, ' ').trim();
+  // 0369: the one way every search box compares Arabic text (arkey.js)
+  const AK = typeof arKey === 'function' ? { arKey, arHit } : require('./arkey.js');
+  const fold = s => AK.arKey(s).replace(/\s+/g, ' ').trim();
   // rows [{v, t}] whose text holds every word typed; the empty query keeps all
   const findMatch = (rows, q) => {
     const ws = fold(q).split(' ').filter(Boolean);
     if (!ws.length) return rows.slice();
-    return rows.filter(r => { const t = fold(r.t); return ws.every(w => t.includes(w)); });
+    return rows.filter(r => AK.arHit(r.t, ws));
   };
   // serial numbers typed one a line or separated by commas (Arabic comma too); each once, in the order typed
   const snParse = s => [...new Set(String(s || '').split(/[\n\r,،;\t]+/).map(x => x.trim()).filter(Boolean))];

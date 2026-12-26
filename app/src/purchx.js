@@ -604,7 +604,7 @@ VIEWS['#/catalog'] = async (page, arg) => {
   if (!rows.length) return;
   const sum = () => { let t = 0; Object.entries(cart).forEach(([k, q]) => { const x = rows.find(r => r.item === k); if (x) t += r2(q * n0(x.price) * (1 + n0(x.vat) / 100)); }); $('#ctt', page).textContent = money(r2(t)) + ' ' + tr('شامل الضريبة'); };
   $('#ctg', page).addEventListener('input', e => { const i = e.target.closest('[data-cq]'); if (!i) return; const q = +i.value; if (q > 0) cart[i.dataset.cq] = q; else delete cart[i.dataset.cq]; sum(); });
-  $('#ctq', page).oninput = e => { const v = e.target.value.trim().toLowerCase(); $$('[data-cn]', page).forEach(c => c.hidden = v && !c.dataset.cn.includes(v)); };
+  $('#ctq', page).oninput = e => { const v = arWords(e.target.value); $$('[data-cn]', page).forEach(c => c.hidden = !arHit(c.dataset.cn, v)); };
   $('#cts', page).onclick = () => busy($('#cts', page), async () => {
     const lines = Object.entries(cart).map(([item, qty]) => ({ item, qty }));
     if (!lines.length) return showErr($('#cte', page), tr('اختر صنفا واحدا على الأقل'));

@@ -89,7 +89,7 @@ async function prqForm(r) {
   const ta = (n, l, ph) => field(l, `<textarea name="${n}" rows="3" maxlength="4000"${ph ? ` placeholder="${esc(tr(ph))}"` : ''}>${esc(v[n] || '')}</textarea>`, 'wide');
   const d = modal(r ? tr('تعديل طلب المشروع') : tr('طلب مشروع جديد'), `<div class="fg">${field('عنوان المشروع المقترح', inp('title', v.title, 'required maxlength="150"'), 'wide')}
       ${field('الإدارة', `<select name="department_id"><option value="">—</option>${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || x.name, v.department_id)).join('')}</select>`)}
-      ${prjOffice() ? field('الراعي', `<select name="sponsor_emp"><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name, v.sponsor_emp)).join('')}</select>`) + field('البرنامج', `<select name="program_id"><option value="">—</option>${pgs.map(x => opt(x.id, x.no + ' ' + x.name, v.program_id)).join('')}</select>`) : ''}
+      ${prjOffice() ? field('الراعي', `<select name="sponsor_emp"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name, v.sponsor_emp)).join('')}</select>`) + field('البرنامج', `<select name="program_id"><option value="">—</option>${pgs.map(x => opt(x.id, x.no + ' ' + x.name, v.program_id)).join('')}</select>`) : ''}
       ${ta('need', 'الحاجة أو المشكلة', 'لماذا نحتاج هذا المشروع الآن؟')}${ta('objectives', 'الأهداف')}${ta('scope', 'النطاق المبدئي')}${ta('alternatives', 'البدائل التي دُرست')}${ta('risks', 'المخاطر')}
       ${field('التكلفة التقديرية للتنفيذ', inp('est_cost', v.est_cost, 'type="number" min="0" step="0.01"'))}${field('العائد السنوي المتوقع (إيراد أو وفر)', inp('est_benefit', v.est_benefit, 'type="number" min="0" step="0.01"'))}
       ${field('تكلفة التشغيل السنوية بعد التنفيذ', inp('est_opex', v.est_opex, 'type="number" min="0" step="0.01"'))}${field('مدة دراسة الجدوى بالسنوات', inp('years', v.years, 'type="number" min="1" max="30"'))}
@@ -128,7 +128,7 @@ async function prqOpen(r, office) {
   if ($('#prqr', d)) $('#prqr', d).onclick = () => why('return', 'إعادة للاستكمال');
   if ($('#prqj', d)) $('#prqj', d).onclick = () => why('reject', 'رفض');
   if ($('#prqc', d)) $('#prqc', d).onclick = async () => { const em = await employeesMap();
-    modal(tr('فتح المشروع ومركز تكلفته'), `<div class="fg">${field('اسم المشروع', inp('name', r.title, 'maxlength="150"'), 'wide')}${field('مدير المشروع', `<select name="manager_id"><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
+    modal(tr('فتح المشروع ومركز تكلفته'), `<div class="fg">${field('اسم المشروع', inp('name', r.title, 'maxlength="150"'), 'wide')}${field('مدير المشروع', `<select name="manager_id"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
       ${field('تاريخ البدء', inp('start_date', r.start_wanted, 'type="date"'))}</div><p class="small muted">${esc(tr('يُنشأ المشروع بموازنة التكلفة التقديرية للطلب ومركز تكلفة برقمه، في برنامج الطلب إن وُجد. شروط العقد مع العميل تضاف من تعديل المشروع.'))}</p>`,
       { ok: 'فتح المشروع', onOk: async f => { const id = await db.rpc('prq_convert', { p_id: r.id, p: f }); cache.cc = null; toast(tr('فُتح المشروع')); location.hash = '#/projects/' + id; } }); };
 }
@@ -320,7 +320,7 @@ async function prjCharterTab(body, p) {
     <div class="card" id="cmv"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('خطة التواصل'))}</h2>${live ? `<button type="button" class="btn sm" id="cmn">+ ${esc(tr('بند تواصل'))}</button>` : ''}</div>
       ${tbl([{ t: 'ما يُبلَّغ', h: x => `<b data-nt>${esc(x.what)}</b>` }, { t: 'إلى', h: x => `<span data-nt>${esc(x.audience)}</span>` }, { t: 'الوسيلة', h: x => esc(tr(CM_CH[x.channel])) }, { t: 'الدورية', h: x => esc(tr(CM_FQ[x.frequency])) },
         { t: 'المسؤول', h: x => esc(pmoName(em, x.owner_emp)) }, { t: 'ملاحظة', h: x => `<span class="small" data-nt>${esc(x.note || '')}</span>` }, { t: '', h: x => live ? `<button type="button" class="btn sm" data-cme="${x.id}">${esc(tr('تعديل'))}</button> <button type="button" class="btn sm" data-cmx="${x.id}">${esc(tr('حذف'))}</button>` : '' }], cm, { page: false, search: false, empty: 'لا بنود بعد' })}</div>`;
-  const emps = Object.values(em).filter(e => !e.end_date);
+  const emps = Object.values(em).filter(e => onJob(e));
   $('#chp', body).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h2 style="text-align:center">${esc(tr('ميثاق المشروع'))} · <span data-nt>${esc(p.no)} ${esc(p.name)}</span></h2>` + $('#chv', body).innerHTML + $('#shv', body).innerHTML + $('#cmv', body).innerHTML
     + `<div style="display:flex;justify-content:space-between;margin-top:30px"><div>${esc(tr('مدير المشروع'))}: ____________</div><div>${esc(tr('الراعي'))}: ____________</div></div>`; printBlock(n, tr('ميثاق المشروع') + ' ' + p.no); };
   if ($('#che', body)) $('#che', body).onclick = () => modal(tr('ميثاق المشروع'), `<div class="fg">${field('الراعي', `<select name="sponsor_emp"><option value="">—</option>${emps.map(e => opt(e.id, (LANG === 'en' && e.full_name_en) || e.full_name, c && c.sponsor_emp)).join('')}</select>`)}

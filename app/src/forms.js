@@ -65,7 +65,7 @@ const FORM_PRE = {
     acts: FORM_SEED.pdpl_register.map(r => r.map(([a, b]) => `${a} / ${b}`).join(' — ')).join('\n') }),
   hire_decision: async e => ({ start: e.hire_date }),
   clearance: async e => { const it = await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []);
-    return { last: e.end_date || '', reason: e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n') }; },
+    return { last: e.end_date || '', reason: EOS_REASONS[e.end_reason] || e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n') }; },
   joining: async e => ({ date: e.hire_date }),
   custody: async e => { const it = (await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []));
     return it.length ? { items: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n'), value: String(it.reduce((a, x) => a + n0(x.value), 0)) } : {}; },
@@ -73,7 +73,7 @@ const FORM_PRE = {
   return_leave: async e => { const r = await lastRequest(e.id, 'leave'); return r ? { from: r.from_date, to: r.to_date, back: r.to_date ? plusDays(r.to_date, 1) : '' } : {}; },
   permission: async e => { const r = await lastRequest(e.id, 'permit', ['approved', 'pending']); return r ? { date: r.from_date, reason: r.note || '' } : {}; },
   resignation_accept: async e => { const r = await lastRequest(e.id, 'resign', ['approved', 'pending']); return { date: r ? saT(r.created_at).slice(0, 10) : '', last: e.end_date || (r && r.to_date) || '' }; },
-  termination: async e => ({ last: e.end_date || '', reason: e.end_reason || '' }),
+  termination: async e => ({ last: e.end_date || '', reason: EOS_REASONS[e.end_reason] || e.end_reason || '' }),
   advance_request: async e => { const r = await lastRequest(e.id, 'advance', ['approved', 'pending']); return r ? { amount: String(r.amount || ''), reason: r.note || '' } : {}; },
   promotion: async e => ({ date: today() }), transfer: async e => ({ date: today() }), salary_change: async e => ({ date: today(), basic: String(e.basic || ''), housing: String(e.housing || ''), transport: String(e.transport || '') }),
   probation_confirm: async e => ({ date: today() }),
@@ -103,11 +103,12 @@ async function formFill(t) {
   const kinds = t.subject === 'party' ? ['customer', 'supplier'] : ['customer', 'supplier'].includes(t.subject) ? [t.subject] : [];
   const [emps, parties] = await Promise.all([t.subject === 'employee' ? employeesMap().catch(() => ({})) : {},
     kinds.length ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'in.(' + kinds.join(',') + ')', order: 'name' }).catch(() => []) : []]);
-  const el = Object.values(emps).filter(e => !e.end_date).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
+  // 0369: clearance, final settlement, experience certificate and exit interview are for people who leave or have left: those at work first, then the others with their last day
+  const el = Object.values(emps).sort((a, b) => onJob(b) - onJob(a) || String(a.emp_no).localeCompare(String(b.emp_no)));
   const inputFor = ([k, la, le, ty]) => field(fT(la, le), ty === 'textarea' ? `<textarea name="f_${esc(k)}" rows="3"></textarea>`
     : `<input name="f_${esc(k)}" type="${ty === 'number' ? 'number' : ty === 'date' ? 'date' : ty === 'time' ? 'time' : 'text'}"${ty === 'number' ? ' step="0.01"' : ''}${ty === 'date' ? ` value="${today()}"` : ''}>`, ty === 'textarea' ? 'wide' : '');
   const d = modal(fT(t.title_ar, t.title_en), `<div class="fg">
-      ${t.subject === 'employee' ? field('الموظف', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم أو الرقم الوظيفي'))}" style="margin-bottom:6px"><select name="who" aria-label="${esc(tr('الاسم'))}" required>${el.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide') : ''}
+      ${t.subject === 'employee' ? field('الموظف', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم أو الرقم الوظيفي'))}" style="margin-bottom:6px"><select name="who" aria-label="${esc(tr('الاسم'))}" required>${el.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name + (e.end_date ? ' (' + tr('آخر يوم') + ' ' + e.end_date + ')' : ''))).join('')}</select>`, 'wide') : ''}
       ${kinds.length ? field(t.subject === 'supplier' ? 'المورد' : t.subject === 'customer' ? 'العميل' : 'العميل أو المورد', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم'))}" style="margin-bottom:6px"><select name="who" aria-label="${esc(tr('الاسم'))}" required>${parties.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide') : ''}
       ${t.lib || t.body_en ? `<input type="hidden" name="lang" value="ar"><div class="wide small muted">${esc(tr('يظهر بالعربية والإنجليزية معا على نفس الورقة.'))}</div>` : field('لغة النموذج', `<select name="lang">${opt('ar', 'العربية', LANG)}${t.body_en ? opt('en', 'English', LANG) : ''}</select>`)}
       ${t.fields.map(inputFor).join('')}
@@ -129,7 +130,7 @@ async function formFill(t) {
           wide: true, ok: 'طباعة', onOk: async () => {
             const no = await db.rpc('form_issue', { p_company: S.cid, p_template: t.key, p_title: title, p_subject: whoName || null, p_lang: en ? 'en' : 'ar' });
             setTimeout(() => { window.addEventListener('afterprint', () => route(), { once: true }); run(no); }, 120); } });
-        $('#fpv', pv).srcdoc = `<!doctype html><html dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><style>body{margin:0;padding:8mm;background:#fff;color:#111}${css}</style></head><body>${w.outerHTML}</body></html>`; }, 80); };
+        $('#fpv', pv).srcdoc = `<!doctype html><html dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><style>${sarFace()}body{margin:0;padding:8mm;background:#fff;color:#111}${css}</style></head><body>${w.outerHTML}</body></html>`; }, 80); };
       run(tr('يُرقّم عند الطباعة'));
     } });
   if ($('#fedit', d)) $('#fedit', d).onclick = () => { d.close(); setTimeout(() => formEdit(t.row), 50); };
@@ -151,7 +152,7 @@ async function formFill(t) {
   // search the list by name or employee number: the matches stay, the first one is picked and its data filled in
   const q = d.querySelector('#whoq');
   if (q && sel) { const all = [...sel.options].map(o => [o.value, o.textContent]);
-    q.oninput = () => { const v = q.value.trim().toLowerCase(), keep = all.filter(([, t]) => !v || t.toLowerCase().includes(v));
+    q.oninput = () => { const v = arWords(q.value), keep = all.filter(([, t]) => arHit(t, v));
       const was = sel.value; sel.innerHTML = keep.map(([id, t]) => `<option value="${esc(id)}">${esc(t)}</option>`).join('') || `<option value="">${esc(tr('لا توجد نتائج'))}</option>`;
       if (keep.length && sel.value !== was) apply(); };
     setTimeout(() => q.focus(), 50); }
@@ -162,9 +163,11 @@ async function formFill(t) {
 function formVals(t, { en, no, who, deps }) {
   const c = S.company || {}, e = t.subject === 'employee' ? who || {} : {}, p = ['customer', 'supplier', 'party'].includes(t.subject) ? who || {} : {};
   const dep = (deps || []).find(x => x.id === e.department_id) || {};
-  const nat = e.is_saudi ? (en ? 'Saudi' : 'سعودي') : e.nationality ? (en ? trTo(natName(e.nationality)) : natName(e.nationality)) : (en ? 'Non-Saudi' : 'غير سعودي');
+  const nat0 = e.is_saudi ? (en ? 'Saudi' : 'سعودي') : e.nationality ? (en ? trTo(natName(e.nationality)) : natName(e.nationality)) : (en ? 'Non-Saudi' : 'غير سعودي'), nat = !en && e.gender === 'f' && /\u064A$/.test(nat0) ? nat0 + '\u0629' : nat0;   // 0369: the feminine ending
   const gross = (+e.basic || 0) + (+e.housing || 0) + (+e.transport || 0), d0 = today();
-  return { 'c.name': en && c.name_en ? c.name_en : c.name, 'c.cal': c.contract_calendar === 'h' ? (en ? 'Hijri (Umm al-Qura)' : 'الهجري (أم القرى)') : (en ? 'Gregorian' : 'الميلادي'), 'c.cr': c.cr_no, 'c.vat': c.vat_no,
+  const N = v => v != null ? moneyN(v) : '';   // 0369: beside the words ريال or SAR (formCur)
+  return { 'e.basic.n': N(e.basic), 'e.housing.n': N(e.housing), 'e.transport.n': N(e.transport), 'e.gross.n': who && t.subject === 'employee' ? N(gross) : '',
+    'c.name': en && c.name_en ? c.name_en : c.name, 'c.cal': c.contract_calendar === 'h' ? (en ? 'Hijri (Umm al-Qura)' : 'الهجري (أم القرى)') : (en ? 'Gregorian' : 'الميلادي'), 'c.cr': c.cr_no, 'c.vat': c.vat_no,
     'e.name': en && e.full_name_en ? e.full_name_en : e.full_name, 'e.no': e.emp_no, 'e.job': en && e.job_title_en ? e.job_title_en : e.job_title,
     'e.dept': en && dep.name_en ? dep.name_en : dep.name, 'e.idlabel': e.is_saudi ? (en ? 'National ID' : 'هوية وطنية') : (en ? 'Iqama' : 'إقامة'), 'e.id': e.national_id,
     'e.nat': who && t.subject === 'employee' ? nat : '', 'e.hire': e.hire_date, 'e.basic': e.basic != null ? money(e.basic) : '', 'e.housing': e.housing != null ? money(e.housing) : '',
@@ -176,9 +179,9 @@ function formVals(t, { en, no, who, deps }) {
 }
 const FBLANK = '<span class="fblank">............</span>';
 function formFillText(s, V, vals, skip, en) {
-  return esc(s).replace(/\{f:([^}]{1,40})\}/g, (m, k) => { if (skip && k === skip) return en ? '(listed in the table)' : '(المبيّنة في الجدول)';
+  return esc(formCur(s)).replace(/\{f:([^}]{1,40})\}/g, (m, k) => { if (skip && k === skip) return en ? '(listed in the table)' : '(المبيّنة في الجدول)';
       const v = vals[k] != null ? vals[k] : vals[k.trim()]; return v ? `<b>${esc(v).replace(/\n/g, '<br>')}</b>` : FBLANK; })
-    .replace(/\{([a-z]+(?:\.[a-z]+)?)\}/g, (m, k) => k in V ? (V[k] ? `<b>${esc(V[k])}</b>` : FBLANK) : m);
+    .replace(/\{([a-z]+(?:\.[a-z]+)*)\}/g, (m, k) => k in V ? (V[k] ? `<b>${esc(V[k])}</b>` : FBLANK) : m);
 }
 const FORM_CSS = `@page{size:A4 portrait;margin:14mm}
     .fsheet{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;color:#111;font-size:12pt;line-height:1.9}
@@ -189,9 +192,27 @@ const FORM_CSS = `@page{size:A4 portrait;margin:14mm}
     .fsheet .fblank{color:#888}.fsheet .fsl{font-weight:700;margin-bottom:6mm}.fsheet .fsn{font-size:10pt;color:#333;margin-top:3mm}`;
 // the sheet goes to the printer, or to the preview (FORM_PREVIEW set by the form dialog)
 let FORM_PREVIEW = null;
-const formOut = (w, css) => FORM_PREVIEW ? FORM_PREVIEW(w, css) : printWith(w, css);
+// the riyal sign's own font for a page shown in a frame (the preview), taken from this page's style
+const sarFace = () => { for (const x of document.querySelectorAll('style')) { const m = /@font-face\{font-family:WaadSAR;[^}]*\}/.exec(x.textContent); if (m) return m[0]; } return ''; };
+const formOut = (w, css) => formFit(w, css).then(() => FORM_PREVIEW ? FORM_PREVIEW(w, css) : printWith(w, css));
+// 0369: an ordinary form is one page. It is measured with its own fonts at the paper's width; a little too long, and the lines and the empty notes
+// close up, then everything shrinks by up to an eighth. Still longer: it runs on, and the signatures never stand on a page without the text they sign
+const FORM_PAGE = 272 / 25.4 * 96, FORM_FIT = `.gsheet.gt1 .gt th,.gsheet.gt1 .gt td{padding:.5mm 2mm}.gsheet.gt1 .gtx td{padding:1.5mm 3mm;line-height:1.5}.gsheet.gt1 .gnotes{min-height:9mm}.gsheet.gt1 .gh,.gsheet.gt1 .gnh{margin-top:2mm;padding-top:.5mm;padding-bottom:.5mm}.gsheet.gt1 .ft{margin-bottom:2mm}
+    .gsheet.gt2 .gpage{display:block;min-height:0}.gsheet.gt2 .gtx,.gsheet.gt2 .gt{page-break-inside:auto;break-inside:auto}.gsheet.gt2 .gnotes{min-height:12mm}.gsheet .gsum{display:none}.gsheet.gt2 .gend{break-inside:avoid}.gsheet.gt2 .gsum{display:block;border:.6pt solid #8a99a8;padding:1.5mm 2mm;margin-top:3mm;font-weight:700}`;
+async function formFit(w, css) {
+  const p = w.querySelector('.gpage'); if (!p || typeof document === 'undefined') return;
+  const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:190mm;background:#fff;visibility:hidden';
+  const st = document.createElement('style'); st.textContent = css.replace(/@page\s*\{[^}]*\}/g, '') + '.gsheet .gpage{min-height:0!important}'; host.append(st, w); document.body.appendChild(host);
+  try {
+    await new Promise(r => printWhenReady(host, r));
+    const long = () => p.getBoundingClientRect().height > FORM_PAGE; w.classList.remove('gt1', 'gt2'); p.style.zoom = '';
+    if (long()) { w.classList.add('gt1'); let z = 1; while (long() && z > .88) { z = Math.round((z - .02) * 100) / 100; p.style.zoom = z; } if (long()) { p.style.zoom = ''; w.classList.remove('gt1'); w.classList.add('gt2'); } }
+    if (p.style.zoom) p.style.minHeight = 270 / +p.style.zoom + 'mm';
+  } finally { w.remove(); host.remove(); }
+}
 // the A4 sheet: letterhead, title + number + dates, the filled text, signature lines
 function formPrint(t, { en, no, who, vals, deps }) {
+  if (t.subject === 'employee' && who && who.gender === 'f') t = Object.assign({}, t, { body_ar: t.lib ? formFem(t.key, t.body_ar) : t.body_ar, sigs: (t.sigs || []).map(s => s[0] === 'الموظف' ? ['الموظفة', ...s.slice(1)] : s) });   // 0369
   if (t.lib || t.body_en) return formPrintGrid(t, { no, who, vals, deps });
   const c = S.company || {}, V = formVals(t, { en, no, who, deps }), d0 = V.date;
   const body = (en ? t.body_en || t.body_ar : t.body_ar).split(/\n\s*\n/).map(pp => `<p>${formFillText(pp, V, vals).replace(/\n/g, '<br>')}</p>`).join('');
@@ -202,7 +223,7 @@ function formPrint(t, { en, no, who, vals, deps }) {
     <h1 class="ft">${esc(title)}</h1><div class="fb">${body}</div>
     ${vals.__notes ? `<div class="fnt"><b>${en ? 'Notes' : 'ملاحظات'}:</b><br>${esc(vals.__notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${(t.sigs || []).length ? `<div class="fsig">${t.sigs.map(s => `<div><div class="fsl">${esc(en ? s[1] || s[0] : s[0])}</div><div class="fsn">${en ? 'Name' : 'الاسم'}: ..................</div><div class="fsn">${en ? 'Signature' : 'التوقيع'}: ..............</div></div>`).join('')}</div>` : ''}`;
-  formOut(w, FORM_CSS + `.fsheet .fnt{margin-top:6mm;padding:3mm 4mm;border:.6pt solid #8a99a8;border-radius:2mm;line-height:1.8}.fsheet .fsig{display:grid;grid-template-columns:repeat(${Math.min((t.sigs || []).length, 3) || 1},1fr);gap:8mm;margin-top:16mm}`);
+  formOut(w, FORM_CSS + `.fsheet .fnt{margin-top:6mm;padding:3mm 4mm;border:.6pt solid #8a99a8;border-radius:2mm;line-height:1.8}.fsheet .fsig{display:grid;grid-template-columns:repeat(${Math.min((t.sigs || []).length, 3) || 1},1fr);gap:8mm;margin-top:16mm;break-inside:avoid;break-before:avoid}`);
   toast(tr('النموذج') + ' ' + no);
 }
 // the same form as a bilingual table (Arabic + English on one sheet): details grid, item table, approve / not-approve rows,
@@ -242,11 +263,11 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     ${rows.length ? `<div class="gsec">${H('البيانات', 'Details')}<table class="gt gd2">${rows.join('')}</table></div>` : ''}
     ${boxes.map(([l, v]) => `<table class="gt"><tr><th class="gbh">${l}</th></tr><tr><td class="${v ? 'gboxf' : 'gbox'}">${v ? esc(v).replace(/\n/g, '<br>') : ''}</td></tr></table>`).join('')}
     ${list}${ck}${decl}
-    <div class="gnh">${L('ملاحظات', 'Notes')}</div><div class="gnotes">${vals.__notes ? `<div class="gntx" dir="auto">${esc(vals.__notes).replace(/\n/g, '<br>')}</div>` : ''}</div>
+    <div class="gend"><div class="gsum">${esc(t.title_ar)} · <span class="num">${esc(no)}</span>${who ? ' · ' + esc(who.full_name || who.name || '') : ''}</div><div class="gnh">${L('ملاحظات', 'Notes')}</div><div class="gnotes">${vals.__notes ? `<div class="gntx" dir="auto">${esc(vals.__notes).replace(/\n/g, '<br>')}</div>` : ''}</div>
     ${sg.length ? '<div class="gsec">' + H('الاعتماد', 'Approvals') + `<table class="gt gs"><tr>${sg.map(s => `<th>${L(s[0], s[1] || s[0])}</th>`).join('')}</tr>
-      ${[['الاسم', 'Name'], ['التوقيع والتاريخ', 'Signature & date']].map(([a, b]) => `<tr>${sg.map(() => `<td><span class="gsl">${L(a, b)}</span></td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div>`;
+      ${[['الاسم', 'Name'], ['التوقيع والتاريخ', 'Signature & date']].map(([a, b]) => `<tr>${sg.map(() => `<td><span class="gsl">${L(a, b)}</span></td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div></div>`;
   formOut(w, FORM_CSS + `@page{size:A4 portrait;margin:10mm}.gsheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .gsheet .gpage{display:flex;flex-direction:column;min-height:270mm;box-sizing:border-box}
+    .gsheet .gpage{display:flex;flex-direction:column;min-height:270mm;box-sizing:border-box}.gsheet .gend{display:flex;flex-direction:column;flex:1 1 auto}${FORM_FIT}
     .gsheet .fhx{text-align:center;border-bottom:1.2pt solid #1f3b57;padding-bottom:2mm;margin-bottom:3mm}.gsheet .fhx .flogo{display:block;margin:0 auto 1.5mm;max-height:20mm;max-width:60mm;object-fit:contain}
     .gsheet .fhx .fco{font-size:14pt}.gsheet .fmrow{display:flex;justify-content:center;gap:8mm;font-size:9pt;color:#444;margin-top:1mm}
     .gsheet th,.gsheet td{white-space:normal}.gsheet .gtx b{unicode-bidi:plaintext}.gsheet .gtx{table-layout:fixed;width:100%}.gsheet .gtx td{width:50%;padding:2.5mm 3mm;font-size:10.5pt;line-height:1.7;overflow-wrap:anywhere}.gsheet .gtx .gxe{text-align:left}.gsheet .gtx p{margin:0 0 2mm;text-align:justify}.gsheet .gtx .gxe{color:#222;border-inline-start:.6pt solid #8a99a8}
@@ -291,5 +312,5 @@ function formEdit(r) {
   ['body_ar', 'body_en'].forEach(n => d.querySelector(`[name=${n}]`).addEventListener('focus', ev => { last = ev.target; }));
   $$('[data-ph]', d).forEach(b => b.onclick = () => { const ta = last, s = ta.selectionStart || ta.value.length;
     ta.value = ta.value.slice(0, s) + b.dataset.ph + ta.value.slice(ta.selectionEnd || s); ta.focus(); ta.selectionStart = ta.selectionEnd = s + b.dataset.ph.length; });
-  if (r.id) $('#fdel', d).onclick = async () => { await db.del('form_templates', { id: 'eq.' + r.id }); d.close(); toast(tr('تم الحذف')); route(); };
+  if (r.id) sureBtn($('#fdel', d), async () => { await db.del('form_templates', { id: 'eq.' + r.id }); d.close(); toast(tr('تم الحذف')); route(); });
 }

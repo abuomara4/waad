@@ -24,7 +24,7 @@ VIEWS['#/guide'] = async page => {
       ${GUIDE[k].items.filter(it => !it.when || it.when()).map(card).join('')}${quizCard(k, mineRes)}</section>`).join('')}</div>
     ${boss ? `<section class="gsec" id="gres"><h2>${esc(tr('نتائج اختبار الدليل'))}</h2>${await quizResults(res)}</section>` : ''}`;
   $('#gq', page).oninput = e => { const q = e.target.value.trim().toLowerCase();
-    $$('.gitem', page).forEach(x => { const hit = !q || x.textContent.toLowerCase().includes(q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
+    $$('.gitem', page).forEach(x => { const hit = arHit(x.textContent, q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
   if ($('#gprint', page)) $('#gprint', page).onclick = guidePrint;
   if ($('#gwv', page)) $('#gwv', page).onclick = () => welcomePlay(welcomeReplayKind());
   $$('[data-quiz]', page).forEach(b => b.onclick = () => quizForm(b.dataset.quiz));

@@ -180,7 +180,7 @@ VIEWS['#/salesgoals'] = async (page, arg, q) => {
       { t: 'الهدف', r: 1, h: g => g.measure === 'qty' ? qtyTxt(g.target) : money(g.target) }, { t: 'المحقق', r: 1, h: g => g.measure === 'qty' ? qtyTxt(g.actual) : money(g.actual) }, { t: 'النسبة', h: g => `<span class="num">${g.pct == null ? '—' : g.pct + '%'}</span>${bar(g.pct)}` }], rows, { empty: 'لا توجد أهداف لهذه الفترة' })}</div>`;
   const go = () => location.hash = '#/salesgoals?p=' + $('#s9gp', page).value + '&d=' + $('#s9gd', page).value; $('#s9gp', page).onchange = go; $('#s9gd', page).onchange = go;
   $('#s9x', page).onclick = () => exportMenu($('#s9gt', page), tr('أهداف المبيعات'));
-  if ($('#s9gn', page)) $('#s9gn', page).onclick = () => { const emps = Object.values(em).filter(e => !e.end_date);
+  if ($('#s9gn', page)) $('#s9gn', page).onclick = () => { const emps = Object.values(em).filter(e => onJob(e));
     const d = modal(tr('هدف جديد'), `<div class="fg">${field('المندوب', `<select name="employee"><option value="">${esc(tr('فريق المبيعات كله'))}</option>${emps.map(e => opt(e.id, e.full_name)).join('')}</select>`)}${field('الفترة', `<select name="period">${Object.entries(PER).map(([k, l]) => opt(k, tr(l), per)).join('')}</select>`)}
         ${field('تبدأ في الفترة التي فيها', `<input type="date" name="start" value="${day}">`)}${field('الهدف على', `<select name="dim">${Object.entries(DIM).map(([k, l]) => opt(k, tr(l))).join('')}</select>`)}
         <div id="s9gi" hidden>${field('الصنف', `<select name="item">${its.map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select>`)}${field('يُقاس', `<select name="measure">${opt('amount', tr('بالقيمة'))}${opt('qty', tr('بالكمية'))}</select>`)}</div>
