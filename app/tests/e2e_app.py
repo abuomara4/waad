@@ -44,6 +44,9 @@ def signup(p, email):
     p.fill('input[name=email]', email); p.fill('input[name=password]', PW); p.fill('input[name=password2]', PW); p.check('input[name=agree]')
     p.click('#ab')
 
+def seen(p, js, ms=15000):   # wait for the result itself, not for a fixed time (a loaded machine is slower); the check after it says what is missing
+    try: p.wait_for_function(js, timeout=ms)
+    except Exception: pass
 def modal_ok(p):
     ASK = "/مرة أخرى/.test((document.querySelector('#dlg[open] #merr') || {}).innerText || '')"   # 0369: a doubtful ID or IBAN is asked once
     asked = p.evaluate(ASK); p.click('#mok'); p.wait_for_timeout(60)
@@ -956,7 +959,7 @@ with sync_playwright() as pw:
     go(o, '#/grades'); o.wait_for_selector('#pdf'); o.fill('#pdf input[name=i]', '300'); o.fill('#pdf input[name=o]', '600'); o.click('#pds'); o.wait_for_timeout(500)
     ok(sql("select per_diem_in || '/' || per_diem_out from companies where name = 'شركة وعد التجريبية'") == '300.00/600.00', 'grades page: the company default per diem inside / outside the Kingdom')
     go(e, '#/requests'); e.wait_for_selector('#nr'); e.click('#nr'); e.select_option('#rk', 'trip'); e.fill('#dlg input[name=tdest]', 'جدة'); e.fill('#dlg input[name=tpurp]', 'زيارة عميل')
-    e.fill('#dlg input[name=trfrom]', (ksa_today() + datetime.timedelta(days=5)).isoformat()); e.fill('#dlg input[name=trto]', (ksa_today() + datetime.timedelta(days=6)).isoformat()); e.wait_for_timeout(700)
+    e.fill('#dlg input[name=trfrom]', (ksa_today() + datetime.timedelta(days=5)).isoformat()); e.fill('#dlg input[name=trto]', (ksa_today() + datetime.timedelta(days=6)).isoformat()); seen(e, "document.querySelector('#trph').innerText.includes('600.00')")
     ok('600.00' in e.inner_text('#trph'), 'business trip form: per diem 300 × 2 days shown before sending')
     modal_ok(e); e.wait_for_timeout(500); ok(sql("select amount::text || ':' || days from requests where kind = 'trip' order by created_at desc limit 1") == '600.00:2', 'business trip request sent with its per diem')
     e.locator('#page tbody tr', has_text='جدة').first.click() if e.locator('#page tbody tr', has_text='جدة').count() else e.locator('#page tbody tr').first.click()
@@ -1136,6 +1139,7 @@ with sync_playwright() as pw:
     o.fill('#dlg input[name=amount]', '12000'); o.fill('#dlg input[name=rate]', '6'); o.fill('#dlg input[name=months]', '12'); o.dispatch_event('#dlg input[name=months]', 'change'); o.wait_for_selector('#lsch p')
     try: o.wait_for_function("/12,?393\\.58/.test(document.querySelector('#lsch').innerText)", timeout=8000)   # the preview is redrawn as each field settles
     except Exception: pass
+    seen(o, "document.querySelector('#lsch').innerText.includes('12,393.58')")
     ok('12,393.58' in o.inner_text('#lsch') or '12393.58' in o.inner_text('#lsch').replace(',', ''), 'loans: the form previews the total repayment (equal instalments)'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from facility_instalments") == '12', 'loans: twelve instalments scheduled')
     o.locator('#fl tbody tr').first.click(); o.wait_for_selector('[data-pay]'); o.click('[data-pay]'); o.wait_for_selector('#dlg input[name=d]'); modal_ok(o); o.wait_for_timeout(600)
