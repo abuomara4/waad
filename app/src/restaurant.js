@@ -11,7 +11,7 @@ const restTick = (fn, ms, h) => { clearInterval(restTimer); restTimer = setInter
 async function restMenu() {
   const [items, groups] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'category,name', select: 'id,code,name,name_en,sale_price,vat_rate,category,barcode,type,track_serial' }),
     db.get('modifier_groups', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name' }).catch(() => [])]);
-  return { items: items.filter(i => !i.track_serial && !/^PRJ-/.test(i.code || '')), groups };
+  return { items: items.filter(i => !i.track_serial && !F74.sys(i.code)), groups };
 }
 const restLinePrice = (l, im) => n0((im[l.item] || {}).sale_price) + (l.mods || []).reduce((a, m) => a + n0(m.price), 0);
 const restTotals = (lines, im) => { let net = 0, vat = 0; const vr = []; lines.forEach(l => { const a = r2(n0(l.qty) * restLinePrice(l, im)); net += a; vr.push([a, n0((im[l.item] || {}).vat_rate ?? 15)]); }); vat = vatByRate(vr); return { net: r2(net), vat: r2(vat), total: r2(net + vat) }; };

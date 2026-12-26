@@ -18,8 +18,9 @@ declare f record; d text; n int := 0;
 begin
   for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname = p_fn loop
     d := pg_get_functiondef(f.oid);
-    if position(p_new in d) > 0 then n := n + 1;   -- already done
-    elsif position(p_old in d) > 0 then execute replace(d, p_old, p_new); n := n + 1; end if;
+    if position(p_old in p_new) > 0 and position(p_new in d) > 0 then n := n + 1;   -- already done
+    elsif position(p_old in d) > 0 then execute replace(d, p_old, p_new); n := n + 1;
+    elsif position(p_new in d) > 0 then n := n + 1; end if;
   end loop;
   if n = 0 then raise exception '0374: % has no %', p_fn, left(p_old, 90); end if;
 end $$;
@@ -264,13 +265,14 @@ begin
   return id_;
 end $$;
 revoke all on function public.party_loose(uuid), public.customer_refund(uuid, jsonb) from public, anon, authenticated;
-select public.zz_p374('record_payment', 'begin
-  perform public.require_fin(p_company, case dir', 'begin
-  if dir = ''out'' and exists(select 1 from public.parties where id = pid and company_id = p_company and kind = ''customer'') then return public.customer_refund(p_company, p_doc); end if;   -- 0374
-  perform public.require_fin(p_company, case dir');
+select public.zz_p374('record_payment', 'perform public.require_fin(p_company, case dir when ''in'' then ''sales'' else ''purch'' end);', 'if dir = ''out'' and exists(select 1 from public.parties where id = pid and company_id = p_company and kind = ''customer'') then return public.customer_refund(p_company, p_doc); end if;   -- 0374
+  perform public.require_fin(p_company, case dir when ''in'' then ''sales'' else ''purch'' end);');
 select public.zz_p374('party_balance', '- coalesce((select sum(y.amount) from public.payments y where y.party_id = p_party and y.invoice_id is null and y.bill_id is null), 0)', '- public.party_loose(p_party)');
 select public.zz_p374(f, 'where y.company_id = p_company and y.invoice_id is null and y.bill_id is null and y.date <= p_as_of', 'where y.company_id = p_company and y.invoice_id is null and y.bill_id is null and (p_kind = ''sales'') = (select q.kind = ''customer'' from public.parties q where q.id = y.party_id) and y.date <= p_as_of')
   from unnest(array['aging', 'aging_more']) f;
+select public.zz_p374(f, 'and y.direction = case p_kind when ''sales'' then ''in'' else ''out'' end and (sc is null', 'and (sc is null') from unnest(array['aging', 'aging_more']) f;
+select public.zz_p374('aging', 'sum(y.amount) amt', 'sum(case when (y.direction = ''in'') = (p_kind = ''sales'') then y.amount else -y.amount end) amt');
+select public.zz_p374('aging_more', '0, 0, y.amount from', '0, 0, case when (y.direction = ''in'') = (p_kind = ''sales'') then y.amount else -y.amount end from');
 select public.zz_p374('company_analytics', 'or direction = ''out'' and invoice_id is null)', 'or direction = ''out'' and invoice_id is null and not exists(select 1 from public.parties q where q.id = payments.party_id and q.kind = ''customer''))');
 select public.zz_p374('ias24_note', 'coalesce((select sum(y.amount) from public.payments y where y.company_id = p_company and y.party_id = p.id and y.direction = ''in'' and y.invoice_id is null', 'coalesce((select sum(case when y.direction = ''in'' then y.amount else -y.amount end) from public.payments y where y.company_id = p_company and y.party_id = p.id and p.kind = ''customer'' and y.invoice_id is null');
 
@@ -558,6 +560,7 @@ create or replace function public.asset_sell(p_id uuid, p_date date, p_pct numer
 declare a public.fixed_assets; k text := coalesce(p->>'vat', ''); amt numeric := round((p->>'amount')::numeric, 2); reg boolean; itm uuid; iid uuid; res jsonb; acc text := nullif(p->>'account', ''); br uuid; pay uuid; pid uuid := nullif(p->>'party', '')::uuid;
 begin
   a := public.asset_guard(p_id, p_date);
+  if not coalesce(public.branch_ok(a.company_id, public.asset_branch(a.id)), false) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if;
   select nullif(btrim(coalesce(vat_no, '')), '') is not null into reg from public.companies where id = a.company_id;
   if coalesce(amt, 0) <= 0 then raise exception 'أدخل مبلغ البيع'; end if;
   if not reg then k := 'none'; elsif k not in ('std', 'restricted', 'estate', 'export') then raise exception 'حدّد هل بيع هذا الأصل خاضع لضريبة القيمة المضافة'; end if;

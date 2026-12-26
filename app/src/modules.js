@@ -210,7 +210,7 @@ async function rfqForm(page) {
     try { await busy($('#rs', page), async () => { const id = await db.rpc('rfq_save', { p_company: S.cid, p_doc: { title: f.title, reply_by: blank(f.reply_by), note: blank(f.note), lines: ls } }); location.hash = '#/rfq/' + id; }); } catch (er) { showErr($('#rerr', page), er); } };
 }
 async function rfqView(page, id) {
-  const [[r], rl, qs, L, sc] = await Promise.all([db.get('rfqs', { id: 'eq.' + id }), db.get('rfq_lines', { rfq_id: 'eq.' + id, order: 'id' }), db.get('rfq_quotes', { rfq_id: 'eq.' + id, order: 'total' }), poLookups(), db.rpc('supplier_scorecard', { p_company: S.cid }).catch(() => [])]);
+  const [[r], rl, qs, L, sc] = await Promise.all([db.get('rfqs', { id: 'eq.' + id }), db.get('rfq_lines', { rfq_id: 'eq.' + id, order: 'ord' }), db.get('rfq_quotes', { rfq_id: 'eq.' + id, order: 'total' }), poLookups(), db.rpc('supplier_scorecard', { p_company: S.cid }).catch(() => [])]);
   if (!r) throw new Error('الطلب غير موجود');
   const ql = qs.length ? await db.get('rfq_quote_lines', { quote_id: 'in.(' + qs.map(q => q.id).join(',') + ')' }) : [];
   const price = (q, l) => (ql.find(x => x.quote_id === q.id && x.line_id === l.id) || {}).unit_price;
