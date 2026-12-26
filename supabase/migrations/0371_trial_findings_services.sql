@@ -189,7 +189,7 @@ create or replace function public.lat_digits(p text) returns text language sql i
 revoke all on function public.lat_digits(text) from public, anon, authenticated;
 -- a mobile as people write it: Arabic digits, spaces, dashes, brackets, 00966 or +966 (0). Letters stay, so each form's own check refuses them
 create or replace function public.phone_clean(p text) returns text language sql immutable set search_path = public as $$
-  select regexp_replace(regexp_replace(regexp_replace(public.lat_digits(coalesce(p, '')), '[\s().\u00a0\u200e\u200f\u2066-\u2069\u2010-\u2015-]', '', 'g'), '^00', '+'), '^(\+?966)0', '\1') $$;
+  select regexp_replace(regexp_replace(regexp_replace(regexp_replace(public.lat_digits(coalesce(p, '')), '^(\s*(?:\+|00)[\s.-]*[0-9]{1,3}[\s.-]*)\(0\)', '\1'), '[\s().\u00a0\u200e\u200f\u2066-\u2069\u2010-\u2015-]', '', 'g'), '^00', '+'), '^(\+?966)0', '\1') $$;
 revoke all on function public.phone_clean(text) from public, anon, authenticated;
 select public.c71_patch('lead_form_submit', 'left(btrim(coalesce(p->>''phone'', '''')), 30)', 'left(public.phone_clean(p->>''phone''), 30)');
 select public.c71_patch('careers_apply', 'regexp_replace(coalesce(p_phone, ''''),', 'regexp_replace(public.phone_clean(p_phone),');

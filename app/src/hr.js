@@ -105,7 +105,7 @@ function newRequest(lt) {
     <div data-k="advance">${field('عدد الأقساط', `<input name="inst" type="number" min="1" max="24" value="1">`)}</div>
     <div data-k="advance" class="wide"><p class="muted small" id="advh" style="margin:0"></p></div>
     <div data-k="advx" class="wide"><label class="row small" style="gap:6px;margin:0"><input type="checkbox" name="over10" style="width:auto"> <span id="advx"></span></label></div>
-    <div data-k="resign" class="wide"><div class="note">حسب المادة 79 مكرر: لا يُحدد للاستقالة تاريخ مؤجل، وتنتهي العلاقة من تاريخ قبولها. وإذا لم يُرد عليها خلال 30 يوما تُعد مقبولة. ويحق لك العدول عنها خلال 7 أيام من تقديمها. تبقى ملتزما بالعمل خلال هذه المدة. وإن كان عقدك غير محدد المدة فمهلة الإشعار 30 يوما (م75)، ما لم تتفق مع المنشأة على آخر يوم عمل قبلها.</div></div>
+    <div data-k="resign" class="wide"><div class="note">حسب المادة 79 مكرر: لا يُحدد للاستقالة تاريخ مؤجل، وتنتهي العلاقة من تاريخ قبولها. وإذا لم يُرد عليها خلال 30 يوما تُعد مقبولة. ويحق لك العدول عنها خلال 7 أيام من تقديمها. تبقى ملتزما بالعمل خلال هذه المدة.</div><div class="note">وإن كان عقدك غير محدد المدة فمهلة الإشعار 30 يوما (م75)، ما لم تتفق مع المنشأة على آخر يوم عمل قبلها.</div></div>
     ${field('ملاحظات', `<textarea name="note" rows="2"></textarea>`, 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => {
       const k = f.kind, a = { p_company: S.cid, p_kind: k, p_note: blank(f.note), p_payload: {} }, abroad = k === 'leave' && f.sub === 'annual_out';

@@ -5166,6 +5166,7 @@ with sync_playwright() as pw:
     ok(h67.input_value('#dlg select[name=br]') == br67['JED'], 'limited HR (0367): hiring a candidate asks for the branch'); h67.fill('#dlg input[name=emp_no]', '707')
     for k67, v67 in (('nationality', 'SA'), ('gender', 'm')):   # asked when the candidate's file does not say (0369)
         if h67.locator(f'#dlg select[name={k67}]').count(): h67.select_option(f'#dlg select[name={k67}]', v67)
+    if h67.locator('#dlg select[name=gosi_new]').count(): h67.select_option('#dlg select[name=gosi_new]', 'false')
     shot67(h67, 'hire'); modal_ok(h67)
     ok(sql(f"select branch_id from employees where company_id='{c67}' and emp_no='707'") == br67['JED'], 'limited HR (0367): and the new colleague is in it')
     sqlx(f"insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000e6701', 'ruh367@test.sa'), ('00000000-0000-0000-0000-0000000e6702', 'jed367@test.sa') on conflict do nothing"); sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c67}', case emp_no when '702' then '00000000-0000-0000-0000-0000000e6701' else '00000000-0000-0000-0000-0000000e6702' end::uuid, 'employee', id from employees where company_id='{c67}' and emp_no in ('701','702')")

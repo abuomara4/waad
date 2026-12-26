@@ -25534,7 +25534,7 @@ select t.ok(public.shop_order(md5('371'), 'مشتر دولي', '00966 55 987 654
 select t.ok(public.lead_form_submit(:'lk71', '{"name":"زائر دولي","phone":"٠٠٩٦٦ (٥٥) ٧٧٧-١٢٣٤","consent":true}') is not null, 'lead form (0371): and with brackets');
 reset role;
 select t.ok((select bool_and(phone = '+966559876543') and count(*) = 2 from public.shop_orders where company_id = :'c71' and name = 'مشتر دولي') and exists(select 1 from public.crm_leads where company_id = :'c71' and phone = '+966557771234'), 'mobiles (0371): kept in one form');
-select t.ok(public.phone_clean('0551234567') = '0551234567' and public.phone_clean('0044 20 7946 0000') = '+442079460000' and public.phone_clean('966-055 1234567') = '966551234567', 'mobiles (0371): a local or a foreign number stays what it is');
+select t.ok(public.phone_clean('0551234567') = '0551234567' and public.phone_clean('0044 20 7946 0000') = '+442079460000' and public.phone_clean('+44 (0)20 7946 0000') = '+442079460000' and public.phone_clean('(011) 234 5678') = '0112345678' and public.phone_clean('966-055 1234567') = '966551234567', 'mobiles (0371): a local or a foreign number stays what it is');
 -- the training copy, the legal request, the auditor whose access ended
 insert into public.shifts(company_id, name, start_time, end_time, break_min, flex, core_start, core_end, req_min) values (:'c71', 'مرنة 371', '07:00', '19:00', 60, true, '10:00', '14:00', 480);
 insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days, std) select :'c71', 'أسبوع مضغوط 371', '08:00', '18:30', 30, work_days[1:4], 'w' from public.shifts where company_id = :'c71' and cardinality(work_days) >= 4 limit 1;

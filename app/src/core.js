@@ -2021,8 +2021,9 @@ async function namesMap() { const m = Object.assign({}, await employeesMap()); i
   return new Proxy(m, { get(t, k) { if (typeof k === 'string' && !(k in t) && UUID_RE.test(k)) NAMES_WANT.add(k); return t[k]; } }); }
 // the users with their names: [{ user_id, employee_id, role, extra_roles, name, it, gone }]; a role only for who may read the members
 async function membersNamed(ids = []) {   // ids: users written on old records, who may have left
-  await namesOf(ids);
-  const [ms, us, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role,extra_roles' }).catch(() => []), userNames().catch(() => []), employeesMap().catch(() => ({}))]);
+  const ms = await db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role,extra_roles' }).catch(() => []);
+  await namesOf(ids.concat(ms.map(m => m.user_id)));   // who has left comes only when asked for by his id: without it he looked as if he still worked here
+  const [us, em] = await Promise.all([userNames().catch(() => []), employeesMap().catch(() => ({}))]);
   const u = new Map(us.map(x => [x.user_id, x])), out = ms.map(m => { const x = u.get(m.user_id) || {}, e = em[m.employee_id]; u.delete(m.user_id);
     return Object.assign({}, m, { name: x.name || (e ? e.full_name : m.user_id === ((S.session || {}).user || {}).id ? tr('أنا') : ROLES[m.role] ? tr(ROLES[m.role]) : tr('مستخدم')), it: x.it == null ? ['owner', 'admin', 'itadmin'].includes(m.role) : x.it, gone: !!x.gone }); });
   return out.concat([...u.values()]);

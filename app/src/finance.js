@@ -306,10 +306,12 @@ async function docForm(page, key) {
     const fu = un ? +un.factor : 1, ex = lines.find(l => l.what === 'i:' + it.id && !l.bc && n0(l.u || 1) === fu);
     if (ex) ex.qty = n0(ex.qty == null ? 1 : ex.qty) + 1; else { const blankL = lines.find(l => !l.what), l = blankL || {}; l.what = 'i:' + it.id; l.qty = 1; l.u = fu; itemDefaults(l, it); if (!blankL) lines.push(l); }
     e.target.value = ''; draw(); };
-  if ($('#dcur', page)) { $('#dcur', page).onchange = e => { const c = curs.find(x => x.code === e.target.value); $('#dfxw', page).hidden = !c; $('#dfx', page).value = c ? +c.rate : ''; calc(); dayRate(); }; $('#dfx', page).oninput = calc; }
+  let rateBy = '';
+  if ($('#dcur', page)) { $('#dcur', page).onchange = e => { const c = curs.find(x => x.code === e.target.value); $('#dfxw', page).hidden = !c; $('#dfx', page).value = c ? +c.rate : ''; rateBy = ''; calc(); dayRate(); }; $('#dfx', page).oninput = () => { rateBy = 'user'; calc(); }; }
   // 0306: the rate entered for the invoice's own day (currency_rates), else the currency's current one
+  // (a slow answer never covers a rate typed meanwhile)
   async function dayRate() { const c = $('#dcur', page) && $('#dcur', page).value, d = $('#ddt', page).value; if (!c) return; const r = await db.rpc('fx_rate_on', { p_company: S.cid, p_code: c, p_day: d }).catch(() => null);
-    if (r && $('#dcur', page) && $('#dcur', page).value === c && $('#ddt', page).value === d) { $('#dfx', page).value = +r; calc(); } }
+    if (r && $('#dcur', page) && $('#dcur', page).value === c && $('#ddt', page).value === d && rateBy !== 'user') { $('#dfx', page).value = +r; calc(); } }
   // payment terms fill the due date (until the user changes it); a customer's credit limit is shown and checked
   let dueTouched = false, credit = null;
   const partyNow = () => parties.find(p => p.id === $('#dpt', page).value) || {};
@@ -322,7 +324,7 @@ async function docForm(page, key) {
     $('#pcr', page).textContent = bits.join(' · ');
     if ($('#dft', page)) $('#dft', page).hidden = !(p.country && p.country !== 'SA');   // 0368: a supplier abroad
   };
-  $('#dpt', page).onchange = () => { $('#derr', page).innerHTML = ''; syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) dayRate(); }; $('#ddu', page).oninput = () => { dueTouched = true; };
+  $('#dpt', page).onchange = () => { $('#derr', page).innerHTML = ''; syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) { rateBy = ''; dayRate(); } }; $('#ddu', page).oninput = () => { dueTouched = true; };
   if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
   draw(); syncParty();
   docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
