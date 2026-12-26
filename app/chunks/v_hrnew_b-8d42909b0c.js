@@ -296,11 +296,13 @@ async function gaTxn(t, emps, agents, nm) {
     { onOk: async f => { await db.rpc('ga_fee', { p_id: t.id, p: f }); route(); } }));
 }
 // a step by the agent (phone) or HR
+const gaRenew = t => (t.employee_id || t.emp_name) && /تجديد|renew/i.test(t.kind) && /إقامة|اقامة|iqama|residence|رخصة|رخص العمل|work permit|driving|جواز|passport|هوية|national id/i.test(t.kind);   // as ga_doc_of (0370)
 function gaStepBox(t, hr) {
   const sts = ['in_progress', 'waiting_docs', 'done', 'refused'].concat(hr ? ['cancelled'] : []);
   const d = modal(tr('تحديث الحالة') + ' · ' + t.kind, `<div class="fg">${field('الحالة', `<select name="st">${sts.map(s => opt(s, tr(HNB_GAS[s][0]), t.status === 'assigned' ? 'in_progress' : t.status)).join('')}</select>`, 'wide')}
-      ${field('النتيجة أو الملاحظة', hnbArea('note', '', 3, 2000), 'wide')}${field('رقم المعاملة لدى الجهة', inp('ref', t.ref_no || '', 'maxlength="60"'))}</div><h3>${esc(tr('المستندات المطلوبة'))}</h3>${gaDocs(t, true)}`,
-    { onOk: async (f, dd) => { await db.rpc('ga_step', { p_id: t.id, p_status: f.st, p_note: blank(f.note), p_docs: gaDocsOf(t, dd), p_ref: blank(f.ref) }); route(); } });
+      ${field('النتيجة أو الملاحظة', hnbArea('note', '', 3, 2000), 'wide')}${field('رقم المعاملة لدى الجهة', inp('ref', t.ref_no || '', 'maxlength="60"'))}<div data-gaexp hidden>${field('تاريخ الانتهاء الجديد (يُحدَّث به ملف الموظف)', hnbDate('exp', ''))}</div></div><h3>${esc(tr('المستندات المطلوبة'))}</h3>${gaDocs(t, true)}`,
+    { onOk: async (f, dd) => { await db.rpc('ga_step', { p_id: t.id, p_status: f.st, p_note: blank(f.note), p_docs: gaDocsOf(t, dd), p_ref: blank(f.ref), p_expiry: blank(f.exp) }); route(); } });
+  const gx = $('[data-gaexp]', d), gs = $('[name=st]', d), gsh = () => { gx.hidden = !(gs.value === 'done' && gaRenew(t)); }; gs.addEventListener('change', gsh); gsh();
   return d;
 }
 VIEWS['#/mygov'] = async page => {

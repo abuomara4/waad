@@ -20,7 +20,8 @@ const HELP = {
     ['بعد الاعتماد: نزّل ملف حماية الأجور لرفعه في مدد، وتظهر قسائم الراتب للموظفين.', 'After approval: download the wage protection file for Mudad; payslips appear for employees.']] },
   '#/requests': { t: ['طلباتي', 'My requests'], s: [
     ['قدّم طلب إجازة أو استئذان أو سلفة أو شهادة أو استقالة، ويمشي على مسار الاعتماد في منشأتك.', 'Request leave, a permission, an advance, a certificate or a resignation; it follows your company\'s approval route.'],
-    ['النموذج يعرض رصيدك والحدود النظامية قبل الإرسال، وتتابع حالة كل طلب هنا.', 'The form shows your balance and the legal limits before you send, and you follow each request here.']] },
+    ['النموذج يعرض رصيدك والحدود النظامية قبل الإرسال، وتتابع حالة كل طلب هنا.', 'The form shows your balance and the legal limits before you send, and you follow each request here.'],
+    ['لإلغاء إجازة معتمدة أو إنهائها قبل موعدها افتحها من القائمة واطلب ذلك، فتقرر الموارد البشرية وتعود الأيام إلى رصيدك.', 'To cancel an approved leave or end it early, open it from the list and ask; HR decides and the days go back to your balance.']] },
   '#/approvals': { t: ['الاعتمادات', 'Approvals'], s: [
     ['كل ما ينتظر قرارك: طلبات الموظفين، طلبات الشراء، والمسيرات.', 'Everything waiting for your decision: employee requests, purchase requests and payroll runs.'],
     ['افتح الطلب، راجع التفاصيل، ثم اعتمد أو ارفض مع ذكر السبب.', 'Open it, check the details, then approve or reject with a reason.']] },
@@ -37,7 +38,8 @@ const HELP = {
     ['عند انتهاء خدمة موظف: كل إدارة تؤكد إخلاء طرفه أو تذكر ما عليه من متعلقات.', 'When an employee leaves, each department confirms clearance or lists what is pending.'],
     ['بعد اكتمال الإخلاء تُصرف مستحقاته، وتقدر تطبع نموذج إخلاء الطرف من «النماذج».', 'Once cleared, final dues are paid; print the clearance form from «Forms».']] },
   '#/eos': { t: ['مكافأة نهاية الخدمة', 'End of service'], s: [
-    ['تُحسب حسب نظام العمل من الأجر الأخير ومدة الخدمة وسبب انتهاء العقد.', 'Calculated under the Labour Law from the last wage, length of service and reason for leaving.']] },
+    ['تُحسب حسب نظام العمل من الأجر الأخير ومدة الخدمة وسبب انتهاء العقد.', 'Calculated under the Labour Law from the last wage, length of service and reason for leaving.'],
+    ['احفظ المخالصة ثم يعتمدها زميل آخر من «مستحقات نهاية الخدمة». بعد الاعتماد يُطبع ويُصرف مبلغها كما هو، ولا يتغير إلا بإعادة فتحها بسبب.', 'Save the settlement, then a colleague approves it from «End-of-service dues». After approval its amount is printed and paid as it is, and changes only by reopening it with a reason.']] },
   '#/nitaqat': { t: ['نطاقات والتوطين', 'Nitaqat'], s: [
     ['يحسب نسبة التوطين ويقدّر نطاق منشأتك، ويقول كم سعوديا تحتاج لتنتقل للنطاق الأعلى.', 'Works out your Saudization rate and estimated band, and how many Saudis you need to move up.'],
     ['هو تقدير للمساعدة؛ المرجع الرسمي هو منصة قوى.', 'It is an estimate to help you; the official figure is on Qiwa.']] },

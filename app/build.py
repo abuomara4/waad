@@ -339,6 +339,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('hrf1pure.js')}
 {r('hrf1.js')}
 {r('hrnew_f1.js')}
+{r('hrt75pure.js')}
+{r('hrt75.js')}
 {r('face62pure.js')}
 {r('face62w.js')}
 {r('face62.js')}

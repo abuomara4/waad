@@ -54,30 +54,32 @@ async function kioskView(token) {
   const app = $('#app');
   if (!k) { app.innerHTML = `<div class="portal"><div class="card"><h2>${esc(tr('الكشك غير متاح'))}</h2></div></div>`; return; }
   let no = '', pin = '', step = 'no', msg = '', timer = null;
-  const reset = () => { no = ''; pin = ''; step = 'no'; draw(); };
+  // 0370: whoever walked away leaves the next person the first page, not his own (twenty seconds to type a PIN, ten after a wrong one)
+  const idle = ms => { clearTimeout(timer); timer = setTimeout(() => { no = ''; pin = ''; msg = ''; step = 'no'; draw(); }, ms); };
   const draw = () => {
     const val = step === 'no' ? no : '•'.repeat(pin.length);
     app.innerHTML = `<div class="kiosk"><div class="khead">${k.logo ? `<img src="${esc(k.logo)}" alt="">` : ''}<div><b>${esc((LANG === 'en' && k.company_en) || k.company)}</b><div class="small muted">${esc(k.kiosk)}</div></div>
         <div class="small" id="kqn" role="status">${kqGet(token).length ? esc(tr('بانتظار الإرسال')) + ': ' + kqGet(token).length : ''}</div><div class="kclock num" id="kclk"></div><button type="button" class="btn sm" id="klg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>
       ${k.att ? `<div class="kbody"><h1>${esc(tr(step === 'no' ? 'اكتب رقمك الوظيفي' : 'اكتب رمزك السري'))}</h1><div class="kval num" aria-live="polite">${esc(val) || '&nbsp;'}</div>
         <div class="kmsg" role="status">${msg}</div>
-        <div class="kpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(x => `<button type="button" data-kk="${x}" aria-label="${x === 'C' ? esc(tr('مسح')) : x === '⌫' ? esc(tr('حذف')) : x}">${x}</button>`).join('')}</div>
+        <div class="kpad" dir="ltr">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(x => `<button type="button" data-kk="${x}" aria-label="${x === 'C' ? esc(tr('مسح')) : x === '⌫' ? esc(tr('حذف')) : x}">${x}</button>`).join('')}</div>
         <button type="button" class="btn pri kgo" id="kgo">${esc(tr(step === 'no' ? 'التالي' : 'تسجيل'))}</button></div>` : `<div class="note">${esc(tr('تسجيل الحضور غير مفعّل في المنشأة'))}</div>`}</div>`;
     const clk = () => { const c = $('#kclk'); if (c) c.textContent = new Date().toLocaleTimeString(dLoc('ar-SA-u-nu-latn'), { hour: '2-digit', minute: '2-digit' }); };
     clk(); clearInterval(window.__kclk); window.__kclk = setInterval(clk, 15000);
     $('#klg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); kioskView(token); };
     $$('[data-kk]').forEach(b => b.onclick = () => { const x = b.dataset.kk; msg = '';
       if (x === 'C') { if (step === 'no') no = ''; else pin = ''; } else if (x === '⌫') { if (step === 'no') no = no.slice(0, -1); else pin = pin.slice(0, -1); }
-      else if (step === 'no' && no.length < 20) no += x; else if (step === 'pin' && pin.length < 6) pin += x; draw(); });
+      if (step === 'pin') idle(20000);
+      if (x === 'C' || x === '⌫') { /* done above */ } else if (step === 'no' && no.length < 20) no += x; else if (step === 'pin' && pin.length < 6) pin += x; draw(); });
     if ($('#kgo')) $('#kgo').onclick = () => go(null);
   };
   const go = async photo => {
-    if (step === 'no') { if (!no) return; step = 'pin'; msg = ''; return draw(); }
+    if (step === 'no') { if (!no) return; step = 'pin'; msg = ''; draw(); return idle(20000); }
     if (pin.length < 4) return;
     const key = punchKey();   // 0343: one key per punch, kept with it if the connection drops
     try {
       const r = await db.rpc('kiosk_punch_k', { p_token: token, p_emp_no: no, p_pin: pin, p_photo: photo || null, p_at: null, p_key: key });
-      if (!r.ok) { msg = `<span class="bad">${esc(tr(r.msg || 'الرقم أو الرمز غير صحيح'))}</span>`; pin = ''; return draw(); }
+      if (!r.ok) { msg = `<span class="bad">${esc(tr(r.msg || 'الرقم أو الرمز غير صحيح'))}</span>`; pin = ''; draw(); return idle(10000); }
       msg = `<span class="ok">${esc(r.name)} · ${esc(tr(r.action === 'in' ? 'سُجّل حضورك' : 'سُجّل انصرافك'))} <span class="num">${new Date(r.at).toLocaleTimeString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' })}</span></span>`;
       no = ''; pin = ''; step = 'no'; draw(); clearTimeout(timer); timer = setTimeout(() => { msg = ''; draw(); }, 6000);
     } catch (e) {
@@ -86,7 +88,7 @@ async function kioskView(token) {
         msg = `<span class="wait">${esc(tr('لا يوجد اتصال: حُفظ تسجيلك وسيُرسل عند عودة الاتصال'))}</span>`; no = ''; pin = ''; step = 'no'; draw(); return;
       }
       if (/\u0635\u0648\u0631\u062a/.test(e.message) && !photo) { const ph = await attSelfie(); if (ph) return go(ph); }
-      msg = `<span class="bad">${esc(e.message)}</span>`; pin = ''; draw();
+      msg = `<span class="bad">${esc(e.message)}</span>`; pin = ''; draw(); idle(10000);
     }
   };
   draw();

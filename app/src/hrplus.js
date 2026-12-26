@@ -114,23 +114,24 @@ VIEWS['#/roster'] = async (page, arg, q) => {
   const shOpts = sel => `<option value="">${esc(tr('راحة'))}</option>${shiftOpts(shifts, sel)}`;
   page.addEventListener('click', ev => { const c = ev.target.closest('[data-rc]'); if (!c || !page.contains(c)) return; const [eid, d] = c.dataset.rc.split('|'), r = rm[eid + d];   // one listener for the whole week (500 people = 3,500 cells)
     const dl = modal(em[eid].full_name + ' · ' + fdate(d), `${field('الوردية', `<select name="sh">${shOpts(r ? r.shift_id || '' : (base(em[eid]) || {}).id)}</select>`)}${r ? `<button type="button" class="btn sm" id="rcl">${esc(tr('إلغاء التعديل والرجوع للوردية المعتادة'))}</button>` : ''}`, {
-      onOk: async f => { await db.rpc('roster_assign', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d, p_shifts: [await shiftPick(blank(f.sh))], p_every: 1 }); route(); } });
+      onOk: async f => { await db.rpc('roster_assign', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d, p_shifts: [await shiftPick(blank(f.sh))], p_every: 1, p_rest: false }); route(); } });
     if ($('#rcl', dl)) $('#rcl', dl).onclick = async () => { try { await db.rpc('roster_clear', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d }); dl.close(); route(); } catch (er) { toast(er.message); } }; });
   const rosterNew = dep => {
     const list = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
     const dl = modal(tr('تعيين جدول ورديات'), `<div class="fg">
       ${field('القسم', `<select id="rsd"><option value="">${esc(tr('اختيار يدوي'))}</option>${deps.map(x => opt(x.id, x.name, dep)).join('')}</select>`)}
-      ${field('من', `<input type="date" name="from" value="${ws}">`)}${field('إلى', `<input type="date" name="to" value="${addDaysU(ws, 27)}">`)}
-      ${field('تتبدل كل (أيام)', `<input type="number" name="every" min="1" max="31" value="7">`)}
+      ${field('من', `<input type="date" name="from" value="${rstFrom(ws)}">`)}${field('إلى', `<input type="date" name="to" value="${addDaysU(rstFrom(ws), 27)}">`)}
+      ${field('تتبدل كل (أيام)', `<input type="number" name="every" min="1" max="31" value="7">`)}${rstRestBox()}
       <div class="wide"><label>${esc(tr('الورديات بالترتيب (تتكرر)'))}</label><div class="row">${[0, 1, 2, 3].map(i => `<select name="s${i}" style="width:auto">${i ? `<option value="-">—</option>` : ''}${shOpts(i ? '-' : (shifts[0] || {}).id)}</select>`).join('')}</div></div>
       <div class="wide"><label>${esc(tr('الموظفون'))}</label><div id="rse" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${list.map(e => `<label class="row small" style="gap:6px"><input type="checkbox" name="e_${e.id}" data-dep="${e.department_id || ''}" ${dep && e.department_id === dep ? 'checked' : ''}> ${esc(e.full_name)} <span class="muted num">${esc(e.emp_no)}</span></label>`).join('')}</div></div></div>
       <p class="muted small">${esc(tr('مثال: ورديتان مع التبدل كل 7 أيام = أسبوع على الأولى وأسبوع على الثانية. اختر «راحة» ليوم أو فترة راحة ضمن التدوير.'))}</p>`, { wide: true, ok: 'تطبيق',
       onOk: async f => { const emps2 = list.filter(e => f['e_' + e.id]).map(e => e.id), sh = [];
         if (!emps2.length) throw new Error(tr('اختر موظفا واحدا على الأقل'));
         for (const v of [0, 1, 2, 3].map(i => f['s' + i]).filter(v => v !== '-' && v !== undefined)) sh.push(await shiftPick(blank(v)));
-        const n = await db.rpc('roster_assign', { p_company: S.cid, p_emps: emps2, p_from: f.from, p_to: f.to, p_shifts: sh, p_every: +f.every || 7 }); toast(tr('تم تعيين') + ' ' + n + ' ' + tr('يوم')); route(); } });
+        const n = await db.rpc('roster_assign', { p_company: S.cid, p_emps: emps2, p_from: f.from, p_to: f.to, p_shifts: sh, p_every: +f.every || 7, p_rest: !f.norest }); toast(tr('تم تعيين') + ' ' + n + ' ' + tr('يوم')); route(); } });
     $('#rsd', dl).onchange = ev => $$('#rse input', dl).forEach(x => x.checked = !!ev.target.value && x.dataset.dep === ev.target.value);
   };
+  rstCheck(page);
   $('#rnew', page).onclick = () => rosterNew(dep); $$('[data-rdn]', page).forEach(b => b.onclick = () => rosterNew(b.dataset.rdn));
 };
 

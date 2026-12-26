@@ -141,7 +141,7 @@ VIEWS['#/myteam'] = async (page, arg, q) => {
 VIEWS['#/teamtoday'] = async (page, arg, q) => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const all = hncAll(q), d = await db.rpc('team_today', { p_company: S.cid, p_all: all }), rows = d.rows || [];
-  const ST = { in: ['حاضر', 'ok'], late: ['متأخر', 'warn'], leave: ['في إجازة', 'info'], off: ['راحة أو عطلة', ''], none: ['لم يسجّل حضوره', 'bad'], notyet: ['لم يباشر بعد', ''], exempt: ['معفى من الحضور', ''] };
+  const ST = { in: ['حاضر', 'ok'], late: ['متأخر', 'warn'], leave: ['في إجازة', 'info'], off: ['راحة أو عطلة', ''], trip: ['رحلة عمل', 'info'], none: ['لم يسجّل حضوره', 'bad'], notyet: ['لم يباشر بعد', ''], exempt: ['معفى من الحضور', ''] };
   const n = k => rows.filter(r => r.st === k).length, hm = t => t ? String(new Date(t).toTimeString()).slice(0, 5) : '';
   const al = []; rows.forEach(r => (r.alerts || []).forEach(a => al.push(Object.assign({ r }, a))));
   const oc = []; rows.forEach(r => (r.occ || []).forEach(a => oc.push(Object.assign({ r }, a))));
@@ -183,10 +183,10 @@ VIEWS['#/teamroster'] = async (page, arg, q) => {
     const so = `<option value="">${esc(tr('راحة'))}</option>` + shifts.map(s => opt(s.id, ((LANG === 'en' && s.name_en) || s.name) + ' ' + String(s.start || '').slice(0, 5) + '-' + String(s.end || '').slice(0, 5))).join('');
     const dlg = modal(tr('توزيع الورديات'), `<div class="fg">${field('من', `<input type="date" name="from" min="${d.today}" value="${from < d.today ? d.today : from}" required>`)}${field('إلى', `<input type="date" name="to" min="${d.today}" value="${to}" required>`)}
         ${field('الوردية الأولى', `<select name="s1">${so}</select>`)}${field('ثم (اختياري)', `<select name="s2"><option value="-">—</option>${so}</select>`)}${field('ثم (اختياري)', `<select name="s3"><option value="-">—</option>${so}</select>`)}
-        ${field('التبديل كل (أيام)', '<input type="number" name="every" min="1" max="31" value="7">')}</div>
+        ${field('التبديل كل (أيام)', '<input type="number" name="every" min="1" max="31" value="7">')}${rstRestBox()}</div>
         <div class="muted small" style="margin:8px 0">${esc(tr('اختر الموظفين'))}</div><div style="max-height:240px;overflow:auto">${rows.map(r => `<label class="row" style="gap:6px"><input type="checkbox" data-te="${r.id}"> <span data-nt>${hncNm(r)}</span></label>`).join('')}</div>`,
       { wide: true, onOk: async (f, dd) => { const emps = $$('[data-te]:checked', dd).map(x => x.dataset.te); const sh = [f.s1, f.s2, f.s3].filter(x => x !== '-' && x != null).map(x => x || null);
-        const n = await db.rpc('team_roster_set', { p_company: S.cid, p_emps: emps, p_from: f.from, p_to: f.to, p_shifts: sh.length ? sh : [null], p_every: +f.every || 7 }); toast(tr('تم') + ': ' + n); route(); } });
+        const n = await db.rpc('team_roster_set', { p_company: S.cid, p_emps: emps, p_from: f.from, p_to: f.to, p_shifts: sh.length ? sh : [null], p_every: +f.every || 7, p_rest: !f.norest }); toast(tr('تم') + ': ' + n); route(); } });
     return dlg; });
 };
 

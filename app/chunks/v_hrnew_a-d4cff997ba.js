@@ -146,7 +146,7 @@ VIEWS['#/inkind'] = async (page) => {
       { t: 'سكن عيني', h: r => `<input type="checkbox" data-ik="${esc(r.emp)}"${r.on ? ' checked' : ''}${edit ? '' : ' disabled'} aria-label="${esc(tr('سكن عيني'))}">` }, { t: 'الوعاء الآن', r: 1, h: r => money(r.base_now) }, { t: 'الوعاء مع السكن العيني', r: 1, h: r => money(r.base_inkind) }], d.rows, { empty: 'لا يوجد موظفون' })}</div>`;
   $('#ikf', page).onsubmit = async ev => { ev.preventDefault(); const v = formData(ev.target).m; try { await db.rpc('gosi_inkind_set', { p_company: S.cid, p_months: v === '' ? null : +v }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
   $$('[data-ik]', page).forEach(c => c.onchange = async () => {
-    try { await db.rpc('housing_inkind_set', { p_company: S.cid, p_emp: c.dataset.ik, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
+    try { await db.rpc('housing_inkind_set', { p_company: S.cid, p_emp: c.dataset.ik, p_on: c.checked }); (d.rows.find(r => r.emp === c.dataset.ik) || {}).on = c.checked; toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
 };
 
 /* ---------------- 5. wage-protection index ---------------- */

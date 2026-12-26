@@ -374,7 +374,7 @@ const authApi = {
 };
 
 /* ===== helpers ===== */
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => tblBind([...r.querySelectorAll(s)], s, r);
 const NOTANWEEN = /[\u064B-\u064D]/g;
 // a name from the company's data (a customer, a supplier, an item, an employee): shown as written, never run through the dictionary
 // (the 2026-12-14 trial: «شركة الأفق للتجارة» became «地平线贸易公司»); the English name, if the record has one, on an English screen
@@ -460,16 +460,29 @@ const TBL_AT = 300, TBL_PAGE = 200, TBLS = new Map(); let TBL_N = 0;
 // printout of a table still shown never falls back to the 200 rows drawn
 function tblPrune(keep) { for (const k of [...TBLS.keys()]) { if (TBLS.size <= 40) return; if (k !== keep && !document.querySelector(`[data-tm="${k}"]`)) TBLS.delete(k); }
   while (TBLS.size > 400) TBLS.delete(TBLS.keys().next().value); }
+// 0370: a screen gives its buttons, ticks and boxes their action once, `$$('[data-x]', page).forEach(b => b.onclick = …)`; rows of a long table drawn
+// later (more, all, a search) had none. The list remembers such a binding for the tables it covered and tblDraw gives it to the new rows. Only a
+// function that sets a handler is remembered, so a loop that saves or counts never runs again by itself
+const TBL_BINDS = /\.on(?:click|change|input|keydown|keyup|blur|focus|submit)\s*=[^=]|\.addEventListener\(/;
+function tblBind(a, s, r) {
+  if (typeof TBLS === 'undefined' || !TBLS.size || !r || !r.querySelectorAll) return a;
+  const ws = [...(r.matches && r.matches('[data-tm]') ? [r] : []), ...r.querySelectorAll('[data-tm]')]; if (!ws.length) return a;
+  Object.defineProperty(a, 'forEach', { value: fn => { Array.prototype.forEach.call(a, fn); const src = String(fn); if (!TBL_BINDS.test(src)) return;
+    for (const w of ws) { const t = TBLS.get(w.dataset.tm); if (!t) continue; (t.binds = t.binds || new Map()).set(s + '\n' + src, [s, fn]); } } });
+  return a;
+}
 const tblRow = (t, i) => `<tr${t.onRow ? ` class="click" data-row="${i}"` : ''}>${t.cols.map(c => `<td class="${c.r ? 'r num' : ''}"${t.cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(t.rows[i]) : esc(t.rows[i][c.k])}</td>`).join('')}</tr>`;
 function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards, sticky, page = true, search = true } = {}) {
   if (!rows || !rows.length) return `<div class="tw"><div class="empty"><svg class="eico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg><div>${esc(empty)}</div></div></div>`;
   const t = { cols, rows, onRow, cards, idx: rows.map((_, i) => i), shown: rows.length }, paged = page && rows.length > TBL_AT;
   let id = '';
   if (paged) { id = 't' + (++TBL_N); t.shown = TBL_PAGE; t.search = search; TBLS.set(id, t); if (TBLS.size > 40) tblPrune(id); }
-  return `<div class="tw${cards ? ' tcards' : ''}${sticky ? ' tstick' : ''}"${paged ? ` data-tm="${id}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${t.idx.slice(0, t.shown).map(i => tblRow(t, i)).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>${paged ? tblBar(id) : ''}`;
+  return (paged && search ? tblTop(id) : '') + `<div class="tw${cards ? ' tcards' : ''}${sticky ? ' tstick' : ''}"${paged ? ` data-tm="${id}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${t.idx.slice(0, t.shown).map(i => tblRow(t, i)).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>${paged ? tblBar(id) : ''}`;
 }
+// 0370: the search stands above the list, where it is seen; it was under the first 200 rows
+const tblTop = id => `<div class="tmbar tmtop row"><input type="search" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
-  return `<div class="tmbar row" data-tmb="${id}">${t.search ? `<input type="search" data-tmq="${id}" value="${esc(t.q || '')}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off">` : ''}
+  return `<div class="tmbar row" data-tmb="${id}">
     <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 // draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
@@ -486,15 +499,24 @@ document.addEventListener('error', e => { const t = e.target; if (t && t.tagName
 document.addEventListener('submit', e => { if (e.target && e.target.matches && e.target.matches('form[data-nosub]')) e.preventDefault(); }, true);
 function tblDraw(id, from) {
   const t = TBLS.get(id), tw = document.querySelector(`.tw[data-tm="${id}"]`); if (!t || !tw) return;
-  const tb = $('tbody', tw), list = t.idx.slice(from, t.shown);
+  const tb = $('tbody', tw);
+  // 0370: what was ticked or typed in a row stays when the rows are drawn again, and a ticked row stays on the list while another is searched for
+  const boxes = tr => [...tr.querySelectorAll('input,select,textarea')], dr = t.drawn || (t.drawn = [...tb.children].map((_, j) => j));
+  if (!from) { t.keep = t.keep || new Map(); [...tb.children].forEach((tr, j) => { const st = boxes(tr).map(x => x.type === 'checkbox' || x.type === 'radio' ? (x.checked !== x.defaultChecked ? { c: x.checked } : null) : x.tagName !== 'SELECT' && x.value !== x.defaultValue ? { v: x.value } : null);
+      if (st.some(Boolean)) t.keep.set(dr[j], st); else t.keep.delete(dr[j]); });
+    const pin = [...t.keep].filter(([i, st]) => st.some(x => x && x.c) && !t.idx.includes(i)).map(x => x[0]); if (pin.length) t.idx = pin.concat(t.idx); t.drawn = []; }
+  const list = t.idx.slice(from, t.shown);
   // in steps, so a phone stays responsive while a few thousand rows are drawn
-  const step = a => { if (!tw.isConnected) return; tb.insertAdjacentHTML('beforeend', list.slice(a, a + TBL_PAGE).map(i => tblRow(t, i)).join(''));
+  const step = a => { if (!tw.isConnected) return; const had = tb.children.length; tb.insertAdjacentHTML('beforeend', list.slice(a, a + TBL_PAGE).map(i => tblRow(t, i)).join(''));
+    t.drawn.push(...list.slice(a, a + TBL_PAGE));
+    if (t.keep && t.keep.size) [...tb.children].slice(had).forEach((tr, j) => { const st = t.keep.get(list[a + j]); if (st) boxes(tr).forEach((x, k) => { if (st[k]) { if ('c' in st[k]) x.checked = st[k].c; else x.value = st[k].v; } }); });
+    if (t.binds) { const fresh = new Map([...tb.children].slice(had).map((r, j) => [r, list[a + j]]));   // the index is the row's own in the whole list
+      t.binds.forEach(([s, fn]) => tb.querySelectorAll(s).forEach(el => { const i = fresh.get(el.closest('tbody > tr')); if (i != null) fn(el, i, []); })); }
     if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = ev => { if (!rowSkip(ev)) t.fn(t.rows[+r.dataset.row]); }; });
     if (a + TBL_PAGE < list.length) setTimeout(() => step(a + TBL_PAGE), 0); };
   if (!from) tb.innerHTML = '';
   step(0);
-  const bar = document.querySelector(`[data-tmb="${id}"]`), focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.tmq === id;
-  if (bar) { bar.outerHTML = tblBar(id); if (focus) { const q = document.querySelector(`[data-tmq="${id}"]`); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  const bar = document.querySelector(`[data-tmb="${id}"]`); if (bar) bar.outerHTML = tblBar(id);
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tmore],[data-tmall]'); if (!b) return;
   const id = b.dataset.tmore || b.dataset.tmall, t = TBLS.get(id); if (!t) return; const from = Math.min(t.shown, t.idx.length);
@@ -1153,6 +1175,7 @@ async function boot() {
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
+  if (typeof slToken === 'function' && slToken()) return slView(slToken());   // 0370: the settlement of whoever has left: no sign-in
   if (typeof hrlToken === 'function' && hrlToken()) return hrlView(hrlToken());   // 0297: a candidate's offer, test, interview booking or consent: no sign-in
   if (typeof hcToken === 'function' && hcToken()) return csHelpView(hcToken());   // 0290: the company's public help page: no sign-in
   if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());
@@ -1761,6 +1784,7 @@ async function loadNotifs() {
     if (due) add(due + ' مخالفات انتهى تحقيقها وتقترب مهلة القرار (30 يوما)', '#/penalties', { hot: 1 }); }
   if (myPens) { myPens.filter(p => p.status === 'open' && !p.inv_on && !p.emp_defense).forEach(() => add('مخالفة منسوبة إليك، اطّلع وأرسل ردك الكتابي', '#/profile', { hot: 1 }));
     myPens.filter(p => p.status === 'applied' && p.notified_on && (new Date(td) - new Date(p.notified_on)) / 864e5 <= 30 && !p.griev_on).forEach(p => add('صدر بحقك جزاء، لك حق التظلم خلال 30 يوما', '#/profile', { at: p.notified_on + 'T12:00:00Z' })); }
+  if (typeof t75Bell === 'function') await t75Bell(add);
   if (has('owner', 'admin', 'hr') && typeof GUIDE_QUIZ !== 'undefined') { const gq = await safe(db.get('guide_quiz_results', { company_id: 'eq.' + S.cid, taken_at: 'gte.' + new Date(Date.now() - 7 * 864e5).toISOString(), user_id: 'neq.' + S.session.user.id, select: 'id' }));
     if (gq && gq.length) add(gq.length + ' نتائج جديدة لاختبار دليل الاستخدام', '#/guide?t=results'); }
   if (alerts) { const u = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; if (u) add(u + ' مستندات أو عقود منتهية أو تنتهي خلال 30 يوما', '#/docs', { hot: 1 }); }

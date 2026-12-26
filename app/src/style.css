@@ -731,7 +731,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 .dtot .dtt{border-top:1px solid var(--line2);font-size:1.12em;padding-top:6px;margin-top:2px}
 @media(max-width:760px){.dtot{max-width:none}}
 /* long tables drawn in pages (tbl): the bar under them */
-.tmbar{gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.tmbar input{flex:1;min-width:180px;max-width:320px}
+.tmbar{gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.tmtop{margin:0 0 8px}.tmbar input{flex:1;min-width:180px;max-width:320px}
 /* a wide table whose first column stays in view while it scrolls sideways (tbl sticky) */
 .tstick th:first-child,.tstick td:first-child{position:sticky;inset-inline-start:0;background:var(--surface);z-index:1;box-shadow:inset -1px 0 0 var(--line)}
 [dir=rtl] .tstick th:first-child,[dir=rtl] .tstick td:first-child{box-shadow:inset 1px 0 0 var(--line)}
