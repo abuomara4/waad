@@ -26402,7 +26402,7 @@ select t.ok((select count(*) >= 2 from jsonb_array_elements(public.wps_index(:'c
 reset role; insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c81', :'j81', 'hr', array[:'bj81']::uuid[], true);
 select set_config('request.jwt.claim.sub', :'j81', false); set role authenticated;
 select t.ok((x->>'limited')::boolean and (x->>'mine')::int = 1 and (x->>'all')::int = 5 and x->'raises' = '[]', 'payroll (0375): one branch of it is said to be one branch', x::text) from (select public.payroll_ready(:'rb81') x) z;
-reset role; update public.employees set branch_id = null where id = :'e5'; set role authenticated;
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.employees set branch_id = null where id = :'e5'; select set_config('request.jwt.claim.sub', :'j81', false); set role authenticated;
 select t.err($$select public.payroll_ready('$$ || :'rb81' || $$')$$, '42501', 'payroll (0375): with nobody of his in it, not even its size is told');
 select t.ok((select count(*) = 0 from public.gosi_report(:'rb81') where employee_id = :'e1'), 'insurance (0375): and the settlements of the others are not his to see');
 -- closed to everybody else
