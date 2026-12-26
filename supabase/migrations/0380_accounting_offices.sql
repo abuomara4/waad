@@ -71,7 +71,7 @@ select public.zz_p380('law_request_message', 'if r.status in (''closed'',''decli
 select public.zz_p380('law_chat', 'jsonb_build_object(''side'', s,', 'jsonb_build_object(''held'', r.held_at is not null, ''side'', s,');
 -- the company agrees again. The private link sent before is dead for good: a new one goes to the firm's address of today
 create or replace function public.law_request_resume(p_request uuid, p_consent boolean) returns void language plpgsql security definer set search_path = public as $$
-declare r public.law_firm_requests; f public.law_firms; tk text := encode(gen_random_bytes(32), 'hex');
+declare r public.law_firm_requests; f public.law_firms; tk text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');   -- 64 characters; nothing of pgcrypto, which is not on this path on the live database
 begin
   select * into r from public.law_firm_requests where id = p_request for update;
   if not found or not coalesce(r.company_id in (select public.legal_cos()), false) or r.id in (select public.legal_hidden_ids()) then raise exception 'غير مصرح' using errcode = '42501'; end if;
@@ -528,15 +528,20 @@ create or replace function public.acct_people_acc() returns text[] language sql 
   select array['1500', '2300', '2400', '2450', '2500', '2510', '2520', '5200', '5210', '5215', '5216', '5220']
 $$;
 -- hides a text in which an employee may be named: his first name with his second or last name near it (at most two words between, or turned
--- round), Arabic or English, and not when the name belongs to a business, a street or a customer (the word before it says so); an identity number
+-- round), Arabic or English, and not when the name belongs to a business, a street or a customer (the word before it says so), unless the text speaks of pay; an identity number
 -- or an IBAN. A customer or a supplier is hidden only when the whole name is an employee's. A nickname, a first name alone or a misspelt name
 -- passes: it lowers what is seen and guarantees nothing. The rows are joined to the hidden texts, never looked up one by one in a list of them.
--- the words before a name that say it is not a person of the staff (as ar_key writes them): establishment, company, factory, group, shop, street,
--- road, district, prince, king, school, hospital, mosque, customer, supplier
+-- the words before a name that say it is not a person of the staff (as ar_key writes them): establishment, company, factory, group, street, road, prince, king, school, hospital, mosque, customer, supplier
 create or replace function public.acct_business() returns text[] language sql immutable set search_path = public as $$
-  select array[U&'\0645\0648\0633\0633\0647', U&'\0634\0631\0643\0647', U&'\0645\0635\0646\0639', U&'\0645\062C\0645\0648\0639\0647', U&'\0645\062D\0644', U&'\0645\062D\0644\0627\062A', U&'\0634\0627\0631\0639', U&'\0637\0631\064A\0642', U&'\062D\064A',
+  select array[U&'\0645\0648\0633\0633\0647', U&'\0634\0631\0643\0647', U&'\0645\0635\0646\0639', U&'\0645\062C\0645\0648\0639\0647', U&'\0634\0627\0631\0639', U&'\0637\0631\064A\0642',
     U&'\0627\0644\0627\0645\064A\0631', U&'\0627\0644\0645\0644\0643', U&'\0645\062F\0631\0633\0647', U&'\0645\0633\062A\0634\0641\064A', U&'\0645\0633\062C\062F', U&'\0627\0644\0639\0645\064A\0644', U&'\0639\0645\064A\0644', U&'\0627\0644\0645\0648\0631\062F', U&'\0645\0648\0631\062F',
     'company', 'est', 'establishment', 'factory', 'group', 'street', 'road', 'prince', 'king', 'customer', 'supplier']
+$$;
+-- the words that say a text is about pay (as ar_key writes them, without the article): then no such exception holds, and the two names may stand
+-- anywhere in the text: salary, advance, reward, allowance, custody, settlement, employee, commission, wage, dues, incentive
+create or replace function public.acct_pay_words() returns text[] language sql immutable set search_path = public as $$
+  select array[U&'\0631\0627\062A\0628', U&'\0631\0648\0627\062A\0628', U&'\0645\0631\062A\0628', U&'\0633\0644\0641\0647', U&'\0633\0644\0641', U&'\0645\0643\0627\0641\0627\0647', U&'\0645\0643\0627\0641\0627\062A', U&'\0628\062F\0644', U&'\0628\062F\0644\0627\062A', U&'\0639\0647\062F\0647', U&'\0645\062E\0627\0644\0635\0647', U&'\0645\0648\0638\0641', U&'\0645\0648\0638\0641\0647', U&'\0645\0648\0638\0641\064A\0646', U&'\0639\0645\0648\0644\0647', U&'\0639\0645\0648\0644\0627\062A', U&'\0627\062C\0631', U&'\0627\062C\0631\0647', U&'\0627\062C\0648\0631', U&'\0645\0633\062A\062D\0642\0627\062A', U&'\062D\0627\0641\0632', U&'\062D\0648\0627\0641\0632',
+    'salary', 'salaries', 'payroll', 'wage', 'wages', 'advance', 'allowance', 'bonus', 'commission', 'employee', 'staff', 'settlement']
 $$;
 create or replace function public.acct_words(p text) returns text[] language sql immutable set search_path = public as $$
   select coalesce(array_agg(w order by o) filter (where w <> '' and w !~ '^[0-9]+$' and w <> all(array[U&'\0628\0646', U&'\0627\0628\0646', U&'\0628\0646\062A', 'bin', 'ibn', 'bint'])), '{}')
@@ -549,7 +554,7 @@ create or replace function public.acct_clean(p_company uuid, p_rows jsonb, p_tex
   k as materialized (select distinct t, p from c),
   n as materialized (select t, p, w from k cross join lateral public.acct_words(k.t) w),
   -- each wording once (numbers are left out): v = the word without a letter joined before it: لخالد، وخالد، للعتيبي
-  d as materialized (select w, array(select case when length(y) > 3 and y like U&'\0644\0644%' then U&'\0627\0644' || substr(y, 3) when length(y) > 3 and y ~ U&'^[\0644\0648\0628\0641\0643]' then substr(y, 2) else y end from unnest(w) with ordinality z(y, o) order by o) v
+  d as materialized (select w, exists(select 1 from unnest(w) y where regexp_replace(y, U&'^[\0648\0644\0628\0641\0643]?\0627?\0644', '') = any(public.acct_pay_words()) or y = any(public.acct_pay_words()) or substr(y, 2) = any(public.acct_pay_words())) pay, array(select case when length(y) > 3 and y like U&'\0644\0644%' then U&'\0627\0644' || substr(y, 3) when length(y) > 3 and y ~ U&'^[\0644\0648\0628\0641\0643]' then substr(y, 2) else y end from unnest(w) with ordinality z(y, o) order by o) v
          from (select distinct w from n where not p) u),
   e as materialized (select distinct w from public.employees m cross join lateral (values (m.full_name), (m.full_name_en)) v(x) cross join lateral public.acct_words(v.x) w where m.company_id = p_company and cardinality(w) > 0),
   m1 as materialized (select coalesce((select jsonb_object_agg(array_to_string(w, ' '), 1) from e), '{}') full_, coalesce((select jsonb_object_agg(w[1], 1) from e), '{}') first_,
@@ -560,8 +565,8 @@ create or replace function public.acct_clean(p_company uuid, p_rows jsonb, p_tex
     union select t, p from n where upper(public.lat_digits(t)) ~ 'SA[ -]*[0-9]{2}([ -]*[0-9A-Z]){20}'
     union select n.t, n.p from n join (select d.w from d cross join m1 where exists(select 1 from generate_subscripts(d.w, 1) i cross join lateral (values (d.w[i]), (d.v[i])) f(a)
         where m1.first_ ? f.a
-          and not coalesce(d.v[i - 1] = any(public.acct_business()) or d.w[i - 1] = any(public.acct_business()), false)
-          and (m1.two ? f.a or exists(select 1 from unnest(array[d.w[i + 1], d.v[i + 1], d.w[i + 2], d.v[i + 2], d.w[i + 3], d.v[i + 3], d.w[i - 1], d.v[i - 1]]) b where m1.two ? (f.a || ' ' || b))))) y on y.w = n.w where not n.p),
+          and (d.pay or not coalesce(d.v[i - 1] = any(public.acct_business()) or d.w[i - 1] = any(public.acct_business()), false))
+          and (m1.two ? f.a or exists(select 1 from unnest(case when d.pay then d.w || d.v else array[d.w[i + 1], d.v[i + 1], d.w[i + 2], d.v[i + 2], d.w[i + 3], d.v[i + 3], d.w[i - 1], d.v[i - 1]] end) b where m1.two ? (f.a || ' ' || b))))) y on y.w = n.w where not n.p),
   h as materialized (select c.o, jsonb_object_agg(c.key, 'مخفي: قد يكون فيه بيانات موظف') j from c join bad on bad.t = c.t and bad.p = c.p group by c.o)
   select coalesce(jsonb_agg(r.x || coalesce(h.j, '{}'::jsonb) order by r.o), '[]') from r left join h on h.o = r.o
 $$;
@@ -873,7 +878,7 @@ select public.zz_p380('platform_law_firms', '''users'', (select count(*) from pu
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_open_ids', 'acct_lic', 'acct_words', 'acct_business', 'acct_people_acc', 'acct_files_by', 'office_hold', 'law_firm_moved', 'acct_eng_guard', 'acct_side', 'acct_firm_need', 'acct_co_need', 'acct_name', 'acct_note', 'acct_mail', 'audit_rows',
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_open_ids', 'acct_lic', 'acct_words', 'acct_business', 'acct_pay_words', 'acct_people_acc', 'acct_files_by', 'office_hold', 'law_firm_moved', 'acct_eng_guard', 'acct_side', 'acct_firm_need', 'acct_co_need', 'acct_name', 'acct_note', 'acct_mail', 'audit_rows',
       'acct_people_src', 'acct_clean', 'acct_journal', 'acct_user_off', 'acct_files_guard') loop
     execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_cos', 'my_acct_eng_ids', 'my_acct_file_ids', 'acct_offices', 'acct_engage', 'acct_approve', 'acct_end', 'acct_extend',
