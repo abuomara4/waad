@@ -760,7 +760,9 @@ begin
 end $$;
 revoke all on function public.bank_fee_undo(uuid, uuid, uuid[], date) from public, anon, authenticated;
 select public.zz_p374('bank_unmatch', 'select * into b from public.bank_lines where id = p_line;', 'select * into b from public.bank_lines where id = p_line for update;');
-select public.zz_p374('bank_unmatch', 'update public.bank_lines set status = ''open'', journal_line_id = null where id = p_line;', 'if exists(select 1 from public.journal_entries e join public.journal_lines l on l.entry_id = e.id where e.source = ''bank'' and e.source_id = b.id and l.id = any(array_append(b.jl_more, b.journal_line_id))) then   -- 0374: its fee goes back too
+select public.zz_p374('bank_unmatch', 'update public.bank_lines set status = ''open'', journal_line_id = null where id = p_line;', 'if exists(select 1 from public.bank_cleared bc join public.bank_recons rc on rc.id = bc.recon_id where rc.status = ''done'' and bc.line_id = any(array_append(b.jl_more, b.journal_line_id))) then   -- 0374: the bank''s balance was agreed with it
+    raise exception ''هذه الحركة داخل تسوية بنكية مكتملة. إن كان القيد نفسه خطأ فاعكسه من القيود اليومية، ويظهر القيد وعكسه في التسوية التالية.''; end if;
+  if exists(select 1 from public.journal_entries e join public.journal_lines l on l.entry_id = e.id where e.source = ''bank'' and e.source_id = b.id and l.id = any(array_append(b.jl_more, b.journal_line_id))) then   -- 0374: its fee goes back too
     perform public.require_fin(b.company_id, ''jepost'');
     perform public.bank_fee_undo(b.company_id, b.id, null, case when b.day <= (select x.books_closed_through from public.companies x where x.id = b.company_id)
       or exists(select 1 from public.module_locks k where k.company_id = b.company_id and k.module = any(public.je_module(''bank'')) and b.day <= k.through) then public.riyadh_today() else b.day end);

@@ -26921,6 +26921,22 @@ select t.err($$select public.bank_match(jsonb_build_array(jsonb_build_object('li
 select public.bank_unmatch(:'ba86');
 select t.ok((select jl_id = :jx86 from public.bank_suggest(:'c86', '1120') where line_id = :'bb86'), 'bank (0374): undone, both entries are free again');
 
+-- a line inside a finished reconciliation keeps its match, whichever of its entries was ticked; inside an open one it does not matter
+select public.bank_match_many(:'ba86', :'js86', null, null) \g /dev/null
+reset role;
+insert into public.bank_recons(company_id, account_code, statement_date, statement_balance, status) values (:'c86', '1120', :'td86', 0, 'done') returning id as rd86 \gset
+insert into public.bank_cleared(line_id, recon_id, company_id) values (:jx86, :'rd86', :'c86');
+set role authenticated;
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'تسوية بنكية مكتملة', 'bank (0374): a match inside a finished reconciliation is not undone');
+select t.ok((select status = 'matched' and journal_line_id is not null from public.bank_lines where id = :'ba86'), 'bank (0374): and it stays as it was');
+select set_config('request.jwt.claim.sub', :'x80', false);
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'غير مصرح', 'bank (0374): another company learns nothing of it');
+select set_config('request.jwt.claim.sub', :'f86', false);
+reset role; update public.bank_recons set status = 'open' where id = :'rd86'; set role authenticated;
+select public.bank_unmatch(:'ba86');
+select t.ok((select status = 'open' from public.bank_lines where id = :'ba86'), 'bank (0374): inside an open one it is');
+reset role; delete from public.bank_cleared where recon_id = :'rd86'; delete from public.bank_recons where id = :'rd86'; set role authenticated;
+
 -- S6: the fee goes back with the match, once
 select t.gl80(:'c86', '5900') as fe86, t.gl80(:'c86', '1120') as bk86 \gset
 select public.post_manual_journal(:'c86', :'td86', 'حوالة', '[{"a":"5500","d":5000},{"a":"1120","c":5000}]') as jd86 \gset
