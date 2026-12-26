@@ -185,21 +185,22 @@ create function pb.pcol(n text) returns text language sql immutable as $$
 create table pb.trow(tbl text, own boolean, rid tid, j jsonb, cols text, child boolean not null default false);
 -- p_all: the row names the person in every such column; otherwise one column at a time is not needed: a rule that lets him in by any of them would show it
 -- p_child: the second round, the lines of such a row: tables without a column of their own whose foreign key names one
-create function pb.tfill(p_own boolean, p_child boolean default false) returns void language plpgsql as $$
+create function pb.tfill(p_own boolean, p_child boolean default false, p_deep boolean default false) returns void language plpgsql as $$
 declare e_ text := case when p_own then 'ec' else 'et' end; u_ text := case when p_own then 'uc' else 'ut' end; b_ text := case when p_own then 'bm' else 'bt' end; t text; col record; cols text; vals text; k text; rid tid; j jsonb; allc text;
 begin
   set local session_replication_role = replica;
   for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not in ('employees','members','branches','companies','company_subscriptions')
-             and exists(select 1 from pg_attribute a where a.attrelid = c.oid and a.atttypid = 'uuid'::regtype and pb.pcol(a.attname) <> '' and not a.attisdropped) <> p_child
-             and (not p_child or exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = c.oid and cardinality(fk.conkey) = 1)) order by 1 loop
+             and exists(select 1 from pg_attribute a where a.attrelid = c.oid and a.atttypid = 'uuid'::regtype and pb.pcol(a.attname) <> '' and not a.attisdropped) <> p_child and not exists(select 1 from pb.trow d where d.tbl = c.relname and d.own = p_own)
+             and (not p_child or exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and (p_deep or not z.child) and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = c.oid and cardinality(fk.conkey) = 1)) order by 1 loop
       cols := ''; vals := '';
       for col in select a.attname n, format_type(a.atttypid, null) ty, a.attnotnull nn, a.atthasdef or a.attidentity <> '' df, a.attgenerated <> '' gen from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum loop
         continue when col.gen;
         k := case when col.n = 'company_id' then '(select id from pb.v where k = ''co'')'
           when col.ty = 'uuid' and pb.pcol(col.n) <> '' then format('(select id from pb.v where k = %L)', case pb.pcol(col.n) when 'e' then e_ when 'u' then u_ else b_ end)
-          when col.ty = 'uuid' and p_child and exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)])
-            then (select quote_literal(z.j->>'id') || '::uuid' from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)] limit 1)
+          when col.ty = 'uuid' and p_child and exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and (p_deep or not z.child) and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)])
+            then (select quote_literal(z.j->>'id') || '::uuid' from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and (p_deep or not z.child) and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)] limit 1)
           when col.ty = 'uuid[]' and col.n ~ 'branch' then format('array[(select id from pb.v where k = %L)]', b_)
+          when t = 'crm_leads' and col.n = 'owner_id' then format('(select id from pb.v where k = %L)', u_)   -- the owner of a lead is an account
           when col.nn and not col.df then case when col.ty = 'uuid' then 'gen_random_uuid()' when col.ty in ('text', 'character varying') then '''x'' || gen_random_uuid()::text' when col.ty = 'date' then 'public.riyadh_today()' when col.ty like 'timestamp%' then 'now()'
             when col.ty in ('jsonb', 'json') then '''{}''::jsonb' when col.ty = 'boolean' then 'true' when col.ty like '%[]' then '''{}''' when col.ty like 'time%' then 'time ''08:00''' when col.ty = 'inet' then '''127.0.0.1''::inet' when col.ty = 'bytea' then '''\x00''::bytea' when col.ty ~ '^(integer|bigint)' then '(floor(random() * 1e6) + 1)::int' else '(floor(random() * 8) + 1)::int' end end;
         if k is not null then cols := cols || ',' || quote_ident(col.n); vals := vals || ',' || k; end if;
@@ -217,6 +218,25 @@ end $$;
 create function pb.tbase() returns void language sql as $$
   insert into pb.trow select 'members', v.k = 'uc', m.ctid, to_jsonb(m.*), (select string_agg(quote_ident(attname), ',' order by attnum) from pg_attribute where attrelid = 'public.members'::regclass and attnum > 0 and not attisdropped and attgenerated = '') from public.members m join pb.v v on v.id = m.user_id and v.k in ('ut', 'uc');
   insert into pb.trow select 'employees', v.k = 'ec', m.ctid, to_jsonb(m.*), (select string_agg(quote_ident(attname), ',' order by attnum) from pg_attribute where attrelid = 'public.employees'::regclass and attnum > 0 and not attisdropped and attgenerated = '') from public.employees m join pb.v v on v.id = m.id and v.k in ('et', 'ec') $$;
+-- the rows point at each other: a line of the person's row at that row, a paper at its document (some name it by a kind and a number, without a key)
+create function pb.tlink(p_own boolean) returns void language plpgsql as $$
+declare r record; k record; rid2 tid; j2 jsonb; m record;
+begin
+  set local session_replication_role = replica;
+  for r in select * from pb.trow where own = p_own and rid is not null loop
+    rid2 := r.rid; j2 := r.j;
+    for k in select a.attname col, z.j->>'id' id from pg_constraint fk join pg_attribute a on a.attrelid = fk.conrelid and a.attnum = fk.conkey[1] join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and z.j ? 'id' and z.tbl <> r.tbl
+              where fk.contype = 'f' and cardinality(fk.conkey) = 1 and fk.conrelid = ('public.' || r.tbl)::regclass and pb.pcol(a.attname) = '' and a.attgenerated = '' and r.j->>a.attname is not null loop
+      begin execute format('update public.%I set %I = $1 where ctid = $2 returning ctid, to_jsonb(%I.*)', r.tbl, k.col, r.tbl) into rid2, j2 using k.id::uuid, rid2; exception when others then null; end;
+    end loop;
+    for m in select * from (values ('credit_notes', 'doc_id', 'sales_invoices', 'kind', 'sales'), ('zatca_docs', 'doc_id', 'sales_invoices', 'kind', 'invoice'), ('credit_overrides', 'doc_id', 'sales_orders', 'doc_kind', 'order'), ('price_overrides', 'doc_id', 'sales_orders', 'doc_kind', 'order'),
+        ('qc_inspections', 'ref_id', 'goods_receipts', 'ref_kind', 'receipt'), ('csat_requests', 'ref_id', 'sales_invoices', 'ref_kind', 'invoice'), ('record_notes', 'ref_id', 'employees', 'entity', 'employee'), ('archive_docs', '', '', 'section', 'hr')) x(t, c, p, kc, kv) where x.t = r.tbl loop
+      if m.c <> '' then execute format('update public.%I set %I = %L, %I = %L where ctid = $1 returning ctid, to_jsonb(%I.*)', r.tbl, m.c, (select z.j->>'id' from pb.trow z where z.tbl = m.p and z.own = p_own limit 1), m.kc, m.kv, r.tbl) into rid2, j2 using rid2;
+      else execute format('update public.%I set %I = %L where ctid = $1 returning ctid, to_jsonb(%I.*)', r.tbl, m.kc, m.kv, r.tbl) into rid2, j2 using rid2; end if;
+    end loop;
+    if rid2 is distinct from r.rid then update pb.trow set rid = rid2, j = j2 where tbl = r.tbl and own = r.own; end if;
+  end loop;
+end $$;
 create table pb.tout(tbl text, who text, own boolean, seen boolean, upd boolean, del boolean, ins boolean);
 create function pb.trun(p_who text[]) returns void language plpgsql as $$
 declare r record; w text; s boolean; u boolean; d boolean; i boolean; n int; c text;
@@ -243,6 +263,9 @@ end $$;
 select set_config('request.jwt.claim.sub', gen_random_uuid()::text, false) \g /dev/null
 select pb.tfill(false), pb.tfill(true) \g /dev/null
 select pb.tfill(false, true), pb.tfill(true, true), pb.tbase() \g /dev/null
+select pb.tfill(false, true, true), pb.tfill(true, true, true) \g /dev/null
+select pb.tfill(false, true, true), pb.tfill(true, true, true) \g /dev/null
+select pb.tlink(false), pb.tlink(true) \g /dev/null
 do $$ begin perform pb.trun(array['uh', 'uf', 'um', 'ua', 'ux', 'ug']); end $$;
 -- open on purpose, with the reason:
 --   who is on a team, and the names a request is routed to: adm_team, gov_team, grc_team, it_team, legal_team, ga_agents, cs_teams, cs_team_members
