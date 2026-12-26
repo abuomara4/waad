@@ -113,8 +113,8 @@ async function ocRun(page, id) {
 
 /* ---------- retroactive differences ---------- */
 VIEWS['#/retro'] = async page => {
-  if (!PXR()) return pxNo(page); setTimeout(() => tripsTaken(page), 0);
-  const rows = await db.rpc('retro_list', { p_company: S.cid });
+  if (!PXR()) return pxNo(page);
+  const rows = await db.rpc('retro_list', { p_company: S.cid }); setTimeout(() => tripsTaken(page), 0);   // after the list: its notes are put under the title, which must be there first
   const pend = rows.filter(x => x.status === 'pending'), sum = a => a.reduce((s, x) => s + n0(x.amount), 0);
   const ST = { pending: ['بانتظار القرار', 'wait'], approved: ['معتمد', 'ok'], dismissed: ['مرفوض', ''] };
   page.innerHTML = pxHead('الأثر الرجعي للرواتب', 'زيادة أو بدل بتاريخ سريان داخل مسير معتمد: يحسب وعد الفرق لكل شهر (الأساسي والسكن والبدلات والإضافي) مع فرق التأمينات، وبعد موافقتك يُصرف في المسير الشهري التالي ضمن «مستحقات الشهر السابق» أو في مسير فروقات خارج الدورة.',
