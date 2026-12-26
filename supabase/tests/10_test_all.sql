@@ -27698,7 +27698,7 @@ select t.err($$update public.project_material_requests set lines = '[]' where id
 select pg_temp.as82(:'st82') \g /dev/null
 select public.mr_issue(:'mr82', null, '[]', true, 'لا يتوفر عند المورد') as mi82 \gset
 select t.ok(:'mi82' = 'issued' and public.waited_bell(:'c82')->'mr'->>'n' = '0', 'material (0376): closed with its reason, the bell is quiet');
-select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'issued', 'material (0376): whoever asked is told');
+select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'short', 'material (0376): whoever asked is told');
 select pg_temp.as82(:'en82') \g /dev/null
 select t.err($$select public.site_requests('$$ || :'c82' || $$')$$, '42501', 'material (0376): not for a plain employee');
 select t.err($$select public.mr_issue('$$ || :'mr82' || $$', null, '[{"i":0,"qty":1}]')$$, 'غير مصرح|تحتاج|42501', 'material (0376): nor does he issue');

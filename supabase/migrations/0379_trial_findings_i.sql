@@ -93,8 +93,8 @@ create or replace function public.branch_goods_unassigned(p_company uuid, p_from
 begin
   perform public.require_fin(p_company, 'reports');
   if p_company not in (select public.unscoped_cos()) then return; end if;   -- «no branch» is not shown to whoever sees some branches only
-  return query select w.branch_id, count(*), sum(s.total) from public.sales_invoices s join public.warehouses w on w.id = s.warehouse_id
-    where s.company_id = p_company and s.status = 'posted' and not s.is_opening and s.branch_id is null and w.branch_id is not null and s.date between p_from and p_to
+  return query select w.branch_id, count(*), sum(s.total + s.adv_net + s.adv_vat) from public.sales_invoices s join public.warehouses w on w.id = s.warehouse_id
+    where s.company_id = p_company and s.status = 'posted' and not s.is_opening and not s.no_rev and s.branch_id is null and w.branch_id is not null and s.date between p_from and p_to
       and exists(select 1 from public.stock_moves m where m.source_id = s.id and m.source = 'sale') group by w.branch_id;
 end $$;
 revoke all on function public.branch_goods_unassigned(uuid, date, date) from public, anon;
