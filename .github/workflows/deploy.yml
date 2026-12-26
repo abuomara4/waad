@@ -125,7 +125,7 @@ jobs:
           [ $ok = 1 ] || python3 -m playwright install chromium
           export CHROME_PATH=$(python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")
           bash devserver/start.sh app > dev.log 2>&1 || { cat dev.log; exit 1; }
-          SHOTS=/tmp/shots python3 app/tests/e2e_app.py
+          SHOTS=/tmp/shots python3 app/tests/e2e_part.py 2   # part 1 runs at the same time in the job «browser1»
           python3 app/tests/sw_test.py   # the installed app: saved copy first, update notice, parts on demand, offline
           python3 app/tests/demo_test.py   # the public demo: recorded sample data only, nothing sent anywhere, saving refused
       - name: The tested files are the built files
@@ -148,9 +148,45 @@ jobs:
           { echo "### Test gates (${GITHUB_SHA::7})"; echo "| gate | result |"; echo "|---|---|"
             IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; echo "| ${g%%=*} | $r |"; done; } >> "$GITHUB_STEP_SUMMARY"
 
+  # the first part of the browser test on a server of its own (one job had grown past its 100 minutes); the release waits for both
+  browser1:
+    needs: changes
+    if: needs.changes.outputs.app == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    outputs:
+      browser: ${{ steps.browser.outcome }}
+      apphash: ${{ steps.build.outputs.apphash }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Build the app
+        id: build
+        run: |
+          python3 app/build.py
+          sha256sum app/waad-app.html app/waad-admin.html app/waad-demo.html app/chunks/*.js > app/RELEASE.sha256
+          echo "apphash=$(sha256sum app/RELEASE.sha256 | cut -c1-64)" >> "$GITHUB_OUTPUT"
+      - name: Browser tests, part 1
+        id: browser
+        run: |
+          pip install --break-system-packages playwright==1.49.1 openpyxl pillow numpy opencv-python-headless
+          # the Ubuntu mirror sometimes fails to resolve on the runner: refresh and retry before giving up
+          # if it keeps failing, install the browser alone: the runner image already has its system libraries
+          ok=0; for i in 1 2; do timeout 300 python3 -m playwright install --with-deps chromium && { ok=1; break; }; echo "retry $i"; sleep 20; sudo apt-get update -qq || true; done
+          [ $ok = 1 ] || python3 -m playwright install chromium
+          export CHROME_PATH=$(python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")
+          bash devserver/start.sh app > dev.log 2>&1 || { cat dev.log; exit 1; }
+          SHOTS=/tmp/shots python3 app/tests/e2e_part.py 1
+      - name: The tested files are the built files
+        run: sha256sum --quiet -c app/RELEASE.sha256
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: test
+    needs: [test, browser1]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
@@ -163,8 +199,11 @@ jobs:
       # every test gate must have passed and reported itself: a gate with no result (renamed, never run) stops the release (WAD-17)
       - name: Test gates passed
         env:
-          G: "db=${{ needs.test.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
+          G: "db=${{ needs.test.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};browser1=${{ needs.browser1.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
+          H1: ${{ needs.browser1.outputs.apphash }}
+          H2: ${{ needs.test.outputs.apphash }}
         run: |
+          [ -n "$H1" ] && [ "$H1" = "$H2" ] || { echo "::error::the two browser jobs did not test the same files"; exit 1; }
           bad=0; IFS=';'; for g in $G; do r=${g#*=}
             if [ -z "$r" ]; then echo "::error::test gate ${g%%=*} is MISSING (no result)"; bad=1
             elif [ "${g%%=*}" != apphash ] && [ "$r" != success ]; then echo "::error::test gate ${g%%=*}: $r"; bad=1; fi; done

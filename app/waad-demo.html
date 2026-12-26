@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="2a0e07a1e991">
+<meta name="waad-build" content="776919a0120d">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-wyaUCqTMkBHrnnHNSisi/8l62NU/P3M2Ry+j8UREphM=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'sha256-zi76afiIribUNftKV+DIFl++aUk0rtPXASZhbsKbyok=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Y9BSo3mHeoq7GQlsrJq9RXgXbkc1w5h/qUGmS1uJ4A8=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-wyaUCqTMkBHrnnHNSisi/8l62NU/P3M2Ry+j8UREphM=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -332,11 +332,13 @@ html[dir=rtl] .onode{direction:rtl}
 .umw{position:relative}
 .um{position:relative;display:inline-flex;align-items:center;gap:6px}
 .um .bi{display:block;width:16px;height:16px}
-.umenu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:20;padding:6px}
+.umenu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:20;padding:6px;max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain}
+body:has(.umenu:not([hidden])) .asfab{visibility:hidden}
 .umenu .mi{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:start;border-radius:8px;cursor:pointer;min-height:40px}
 .umenu .mi:hover,.umenu .mi:focus-visible{background:var(--soft2);outline:none}
 .umenu .mi .bi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;padding:0;border:0}
-.umenu .mi.out{color:var(--bad);border-top:1px solid var(--line3);border-radius:0 0 8px 8px;margin-top:4px}
+.umenu .mi.out{color:var(--bad);border-top:1px solid var(--line3);border-radius:0 0 8px 8px;margin-top:4px;position:sticky;bottom:-6px;background:var(--surface)}
+.umenu .mi.out:hover,.umenu .mi.out:focus-visible{background:var(--soft2)}
 .umenu #lg .bs{display:none!important}.umenu .bt{display:inline!important}
 .umenu .mcnt{margin-inline-start:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c81e1e;color:#fff;font-size:11px;line-height:20px;text-align:center;font-weight:700}
 @media(max-width:700px){.umenu{position:fixed;top:58px;inset-inline-end:12px}}
@@ -3004,7 +3006,7 @@ function shell() {
   $('#lg').onclick = () => langPick();
   $('#pw').onclick = () => changePasswordView(false);
   // safe when the menu is gone (another screen, e.g. sign-in, replaced the shell before a late click or key)
-  const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) m.hidden = !open; if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) { m.hidden = !open; if (open) { m.style.maxHeight = Math.max(160, innerHeight - m.getBoundingClientRect().top - 8) + 'px'; m.scrollTop = 0; } } /* never longer than the screen: signing out was below its edge */ if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
   if ($('#hb')) $('#hb').onclick = () => { if (typeof assistantOpen === 'function') assistantOpen(); else if (typeof helpModal === 'function') helpModal(); };   // «مساعد وعد» (assistant.js) opens with this page's help
   if ($('#inst')) $('#inst').onclick = () => { $('#umenu').hidden = true; installApp(); };
   if ($('#pushon')) $('#pushon').onclick = () => { $('#umenu').hidden = true; pushEnable(); };
