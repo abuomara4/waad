@@ -567,7 +567,7 @@ language plpgsql security definer set search_path = public as $$
 declare q public.requests; w text; pl jsonb; v uuid;
 begin
   select * into q from public.requests where id = p_id for update; w := case when q.id is not null then public.leave_change_who(q.company_id, q.employee_id) end;
-  if w is null then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if w is null or (w = 'hr' and not coalesce(public.hr4_emp_ok(q.company_id, q.employee_id), false)) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'اكتب السبب'; end if;
   pl := public.leave_change_plan(p_id, p_act, p_to, w = 'hr');
   if w = 'hr' and not coalesce(p_agreed, false) and q.employee_id is distinct from public.my_employee(q.company_id) then raise exception 'أكد أن التعديل بطلب الموظف أو بموافقته'; end if;
@@ -585,7 +585,7 @@ language plpgsql security definer set search_path = public as $$
 declare k public.leave_changes; pl jsonb;
 begin
   select * into k from public.leave_changes where id = p_change for update;
-  if k.id is null or public.leave_change_who(k.company_id, k.employee_id) is distinct from 'hr' then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if k.id is null or public.leave_change_who(k.company_id, k.employee_id) is distinct from 'hr' or not coalesce(public.hr4_emp_ok(k.company_id, k.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if k.status <> 'pending' then raise exception 'سبق البت في طلب التعديل'; end if;
   if not coalesce(p_ok, false) then
     if length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;
