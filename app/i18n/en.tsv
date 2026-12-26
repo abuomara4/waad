@@ -12730,6 +12730,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تأجيل صاحب العمل حتى	Employer postponement until
 تأجيل قبول الاستقالة	Defer resignation acceptance
 تأخذ باقة المجموعة وتاريخ نهايتها بدل اشتراكها الحالي	it takes the group's plan and end date in place of its current subscription
+تأخذ مستنداته هذا الفرع	Their documents take this branch
 تأخر	Delay
 تأخر إبلاغ الجهة المختصة	Authority notification late
 تأخر إرجاع المنتج	The product is late coming back
@@ -24254,6 +24255,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يقبل هذه الطريقة	does not accept this method
 لا يقرر الموظف في مخالفة منسوبة إليه	No one decides a fine in his own name
 لا يقرر من طلب الاستبعاد ولا المطلوب استبعاده	Neither the one who asked nor the handler concerned decides
+لا يقيّد ما يراه	It does not limit what they see
 لا يقيّم العضو استقلاليته بنفسه	A member does not review his own independence
 لا يقيّم صاحب الفكرة فكرته	The one who put an idea forward does not judge it
 لا يكتفي بالكشف	does not stop at flagging
@@ -28025,6 +28027,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من سبل	from Saudi Post (SPL)
 من سجل الأطراف ذات العلاقة	from the related parties register
 من سجل الحضور وتصحيحات الموارد البشرية	from the attendance record and HR corrections
+من سجل الموظف	From the employee record
 من سجل الموظف: تأخذ مستنداته هذا الفرع، وتفتح نقطة البيع والمخزون على مستودعه. لا يقيّد ما يراه.	From the employee record: their documents take this branch, and the point of sale and stock open on its warehouse. It does not limit what they see.
 من سجل كفاءة المعدات	From the equipment effectiveness record
 من سجلات الاعتماد في كل الأقسام	From the approval records of every department
@@ -30370,6 +30373,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتغييرها يحتاج اعتمادا جديدا	and changing it needs a new approval
 وتغيّر الحضور أو الإجازات بعدها فلم تعد الأيام تطابق المبلغ	and attendance or leaves changed since, so the days no longer match the amount
 وتفتح الصفحة وحدها	and the page opens by itself
+وتفتح نقطة البيع والمخزون على مستودعه	and the point of sale and stock open on its warehouse
 وتقارير اللجنة	and the committee's reports
 وتقبل الطلب فيصبح أمر بيع	and you accept the order so it becomes a sales order
 وتقدر تصدّر بعد موافقة المالك	and you can export once the owner approves

@@ -5189,6 +5189,13 @@ with sync_playwright() as pw:
           for (const h of nav) { history.replaceState(null, '', location.pathname + h); try { await Promise.race([route(), new Promise(r => setTimeout(r, 8000))]); } catch (e) { out.push(h + ' ' + e.message); }
             const t = document.querySelector('#page').innerText; if (/خارج فروعك|على مستوى المنشأة كلها وتحتاج/.test(t)) out.push(h + ' ' + t.slice(0, 120)); } return { n: nav.length, lim: S.lim, out }; }''')
         h67.wait_for_timeout(800); ok(r67['lim'] and r67['n'] > 40 and not r67['out'] and not bad67 and not h67.errors, f"limited to a branch (0366): {role67} opens the {r67['n']} pages of the menu, nothing refused " + ' '.join(r67['out'][:4] + bad67[:4] + h67.errors[:2])[:400])
+    # a sign-in made for an employee starts with the branch of his record, seen and changed in the dialog (0373)
+    for no73, pick73 in (('703', None), ('706', '')):
+        go(o67, '#/home'); go(o67, '#/employees'); o67.wait_for_selector('#emptbl'); o67.evaluate("no => employeesMap(true).then(m => createStaffLogin(Object.values(m).find(e => e.emp_no === no)))", no73); o67.wait_for_selector('#dlg[open] select[name=branch]')
+        ok(o67.input_value('#dlg select[name=branch]') == br67['JED'], f'sign-in (0373): the dialog shows the branch of the employee record ({no73})')
+        if pick73 is not None: o67.select_option('#dlg select[name=branch]', pick73)
+        o67.click('#mok'); o67.wait_for_selector('#dlg[open] #cpm', timeout=20000); o67.click('#mx'); o67.wait_for_timeout(300)
+        ok(sql(f"select coalesce(m.branch_id::text, '') || '/' || coalesce(cardinality(m.branches), 0) from members m join employees e on e.id = m.employee_id where e.company_id='{c67}' and e.emp_no='{no73}'") == (br67['JED'] if pick73 is None else '') + '/0', f'sign-in (0373): saved as shown, with no limit ({no73})')
     ok(not h67.errors and not o67.errors, 'limited HR (0367): no page errors ' + '; '.join(h67.errors + o67.errors)[:300]); h67.context.close(); o67.context.close()
     # ---------- 0367 END ----------
     # ---------- 0368 START: finance, sales and stock findings of the trial company (own company; typing goes through the keyboard) ----------

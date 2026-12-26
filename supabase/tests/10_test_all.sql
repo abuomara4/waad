@@ -26183,6 +26183,90 @@ reset role; update public.members set branches = array[:'br66'::uuid, :'bj66'::u
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(proj_can|proj_mgr|emps_scope_ok|branches_scope_ok)\((company_id|project_id|ARRAY)'), 'branch rule (0372): no rule asks for the project or the branch row by row',
   (select string_agg(distinct tablename, ' ') from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(proj_can|proj_mgr|emps_scope_ok|branches_scope_ok)\((company_id|project_id|ARRAY)'));
 
+-- ================= 0372 (review) and 0373: papers behind a branch record, and the functions that take them =================
+reset role; select set_config('request.jwt.claim.sub', :'o66', false) \g /dev/null
+update public.members set branches = array[:'bj66'::uuid], branch_strict = true where user_id = :'f66';
+create temp table k73(k text primary key, id uuid default gen_random_uuid()); grant select on k73 to authenticated;
+insert into k73(k) select x || '_' || b from unnest(array['cust','inv','bill','shift','rq','fx','proj','ts','key','iss','pf','note','rp']) x, unnest(array['r','j']) b;
+insert into k73(k) select unnest(array['op','c1','ref','cash','pk','sup']);
+create function t.k73(x text) returns uuid language sql stable security definer set search_path = public, pg_temp as $$ select id from k73 where k = x $$;
+create temp table b73 as select 'r' b, :'br66'::uuid br, :'r9_72'::uuid emp union all select 'j', :'bj66', :'j7_66';
+begin; set local session_replication_role = replica;
+insert into public.parties(id, company_id, kind, name) select t.k73('cust_r'), :'c66'::uuid, 'customer', 'عميل 73' union all select t.k73('sup'), :'c66'::uuid, 'supplier', 'مورد 73';
+insert into public.sales_invoices(id, company_id, no, date, due_date, party_id, subtotal, vat, total, branch_id) select t.k73('inv_' || b), :'c66'::uuid, 'I73-' || b, public.riyadh_today() - 3, public.riyadh_today(), t.k73('cust_r'), 100, 0, 100, br from b73;
+insert into public.purchase_bills(id, company_id, no, date, due_date, party_id, subtotal, vat, total, branch_id) select t.k73('bill_' || b), :'c66'::uuid, 'B73-' || b, public.riyadh_today() - 3, public.riyadh_today(), t.k73('sup'), 100, 0, 100, br from b73;
+insert into public.warehouses(id, company_id, code, name, branch_id) select t.k73('cust_' || b || '') , :'c66'::uuid, 'W73' || b, 'مستودع ' || b, br from b73 where b = 'j' union all select t.k73('note_r'), :'c66'::uuid, 'W73r', 'مستودع r', :'br66'::uuid;
+insert into public.pos_shifts(id, company_id, no, opened_by, status, warehouse_id) select t.k73('shift_r'), :'c66'::uuid, 'S73r', :'o66'::uuid, 'open', t.k73('note_r') union all select t.k73('shift_j'), :'c66'::uuid, 'S73j', :'f66'::uuid, 'open', t.k73('cust_j');
+insert into public.delivery_notes(company_id, no, order_id, party_id, warehouse_id, date) select :'c66'::uuid, 'D73' || x.n, gen_random_uuid(), t.k73('cust_r'), x.w, public.riyadh_today() from (values ('r', t.k73('note_r')), ('j', t.k73('cust_j'))) x(n, w);
+insert into public.requests(id, company_id, employee_id, kind, route, step, status) select t.k73('rq_' || b), :'c66'::uuid, emp, 'purchase', array['f'], 0, 'pending' from b73;
+insert into public.requests(id, company_id, employee_id, kind, route, step, status) select t.k73('rp_' || b), :'c66'::uuid, emp, 'purchase', array['p','g'], 0, 'pending' from b73;
+insert into public.projects(id, company_id, no, name, status) select t.k73('proj_' || b), :'c66'::uuid, 'P73' || b, 'مشروع ' || b, 'active' from b73;
+insert into public.timesheets(id, company_id, project_id, employee_id, work_date, hours, status) select t.k73('ts_' || b), :'c66'::uuid, t.k73('proj_j'), emp, public.riyadh_today() - 1, 4, 'submitted' from b73;
+insert into public.petty_funds(id, company_id, employee_id, account_code, ceiling, opened_on) select t.k73('pf_' || b), :'c66'::uuid, emp, '1191', 500, public.riyadh_today() from b73;
+-- the referral of a Jeddah man whose candidate was hired in Riyadh; a key of Jeddah in the hands of a Riyadh man; an account without an employee record
+insert into public.job_openings(id, company_id, title) values (t.k73('op'), :'c66'::uuid, 'وظيفة 73');
+insert into public.candidates(id, company_id, opening_id, full_name, employee_id, pool, pool_until) values (t.k73('c1'), :'c66'::uuid, t.k73('op'), 'مرشح 73', :'r9_72'::uuid, true, public.riyadh_today() + 60);
+insert into public.job_referrals(id, company_id, opening_id, referrer_id, full_name, candidate_id, bonus, bonus_status, bonus_due_on) values (t.k73('ref'), :'c66'::uuid, t.k73('op'), :'j7_66'::uuid, 'مرشح 73', t.k73('c1'), 100, 'waiting', public.riyadh_today() - 1);
+insert into public.key_register(id, company_id, branch_id, kind, code, label, status) values (t.k73('key_j'), :'c66'::uuid, :'bj66'::uuid, 'key', 'K73J', 'باب', 'issued'), (t.k73('key_r'), :'c66'::uuid, :'br66'::uuid, 'key', 'K73R', 'باب', 'available');
+insert into public.key_issues(id, company_id, key_id, employee_id) values (t.k73('iss_j'), :'c66'::uuid, t.k73('key_j'), :'r9_72'::uuid);
+insert into auth.users(id, email) select t.k73('cash'), 'cash73@test';
+insert into public.members(company_id, user_id, role, branches) select :'c66'::uuid, t.k73('cash'), 'accountant', array[:'bj66'::uuid];
+insert into public.pos_parked(id, company_id, no, user_id, cart) select t.k73('pk'), :'c66'::uuid, 'PK73', t.k73('cash'), '[{"i":1}]';
+commit;
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.ok((select count(*) = 1 from public.job_referrals where id = t.k73('ref')), 'branch rule (0372 review): the referral of his man stays when the candidate is hired in another branch');
+select t.ok((select count(*) = 1 from public.key_issues where id = t.k73('iss_j')), 'branch rule (0372 review): a key of his branch in the hands of someone of another is read');
+select t.ok((select count(*) = 1 from public.members where user_id = t.k73('cash')), 'branch rule (0372 review): an account without an employee record belongs to the branch written on it');
+select public.key_return(t.k73('iss_j'), 'good', null) \g /dev/null
+select t.err($$select public.key_save('$$ || :'c66' || $$', jsonb_build_object('id', t.k73('key_r'), 'status', 'retired'))$$, 'فروعك|مصرح', 'branch rule (0372 review): a key of another branch is not retired');
+select t.ok(public.timesheets_pending(:'c66')::text !~ t.k73('ts_r')::text, 'branch rule (0372 review): the hours waiting are of his people');
+select t.err($$select public.timesheet_review(array[t.k73('ts_r')], true, null)$$, 'فروعك|مصرح', 'branch rule (0372 review): ... and only those are approved');
+select t.ok((select count(*) > 0 and bool_and(user_id in (select user_id from public.members)) from public.members_activity(:'c66') a(user_id, e, l, c)), 'branch rule (0372 review): the last sign-ins are of the accounts he sees');
+select t.ok(public.pool_search(:'c66', null, null)::text !~ 'مرشح 73', 'branch rule (0372 review): someone hired in another branch is not in his pool');
+select t.err($$select public.decide_request(t.k73('rp_r'), true, null)$$, 'مصرح', 'branch rule (0373): the HR step of a request of another branch is not his');
+select t.ok(public.decide_request(t.k73('rp_j'), true, null) is not null, 'branch rule (0373): ... of his own branch it is');
+reset role; select t.ok((select returned_at is not null from public.key_issues where id = t.k73('iss_j')), 'branch rule (0372 review): ... and received back');
+set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok((select count(*) = 1 from public.pos_parked where id = t.k73('pk')), 'branch rule (0372 review): finance of the branch recalls the sale its cashier parked');
+select t.ok((select string_agg(id::text, ',') = t.k73('pf_j')::text from public.petty_list(:'c66') p where p.id in (t.k73('pf_r'), t.k73('pf_j'))), 'branch rule (0372 review): the petty cash of his people');
+-- what a deputy decided for him stays his to read; a colleague of his branch in one company is not known by it in another
+reset role; begin; set local session_replication_role = replica;
+insert into public.appr_requests(id, company_id, no, doc_type, rpc, args, amount, title, maker, maker_name, steps, step, status, branch_id) select t.k73('rq_r'), :'c66', 'AP73', 'purchase', 'x', '{}', 10, 'طلب', :'o66', 'المالك', '[]', 0, 'done', :'br66';
+insert into public.appr_actions(request_id, company_id, step, actor, ok, for_user) select t.k73('rq_r'), :'c66', 0, :'u66', true, :'f66';
+insert into public.companies(id, name, vat_no, cr_no) select t.k73('fx_r'), 'ثانية 73', '300000000073003', '1010073003';
+insert into public.branches(id, company_id, code, name) select t.k73('fx_j'), t.k73('fx_r'), 'X', 'فرع س' union all select t.k73('note_j'), t.k73('fx_r'), 'Y', 'فرع ص';
+insert into public.members(company_id, user_id, role, branches, branch_strict) select t.k73('fx_r'), :'f66', 'finance', array[t.k73('fx_j')], true union all select t.k73('fx_r'), t.k73('cash'), 'accountant', array[t.k73('note_j')], false;
+insert into public.member_perms(company_id, user_id, perm) select x, t.k73('cash'), 'stock' from unnest(array[t.k73('fx_r'), :'c66'::uuid]) x;
+commit; set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok((select count(*) = 1 from public.appr_requests where id = t.k73('rq_r')), 'branch rule (0372 review): what his deputy decided for him is his to read');
+select t.ok((select string_agg(company_id::text, ',') = :'c66' from public.scoped_users() where user_id = t.k73('cash')), 'branch rule (0372 review): a user is known company by company');
+-- the trial, round 2: F1 to F3
+select t.ok((select string_agg(no, ',') = 'S73j' from public.pos_shifts where no like 'S73%') and (select string_agg(no, ',') = 'D73j' from public.delivery_notes where no like 'D73%'), 'branch rule (0373): tills and delivery notes of his store only');
+select t.err(replace(replace(q, '#c', :'c66'), '#w', t.k73('cust_j')::text), 'فروعك', 'branch rule (0373): refused on a paper of another branch: ' || n) from (values
+  ('credit note', $$select public.post_credit_note_cc('#c', jsonb_build_object('kind', 'sales', 'doc', t.k73('inv_r'), 'reason', 'سبب', 'lines', '[]'::jsonb))$$), ('debit note', $$select public.post_debit_note('#c', jsonb_build_object('ref', t.k73('inv_r'), 'reason', 'سبب', 'lines', '[]'::jsonb))$$),
+  ('receipt', $$select public.record_payment('#c', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'invoice', t.k73('inv_r'), 'amount', 1))$$), ('payment', $$select public.record_payment('#c', jsonb_build_object('direction', 'out', 'party', t.k73('sup'), 'bill', t.k73('bill_r'), 'amount', 1))$$),
+  ('payment batch', $$select public.payment_batch('#c', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('bill', t.k73('bill_r'), 'amount', 1))))$$), ('closing the till', $$select public.pos_shift_close(t.k73('shift_r'), 0, null)$$),
+  ('a return from the till', $$select public.pos_return('#c', t.k73('shift_r'), t.k73('inv_j'), '[]', 'cash', 'سبب')$$)) v(n, q);
+select t.err(replace(q, '#c', :'c66'), 'كل الفروع', 'branch rule (0373): the whole company is for who sees every branch: ' || n) from (values
+  ('closing a period', $$select public.period_close('#c', '2020-01-31')$$), ('locking a section', $$select public.module_lock_set('#c', 'sales', '2020-01-31')$$), ('the settings', $$select public.sales_settings_set('#c', '{}')$$), ('a new account', $$select public.add_account('#c', '5999', 'حساب', '5000')$$)) v(n, q);
+select t.err($$select public.decide_request(t.k73('rq_r'), true, null)$$, 'مصرح', 'branch rule (0373): the finance step of a request of another branch is not his');
+select t.ok(public.decide_request(t.k73('rq_j'), true, null) is not null, 'branch rule (0373): ... of his own it is');
+select t.ok(public.record_payment(:'c66', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'invoice', t.k73('inv_j'), 'amount', 1)) is not null, 'branch rule (0373): he collects the invoices of his branch');
+select public.payment_allocate(:'c66', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'amount', 50)) \g /dev/null
+reset role;
+select t.ok(public.paid_on(t.k73('inv_j')) = 51 and public.paid_on(t.k73('inv_r')) = 0, 'branch rule (0373): a receipt spread over the open invoices goes to those of his branch', public.paid_on(t.k73('inv_j')) || ' / ' || public.paid_on(t.k73('inv_r')));
+-- when nobody of finance sees the employee, the owner decides, as when there is no finance at all
+update public.members set branches = array[:'bj66'::uuid], branch_strict = true where company_id = :'c66' and role = 'finance';
+set role authenticated; select set_config('request.jwt.claim.sub', :'o66', false);
+select t.ok(public.decide_request(t.k73('rq_r'), true, null) is not null, 'branch rule (0373): a request no finance user sees is decided by the owner');
+reset role;
+-- a sign-in takes the branch of the employee record; it limits nothing, and a branch chosen by hand stays
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037301', 'a73@test'), ('00000000-0000-0000-0000-000000037302', 'b73@test');
+delete from public.members where company_id = :'c66' and employee_id in (:'r9_72', :'j7_66');
+insert into public.members(company_id, user_id, role, employee_id, branch_id) values (:'c66', '00000000-0000-0000-0000-000000037301', 'employee', :'r9_72', null), (:'c66', '00000000-0000-0000-0000-000000037302', 'employee', :'j7_66', :'br66');
+select t.ok((select branch_id = :'br66' and coalesce(cardinality(branches), 0) = 0 from public.members where user_id = '00000000-0000-0000-0000-000000037301') and (select branch_id = :'br66' from public.members where user_id = '00000000-0000-0000-0000-000000037302'), 'sign-in (0373): starts with the branch of the employee record, without limiting him');
+update public.members set branches = array[:'br66'::uuid, :'bj66'::uuid] where user_id = :'f66';
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
