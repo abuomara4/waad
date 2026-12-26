@@ -74,9 +74,6 @@ begin
   elsif p_table = 'delivery_trip_stops' then
     if p_id is null then return query select x.id from public.delivery_trip_stops x where x.company_id = any(c) and ((note_id is null or note_id in (select public.scoped_docs('delivery_notes'))));
     else return query select x.id from public.delivery_trip_stops x where x.company_id = any(c) and x.id = p_id and ((note_id is null or (x.note_id is not null and exists(select 1 from public.scoped_docs('delivery_notes', x.note_id))))); end if;
-  elsif p_table = 'facility_instalments' then
-    if p_id is null then return query select x.id from public.facility_instalments x where x.company_id = any(c) and ((facility_id is null or facility_id in (select public.scoped_docs('bank_facilities'))));
-    else return query select x.id from public.facility_instalments x where x.company_id = any(c) and x.id = p_id and ((facility_id is null or (x.facility_id is not null and exists(select 1 from public.scoped_docs('bank_facilities', x.facility_id))))); end if;
   elsif p_table = 'field_jobs' then
     if p_id is null then return query select x.id from public.field_jobs x where x.company_id = any(c) and (((assigned_to is null or assigned_to in (select public.scoped_people())) and (ticket_id is null or ticket_id in (select public.scoped_docs('service_tickets')))) or created_by = (select auth.uid()));
     else return query select x.id from public.field_jobs x where x.company_id = any(c) and x.id = p_id and (((assigned_to is null or assigned_to in (select public.scoped_people())) and (ticket_id is null or (x.ticket_id is not null and exists(select 1 from public.scoped_docs('service_tickets', x.ticket_id))))) or created_by = (select auth.uid())); end if;
@@ -662,7 +659,6 @@ begin
     ('project_commitments', 'doc_scope_need(''projects'', p_project)'),
     ('tender_sheet', 'doc_scope_need(''rfqs'', p_rfq)'),
     ('ic_bill_make', 'doc_scope_need(''ic_docs'', p_id)'),
-    ('loan_pay', 'doc_scope_need(''facility_instalments'', p_inst)'),
     ('request_waiting_on', 'doc_scope_need(''requests'', p_id)'),
     ('permit_check', 'doc_scope_need(''work_permits'', p_id)'),
     ('charter_save', 'doc_scope_need(''projects'', p_project)'),
@@ -768,13 +764,14 @@ begin
     ('revoke_invite', 'rec_scope_need(''invites'', p_id)'),
     ('sign_submit', 'rec_scope_need(''signature_requests'', p_id)'),
     ('fleet_fine_answer', 'rec_scope_need(''fleet_fines'', p_id)'),
-    ('floor_stop', 'rec_scope_need(''floor_sessions'', p_id)'),
     ('booking_act', 'rec_scope_need(''resource_bookings'', p_id)'),
-    ('floor_pause', 'rec_scope_need(''floor_sessions'', p_id)'),
     ('att_photos', 'rec_scope_need(''attendance'', p_att)'),
     ('pen_defend', 'rec_scope_need(''penalties'', p_id)'),
     ('slot_book', 'rec_scope_need(''candidates'', (select zq.candidate_id from public.interview_slots zq where zq.id = p_slot))'),
     ('slot_cancel', 'rec_scope_need(''candidates'', (select zq.candidate_id from public.interview_slots zq where zq.id = p_slot))'),
+    ('loan_pay', 'doc_scope_need(''bank_facilities'', (select zq.facility_id from public.facility_instalments zq where zq.id = p_inst))'),
+    ('floor_pause', 'emps_scope_need(array(select zq.employee_id from public.floor_sessions zq where zq.id = p_id), true)'),
+    ('floor_stop', 'emps_scope_need(array(select zq.employee_id from public.floor_sessions zq where zq.id = p_id), true)'),
     ('payment_batch', 'doc_scope_need(''purchase_bills'', nullif(zi->>''bill'', '''')::uuid) from jsonb_array_elements(case when jsonb_typeof(p_doc->''items'') = ''array'' then p_doc->''items'' else ''[]'' end) zi'),
     ('payment_allocate', 'doc_scope_need(case when p_doc->>''direction'' = ''in'' then ''sales_invoices'' else ''purchase_bills'' end, zi::uuid) from jsonb_array_elements_text(case when jsonb_typeof(p_doc->''docs'') = ''array'' then p_doc->''docs'' else ''[]'' end) zi'),
     ('rfq_from_requests', 'doc_scope_need(''requests'', nullif(zi, '''')::uuid) from jsonb_array_elements_text(case when jsonb_typeof(p_doc->''requests'') = ''array'' then p_doc->''requests'' else ''[]'' end) zi'),
@@ -839,8 +836,8 @@ begin
     ('chan_save', 'need_all_branches(p_company)'),
     ('purch_appr_rule_save', 'need_all_branches(p_company)'),
     ('pay_group_save', 'need_all_branches(p_company)'),
-    ('cc_owner_set', 'need_all_branches(p_company)'),
     ('store_books_cover', 'need_all_branches(p_company)'),
+    ('cc_owner_set', 'need_all_branches((select zq.company_id from public.cost_centers zq where zq.id = p_cc))'),
     ('store_link_set', 'need_all_branches((select zq.company_id from public.store_links zq where zq.id = p_link))'),
     ('acct_recon_review', 'need_all_branches((select zq.company_id from public.acct_recons zq where zq.id = p_id))'),
     ('budget_round_close', 'need_all_branches((select zq.company_id from public.budget_rounds zq where zq.id = p_round))'),
