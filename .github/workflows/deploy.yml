@@ -151,12 +151,6 @@ jobs:
       actions: read
     outputs:
       sha: ${{ steps.publish.outputs.sha }}
-    services:
-      pg:
-        image: public.ecr.aws/docker/library/postgres:17   # official image via the AWS mirror: Docker Hub refused GitHub runners (toomanyrequests, 2026-12-16)
-        env: { POSTGRES_PASSWORD: rehearse }
-        ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 30
     steps:
       # every test gate must have passed and reported itself: a gate with no result (renamed, never run) stops the release (WAD-17)
       - name: Test gates passed
@@ -169,6 +163,8 @@ jobs:
           exit $bad
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - name: A throwaway PostgreSQL 17
+        run: bash .github/scripts/pg17.sh rehearse
       # rehearsal: the new migrations run first on the newest encrypted backup restored into a throwaway database on the
       # runner; if one fails on real rows, unbalances the books or deletes rows, the live database is never touched.
       # 0343: MANDATORY — no BACKUP_PASSPHRASE or no backup stops the release with a clear message (it used to warn and go on).
