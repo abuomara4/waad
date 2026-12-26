@@ -561,7 +561,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrnew_f1.js**: hf1Can, hf1Head, hf1Kpi, hf1No
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
-- **hrt75.js**: eosDraft, eosFixed, eosNotice, eosWaive, lvForm, lvcBox, lvcDialog, lvcLine, lvcPage, myGrievance, nurDialog, nurMine, resignDeal, resignDealSave, rstCheck, rstFrom, rstRestBox, slToken, slView, t75Bell, t75R, t75Sum, tripsTaken
+- **hrt75.js**: dealSet, eosDraft, eosFixed, eosNotice, eosWaive, lvForm, lvcBox, lvcDialog, lvcLine, lvcPage, myGrievance, nurDialog, nurMine, resignDeal, resignDealSave, rstCheck, rstFrom, rstRestBox, slToken, slView, t75Bell, t75R, t75Sum, takesGaps, tripsTaken
 - **hrt75pure.js**: HT75
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
 - **ics.js**: ICS, icsSave

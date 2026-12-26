@@ -24406,9 +24406,22 @@ select set_config('request.jwt.claim.sub', :'h75', false); set role authenticate
 select public.settlement_calc(:'e1', :'td75', 'resign') as b75 \gset
 select t.ok((:'b75'::jsonb->'notice'->>'ask')::boolean, 'notice (0370): approved without saying whether a last day without notice was agreed: asked');
 select t.err($$select public.settlement_save('$$ || :'e1' || $$', '$$ || :'td75' || $$', 'resign')$$, 'اتُّفق', 'notice (0370): and nothing is saved before the answer');
-select public.resign_notice_set(:'rs75', false);
+-- R3: his service ended the day of the approval: a late «no» charges him, so it needs his written consent; and an answer given is fixed
+select t.err($$select public.resign_notice_set('$$ || :'rs75' || $$', false)$$, 'بموافقته الكتابية', 'notice (0370): a late «no» after his last day needs his consent');
+select t.err($$select public.resign_notice_set('$$ || :'rs75' || $$', false, null, true)$$, 'بموافقته الكتابية', 'notice (0370): and its reference');
+select public.resign_notice_set(:'rs75', false, 'خطاب موافقته رقم 12', true);
 select t.ok((x->>'amount')::numeric = round(8000 / 30.0 * 20, 2) and x->>'basis' = '75' and not (x->>'ask')::boolean, 'notice (0370): no agreement on a contract without a term: Arts. 75 and 76, 20 days') from (select public.settlement_calc(:'e1', :'td75', 'resign')->'notice' x) z;
+select t.err($$select public.resign_notice_set('$$ || :'rs75' || $$', true, 'أخطأت في الجواب')$$, '42501|المالك', 'notice (0370): an answer given is fixed: HR does not turn it round');
+select set_config('request.jwt.claim.sub', :'o75', false);
+select t.err($$select public.resign_notice_set('$$ || :'rs75' || $$', true)$$, 'سبب', 'notice (0370): the owner reopens it with a reason');
+select public.resign_notice_set(:'rs75', true, 'وُجد اتفاقه المكتوب');
+select t.err($$select public.resign_notice_set('$$ || :'rs75' || $$', false, 'غيّرنا رأينا')$$, 'بموافقته الكتابية', 'notice (0370): «yes» does not become «no» after he left, not even by the owner');
 select public.resign_notice_set(:'rs75', true);
+reset role;
+select t.ok((select payload->'notice_deal'->>'reason' = 'وُجد اتفاقه المكتوب' and payload->'notice_deal'->'was'->>'agreed' = 'false' and (payload->'notice_deal'->'was'->>'consent')::boolean from public.requests where id = :'rs75')
+  and (select count(*) = 2 from public.request_actions where request_id = :'rs75' and action = 'note'), 'notice (0370): both answers, the reason and the consent stay on record');
+select t.ok((public.settlement_calc(:'e5', :'td75', 'resign')->'notice'->'basis') = 'null'::jsonb and (public.settlement_calc(:'e5', :'td75', 'resign')->'notice'->>'required')::int = 0, 'notice (0370): no contract on file: no rule is claimed');
+select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
 select public.settlement_calc(:'e1', :'td75', 'resign') as b75 \gset
 select t.ok((:'b75'::jsonb->'notice'->>'amount')::numeric = 0 and :'b75'::jsonb->'notice'->>'basis' = '74' and :'b75'::jsonb->'notice'->'accepted'->'deal'->>'by' is not null and :'b75'::jsonb->'notice'->'accepted'->>'on' = :'td75' and :'b75'::jsonb->'notice'->'accepted'->>'by' = 'موارد ب'
   and :'b75'::jsonb->'notice'->'accepted'->>'asked' = (:'td75'::date - 10)::text, 'notice (0370): an agreed last day owes nothing (Art. 74/1); the day it was asked, who accepted and who agreed are kept', :'b75');
@@ -24482,6 +24495,9 @@ select t.ok((select status = 'approved' and entry_id is null and paid_on is null
 select public.settlement_act(:'fs75', 'paid', :'td75');
 select public.settlement_post(:'fs75', :'td75', '5200', '1120') as j75 \gset
 select t.ok((select status = 'paid' and entry_id = :'j75' from public.final_settlements where id = :'fs75'), 'settlement (0370): marked paid, its entry can still be posted, once');
+select public.reverse_journal(:'j75', :'td75') is not null z75 \gset
+select t.ok((select status = 'paid' and entry_id is null and paid_on = :'td75' from public.final_settlements where id = :'fs75'), 'settlement (0370): that entry reversed, the money had left: still paid');
+select public.settlement_post(:'fs75', :'td75', '5200', '1120') as j75 \gset
 select t.err($$select public.settlement_reopen('$$ || :'fs75' || $$', 'تعديل بعد الصرف')$$, 'مصروفة', 'settlement (0370): a paid one stays');
 select t.err($$select public.pay_oc_fill_final('$$ || :'oc75' || $$', '$$ || :'fs75' || $$')$$, 'اعتمد', 'settlement (0370): nor is it paid twice by a run');
 reset role;
@@ -24492,6 +24508,21 @@ select t.err($$select public.pay_oc_sign('$$ || :'oc75' || $$')$$, 'لا تسا�
 reset role; update public.pay_oc_runs set hr_ok_at = now(), hr_ok_name = 'قديم' where id = :'oc75';
 select set_config('request.jwt.claim.sub', :'o75', false); set role authenticated;
 select t.err($$select public.pay_oc_approve('$$ || :'oc75' || $$')$$, 'لا تساوي مخالصة معتمدة', 'settlement (0370): nor approved when it was signed before');
+-- the branch question goes first: HR of one branch and a person of another
+reset role; insert into public.branches(company_id, code, name) values (:'c75', 'B370', 'فرع 370') returning id br75 \gset
+update public.members set branches = array[:'br75'::uuid], branch_strict = true where company_id = :'c75' and user_id = :'g75';
+insert into public.pay_oc_runs(company_id, kind, title, year, month) values (:'c75', 'bonus', 'مكافأة 370', 2026, 1) returning id ob75 \gset
+select set_config('request.jwt.claim.sub', :'g75', false); set role authenticated;
+select t.err($$select public.pay_oc_fill_settlement('$$ || :'ob75' || $$', '$$ || :'e2' || $$')$$, '42501|خارج فروعك', 'settlement (0370): HR of another branch is refused, whatever the run is');
+reset role; update public.members set branches = '{}', branch_strict = false where company_id = :'c75' and user_id = :'g75'; delete from public.pay_oc_runs where id = :'ob75'; delete from public.branches where id = :'br75';
+-- LOW b: approved before 0370, compared when it is marked paid
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.pay_oc_runs set status = 'approved', approved_at = now() where id = :'oc75';
+select set_config('request.jwt.claim.sub', :'f75', false); set role authenticated;
+select t.err($$select public.pay_oc_mark_paid('$$ || :'oc75' || $$')$$, 'لا تساوي مخالصة معتمدة', 'settlement (0370): nor marked paid when it was approved before, without a reason');
+begin; select public.pay_oc_mark_paid(:'oc75', '1120', 'مبلغ متفق عليه قبل التحديث') is not null z75 \gset
+reset role; select t.ok((select status = 'paid' and paid_note like 'مبلغ%' from public.pay_oc_runs where id = :'oc75'), 'settlement (0370): with a written reason it is, and the reason is kept'); rollback;
+reset role; select set_config('request.jwt.claim.sub', '', false); update public.pay_oc_runs set status = 'draft', approved_at = null where id = :'oc75';
+select set_config('request.jwt.claim.sub', :'f75', false);
 reset role; delete from public.pay_oc_lines where run_id = :'oc75'; update public.pay_oc_runs set hr_ok_at = null, hr_ok_name = null where id = :'oc75';
 select t.ok((select prosrc ~ 'company_id = r.company_id for update' from pg_proc where proname = 'pay_oc_fill_final' and pronamespace = 'public'::regnamespace), 'settlement (0370): the run waits for a posting in progress (row lock)');
 
@@ -24690,7 +24721,7 @@ insert into public.requests(company_id, employee_id, kind, sub, status, from_dat
 insert into public.payroll_runs(company_id, year, month, status) values (:'c75', extract(year from :'ms75'::date)::int, extract(month from :'ms75'::date)::int, 'draft') returning id as pr75 \gset
 insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, absence, absence_days, net) values (:'pr75', :'e3', 6000, 1500, 500, 8000, 2666.67, 10, 5333.33);
 select set_config('request.jwt.claim.sub', '', false);
-select public.payroll_takes_fill(:'pr75', :'e3');
+select public.payroll_takes_fill(:'pr75', array[:'e3'::uuid]);
 update public.payroll_runs set status = 'approved', approved_at = now() where id = :'pr75';   -- as a server step (the sign-off is tested above)
 select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
 select t.err($$select public.leave_change('$$ || :'up75' || $$', 'shorten', '$$ || :'ms75' || $$'::date + 5, 'عاد مبكرا', true)$$, 'مسير معتمد', 'payroll (0370): days of a closed payroll come back only with a punch');
@@ -24783,6 +24814,66 @@ select t.ok(jsonb_array_length(public.trips_taken(:'cx75')) = 0 and t.back75(:'r
 -- a late holiday
 insert into public.holidays(company_id, day, name) values (:'cx75', :'d1'::date + 7, 'عطلة متأخرة');
 select t.eq(t.back75(:'r4'), coalesce((select sum(amount) from public.payroll_takes where run_id = :'p3' and employee_id = :'r4' and (day = :'d1' or day = :'d1'::date + 7)), 0), 'holiday (0370): an absence taken for a day that became a holiday comes back');
+-- R1: payrolls worked out before 0370 (a group of its own): a trip was absence there; days that no longer match are listed, never guessed
+insert into public.pay_groups(company_id, name) values (:'cx75', 'قديم 370') returning id pg75 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, pay_group_id) select :'cx75', 'G' || g, 'قديم ' || g, true, 'm', '2020-01-01', 6000, 1500, 500, :'pg75' from generate_series(1, 4) g;
+select max(id::text) filter (where emp_no = 'G1') g1, max(id::text) filter (where emp_no = 'G2') g2, max(id::text) filter (where emp_no = 'G3') g3, max(id::text) filter (where emp_no = 'G4') g4 from public.employees where company_id = :'cx75' \gset
+create temp table wd75 as select d::date d, row_number() over (order by d) i from generate_series(:'m3'::date, (:'m3'::date + interval '1 month')::date - 1, interval '1 day') d
+  where extract(dow from d) between 0 and 4 and not exists(select 1 from public.holidays h where h.company_id = :'cx75' and h.day = d::date);
+select (select d from wd75 where i = 1) w1, (select d from wd75 where i = 2) w2, (select d from wd75 where i = 5) w5, (select d from wd75 where i = 6) w6, (select d from wd75 where i = 7) w7 \gset
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, source) select :'cx75', e.id, w.d, public.riyadh_ts(w.d, '08:00'), public.riyadh_ts(w.d, '16:00'), 'hr' from wd75 w, public.employees e where e.pay_group_id = :'pg75'
+  and w.i > case e.emp_no when 'G1' then 5 when 'G2' then 7 when 'G3' then 1 else 2 end;
+insert into public.payroll_runs(company_id, year, month, status, group_id) values (:'cx75', extract(year from :'m3'::date)::int, extract(month from :'m3'::date)::int, 'draft', :'pg75') returning id og75 \gset
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, att_absent_days, att_absence, net) select :'og75', id, 6000, 1500, 500, 8000, v.n, v.a, 8000 - v.a
+  from public.employees join (values ('G1', 5, 1333.33), ('G2', 7, 1866.67), ('G3', 3, 800), ('G4', 2, 533.33)) v(e, n, a) on v.e = emp_no where company_id = :'cx75';
+select set_config('request.jwt.claim.sub', '', false);
+update public.payroll_runs set status = 'approved', approved_at = (:'m3'::date + interval '1 month') where id = :'og75';
+alter table public.requests disable trigger zz_absent_excused;
+insert into public.requests(company_id, employee_id, kind, status, from_date, to_date, days, payload, decided_at) select :'cx75', x::uuid, 'trip', 'approved', :'w1', :'w5', 5, '{"dest":"جدة"}', :'m3'::date - 5 from unnest(array[:'g1', :'g2']) x;
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, decided_at) values (:'cx75', :'g4', 'leave', 'annual', 'approved', :'w1', :'w2', 2, :'m3'::date + 45);   -- approved after that payroll
+alter table public.requests enable trigger zz_absent_excused;
+select public.payroll_takes_fill(:'og75', array[:'g1', :'g2', :'g3', :'g4']::uuid[], true);
+select set_config('request.jwt.claim.sub', :'x75', false);
+select t.ok((select count(*) = 5 and sum(amount) = 1333.33 from public.payroll_takes where run_id = :'og75' and employee_id = :'g1'), 'old payrolls (0370): the five days of the trip, 1,333.33');
+select t.ok((select count(*) = 7 and sum(amount) = 1866.67 and max(amount) <= 266.68 from public.payroll_takes where run_id = :'og75' and employee_id = :'g2'), 'old payrolls (0370): with two real absences, each day its own wage, not 933.33');
+select t.ok((select count(*) = 0 from public.payroll_takes where run_id = :'og75' and employee_id = :'g3') and exists(select 1 from jsonb_array_elements(public.payroll_gaps(:'cx75')) x where x->>'emp' = :'g3' and x->'lines'->0->>'kind' = 'absent' and (x->'lines'->0->>'amount')::numeric = 800),
+  'old payrolls (0370): one day left of three: nothing written, he is listed for HR');
+select t.ok(jsonb_array_length(public.payroll_gaps(:'cx75')) = 1, 'old payrolls (0370): and nobody else', public.payroll_gaps(:'cx75')::text);
+select t.ok((select sum((x->>'days')::numeric) = 12 and sum((x->>'amount')::numeric) between 3199.98 and 3200.02 from jsonb_array_elements(public.trips_taken(:'cx75')) x where x->>'emp' in (:'g1', :'g2', :'g4')), 'old payrolls (0370): their trips, and a leave approved late, are found: twelve days, 3,200', public.trips_taken(:'cx75')::text);
+select public.trips_taken(:'cx75', true) is not null z75 \gset
+select t.ok(t.back75(:'g1') = 1333.33 and t.back75(:'g2') between 1333.33 and 1333.34 and t.back75(:'g4') = 533.33, 'old payrolls (0370): given back as taken');
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'cx75', :'g2', 'leave', 'annual', 'approved', :'w6', :'w7', 2);
+select t.eq(t.back75(:'g2'), 1866.67, 'old payrolls (0370): a late leave over the two real absences: 533.33 more, not 1,866.67');
+select t.err($$select public.payroll_gaps('$$ || :'cx75' || $$', '$$ || :'g3' || $$', 'لا')$$, 'نتيجة', 'old payrolls (0370): reviewed with a word on it');
+select t.eq(jsonb_array_length(public.payroll_gaps(:'cx75', :'g3', 'سُوّي يدويا')), 0, 'old payrolls (0370): then he leaves the list');
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'cx75', :'g3', 'leave', 'annual', 'approved', :'w1', :'w1', 1);
+select t.ok((public.payroll_gaps(:'cx75')->0->>'touched')::boolean and t.back75(:'g3') = 0, 'old payrolls (0370): one of his days changes: nothing guessed, he is listed again');
+
+-- R2: a refund waiting on the draft of the month he leaves goes into his settlement, once
+select (:'m3'::date + interval '1 month')::date m4 \gset
+select t.pr75(:'cx75', :'m4', false) p4 \gset
+select t.back75(:'r6') rf75, t.back75(:'r4') rh75 \gset
+select t.ok(:rf75 > 0 and (select bool_and(settled_run = :'p4') from public.pay_retro_items where employee_id in (:'r6', :'r4') and status = 'approved'), 'refund (0370): it waits on the draft of the month');
+update public.employees set end_date = :'m3'::date + 10 where id = :'r4';
+select public.payroll_prepare(:'cx75', extract(year from :'m4'::date)::int, extract(month from :'m4'::date)::int) is not null z75 \gset
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'p4' and employee_id = :'r4') and (select bool_and(settled_run is null) from public.pay_retro_items where employee_id = :'r4'), 'refund (0370): his line leaves the draft, the refund does not go with it');
+update public.employees set end_date = :'m4'::date + 9, end_reason = 'agree' where id = :'r6';
+select public.payroll_line_recalc(:'p4', :'r6');
+select public.settlement_save(:'r6', :'m4'::date + 9, 'agree') fr75 \gset
+select t.ok((data->'refunds'->>'amount')::numeric = :rf75 and total = round((data->>'total')::numeric + (data->'last'->>'net')::numeric + (data->>'comp_pay')::numeric - (data->>'advance')::numeric + :rf75, 2), 'refund (0370): the settlement names it and pays it', data::text) from public.final_settlements where id = :'fr75';
+insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, amount, status) values (:'cx75', :'r6', :'p3', 2026, 1, 50, 'approved') returning id xi75 \gset
+select t.err($$select public.settlement_act('$$ || :'fr75' || $$', 'approve', null, 'سلّم كل شيء')$$, 'المبالغ المستردة', 'refund (0370): one more since then: worked out again first');
+delete from public.pay_retro_items where id = :'xi75';
+select public.settlement_act(:'fr75', 'approve', null, 'سلّم كل شيء');
+select t.ok((select bool_and(settled_fs = :'fr75' and settled_run is null) from public.pay_retro_items where employee_id = :'r6' and status = 'approved') and not exists(select 1 from public.payroll_lines where run_id = :'p4' and employee_id = :'r6'), 'refund (0370): approved: paid there, and his line left the draft');
+select public.pay_oc_create(:'cx75', 'retro', 'فروقات 370', 2026, 1) or75 \gset
+select public.pay_oc_fill_retro(:'or75') is not null z75 \gset
+select t.ok(not exists(select 1 from public.pay_oc_lines where run_id = :'or75' and employee_id = :'r6') and (select net = :rh75 from public.pay_oc_lines where run_id = :'or75' and employee_id = :'r4'), 'refund (0370): not paid twice by a run of differences; that of the other leaver is found there');
+select public.pay_oc_create(:'cx75', 'settlement', 'مخالصات 370', 2026, 1) os75 \gset
+select t.eq(public.pay_oc_fill_final(:'os75', :'fr75'), (select total from public.final_settlements where id = :'fr75'), 'refund (0370): the run pays the settlement with it, to the riyal');
+select public.pay_oc_remove_line(:'os75', :'r6');
+select public.settlement_reopen(:'fr75', 'مراجعة المبلغ');
+select t.ok((select bool_and(settled_fs is null) from public.pay_retro_items where employee_id = :'r6'), 'refund (0370): reopened, it waits again');
 -- L1: the figures of the day
 select public.day_att(:'cx75', :'d1'::date + 1)->>'missing' m0 \gset
 insert into public.requests(company_id, employee_id, kind, status, from_date, to_date, days, payload) values (:'cx75', :'r1', 'trip', 'approved', :'d1'::date + 1, :'d1'::date + 1, 1, '{"dest":"جدة"}');
