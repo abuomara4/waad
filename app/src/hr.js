@@ -749,10 +749,10 @@ async function payrollRun(page, id) {
   if ($('#rt', page)) $('#rt', page).onclick = () => modal(tr('إرجاع المسير للتعديل'), field('سبب الإرجاع', '<textarea name="n" rows="3"></textarea>') + `<p class="muted small">${esc(tr('تُلغى الاعتمادات السابقة ويعود المسير لمدير الموارد البشرية.'))}</p>`,
     { ok: 'إرجاع', onOk: async f => { await db.rpc('payroll_return', { p_run: id, p_note: f.n || '' }); toast(tr('أُعيد المسير')); route(); } });
   $('#prn', page).onclick = () => payrollPrint(run, lines, em);
-  if ($('#ap', page)) $('#ap', page).onclick = async () => { if (!await confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد')) return; try { await db.rpc('payroll_approve', { p_run: id }); toast('اعتُمد المسير'); if (S.sub && S.sub.status === 'trial' && !S.sub.payroll_proven_on) { await loadContext(); shell(); } route(); } catch (e) { toast(e.message); } };
-  if ($('#pd', page)) $('#pd', page).onclick = () => s81Cash(modal('تسجيل صرف الرواتب', field('من حساب', `<select name="acc">${opt('1120', 'البنك')}${opt('1110', 'الصندوق')}</select>`) + (new Date(Date.UTC(run.year, run.month, 0)).toISOString().slice(0, 10) > today() ? `<p class="small muted">${esc(tr('مصروف الرواتب يُقيّد بتاريخ آخر الشهر. إذا سجلت الصرف اليوم فالقوائم المالية قبل ذلك اليوم تعرض ما دُفع ولا تعرض المصروف بعد.'))}</p>` : ''), { ok: 'تسجيل', onOk: async f => { await db.rpc('payroll_mark_paid', { p_run: id, p_account: f.acc }); toast('سُجل الصرف'); route(); } }), sum('net'));
+  if ($('#ap', page)) $('#ap', page).onclick = async () => { try { if (!await s81Approve(run, em)) return; await db.rpc('payroll_approve', { p_run: id }); toast('اعتُمد المسير'); if (S.sub && S.sub.status === 'trial' && !S.sub.payroll_proven_on) { await loadContext(); shell(); } route(); } catch (e) { toast(e.message); } };
+  if ($('#pd', page)) $('#pd', page).onclick = () => s81Cash(modal('تسجيل صرف الرواتب', field('من حساب', `<select name="acc">${opt('1120', 'البنك')}${opt('1110', 'الصندوق')}</select>`) + (new Date(Date.UTC(run.year, run.month, 0)).toISOString().slice(0, 10) > today() ? `<p class="small muted">${esc(tr('مصروف الرواتب يُقيّد بتاريخ آخر الشهر. إذا سجلت الصرف اليوم فالقوائم المالية قبل ذلك اليوم تعرض ما دُفع ولا تعرض المصروف بعد.'))}</p>` : ''), { ok: 'تسجيل', onOk: async f => { await db.rpc('payroll_mark_paid', { p_run: id, p_account: f.acc }); toast('سُجل الصرف'); route(); } }), sum('net'), HS81.noIban(lines, em), em);
   if ($('#wps', page)) $('#wps', page).onclick = () => wpsFile(run, lines, em);
-  if (typeof soloPayBtn === 'function') soloPayBtn(page, run);   // 0293: the sole owner approves in one step
+  if (typeof soloPayBtn === 'function') soloPayBtn(page, run, em);   // 0293: the sole owner approves in one step
   if ($('#bkf', page)) $('#bkf', page).onclick = () => bankFile(run, lines, em);
   $('#gos', page).onclick = () => gosiReport(run, em).catch(er => toast(er.message));
 }
@@ -933,7 +933,7 @@ VIEWS['#/eos'] = async (page, arg, q) => {
             + `<p>${esc(tr('أقر أنا الموقع أدناه باستلامي جميع مستحقاتي المبينة أعلاه، وأنه لا توجد لي أي مطالبات أخرى لدى المنشأة.'))}</p>`
             + `<div class="row" style="justify-content:space-between;margin-top:14mm">${['الموظف: الاسم والتوقيع والتاريخ', 'الموارد البشرية', 'المالية'].map(t => `<div style="min-width:52mm"><div>${esc(tr(t))}</div><div style="border-bottom:1px dotted #777;height:12mm"></div></div>`).join('')}</div>`;
           printBlock(n, tr('مخالصة نهائية')); };
-        eosDraft(page, v, x);
+        eosDraft(page, v, x, fs);
         return;
       }
       if (!(+v.w > 0) || !v.s || !v.t) return showErr($('#er', page), 'أكمل الأجر والتواريخ');

@@ -27,6 +27,7 @@ async function eosFixed(page, v, em) {
       ${!fs.entry_id && !byRun && fin ? `<button type="button" class="btn" id="epost">${esc(tr('ترحيل المخالصة محاسبيا'))}</button>` : ''}
       ${fs.status === 'approved' && isHR() && !(sig && sig.status === 'signed') ? `<button type="button" class="btn danger" id="ereopen">${esc(tr('إعادة فتح المخالصة'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('آخر موعد للصرف'))} <span class="num">${fdate(fs.due_on)}</span> ${esc(tr('(م88)'))}. ${esc(tr('للصرف بملف البنك أضفها إلى «مسيرات خارج الدورة» من نوع مخالصات، فتُسجل مصروفة معه.'))}</p>`;
+  s81Stale(box, fs);
   const on = (id, fn) => { const b = $('#' + id, box); if (b) b.onclick = () => fn(b); };
   on('eprint', () => { const n = document.createElement('div');
     n.innerHTML = `<p>${esc(tr('الموظف'))}: <b data-nt>${esc(e.full_name || '')}</b> · ${esc(tr('الرقم الوظيفي'))} <span class="num">${esc(e.emp_no || '')}</span></p><p>${esc(tr('آخر يوم عمل'))}: <span class="num">${esc(fs.end_date)}</span> · ${esc(tr(EOS_REASONS[fs.reason] || ''))}</p>${$('.tw', box).outerHTML}
@@ -51,7 +52,7 @@ function dealSet(req, yes, change, gone, done, btn) {
     ${field(cons ? 'السبب ومرجع الموافقة' : 'السبب', '<textarea name="n" rows="3" required minlength="5" maxlength="500"></textarea>', 'wide')}`, { ok: 'حفظ', onOk: async f => { await go(f.n, f.ok); done(); } });
 }
 // a settlement not approved yet is a draft: nothing is posted or signed from it
-function eosDraft(page, v, x) {
+function eosDraft(page, v, x, fs) {
   const box = $('#er', page), f = $('#ef', page); ['esign', 'epost'].forEach(id => { const b = $('#' + id, box); if (b) b.remove(); });
   const p = $('#eprint', box); if (p) { p.textContent = tr('طباعة مسودة'); const go = p.onclick; p.onclick = () => { const t = $('.tw', box), m = document.createElement('p'); m.innerHTML = `<b>${esc(tr('مسودة غير معتمدة'))}</b>`; t.prepend(m); try { go(); } finally { m.remove(); } }; p.insertAdjacentHTML('afterend', `<span class="small muted">${esc(tr('التوقيع والترحيل والصرف بعد الاعتماد من «مستحقات نهاية الخدمة»'))}</span>`); }
   const N = x.notice || {}, note = N.ask ? '' : eosNotice(N);
@@ -62,6 +63,7 @@ function eosDraft(page, v, x) {
   if (!N.ask && v.r === 'resign' && N.required && (N.short > 0 || N.unknown)) { const b = document.createElement('div'); b.className = 'row'; b.style.cssText = 'gap:8px;margin-top:10px;align-items:end;flex-wrap:wrap';
     b.innerHTML = `<div>${field('المنشأة أعفته من المهلة: اسم من أعفاه', `<input name="nwx" maxlength="150">`)}</div><button type="button" class="btn sm" id="nwb">${esc(tr('تطبيق الإعفاء'))}</button>`;
     $('.tw', box).insertAdjacentElement('afterend', b); $('#nwb', b).onclick = () => { f.nw.value = $('[name=nwx]', b).value.trim(); f.requestSubmit(); }; }
+  if (fs) s81Typed(box, fs, x, () => f.requestSubmit()); s81Later(box, fs, x, () => f.requestSubmit());
   const dl = (N.accepted || {}).deal;   // the answer is fixed once approved: the owner or an admin reopens it with a reason
   if (dl && dl.agreed != null && N.basis !== '79b' && has('owner', 'admin')) { const b = document.createElement('div'); b.style.marginTop = '8px'; b.innerHTML = `<button type="button" class="btn sm" id="dealch">${esc(tr('تغيير جواب المهلة'))}</button>`;
     ($('[data-eosn]', box) || $('.tw', box)).insertAdjacentElement('afterend', b); $('#dealch', b).onclick = e => dealSet(N.accepted.request, !dl.agreed, true, v.t <= today(), () => f.requestSubmit(), e.currentTarget); }

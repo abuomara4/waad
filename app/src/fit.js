@@ -103,12 +103,12 @@ async function fitSteps() {
 
 /* ---------- F12: one-step approval for the sole owner ---------- */
 const soloOne = () => !!(FIT.solo && FIT.solo.solo && FIT.solo.mode === 'one' && has('owner'));
-function soloPayBtn(page, run) {
+function soloPayBtn(page, run, em) {
   if (!run || run.status !== 'draft' || !soloOne()) return;
   const anchor = $('#ap', page) || $('#sg', page); if (!anchor || $('#solop', page)) return;
   anchor.insertAdjacentHTML('beforebegin', `<button type="button" class="btn pri" id="solop">${esc(tr('اعتماد المسير بخطوة واحدة'))}</button>`);
   $('#solop', page).onclick = async () => {
-    if (!await confirmBox('اعتماد المسير بخطوة واحدة', 'أنت المسؤول الوحيد في المنشأة فيُسجَّل اعتمادك عن الموارد البشرية والمالية والإدارة معا مع ملاحظة في السجل ثم يُرحّل قيد الاستحقاق', 'اعتماد')) return;
+    if (!await s81Approve(run, em || {}, 'اعتماد المسير بخطوة واحدة', 'أنت المسؤول الوحيد في المنشأة فيُسجَّل اعتمادك عن الموارد البشرية والمالية والإدارة معا مع ملاحظة في السجل ثم يُرحّل قيد الاستحقاق')) return;
     busy($('#solop', page), async () => { try { await db.rpc('payroll_solo_approve', { p_run: run.id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
   };
 }
