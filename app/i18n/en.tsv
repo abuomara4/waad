@@ -234,6 +234,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أجر الساعة الفعلي	the actual hourly wage
 أجر الشهر الأخير على أساس	The last month's wage is based on
 أجر الشهر السابق	Wage of the month before
+أجر الشهر السابق لم يُصرف	The wage of the month before was not paid
 أجر المهنة	Profession's wage
 أجر المهنة في قرارات التوطين	Profession wage in localization decisions
 أجر الموظف الفعلي مع تكلفة المركز	The employee's actual wage plus the centre's cost
@@ -1033,6 +1034,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد	Repeat
 أعد احتساب التذاكر المفتوحة	Recalculate open tickets
 أعد احتساب المسير المسودة ليظهر أثره	Recalculate the draft payroll to see its effect
+أعد احتساب المسير ليدخلوا فيه	Recalculate the payroll so that they are in it
 أعد الإرسال	Send again
 أعد الإرسال الآن	Resend now
 أعد الاختبار	Retake the quiz
@@ -1058,6 +1060,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد فتحها بسبب	Reopen it with a reason
 أعد فتحها بسبب أولا	Reopen it with a reason first
 أعد فتحها لإضافة ملاحظة	reopen it to add a finding
+أعد فتحها واحسبها من جديد	Reopen it and work it out again
 أعد للموظف	refund the employee
 أعداد فقط	counts only
 أعداد وتواريخ فقط	Counts and dates only
@@ -2117,6 +2120,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُضيف من النسخة	Added from the backup
 أُضيفت	Added
 أُضيفت إلى الرحلة	Added to the trip
+أُضيفت إلى المخالصة	added to the settlement
 أُضيفت البيانات التجريبية	Sample data added
 أُضيفت الساعات	Hours added
 أُضيفت الصورة	Photo added
@@ -2787,6 +2791,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إضافة وتعديل	additions and edits
 إضافة وحذف وكلمات المرور	add, remove, passwords
 إضافة وردية أخرى بعد الحفظ	Add another shift after saving
+إضافتها إلى المخالصة	Add to the settlement
 إضافي	Overtime
 إضافي غير معتاد	Unusual overtime
 إضافي معتمد	Approved overtime
@@ -3646,6 +3651,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 احفظ الرمز أولاً	Save the code first
 احفظ الرمز الآن في مكان آمن	Save the key now in a safe place
 احفظ العنوان والنص قالبا لنا باسم الرسالة	Save the subject and text as our template under the message's name
+احفظ المخالصة أولا ثم قرر	Save the settlement first, then decide
 احفظ المستند	Save the document
 احفظ الملف بترميز	Save the file in the encoding
 احفظ الملف بصيغة	save the file as
@@ -4580,6 +4586,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اصرف المبلغ بمسير فروقات من	pay the amount with a run of differences from
 اصرف الوحدة البديلة من المخزون أولا	Issue the replacement unit from stock first
 اصرف لهم بطريقة أخرى أو أكمل آيبانهم	Pay them another way or complete their IBAN
+اصرفه بمسير خارج الدورة	Pay it with an off-cycle run
 اصرفها بتسوية مخزون على رقمها	issue it with a stock adjustment on its serial number
 اصرفها صرفا إضافيا بسبب	issue it as an extra issue with a reason
 اضغط	press
@@ -4761,6 +4768,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اعتماد ثانٍ	second approval
 اعتماد ثانٍ للدفعات	Second approval for payments
 اعتماد جديد	New approval
+اعتماد دونهم	Approve without them
 اعتماد طلب التسجيل	Approve the registration request
 اعتماد طلب موظف	Employee request approved
 اعتماد طلبات فريقه ومتابعة حضورهم	approves the team's requests and follows their attendance
@@ -4847,6 +4855,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اعتُمد طلبك	Your request was approved
 اعتُمد في	Approved on
 اعتُمد قبل حفظ الإصدارات	Approved before versions were kept
+اعتُمد مسير الشهر السابق دون هذا الموظف	The payroll of the month before was approved without this employee
 اعتُمد مسير الشهر وفيه أجره	The month's payroll was approved with this wage in it
 اعتُمد مسيره دون هذا الموظف	its payroll was approved without this employee
 اعتُمد وحُوّل	Approved and transferred
@@ -13376,6 +13385,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تحت المتابعة	Under follow-up
 تحت كل شهر	Under each month
 تحتاج	You need
+تحتاج إعادة فتح	Needs reopening
 تحتاج اعتماد المالك أو الإدارة أو المالية قبل الترحيل	Needs approval from the owner, management or finance before posting
 تحتاج اعتمادا قبل الترحيل	Needs approval before posting
 تحتاج تطبيق مصادقة في جوالك مثل	You need an authenticator app on your phone, such as
@@ -13716,6 +13726,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ترك العمل أو الانصراف قبل الميعاد دون إذن أو عذر مقبول بما يتجاوز	Leaving work or departing early without permission or an acceptable excuse by more than
 ترك العمل لقوة قاهرة	Leaving work due to force majeure
 ترك العمل مع بقاء الحقوق	Leaving work with rights retained
+تركها	Drop
 تركي	Turkish
 تركّز متوسط	Medium concentration
 تركّز مرتفع	High concentration
@@ -15324,6 +15335,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تُرسل فواتير الفرع الجديدة عبر وحدة المنشأة	The branch's new invoices go through the company's unit
 تُرسل للمتجر	Sent to the store
 تُرسى المناقصة بعد فتح المظاريف المالية	The tender is awarded after opening the financial envelopes
+تُركت ولا تُصرف	dropped and not paid
 تُستبدل المادة المنشورة فقط	Only a published entry can be superseded
 تُستثنى العطل الرسمية المسجلة في المنشأة	The company's recorded public holidays are excluded
 تُستحق بعد	Due after
@@ -15361,6 +15373,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تُصرف منه الفواتير الجديدة ويُستلم فيه ما لم يُختر غيره	New invoices take from it and goods are received in it unless another is chosen
 تُصرف نقدا	paid in cash
 تُصفّى حقوق العامل خلال أسبوع من انتهاء العلاقة	The worker's rights are settled within a week of the end of the relationship
+تُضاف أو تُترك	add or drop
 تُضاف إلى صلاحيات دوره العامة في	Added to the general permissions of the role in
 تُضاف إليها صلاحياته وأجهزته	his access and devices are added
 تُضاف البيانات التجريبية فقط لمنشأة جديدة بلا موظفين	Sample data is only added to a new company with no employees
@@ -15539,6 +15552,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم اطبعها على لفة ملصقات أو ورقة	then print them on a label roll or an
 ثم اعتماد وصرف في المسير	Then approval and payment in the payroll run
 ثم اعتمد الختامي	then approve the final claim
+ثم اعتمدها	then approve it
 ثم اعتمدها من	then approve it from
 ثم افتح الرابط مرة أخرى	then open the link again
 ثم افتحه من أيقونته وفعّل التنبيهات	then open it from its icon and turn notifications on
@@ -16539,6 +16553,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حسميات أخرى	Other deductions
 حسميات أيام لا يُعرف يومها بدقة	Day deductions whose exact days are not known
 حسميات غير معتادة	Unusual deductions
+حسميات كُتبت في مسير بعد شهر خروجه	Deductions written in a payroll after the month of leaving
+حسميات لا تدخل المخالصة	Deductions that do not enter the settlement
 حسن تنفيذ	Performance
 حصاد السنة	Year in review
 حصاد السنة قبل التجديد	Year in review before renewal
@@ -17583,6 +17599,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع الدرس وأعد المحاولة	review the lesson and try again
 راجع الربط ثم احفظ	Check the links, then save
 راجع السبب	see the reason
+راجع السبب واصرفه بمسير خارج الدورة	Check why, and pay it with an off-cycle run
 راجع السياسة وحاول مرة أخرى	review the policy and try again
 راجع الصنف في لوحة المتجر	review the item in the store's dashboard
 راجع الطلب في	review the order in
@@ -18508,6 +18525,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سارية	Active
 ساعات	hours
 ساعات إجازة تعويضية	Compensatory leave hours
+ساعات إضافي كُتبت في مسير بعد شهر خروجه	Overtime hours written in a payroll after the month of leaving
 ساعات إضافية	Overtime hours
 ساعات إضافية مسموحة لكل قسم في الشهر	Overtime hours allowed per department each month
 ساعات الآلات	Machine hours
@@ -22164,6 +22182,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في مسير	in payroll run
 في مسير الرواتب	In the payroll
 في مسير خارج الدورة	in an off-cycle payroll run
+في مسير لاحق مبالغ أو ساعات مكتوبة للموظف	A later payroll has amounts or hours written for the employee
 في مسير معتمد ولا حضور مسجلا فيها	in an approved payroll with no attendance recorded
 في مصرف الراجحي	at Al Rajhi Bank
 في مكان واحد	in one place
@@ -22527,6 +22546,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرارات مطلوب منك تنفيذها	resolutions you are asked to carry out
 قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك	Decisions for one activity need you to link their titles yourself
 قرارك	Your decision
+قرر إضافتها إلى المخالصة أو تركها	decide whether to add them to the settlement or drop them
 قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
 قرض	Loan
@@ -24148,6 +24168,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا تُطلب منه الصورة ولا السبب	He is asked for neither a photo nor a reason
 لا تُعاد كلمة مروره إلا بطلب منه من	the password is reset only after their own request from
 لا تُعتمد الشهادة	the certificate is not approved
+لا تُعتمد المخالصة قبل قرارك	The settlement is not approved before you decide
 لا تُعدَّل الاحتياطات بعد بدء العمل أو إغلاق التصريح	Precautions cannot be changed after work starts or the permit is closed
 لا تُعدَّل المطالبة بعد تقديمها	A claim cannot be edited after it is submitted
 لا تُعدَّل بنوده	its lines cannot be changed
@@ -26524,6 +26545,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مخاطر حرجة وعالية	Critical and high risks
 مخاطر عالية	High risk
 مخاطر مفتوحة	Open risks
+مخالصات تعتمد على هذا المسير وأصحابها ليسوا فيه	Settlements that count on this payroll, of people who are not in it
 مخالصات نهائية	Final settlements
 مخالصة	Final settlement
 مخالصة في المنشأة الأولى وبداية جديدة	Final settlement at the first company and a fresh start
@@ -27817,6 +27839,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مكافآت وبدلات أعضاء المجالس واللجان	Board and committee remuneration and allowances
 مكافأة	Bonus
 مكافأة الترشيح	Referral bonus
+مكافأة كُتبت في مسير بعد شهر خروجه	Bonus written in a payroll after the month of leaving
 مكافأة نهاية الخدمة	End-of-service award
 مكافأة نهاية الخدمة المستحقة لكل الموظفين في تاريخ	End-of-service award due to all employees on
 مكافأة نهاية الخدمة والمخالصة	End-of-service award and settlement
@@ -27865,6 +27888,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مكتبي	Office
 مكتمل	Completed
 مكتملة	Completed
+مكتوب للموظف في مسير بعد شهر خروجه	Written for the employee in a payroll after the month of leaving
 مكتوبة	Written
 مكتوبة في بنده من مسير الشهر	It is written in the employee's line of the month's payroll
 مكرر	Duplicate
@@ -30031,6 +30055,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وإلزامية من	required from
 وإلى أي حد	up to what limit
 وإن اختلف شيء لا يُسجَّل الطلب ويظهر لك السبب	If anything differs the order is not recorded and you see the reason
+وإن اعتمدته دونهم فأعد فتح مخالصاتهم	If you approve it without them, reopen their settlements
 وإن تكرر ذلك فجرّب متصفحا أو شبكة أخرى	and if it happens again, try another browser or network
 وإن تكرر فأبلغ دعم وعد	if it happens again, tell Waad support
 وإن طال النص نزل ما تحته ولا يُغطى شيء	and if the text is long, what is under it moves down and nothing is covered
@@ -30397,6 +30422,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والمحذوفات	and deleted records
 والمحسوبة	and the calculated one is
 والمخاطر وقائمة الحظر	and risks and the block list
+والمخالصة تحيل أجره إليه	and the settlement leaves that wage to it
 والمخالفات المنسوبة إليك	fines in your name
 والمخزون	and stock
 والمخصصات	and provisions
@@ -31302,6 +31328,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا تفصح عن المعلومات الداخلية لأحد	and do not disclose inside information to anyone
 ولا تنهي الخطة العقد وحدها	and the plan doesn't end the contract on its own
 ولا تُجمع مع بعضها لأن طبيعتها مختلفة	they are not added up because they are of different kinds
+ولا تُحسم هنا	and not taken here
 ولا تُحفظ كلمة مرور	and no password is kept
 ولا تُدخل أصله والتزامه في الأرصدة الافتتاحية	and leave its asset and liability out of the opening balances
 ولا تُصرف للمورد دفعات حتى يُبت فيه	and no payments are made to the supplier until it is decided

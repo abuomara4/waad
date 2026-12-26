@@ -183,11 +183,62 @@ begin
   if public.fs_day_settled(p_emp, p_day, false) then raise exception 'يوم % دخل في مخالصة الموظف المعتمدة: أعد فتحها بسبب، ثم عدّل الحضور وأعد حسابها', p_day using errcode = '22023'; end if;
 end $$;
 revoke all on function public.fs_day_settled(uuid, date, boolean), public.fs_ot_check(uuid, date) from public, anon, authenticated;
+-- hours, a bonus or a deduction typed by hand in his line of a payroll after the month he left in. That line goes (payroll_prepare, or the approval of the settlement), so
+-- what was typed is kept here and named in the settlement until HR decides: into it, or dropped. Nothing is added by itself
+alter table public.final_settlements add column if not exists later jsonb;      -- the figures decided on, and the decision (act: add | drop)
+create table if not exists public.payroll_typed_left (
+  employee_id uuid not null references public.employees(id) on delete cascade,
+  company_id uuid not null references public.companies(id) on delete cascade,
+  month date not null, bonus numeric not null default 0, ot numeric not null default 0, ded numeric not null default 0,
+  primary key (employee_id, month));
+create index if not exists payroll_typed_left_co on public.payroll_typed_left(company_id);
+alter table public.payroll_typed_left enable row level security;
+revoke all on public.payroll_typed_left from public, anon, authenticated;
+drop trigger if exists a0_ro_guard on public.payroll_typed_left;
+create trigger a0_ro_guard before insert or update or delete on public.payroll_typed_left for each row execute function public.ro_guard();
+create or replace function public.settle_later(p_emp uuid, p_end date) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare x record; f record;
+begin
+  with l as (select make_date(r.year, r.month, 1) m, greatest(0, l.bonus - coalesce((select sum(k.amount) from public.commissions k where k.employee_id = p_emp and k.payroll_run_id = r.id), 0)) b, l.overtime_hours o, l.deductions + l.damages d
+               from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = p_emp and r.status = 'draft' and make_date(r.year, r.month, 1) > p_end)
+  select coalesce(sum(z.b), 0) b, coalesce(sum(z.o), 0) o, coalesce(sum(z.d), 0) d into x from (select * from l union all select k.month, k.bonus, k.ot, k.ded from public.payroll_typed_left k where k.employee_id = p_emp and k.month > p_end and not exists(select 1 from l where l.m = k.month)) z;
+  select s.later into f from public.final_settlements s where s.employee_id = p_emp and s.status = 'draft' and s.end_date = p_end;
+  if x.b + x.o + x.d = 0 then return f.later; end if;                          -- opened again: the lines are gone, the decision stays and may be changed
+  return jsonb_build_object('bonus', x.b, 'ot', x.o, 'ded', x.d) || case when f.later->'bonus' = to_jsonb(x.b) and f.later->'ot' = to_jsonb(x.o) and f.later->'ded' = to_jsonb(x.d) then jsonb_build_object('act', f.later->'act') else '{}' end;
+end $$;
+revoke all on function public.settle_later(uuid, date) from public, anon, authenticated;
+create or replace function public.settlement_later_set(p_id uuid, p_add boolean) returns void language plpgsql security definer set search_path = public as $$
+declare f public.final_settlements; j jsonb;
+begin
+  select * into f from public.final_settlements where id = p_id for update;
+  if not found or not coalesce(public.has_role(f.company_id, array['owner','admin','hr']), false) or not coalesce(public.hr4_emp_ok(f.company_id, f.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  perform public.fp_need(f.company_id, array['pay'], f.employee_id); perform public.not_own_pay(f.company_id, f.employee_id);
+  if f.status <> 'draft' then raise exception 'المخالصة معتمدة ولا تُعدّل'; end if;
+  j := public.settle_later(f.employee_id, f.end_date);
+  if p_add is null or j is null then raise exception 'اختيار غير صحيح'; end if;
+  update public.final_settlements set later = j || jsonb_build_object('act', case when p_add then 'add' else 'drop' end) where id = p_id;
+end $$;
+revoke all on function public.settlement_later_set(uuid, boolean) from public, anon; grant execute on function public.settlement_later_set(uuid, boolean) to authenticated;
+-- a settlement that leaves the month before to its payroll, and that payroll was approved without him: nobody pays it until the settlement is opened again
+create or replace function public.fs_prev_missing(p_emp uuid, p_end date, p_left jsonb) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from jsonb_array_elements(case when jsonb_typeof(p_left) = 'array' then p_left else '[]' end) y where y->>'k' in ('prev_run', 'prev_none'))
+    and not exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = p_emp and make_date(r.year, r.month, 1) = (date_trunc('month', p_end) - interval '1 month')::date) $$;
+revoke all on function public.fs_prev_missing(uuid, date, jsonb) from public, anon, authenticated;
+create or replace function public.settlement_stale(p_id uuid) returns boolean language plpgsql stable security definer set search_path = public as $$
+declare f public.final_settlements;
+begin
+  select * into f from public.final_settlements where id = p_id;
+  if not found or not coalesce(public.has_role(f.company_id, array['owner','admin','hr','finance']), false) or not coalesce(public.hr4_emp_ok(f.company_id, f.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  perform public.fp_need(f.company_id, array['pay'], f.employee_id);
+  return public.fs_prev_missing(f.employee_id, f.end_date, f.data->'left') and exists(select 1 from public.payroll_runs r join public.employees e on e.id = f.employee_id
+    where r.company_id = f.company_id and make_date(r.year, r.month, 1) = (date_trunc('month', f.end_date) - interval '1 month')::date and r.status <> 'draft' and r.group_id is not distinct from e.pay_group_id);
+end $$;
+revoke all on function public.settlement_stale(uuid) from public, anon; grant execute on function public.settlement_stale(uuid) to authenticated;
 -- p_last = the wage part as settlement_calc has it. The same rules and the same days as a payroll line (payroll_line_recalc): a day belongs to one of the two
 create or replace function public.settle_month(p_emp uuid, p_end date, p_paid boolean, p_last jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare e public.employees; c public.companies; ms date := date_trunc('month', p_end)::date; me date; nx date; pp record; thr date; pv boolean; fr date; wm record; h numeric; g numeric; hr numeric;
   o_min int := 0; o_open int := 0; l_min int := 0; typ numeric := 0; bon numeric := 0; ot numeric := 0; lt numeric := 0; sk record; su record; sd numeric := 0; sa numeric := 0; xd numeric := 0; xa numeric := 0;
-  cm numeric := 0; cid jsonb := '[]'; dr record; pd record; du int := 0; da int := 0; dp numeric := 0; din int := 0; rm numeric; lft jsonb := '[]'; short numeric := 0; t numeric; n int; a numeric; mon boolean;
+  cm numeric := 0; cid jsonb := '[]'; dr record; pd record; du int := 0; da int := 0; dp numeric := 0; din int := 0; rm numeric; lft jsonb := '[]'; lt2 jsonb; short numeric := 0; t numeric; n int; a numeric; mon boolean;
 begin
   select * into e from public.employees where id = p_emp; select * into c from public.companies where id = e.company_id;
   me := (ms + interval '1 month - 1 day')::date; nx := me + 1; mon := coalesce(e.pay_basis, 'monthly') = 'monthly'; h := public.emp_day_hours(p_emp);
@@ -214,6 +265,8 @@ begin
       select case when typ + bon = 0 then coalesce((f.typed->>'ot')::numeric, 0) else typ end, case when typ + bon = 0 then coalesce((f.typed->>'bonus')::numeric, 0) else bon end into typ, bon from (select 1) o left join public.final_settlements f on f.employee_id = p_emp and f.status = 'draft' and f.end_date = p_end limit 1; end if;
     if not c.att_enabled then   -- as payroll_ot_fill: without attendance the approved requests are the hours
       typ := greatest(typ, coalesce((select sum((q.payload->>'hours')::numeric) from public.requests q where q.employee_id = p_emp and q.kind = 'overtime' and q.status = 'approved' and q.from_date between fr and p_end), 0)); end if;
+    lt2 := public.settle_later(p_emp, p_end);   -- typed in a later payroll: only what HR decided to add
+    if lt2->>'act' = 'add' then typ := typ + (lt2->>'ot')::numeric; bon := bon + (lt2->>'bonus')::numeric; end if;
     ot := round(public.ot_by_day(p_emp, fr, p_end, h) + hr * typ, 2);
     if c.att_deduct_late then lt := round(g / 30 / h / 60 * l_min, 2); end if;
     -- sick leave at part of the wage or none (Art. 117), unpaid leave and absence outside the days the wage part already looked at
@@ -253,9 +306,14 @@ begin
     if n > 0 then lft := lft || jsonb_build_object('k', 'over', 'n', n, 'amt', a); end if; end if;
   select coalesce(sum(p.fine - coalesce((select sum(x.amount) from public.penalty_deductions x join public.payroll_runs r on r.id = x.run_id where x.penalty_id = p.id and r.status <> 'draft'), 0)), 0) into a from public.penalties p where p.employee_id = p_emp and p.status = 'applied' and p.fine > 0;
   a := a + coalesce(dr.ded, 0); if a > 0 then lft := lft || jsonb_build_object('k', 'fines', 'amt', a); end if;
+  if lt2 is not null then
+    if lt2->>'act' is distinct from 'add' then
+      if (lt2->>'bonus')::numeric > 0 then lft := lft || jsonb_build_object('k', 'later_bonus', 'amt', (lt2->>'bonus')::numeric); end if;
+      if (lt2->>'ot')::numeric > 0 then lft := lft || jsonb_build_object('k', 'later_ot', 'n', (lt2->>'ot')::numeric); end if; end if;
+    if (lt2->>'ded')::numeric > 0 then lft := lft || jsonb_build_object('k', 'later_ded', 'amt', (lt2->>'ded')::numeric); end if; end if;
   if short > 0 then lft := lft || jsonb_build_object('k', 'short', 'amt', short); end if;
   return p_last || jsonb_build_object('from', case when mon and fr <= p_end then fr end, 'hours', h, 'ot_min', o_min, 'ot_typed', typ, 'ot', ot, 'late_min', l_min, 'late', lt, 'sick_days', sd, 'sick', sa, 'bonus', bon, 'commission', cm, 'commission_ids', cid,
-    'absent_days', (p_last->>'absent_days')::numeric + xd, 'absent', (p_last->>'absent')::numeric + xa, 'net', (p_last->>'net')::numeric + ot + bon + cm - xa - sa - lt, 'left', lft);
+    'absent_days', (p_last->>'absent_days')::numeric + xd, 'absent', (p_last->>'absent')::numeric + xa, 'net', (p_last->>'net')::numeric + ot + bon + cm - xa - sa - lt, 'left', lft) || case when lt2 is null then '{}' else jsonb_build_object('later', lt2) end;
 end $$;
 -- a raise written after a payroll it reaches back into was approved, and not looked at yet on #/retro (E12)
 create or replace function public.raise_unpaid(p_emp uuid) returns boolean language sql stable security definer set search_path = public as $$
@@ -292,7 +350,9 @@ select pg_temp.p75('settlement_act', $a$    select array_agg(distinct settled_ru
     begin
       if (y->'last') - 'left' is distinct from (f.data->'last') - 'left' or y->'takes' is distinct from f.data->'takes' or y->'comp_pay' is distinct from f.data->'comp_pay' then
         raise exception 'تغيّر أجر الشهر الأخير أو ما على الموظف بعد حساب المخالصة: أعد حسابها واحفظها ثم اعتمدها'; end if;
-      update public.final_settlements set data = data || jsonb_build_object('left', y->'left'), typed = jsonb_build_object('ot', y->'last'->'ot_typed', 'bonus', y->'last'->'bonus') where id = p_id;
+      if y->'last' ? 'later' and y->'last'->'later'->>'act' is null then raise exception 'في مسير لاحق مبالغ أو ساعات مكتوبة للموظف: قرر إضافتها إلى المخالصة أو تركها، ثم اعتمدها'; end if;
+      update public.final_settlements set data = data || jsonb_build_object('left', y->'left'), later = y->'last'->'later', typed = (select jsonb_build_object('ot', (y->'last'->>'ot_typed')::numeric - case when z.a then (y->'last'->'later'->>'ot')::numeric else 0 end,
+        'bonus', (y->'last'->>'bonus')::numeric - case when z.a then (y->'last'->'later'->>'bonus')::numeric else 0 end) from (select coalesce(y->'last'->'later'->>'act' = 'add', false) a) z) where id = p_id;
     end;
     select array_agg(distinct settled_run) into v_runs$n$);
 select pg_temp.p75('settlement_act', $a$    update public.final_settlements set status = 'approved',$a$, $n$    update public.commissions set status = 'payroll', payroll_run_id = null, settled_fs = p_id where employee_id = f.employee_id and id in (select jsonb_array_elements_text(f.data->'last'->'commission_ids')::uuid);
@@ -301,10 +361,16 @@ select pg_temp.p75('settlement_act', $a$    update public.final_settlements set 
 select pg_temp.p75('settlement_act', $a$    update public.commissions set status = 'payroll', payroll_run_id = null, settled_fs = p_id$a$, $n$    -- a payroll of a later month prepared before he was known to leave: his line and his instalments leave it (its commissions are paid here)
     delete from public.advance_deductions d using public.payroll_runs r, public.requests q where d.run_id = r.id and r.company_id = f.company_id and r.status = 'draft' and make_date(r.year, r.month, 1) >= date_trunc('month', f.end_date)::date and q.id = d.request_id and q.employee_id = f.employee_id;
     delete from public.payroll_lines l using public.payroll_runs r where l.run_id = r.id and r.company_id = f.company_id and r.status = 'draft' and make_date(r.year, r.month, 1) > f.end_date and l.employee_id = f.employee_id;
+    delete from public.payroll_typed_left where employee_id = f.employee_id;   -- decided on, and kept in final_settlements.later
     update public.commissions set status = 'payroll', payroll_run_id = null, settled_fs = p_id$n$);
 select pg_temp.p75('settlement_reopen', $a$  update public.pay_retro_items set settled_fs = null where settled_fs = p_id;$a$, $n$  update public.pay_retro_items set settled_fs = null where settled_fs = p_id;
   update public.commissions set status = 'approved', settled_fs = null where settled_fs = p_id; delete from public.settlement_takes where settlement_id = p_id;   -- 0375$n$);
-select pg_temp.p75('payroll_line_left', $a$    delete from public.payroll_takes where run_id = old.run_id$a$, $n$    update public.commissions set status = 'approved', payroll_run_id = null where payroll_run_id = old.run_id and employee_id = old.employee_id and status = 'payroll';   -- 0375
+select pg_temp.p75('payroll_line_left', $a$    delete from public.payroll_takes where run_id = old.run_id$a$, $n$    insert into public.payroll_typed_left(employee_id, company_id, month, bonus, ot, ded)
+      select e.id, e.company_id, make_date(r.year, r.month, 1), z.b, old.overtime_hours, old.deductions + old.damages from public.payroll_runs r join public.employees e on e.id = old.employee_id
+        cross join lateral (select greatest(0, old.bonus - coalesce((select sum(k.amount) from public.commissions k where k.employee_id = e.id and k.payroll_run_id = r.id), 0)) b) z
+       where r.id = old.run_id and make_date(r.year, r.month, 1) > e.end_date and z.b + old.overtime_hours + old.deductions + old.damages > 0
+      on conflict (employee_id, month) do update set bonus = excluded.bonus, ot = excluded.ot, ded = excluded.ded;
+    update public.commissions set status = 'approved', payroll_run_id = null where payroll_run_id = old.run_id and employee_id = old.employee_id and status = 'payroll';   -- 0375
     -- what the draft was to take from him goes with his line: a loan, a fine, leave or housing paid early is owed as before
     delete from public.advance_deductions d using public.requests q where d.run_id = old.run_id and q.id = d.request_id and q.employee_id = old.employee_id;
     delete from public.penalty_deductions d using public.penalties p where d.run_id = old.run_id and p.id = d.penalty_id and p.employee_id = old.employee_id;
@@ -338,7 +404,7 @@ begin
 end $$;
 revoke all on function public.settlement_typed_set(uuid, numeric, numeric) from public, anon; grant execute on function public.settlement_typed_set(uuid, numeric, numeric) to authenticated;
 select pg_temp.p75('settle_link_view', $a$'comp_hours','comp_pay','advance']) k)$a$, $n$'comp_hours','comp_pay','advance','owes']) k)$n$);
-select pg_temp.p75('settle_link_view', $a$(f.data->'last') - 'gosi_er' - 'covered'$a$, $n$(f.data->'last') - 'gosi_er' - 'covered' - 'commission_ids' - 'left' - 'from' - 'prev_from'$n$);
+select pg_temp.p75('settle_link_view', $a$(f.data->'last') - 'gosi_er' - 'covered'$a$, $n$(f.data->'last') - 'gosi_er' - 'covered' - 'commission_ids' - 'left' - 'from' - 'prev_from' - 'later'$n$);
 
 /* ================= 4. one journal entry for a settlement, whichever screen it is posted from (E5) ================= */
 -- wages, notice, Art. 77 and tickets to 5200, the award to its provision, leave to its own, fines given back from 2450; what he owes back to 1500
@@ -551,6 +617,10 @@ begin
          and (exists(select 1 from public.salary_history h where h.employee_id = e.id and h.wage_change and h.effective_on < make_date(r.year, r.month, 1) and h.created_at > now() - interval '12 months')
            or exists(select 1 from public.employee_allowances a where a.employee_id = e.id and a.start_on < make_date(r.year, r.month, 1) and a.created_at > now() - interval '12 months'))
          and public.raise_unpaid(e.id)), '[]') else '[]' end,
+    -- settlements that leave this month to this payroll, of people who are not in it: approved like this, nobody pays their days
+    'settle_miss', case when r.status = 'draft' then coalesce((select jsonb_agg(f.employee_id order by e.emp_no) from public.final_settlements f join public.employees e on e.id = f.employee_id
+       where f.company_id = r.company_id and f.status <> 'cancelled' and f.end_date > me and f.end_date <= (me + 1 + interval '1 month - 1 day')::date and e.pay_group_id is not distinct from r.group_id
+         and public.fs_prev_missing(f.employee_id, f.end_date, f.data->'left') and (not lim or (r.company_id, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))), '[]') else '[]' end,
     'no_iban', coalesce((select jsonb_agg(e.id order by e.emp_no) from public.payroll_lines l join public.employees e on e.id = l.employee_id
        where l.run_id = p_run and l.net > 0 and nullif(btrim(e.iban), '') is null and (not lim or (r.company_id, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))), '[]'));
 end $$;

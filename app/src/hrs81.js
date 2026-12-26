@@ -17,12 +17,37 @@ async function s81Post(fs, done) {
 const s81Who = (ids, em) => ids.slice(0, 8).map(i => `<span data-nt>${esc((em[i] || {}).full_name || '')}</span>`).join('، ') + (ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : '');
 // a settlement opened again keeps the hours and the bonus typed in his payroll line, which is gone: they are corrected here
 function s81Typed(box, fs, x, done) {
-  const T = fs.typed, L = x.last || {}; if (!T || fs.status !== 'draft' || !isHR() || !(n0(T.ot) || n0(T.bonus)) || n0(T.ot) !== n0(L.ot_typed) || n0(T.bonus) !== n0(L.bonus)) return;
+  const T = fs.typed, L = x.last || {}, add = k => (L.later || {}).act === 'add' ? n0(L.later[k]) : 0; if (!T || fs.status !== 'draft' || !isHR() || !(n0(T.ot) || n0(T.bonus)) || n0(T.ot) !== n0(L.ot_typed) - add('ot') || n0(T.bonus) !== n0(L.bonus) - add('bonus')) return;
   const b = document.createElement('div'); b.className = 'note info'; b.style.marginTop = '10px'; b.id = 's81t';
   b.innerHTML = `${esc(tr('ساعات ومكافأة كُتبت في بند مسيره قبل إعادة فتح المخالصة، وهي داخلة فيها'))}: <span class="num">${n0(T.ot)}</span> ${esc(tr('ساعة'))} · <span class="num">${money(T.bonus)}</span> <button type="button" class="btn sm">${esc(tr('تعديل'))}</button>`;
   $('.tw', box).insertAdjacentElement('afterend', b);
   $('button', b).onclick = () => modal(tr('الساعات والمكافأة في المخالصة'), `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', n0(T.ot), 'type="number" step="0.5" min="0" required'))}${field('مكافأة', inp('b', n0(T.bonus), 'type="number" step="0.01" min="0" required'))}</div><p class="small muted">${esc(tr('بعد الحفظ حدّث المخالصة المحفوظة ليدخل التعديل فيها.'))}</p>`,
     { onOk: async g => { await db.rpc('settlement_typed_set', { p_id: fs.id, p_ot: +g.ot || 0, p_bonus: +g.b || 0 }); toast(tr('تم الحفظ')); done(); } });
+}
+// typed by hand in a later payroll: HR adds it or drops it, and the settlement is not approved before
+function s81Later(box, fs, x, done) {
+  const L = (x.last || {}).later; if (!L || !isHR()) return;
+  const b = document.createElement('div'); b.className = 'note'; b.style.marginTop = '10px'; b.id = 's81l';
+  b.innerHTML = `<b>${esc(tr('مكتوب للموظف في مسير بعد شهر خروجه'))}</b>: ${[n0(L.bonus) ? `${esc(tr('مكافأة'))} <span class="num">${money(L.bonus)}</span>` : '', n0(L.ot) ? `${esc(tr('ساعات العمل الإضافي'))} <span class="num">${n0(L.ot)}</span>` : '', n0(L.ded) ? `${esc(tr('حسميات لا تدخل المخالصة'))} <span class="num">${money(L.ded)}</span>` : ''].filter(Boolean).join(' · ')}
+    <div class="small">${esc(tr(L.act === 'add' ? 'القرار: أُضيفت إلى المخالصة' : L.act === 'drop' ? 'القرار: تُركت ولا تُصرف' : 'لا تُعتمد المخالصة قبل قرارك: تُضاف أو تُترك.'))}</div>
+    ${fs && fs.status === 'draft' ? `<div class="row" style="gap:8px;margin-top:6px">${n0(L.bonus) || n0(L.ot) ? `<button type="button" class="btn sm" data-lt="1">${esc(tr('إضافتها إلى المخالصة'))}</button>` : ''}<button type="button" class="btn sm" data-lt="0">${esc(tr('تركها'))}</button></div><p class="small muted" style="margin:6px 0 0">${esc(tr('بعد الحفظ حدّث المخالصة المحفوظة ليدخل التعديل فيها.'))}</p>` : `<div class="small">${esc(tr('احفظ المخالصة أولا ثم قرر.'))}</div>`}`;
+  $('.tw', box).insertAdjacentElement('afterend', b);
+  $$('[data-lt]', b).forEach(k => k.onclick = () => busy(k, async () => { try { await db.rpc('settlement_later_set', { p_id: fs.id, p_add: k.dataset.lt === '1' }); toast(tr('تم الحفظ')); done(); } catch (e) { toast(e.message); } }));
+}
+// approving a payroll while settlements count on it for people who are not in it
+async function s81Approve(run, em) {
+  const x = await db.rpc('payroll_ready', { p_run: run.id }), m = x.settle_miss || [];
+  if (!m.length) return confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد');
+  return new Promise(res => { modal(tr('اعتماد المسير'), `<div class="note" data-smiss>${s81Miss(m, em)}</div><p>${esc(tr('أعد احتساب المسير ليدخلوا فيه. وإن اعتمدته دونهم فأعد فتح مخالصاتهم.'))}</p><p class="small muted">${esc(tr('بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.'))}</p>`, { ok: 'اعتماد دونهم', onOk: async () => res(true) });
+    $('#dlg').addEventListener('close', () => res(false), { once: true }); });
+}
+const s81Miss = (ids, em) => `${esc(tr('مخالصات تعتمد على هذا المسير وأصحابها ليسوا فيه'))} (<b class="num">${ids.length}</b>): ${ids.slice(0, 8).map(i => `<a href="#/eos?e=${esc(i)}" data-nt>${esc((em[i] || {}).full_name || '')}</a>`).join('، ')}${ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : ''} · <a href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a>`;
+// an approved settlement whose payroll of the month before went without him
+async function s81Stale(box, fs) {
+  if (!await db.rpc('settlement_stale', { p_id: fs.id }).catch(() => false) || !box.isConnected) return;
+  const n = document.createElement('div'); n.className = 'note'; n.id = 's81st'; n.style.marginTop = '10px';
+  n.innerHTML = `<b>${esc(tr(fs.status === 'paid' ? 'أجر الشهر السابق لم يُصرف' : 'تحتاج إعادة فتح'))}</b>: ${esc(tr('اعتُمد مسير الشهر السابق دون هذا الموظف، والمخالصة تحيل أجره إليه.'))} ${esc(tr(fs.status === 'paid' ? 'اصرفه بمسير خارج الدورة.' : 'أعد فتحها واحسبها من جديد.'))}`;
+  ($('[data-eosfix]', box) || box.firstElementChild).insertAdjacentElement('afterend', n);
 }
 // a fine cancelled after he left: there is no next payroll to bring it back
 async function s81FineBack(emp, amt) {
@@ -37,6 +62,7 @@ async function s81Ready(page, run, em) {
   if (x.att_through && x.att_to && x.att_through < x.att_to) li.push(`${esc(tr('حُسب الحضور حتى'))} <b class="num">${fdate(x.att_through)}</b>. ${esc(tr('ما بعده من غياب وتأخير وإضافي يدخل في المسير التالي.'))}`);
   if (x.no_iban.length) li.push(`${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${x.no_iban.length}</b>): ${who(x.no_iban)}`);
   if (x.raises.length) li.push(`${esc(tr('لهم زيادة أو بدل بأثر رجعي في شهر معتمد، ولم تُحسب فروقاتها'))} (<b class="num">${x.raises.length}</b>): ${who(x.raises)} · <a href="#/retro">${esc(tr('فروقات الرواتب'))}</a>`);
+  if ((x.settle_miss || []).length) li.push(s81Miss(x.settle_miss, em));
   if (li.length) { const n = document.createElement('div'); n.className = 'note'; n.id = 's81r'; n.innerHTML = `<b>${esc(tr(x.limited ? 'جزء من المسير' : 'راجع قبل الاعتماد أو الصرف'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${li.map(t => `<li class="small">${t}</li>`).join('')}</ul>`;
     const at = $('.paysteps', page); (at || $('.head', page)).insertAdjacentElement('afterend', n); }
 }
