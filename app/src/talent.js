@@ -326,7 +326,7 @@ VIEWS['#/hrreports'] = async page => {
     isHR() ? db.rpc('doc_alerts', { p_company: S.cid, p_within: 60 }).catch(() => []) : [], db.rpc('probation_ends', { p_company: S.cid }).catch(() => []),
     // #23 custody currently held by employees, for the HR report
     isHR() ? db.get('custody_items', { company_id: 'eq.' + S.cid, status: 'eq.held', order: 'issued_on.desc' }).catch(() => []) : []]);
-  const all = Object.values(em), act = all.filter(e => !e.end_date || e.end_date >= today());
+  const all = Object.values(em), act = all.filter(atWork);
   const pend = {}; pe0.forEach(p => pend[p.employee_id] = p.effective_end);
   const custTotal = custody.reduce((a, c) => a + n0(c.value), 0);
   const gross = e => fpHid(e, 'pay') ? null : n0(e.basic) + n0(e.housing) + n0(e.transport);

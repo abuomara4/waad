@@ -9,8 +9,8 @@ const F74 = (() => {
   // the browser's own list of the world's regions says whether the letters are a country at all («XX» is none)
   const real = v => { if (NOT.includes(v)) return false; try { return !REG || !!REG.of(v); } catch (e) { return true; } };
   const abroad = c => { const v = String(c || '').trim().toUpperCase(); return /^[A-Z]{2}$/.test(v) && v !== 'SA' && real(v) ? v : null; };
-  // tax understated in a filed return: from SAR 5,000 it is corrected with the Authority, below it goes into the next return (VAT IR 63)
-  const late = v => r2(v || 0) >= 5000;
+  // tax understated in a filed return: from SAR 15,000 it is corrected with the Authority, below it goes into the next return (VAT IR 63)
+  const late = v => r2(v || 0) >= 15000;
   // the lines of a sale at 0% whose item is taxed at 15%: only an export explains them (VAT IR 32, 33). what = goods | service
   const exports_ = (lines, items) => lines.map(l => { const it = l.what && String(l.what).startsWith('i:') ? items.find(i => i.id === l.what.slice(2)) : null;
     if (!it || l.vat == null || Number(l.vat) !== 0) return null;

@@ -151,7 +151,7 @@ function rpSection(k, r, st) {
       ${grid(card('المبيعات والتحصيل والمدفوعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]], ['collected', 'المحصّل', RP_C[1]], ['paid_out', 'المدفوع', RP_C[2]]], step, { type: 'line' })),
         r.fin ? card('الإيرادات والمصروفات', rpChart(ser, [['rev', 'الإيرادات', RP_C[0]], ['exp', 'المصروفات', RP_C[3]]], step)) : '')}
       ${att([X.hr && (X.hr.absent || []).length && ['منقطعون عن الحضور', X.hr.absent.length, '#/att', 1], g(c, 'overdue_n') && ['فواتير عملاء متأخرة', nums(c.overdue_n), '#/dunning', 1],
-        g(c, 'pending') && ['طلبات بانتظار الاعتماد', nums(c.pending), '#/approvals'], g(c, 'expiring') && ['مستندات موظفين تنتهي خلال 30 يوما', nums(c.expiring), '#/docs'],
+        g(c, 'pending') && ['طلبات بانتظار الاعتماد', nums(c.pending), '#/approvals'], g(c, 'expiring') && ['مستندات وعقود تنتهي خلال 30 يوما', nums(c.expiring), '#/docs'],
         g(c, 'contracts_due') && ['عقود عملاء تنتهي', nums(c.contracts_due), '#/agreements'], r.stock && g(r.stock, 'running_out_n') && ['أصناف تنفد خلال أسبوعين', nums(r.stock.running_out_n), '#/demand', 1],
         r.proj && g(r.proj, 'late') && ['مشاريع متوقع تأخرها', nums(r.proj.late), '#/predict/projects'], r.proj && g(r.proj, 'behind') && ['مشاريع متأخرة عن خطتها', nums(r.proj.behind), '#/projects', 1]])}${absCard()}`;
   }
@@ -166,7 +166,8 @@ function rpSection(k, r, st) {
       ${att([(xx.absent || []).length && ['منقطعون عن الحضور', xx.absent.length, '#/att', 1], xx.iqama_60 && ['إقامات ورخص عمل تنتهي (60 يوما)', xx.iqama_60, '#/expats', 1], xx.passport_60 && ['جوازات تنتهي (60 يوما)', xx.passport_60, '#/docs'],
         xx.id_60 && ['هويات ورخص وشهادات صحية تنتهي', xx.id_60, '#/docs'], xx.contracts_60 && ['عقود عمل تنتهي (60 يوما)', xx.contracts_60, '#/employees'], h.probation_ending && ['فترات تجربة تنتهي (30 يوما)', h.probation_ending, '#/probation'],
         xx.late_return && ['تأخروا عن العودة من السفر', xx.late_return, '#/travel', 1], Object.keys(pk).length && ['طلبات بانتظار الاعتماد', Object.values(pk).reduce((a, b) => a + n0(b), 0), '#/approvals'],
-        xx.penalties_open && ['مخالفات لم يُبت فيها', xx.penalties_open, '#/penalties'], xx.courses_late && ['دورات إلزامية متأخرة', xx.courses_late, '#/courses'], h.attrition_high && ['مؤشر ترك العمل مرتفع', h.attrition_high, '#/predict/hr']])}
+        xx.penalties_open && ['مخالفات لم يُبت فيها', xx.penalties_open, '#/penalties'], xx.courses_late && ['دورات إلزامية متأخرة', xx.courses_late, '#/courses'],
+        xx.injuries && ['إصابات عمل في الفترة، وأيام العمل الضائعة', xx.injuries + ' / ' + n0(xx.lost_days), '#/safety', 1], xx.injury_gosi && ['إصابات لم يُسجّل تاريخ إبلاغ التأمينات الاجتماعية عنها', xx.injury_gosi, '#/safety', 1], xx.safety_late && ['إجراءات سلامة فات موعدها', xx.safety_late, '#/safety', 1], xx.rounds_open && ['مخالفات مفتوحة في جولات السلامة', xx.rounds_open, '#/safetyinsp', 1], h.attrition_high && ['مؤشر ترك العمل مرتفع', h.attrition_high, '#/predict/hr']])}
       ${grid(rpTable('في إجازة الآن أو خلال أسبوعين', [['الموظف', x => esc(uN(x.name))], ['النوع', x => esc(LANG === 'en' ? x.type_en || x.type : x.type)], ['من', x => esc(x.from)], ['إلى', x => esc(x.to)]], dd.leave, emp),
         rpTable('مستندات تنتهي خلال 60 يوما', [['الموظف', x => esc(uN(x.name))], ['المستند', x => esc(tr(RP_DOC[x.type] || x.type))], ['الانتهاء', x => esc(x.expiry)], ['متبقي', x => `<span class="${x.days <= 30 ? 'bad' : ''}">${esc(arCount(x.days, 'يوم'))}</span>`, 1]], dd.docs, emp),
         rpTable('طلبات بانتظار الاعتماد', [['الموظف', x => esc(uN(x.name))], ['الطلب', x => esc(tr(RP_REQ[x.kind] || x.kind))], ['منذ', x => esc(arCount(x.days, 'يوم')), 1]], dd.pending, emp),

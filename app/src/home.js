@@ -11,7 +11,7 @@ const hm = ts => ts ? new Date(ts).toLocaleTimeString('en-GB', { timeZone: 'Asia
 // expired documents and those ending within 30 days; one question shared by the home page and the menu counts when both ask together
 let docAlertP = null;
 async function docAlertCount() { if (docAlertP) return docAlertP; docAlertP = docAlertCount0(); docAlertP.finally(() => { docAlertP = null; }).catch(() => {}); return docAlertP; }
-async function docAlertCount0() { try { return (await db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 })).filter(a => a.level === 'expired' || a.level === 'd30').length; } catch (e) { return 0; } }
+async function docAlertCount0() { try { return (await db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 })).filter(paperDue).length; } catch (e) { return 0; } }
 /* ===== home ===== */
 // the public demo answers from recorded reads (demo.js), which hold the rows, not this function: it adds them up itself
 // 0304: sales and purchases of this month so far before VAT, against last month up to the same day (home_month); it showed every
@@ -56,14 +56,14 @@ VIEWS['#/home'] = async page => {
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">طلباتي قيد المعالجة</div><div class="v num">${mine.length}</div></a>`);
     if (attOn) { const [t] = attRows || [];
       cards.push(`<a class="card kpi" href="#/attendance"><div class="muted small">حضور اليوم</div><div class="v">${t ? atBadge(t.status) : '—'} ${t && t.check_in ? '<span class="small">حضور <b class="num">' + hm(t.check_in) + '</b>' + (t.check_out ? ' · انصراف <b class="num">' + hm(t.check_out) + '</b>' : '') + '</span>' : ''}</div></a>`); }
-    cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">رصيد الإجازة السنوية</div><div class="v num">${bal.left} <span class="small muted">يوما متراكما (${bal.ent} يوما/سنة)</span></div></a>`);
+    cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">رصيد الإجازة السنوية</div><div class="v numt">${bal.left} <span class="small muted">يوما متراكما (${bal.ent} يوما/سنة)</span></div></a>`);
   }
   if (hr) { cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${n0(fig.emps)}</div></a>`);
     NAVC.docs = docN; drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
   const vsLast = (c, p) => { const ch = p == null || n0(p) === 0 ? null : Math.round((n0(c) - n0(p)) / Math.abs(n0(p)) * 100); return ch == null ? '' : `<div class="small ${ch >= 0 ? 'ok' : 'bad'}">${ch >= 0 ? '▲' : '▼'} <span class="num">${Math.abs(ch)}%</span> <span class="muted">${esc(tr('عن نفس الفترة من الشهر الماضي'))}</span></div>`; };
   const mq = '?from=' + today().slice(0, 8) + '01&to=' + today();
-  if (can('sales')) { cards.push(`<a class="card kpi" href="#/sales${mq}"><div class="muted small">${esc(tr('مبيعات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.sales))}</div>${vsLast(fig.sales, fig.sales_prev)}</a>`); }
-  if (can('purch')) { cards.push(`<a class="card kpi" href="#/purchases${mq}"><div class="muted small">${esc(tr('مشتريات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.purch))}</div>${vsLast(fig.purch, fig.purch_prev)}</a>`); }
+  if (can('sales') && modOn('sales')) { cards.push(`<a class="card kpi" href="#/sales${mq}"><div class="muted small">${esc(tr('مبيعات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.sales))}</div>${vsLast(fig.sales, fig.sales_prev)}</a>`); }
+  if (can('purch') && modOn('purch')) { cards.push(`<a class="card kpi" href="#/purchases${mq}"><div class="muted small">${esc(tr('مشتريات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.purch))}</div>${vsLast(fig.purch, fig.purch_prev)}</a>`); }
   // first-use guide: a dismissible banner that walks a new owner back to the setup steps
   // on a phone, suggest installing the app once (until installed or dismissed)
   const inst = !IN_APP && !isStandalone() && innerWidth < 760 && !LS.get('waad.instx') ? `<div class="note" id="instg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ثبّت وعد على جوالك ليفتح مثل التطبيق، مجانا وبدون متجر.'))}</span><span style="white-space:nowrap"><button class="btn sm pri" id="instb">${esc(tr('ثبّت'))}</button> <button class="btn sm" id="instx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';

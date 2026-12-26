@@ -39,7 +39,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     box.innerHTML = tbl([{ t: 'اللوحة', h: v => `<b class="num">${esc(v.plate)}</b>${v.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted">${esc([v.make, v.model, v.year, v.color].filter(Boolean).join(' · '))}</div>` },
       { t: 'السائق', h: v => v.driver_id && em[v.driver_id] ? esc(uT(em[v.driver_id].full_name)) : '—' }, { t: 'الاستمارة', h: v => expBadge(v.istimara_expiry) },
       { t: 'التأمين', h: v => expBadge(v.insurance_expiry) }, { t: 'الفحص الدوري', h: v => expBadge(v.inspection_expiry) },
-      { t: 'الصيانة القادمة', h: v => (v.next_service_date ? fdate(v.next_service_date) : '') + (v.next_service_km ? ` <span class="num small">${v.next_service_km} ${esc(tr('كم'))}</span>` : '') + (svcDue(v) ? ` <span class="badge bad">${esc(tr('مستحقة'))}</span>` : '') || '—' },
+      { t: 'الصيانة القادمة', h: v => (v.next_service_date ? fdate(v.next_service_date) : '') + (v.next_service_km ? ` <span class="numt small">${v.next_service_km} ${esc(tr('كم'))}</span>` : '') + (svcDue(v) ? ` <span class="badge bad">${esc(tr('مستحقة'))}</span>` : '') || '—' },
       { t: 'العداد', r: 1, h: v => v.odometer ? `<span class="num">${v.odometer}</span>` : '—' }, { t: 'مصاريف السنة (وقود / صيانة)', r: 1, h: v => cost[v.id] ? `<span class="num">${money(cost[v.id].fuel)} / ${money(cost[v.id].other)}</span>` : '—' }], cars, { empty: 'لا توجد سيارات مسجلة.', onRow: true });
     bindRows(box, cars, v => carForm(v));
   }
@@ -91,7 +91,7 @@ async function vehicleLog(box, c, em) {
   const draw = async () => { const ls = await db.get('vehicle_logs', { vehicle_id: 'eq.' + c.id, order: 'day.desc,created_at.desc', limit: 50 }).catch(() => []);
     box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><label>${esc(tr('سجل الوقود والصيانة'))}</label><button type="button" class="btn sm" id="vlnew">+ ${esc(tr('تسجيل'))}</button></div>` +
       (ls.length ? tbl([{ t: 'التاريخ', h: l => fdate(l.day) }, { t: 'النوع', h: l => esc(tr(VLOG_K[l.kind])) }, { t: 'المبلغ', r: 1, h: l => money(l.amount) }, { t: 'العداد', r: 1, h: l => l.odometer ? `<span class="num">${l.odometer}</span>` : '—' },
-        { t: 'ملاحظة', h: l => esc(uN(l.note) || '') + (l.liters ? ` <span class="num small">${l.liters} ${esc(tr('لتر'))}</span>` : '') + (l.entry_id ? ` <span class="badge ok">${esc(tr('مُرحّل'))}</span>` : '') }], ls) : `<p class="muted small">${esc(tr('لا توجد قيود بعد.'))}</p>`);
+        { t: 'ملاحظة', h: l => esc(uN(l.note) || '') + (l.liters ? ` <span class="numt small">${l.liters} ${esc(tr('لتر'))}</span>` : '') + (l.entry_id ? ` <span class="badge ok">${esc(tr('مُرحّل'))}</span>` : '') }], ls) : `<p class="muted small">${esc(tr('لا توجد قيود بعد.'))}</p>`);
     $('#vlnew', box).onclick = () => { const f = document.createElement('div');
       f.innerHTML = `<div class="fg" style="margin-top:8px">${field('النوع', `<select name="vk">${Object.entries(VLOG_K).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('التاريخ', `<input type="date" name="vd" value="${today()}" max="${today()}">`)}
         ${field('المبلغ', inp('va', '', 'type="number" min="0" step="0.01"'))}${field('العداد (كم)', inp('vo', '', 'type="number" min="0"'))}${field('اللترات', inp('vlt', '', 'type="number" min="0" step="0.01"'))}${field('دُفع من', `<select name="vpf">${opt('1120', tr('البنك'))}${opt('1110', tr('الصندوق'))}</select>`)}${field('ملاحظة', inp('vn', '', 'maxlength="300"'))}

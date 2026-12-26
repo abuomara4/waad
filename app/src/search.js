@@ -3,7 +3,7 @@
 // 0371: what the services keep: customer tickets, repairs, IT tickets and devices, legal cases, projects (quick_find_more reads as the person
 // himself, so each table's own rules decide what he finds)
 const QF_MORE = { ticket: ['تذاكر الدعم والصيانة', x => '#/tickets/' + x.id], rma: ['الإرجاع والإصلاح', x => '#/rma?id=' + x.id], it: ['طلبات الدعم التقني', x => (x.desk ? '#/it?id=' : '#/myit?id=') + x.id],
-  device: ['الأجهزة', x => '#/it?t=assets&id=' + x.id], case: ['القضايا', x => '#/legal?t=cases&id=' + x.id], project: ['المشاريع', x => '#/projects/' + x.id], agr: ['العقود والاتفاقيات', x => '#/agreements?s=all&q=' + encodeURIComponent(x.no)], meet: ['اجتماعات المجلس', x => '#/gov?t=meeting&id=' + x.id] };
+  device: ['الأجهزة', x => '#/it?t=assets&id=' + x.id], case: ['القضايا', x => '#/legal?t=cases&id=' + x.id], project: ['المشاريع', x => '#/projects/' + x.id], corr: ['المراسلات الصادرة والواردة', x => '#/corr?q=' + encodeURIComponent(x.no || x.t)], agr: ['العقود والاتفاقيات', x => '#/agreements?s=all&q=' + encodeURIComponent(x.no)], meet: ['اجتماعات المجلس', x => '#/gov?t=meeting&id=' + x.id] };
 async function moreFinds(v) {
   const r = DEMO ? null : await db.rpc('quick_find_more', { p_company: S.cid, p_q: v }).catch(() => null); if (!r) return [];
   return Object.entries(QF_MORE).flatMap(([k, [g, h]]) => (r[k] || []).map(x => ({ g, t: x.t || x.no, s: x.no, h: h(x) })).filter(x => mayOpen(x.h)));

@@ -2936,8 +2936,7 @@ reset role;
 select t.ok((:'mr'::jsonb->>'month') = to_char(current_date, 'YYYY-MM')
   and (:'mr'::jsonb->>'sales')::numeric = (select coalesce(sum(total), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not is_opening and date >= date_trunc('month', current_date) and date < date_trunc('month', current_date) + interval '1 month')
   and (:'mr'::jsonb->>'sales_n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not is_opening and date >= date_trunc('month', current_date) and date < date_trunc('month', current_date) + interval '1 month')
-  and (:'mr'::jsonb->>'staff')::int = (select count(*) from public.employees where company_id = :'cid' and hire_date < date_trunc('month', current_date) + interval '1 month'
-        and (end_date is null or end_date >= date_trunc('month', current_date) + interval '1 month')),
+  and (:'mr'::jsonb->>'staff')::int = (select count(*) from public.employees where company_id = :'cid' and hire_date <= public.riyadh_today() and (end_date is null or end_date >= public.riyadh_today())),   -- 0379: a month still running is counted as of today
   'monthly report: sales, invoice count and staff match the books');
 select t.ok((:'mr'::jsonb->>'overdue')::numeric >= 0 and (:'mr'::jsonb->>'pending')::int >= 0 and (:'mr'::jsonb ? 'payroll'), 'monthly report: overdue, pending requests and payroll are included');
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -9451,10 +9450,13 @@ select t.ok((select bool_and(case e->>'box'
   'tax (0283): the return splits standard (net of the credit note in «adjustment»), exports, exempt, citizens, zero; purchases standard, zero, reverse charge, customs; out of scope left out');
 select t.ok((select count(*) = 1 and min(no) = 'CD-2026-0001' from public.vat_return_docs(:'c283', :'f283', :'t283', 'p_import'))
   and (select count(*) = 2 from public.vat_return_docs(:'c283', :'f283', :'t283', 's_std')), 'tax (0283): each row opens its documents (customs declaration, invoice and its credit note)');
--- corrections of earlier periods: over 5,000 riyals of VAT the return warns (voluntary disclosure)
-select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 6000, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
-select t.ok((public.vat_return(:'c283', :'f283', :'t283')->>'corr')::numeric = 6000 and public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit',
-  'tax (0283): a correction of an earlier period goes to its own row, and above 5,000 riyals the return warns');
+-- corrections of earlier periods: from 15,000 riyals of VAT the return warns (voluntary disclosure)
+select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 15000, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
+select t.ok((public.vat_return(:'c283', :'f283', :'t283')->>'corr')::numeric = 15000 and public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit',
+  'tax (0283): a correction of an earlier period goes to its own row, and from 15,000 riyals the return warns');
+select public.vat_adj_delete(:'c283', :'adj283');
+select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 14999.99, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
+select t.ok(not (public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit'), 'tax (0381): 14,999.99 goes into the next return with no warning (VAT IR 63/3 as amended in 2023)');
 select public.vat_adj_delete(:'c283', :'adj283');
 -- advance payments with a tax invoice, deducted from the final invoice
 select public.prepay_invoice_post(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'amount', 1000, 'account', '1120')) as pp283 \gset
@@ -10177,7 +10179,8 @@ update public.risks set review_on = current_date + 60 where id = :'rk278';
 select public.kri_refresh(:'c278') \g /dev/null
 select t.ok((select last_value = 50 and last_level = 'breach' from public.grc_kris where id = :'kri278') and (select review_on = public.riyadh_today() from public.risks where id = :'rk278'),
   'risks (0287): KRI from live data (1 of 2 staff Saudi = 50%) breaches and brings the risk''s review to today');
-select t.ok((select last_value = 50 from public.grc_kris where id = :'kri278t'), 'risks (0287): turnover = 1 leaver in 12 months / 2 staff = 50%');
+-- 0379: the one definition of every HR page (leavers over the average headcount of the year), not leavers over today's staff
+select t.ok((select last_value > 0 and last_value = (public.hr_kpi_ref(:'c278')->>'turnover')::numeric from public.grc_kris where id = :'kri278t'), 'risks (0287): the turnover is the one every HR page shows', (select last_value::text from public.grc_kris where id = :'kri278t'));
 reset role;
 select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
 select t.ok((select count(*) from public.risks where company_id = :'c278') = 0 and (select count(*) from public.grc_kris where company_id = :'c278') = 0, 'risks (0287): an employee reads no risk or KRI');
@@ -25085,7 +25088,8 @@ select public.ic_bill_make(:'ic9', jsonb_build_object('map', jsonb_build_object(
 reset role;
 select t.ok((select subtotal = 1875 and vat = 281.25 and total = 2156.25 from public.purchase_bills where id = :'ib9'), 'sister company (0368): her bill = the seller''s invoice, 2,156.25', (select subtotal || ' ' || vat from public.purchase_bills where id = :'ib9'));
 select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'
-     and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill')), 'advance (0368): no function adds up sales with the advances in',
+     and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill', 'owner_report_x'))   -- owner_report_x: its sums are till sales, quotes and suppliers' bills
+    , 'advance (0368): no function adds up sales with the advances in',
   (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'));
 select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c69'), 'finance (0368): the second company''s books balance');
 -- ===== 0368 END =====
@@ -25411,7 +25415,7 @@ select pg_temp.as71(:'x71') \g /dev/null
 select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501', 'names (0371): not for another company');
 select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): not for another company');
 select t.err($$select * from public.marketing_summary('$$ || :'c71' || $$')$$, '42501|غير مشمول', 'marketing (0371): not for another company');
-select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"agr":[],"rma":[],"case":[],"meet":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
+select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"agr":[],"rma":[],"case":[],"corr":[],"meet":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
 -- who has left, and who is about to (review M3, L3)
 reset role;
 update public.employees set end_date = public.riyadh_today() + 40 where company_id = :'c71' and emp_no = '7125';
@@ -27698,7 +27702,7 @@ select t.err($$update public.project_material_requests set lines = '[]' where id
 select pg_temp.as82(:'st82') \g /dev/null
 select public.mr_issue(:'mr82', null, '[]', true, 'لا يتوفر عند المورد') as mi82 \gset
 select t.ok(:'mi82' = 'issued' and public.waited_bell(:'c82')->'mr'->>'n' = '0', 'material (0376): closed with its reason, the bell is quiet');
-select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'issued', 'material (0376): whoever asked is told');
+select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'short', 'material (0376): whoever asked is told');
 select pg_temp.as82(:'en82') \g /dev/null
 select t.err($$select public.site_requests('$$ || :'c82' || $$')$$, '42501', 'material (0376): not for a plain employee');
 select t.err($$select public.mr_issue('$$ || :'mr82' || $$', null, '[{"i":0,"qty":1}]')$$, 'غير مصرح|تحتاج|42501', 'material (0376): nor does he issue');
@@ -28351,6 +28355,402 @@ select t.ok(not exists(select 1 from unnest(array['acct_firm_need','acct_co_need
 delete from auth.users where id = :'k80';
 select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false) \g /dev/null
 -- ===== 0380 END =====
+
+-- ===== 0377 START: the register of AI systems (#/grc?t=ai; own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000377' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@377.test' from generate_series(1, 9) g on conflict do nothing;
+\set o88 '00000000-0000-0000-0000-000000037701'
+\set a88 '00000000-0000-0000-0000-000000037702'
+\set c88u '00000000-0000-0000-0000-000000037703'
+\set e88 '00000000-0000-0000-0000-000000037704'
+\set x88 '00000000-0000-0000-0000-000000037705'
+\set b88 '00000000-0000-0000-0000-000000037706'
+\set d88 '00000000-0000-0000-0000-000000037707'
+create function pg_temp.as88(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as88(:'x88') \g /dev/null
+set role authenticated;
+select public.create_company('منشأة أخرى 377', '300000000037783', '1010037782') as x_88 \gset
+insert into public.ai_systems(company_id, name) values (:'x_88', 'نظام الأخرى') returning id as xs88 \gset
+insert into public.risks(company_id, title, category, likelihood, impact) values (:'x_88', 'خطر الأخرى', 'it', 2, 2) returning id as xr88 \gset
+select pg_temp.as88(:'o88') \g /dev/null
+select public.create_company('منشأة 377', '300000000037703', '1010037701') as c88 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c88', 'RUH', 'الرياض 377') returning id as br88 \gset
+insert into public.branches(company_id, code, name) values (:'c88', 'JED', 'جدة 377') returning id as bj88 \gset
+insert into public.departments(company_id, name) values (:'c88', 'خدمة العملاء 377') returning id as dp88 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, department_id) select :'c88', '77' || lpad(g::text, 2, '0'), 'زميل 377 رقم ' || g, '2024-01-01', 5000, case when g = 6 then :'bj88'::uuid else :'br88'::uuid end, :'dp88' from generate_series(2, 7) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c88', ('00000000-0000-0000-0000-0000000377' || v.u)::uuid, v.r, e.id
+  from (values ('02','admin','7702'), ('03','employee','7703'), ('04','employee','7704'), ('07','employee','7707')) v(u, r, n) join public.employees e on e.company_id = :'c88' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role, employee_id, branches) select :'c88', :'b88', 'manager', id, array[:'bj88']::uuid[] from public.employees where company_id = :'c88' and emp_no = '7706';
+insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'), (:'c88', :'b88', 'risk'), (:'c88', :'d88', 'audit');
+insert into public.parties(company_id, kind, name) values (:'c88', 'supplier', 'مورد الذكاء 377') returning id as su88 \gset
+insert into public.parties(company_id, kind, name) values (:'c88', 'customer', 'عميل 377') returning id as cu88 \gset
+insert into public.pdpl_ropa(company_id, activity) values (:'c88', 'محادثات العملاء 377') returning id as ro88 \gset
+insert into public.it_systems(company_id, name) values (:'c88', 'نظام التذاكر 377') returning id as it88 \gset
+insert into public.policies(company_id, title, body) values (:'c88', 'سياسة 377', 'نص السياسة') returning id as po88 \gset
+insert into public.risks(company_id, title, category, likelihood, impact, treatment) values (:'c88', 'إجابة خاطئة لعميل', 'it', 3, 4, 'reduce') returning id as rk88 \gset
+
+-- the compliance team keeps the register
+set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((select x->'suppliers'->0->>'name' = 'مورد الذكاء 377' and jsonb_array_length(x->'suppliers') = 1 and x->'systems' @> '[{"name":"نظام التذاكر 377"}]' from (select public.ai_lookups(:'c88') x) z), 'AI (0377): the compliance team picks a supplier and a system by name, no customers');
+insert into public.ai_systems(company_id, name, purpose, party_id, it_system_id, department_id, owner_user, status, decides_people, decides_on, human_review, personal_data, leaves_ksa, ropa_id)
+  values (:'c88', ' مساعد الردود 377 ', 'يقترح ردا على العميل', :'su88', :'it88', :'dp88', :'e88', 'study', true, '{discipline}', true, true, false, :'ro88') returning id as s88 \gset
+select t.ok((select no like 'AI-%' and name = 'مساعد الردود 377' and created_by = :'c88u' and decision is null from public.ai_systems where id = :'s88'), 'AI (0377): numbered, signed by who registered it, not decided');
+select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'مباشرة', 'use')$$, 'ثم يُعتمد', 'AI (0377): not in use on the day it is registered');
+select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'s88' || $$'$$, 'قبل اعتماده', 'AI (0377): nor before the decision');
+select t.err($$update public.ai_systems set decision = 'approved' where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): the decision is not written by hand');
+select t.err($$insert into public.ai_systems(company_id, name, reported_by) values ('$$ || :'c88' || $$', 'اسم', '$$ || :'e88' || $$')$$, '42501|permission denied', 'AI (0377): nor who reported it');
+select t.err($$delete from public.ai_systems where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): stopped, never deleted');
+select t.err($$insert into public.ai_systems(company_id, name, party_id) values ('$$ || :'c88' || $$', 'عميل لا مورد', '$$ || :'cu88' || $$')$$, 'اختر موردا', 'AI (0377): the supplier is a supplier');
+select t.err($$insert into public.ai_systems(company_id, name, owner_user) values ('$$ || :'c88' || $$', 'مسؤول غريب', '$$ || :'x88' || $$')$$, 'ليس من مستخدمي', 'AI (0377): the person answerable is of the company');
+select t.err($$insert into public.ai_systems(company_id, name, decides_people, decides_on) values ('$$ || :'c88' || $$', 'نوع خاطئ', true, '{anything}')$$, 'check', 'AI (0377): a decision outside the list is refused');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): who registered it does not approve it');
+-- the guiding questions, with a document
+select public.ai_answers_save(:'s88', jsonb_build_array(jsonb_build_object('q', 'infra1', 'a', 'yes', 'dk', 'policy', 'di', :'po88'), jsonb_build_object('q', 'gov2', 'a', 'no', 'note', 'لم تُنشر بعد')));
+select public.ai_answers_save(:'s88', '[{"q":"gov2","a":"partly","note":"نُشرت لإدارة واحدة"},{"q":"infra2","a":""}]');
+select t.ok((select count(*) = 2 and bool_or(q = 'gov2' and answer = 'partly') and bool_or(doc_id = :'po88') from public.ai_answers where system_id = :'s88'), 'AI (0377): answers kept once a question, with their document');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"other9","a":"yes"}]')$$, 'غير صحيحة', 'AI (0377): an unknown question is refused');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"maybe"}]')$$, 'غير صحيحة', 'AI (0377): an unknown answer is refused');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"control","di":"$$ || :'po88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): a document of another kind is refused');
+-- risks of the register itself
+select public.ai_risk_link(:'s88', :'rk88', true); select public.ai_risk_link(:'s88', :'rk88', true);
+select t.ok((select count(*) = 1 from public.ai_system_risks where system_id = :'s88'), 'AI (0377): a risk of the register is linked once');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'xr88' || $$', true)$$, 'ليس في منشأتك', 'AI (0377): not a risk of another company');
+select t.err($$select public.ai_risk_link('$$ || :'xs88' || $$', '$$ || :'rk88' || $$', true)$$, '42501|غير مصرح', 'AI (0377): nor a system of another company');
+
+-- an employee reports what he uses
+select pg_temp.as88(:'e88') \g /dev/null
+select t.ok(public.ai_tool_report(:'c88', '{"name":"مترجم 377","purpose":"ترجمة الرسائل","personal":"yes"}') like 'AI-%', 'AI (0377): an employee reports a tool and gets its number');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"مترجم 377","purpose":"مرة أخرى"}')$$, 'من قبل', 'AI (0377): once while it is studied');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"","purpose":"شيء"}')$$, 'اسم الأداة', 'AI (0377): with its name');
+select t.err($$select public.ai_tool_report('$$ || :'x_88' || $$', '{"name":"أداة","purpose":"شيء"}')$$, '42501|غير مصرح', 'AI (0377): not in another company');
+select t.ok((select x->'owned' = '[]' and x->'reported'->0->>'name' = 'مترجم 377' and x->'reported'->0->>'status' = 'study' from (select public.ai_mine(:'c88') x) z), 'AI (0377): he sees what he reported; the system he will answer for is not in use yet');
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): but not the register');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'من موظف')$$, 'row-level|42501', 'AI (0377): nor writes in it');
+select t.err($$select public.ai_lookups('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor reads the suppliers');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, '42501|غير مصرح', 'AI (0377): nor decides');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor answers the questions');
+
+-- the decision by another person
+select pg_temp.as88(:'a88') \g /dev/null
+select id as r88, (department_id = :'dp88' and personal_data and status = 'study' and reported_by = :'e88')::text as rok from public.ai_systems where name = 'مترجم 377' \gset
+select t.ok(:'rok'::boolean and (public.grc_bell(:'c88')->>'ai_new')::int = 1, 'AI (0377): it enters under study with his department, and the team''s bell says so');
+select t.err($$select public.ai_decide('$$ || :'r88' || $$', true, null)$$, 'أكمل الغرض', 'AI (0377): not approved with its questions open');
+select t.err($$select public.ai_decide('$$ || :'r88' || $$', false, '')$$, 'سبب الرفض', 'AI (0377): refused with a reason only');
+select public.ai_decide(:'r88', false, 'يرسل بيانات العملاء إلى الخارج');
+select t.ok((select status = 'stopped' and decision = 'rejected' from public.ai_systems where id = :'r88') and (public.grc_bell(:'c88')->>'ai_new')::int = 0, 'AI (0377): refused, stopped, and the bell is quiet');
+select public.ai_decide(:'s88', true, null);
+select t.ok((select status = 'use' and decision = 'approved' and review_on = (public.riyadh_today() + interval '12 months')::date and decided_by = :'a88' from public.ai_systems where id = :'s88'), 'AI (0377): approved, in use, its review in a year');
+select t.ok((select (x->>'v')::int = 1 from jsonb_array_elements(public.my_report(:'c88', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'df'->'grc'->'k') x where x->>'en' = 'AI systems in use'), 'AI (0377): the report counts it', (public.my_report(:'c88', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'df'->'grc')::text);
+update public.ai_systems set used_by = 'خدمة العملاء' where id = :'s88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): a small correction keeps the decision');
+update public.ai_systems set leaves_ksa = true where id = :'s88';
+select t.ok((select decision is null and decided_by is null and status = 'use' and not cancel_told from public.ai_systems where id = :'s88'), 'AI (0377): what it was decided on has changed: a new decision is asked');
+reset role;
+select t.ok((select used = 1 and attention = 1 from public.ai_counts(:'c88')), 'AI (0377): and it is counted among those needing attention');
+set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): not by the one who changed it'); select pg_temp.as88(:'o88') \g /dev/null
+select public.ai_decide(:'s88', true, 'بعد مراجعة مكان الحفظ');
+select t.ok((select leaves_ksa and decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): decided again');
+select t.ok((select count(*) >= 1 from jsonb_array_elements(to_jsonb(array(select l.entity from public.audit_log l where l.company_id = :'c88' and l.entity = 'ai_systems'))) x), 'AI (0377): every change is in the change log');
+
+-- the review: one line for the person answerable, gone when done
+reset role; update public.ai_systems set review_on = public.riyadh_today() - 1 where id = :'s88'; set role authenticated;
+select pg_temp.as88(:'e88') \g /dev/null
+select t.ok((public.grc_bell(:'c88')->>'ai_review')::int = 1 and not public.grc_bell(:'c88') ? 'ai_new' and (public.ai_mine(:'c88')->'owned'->0->>'due')::boolean, 'AI (0377): the review is due: his bell says it once');
+select t.err($$select public.ai_review_done('$$ || :'s88' || $$', '')$$, 'نتيجة المراجعة', 'AI (0377): reviewed with words');
+select t.err($$select public.ai_review_done('$$ || :'s88' || $$', 'لا تغيير', public.riyadh_today())$$, 'بعد اليوم', 'AI (0377): the next one is later than today');
+select public.ai_review_done(:'s88', 'لا تغيير في الاستخدام') as nx88 \gset
+select t.ok(:'nx88' = (public.riyadh_today() + interval '12 months')::date and (public.grc_bell(:'c88')->>'ai_review')::int = 0, 'AI (0377): done, the bell is quiet for a year');
+select t.err($$select public.ai_review_done('$$ || :'r88' || $$', 'ليست له')$$, '42501|غير مصرح', 'AI (0377): not of a system he does not answer for');
+-- the audit team reads and does not write
+select pg_temp.as88(:'d88') \g /dev/null
+select t.ok((select count(*) = 2 from public.ai_systems), 'AI (0377): the audit team reads the register');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'من المدقق')$$, 'row-level|42501', 'AI (0377): and does not write it');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, '42501|غير مصرح', 'AI (0377): nor its links');
+-- somebody limited to a branch
+select pg_temp.as88(:'b88') \g /dev/null
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): the risk officer of one branch sees neither the system nor the report of another branch, nor the answers');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor acts on it');
+insert into public.ai_systems(company_id, name, owner_user) values (:'c88', 'نظام فرع جدة', :'b88');
+select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): his own he registers and sees');
+-- a name of another branch is not told: a report of the other branch that he answers for
+reset role; update public.ai_systems set owner_user = :'b88' where id = :'r88'; set role authenticated;
+select t.ok((select count(*) = 1 from public.ai_systems where id = :'r88') and x::text !~ 'زميل 377 رقم (2|4)' and x->'log' @> '[{"kind":"reported","hid":true,"by":null}]' and jsonb_typeof(x->'people') = 'array', 'AI (0377): somebody of one branch reads the history without the names of the others', x::text) from (select public.ai_log(:'c88', :'r88') x) z;
+select t.err($$select * from public.ai_history$$, '42501|permission denied', 'AI (0377): the history is read through its function only');
+select t.ok(public.ai_log(:'c88', :'s88')->'log' = '[]', 'AI (0377): nor the history of a system he does not see');
+-- ===== whoever is or was tied to a system never decides on it =====
+select pg_temp.as88(:'c88u') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الترجمة', 'ترجمة', :'a88', false, true, true) returning id as n88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+update public.ai_systems set owner_user = :'e88' where id = :'n88';
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): he gives his own system another name and still does not approve it');
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', false, 'سبب')$$, 'لا يقرر فيه', 'AI (0377): nor refuses it');
+-- a trial with personal data or data going abroad takes the same decision
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): personal data: no trial without a decision');
+select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'بلا إجابات', 'trial')$$, 'تحتاج التجربة قرارا', 'AI (0377): nor with its questions open');
+insert into public.ai_systems(company_id, name, status, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة رسم', 'trial', false, false, false) returning id as f88 \gset
+select t.ok((select status = 'trial' from public.ai_systems where id = :'f88'), 'AI (0377): a harmless trial starts freely');
+select t.err($$update public.ai_systems set decides_people = true where id = '$$ || :'f88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and is free no longer when it decides about people');
+select pg_temp.as88(:'o88') \g /dev/null
+select public.ai_decide(:'n88', true, null, 'trial');
+select t.ok((select status = 'trial' and decision = 'approved' and decided_for = 'trial' from public.ai_systems where id = :'n88'), 'AI (0377): approved for a trial');
+select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'n88' || $$'$$, 'قبل اعتماده', 'AI (0377): which is not an approval for use');
+-- a refusal holds
+select public.ai_decide(:'n88', false, 'يرسل بيانات إلى الخارج');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): a refused system does not go back to a trial by hand');
+update public.ai_systems set status = 'study', personal_data = false, leaves_ksa = false where id = :'n88';
+select t.ok((select decision is null and refused_note = 'يرسل بيانات إلى الخارج' from public.ai_systems where id = :'n88'), 'AI (0377): back to study, the refusal and its reason stay on it');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and a harmless answer does not free it: a new decision');
+select t.err($$update public.ai_systems set refused_on = null where id = '$$ || :'n88' || $$'$$, '42501|permission denied', 'AI (0377): the refusal is not wiped by hand');
+select public.ai_decide(:'n88', true, null);
+select t.ok((select status = 'use' and refused_on is null from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"rejected","note":"يرسل بيانات إلى الخارج"}]', 'AI (0377): decided anew, the old refusal is in the history');
+-- the owner after the approval, the name, the date
+update public.ai_systems set owner_user = :'a88' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"owner","from":"زميل 377 رقم 4","to":"زميل 377 رقم 2"}]', 'AI (0377): a change of owner after the approval is recorded, from whom to whom');
+update public.ai_systems set name = '  أداة الترجمة ' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88'), 'AI (0377): the same name keeps the approval');
+update public.ai_systems set name = 'أداة أخرى' where id = :'n88';
+select t.ok((select decision is null and status = 'use' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log'->0->>'kind' = 'cancelled', 'AI (0377): another name cancels it');
+select t.err($$update public.ai_systems set review_on = '2999-01-01' where id = '$$ || :'n88' || $$'$$, 'ثلاث سنوات', 'AI (0377): a review within three years');
+select pg_temp.as88(:'a88') \g /dev/null
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه|مرتبط بهذا النظام', 'AI (0377): the owner asks for no approval of his own');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 1, 'AI (0377): the bell tells the person answerable that the approval fell');
+select public.ai_cancel_seen(:'c88');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 0 and (select decision is null from public.ai_systems where id = :'n88'), 'AI (0377): once');
+select t.err($$select public.ai_review_done('$$ || :'n88' || $$', 'مراجعة', '2999-01-01')$$, 'ثلاث سنوات', 'AI (0377): nor by the review');
+-- whoever writes what is decided on does not decide on it (n88 waits for a decision again; its owner is the admin)
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'ملخص الاجتماعات', 'تلخيص', :'e88', true, true, true) returning id as k88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): the admin may decide on it');
+update public.ai_systems set used_by = 'الإدارة' where id = :'k88';
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): a small correction does not tie him');
+update public.ai_systems set decides_people = false, personal_data = false, leaves_ksa = false where id = :'k88';
+select t.err($$select public.ai_decide('$$ || :'k88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): he made its answers harmless, so he does not approve them');
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'other', 'AI (0377): and the screen knows that somebody else decides');
+select pg_temp.as88(:'c88u') \g /dev/null
+select public.ai_decide(:'k88', true, null);
+select t.ok((select status = 'use' and editors = '{}' and not decided_alone from public.ai_systems where id = :'k88'), 'AI (0377): the compliance officer does, and the list of editors starts again');
+-- the decider becomes the person responsible: the approval stays, the next review is not his
+select pg_temp.as88(:'o88') \g /dev/null
+update public.ai_systems set owner_user = :'c88u' where id = :'k88';
+select t.ok((select decision = 'approved' and peer_due from public.ai_systems where id = :'k88') and (public.grc_bell(:'c88')->>'ai_peer')::int = 1, 'AI (0377): the decider answers for it now: approved still, flagged, the team is told');
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'k88'; set role authenticated;
+select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((public.grc_bell(:'c88')->>'ai_review')::int = 0 and (public.grc_bell(:'c88')->>'ai_peer')::int = 0, 'AI (0377): he is not asked for the review');
+select t.err($$select public.ai_review_done('$$ || :'k88' || $$', 'راجعته بنفسي')$$, 'شخص آخر', 'AI (0377): nor may he do it');
+select pg_temp.as88(:'a88') \g /dev/null
+select public.ai_review_done(:'k88', 'راجعه غير من اعتمده') \g /dev/null
+select t.ok((select not peer_due and decision = 'approved' from public.ai_systems where id = :'k88'), 'AI (0377): another person reviewed it, the flag goes');
+-- nobody else can decide: said, and the company's owner may, with that recorded
+reset role; update public.members set role = 'employee' where company_id = :'c88' and user_id = :'b88'; delete from public.grc_team where company_id = :'c88' and user_id in (:'c88u', :'b88') and area in ('compliance', 'risk'); set role authenticated;
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الاثنين', 'كتابة', :'a88', false, true, false) returning id as w88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'none', 'AI (0377): owner and admin both tied: the admin is told that nobody can decide');
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'أضف شخصا', 'AI (0377): and how out of it');
+select pg_temp.as88(:'o88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'alone', 'AI (0377): the owner of the company may');
+reset role; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'); set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): not while somebody else can');
+reset role; delete from public.grc_team where company_id = :'c88' and user_id = :'c88u'; set role authenticated;
+select public.ai_decide(:'w88', true, null);
+select t.ok((select status = 'use' and decided_alone from public.ai_systems where id = :'w88') and public.ai_log(:'c88', :'w88')->'log' @> '[{"kind":"approved","alone":true}]', 'AI (0377): and the history says he decided alone');
+reset role; update public.members set role = 'manager' where company_id = :'c88' and user_id = :'b88'; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'), (:'c88', :'b88', 'risk');
+select t.ok((select x->'tables' ? 'ai_systems' and x->'tables' ? 'ai_answers' and x->'tables' ? 'ai_system_risks' and jsonb_array_length(x->'tables'->'ai_history') > 5 from (select public.company_export_data(:'c88', false) x) z), 'AI (0377): the company''s own copy holds the register and its history');
+set role authenticated;
+-- a stopped tool is reported again
+select pg_temp.as88(:'e88') \g /dev/null
+select public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') as again88 \gset
+reset role; update public.ai_systems set status = 'stopped' where company_id = :'c88' and no = :'again88'; set role authenticated;
+select t.ok(public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') > :'again88', 'AI (0377): stopped without a decision, it can be reported again');
+-- evidence and links of another company
+reset role; insert into public.policies(company_id, title, body) values (:'x_88', 'سياسة الأخرى', 'نص السياسة') returning id as xp88 \gset
+insert into public.company_documents(company_id, doc_type, title) values (:'x_88', 'other', 'سجل الأخرى') returning id as xd88 \gset
+set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"policy","di":"$$ || :'xp88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): no evidence from a policy of another company');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"company_doc","di":"$$ || :'xd88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): nor from its documents');
+-- the owner leaves: nobody answers for it, the team is told
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'s88'; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c88' and emp_no = '7704';
+select t.ok((select attention = 3 from public.ai_counts(:'c88')), 'AI (0377): an owner who left counts as nobody in the report', (select attention::text from public.ai_counts(:'c88')));
+set role authenticated;
+select t.ok((public.grc_bell(:'c88')->>'ai_lone')::int = 1 and public.ai_log(:'c88')->'gone' = jsonb_build_array(:'s88'::uuid), 'AI (0377): its review goes to the team', public.grc_bell(:'c88')::text);
+-- two-step verification: the password alone opens nothing
+reset role; insert into auth.mfa_factors(id, user_id, status, factor_type, created_at, updated_at) values (gen_random_uuid(), :'c88u', 'verified', 'totp', now(), now());
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers), 'AI (0377): two-step verification on: the password alone reads nothing');
+select t.err($$select public.ai_log('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor the history'); select t.err($$select public.ai_mine('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor his own part');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor writes'); select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة","purpose":"شيء ما"}')$$, '42501|غير مصرح', 'AI (0377): nor reports');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false); select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): the code opens it');
+select set_config('request.jwt.claims', '', false);
+-- a company whose subscription ended: read, not written
+reset role; select after_grace as ag88 from public.platform_settings \gset
+update public.platform_settings set after_grace = 'readonly'; update public.company_subscriptions set status = 'active', trial_ends = public.riyadh_today() - 400, sub_ends = public.riyadh_today() - 90, contract_end = null where company_id = :'c88'; select set_config('waad.ro_' || replace(:'c88', '-', ''), '', false);
+select t.ok(public.co_readonly(:'c88'), 'AI (0377): (the test company is read-only)');
+set role authenticated; select pg_temp.as88(:'a88') \g /dev/null
+select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): read-only: the register is read');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'جديد')$$, 'القراءة فقط', 'AI (0377): and takes no new system');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة ثالثة","purpose":"شيء ما"}')$$, 'القراءة فقط', 'AI (0377): no report');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, 'القراءة فقط', 'AI (0377): no link');
+reset role; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 14, sub_ends = null where company_id = :'c88'; update public.platform_settings set after_grace = :'ag88'; update public.employees set end_date = null where company_id = :'c88' and emp_no = '7704'; set role authenticated;
+-- another company, and nobody
+select pg_temp.as88(:'x88') \g /dev/null
+select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): another company sees its own only');
+select t.err($$select public.ai_mine('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): an outsider asks in vain');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', false, 'من الخارج')$$, '42501|غير مصرح', 'AI (0377): and decides nothing');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ai\_%' and has_function_privilege('anon', p.oid, 'execute')) and not has_table_privilege('anon', 'public.ai_systems', 'select')
+  and not has_function_privilege('authenticated', 'public.ai_scope_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.ai_counts(uuid)', 'execute'), 'AI (0377): nothing for a visitor, the inner steps are closed');
+select t.ok((public.account_uses(:'c88', :'e88')->>'ai')::int = 1, 'AI (0377): whoever leaves is asked to hand it over');
+select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0377 END =====
+
+-- ===== 0379 START: stores, gate, safety, camps, letters and figures of the trial company, third round (findings I; own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000379' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@379.test' from generate_series(1, 9) g on conflict do nothing;
+\set o90 '00000000-0000-0000-0000-000000037901'
+\set st90 '00000000-0000-0000-0000-000000037902'
+\set gd90 '00000000-0000-0000-0000-000000037903'
+\set e90 '00000000-0000-0000-0000-000000037904'
+\set f90 '00000000-0000-0000-0000-000000037905'
+\set x90 '00000000-0000-0000-0000-000000037906'
+\set hr90 '00000000-0000-0000-0000-000000037907'
+create function pg_temp.as90(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+create function pg_temp.bell90(u text, c uuid) returns jsonb language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', u, false); return public.waited_bell(c); end $$;
+select pg_temp.as90(:'o90') \g /dev/null
+set role authenticated; select public.create_company('منشأة التجربة 379', '300000000037903', '1010037901') as c90 \gset
+reset role; select public.riyadh_today() as td90 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td90'::date + 30, modules = array['hr','finance','sales','purch','stock','proj'], max_employees = 500 where company_id = :'c90';
+insert into public.branches(company_id, code, name) values (:'c90', 'RUH', 'الرياض 379') returning id as br90 \gset
+insert into public.branches(company_id, code, name) values (:'c90', 'JED', 'جدة 379') returning id as bj90 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, end_date) select :'c90', '790' || g, 'زميل 379 رقم ' || g, '2024-01-01', 5000, :'br90', case when g = 8 then :'td90'::date + 1 when g = 9 then :'td90'::date - 1 end from generate_series(1, 9) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c90', ('00000000-0000-0000-0000-0000000379' || v.u)::uuid, v.r, e.id from (values ('02','storekeeper','7902'), ('03','employee','7903'), ('04','employee','7904'), ('07','hr','7907')) v(u, r, n) join public.employees e on e.company_id = :'c90' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role) values (:'c90', :'f90', 'finance');
+select id as em90 from public.employees where company_id = :'c90' and emp_no = '7904' \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c90', 'WR', 'مستودع الرياض 379', :'br90') returning id as wr90 \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c90', 'WJ', 'مستودع جدة 379', :'bj90') returning id as wj90 \gset
+insert into public.items(company_id, code, name, type, unit, internal_use) values (:'c90', 'CE', 'إسمنت 379', 'stock', 'كيس', true) returning id as it90 \gset
+insert into public.items(company_id, code, name, type) values (:'c90', 'SV', 'خدمة 379', 'service') returning id as sv90 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) values (:'c90', :'it90', :'wr90', :'td90', 2, 20, 'adjust'), (:'c90', :'it90', :'wj90', :'td90', 8, 80, 'adjust');
+insert into public.parties(company_id, kind, name) values (:'c90', 'customer', 'عميل 379') returning id as cu90 \gset
+
+-- ---------- I1, I2 ----------
+insert into public.projects(company_id, no, name, billing, status, manager_id) values (:'c90', 'P-90', 'مشروع 379', 'internal', 'active', :'em90') returning id as pj90 \gset
+insert into public.project_material_requests(company_id, project_id, lines, created_by) values (:'c90', :'pj90', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 10)), :'e90') returning id as mr90 \gset
+set role authenticated; select pg_temp.as90(:'st90') \g /dev/null
+select t.ok((select (x->'lines'->0->'wh'->>:'wr90')::numeric = 2 and (x->'lines'->0->'wh'->>:'wj90')::numeric = 8 and (x->'lines'->0->>'stock')::numeric = 10 from jsonb_array_elements(public.site_requests(:'c90')) x), 'store (0379): what each warehouse holds stands beside the request');
+select t.err($$select public.mr_issue('$$ || :'mr90' || $$', '$$ || :'wr90' || $$', '[{"i":0,"qty":5}]')$$, '\(2\) من «إسمنت 379»', 'store (0379): a refusal names the item and what there is');
+select public.mr_issue(:'mr90', :'wr90', '[{"i":0,"qty":2}]', true, 'لا يتوفر غيرها') \g /dev/null
+select t.ok(pg_temp.bell90(:'e90', :'c90')->'mr_done'->0->>'st' = 'short', 'store (0379): a request closed short is not announced as issued');
+
+-- ---------- I15, I3 ----------
+reset role; insert into public.supply_reqs(company_id, no, employee_id, requester, status) values (:'c90', 'SR-90', :'em90', :'e90', 'submitted') returning id as sr90 \gset
+insert into public.supply_req_lines(company_id, req_id, item_id, qty) values (:'c90', :'sr90', :'it90', 1);
+insert into public.material_passes(company_id, no, requester_emp, requested_by, reason, lines, valid_from, valid_to, status) values (:'c90', 'MP-90', :'em90', :'e90', 'صيانة', '[{"d":"جهاز","q":1}]', :'td90', :'td90', 'approved');
+insert into public.security_cfg(company_id, guards) select :'c90', array[id] from public.employees where company_id = :'c90' and emp_no = '7903' on conflict (company_id) do update set guards = excluded.guards;
+set role authenticated; select t.ok(pg_temp.bell90(:'st90', :'c90')->'sr'->>'n' = '1' and not pg_temp.bell90(:'e90', :'c90') ? 'sr', 'supplies (0379): the storekeeper is told of a request, nobody else');
+select pg_temp.as90(:'st90') \g /dev/null
+select t.ok((select count(*) = 0 from public.employees where id = :'em90') and (select count(*) = 1 and bool_and(id = :'em90' and full_name = 'زميل 379 رقم 4') from public.asker_names(:'c90')), 'supplies (0379): he reads the name of whoever asked, and no file');
+select pg_temp.as90(:'gd90') \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(id = :'em90') from public.asker_names(:'c90')), 'gate (0379): the guard reads the name on the pass');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.err($$select * from public.asker_names('$$ || :'c90' || $$')$$, '42501', 'names (0379): not a plain employee');
+select pg_temp.as90(:'x90') \g /dev/null
+select t.err($$select * from public.asker_names('$$ || :'c90' || $$')$$, '42501', 'names (0379): nor an outsider');
+select pg_temp.as90(:'st90') \g /dev/null
+select public.supply_req_decide(:'sr90', true, jsonb_build_object('warehouse', :'wj90'));
+select t.ok(pg_temp.bell90(:'st90', :'c90')->'sr'->>'n' = '0' and (pg_temp.bell90(:'e90', :'c90')->'sr_done'->0->>'ok')::boolean, 'supplies (0379): issued: his line goes, and whoever asked is told');
+
+-- ---------- I5, I12, I4, I8 ----------
+reset role; insert into public.safety_checklists(company_id, name, items, freq, branch_id, created_at) values (:'c90', 'قائمة 379', '[{"q":"مخارج","crit":true}]', 'weekly', :'br90', now() - interval '40 days') returning id as cl90 \gset
+insert into public.safety_inspections(company_id, checklist_id, checklist_name, branch_id, done_on, answers, n_items, n_fail, n_crit, score, status, action, action_due) values (:'c90', :'cl90', 'قائمة 379', :'br90', :'td90'::date - 20, '[]', 1, 1, 1, 0, 'open', 'إخلاء', :'td90'::date - 2);
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description, days_lost, status, action, action_due) values (:'c90', :'em90', :'td90'::date - 3, 'injury', 'lost_time', 'سقوط 379', 4, 'open', 'حاجز', :'td90'::date - 1);
+insert into public.key_register(company_id, code, label, kind) values (:'c90', 'K90', 'مفتاح 379', 'key') returning id as ky90 \gset
+insert into public.key_issues(company_id, key_id, employee_id, due) values (:'c90', :'ky90', :'em90', :'td90'::date - 1);
+insert into public.housing_units(company_id, name, beds, contract_end) values (:'c90', 'سكن 379', 4, :'td90'::date + 15), (:'c90', 'سكن بعيد 379', 4, :'td90'::date + 90);
+set role authenticated;
+select t.ok(pg_temp.bell90(:'hr90', :'c90')->'rounds' = '{"n":1,"late":1,"due":1}' and pg_temp.bell90(:'o90', :'c90')->'rounds' = '{"n":1,"late":1,"due":1}' and not pg_temp.bell90(:'e90', :'c90') ? 'rounds', 'safety (0379): a failed round, its late action and a round that is due reach HR and the owner', pg_temp.bell90(:'hr90', :'c90')::text);
+select t.ok(pg_temp.bell90(:'e90', :'c90')->>'keys' = '1' and pg_temp.bell90(:'st90', :'c90')->>'keys' = '0', 'keys (0379): whoever holds one past its date is told');
+select t.ok(pg_temp.bell90(:'hr90', :'c90')->'housing' = '{"n":1,"late":0}' and not pg_temp.bell90(:'st90', :'c90') ? 'housing', 'housing (0379): a lease about to end is told');
+select pg_temp.as90(:'o90') \g /dev/null
+select t.ok((select (h->>'injuries')::int = 1 and (h->>'lost_days')::int = 4 and (h->>'injury_gosi')::int = 1 and (h->>'safety_late')::int = 2 and (h->>'rounds_open')::int = 1 from (select public.my_report(:'c90', 'custom', :'td90'::date - 6, :'td90')->'x'->'hr' h) z), 'report (0379): injuries, lost days and failed rounds are in it');
+
+-- ---------- I11 ----------
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 100, 'vat', 15)))) as i1_90 \gset
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv90', 'qty', 1, 'price', 50, 'vat', 15)))) as i2_90 \gset
+select t.ok((select branch_id = :'bj90' from public.sales_invoices where id = :'i1_90') and (select branch_id is null from public.sales_invoices where id = :'i2_90'), 'branch (0379): goods out of a branch''s warehouse are its sale; a service follows no warehouse');
+select t.ok((select bool_and(branch_id = :'bj90') from public.journal_lines where entry_id in (select id from public.journal_entries where source = 'sales' and source_id = :'i1_90')) and (select sales = 115 and revenue = 100 from public.branch_summary(:'c90', :'td90', :'td90') where branch_id = :'bj90'), 'branch (0379): in the books and on the branches page too');
+reset role; update public.members set branch_id = :'br90' where company_id = :'c90' and user_id = :'f90';
+set role authenticated; select pg_temp.as90(:'f90') \g /dev/null
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 100, 'vat', 15)))) as i3_90 \gset
+select t.ok((select branch_id = :'br90' from public.sales_invoices where id = :'i3_90'), 'branch (0379): a seller with a branch of his own sells for it, from any warehouse');
+select t.ok((select count(*) = 0 from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): nothing is left without one');
+-- the order, its quote and a debit note say whose sale it is, whoever writes the invoice (the review: an order of Riyadh went to Jeddah)
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'order', 'party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as so1_90 \gset
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'quote', 'party', :'cu90', 'warehouse', :'wj90', 'valid_until', :'td90'::date + 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as sq_90 \gset
+select pg_temp.as90(:'o90') \g /dev/null
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'order', 'party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as so2_90 \gset
+select public.quote_to_order(:'sq_90') as so3_90 \gset
+select public.order_invoice(:'so1_90', '{}') as i5_90 \gset
+select public.order_invoice(:'so2_90', '{}') as i6_90 \gset
+select public.order_invoice(:'so3_90', '{}') as i7_90 \gset
+select t.ok((select branch_id = :'br90' and warehouse_id = :'wj90' from public.sales_invoices where id = :'i5_90') and (select bool_and(l.branch_id = :'br90') from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where j.source = 'sales' and j.source_id = :'i5_90'), 'order (0379): the invoice keeps the branch of its order, in the books too');
+select t.ok((select branch_id = :'bj90' from public.sales_invoices where id = :'i6_90'), 'order (0379): an order of no branch follows the warehouse, and nothing is left over from the one before');
+select t.ok((select branch_id = :'br90' from public.sales_orders where id = :'so3_90') and (select branch_id = :'br90' from public.sales_invoices where id = :'i7_90'), 'quote (0379): its order and invoice keep the seller''s branch');
+select public.post_debit_note(:'c90', jsonb_build_object('ref', :'i3_90', 'reason', 'فرق كمية', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as i8_90 \gset
+select t.ok((select branch_id = :'br90' and doc_type = 'debit' from public.sales_invoices where id = :'i8_90'), 'debit note (0379): with the branch of its invoice');
+select public.post_credit_note(:'c90', jsonb_build_object('kind', 'sales', 'doc', :'i5_90', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'i5_90'))) as cn_90 \gset
+select t.ok((select bool_and(l.branch_id = :'br90') from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where j.source_id = :'cn_90'), 'credit note (0379): with the branch of its invoice');
+reset role; alter table public.sales_invoices disable trigger user; update public.sales_invoices set branch_id = null where id = :'i1_90'; alter table public.sales_invoices enable trigger user; set role authenticated;
+select t.ok((select n = 1 and total = 115 and branch_id = :'bj90' from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): an older bill is pointed at, not rewritten');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.err($$select * from public.branch_goods_unassigned('$$ || :'c90' || $$', '2026-01-01', '2026-12-31')$$, 'غير مصرح|42501', 'branch (0379): closed to a plain employee');
+
+-- ---------- S2, S3: the period reaches past today ----------
+reset role; insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total) values (:'c90', 'OLD-90', :'td90'::date - 100, :'td90'::date - 88, :'cu90', 70, 0, 70);
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select public.company_analytics(:'c90', :'td90'::date - 20, :'td90'::date + 10) as an90 \gset
+select public.my_report(:'c90', 'custom', :'td90'::date - 6, :'td90') as rp90 \gset
+select t.ok((:'an90'::jsonb->'hr'->>'headcount')::int = 8 and (:'rp90'::jsonb->'hr'->>'staff')::int = 8 and (select sum(headcount) = 8 from public.branch_summary(:'c90', :'td90'::date - 20, :'td90'::date + 10)), 'staff (0379): whoever leaves tomorrow still works today, on every page', :'an90'::jsonb->'hr'->>'headcount');
+select t.ok((:'an90'::jsonb->'hr'->>'leavers')::int = 1 and (:'rp90'::jsonb->'cur'->>'left')::int = 1 and jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left') @> '[{"name":"زميل 379 رقم 9"}]' and jsonb_array_length(jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left')) = 1, 'staff (0379): and only whoever is gone has left');
+select t.ok((select (a->>'over')::numeric = 0 and (a->>'d90')::numeric = 70 from (select jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging') a) z), 'debts (0379): 88 days late today is not over 90 in a month that has not ended', jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging')::text);
+
+-- one figure for the staff, for who left and for the papers about to end, wherever it is asked (one left yesterday, one leaves today, one tomorrow, one starts tomorrow)
+reset role; update public.employees set end_date = :'td90' where company_id = :'c90' and emp_no = '7906';
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, is_saudi) values (:'c90', '7910', 'يبدأ غدا 379', :'td90'::date + 1, 5000, :'br90', true);
+update public.employees set hire_date = :'td90'::date - 60, probation_end = :'td90'::date + 5 where company_id = :'c90' and emp_no = '7905';
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) select :'c90', e.id, v.t, v.no, :'td90'::date + v.d from (values ('7904','passport','a1',-3), ('7904','passport','a2',300), ('7908','iqama','a3',10), ('7905','iqama','a4',-2), ('7909','iqama','a5',5), ('7907','passport','a6',45)) v(no_, t, no, d) join public.employees e on e.company_id = :'c90' and e.emp_no = v.no_;
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, end_date, status) select :'c90', e.id, 'fixed', :'td90'::date - 300, :'td90'::date - 300, :'td90'::date + 12, 'active' from public.employees e where e.company_id = :'c90' and e.emp_no = '7905';
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+create temp table one90 as with a as materialized (select public.company_analytics(:'c90', :'td90'::date - 20, :'td90'::date + 10) an, public.my_report(:'c90', 'custom', :'td90'::date - 20, :'td90') rp, public.hr_kpi_ref(:'c90', :'td90'::date - 20, :'td90'::date + 10) k, public.hr_kpi_ref(:'c90') y, public.hr_dashboard(:'c90') hd, public.hr_start(:'c90') st)
+  select z.* from a, lateral (values ('staff', 'analytics', (an->'hr'->>'headcount')::numeric), ('staff', 'analytics by department', (select sum((d->>'headcount')::numeric) from jsonb_array_elements(an->'departments') d)), ('staff', 'reference', (k->>'headcount')::numeric), ('staff', 'reference, a year', (y->>'headcount')::numeric),
+    ('staff', 'HR dashboard', (hd->>'active')::numeric), ('staff', 'HR dashboard, this month', (hd->'months'->11->>'hc')::numeric), ('staff', 'home', (select emps from public.home_figures(:'c90'))), ('staff', 'report', (rp->'hr'->>'staff')::numeric), ('staff', 'HR start', (st->>'employees')::numeric),
+    ('staff', 'my dashboards', (public.dash_metric(:'c90', 'headcount', :'td90'::date - 20, :'td90'::date + 10)->>'value')::numeric), ('staff', 'branches', (select sum(headcount) from public.branch_summary(:'c90', :'td90'::date - 20, :'td90'::date + 10))),
+    ('staff', 'group', (select (g->>'head')::numeric from jsonb_array_elements(public.group_hr_report(:'c90')) g where g->>'id' = :'c90')),
+    ('left', 'analytics', (an->'hr'->>'leavers')::numeric), ('left', 'reference', (k->>'leavers')::numeric), ('left', 'report', (rp->'cur'->>'left')::numeric), ('left', 'HR dashboard, a year', (select sum((m->>'leaves')::numeric) from jsonb_array_elements(hd->'months') m)),
+    ('turnover', 'reference', (y->>'turnover')::numeric), ('turnover', 'HR dashboard', (hd->>'turnover')::numeric), ('turnover', 'report', (rp->'x'->'hr'->>'turnover_12m')::numeric),
+    ('papers', 'documents page', (select count(*) from public.doc_alerts(:'c90', 30) d where d.kind in ('doc','contract') and d.level in ('expired','d30'))), ('papers', 'HR dashboard', (hd->>'docs30')::numeric), ('papers', 'report', (rp->'cur'->>'expiring')::numeric), ('papers', 'HR start', (st->>'docs_due')::numeric)) z(what, page, n);
+reset role; insert into one90 values ('staff', 'monthly report', (public.monthly_report(:'c90', :'td90')->>'staff')::numeric), ('left', 'day report''s month', (public.period_stats(:'c90', :'td90'::date - 20, :'td90'::date + 11)->>'left')::numeric), ('papers', 'monthly report', (public.monthly_report(:'c90', :'td90')->>'expiring')::numeric),
+  ('papers', 'weekly report', (public.weekly_report(:'c90', :'td90'::date - 6)->>'expiring')::numeric), ('papers', 'day brief', (select (n->>'docs')::numeric + (n->>'docs_expired')::numeric from (select public.day_brief(:'c90', :'td90')->'next' n) q)), ('turnover', 'watch list', public.kri_metric(:'c90', 'turnover'));
+select t.ok((select count(*) = 13 and bool_and(coalesce(n = 8, false)) from one90 where what = 'staff'), 'one figure (0379): the staff at work, on every page', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'staff'));
+select t.ok((select count(*) = 5 and bool_and(coalesce(n = 1, false)) from one90 where what = 'left'), 'one figure (0379): who has left', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'left'));
+select t.ok((select count(*) = 4 and count(distinct n) = 1 and min(n) > 0 from one90 where what = 'turnover'), 'one figure (0379): the turnover of a year', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'turnover'));
+select t.ok((select count(*) = 7 and bool_and(coalesce(n = 3, false)) from one90 where what = 'papers'), 'one figure (0379): papers ended or ending within 30 days', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'papers'));
+drop table one90;
+
+-- ---------- I13 ----------
+reset role; insert into public.corr_items(company_id, direction, no, date, party, subject, status, conf) values (:'c90', 'out', 'OUT-2026-0379', :'td90', 'أمانة', 'خطاب 379', 'issued', 'normal');
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select t.ok(jsonb_array_length(public.quick_find_more(:'c90', 'OUT-2026-0379')->'corr') = 1 , 'search (0379): a letter by its number');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.ok(public.quick_find_more(:'c90', 'OUT-2026-0379')->'corr' = '[]', 'search (0379): not by who may not read it');
+-- ---------- I7: the saving itself ----------
+reset role; insert into public.camp_meal_plans(company_id, name, price, from_date, meals) values (:'c90', 'غداء 379', 10, :'td90'::date - 5, array['l']) returning id as cp90 \gset
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select public.camp_meal_count(:'cp90', :'td90', 90, null); select t.ok((select served = 90 from public.camp_meal_days where plan_id = :'cp90'), 'camp (0379): meals served are kept');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0379 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
