@@ -49,9 +49,10 @@ def seen(p, js, ms=15000):   # wait for the result itself, not for a fixed time 
     except Exception: pass
 def modal_ok(p):
     ASK = "/مرة أخرى/.test((document.querySelector('#dlg[open] #merr') || {}).innerText || '')"   # 0369: a doubtful ID or IBAN is asked once
+    p.evaluate("(document.querySelector('#dlg[open] #mform') || {dataset: {}}).dataset.was = '1'")   # this very dialog: another may follow it at once, so «closed» may never be seen
     asked = p.evaluate(ASK); p.click('#mok'); p.wait_for_timeout(60)
     if not asked and p.evaluate(ASK): p.click('#mok')
-    try: p.wait_for_selector('#dlg', state='hidden', timeout=8000)
+    try: p.wait_for_function("!document.querySelector('#dlg[open] #mform[data-was]')", timeout=15000)
     except Exception: raise AssertionError('modal stayed open: ' + p.inner_text('#merr') + ' | ' + '; '.join(p.errors))
 def more(p, sel):   # the employees page keeps its bulk actions under «المزيد»
     if p.locator(sel).is_hidden(): p.click('.hmore-t')
@@ -3702,7 +3703,7 @@ with sync_playwright() as pw:
     r7 = g7.evaluate("db.del('gov_meetings', { id: 'eq.%s' }).then(() => 'deleted', e => e.message)" % m7); ok('لا يُحذف' in r7, 'minutes (0307): ... nor deleted')
     g7.locator('#gfm tbody tr').first.click(); g7.wait_for_selector('#dlg[open] #mvd'); t7 = g7.inner_text('#dlg'); ok('رئيس المجلس الكامل' in t7 and 'SHA-256' in t7 and 'ليست توقيعا رقميا موثقا' in t7 and 'مطابق لبصمته' in t7, 'minutes (0307): the approved version shows its signatures, its hash, and says what the signature is not'); g7.click('#mx')
     g7.click('#gmx'); g7.fill('#dlg textarea[name=r]', 'خطأ في اسم البند'); modal_ok(g7); g7.wait_for_selector('#gmc'); ok(sql("select minutes_version from public.gov_meetings where id = '%s'" % m7) == '2' and g7.locator('#gfm tbody tr').count() == 1, 'minutes (0307): a correction opens version 2 beside the approved one')
-    g7.click('#gmlog'); g7.wait_for_selector('#alb table'); ok('gov_agenda_items' in g7.inner_text('#alb'), 'change log (0307): who changed the meeting, field by field'); g7.click('#mx')
+    g7.click('#gmlog'); g7.wait_for_selector('#alb table'); ok('بنود جدول الأعمال' in g7.inner_text('#alb'), 'change log (0307): who changed the meeting, field by field'); g7.click('#mx')
     # invitations, the external member's link: rsvp and a vote with its reason
     sqlx("insert into public.gov_meetings(body_id, company_id, at, status, place) values ('%s','%s', now() + interval '5 days', 'planned', 'المقر')" % (b7, c7)); m7b = sql("select id from public.gov_meetings where company_id = '%s' and status = 'planned'" % c7)
     go(g7, '#/gov?t=meeting&id=' + m7b); g7.wait_for_selector('#gfvs'); g7.click('#gfvs'); g7.wait_for_function("document.querySelectorAll('#gfv tbody tr').length === 2"); ok(True, 'invitations (0307): sent to the members with the time')
