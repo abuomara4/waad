@@ -304,6 +304,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أخت	sister
 أخذ طلبا	Took an order
 أخرج بضاعة الطلب من المخزون بقيد عند تسليمه	Take the order's goods out of stock with an entry when it is handed over
+أخرجها من الدفعة	take it out of the batch
 أخرى	Other
 أخرى, اكتب اسما جديدا	Other, type a new name
 أخصائي مبيعات	Sales Specialist
@@ -1621,6 +1622,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اصرفه بسند	or pay it with a voucher
 أو اضغطها لاختيار الفني والوقت من نافذة	or press it to choose the technician and the time in a window
 أو اطبعه	Or print it
+أو اطلب الدفعة ممن يرى الفرعين	or ask someone who sees both branches to make the batch
+أو اطلب السند ممن يرى الفرعين	or ask someone who sees both branches for the voucher
 أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات	Or ask the company owner or the system administrator to unlock it from the settings
 أو اطلب من مسؤول الشبكة السماح بخدمة التحقق من كلاودفلير	or ask the network administrator to allow Cloudflare's verification service
 أو افتح الإقرار من مركز الضرائب	or reopen the return in the tax centre
@@ -5716,6 +5719,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأمر ليس مفتوحاً	The order is not open
 الأمر مقفل	The order is closed
 الأمر ملغى	The order is cancelled
+الأمر من فرع آخر ولا يُسلَّم من مستودع في فروعك	The order belongs to another branch and is not delivered from a warehouse in your branches
 الأمر منتهٍ	The order is finished
 الأمن	Security
 الأمن السيبراني	Cybersecurity
@@ -9076,6 +9080,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الفاتورة ملغاة أو رصيد افتتاحي	The invoice is cancelled or an opening balance
 الفاتورة ملغاة مسبقا	The invoice is already void
 الفاتورة ملغاة مسبقاً	The invoice is already void
+الفاتورة من فرع آخر	The invoice belongs to another branch
 الفاتورة نفسها تُسجل في المشتريات كفاتورة مورد	the bill itself is entered in purchasing as a supplier bill
 الفاتورة وإعادة التقييم تأخذان سعر يومهما	Invoices and revaluation take the rate of their day
 الفاتورة والإشعار الدائن	Invoice and credit note
@@ -18847,6 +18852,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سجّل العقد أولا	Record the contract first
 سجّل القبض الصحيح بسند جديد	record the right receipt in a new voucher
 سجّل القيد أولا من	Record the entry first from
+سجّل المبلغ على حساب العميل بلا اختيار فاتورة	record the amount on the customer's account without choosing an invoice
 سجّل المركبات ووثائقها	Record the vehicles and their documents
 سجّل المساهمين الحاضرين أولا	Record the shareholders present first
 سجّل الوصول أولا	Check in first
@@ -22048,6 +22054,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في الخطط	In plans
 في الدراسة	In the survey
 في الدفاتر	In the books
+في الدفعة فاتورة من فرع آخر	The batch holds a bill of another branch
 في الربح الشهري لكل	in monthly profit for each
 في الرحلة إذن أُلغي أو خرج أو سُلّم	the trip has a note that was cancelled, left or delivered
 في السطر الأول	in the first row
@@ -31961,6 +31968,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يؤكد الساكن الإصلاح ويقيّمه أو يعيد فتح البلاغ	The resident confirms and rates the repair or reopens the report
 يؤكده الموظف من حسابه	It is confirmed by the employee from their account
 ياباني	Japanese
+يبت فيها المالك أو من يرى الفرعين	the owner or someone who sees both branches decides it
 يبحث فيه كل مدير مشروع قبل أن يبدأ	every project manager searches it before starting
 يبحث فيها الموظف من	employees search them from
 يبدأ	Starts
@@ -32083,6 +32091,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يجمع الفحص	The scan collects
 يجمّد حذف السجلات والملفات المتعلقة بنزاع أو تحقيق	Freezes the deletion of records and files related to a dispute or an investigation
 يجهز الملف وترفعه المنشأة	it prepares the file and the company uploads it
+يجهزه ويسلمه من يعمل في مستودع الأمر	whoever works in the order's warehouse prepares and delivers it
 يجهّز لك البيانات والملفات وأنت ترفعها	it prepares the data and files and you upload them
 يجوز العدول عن الاستقالة خلال	A resignation may be withdrawn only within
 يجوز الفصل دون مكافأة أو إشعار أو تعويض إذا تغيب العامل دون سبب مشروع أكثر من ثلاثين يوما خلال السنة العقدية أو أكثر من خمسة عشر يوما متتالية	Dismissal without award, notice or compensation is permitted if the worker is absent without a legitimate reason for more than thirty days during the contract year or more than fifteen consecutive days
