@@ -146,20 +146,23 @@ begin
   update public.sales_orders set status = 'open', updated_at = now() where id = i.order_id and status = 'closed' and reason is null;
 end $$;
 -- the driver handed over a part (0356 dn_partial): the kept part has a new note. The issue follows it, and what came back on the vehicle returns
--- at the cost it left with and is still to deliver
+-- at the cost it left with and is still to deliver. Pieces already returned at the office before the vehicle left do not come back twice
 create or replace function public.sl_issue_partial(p_old uuid, p_new uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
-declare i public.store_issues; ls jsonb;
+declare i public.store_issues; ls jsonb; mx numeric;
 begin
   select * into i from public.store_issues where note_id = p_old and voided_at is null for update;
   if i.id is null then return; end if;
-  select jsonb_agg(jsonb_build_object('line', l.order_line, 'qty', l.qty - l.undone - coalesce(k.q, 0))) into ls from public.store_issue_lines l
+  select min(l.qty - l.back_qty) into mx from public.store_issue_lines l join (select order_line, sum(qty) q from public.delivery_note_lines where note_id = p_new group by 1) k on k.order_line = l.order_line
+   where l.issue_id = i.id and k.q > l.qty - l.back_qty;
+  if mx is not null then raise exception 'رجع بعض هذه البضاعة إلى المخزون قبل خروجها: أكثر ما سُلّم منها %', trim_scale(mx); end if;
+  select jsonb_agg(jsonb_build_object('line', l.order_line, 'undo', l.qty - l.undone - coalesce(k.q, 0), 'qty', l.qty - l.back_qty - coalesce(k.q, 0))) into ls from public.store_issue_lines l
     left join (select order_line, sum(qty) q from public.delivery_note_lines where note_id = p_new group by 1) k on k.order_line = l.order_line
    where l.issue_id = i.id and l.qty - l.undone > coalesce(k.q, 0);
   update public.store_issues set note_id = p_new where id = i.id;
   if ls is null then return; end if;
   perform public.sl_issue_back(i.id, 'return', ls, 'تسليم جزئي: ' || p_reason, public.riyadh_today());
-  update public.store_issue_lines l set undone = l.undone + (x->>'qty')::numeric from jsonb_array_elements(ls) x where l.issue_id = i.id and l.order_line = (x->>'line')::bigint;
-  update public.sales_order_lines s set issued = s.issued - (x->>'qty')::numeric from jsonb_array_elements(ls) x where s.id = (x->>'line')::bigint;
+  update public.store_issue_lines l set undone = l.undone + (x->>'undo')::numeric from jsonb_array_elements(ls) x where l.issue_id = i.id and l.order_line = (x->>'line')::bigint;
+  update public.sales_order_lines s set issued = s.issued - (x->>'undo')::numeric from jsonb_array_elements(ls) x where s.id = (x->>'line')::bigint;
   update public.sales_orders set status = 'open', updated_at = now() where id = i.order_id and status = 'closed' and reason is null;
 end $$;
 
@@ -171,6 +174,11 @@ select public.c63_patch('delivery_post', '  return nid;', '  perform public.sl_i
   return nid;');
 select public.c63_patch('delivery_void', '  update public.delivery_notes set status = ''void''', '  perform public.sl_issue_void(p_id, p_reason);   -- 0365
   update public.delivery_notes set status = ''void''');
+-- both take the order before its lines, as delivery_post does: two people on one order wait for each other instead of one being cut off
+select public.c63_patch('delivery_void', '  update public.sales_order_lines ol set delivered = ol.delivered - x.qty', '  perform 1 from public.sales_orders where id = n.order_id for update;   -- 0365
+  update public.sales_order_lines ol set delivered = ol.delivered - x.qty');
+select public.c63_patch('dn_partial', '  select * into n from public.delivery_notes where id = p_note for update;', '  select * into n from public.delivery_notes where id = p_note for update;
+  perform 1 from public.sales_orders where id = n.order_id for update;   -- 0365');
 -- delivered but still in the books: less what left them here
 select public.c63_patch('delivered_uninvoiced_wh', 'greatest(l.delivered - l.invoiced, 0)', 'greatest(l.delivered - l.invoiced - l.issued, 0)');
 select public.c63_patch('delivered_uninvoiced', 'greatest(l.delivered - l.invoiced, 0)', 'greatest(l.delivered - l.invoiced - l.issued, 0)');
@@ -191,6 +199,10 @@ select public.c63_patch('store_link_set', 'set invoice_by = nullif(p->>''invoice
 select public.c63_patch('store_link_invoicer', 'set invoice_by = p_by,', 'set invoice_by = p_by, issue_stock = issue_stock and p_by = ''platform'',');
 select public.c63_patch('store_links_view', '''auto_invoice'', l.auto_invoice,', '''auto_invoice'', l.auto_invoice, ''issue_stock'', l.issue_stock,');
 
+-- the same store linked again keeps the choice; it works once the company says again that the platform invoices
+select public.c63_patch('sl_create', '    -- the same store linked again: its orders', '    update public.store_links set issue_stock = coalesce((select x.issue_stock from public.store_links x where x.company_id = p_company and x.platform = p_platform and x.merchant_id = p_merchant and x.status = ''off'' order by x.created_at desc limit 1), false) where id = lid;   -- 0365
+    -- the same store linked again: its orders');
+
 -- ================= what people do =================
 create or replace function public.sl_note_for(p_note uuid) returns public.delivery_notes language plpgsql security definer set search_path = public as $$
 declare n public.delivery_notes;
@@ -206,6 +218,7 @@ declare n public.delivery_notes := public.sl_note_for(p_note); i public.store_is
 begin
   select * into i from public.store_issues where note_id = p_note for update;
   if n.status = 'void' or i.id is null or i.voided_at is not null then raise exception 'بضاعة هذا السند لم تخرج من المخزون بقيد، فلا مرتجع لها هنا'; end if;
+  if n.dstatus = 'out' then raise exception 'بضاعة هذا السند مع السائق الآن: سجّل ما رجع منها عند إنهاء التوصيل'; end if;
   if length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'اكتب السبب'; end if;
   if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 then raise exception 'اختر ما رجع'; end if;
   for e in select x from jsonb_array_elements(p_lines) x loop
@@ -222,6 +235,9 @@ begin
   end loop;
   perform public.sl_issue_back(i.id, 'return', p_lines, p_reason, public.riyadh_today());
 end $$;
+-- the first day a delivery's goods can still be issued on: its own date, or the day after what is closed
+create or replace function public.sl_late_from(p_company uuid, p_date date) returns date language sql stable security definer set search_path = public as $$
+  select greatest(p_date, (select books_closed_through + 1 from public.companies where id = p_company), (select max(through) + 1 from public.module_locks where company_id = p_company and module = 'stock')) $$;
 -- a delivery made before the option was on
 create or replace function public.store_issue_late(p_note uuid, p_date date) returns uuid language plpgsql security definer set search_path = public as $$
 declare n public.delivery_notes := public.sl_note_for(p_note); r uuid;
@@ -239,7 +255,7 @@ declare o public.store_orders;
 begin
   select * into o from public.store_orders where id = p_id;
   if o.id is null or not (coalesce(public.fin_can(o.company_id, 'sales'), false) or coalesce(public.fin_can(o.company_id, 'je'), false)) then raise exception 'غير مصرح' using errcode = '42501'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('note', n.id, 'no', n.no, 'date', n.date, 'void', n.status = 'void', 'out', i.id is not null, 'can', l.issue_stock and i.id is null and n.status <> 'void',
+  return coalesce((select jsonb_agg(jsonb_build_object('note', n.id, 'no', n.no, 'date', n.date, 'void', n.status = 'void', 'out', i.id is not null, 'can', l.issue_stock and i.id is null and n.status <> 'void', 'from', public.sl_late_from(n.company_id, n.date), 'way', n.dstatus = 'out',
       'lines', coalesce((select jsonb_agg(jsonb_build_object('line', x.order_line, 'name', t.name, 'code', t.code, 'serial', t.track_serial, 'qty', x.qty - x.undone, 'back', x.back_qty - x.undone) order by x.id) from public.store_issue_lines x join public.items t on t.id = x.item_id where x.issue_id = i.id), '[]')) order by n.date, n.no)
     from public.shop_orders s join public.delivery_notes n on n.order_id = s.order_id join public.store_links l on l.id = o.link_id left join public.store_issues i on i.note_id = n.id where s.id = o.shop_order_id), '[]');
 end $$;
@@ -259,7 +275,7 @@ begin
            (select min(n.date) from public.delivery_notes n where n.order_id = so.id and n.status <> 'void') as day, l.issue_stock,
            (select sum(sl.delivered) from public.sales_order_lines sl join public.items i on i.id = sl.item_id where sl.order_id = so.id and i.type = 'stock') dq, (select sum(sl.issued) from public.sales_order_lines sl where sl.order_id = so.id) iq,
            (select sum(x.cost - x.back_cost) from public.store_issues i join public.store_issue_lines x on x.issue_id = i.id where i.order_id = so.id) cost,
-           (select jsonb_agg(n.id) from public.delivery_notes n where n.order_id = so.id and n.status <> 'void' and not exists(select 1 from public.store_issues i where i.note_id = n.id)) late,
+           (select jsonb_agg(jsonb_build_object('note', n.id, 'no', n.no, 'date', n.date, 'from', public.sl_late_from(n.company_id, n.date)) order by n.date, n.no) from public.delivery_notes n where n.order_id = so.id and n.status <> 'void' and not exists(select 1 from public.store_issues i where i.note_id = n.id)) late,
            case when public.sl_entry_live(z.rev_entry_id) then z.rev_entry_id end entry
       from public.store_orders z join public.store_links l on l.id = z.link_id join public.sales_channels c on c.id = l.channel_id join public.shop_orders s on s.id = z.shop_order_id join public.sales_orders so on so.id = s.order_id
      where z.company_id = p_company and z.status = 'accepted' and l.invoice_by = 'platform' and not exists(select 1 from public.sales_order_lines sl where sl.order_id = so.id and sl.invoiced > 0)
@@ -305,7 +321,7 @@ begin
   return jsonb_build_object('n', k, 'orders_net', net, 'entry_net', rev, 'diff', rev - net);
 end $$;
 
-revoke all on function public.sl_issue(uuid, date), public.sl_issue_back(uuid, text, jsonb, text, date), public.sl_issue_void(uuid, text), public.sl_issue_partial(uuid, uuid, text), public.sl_note_for(uuid), public.sl_entry_live(uuid), public.sl_books_can(uuid) from public, anon, authenticated;
+revoke all on function public.sl_issue(uuid, date), public.sl_issue_back(uuid, text, jsonb, text, date), public.sl_issue_void(uuid, text), public.sl_issue_partial(uuid, uuid, text), public.sl_note_for(uuid), public.sl_late_from(uuid, date), public.sl_entry_live(uuid), public.sl_books_can(uuid) from public, anon, authenticated;
 revoke all on function public.store_issue_return(uuid, jsonb, text), public.store_issue_late(uuid, date), public.store_order_issues(uuid), public.store_books_view(uuid, text), public.store_books_count(uuid), public.store_books_cover(uuid, uuid[], uuid) from public, anon;
 grant execute on function public.store_issue_return(uuid, jsonb, text), public.store_issue_late(uuid, date), public.store_order_issues(uuid), public.store_books_view(uuid, text), public.store_books_count(uuid), public.store_books_cover(uuid, uuid[], uuid) to authenticated;
 drop function public.c63_patch(text, text, text);

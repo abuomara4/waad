@@ -20,5 +20,12 @@ for (const k of ['access_token', 'refresh_token', 'error', 'error_code', 'type',
 ok(D('sa.waad.app://open#/kiosk/' + 'ab12'.repeat(10)) === null && D('sa.waad.app://open#/requests?t=1&x=2') === null && D('sa.waad.app://open#/requests?t=1').hash === '#/requests', 'a route only: no private link, no query');
 const R = 'https://waad.example/site/app/#access_token=A&refresh_token=R&type=recovery'; ok(D(R).outside === R && !D(R).hash, 'a password e-mail that lands in the app goes on to the browser');
 ok(D('https://evil.test/site/app/#/home') === null && D('https://waad.example/site/#/home') === null && D('javascript:alert(1)') === null && D('') === null, 'nor another page');
+// «حذف حسابي»: every place the database counts has its words and a page that exists, and the other way round (0363)
+const SRC = path.join(__dirname, '../src'), ad = fs.readFileSync(path.join(SRC, 'acctdel.js'), 'utf8'), sq = fs.readFileSync(path.join(__dirname, '../../supabase/migrations/0363_account_deletion.sql'), 'utf8'), AU = vm.runInNewContext('(' + ad.match(/const AD_USES = (\{[\s\S]*?\});/)[1] + ')');
+const fn = sq.slice(sq.indexOf('function public.account_uses('), sq.indexOf(') x(k, n)')), kq = [...fn.matchAll(/^    \('(\w+)', \(select/gm)].map(m => m[1]);
+ok(kq.length > 25 && kq.slice().sort().join() === Object.keys(AU).sort().join(), 'the same places in the database and on the screen: ' + kq);
+const all = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+for (const [k, [t, h]] of Object.entries(AU)) ok(t && all.includes("VIEWS['" + h.split('?')[0].split('/').slice(0, 2).join('/') + "']"), k + ' opens a page that exists: ' + h);
+for (const f of ['core.js', 'extras8.js', 'lawfirm.js']) ok(/id="adb"/.test(fs.readFileSync(path.join(SRC, f), 'utf8')), 'the way to delete an account is in ' + f); ok(/function pendingView\(\)[\s\S]{0,1900}accountDeleteBox\(S\.cid\)/.test(all), 'and on the page of a company that waits for approval');
 (async () => { const b = X.shellDataBlob('data:text/csv;charset=utf-8;base64,' + Buffer.from('اسم').toString('base64')); ok(await b.text() === 'اسم' && /^text\/csv/.test(b.type), 'data address to file');
   ok(await X.shellDataBlob('data:text/plain,%D8%A7').text() === 'ا', 'and one that is not base64'); console.log('shell: ' + n + ' passed'); })().catch(e => { console.error(e); process.exit(1); });

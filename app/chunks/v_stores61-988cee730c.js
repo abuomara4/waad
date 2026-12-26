@@ -120,17 +120,25 @@ async function s61Order(id) {
       <div class="note" style="max-width:360px;margin-inline-start:auto">${line('الأصناف بعد الخصم', money(s.goods))}${+o.discount ? line('الخصم المطروح', money(o.discount)) : ''}${s.ship ? line('توصيل', money(s.ship)) : ''}${s.cod ? line('رسوم الدفع عند الاستلام', money(s.cod)) : ''}${line('الضريبة', money(s.vat))}${line('مجموع المتجر', money(s.total))}${s.diff ? `<div class="bad small">${esc(tr('الفرق'))} ${money(s.diff)}</div>` : ''}${o.coupons ? `<div class="small muted">${esc(tr('القسائم'))}: <span data-nt>${esc(o.coupons)}</span></div>` : ''}</div>
       ${fix && (o.reasons || []).some(r => r === 'phone' || r === 'name') ? `<div class="fg">${field('اسم العميل', inp('cn', (o.fix || {}).name || c.name || '', 'maxlength="80"'))}${field('جوال العميل', inp('cp', (o.fix || {}).phone || c.phone || '', 'dir="ltr" inputmode="tel" maxlength="20"'))}</div><button type="button" class="btn" id="s6fx">${esc(tr('حفظ بيانات العميل'))}</button>` : ''}
       <div class="row" style="gap:6px;flex-wrap:wrap">${o.order_id ? `<a class="btn sm" href="#/orders/${o.order_id}">${esc(tr('أمر البيع'))}</a>` : ''}</div>
-      ${out.length ? `<h3>${esc(tr('التسليم'))}</h3>${out.map(n => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span><a class="num" href="#/deliveries/${n.note}">${esc(n.no)}</a> · ${fdate(n.date)} ${n.void ? bdg('ملغى') : n.out ? bdg('خرج من المخزون', 'ok') : ''}${n.lines.some(l => +l.back) ? ' ' + bdg('فيه مرتجع', 'wait') : ''}</span>${!n.void && n.out && n.lines.some(l => +l.qty > +l.back) ? `<button type="button" class="btn sm" data-bk="${n.note}">${esc(tr('مرتجع'))}</button>` : n.can ? `<button type="button" class="btn sm" data-lt="${n.note}">${esc(tr('إخراج من المخزون'))}</button>` : ''}</div>`).join('')}` : ''}
+      ${out.length ? `<h3>${esc(tr('التسليم'))}</h3>${out.map(n => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span><a class="num" href="#/deliveries/${n.note}">${esc(n.no)}</a> · ${fdate(n.date)} ${n.void ? bdg('ملغى') : n.out ? bdg('خرج من المخزون', 'ok') : ''}${n.lines.some(l => +l.back) ? ' ' + bdg('فيه مرتجع', 'wait') : ''}${n.way && !n.void ? ' ' + bdg('مع السائق', 'wait') : ''}</span>${!n.void && n.out && !n.way && n.lines.some(l => +l.qty > +l.back) ? `<button type="button" class="btn sm" data-bk="${n.note}">${esc(tr('مرتجع'))}</button>` : n.can ? `<button type="button" class="btn sm" data-lt="${n.note}">${esc(tr('إخراج من المخزون'))}</button>` : ''}</div>`).join('')}` : ''}
       ${fix || o.attention ? `<details style="margin-top:8px"><summary class="small">${esc(tr(o.attention ? 'عالجت التغيير' : 'إغلاق بلا قبول'))}</summary>${field(o.attention ? 'ماذا فعلت؟' : 'السبب', inp('cr', '', 'maxlength="300"'))}<button type="button" class="btn sm" id="s6cl">${esc(tr(o.attention ? 'تم' : 'إغلاق الطلب'))}</button></details>` : ''}`,
     { ok: acc ? 'قبول وإنشاء أمر بيع' : 'إغلاق', wide: 1, onOk: async () => { if (!acc) return; await db.rpc('shop_order_accept', { p_id: o.shop_order_id }); toast(tr('أُنشئ أمر البيع')); route(); } });
   const run = async (b, f) => { try { await busy(b, f); } catch (e) { showErr($('#merr', d), e); } };
   if ($('#s6fx', d)) $('#s6fx', d).onclick = e => run(e.target, async () => { await db.rpc('store_order_fix', { p_id: o.id, p_name: $('[name=cn]', d).value, p_phone: $('[name=cp]', d).value }); d.close(); route(); s61Order(o.id); });
   if ($('#s6cl', d)) $('#s6cl', d).onclick = e => run(e.target, async () => { await db.rpc('store_order_close', { p_id: o.id, p_note: $('[name=cr]', d).value }); d.close(); toast(tr('تم الحفظ')); route(); });
   $$('[data-bk]', d).forEach(b => b.onclick = () => { d.close(); s61Back(out.find(n => n.note === b.dataset.bk), () => s61Order(o.id)); });
-  $$('[data-lt]', d).forEach(b => b.onclick = () => run(b, async () => { await db.rpc('store_issue_late', { p_note: b.dataset.lt, p_date: null }); d.close(); toast(tr('خرجت البضاعة من المخزون')); s61Order(o.id); }));
+  $$('[data-lt]', d).forEach(b => b.onclick = () => { d.close(); s61Late([out.find(n => n.note === b.dataset.lt)], () => s61Order(o.id)); });
   $$('[data-m]', d).forEach(b => b.onclick = () => { const l = o.lines.find(x => x.sid === b.dataset.m); d.close(); s61Match({ id: l.sid, name: l.name, sku: l.sku }, () => s61Order(o.id)); });
 }
 
+// an earlier delivery leaves the stock on a chosen day (0365): its own date, or today when that month is closed. n.from = the first open day
+function s61Late(ns, then) {
+  const done = new Set(), shut = ns.some(n => n.from > n.date);
+  modal(tr('إخراج من المخزون'), `<p>${esc(tr('اختر تاريخ قيد الإخراج لكل تسليم.'))}</p>${shut ? `<div class="note small">${esc(tr('شهر التسليم مقفل في الدفاتر، فيُسجل القيد في تاريخ مفتوح بعده.'))}</div>` : ''}<div class="fg">${ns.map((n, i) => field(tr('التسليم') + ' ' + n.no + ' · ' + String(n.date).slice(0, 10), `<input type="date" name="d${i}" required min="${esc(n.from)}" max="${today()}" value="${esc(STP.lateDay(n, today()))}">`)).join('')}</div>`,
+    { ok: 'إخراج من المخزون', onOk: async f => { ns.forEach((n, i) => { if (!f['d' + i]) throw new Error(tr('اختر التاريخ')); });
+      for (const [i, n] of ns.entries()) if (!done.has(n.note)) { await db.rpc('store_issue_late', { p_note: n.note, p_date: f['d' + i] }); done.add(n.note); }   // one refused: the ones before it are not sent again
+      toast(tr('خرجت البضاعة من المخزون')); if (then) then(); } });
+}
 // pieces the customer brought back after the hand over (0365)
 function s61Back(n, then) {
   const ls = n.lines.filter(l => +l.qty > +l.back);
@@ -155,7 +163,7 @@ VIEWS['#/storebooks'] = async (page, arg, q) => {
   const go = async (b, f) => { try { await busy(b, f); route(); } catch (e) { toast(errWords(e.message)); } };
   $$('[data-sb]', page).forEach(c => c.onchange = upd);
   if ($('#sbA', page)) $('#sbA', page).onclick = () => { const b = $$('[data-sb]', page), on = b.some(c => !c.checked); b.forEach(c => c.checked = on); upd(); };
-  $$('[data-sl]', page).forEach(b => b.onclick = () => go(b, async () => { for (const n of rows.find(r => r.id === b.dataset.sl).late) await db.rpc('store_issue_late', { p_note: n, p_date: null }); toast(tr('خرجت البضاعة من المخزون')); }));
+  $$('[data-sl]', page).forEach(b => b.onclick = () => s61Late(rows.find(r => r.id === b.dataset.sl).late, route));
   $$('[data-sx]', page).forEach(b => b.onclick = async () => { if (await confirmBox(tr('فك الربط'), tr('يعود الطلب إلى قائمة ما لم يُسجل إيراده. القيد نفسه لا يتغير.'), tr('فك الربط'))) go(b, () => db.rpc('store_books_cover', { p_company: S.cid, p_ids: [b.dataset.sx], p_entry: null })); });
   if ($('#sbC', page)) $('#sbC', page).onclick = async () => { const ids = sel(), t = STP.total(pick()); if (!ids.length) return toast(tr('حدد الطلبات أولا'));
     const es = await db.get('journal_entries', { company_id: 'eq.' + S.cid, source: 'eq.manual', order: 'date.desc,no.desc', limit: 200, select: 'id,no,date,memo' });
