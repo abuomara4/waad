@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('27 ديسمبر 2026', '27 December 2026', [
+  ('سجل أنظمة الذكاء الاصطناعي (0377) في «المخاطر والالتزام»: الغرض والمورد والمسؤول ومكان البيانات والمراجعة البشرية، وأسئلة استرشادية على طبقات النظام، ومخاطره من سجل المخاطر نفسه، واعتماد قبل الاستخدام ومراجعة دورية، وقالب سياسة تعدّله المنشأة، وبلاغ الموظف عن الأداة التي يستخدمها. السجل للاسترشاد وليس شهادة التزام',
+   'Register of AI systems (0377) in “Risks and compliance”: purpose, supplier, person responsible, where the data is and human review, guiding questions on the layers of the system, its risks from the same risk register, approval before use and a periodic review, a policy template the company edits, and an employee can report a tool he uses. The register is guidance, not a certificate of compliance'),
+ ]),
  ('26 ديسمبر 2026', '26 December 2026', [
   ('ضريبة القيمة المضافة (0374): الفترة التي قُدّم إقرارها مقفلة أمام أي مستند يغيّرها مع إرشاد إلى طريقة التصحيح النظامية، والتصدير بنسبة صفر من الفاتورة نفسها مع متابعة مستنداته خلال 90 يوما',
    'VAT (0374): a period whose return was filed is closed to any document that would change it, with guidance on the lawful way to correct it. Exports at zero rate are set on the invoice itself, with their papers followed for 90 days'),
