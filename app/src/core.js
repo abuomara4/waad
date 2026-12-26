@@ -1889,7 +1889,7 @@ async function loadNotifs() {
   if (typeof t75Bell === 'function') await t75Bell(add);
   if (has('owner', 'admin', 'hr') && typeof GUIDE_QUIZ !== 'undefined') { const gq = await safe(db.get('guide_quiz_results', { company_id: 'eq.' + S.cid, taken_at: 'gte.' + new Date(Date.now() - 7 * 864e5).toISOString(), user_id: 'neq.' + S.session.user.id, select: 'id' }));
     if (gq && gq.length) add(gq.length + ' نتائج جديدة لاختبار دليل الاستخدام', '#/guide?t=results'); }
-  if (alerts) { const due = alerts.filter(a => a.level === 'expired' || a.level === 'd30'), u = due.filter(a => a.kind === 'doc' || a.kind === 'contract').length, y5 = due.filter(a => a.kind === 'service5').length;   // 0376: documents and contracts only; the end of a probation has its own line
+  if (alerts) { const due = alerts.filter(a => a.level === 'expired' || a.level === 'd30'), u = alerts.filter(paperDue).length, y5 = due.filter(a => a.kind === 'service5').length;   // 0376: documents and contracts only; the end of a probation has its own line
     if (y5) add(y5 + ' ' + tr('موظفون يتمون خمس سنوات خلال 30 يوما'), '#/docs'); if (u) add(u + ' مستندات أو عقود منتهية أو تنتهي خلال 30 يوما', '#/docs', { hot: 1 }); }
   if (prob) { const em = await employeesMap().catch(() => ({})); const soon = prob.filter(p => p.effective_end >= td && (new Date(p.effective_end) - new Date(td)) / 864e5 <= 14 && em[p.employee_id] && !em[p.employee_id].end_date);
     soon.forEach(p => add('تنتهي فترة تجربة', '#/hrreports', { hot: 1, n: em[p.employee_id].full_name, tail: 'بتاريخ ' + p.effective_end })); }
@@ -1972,7 +1972,7 @@ async function waitNotifs(add, safe) {
   for (const [k, x] of [['wmnt', b.maint], ['wreg', b.reg], ['wmr', b.mr], ['wtask', b.tasks]]) { const v = (x && x.n) || 0; if (v !== (NAVC[k] || 0)) { NAVC[k] = v; NAVC.redraw = 1; } }
   if (b.decisions && b.decisions.n !== S.myRes) { S.myRes = b.decisions.n; NAVC.redraw = 1; }
   num(b.decisions, 'قرارات مطلوب منك تنفيذها', '#/myres');
-  each(b.mr_done, m => add(tr(m.st === 'issued' ? 'صُرفت مواد طلبك' : m.st === 'partial' ? 'صُرف جزء من مواد طلبك' : 'رُفض طلب المواد') + ': ' + m.no, S.myPM || prjSees() ? '#/projects/' + m.project + '?t=site' : '#/home', { at: m.at, ok: m.st !== 'rejected' }));
+  each(b.mr_done, m => add(tr(m.st === 'issued' ? 'صُرفت مواد طلبك' : m.st === 'short' ? 'صُرف جزء من مواد طلبك وأُغلق الباقي، افتحه لترى السبب' : m.st === 'partial' ? 'صُرف جزء من مواد طلبك' : 'رُفض طلب المواد') + ': ' + m.no, S.myPM || prjSees() ? '#/projects/' + m.project + '?t=site' : '#/home', m.st === 'issued' ? { at: m.at, ok: true } : m.st === 'rejected' ? { at: m.at, ok: false } : { at: m.at }));
   each(b.co, o => add(tr(o.ok ? 'وافق العميل على أمر التغيير' : 'رفض العميل أمر التغيير') + ': ' + o.no, '#/projects/' + o.project + '?t=changes', { at: o.at, ok: o.ok }));
   each(b.quotes, q => add(tr(q.ok ? 'وافق العميل على عرض السعر' : 'اعتذر العميل عن عرض السعر') + ': ' + q.no, q.order ? '#/orders/' + q.order : '#/quotes', { at: q.at, ok: q.ok, tail: q.order_no ? '· ' + q.order_no : '' }));
   each(b.signed, a => add(tr(a.ours ? 'وقّع الطرف الآخر العقد وينتظر توقيعكم' : 'اكتمل توقيع العقد') + ': ' + a.no, '#/agreements?q=' + encodeURIComponent(a.no), a.ours ? { hot: 1 } : { at: a.at, ok: true }));
@@ -1981,6 +1981,9 @@ async function waitNotifs(add, safe) {
   if (b.firm) add(tr('ردود مكاتب محاماة لم تُقرأ') + ': ' + b.firm, '#/legal?t=firms', { hot: 1 });
   if (b.safety) { if (b.safety.gosi) add(tr('إصابات لم يُسجّل تاريخ إبلاغ التأمينات الاجتماعية عنها') + ': ' + b.safety.gosi, '#/safety', { hot: 1 }); if (b.safety.late) add(tr('إجراءات تصحيحية فات موعدها') + ': ' + b.safety.late, '#/safety', { hot: 1 }); }
   num(b.maint, 'صيانة حان موعدها', '#/maintenance');
+  if (b.rounds) { num(b.rounds, 'مخالفات مفتوحة في جولات السلامة', '#/safetyinsp'); if (b.rounds.due) add(tr('جولات سلامة فات موعدها') + ': ' + b.rounds.due, '#/safetyinsp'); }
+  num(b.sr, 'طلبات قرطاسية وضيافة تنتظر الصرف', '#/supplyreq'); each(b.sr_done, q => add(tr(q.ok ? 'صُرف طلبك من القرطاسية والضيافة' : 'رُفض طلبك من القرطاسية والضيافة') + ': ' + q.no, '#/supplyreq', { at: q.at, ok: q.ok }));
+  if (b.keys) add(tr('مفتاح أو بطاقة لديك فات موعد إرجاعها') + ': ' + b.keys, '#/home', { hot: 1 }); num(b.housing, 'عقود سكن عمال تنتهي خلال 30 يوما أو انتهت', '#/housing');
 }
 const prjSees = () => has('owner', 'admin') || can('proj');
 let bellP = null;
@@ -2139,6 +2142,10 @@ async function namesOf(ids) {
 }
 const LEFT_JOB = '1900-01-01';   // «has left», for the lists that filter by a last day; the day itself is never sent
 const NAMES_WANT = new Set();    // ids a page asked its map for and did not find: route() asks for them and draws the page once more
+// 0379: who asked for a material pass or for supplies: the name only, for the guard and the storekeeper, who read no employee file
+async function askerNames() { const m = Object.assign({}, await employeesMap().catch(() => ({}))); (await db.rpc('asker_names', { p_company: S.cid }).catch(() => [])).forEach(x => { if (!m[x.id]) m[x.id] = x; }); return m; }
+// papers and contracts expired or ending within 30 days: one rule for the home page, the bell, the menu and #/docs (probation ends and five years of service are dates, not papers)
+const paperDue = a => (a.level === 'expired' || a.level === 'd30') && (a.kind === 'doc' || a.kind === 'contract');
 async function namesMap() { const m = Object.assign({}, await employeesMap()); if (has('owner', 'admin', 'hr', 'finance') || (S.perms && S.perms.has('hr_emp'))) return m;
   (await staffNames()).forEach(x => { if (x.id && !m[x.id]) m[x.id] = { id: x.id, emp_no: x.emp_no, full_name: x.full_name, full_name_en: x.full_name_en, end_date: x.working ? null : LEFT_JOB, name_only: true }; });
   return new Proxy(m, { get(t, k) { if (typeof k === 'string' && !(k in t) && UUID_RE.test(k)) NAMES_WANT.add(k); return t[k]; } }); }

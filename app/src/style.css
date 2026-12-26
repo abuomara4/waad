@@ -12,6 +12,8 @@ a{color:var(--accent);text-decoration:none}
 h1{font-size:22px;margin:0 0 4px;font-weight:700}
 h2{font-size:17px;margin:0 0 12px;font-weight:600}
 .muted{color:var(--muted)}.small{font-size:13px}.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+/* a figure with a word beside it («3 سنوات», «17 رجب 1448 هـ»): in the direction of the page; inside .num its parts changed places */
+.numt{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 /* auth */
 .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 16px}

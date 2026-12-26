@@ -2691,6 +2691,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إشعارات دائنة واردة من شركات المجموعة	incoming credit notes from group companies
 إشغال الفريق	Team allocation
 إصابات	Injuries
+إصابات عمل في الفترة	Work injuries in the period
 إصابات لم يُسجّل تاريخ إبلاغ التأمينات الاجتماعية عنها	Injuries with no GOSI report date recorded
 إصابات مضيِّعة للوقت	Lost-time injuries
 إصابة	Injury
@@ -15978,6 +15979,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جولات تفتيش السكن	Housing inspection rounds
 جولات تفتيش فيها ملاحظات حرجة	Inspections with critical findings
 جولات دورية على السكن بقائمة منشأتك	Regular rounds of the housing with your establishment's checklist
+جولات سلامة فات موعدها	Safety rounds overdue
 جولة تعريفية ومرافقة	Orientation tour and buddy
 جولة تفتيش	Inspection round
 جولة جديدة	new round
@@ -18528,6 +18530,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رُفض طلب المواد	Material request rejected
 رُفض طلب مشروعك	Your project request was rejected
 رُفض طلبك	Your request was rejected
+رُفض طلبك من القرطاسية والضيافة	Your stationery and hospitality request was rejected
 رُفض من الخادم	Refused by the server
 رُفضت	Rejected
 رُفضت أو لم تُوزّع	Refused or not delivered
@@ -20154,8 +20157,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صُرف البديل من قبل	The replacement was already issued
 صُرف النظر عنها	Dropped
 صُرف جزء من مواد طلبك	Part of the materials you asked for was issued
+صُرف جزء من مواد طلبك وأُغلق الباقي	Part of the materials you asked for was issued and the rest was closed
 صُرف جزء منه	Partly issued
+صُرف جزء وأُغلق	Partly issued, closed
 صُرف زيادة	Raise paid
+صُرف طلبك من القرطاسية والضيافة	Your stationery and hospitality request was issued
 صُرف على الحملات النشطة	Spent on active campaigns
 صُرف في	paid on
 صُرف لك بدل تذكرة السفر	Your travel ticket allowance was paid
@@ -20617,6 +20623,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلبات قانونية متأخرة	Legal requests overdue
 طلبات قانونية مجابة لم تُنقل إلى المكتبة	Answered legal requests not yet in the library
 طلبات قانونية مفتوحة	open legal requests
+طلبات قرطاسية وضيافة تنتظر الصرف	Stationery and hospitality requests waiting to be issued
 طلبات كثيرة الآن	Too many applications right now
 طلبات كثيرة خلال ساعة	Many requests within an hour
 طلبات كثيرة على المتجر	Too many requests to the store
@@ -21056,6 +21063,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عقود تنتهي قريبا أو انتهت ولم تُجدد	contracts ending soon or ended without renewal
 عقود جديدة	New contracts
 عقود سارية	Active contracts
+عقود سكن عمال تنتهي خلال	Workers' housing leases ending within
 عقود صيانة	maintenance contracts
 عقود صيانة ودعم للعميل بعدد تذاكر أو ساعات أو زيارات ومستوى خدمة خاص	Customer maintenance and support contracts with a number of tickets, hours or visits and their own service level
 عقود عمل تنتهي	Employment contracts ending
@@ -22139,6 +22147,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فهو رقم إقامة	so it is an iqama number
 فهو سياسة المنشأة	so it is company policy
 فهو من يرفع موازنته	as they submit its budget
+فهي في سطر	so they are in the line
 فوائد أضيفت إلى الالتزام ولم تُدفع	Interest added to the liability and not paid
 فواتير	invoices
 فواتير أو أكثر	invoices or more
@@ -22170,6 +22179,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فواتير الموردين وأوامر الشراء والعهد والمواد المصروفة من المخزون وتكلفة ساعات الفريق	supplier invoices, purchase orders, petty cash, materials from stock and the team's hours cost
 فواتير بيئة المحاكاة للتجربة ولا يُعتدّ بها	Simulation invoices are for testing only and do not count
 فواتير تزيد على المنفذ	billed ahead of work
+فواتير سابقة خرجت بضاعتها من مستودع فرع وسُجلت بلا فرع	Earlier invoices whose goods left a branch's warehouse were recorded with no branch
 فواتير على الأقل	invoices at least
 فواتير عملاء متأخرة	Overdue customer invoices
 فواتير عملاء متأخرة أكثر من	customer invoices overdue more than
@@ -26752,6 +26762,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مخالفات لم يُبت فيها	Violations not decided
 مخالفات لم يُحدد من يتحملها	Fines with nobody assigned
 مخالفات مفتوحة	Open findings
+مخالفات مفتوحة في جولات السلامة	Open violations from safety rounds
 مخالفات منسوبة إليك	Fines in your name
 مخالفة	Violation
 مخالفة التعليمات الصحية المعلقة بأماكن العمل	Breaching health instructions posted at the workplace
@@ -27888,6 +27899,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مفاتيح فعّالة	active keys
 مفتاح	key
 مفتاح أو بطاقة	Key or card
+مفتاح أو بطاقة لديك فات موعد إرجاعها	A key or card you hold is past its return date
 مفتاح الربط غير صالح	Invalid API key
 مفتاح ربط جديد	New API key
 مفتوح	Open
@@ -29708,6 +29720,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نهاية النافذة	Window end
 نهاية النافذة بعد بدايتها	The window must end after it starts
 نهاية الوثيقة	Policy end
+نهاية تجربة أو إتمام خمس سنوات	End of probation or five years of service
 نهاية جديدة	New end date
 نهاية خدمة غير السعوديين	End of service of non-Saudis
 نهاية خط الأساس	Baseline finish
@@ -30216,6 +30229,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وأي تعديل في النص يحتاج طلب مراجعة قانونية	and any change to the text needs a legal review request
 وأي مبلغ إلزامي آخر تضيفه أنت إلى السعر	and any other compulsory amount is added to the price by you
 وأي مستند استعمله	and which document used it.
+وأيام العمل الضائعة	and working days lost
 وأين	and where
 وأين ضاع الباقي	and where the rest was lost
 وإثبات الإنجاز بتوقيع العميل أو صورة	and proof of completion by the customer's signature or a photo

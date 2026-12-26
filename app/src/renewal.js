@@ -98,7 +98,7 @@ VIEWS['#/yearreview'] = async (page, arg, q) => {
     <form class="row card" id="yrf" style="gap:8px;flex-wrap:wrap;align-items:end">${field('من', `<input type="date" name="from" value="${esc(from)}">`)}${field('إلى', `<input type="date" name="to" value="${esc(to)}">`)}<button class="btn">${esc(tr('عرض'))}</button></form>
     <div id="yrbody"><h2>${esc(r.company || '')} · <span class="num">${esc(from)}</span> — <span class="num">${esc(to)}</span></h2>
     <div class="card" style="border-inline-start:4px solid var(--acc,#0b6)"><div class="muted small">${esc(tr('وقت تقديري وفّره وعد'))} <span class="badge wait">${esc(tr('تقدير'))}</span></div>
-      <div class="v num" style="font-size:30px;font-weight:700">${esc(Number(r.hours || 0).toLocaleString('en-US'))} ${esc(tr('ساعة'))}</div>
+      <div class="v numt" style="font-size:30px;font-weight:700">${esc(Number(r.hours || 0).toLocaleString('en-US'))} ${esc(tr('ساعة'))}</div>
       <p class="small muted">${esc(tr('طريقة الحساب: عدد كل عملية × دقائق تقديرية للعملية الواحدة ÷ 60. الدقائق افتراضية من وعد ويغيّرها المالك، وليست قياسا لوقت منشأتك.'))}</p>
       <div class="tw"><table><thead><tr><th>${esc(tr('العملية'))}</th><th class="r">${esc(tr('العدد'))}</th><th class="r">${esc(tr('دقائق للعملية'))}</th><th class="r">${esc(tr('الساعات'))}</th></tr></thead><tbody>
       ${facts.map(k => `<tr><td>${esc(tr(RN_FACT[k]))}</td><td class="r num">${n0(r[k]).toLocaleString('en-US')}</td><td class="r">${has('owner') ? `<input type="number" min="0" max="240" step="0.5" data-fx="${k}" value="${esc(fx[k])}" style="width:80px">` : `<span class="num">${esc(fx[k])}</span>`}</td><td class="r num">${(Math.round(n0(r[k]) * n0(fx[k]) / 6) / 10).toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table></div>
