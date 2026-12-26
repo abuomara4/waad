@@ -3731,6 +3731,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر درجة أو مسمى	Choose a grade or a title
 اختر درجة الحادث	Choose the incident severity
 اختر دورا أو شخصا	Choose a role or a person
+اختر ذلك اليوم	choose that day
 اختر رأس المجموعة	choose the head of the group
 اختر رئيسا واحدا للجنة	Choose one committee chair
 اختر رد الاستشاري	Choose the consultant's reply
@@ -5714,6 +5715,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الإشعار بلا بنود	The note has no lines
 الإشعار داخل المدة وآخر يوم عمل بعد نهايتها في	The notice is inside the period and the last working day comes after its end on
 الإشعار غير موجود	Note not found
+الإشعار قبل تاريخ الزواج أو الوضع وآخر يوم عمل بعده	The notice is before the date of the marriage or the birth and the last working day after it
 الإشعار للموظفين	Notice to staff
 الإشعار ملغى	The note is cancelled
 الإشعار ملغى مسبقا	The note is already void
@@ -29010,6 +29012,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هذه التذكرة مدموجة في تذكرة أخرى	This ticket is merged into another ticket
 هذه الخطوة للمالك أو لمن يرى كل البيانات	This step is for the owner or someone who sees all the data
 هذه الدعوة تفتح بيانات أخفاها المالك عمن أرسلها	This invitation opens data the owner hid from its sender
+هذه الساعة من وردية الليلة التي بدأت في	This hour belongs to the night shift that began on
 هذه السنة	This year
 هذه السياسة لا تخص إدارتك	This policy does not apply to your department
 هذه الشاشة تحتاج بيانات مخفية عنك	This screen needs data hidden from you

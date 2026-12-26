@@ -394,7 +394,7 @@ const pxBridge = (devs, port) => `#!/usr/bin/env python3
 # Waad fingerprint bridge (ZKTeco ADMS / iclock protocol). Python 3 standard library only.
 # Device: Menu > Comm. > Cloud Server Setting: server address = this computer's IP, port = ${port}, HTTPS off.
 # Run: python3 waad_bridge.py   (keep it running; failed sends are kept in waad_queue.json and retried)
-import json, os, time, threading, urllib.request, urllib.parse
+import json, os, socket, time, threading, urllib.request, urllib.parse, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 URL = ${JSON.stringify(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/att_device_push')}
 KEY = ${JSON.stringify(CFG.key)}
@@ -412,13 +412,26 @@ def send(sn, rows):
     body = json.dumps({'p_serial': sn, 'p_token': DEVICES[sn], 'p_rows': rows}).encode()
     req = urllib.request.Request(URL, data=body, headers={'apikey': KEY, 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read() or b'null')
+def too_slow(e):
+    # the server gave up on the time it took (57014, a gateway time-out), not a refusal and not a lost connection
+    if isinstance(e, urllib.error.HTTPError):
+        try: return e.code in (408, 413, 502, 503, 504) or '57014' in e.read().decode('utf-8', 'replace')
+        except Exception: return e.code >= 500
+    return isinstance(e, (TimeoutError, socket.timeout)) or isinstance(getattr(e, 'reason', None), (TimeoutError, socket.timeout))
+def push(sn, rows):
+    # returns what is still to be sent: a batch that takes too long is cut in two, down to 25 punches; then it waits for the next round
+    try: print('sent', send(sn, rows)); return []
+    except Exception as e:
+        if not too_slow(e) or len(rows) <= 25: print('waiting:', e); return [rows]
+    h = len(rows) // 2; print('too slow, cut to', h); a = push(sn, rows[:h])
+    return a + ([rows[h:]] if a else push(sn, rows[h:]))
 def flush():
     with lock:
-        q, keep = load(), []
-        for item in q:
-            try: print('sent', send(item['sn'], item['rows']))
-            except Exception as e: print('waiting:', e); keep.append(item)
-        save(keep)
+        todo, keep = load(), []
+        while todo:
+            item = todo.pop(0)
+            keep += [{'sn': item['sn'], 'rows': r} for r in push(item['sn'], item['rows'])]
+            save(keep + todo)   # what went is off the list at once; what waits is tried again in a minute, in its smaller parts
 def queue(sn, rows):
     with lock:
         q = load(); q.append({'sn': sn, 'rows': rows}); save(q)

@@ -227,7 +227,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0030_monthly_limits.sql**: att_month_of, month_limits_set, my_month_limits
 - **0031_hr_compliance.sql**: nitaqat_set, org_can_see, org_visibility_set
 - **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
-- **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, span_min
+- **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, span_min
 - **0035_hr_batch.sql**: employee_shift_on, is_workday, ot_cap_check, roster_assign, roster_clear, salary_raise_bulk
 - **0037_request_flow.sql**: hr_manager_set, request_sla_set, request_waiting_on, ticket_issue, travel_check, visa_close
 - **0038_travel_documents.sql**: ticket_attach, ticket_cancel, ticket_pay, travel_board, travel_file_list, travel_store_files, visa_record
@@ -514,4 +514,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0364_personal_rows_lock.sql**: c64_patch, cs_rma_buyer, cs_rma_cp_trg, shut_cos
 - **0365_store_stock_issue.sql**: c63_patch, sl_books_can, sl_entry_live, sl_issue, sl_issue_back, sl_issue_partial, sl_issue_void, sl_note_for, store_books_count, store_books_cover, store_books_view, store_issue_late, store_issue_return, store_order_issues
 - **0366_stage_findings.sql**: emp_apply_more, employees_file_check, employees_one_id, import_employees, member_branches_set, price_pending_count, scoped_branches, scoped_emps, update_employees
-- **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_import_punches, att_open, cal_add_months, day_time, departments_chat_close, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, punch_day, punch_groups, quick_find, save_with_files, shift_span
+- **0369_trial_findings_hr.sql**: ar_key, ar_words, att_bound, att_bounds, att_device_write, att_import_punches, att_open, cal_add_months, candidate_unasked, day_time, departments_chat_close, employee_shift, employees_end_reason, eos_check, eos_fraction, eos_rule, my_clock_state, not_yet, punch_day, punch_groups, quick_find, save_with_files, shift_span, shift_spans, ts_or_null

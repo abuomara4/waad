@@ -109,7 +109,10 @@ async function devImport() {
     const g = {}, dr = punches.map(p => p.day).sort(); punches.forEach(p => (g[p.no] = g[p.no] || []).push(p.day + ' ' + p.tm));
     const nos = new Set(Object.keys(g)), people = Object.entries(g).map(([no, at]) => ({ no, at: [...new Set(at)].sort() }));
     const send = async check => { const o = { days: 0, failed: 0, last: '', unknown: new Set() };
-      for (let i = 0; i < people.length; i += 40) { const r = await db.rpc('att_import_punches', { p_company: S.cid, p_rows: people.slice(i, i + 40), p_check: check }); o.days += r.days; o.failed += r.failed; if (r.last_error) o.last = r.last_error; (r.unknown || []).forEach(u => o.unknown.add(u)); } return o; };
+      const add = r => { o.days += r.days; o.failed += r.failed; if (r.last_error) o.last = r.last_error; (r.unknown || []).forEach(u => o.unknown.add(u)); };
+      // a call that takes too long is sent again in two halves; the same file twice changes nothing
+      const call = async rows => { try { add(await db.rpc('att_import_punches', { p_company: S.cid, p_rows: rows, p_check: check })); } catch (e) { if (rows.length < 2 || !(e.code === '57014' || e.status >= 500)) throw e; const h = rows.length >> 1; await call(rows.slice(0, h)); await call(rows.slice(h)); } };
+      for (const rows of IMP66.punchCalls(people)) await call(rows); return o; };
     box.innerHTML = `<div class="muted small" style="margin-top:10px">${esc(tr('جارٍ التحميل…'))}</div>`;
     let pre; try { pre = await send(true); } catch (e) { return showErr(box, e); }
     box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('بصمات'))}: <b class="num">${punches.length}</b> · ${esc(tr('أيام حضور'))}: <b class="num">${pre.days}</b> · ${esc(tr('موظفون'))}: <b class="num">${nos.size}</b> · <span class="num">${dr[0] || ''} → ${dr[dr.length - 1] || ''}</span></div>

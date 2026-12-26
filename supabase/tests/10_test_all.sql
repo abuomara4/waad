@@ -24542,6 +24542,67 @@ select set_config('request.jwt.claim.sub', :'o69', false); set role authenticate
 select t.ok((select (to_jsonb(h)->>'emps')::int from public.home_figures(:'c69') h) = (public.hr_kpi_ref(:'c69')->>'headcount')::int and (public.company_analytics(:'c69', public.riyadh_today() - 20, public.riyadh_today() + 9, 'hr')::text ~ ('"headcount": ' || (public.hr_kpi_ref(:'c69')->>'headcount'))), 'head count (0369): one number on the home page, the board and the HR dashboard',
   (select to_jsonb(h)::text from public.home_figures(:'c69') h) || public.hr_kpi_ref(:'c69')::text);
 reset role;
+-- the independent review of 0369: what a device's call may and may not touch
+reset role;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, shift_id) select :'c69', no, nm, '2020-01-01', 4000, sh from (values ('P1', 'محذوف يومه', :'d8_69'::uuid), ('P2', 'جهاز بُدّل', :'d8_69'), ('P3', 'وردية مزدوجة', :'n69'), ('P4', 'ليلته الأخيرة', :'n69'), ('P5', 'ليلة بلا صباح', :'n69')) v(no, nm, sh);
+select set_config('request.jwt.claim.sub', :'o69', false); set role authenticated;
+select public.att_device_save(:'c69', null, 'جهاز أ', 'ZK69A', null, true) as da69 \gset
+select public.att_device_save(:'c69', null, 'جهاز ب', 'ZK69B', null, true) as db69 \gset
+reset role;
+create or replace function t.pu69(p_ser text, p_tok jsonb, p_no text, variadic p text[]) returns jsonb language sql as $$ select public.att_device_push(p_ser, p_tok->>'token', (select jsonb_agg(jsonb_build_object('pin', p_no, 'at', (public.riyadh_today() - split_part(x, ' ', 1)::int)::text || ' ' || split_part(x, ' ', 2) || ':00')) from unnest(p) x)) $$;
+-- a day HR took away does not come back with the next day's punch
+select t.pu69('ZK69A', :'da69', 'P1', '3 08:01', '3 17:01') as x69 \gset
+select set_config('request.jwt.claim.sub', :'o69', false); set role authenticated;
+select public.att_set(:'c69', t.e69('P1'), public.riyadh_today() - 3, null, null, 'بصم عنه زميله') \g /dev/null
+reset role;
+select t.pu69('ZK69A', :'da69', 'P1', '2 08:00') as x69 \gset
+select t.ok(t.row69('P1', 3) is null and t.row69('P1', 2) = t.day69(2) || ' 08:00 0', 'device (0369): a day HR deleted stays deleted when the next day is sent', t.row69('P1', 3));
+-- a device removed with its punches: the days it made stay, and a late punch of the new one widens the day
+select t.pu69('ZK69A', :'da69', 'P2', '3 08:00', '3 16:00', '2 08:05', '2 17:00') as x69 \gset
+delete from public.att_devices where serial = 'ZK69A';
+select t.pu69('ZK69B', :'db69', 'P2', '1 08:02', '2 18:00') as x69 \gset
+select t.ok(t.row69('P2', 3) = t.day69(3) || ' 08:00 ' || t.day69(3) || ' 16:00 0' and t.row69('P2', 2) = t.day69(2) || ' 08:05 ' || t.day69(2) || ' 18:00 0' and t.row69('P2', 1) = t.day69(1) || ' 08:02 0', 'device (0369): the days of a device that was removed stay', concat_ws(' / ', t.row69('P2', 3), t.row69('P2', 2), t.row69('P2', 1)));
+-- night to 07:00 and morning from 07:00: 07:02 closes one and opens the other; without a later punch it only closes
+insert into public.shift_roster(company_id, employee_id, day, shift_id, off) select :'c69', t.e69(no), public.riyadh_today() - g, case when g = 4 then :'n69'::uuid when g = 3 then :'m69'::uuid end, g not in (3, 4) from generate_series(2, 5) g, unnest(array['P3', 'P5']) no;
+select t.pu69('ZK69B', :'db69', 'P3', '4 22:58', '3 07:02', '3 15:01') as x69 \gset
+select t.pu69('ZK69B', :'db69', 'P5', '4 22:58', '3 07:02') as x69 \gset
+select t.ok(t.row69('P3', 4) = t.day69(4) || ' 22:58 ' || t.day69(3) || ' 07:02 0' and t.row69('P3', 3) = t.day69(3) || ' 07:02 ' || t.day69(3) || ' 15:01 0', 'device (0369): two shifts that touch share the punch between them', concat_ws(' / ', t.row69('P3', 4), t.row69('P3', 3)));
+select t.ok(t.row69('P5', 4) = t.day69(4) || ' 22:58 ' || t.day69(3) || ' 07:02 0' and t.row69('P5', 3) is null, 'device (0369): the same punch opens nothing when he went home', t.row69('P5', 3));
+-- the morning after the last day; the day after it is nobody's
+update public.employees set end_date = public.riyadh_today() - 3, end_reason = 'resign' where id = t.e69('P4');
+select t.pu69('ZK69B', :'db69', 'P4', '3 22:55', '2 07:01', '2 14:00') as x69 \gset
+select t.ok(t.row69('P4', 3) = t.day69(3) || ' 22:55 ' || t.day69(2) || ' 07:01 0' and (:'x69'::jsonb->>'unknown')::int = 1 and t.row69('P4', 2) is null, 'device (0369): his last night ends in the morning after his last day', t.row69('P4', 3) || :'x69');
+-- 2,000 punches in one call: the shifts are worked out once for all, each day written once
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, shift_id) select :'c69', 'M' || g, 'كثير ' || g, '2020-01-01', 4000, case when g % 3 = 0 then :'n69'::uuid else :'d8_69'::uuid end from generate_series(1, 40) g;
+select clock_timestamp() as t1_69 \gset
+select public.att_device_push('ZK69B', :'db69'::jsonb->>'token', (select jsonb_agg(jsonb_build_object('pin', 'M' || g, 'at', (public.riyadh_today() - d)::text || ' ' || h || ':00')) from generate_series(1, 40) g, generate_series(1, 25) d, unnest(array['08:05', '17:03']) h)) as mp69 \gset
+select t.ok((:'mp69'::jsonb->>'saved')::int = 2000 and (:'mp69'::jsonb->>'days')::int between 990 and 1030 and clock_timestamp() - :'t1_69'::timestamptz < interval '6 seconds', 'device (0369): 2,000 punches in one call (a slow machine included)', :'mp69' || (clock_timestamp() - :'t1_69'::timestamptz)::text);
+select t.ok((select count(*) from public.audit_log where company_id = :'c69' and entity = 'attendance' and at >= :'t1_69'::timestamptz) <= 2 * 1030, 'device (0369): every day written once and worked out once');
+-- HR from whom the ID numbers are hidden (0358)
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000036905', 'h369@test');
+insert into public.members(company_id, user_id, role) values (:'c69', '00000000-0000-0000-0000-000000036905', 'hr');
+select set_config('request.jwt.claim.sub', :'o69', false); set role authenticated;
+select public.field_privacy_set(:'c69', '{"id":{"hr":"mask"}}') \g /dev/null
+reset role; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000036905', false); set role authenticated;
+select t.ok(jsonb_array_length(public.quick_find(:'c69', 'وردية مزدوجة')->'emp') = 1, 'field privacy (0369): HR who sees no ID numbers still finds people in the quick search');
+select public.save_with_files('document', jsonb_build_object('company_id', :'c69', 'employee_id', t.e69('P3'), 'doc_type', 'passport', 'doc_no', 'P369'), t.f69('application/pdf', 10)) as dh69 \gset
+select t.ok((select doc_no like '%•%' from public.employee_documents_fp where id = :'dh69') and coalesce(current_setting('waad.fp_write', true), '') = '' and not exists(select 1 from public.employee_documents where id = :'dh69'), 'field privacy (0369): and adds a document with its file, its number masked to him');
+reset role;
+select t.ok((select doc_no = 'P369' and exists(select 1 from public.document_files where document_id = :'dh69') from public.employee_documents where id = :'dh69'), 'field privacy (0369): saved in full');
+select set_config('request.jwt.claim.sub', :'o69', false); set role authenticated;
+select public.field_privacy_set(:'c69', '{}') \g /dev/null
+-- Art. 87: notice before the marriage, last day after it: the contract ended after it; a specialist is named, nothing refused
+select t.ok(not public.eos_rule('resignw', '2026-06-30', '{"event":"marriage","event_on":"2026-06-10","notice_on":"2026-06-01"}') ? 'err' and public.eos_rule('resignw', '2026-06-30', '{"event":"marriage","event_on":"2026-06-10","notice_on":"2026-06-01"}')::text ~ 'راجع مختصا'
+  and public.eos_rule('resignw', '2026-06-09', '{"event":"marriage","event_on":"2026-06-10"}')->>'err' ~ 'قبل تاريخ الزواج', 'end of service (0369): notice before the marriage and the last day after it is noted, not refused');
+-- the night of yesterday asked for under today's date
+reset role;
+create or replace function t.ny69(p_day date, p_t time, p_at timestamptz) returns text language plpgsql as $$ begin perform public.not_yet(p_day, p_t, p_at, 'لم يأت بعد'); return 'ok'; exception when raise_exception then return sqlerrm; end $$;
+select t.ok(t.ny69(public.riyadh_today(), '00:00', public.riyadh_ts(public.riyadh_today() + 1, '00:00')) ~ ('بدأت في ' || (public.riyadh_today() - 1)::text) and t.ny69(public.riyadh_today() + 1, '08:00', public.riyadh_ts(public.riyadh_today() + 1, '08:00')) = 'لم يأت بعد' and t.ny69(public.riyadh_today() - 1, '08:00', now() - interval '1 hour') = 'ok', 'forgotten punch (0369): an hour of last night asked for under today says which day to choose', t.ny69(public.riyadh_today(), '00:00', public.riyadh_ts(public.riyadh_today() + 1, '00:00')));
+-- which candidates carry the old assumption: untouched since the page made them; an «f», a rating or any change was made by a person
+insert into public.candidates(company_id, opening_id, full_name, phone, source, is_saudi, gender) select :'c69', :'op69', 'مرشح ' || g, '05000007' || g, case when g = 15 then 'referral' else 'careers' end, true, case when g = 12 then 'f' else 'm' end from generate_series(11, 15) g;
+update public.candidates set notes = 'قابلته' where company_id = :'c69' and phone = '0500000713';
+update public.candidates set rating = 4 where company_id = :'c69' and phone = '0500000714';
+select t.ok((select string_agg(right(phone, 2), ',' order by phone) = '11' from public.candidates c where company_id = :'c69' and phone like '05000007__' and public.candidate_unasked(c)), 'candidate (0369): the migration takes back only what nobody has touched');
 update public.companies set att_offline_hours = 48 where id = :'c69';
 alter table public.companies add constraint companies_att_offline_hours_check check (att_offline_hours between 1 and 48);
 

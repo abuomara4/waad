@@ -535,7 +535,7 @@ async function employeeForm(e, { linkMe } = {}) {
       { const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), key = chk.warns.join('|');
         if (chk.errs.length) throw new Error(chk.errs.join('\n'));
         if (key && dlg.warned !== key) { dlg.warned = key; throw new Error(chk.warns.join('\n') + '\n' + tr('إن كان صحيحا فاضغط «حفظ» مرة أخرى.')); } }
-      if (e && f.end_date && !f.end_reason) throw new Error(tr('اختر سبب انتهاء الخدمة: عليه تُحسب المكافأة'));   // a day without its reason became a resignation in the settlement
+      if (e && f.end_date && !f.end_reason && f.end_date !== (e.end_date || '')) throw new Error(tr('اختر سبب انتهاء الخدمة: عليه تُحسب المكافأة'));   // a day without its reason became a resignation in the settlement
       if (e && !f.end_date && f.end_reason) f.end_reason = '';
       const pickedShift = await shiftPick(blank(f.shift_id));
       const row = { emp_no: f.emp_no, full_name: f.full_name, national_id: blank(f.national_id), nationality: blank(f.nationality), is_saudi: f.nationality ? f.nationality === 'SA' : (e ? !!e.is_saudi : false), gender: f.gender,

@@ -39,4 +39,26 @@ for (const l of ['ur', 'hi', 'tl', 'bn', 'zh']) { T.set(l); const w = T.xClean(T
   const code = fs.readdirSync(path.join(__dirname, '../src')).filter(f => !/i18n|assistant/.test(f)).map(f => src(f)).join('\n'), miss = Object.keys(D.ur).filter(k => /\{\d\}/.test(k)).filter(k => { const parts = k.split(/\{\d\}/).map(x => x.trim()).filter(x => x.length > 3); return !parts.every(p => code.includes(p)); });
   ok(!miss.length, 'the sentences with numbers are those on the screens', miss); }
 T.set(''); ok(T.tr('المبلغ') === EN['المبلغ'] && !T.tr(R).includes('\u2060') && /within 7 days/.test(T.tr(R)), 'English: no marks, whole sentences too', T.tr(R));
+// ---------- the punches of devices in calls the server finishes
+{ const P = Array.from({ length: 40 }, (_, i) => ({ no: i, at: Array(i === 3 ? 1500 : 70).fill('x') })), c = I.punchCalls(P); ok(c.flat().length === 40 && c.every(x => x.length === 1 || x.reduce((a, p) => a + p.at.length, 0) <= 1000) && c.length === 5, 'file: about 1,000 punches a call, nobody cut in two', c.map(x => x.length)); }
+{ // the bridge itself, as it is downloaded: a server that gives up above 300 punches, one that refuses, and a second device behind it
+  const x = src('payx.js'), a = x.indexOf('const pxBridge ='), t = x.slice(a, x.indexOf('`;', a) + 2), py = new Function('CFG', t + '\nreturn pxBridge;')({ url: 'http://x', key: 'k' })({ A: 't', B: 't' }, 8090).split('class WaadBridgeHandler')[0];
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'brg')), f = path.join(dir, 'b.py');
+  fs.writeFileSync(f, py + `
+import io
+log = []; mode = {'max': 300}
+def send(sn, rows):
+    log.append((sn, len(rows)))
+    if sn == 'B': raise urllib.error.HTTPError('u', 403, 'no', None, io.BytesIO(b'{"code":"42501"}'))
+    if len(rows) > mode['max']: raise urllib.error.HTTPError('u', 500, 'x', None, io.BytesIO(b'{"code":"57014"}'))
+    done.extend(rows)
+done = []
+save([{'sn': 'B', 'rows': [1, 2]}, {'sn': 'A', 'rows': list(range(2000))}]); flush()
+one = (sorted(done) == list(range(2000)), [i['sn'] for i in load()], len([1 for s, n in log if s == 'B']), max(n for s, n in log if s == 'A' and n <= 300))
+log.clear(); done.clear(); mode['max'] = 0; save([{'sn': 'A', 'rows': list(range(2000))}]); flush(); n1 = len(log); left = sum(len(i['rows']) for i in load())
+mode['max'] = 300; flush()
+print(json.dumps([one, n1, left, sorted(done) == list(range(2000)), load()]))
+`); const r = require('child_process').spawnSync('python3', [f], { encoding: 'utf8' }), o = r.status === 0 ? JSON.parse(r.stdout.trim().split('\n').pop()) : r.stderr;
+  ok(o[0] && o[0][0] === true && o[0][1].join() === 'B' && o[0][2] === 1, 'bridge: a batch that is too slow is cut until it goes; a refused one is not cut and holds nobody up', o);
+  ok(o[1] <= 8 && o[2] === 2000 && o[3] === true && o[4].length === 0, 'bridge: a server that never answers is tried a few times, everything is kept and goes later', o); fs.rmSync(dir, { recursive: true }); }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

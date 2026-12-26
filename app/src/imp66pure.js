@@ -64,6 +64,8 @@ const IMP66 = (() => {
     for (const [b, v0] of by) { const v = r2(v0); if (v) out.push(Object.assign({ t: 'acc', a: to, d: v < 0 ? -v : 0, c: v > 0 ? v : 0 }, b ? { branch: b } : {})); }
     return { rows: out, result: r2([...by.values()].reduce((s, x) => s + x, 0)) };
   }
-  return { nidOk, ibanOk, person, dateOk, days, phone, phoneOk, mailOk, phoneKey, overlap, twice, opening, yearResult };
+  // the punches of a device's file in calls the server finishes in time (0369): about `max` punches a call, a person never cut in two (his night would be)
+  function punchCalls(people, max = 1000) { const out = []; let n = 0; for (const p of people) { if (!out.length || n + p.at.length > max && n) { out.push([]); n = 0; } out[out.length - 1].push(p); n += p.at.length; } return out; }
+  return { punchCalls, nidOk, ibanOk, person, dateOk, days, phone, phoneOk, mailOk, phoneKey, overlap, twice, opening, yearResult };
 })();
 if (typeof module !== 'undefined') module.exports = IMP66;
