@@ -530,7 +530,7 @@ const LV_CARRY = { grace: ['ضمن مهلة الـ90 يوما', 'info'], needs_a
 VIEWS['#/leaveplan'] = async (page, arg, q) => {
   if (!(isHR() || hrCan('hr_att'))) return pxNo(page);
   const y = +((q && q.get('y')) || new Date().getFullYear()), tab = (q && q.get('t')) || 'plan';
-  const tabs = `<div class="tabs">${[['plan', 'خطة الإجازات'], ['carry', 'الترحيل والتأجيل (م110)'], ['block', 'فترات المنع وحد الغياب']].map(([k, t]) => `<a class="tab${tab === k ? ' on' : ''}" href="#/leaveplan?t=${k}&y=${y}">${esc(tr(t))}</a>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['plan', 'خطة الإجازات'], ...(isHR() || hrCan('hr_emp') ? [['carry', 'الترحيل والتأجيل (م110)']] : []), ['block', 'فترات المنع وحد الغياب']].map(([k, t]) => `<a class="tab${tab === k ? ' on' : ''}" href="#/leaveplan?t=${k}&y=${y}">${esc(tr(t))}</a>`).join('')}</div>`;
   const head = pxHead('خطة الإجازات والترحيل', 'تحدد المنشأة مواعيد الإجازة السنوية وتشعر العامل قبل 30 يوما على الأقل (م109)، ويُتابَع رصيد كل سنة استحقاق: تأجيل صاحب العمل حتى 90 يوما ثم بموافقة العامل كتابة وبحد نهاية السنة التالية (م110). الرصيد لا يسقط ويُصرف أجره عند ترك العمل (م111).');
   if (tab === 'carry') {
     const rows = await db.rpc('leave_carry_report', { p_company: S.cid, p_as_of: null });

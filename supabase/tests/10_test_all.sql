@@ -24458,7 +24458,8 @@ select t.err($$select public.lead_form_save('$$ || :'c71' || $$', '{"name":""}')
 select public.lead_form_save(:'c71', jsonb_build_object('id', :'lf71', 'name', 'نموذج 371', 'owner', :'sl71', 'consent', 'أوافق على التواصل')) \g /dev/null
 select t.ok((select campaign_id = :'cp71' from public.lead_forms where id = :'lf71'), 'lead form (0371): a page from before this release does not empty the campaign');
 select key as lk71 from public.lead_forms where id = :'lf71' \gset
-reset role; set role anon; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+reset role; delete from public.lead_form_hits;
+set role anon; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select t.ok(public.lead_form_submit(:'lk71', '{"name":"زائر 371","phone":"٠٥٥١٢٣٤٥٦٧","consent":true}') is not null, 'lead form (0371): a mobile typed in Arabic digits is taken');
 select t.err($$select public.lead_form_submit('$$ || :'lk71' || $$', '{"name":"زائر","phone":"هاتف","consent":true}')$$, 'رقم الجوال غير صحيح', 'lead form (0371): letters are not a mobile');
 reset role; select pg_temp.as71(:'sl71') \g /dev/null
@@ -24487,7 +24488,8 @@ select public.cs_rma_invoice(:'rm71') as iv71 \gset
 select t.ok((select total = 345 from public.sales_invoices where id = :'iv71'), 'repair (0371): 300 and its VAT is');
 -- the shop
 select pg_temp.as71(:'o71') \g /dev/null
-reset role; update public.items set shop = true where id = :'sv71'; update public.companies set shop_key = md5('371') where id = :'c71'; set role anon; select pg_temp.as71('') \g /dev/null
+reset role; delete from public.shop_hits;   -- the visits of the tests above, from the same address
+update public.items set shop = true where id = :'sv71'; update public.companies set shop_key = md5('371') where id = :'c71'; set role anon; select pg_temp.as71('') \g /dev/null
 \set ln71 '[{"item":"' :sv71 '","qty":1}]'
 select t.err($$select public.shop_order(md5('371'), '', '0559876543', '', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^اكتب اسمك$', 'shop (0371): the empty name in words');
 select t.err($$select public.shop_order(md5('371'), 'مشتر', '12', '', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^رقم الجوال غير صحيح$', 'shop (0371): a wrong mobile in words');

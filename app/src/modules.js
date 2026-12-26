@@ -350,8 +350,10 @@ const TP_ST = { planned: ['مخطط', 'wait'], in_progress: ['قيد التنف�
 VIEWS['#/trainplan'] = async (page, arg, q) => {
   if (!(isHR() || has('finance', 'manager') || hrCan('hr_train'))) { page.innerHTML = '<div class="note">غير مصرح</div>'; return; }
   const y = +(q && q.get('y')) || new Date().getFullYear();
-  const [rows, [sm], deps, trs] = await Promise.all([db.get('training_plans', { company_id: 'eq.' + S.cid, year: 'eq.' + y, order: 'quarter,title' }), db.rpc('training_plan_summary', { p_company: S.cid, p_year: y }),
+  const [rows, [sm0], deps, trs] = await Promise.all([db.get('training_plans', { company_id: 'eq.' + S.cid, year: 'eq.' + y, order: 'quarter,title' }), db.rpc('training_plan_summary', { p_company: S.cid, p_year: y }).catch(() => []),
     db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('trainings', { company_id: 'eq.' + S.cid, order: 'start_date.desc', select: 'id,title,start_date,cost' })]);
+  // 0371: whoever holds only the training permission reads the rows but not the summary (the page failed whole): the same sums from the rows
+  const sm = sm0 || { planned: rows.length, done: rows.filter(r => r.status === 'done').length, cancelled: rows.filter(r => r.status === 'cancelled').length, budget: rows.reduce((a, r) => a + n0(r.budget), 0), actual: rows.reduce((a, r) => a + n0((trs.find(t => t.id === r.training_id) || {}).cost), 0), hours: rows.reduce((a, r) => a + n0(r.hours), 0) };
   const dm = {}; deps.forEach(d => dm[d.id] = d); const tm = {}; trs.forEach(t => tm[t.id] = t); const edit = isHR();
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('خطة التدريب السنوية'))} <span class="num">${y}</span></h1></div>
       <div class="row"><a class="btn" href="#/trainplan?y=${y - 1}">${y - 1}</a><a class="btn" href="#/trainplan?y=${y + 1}">${y + 1}</a>${edit ? `<button class="btn pri" id="ntp">${esc(tr('برنامج جديد'))}</button>` : ''}</div></div>
