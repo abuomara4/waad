@@ -764,6 +764,7 @@ begin
     ('job_share', 'doc_scope_need(''job_openings'', p_opening)'),
     ('rd_capitalise', 'doc_scope_need(''projects'', p_project)'),
     ('issue_save', 'doc_scope_need(''projects'', p_project)'),
+    ('training_feedback', 'doc_scope_need(''trainings'', (select zq.id from public.trainings zq where zq.id = p_training and not exists(select 1 from public.training_attendees za where za.training_id = zq.id and za.employee_id in (select public.my_emp_ids()))))'),
     ('rfq_award_split', 'doc_scope_need(''rfqs'', p_rfq)'),
     ('rd_grant_item_set', 'doc_scope_need(''rd_grant_items'', p_id)'),
     ('itp_act', 'doc_scope_need(''project_itps'', p_id)'),
