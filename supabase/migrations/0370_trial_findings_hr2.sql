@@ -261,6 +261,7 @@ select pg_temp.p70('att_month', $o$q.kind = 'leave' and q.status = 'approved'$o$
   pg_temp.p70('absence_count', $o$q.kind = 'leave' and q.status = 'approved'$o$, $n$q.kind in ('leave','trip') and q.status = 'approved'$n$),
   pg_temp.p70('clock', $o$not public.remote_on(me, d)$o$, $n$not public.remote_on(me, d) and not public.trip_on(me, d)$n$),
   pg_temp.p70('clock_offline', $o$not public.remote_on(me, d)$o$, $n$not public.remote_on(me, d) and not public.trip_on(me, d)$n$),
+  pg_temp.p70('my_remote_today', 'return public.remote_on(me, public.riyadh_today());', 'return public.remote_on(me, public.riyadh_today()) or public.trip_on(me, public.riyadh_today());'),   -- the phone does not ask where he is
   pg_temp.p70('att_sheet', $o$      when not c.att_enabled or c.att_start is null or dd.d < c.att_start then 'na'$o$, $n$      when public.trip_on(e.id, dd.d) then 'trip'                                -- 0370
       when not c.att_enabled or c.att_start is null or dd.d < c.att_start then 'na'$n$),
   pg_temp.p70('team_today', $o$then 'off'
