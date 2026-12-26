@@ -24989,6 +24989,21 @@ select t.ok((select vat = 45.04 and total = 345.34 from public.purchase_bills wh
 select t.err($$select public.post_purchase_bill_wh('$$ || :'c69' || $$', jsonb_build_object('party', '$$ || :'su9' || $$', 'date', current_date, 'ref', 'V-4', 'vat_total', 60, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 300, 'vat', 15))))$$, 'أكبر من المسموح', 'supplier VAT (0368): a wrong rate is not a rounding');
 select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'V-5', '_vt', 1, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 300, 'vat', 15)))) \g /dev/null
 select t.ok((select vat = 45 from public.purchase_bills where company_id = :'c69' and supplier_ref = 'V-5'), 'supplier VAT (0368): a VAT claimed to be the server''s own is not believed');
+-- N1: the server's own words in a document from outside, sent by a member with purchasing only (and one with sales only)
+reset role; \set b69 '00000000-0000-0000-0000-000000036813'
+insert into auth.users(id, email) values (:'b69', 'b3689@test'); insert into public.members(company_id, user_id, role) values (:'c69', :'b69', 'accountant'); insert into public.member_perms(company_id, user_id, perm) values (:'c69', :'b69', 'purch');
+insert into public.currencies(company_id, code, name, rate) values (:'c69', 'USD', 'دولار', 3.75);
+select set_config('request.jwt.claim.sub', :'b69', false); set role authenticated;
+select public.post_purchase_bill_wh(:'c69', jsonb_build_object('party', :'su9', 'date', current_date, 'ref', 'N-1', 'currency', 'USD', 'fx_rate', 3.75, '_vt', 90000, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100, 'vat', 15, '_sa', 9, '_fa', 9, '_fp', 9)))) as n1 \gset
+select t.ok((select subtotal = 375 and vat = 56.25 and fx_total = 115 from public.purchase_bills where id = :'n1') and (select sum(debit) = 56.25 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'n1' and l.account_code = '1400') is not false,
+  'document from outside (0368): a foreign bill with _vt posts its own VAT, 56.25', (select subtotal || ' ' || vat from public.purchase_bills where id = :'n1'));
+select t.err($$select public.post_purchase_bill_wh('$$ || :'c69' || $$', jsonb_build_object('party', '$$ || :'su9' || $$', 'date', current_date, 'ref', 'N-2', 'currency', 'USD', 'fx_rate', 3.75, 'vat_total', 24000, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100, 'vat', 15))))$$, 'أكبر من المسموح', 'document from outside (0368): nor in the printed VAT');
+select set_config('request.jwt.claim.sub', :'s69', false);
+select public.post_sales_invoice_wh(:'c69', jsonb_build_object('party', :'cu9', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv9', 'qty', 1, 'price', 1000, 'vat', 15, '_sa', 1, '_li', true, '_lt', 1)))) as n3 \gset
+select t.ok((select total = 1150 from public.sales_invoices where id = :'n3'), 'document from outside (0368): an invoice too');
+reset role;
+select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'p_doc ?(->>|\?) ?''_[a-z]+''' and p.prosrc !~ 'doc_clean\(p_doc\)'), 'document from outside (0368): no function reads such a key without cleaning');
+select set_config('request.jwt.claim.sub', :'o69', false); set role authenticated;
 -- L1: an entry from a bank line and the bank module's lock
 select public.bank_lines_import(:'c69', '1120', jsonb_build_array(jsonb_build_object('day', current_date, 'amount', 70, 'desc', 'فائدة'))) \g /dev/null
 select public.bank_quick_post((select id from public.bank_lines where company_id = :'c69'), '4200', 'فائدة') \g /dev/null
@@ -24997,7 +25012,7 @@ reset role; insert into public.module_locks(company_id, module, through) values 
 select t.err($$select public.reverse_journal('$$ || :'be9' || $$', current_date)$$, 'مقفلة', 'bank entry (0368): not reversed inside a closed bank module');
 -- M1: a sister company buys in the seller's own riyals
 reset role; delete from public.module_locks where company_id = :'c69';
-insert into public.currencies(company_id, code, name, rate) values (:'c69', 'USD', 'دولار', 3.75); insert into public.items(company_id, code, name, type, sale_price) values (:'c69', 'PC9', 'قطعة', 'service', 0.1875) returning id as pc9 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c69', 'PC9', 'قطعة', 'service', 0.1875) returning id as pc9 \gset
 insert into public.parties(company_id, kind, name, vat_no) values (:'c68', 'supplier', 'منشأة المراجعة 368', '300000000036823') returning id as sis9 \gset
 set session_replication_role = replica; update public.parties set group_company_id = :'c69' where id = :'sis9'; set session_replication_role = origin;
 set role authenticated;

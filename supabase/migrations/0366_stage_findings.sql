@@ -536,6 +536,7 @@ begin
     ('quote_link_get', 'rec_scope_need(''sales_orders'', p_id)'),
     ('quote_to_order', 'rec_scope_need(''sales_orders'', p_id)'),
     ('delivery_post', 'rec_scope_need(''sales_orders'', p_order)'),
+    ('delivery_void', 'rec_scope_need(''sales_orders'', (select zq.order_id from public.delivery_notes zq where zq.id = p_id))'),
     ('crm_link_quote', 'rec_scope_need(''sales_orders'', p_quote)'),
     ('po_budget', 'rec_scope_need(''purchase_orders'', p_order)'),
     ('po_bill', 'rec_scope_need(''purchase_orders'', p_order)'),
