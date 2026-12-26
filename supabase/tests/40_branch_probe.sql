@@ -151,9 +151,9 @@ do $$ begin perform pb.run(); perform pb.run_own(); end $$;
 -- open on purpose. Colleagues talk, meet and swap shifts across branches, anyone reports an incident anywhere; choosing a colleague by name;
 -- «this number is taken» and «not found» in a file name the number he typed; the frame of a round (its name and settings), not its people;
 -- a move the owner scheduled is applied on its day; the service times of all tickets follow the company's setting; salary raises by the matrix
--- and payroll differences look only at the people he sees.
+-- and payroll differences look only at the people he sees, a round gets only his people added.
 select t.ok(x.l is null, 'branch probe (0366): no function answers or changes anything about a person, a user or a record of another branch', x.l) from (
-  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance}'::text[])) x;
+  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance,review_cycle_add}'::text[])) x;
 select t.ok(x.l is null, 'branch probe (0366): no list names him, except where colleagues are chosen', x.l) from (
   select string_agg(distinct fn || ' (' || who || ')', ' ') l from pb.out where verdict = 'LISTS' and fn <> all('{chat_people,cs_people,delegation_people,member_names,project_people,tender_people,adm_team_list,member_grants_list,import_contracts,import_documents,import_employees,update_employees}'::text[])) x;
 -- a call that stopped at another question before the branch (a made-up word, a number) proves nothing: there the text must ask for the branch
@@ -165,7 +165,7 @@ select t.ok(x.l is null, 'branch probe (0366): and where the call could not get 
     and (g.a ~ '\mp_[a-z_]*(emp|employee|user|branch|manager|driver|assigned|member)[a-z_]* uuid' or g.s ~ '->>\s*''([a-z_]*_)?(emp|employee|employee_id|user|branch|branch_id|driver|to_emp|assigned)'''
       or g.a ~ '\mp_(?!company)[a-z]+ uuid' and exists(select 1 from sc where g.s ~ ('(from|update|into|join)\s+public\.' || sc.tn || '\M')))
     -- asked by a function, a view or a trigger they go through
-    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate}'::text[])
+    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate,trial_balance_full}'::text[])
     -- company-level records, a shop's own till, and those that only name a colleague as responsible, driver, approver or invited
     and g.n <> all('{access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
 -- the other half: with a colleague, a record and the branch of his own, or with nothing chosen (as a screen opens), nothing is refused for the

@@ -130,7 +130,10 @@ begin
 end $$;
 revoke all on function public.price_pending_count(uuid) from public, anon;
 grant execute on function public.price_pending_count(uuid) to authenticated;
-grant execute on function public.price_can_approve(uuid) to authenticated;   -- a question about oneself: the page asks before it asks for the list
+-- does this user approve prices: the page asks before it asks for the list
+create or replace function public.price_approver_me(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$ select coalesce(public.price_can_approve(p_company), false) $$;
+revoke all on function public.price_approver_me(uuid) from public, anon;
+grant execute on function public.price_approver_me(uuid) to authenticated;
 
 /* ================= 4. employee import and update ================= */
 CREATE OR REPLACE FUNCTION public.emp_apply_more(p_company uuid, p_emp uuid, r jsonb, ln text)
