@@ -25411,7 +25411,7 @@ select pg_temp.as71(:'x71') \g /dev/null
 select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501', 'names (0371): not for another company');
 select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): not for another company');
 select t.err($$select * from public.marketing_summary('$$ || :'c71' || $$')$$, '42501|غير مشمول', 'marketing (0371): not for another company');
-select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"agr":[],"rma":[],"case":[],"meet":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
+select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"agr":[],"rma":[],"case":[],"corr":[],"meet":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
 -- who has left, and who is about to (review M3, L3)
 reset role;
 update public.employees set end_date = public.riyadh_today() + 40 where company_id = :'c71' and emp_no = '7125';
@@ -27698,7 +27698,7 @@ select t.err($$update public.project_material_requests set lines = '[]' where id
 select pg_temp.as82(:'st82') \g /dev/null
 select public.mr_issue(:'mr82', null, '[]', true, 'لا يتوفر عند المورد') as mi82 \gset
 select t.ok(:'mi82' = 'issued' and public.waited_bell(:'c82')->'mr'->>'n' = '0', 'material (0376): closed with its reason, the bell is quiet');
-select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'issued', 'material (0376): whoever asked is told');
+select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'short', 'material (0376): whoever asked is told');
 select pg_temp.as82(:'en82') \g /dev/null
 select t.err($$select public.site_requests('$$ || :'c82' || $$')$$, '42501', 'material (0376): not for a plain employee');
 select t.err($$select public.mr_issue('$$ || :'mr82' || $$', null, '[{"i":0,"qty":1}]')$$, 'غير مصرح|تحتاج|42501', 'material (0376): nor does he issue');
@@ -28173,6 +28173,113 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
 select t.ok((public.account_uses(:'c88', :'e88')->>'ai')::int = 1, 'AI (0377): whoever leaves is asked to hand it over');
 select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0377 END =====
+
+-- ===== 0379 START: stores, gate, safety, camps, letters and figures of the trial company, third round (findings I; own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000379' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@379.test' from generate_series(1, 9) g on conflict do nothing;
+\set o90 '00000000-0000-0000-0000-000000037901'
+\set st90 '00000000-0000-0000-0000-000000037902'
+\set gd90 '00000000-0000-0000-0000-000000037903'
+\set e90 '00000000-0000-0000-0000-000000037904'
+\set f90 '00000000-0000-0000-0000-000000037905'
+\set x90 '00000000-0000-0000-0000-000000037906'
+\set hr90 '00000000-0000-0000-0000-000000037907'
+create function pg_temp.as90(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+create function pg_temp.bell90(u text, c uuid) returns jsonb language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', u, false); return public.waited_bell(c); end $$;
+select pg_temp.as90(:'o90') \g /dev/null
+set role authenticated; select public.create_company('منشأة التجربة 379', '300000000037903', '1010037901') as c90 \gset
+reset role; select public.riyadh_today() as td90 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td90'::date + 30, modules = array['hr','finance','sales','purch','stock','proj'], max_employees = 500 where company_id = :'c90';
+insert into public.branches(company_id, code, name) values (:'c90', 'RUH', 'الرياض 379') returning id as br90 \gset
+insert into public.branches(company_id, code, name) values (:'c90', 'JED', 'جدة 379') returning id as bj90 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, end_date) select :'c90', '790' || g, 'زميل 379 رقم ' || g, '2024-01-01', 5000, :'br90', case when g = 8 then :'td90'::date + 1 when g = 9 then :'td90'::date - 1 end from generate_series(1, 9) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c90', ('00000000-0000-0000-0000-0000000379' || v.u)::uuid, v.r, e.id from (values ('02','storekeeper','7902'), ('03','employee','7903'), ('04','employee','7904'), ('07','hr','7907')) v(u, r, n) join public.employees e on e.company_id = :'c90' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role) values (:'c90', :'f90', 'finance');
+select id as em90 from public.employees where company_id = :'c90' and emp_no = '7904' \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c90', 'WR', 'مستودع الرياض 379', :'br90') returning id as wr90 \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c90', 'WJ', 'مستودع جدة 379', :'bj90') returning id as wj90 \gset
+insert into public.items(company_id, code, name, type, unit, internal_use) values (:'c90', 'CE', 'إسمنت 379', 'stock', 'كيس', true) returning id as it90 \gset
+insert into public.items(company_id, code, name, type) values (:'c90', 'SV', 'خدمة 379', 'service') returning id as sv90 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) values (:'c90', :'it90', :'wr90', :'td90', 2, 20, 'adjust'), (:'c90', :'it90', :'wj90', :'td90', 8, 80, 'adjust');
+insert into public.parties(company_id, kind, name) values (:'c90', 'customer', 'عميل 379') returning id as cu90 \gset
+
+-- ---------- I1, I2 ----------
+insert into public.projects(company_id, no, name, billing, status, manager_id) values (:'c90', 'P-90', 'مشروع 379', 'internal', 'active', :'em90') returning id as pj90 \gset
+insert into public.project_material_requests(company_id, project_id, lines, created_by) values (:'c90', :'pj90', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 10)), :'e90') returning id as mr90 \gset
+set role authenticated; select pg_temp.as90(:'st90') \g /dev/null
+select t.ok((select (x->'lines'->0->'wh'->>:'wr90')::numeric = 2 and (x->'lines'->0->'wh'->>:'wj90')::numeric = 8 and (x->'lines'->0->>'stock')::numeric = 10 from jsonb_array_elements(public.site_requests(:'c90')) x), 'store (0379): what each warehouse holds stands beside the request');
+select t.err($$select public.mr_issue('$$ || :'mr90' || $$', '$$ || :'wr90' || $$', '[{"i":0,"qty":5}]')$$, '\(2\) من «إسمنت 379»', 'store (0379): a refusal names the item and what there is');
+select public.mr_issue(:'mr90', :'wr90', '[{"i":0,"qty":2}]', true, 'لا يتوفر غيرها') \g /dev/null
+select t.ok(pg_temp.bell90(:'e90', :'c90')->'mr_done'->0->>'st' = 'short', 'store (0379): a request closed short is not announced as issued');
+
+-- ---------- I15, I3 ----------
+reset role; insert into public.supply_reqs(company_id, no, employee_id, requester, status) values (:'c90', 'SR-90', :'em90', :'e90', 'submitted') returning id as sr90 \gset
+insert into public.supply_req_lines(company_id, req_id, item_id, qty) values (:'c90', :'sr90', :'it90', 1);
+insert into public.material_passes(company_id, no, requester_emp, requested_by, reason, lines, valid_from, valid_to, status) values (:'c90', 'MP-90', :'em90', :'e90', 'صيانة', '[{"d":"جهاز","q":1}]', :'td90', :'td90', 'approved');
+insert into public.security_cfg(company_id, guards) select :'c90', array[id] from public.employees where company_id = :'c90' and emp_no = '7903' on conflict (company_id) do update set guards = excluded.guards;
+set role authenticated; select t.ok(pg_temp.bell90(:'st90', :'c90')->'sr'->>'n' = '1' and not pg_temp.bell90(:'e90', :'c90') ? 'sr', 'supplies (0379): the storekeeper is told of a request, nobody else');
+select pg_temp.as90(:'st90') \g /dev/null
+select t.ok((select count(*) = 0 from public.employees where id = :'em90') and (select count(*) = 1 and bool_and(id = :'em90' and full_name = 'زميل 379 رقم 4') from public.asker_names(:'c90')), 'supplies (0379): he reads the name of whoever asked, and no file');
+select pg_temp.as90(:'gd90') \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(id = :'em90') from public.asker_names(:'c90')), 'gate (0379): the guard reads the name on the pass');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.err($$select * from public.asker_names('$$ || :'c90' || $$')$$, '42501', 'names (0379): not a plain employee');
+select pg_temp.as90(:'x90') \g /dev/null
+select t.err($$select * from public.asker_names('$$ || :'c90' || $$')$$, '42501', 'names (0379): nor an outsider');
+select pg_temp.as90(:'st90') \g /dev/null
+select public.supply_req_decide(:'sr90', true, jsonb_build_object('warehouse', :'wj90'));
+select t.ok(pg_temp.bell90(:'st90', :'c90')->'sr'->>'n' = '0' and (pg_temp.bell90(:'e90', :'c90')->'sr_done'->0->>'ok')::boolean, 'supplies (0379): issued: his line goes, and whoever asked is told');
+
+-- ---------- I5, I12, I4, I8 ----------
+reset role; insert into public.safety_checklists(company_id, name, items, freq, branch_id, created_at) values (:'c90', 'قائمة 379', '[{"q":"مخارج","crit":true}]', 'weekly', :'br90', now() - interval '40 days') returning id as cl90 \gset
+insert into public.safety_inspections(company_id, checklist_id, checklist_name, branch_id, done_on, answers, n_items, n_fail, n_crit, score, status, action, action_due) values (:'c90', :'cl90', 'قائمة 379', :'br90', :'td90'::date - 20, '[]', 1, 1, 1, 0, 'open', 'إخلاء', :'td90'::date - 2);
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description, days_lost, status, action, action_due) values (:'c90', :'em90', :'td90'::date - 3, 'injury', 'lost_time', 'سقوط 379', 4, 'open', 'حاجز', :'td90'::date - 1);
+insert into public.key_register(company_id, code, label, kind) values (:'c90', 'K90', 'مفتاح 379', 'key') returning id as ky90 \gset
+insert into public.key_issues(company_id, key_id, employee_id, due) values (:'c90', :'ky90', :'em90', :'td90'::date - 1);
+insert into public.housing_units(company_id, name, beds, contract_end) values (:'c90', 'سكن 379', 4, :'td90'::date + 15), (:'c90', 'سكن بعيد 379', 4, :'td90'::date + 90);
+set role authenticated;
+select t.ok(pg_temp.bell90(:'hr90', :'c90')->'rounds' = '{"n":1,"late":1,"due":1}' and pg_temp.bell90(:'o90', :'c90')->'rounds' = '{"n":1,"late":1,"due":1}' and not pg_temp.bell90(:'e90', :'c90') ? 'rounds', 'safety (0379): a failed round, its late action and a round that is due reach HR and the owner', pg_temp.bell90(:'hr90', :'c90')::text);
+select t.ok(pg_temp.bell90(:'e90', :'c90')->>'keys' = '1' and pg_temp.bell90(:'st90', :'c90')->>'keys' = '0', 'keys (0379): whoever holds one past its date is told');
+select t.ok(pg_temp.bell90(:'hr90', :'c90')->'housing' = '{"n":1,"late":0}' and not pg_temp.bell90(:'st90', :'c90') ? 'housing', 'housing (0379): a lease about to end is told');
+select pg_temp.as90(:'o90') \g /dev/null
+select t.ok((select (h->>'injuries')::int = 1 and (h->>'lost_days')::int = 4 and (h->>'injury_gosi')::int = 1 and (h->>'safety_late')::int = 2 and (h->>'rounds_open')::int = 1 from (select public.my_report(:'c90', 'custom', :'td90'::date - 6, :'td90')->'x'->'hr' h) z), 'report (0379): injuries, lost days and failed rounds are in it');
+
+-- ---------- I11 ----------
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 100, 'vat', 15)))) as i1_90 \gset
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv90', 'qty', 1, 'price', 50, 'vat', 15)))) as i2_90 \gset
+select t.ok((select branch_id = :'bj90' from public.sales_invoices where id = :'i1_90') and (select branch_id is null from public.sales_invoices where id = :'i2_90'), 'branch (0379): goods out of a branch''s warehouse are its sale; a service follows no warehouse');
+select t.ok((select bool_and(branch_id = :'bj90') from public.journal_lines where entry_id in (select id from public.journal_entries where source = 'sales' and source_id = :'i1_90')) and (select sales = 115 and revenue = 100 from public.branch_summary(:'c90', :'td90', :'td90') where branch_id = :'bj90'), 'branch (0379): in the books and on the branches page too');
+reset role; update public.members set branch_id = :'br90' where company_id = :'c90' and user_id = :'f90';
+set role authenticated; select pg_temp.as90(:'f90') \g /dev/null
+select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 100, 'vat', 15)))) as i3_90 \gset
+select t.ok((select branch_id = :'br90' from public.sales_invoices where id = :'i3_90'), 'branch (0379): a seller with a branch of his own sells for it, from any warehouse');
+select t.ok((select count(*) = 0 from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): nothing is left without one');
+reset role; alter table public.sales_invoices disable trigger user; update public.sales_invoices set branch_id = null where id = :'i1_90'; alter table public.sales_invoices enable trigger user; set role authenticated;
+select t.ok((select n = 1 and total = 115 and branch_id = :'bj90' from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): an older bill is pointed at, not rewritten');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.err($$select * from public.branch_goods_unassigned('$$ || :'c90' || $$', '2026-01-01', '2026-12-31')$$, 'غير مصرح|42501', 'branch (0379): closed to a plain employee');
+
+-- ---------- S2, S3: the period reaches past today ----------
+reset role; insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total) values (:'c90', 'OLD-90', :'td90'::date - 100, :'td90'::date - 88, :'cu90', 70, 0, 70);
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select public.company_analytics(:'c90', :'td90'::date - 20, :'td90'::date + 10) as an90 \gset
+select public.my_report(:'c90', 'custom', :'td90'::date - 6, :'td90') as rp90 \gset
+select t.ok((:'an90'::jsonb->'hr'->>'headcount')::int = 8 and (:'rp90'::jsonb->'hr'->>'staff')::int = 8 and (select sum(headcount) = 8 from public.branch_summary(:'c90', :'td90'::date - 20, :'td90'::date + 10)), 'staff (0379): whoever leaves tomorrow still works today, on every page', :'an90'::jsonb->'hr'->>'headcount');
+select t.ok((:'an90'::jsonb->'hr'->>'leavers')::int = 1 and (:'rp90'::jsonb->'cur'->>'left')::int = 1 and jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left') @> '[{"name":"زميل 379 رقم 9"}]' and jsonb_array_length(jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left')) = 1, 'staff (0379): and only whoever is gone has left');
+select t.ok((select (a->>'over')::numeric = 0 and (a->>'d90')::numeric = 70 from (select jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging') a) z), 'debts (0379): 88 days late today is not over 90 in a month that has not ended', jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging')::text);
+
+-- ---------- I13 ----------
+reset role; insert into public.corr_items(company_id, direction, no, date, party, subject, status, conf) values (:'c90', 'out', 'OUT-2026-0379', :'td90', 'أمانة', 'خطاب 379', 'issued', 'normal');
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select t.ok(jsonb_array_length(public.quick_find_more(:'c90', 'OUT-2026-0379')->'corr') = 1 , 'search (0379): a letter by its number');
+select pg_temp.as90(:'e90') \g /dev/null
+select t.ok(public.quick_find_more(:'c90', 'OUT-2026-0379')->'corr' = '[]', 'search (0379): not by who may not read it');
+-- ---------- I7: the saving itself ----------
+reset role; insert into public.camp_meal_plans(company_id, name, price, from_date, meals) values (:'c90', 'غداء 379', 10, :'td90'::date - 5, array['l']) returning id as cp90 \gset
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+select public.camp_meal_count(:'cp90', :'td90', 90, null); select t.ok((select served = 90 from public.camp_meal_days where plan_id = :'cp90'), 'camp (0379): meals served are kept');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0379 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

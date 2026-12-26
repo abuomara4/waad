@@ -52,13 +52,13 @@ function anModel(d, lt) {
       ...(vd && !(n0(vd.net) === 0 && String((S.company || {}).created_at || '').slice(0, 10) > String(vd.due)) ? [K('ضريبة القيمة المضافة المستحقة', vd.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vd.from, to: vd.to }), ['آخر موعد', vd.due, 'date'])] : []),
       ...(vc ? [K('ضريبة الفترة الحالية حتى اليوم', vc.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vc.from, to: today() }), ['تستحق في', vc.due, 'date'])] : []),
       K('هامش الربح', x.margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('هامش الربح الإجمالي', x.gross_margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('تكلفة الرواتب', x.payroll, 'money', x.payroll_prev, 1, null, '#/payroll'), K('الرواتب من الإيرادات', x.payroll_ratio, 'pct'),
-      K('النقد في البنك والصندوق', x.cash, 'money', x.cash_prev, 0, null, '#/reports?r=ledger&code=1120&' + q()), K('ذمم العملاء', x.ar, 'money', null, 0, null, '#/reports?r=ar&to=' + d.to), K('ذمم الموردين', x.ap, 'money', null, 0, null, '#/reports?r=ap&to=' + d.to), K('قيمة المخزون', x.inventory, 'money', null, 0, null, '#/items'),
+      K('النقد في البنك والصندوق', x.cash, 'money', x.cash_prev, 0, null, '#/reports?r=ledger&code=1120&' + q()), K('ذمم العملاء', x.ar, 'money', null, 0, null, '#/reports?r=ar&to=' + (d.to > today() ? today() : d.to)), K('ذمم الموردين', x.ap, 'money', null, 0, null, '#/reports?r=ap&to=' + d.to), K('قيمة المخزون', x.inventory, 'money', null, 0, null, '#/items'),
       K('عدد الموظفين', x.headcount, 'num', null, 0, null, '#/employees'), K('الإيراد لكل موظف', x.rev_per_emp, 'money')], notes,
       charts: [{ t: 'الإيرادات والمصروفات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.revenue, m.expenses] })), series: ['الإيرادات', 'المصروفات'], f: 'money' }],
       tables: [{ t: 'الأداء الشهري', cols: [['الشهر'], ['الإيرادات', 'money'], ['المصروفات', 'money'], ['صافي الربح', 'money']], rows: x.months.map(m => [m.m, m.revenue, m.expenses, m.profit]) }] }); }
   if (d.finance) { const x = d.finance, ag = a => [n0(a && a.cur), n0(a && a.d30), n0(a && a.d60), n0(a && a.d90), n0(a && a.over)], vq = '#/reports?' + q({ r: 'vat' });
     S_.push({ k: 'finance', t: 'المالية', kpis: [K('ضريبة المخرجات', x.vat.output, 'money', null, 0, null, vq), K('ضريبة المدخلات', x.vat.input, 'money', null, 0, null, vq), K('صافي الضريبة المستحقة', n0(x.vat.output) - n0(x.vat.input), 'money', null, 0, null, vq),
-      K('ذمم عملاء متأخرة أكثر من 90 يوما', ag(x.ar_aging)[4], 'money', null, 1, null, '#/reports?r=ar&to=' + d.to), K('ذمم موردين متأخرة أكثر من 90 يوما', ag(x.ap_aging)[4], 'money', null, 1, null, '#/reports?r=ap&to=' + d.to)],
+      K('ذمم عملاء متأخرة أكثر من 90 يوما', ag(x.ar_aging)[4], 'money', null, 1, null, '#/reports?r=ar&to=' + (d.to > today() ? today() : d.to)), K('ذمم موردين متأخرة أكثر من 90 يوما', ag(x.ap_aging)[4], 'money', null, 1, null, '#/reports?r=ap&to=' + d.to)],
       charts: [{ t: 'التدفق النقدي شهريا', bars: x.cash_flow.map(m => ({ label: mon(m.m), values: [m.in, m.out] })), series: ['داخل', 'خارج'], f: 'money' },
         { t: 'أكبر المصروفات', h: x.expense_accounts.slice(0, 10).map(a => ({ label: anNm(a), v: a.amount })), f: 'money' }],
       tables: [{ t: 'المصروفات حسب الحساب', cols: [['الحساب'], ['الاسم'], ['المبلغ', 'money']], rows: x.expense_accounts.map(a => [a.code, anNm(a), a.amount]), links: x.expense_accounts.map(a => '#/reports?' + q({ r: 'ledger', code: a.code })) },
@@ -302,7 +302,8 @@ VIEWS['#/dash'] = async (page, arg) => {
 async function dashBranches(box, title) {
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre);
   box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
-  const rows = (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => r.branch_id || n0(r.sales) || n0(r.purchases) || n0(r.payroll) || n0(r.revenue) || n0(r.expense) || n0(r.headcount));
+  const [bs, old] = await Promise.all([db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => []), db.rpc('branch_goods_unassigned', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])]);
+  const rows = bs.filter(r => r.branch_id || n0(r.sales) || n0(r.purchases) || n0(r.payroll) || n0(r.revenue) || n0(r.expense) || n0(r.headcount));
   if (!box.isConnected) return;
   const nm = r => r.branch_id ? `${r.code} · ${(LANG === 'en' && r.name_en) || uN(r.name)}` : tr('بلا فرع');
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr('الفروع'))}</h2>`}
@@ -314,6 +315,7 @@ async function dashBranches(box, title) {
       <div class="card">${tbl([{ t: 'الفرع', h: r => `<span data-nt>${esc(nm(r))}</span>` }, { t: 'المبيعات', r: 1, h: r => money(r.sales) }, { t: 'الفواتير', r: 1, h: r => `<span class="num">${r.sales_n}</span>` },
         { t: 'المحصّل', r: 1, h: r => money(r.collected) }, { t: 'المشتريات', r: 1, h: r => money(r.purchases) }, { t: 'الرواتب', r: 1, h: r => money(r.payroll) }, { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.headcount}</span>` },
         { t: 'الإيرادات', r: 1, h: r => money(r.revenue) }, { t: 'المصروفات', r: 1, h: r => money(r.expense) }, { t: 'صافي الربح', r: 1, h: r => `<b class="${n0(r.profit) < 0 ? 'bad' : ''}">${money(r.profit)}</b>` }], rows, {})}
+        ${old.length ? `<p class="note small" data-bold>${esc(tr('فواتير سابقة خرجت بضاعتها من مستودع فرع وسُجلت بلا فرع، فهي في سطر «بلا فرع»'))}: ${old.map(x => { const b = rows.find(r => r.branch_id === x.branch_id); return `<span data-nt>${esc(b ? nm(b) : '')}</span> <span class="num">${x.n}</span> · ${money(x.total)}`; }).join('، ')}</p>` : ''}
         <p class="muted small">${esc(tr('الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع؛ المبيعات والمشتريات والرواتب من مستندات الفرع وموظفيه.'))}</p></div>`
       : `<div class="note">${esc(tr('لا توجد فروع بعد.'))} <a href="#/branches">${esc(tr('إدارة الفروع'))}</a></div>`}`;
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashBranches(box, title).catch(() => {}); };
@@ -359,7 +361,7 @@ async function dashGroup(box, title) {
     const cn = id => (x.companies.find(c => c.company_id === id) || {}).name || '';
     body = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('لكل شركة تابعة: نسبة ملكية الشركة الأم، وتاريخ الاقتناء، وتكلفة الاستثمار كما في دفاتر الأم، وصافي أصول التابعة بالقيمة العادلة يوم الاقتناء (بعملة العرض). تُحسب القوائم الموحدة تلقائيا: ربح التابعة من تاريخ الاقتناء حتى فقد السيطرة، والشهرة وهبوط قيمتها، وحقوق الأقلية حسب النسبة في كل فترة، وبيع جزء من الحصة دون فقد السيطرة معاملة حقوق ملكية، وفقد السيطرة يخرج التابعة ويسوّي الربح ويقيس الحصة المتبقية بالقيمة العادلة. الشركة الأم نفسها تُترك بلا نسبة.'))}</p>
         ${tbl([{ t: 'الشركة', h: r => `<b data-nt>${esc(r.name)}</b>${r.lost_on ? ` <span class="badge">${esc(tr('فُقدت السيطرة'))} <span class="num">${esc(r.lost_on)}</span></span>` : ''}` },
-          { t: 'نسبة الملكية', r: 1, h: r => r.pct != null ? `<span class="num">${+r.pct}%</span>${r.pct_now != null && +r.pct_now !== +r.pct ? `<div class="small muted num">${esc(tr('الآن'))} ${+r.pct_now}%</div>` : ''}` : '—' },
+          { t: 'نسبة الملكية', r: 1, h: r => r.pct != null ? `<span class="num">${+r.pct}%</span>${r.pct_now != null && +r.pct_now !== +r.pct ? `<div class="small muted numt">${esc(tr('الآن'))} ${+r.pct_now}%</div>` : ''}` : '—' },
           { t: 'تاريخ الاقتناء', h: r => r.acquired_on ? fdate(r.acquired_on) : '—' }, { t: 'تكلفة الاستثمار', r: 1, h: r => r.id ? money(r.cost) : '—' },
           { t: 'صافي الأصول عند الاقتناء', r: 1, h: r => r.id ? money(r.net_assets) : '—' }, { t: 'الشهرة', r: 1, h: r => r.id ? money(Math.max(0, +r.cost + +(r.prior_fv || 0) - r.pct / 100 * r.net_assets)) : '—' },
           { t: '', h: r => `<button type="button" class="btn sm" data-gow="${r.company_id}">${esc(tr(r.id ? 'تعديل' : 'شركة تابعة'))}</button>` }], x.companies)}</div>

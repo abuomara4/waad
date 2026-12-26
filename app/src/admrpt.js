@@ -100,7 +100,7 @@ async function gateLog(box, me, brSel, bn) {
     modal(tr('إلغاء السطر'), field('سبب الإلغاء', inp('reason', '', 'required maxlength="300"'), 'wide'), { ok: 'إلغاء السطر', onOk: async f => { await db.rpc('gate_log_void', { p_id: r.id, p_reason: f.reason }); route(); } }); });
 }
 async function gatePasses(box, me, bn) {
-  const [rows, ems] = await Promise.all([db.get('material_passes', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), employeesMap().catch(() => ({}))]);
+  const [rows, ems] = await Promise.all([db.get('material_passes', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), askerNames()]);
   const late = r => r.returnable && r.status === 'out' && r.return_due < today();
   box.innerHTML = `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap"><input id="mpc" dir="ltr" placeholder="${esc(tr('رقم التصريح أو رمزه'))}" aria-label="${esc(tr('رقم التصريح أو رمزه'))}" style="max-width:260px"><button type="button" class="btn pri" id="mpf">${esc(tr('فتح التصريح'))}</button><button type="button" class="btn" id="mpx">${esc(tr('تصدير وطباعة'))}</button></div>
     <div class="card" id="mpt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الطالب', h: r => esc(uT((ems[r.requester_emp] || {}).full_name) || '') }, { t: 'السبب', h: r => `<span data-nt>${esc(r.reason)}</span>` },

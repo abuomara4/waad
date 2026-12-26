@@ -130,7 +130,7 @@ const offLag = r => {
     .filter(x => x[0] && x[1] && x[2]).map(x => (new Date(x[2]) - new Date(x[1])) / 36e5);
   if (!lag.length) return '—';
   const h = Math.max(...lag);
-  return `<span class="num ${h > 2 ? 'bad' : ''}">${h < 1 ? Math.max(0, Math.round(h * 60)) + ' ' + esc(tr('دقيقة')) : h.toFixed(1) + ' ' + esc(tr('ساعة'))}</span>`;
+  return `<span class="numt ${h > 2 ? 'bad' : ''}">${h < 1 ? Math.max(0, Math.round(h * 60)) + ' ' + esc(tr('دقيقة')) : h.toFixed(1) + ' ' + esc(tr('ساعة'))}</span>`;
 };
 // «زائدة» 2026-12-22: the offline switches live where each belongs: attendance in «الحضور والانصراف» › الإعدادات (HR), the till in the
 // POS settings (owner, admins, finance). offCard draws them with what this device still holds (and, for HR, the punches sent offline).
