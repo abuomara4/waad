@@ -45,9 +45,9 @@ def signup(p, email):
     p.click('#ab')
 
 def modal_ok(p):
-    p.click('#mok')
-    p.wait_for_timeout(60)
-    if p.locator('#dlg[open] #merr .err').count() and 'مرة أخرى' in p.inner_text('#merr'): p.click('#mok')   # 0369: a doubtful ID or IBAN is asked once
+    ASK = "/مرة أخرى/.test((document.querySelector('#dlg[open] #merr') || {}).innerText || '')"   # 0369: a doubtful ID or IBAN is asked once
+    asked = p.evaluate(ASK); p.click('#mok'); p.wait_for_timeout(60)
+    if not asked and p.evaluate(ASK): p.click('#mok')
     try: p.wait_for_selector('#dlg', state='hidden', timeout=8000)
     except Exception: raise AssertionError('modal stayed open: ' + p.inner_text('#merr') + ' | ' + '; '.join(p.errors))
 def more(p, sel):   # the employees page keeps its bulk actions under «المزيد»
