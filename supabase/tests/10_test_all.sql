@@ -23117,7 +23117,8 @@ select public.cs_rma_sale_set(:'m60x', jsonb_build_object('invoice', :'i60x')) \
 select t.ok((select delivered_on = public.riyadh_today() - 5 and sold_on = public.riyadh_today() - 6 and statutory_until = (public.riyadh_today() - 5 + interval '1 year')::date from public.cs_rma where id = :'m60x'), 'review (0360): delivered on a note then invoiced: the repair takes the invoice, the sale is the order''s day and the warranty runs from the note');
 select t.err($$select public.cs_rma_sale_set('$$ || :'m60x' || $$', jsonb_build_object('invoice', '$$ || :'i60x' || $$', 'delivered_on', public.riyadh_today() - 7))$$, 'بعد تاريخ البيع', 'review (0360): but not delivered before it was ordered');
 reset role; update public.consumer_settings set cpl_early = public.riyadh_today() - 3 where company_id = :'c60'; set role authenticated;
-select t.ok(public.cs_rma_sale_set(:'m60x', jsonb_build_object('invoice', :'i60x'))->>'statutory_until' is null and public.warranty_lookup(:'c60', :'i60x', :'svc60')->>'statutory' is null, 'review (0360): sold before the rules began and invoiced after: the rules do not reach back');
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60n \gset
+select t.ok(public.cs_rma_sale_set(:'m60n', jsonb_build_object('invoice', :'i60x'))->>'statutory_until' is null and public.warranty_lookup(:'c60', :'i60x', :'svc60')->>'statutory' is null, 'review (0360): sold before the rules began and invoiced after: the rules do not reach back');
 reset role; update public.consumer_settings set cpl_early = '2026-01-01' where company_id = :'c60'; set role authenticated;
 -- 2.2 misuse ends the free repair; staff send nothing by hand
 select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60y \gset
@@ -23727,6 +23728,164 @@ select t.ok(exists(select 1 from jsonb_array_elements(public.trash_list(:'c62', 
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 -- ================= 0362 END =================
+
+-- ================= 0364: the lock and the second factor on what is tied to the person himself; repairs =================
+reset role; select set_config('request.headers', '', false); select set_config('request.jwt.claims', '', false);
+\set o64 '00000000-0000-0000-0000-000000036401'
+\set h64 '00000000-0000-0000-0000-000000036402'
+\set b64 '00000000-0000-0000-0000-000000036403'
+insert into auth.users(id, email) values (:'o64', 'o364@test'), (:'h64', 'h364@test'), (:'b64', 'b364@test');
+select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated; select public.create_company('منشأة المدير نفسه 364') as cx64 \gset
+select set_config('request.jwt.claim.sub', :'o64', false); select public.create_company('منشأة 364', '300000000036413', '1010036401') as c64 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c64', :'h64', 'admin'), (:'c64', :'b64', 'employee');
+insert into public.gov_bodies(company_id, name, kind) values (:'c64', 'مجلس الإدارة', 'board') returning id as gb64 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c64', :'gb64', 'المدير', 'member', :'h64') returning id as gm64 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c64', :'gb64', 'عضو بلا إدارة', 'chair', :'b64') returning id as gx64 \gset
+insert into public.gov_meetings(company_id, body_id, no, at) values (:'c64', :'gb64', 'M-64', now()) returning id as gt64 \gset
+insert into public.gov_disclosures(company_id, member_id, year, has_conflict, signed_name) values (:'c64', :'gm64', 2025, false, 'المدير'), (:'c64', :'gx64', 2025, false, 'العضو');
+insert into public.it_tickets(company_id, no, category, subject, due_at, requester, status, resolved_at) values (:'c64', 'IT-64', 'other', 'جهازي لا يعمل', now(), :'h64', 'resolved', now()) returning id as it64 \gset
+insert into public.it_pages(company_id, ticket_id, user_id) values (:'c64', :'it64', :'h64') returning id as ip64 \gset
+insert into public.legal_requests(company_id, no, subject, requester) values (:'c64', 'LR-64', 'مراجعة عقد', :'h64') returning id as lr64 \gset
+insert into public.policy_drafts(company_id, title, body, approvers) values (:'c64', 'سياسة', 'نص السياسة', array[:'h64'::uuid]);
+insert into public.company_announcements(company_id, title, body) values (:'c64', 'إعلان', 'نص الإعلان') returning id as an64 \gset
+insert into public.member_perms(company_id, user_id, perm) values (:'c64', :'h64', 'sales');
+insert into public.corr_items(company_id, direction, party, subject) values (:'c64', 'in', 'جهة', 'خطاب') returning id as ci64 \gset
+insert into public.corr_refs(company_id, item_id, from_user, to_user) values (:'c64', :'ci64', :'o64', :'h64') returning id as cr64 \gset
+set session_replication_role = replica; insert into public.company_groups(name, owner) values ('مجموعة 364', :'b64') returning id as gr64 \gset
+set session_replication_role = replica;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c64', '641', 'موظف 364', '2025-01-01', 5000) returning id as em64 \gset
+insert into public.appr_requests(company_id, no, doc_type, amount, rpc, args, maker, steps) values (:'c64', 'AP-64', 'po', 100, 'po_save_wh', '{}', :'o64', jsonb_build_array(jsonb_build_object('users', jsonb_build_array(:'h64'), 'label', 'المدير'))) returning id as ap64 \gset
+insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (:'c64', :'o64', :'h64', public.riyadh_today() - 1, public.riyadh_today() + 5) returning id as dg64 \gset
+insert into public.requests(company_id, employee_id, kind, route, step, status, step_user, created_by) values (:'c64', :'em64', 'cert', '{u}', 0, 'pending', :'o64', :'o64') returning id as rq64 \gset
+insert into public.requests(company_id, employee_id, kind, route, step, status, created_by) values (:'c64', :'em64', 'move', '{o}', 0, 'pending', :'h64') returning id as rm64 \gset
+insert into public.it_tickets(company_id, no, category, subject, due_at, requester, status, approver_user) values (:'c64', 'IT-65', 'access', 'صلاحية', now(), :'o64', 'pending_approval', :'h64') returning id as iw64 \gset
+insert into public.it_reviews(company_id, no, title, due_on) values (:'c64', 'RV-64', 'مراجعة', public.riyadh_today()) returning id as rv64 \gset
+insert into public.it_review_items(review_id, company_id, person, system, source, reviewer_user) values (:'rv64', :'c64', 'شخص', 'النظام', 'it', :'h64') returning id as ri64 \gset
+insert into public.rooms(company_id, name) values (:'c64', 'قاعة 364') returning id as ro64 \gset
+insert into public.room_bookings(company_id, room_id, title, starts_at, ends_at, created_by) values (:'c64', :'ro64', 'حجز', now() + interval '1 day', now() + interval '25 hours', :'h64') returning id as rb64 \gset
+insert into public.material_passes(company_id, no, requested_by, reason, lines, status) values (:'c64', 'MP-64', :'h64', 'صيانة', '[{"name":"جهاز","qty":1}]', 'pending') returning id as mp64 \gset
+insert into public.visitors(company_id, name, status, created_by) values (:'c64', 'زائر', 'expected', :'h64') returning id as vi64 \gset
+insert into public.mtg_minutes(company_id, title, held_at, created_by, status) values (:'c64', 'اجتماع', now(), :'h64', 'draft') returning id as mm64 \gset
+insert into public.supply_reqs(company_id, no, requester, status) values (:'c64', 'SR-64', :'h64', 'submitted') returning id as sr64 \gset
+insert into public.doc_shares(company_id, kind, title, html, created_by, expires_at) values (:'c64', 'quote', 'عرض', 'x', :'h64', now() + interval '5 days') returning id as ds64 \gset
+insert into public.legal_templates(company_id, title, body, status) values (:'c64', 'نموذج معتمد', 'نص النموذج المعتمد للعقود', 'approved');
+insert into public.board_packs(company_id, no, title, period_from, period_to, body_id, data, status, created_by) values (:'c64', 'BP-64', 'حزمة المجلس', public.riyadh_today() - 30, public.riyadh_today(), :'gb64', '{}', 'issued', :'o64');
+set session_replication_role = origin;
+-- every table and view that carries a company: which of them still show the caller a row of this one (his own choices and the list of his companies aside)
+create or replace function t.reach(p_company uuid) returns text language plpgsql set search_path = public as $$
+declare r record; n int; o text := '';
+begin
+  for r in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+      and case when c.relkind in ('r', 'v') then has_column_privilege(c.oid, a.attnum, 'select') end and c.relname not in ('members', 'nav_prefs', 'notif_settings', 'user_langs', 'terms_acceptance') order by 1 loop
+    execute format('select count(*) from public.%I where company_id = $1', r.relname) into n using p_company;
+    if n > 0 then o := o || r.relname || ' '; end if;
+  end loop;
+  return btrim(o);
+end $$;
+grant execute on function t.reach(uuid) to authenticated;
+select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated;
+select t.ok(t.reach(:'c64') like '%gov_meetings%' and t.reach(:'c64') like '%it_tickets%' and t.reach(:'c64') like '%legal_requests%' and t.reach(:'c64') like '%policy_drafts%' and t.reach(:'c64') like '%company_announcements%' and :'gb64' in (select public.my_gov_bodies()),
+  'personal rows (0364): signed in as usual he reads them', t.reach(:'c64'));
+select set_config('request.jwt.claim.sub', :'b64', false);
+select t.ok(t.reach(:'c64') like '%gov_meetings%' and t.reach(:'c64') like '%gov_disclosures%' and t.reach(:'c64') like '%board_packs_fp%' and (select count(*) = 1 from public.company_groups where id = :'gr64'), 'personal rows (0364): so does a board member with no other role, and a group''s owner', t.reach(:'c64'));
+-- locked in this company
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.64"}', false); set role anon; select public.login_fail_note('h364@test') from generate_series(1, 12); reset role;
+select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated;
+select t.ok(not public.is_member(:'c64') and t.reach(:'c64') = '', 'personal rows (0364): a locked manager reads no row of that company', t.reach(:'c64'));
+select t.ok((select count(*) = 0 from public.my_gov_bodies()) and (select count(*) = 0 from public.my_ann_ids()) and (select count(*) = 0 from public.my_room_private()) and public.my_manager(:'c64') is null, 'personal rows (0364): nor through the sets');
+select t.ok(:'c64' in (select public.shut_cos()) and :'cx64' not in (select public.shut_cos()) and t.reach(:'cx64') <> '', 'personal rows (0364): his own company stays open');
+select t.err($$select public.gov_disclose('$$ || :'gm64' || $$', 2026, false, null, null)$$, '42501|العضو نفسه', 'personal rows (0364): he signs no disclosure');
+select t.err($$select public.corr_ref_answer('$$ || :'cr64' || $$', 'تم')$$, 'غير موجودة', 'personal rows (0364): answers no letter');
+select t.err($$select public.it_page_ack('$$ || :'ip64' || $$')$$, '42501|غير موجود', 'personal rows (0364): takes no IT page');
+select t.err($$select public.it_ticket_rate('$$ || :'it64' || $$', 5, null)$$, '42501|غير مصرح', 'personal rows (0364): rates no ticket');
+select t.err($$select public.it_ticket_reopen('$$ || :'it64' || $$', 'لم يُحل')$$, '42501|غير مصرح', 'personal rows (0364): reopens none');
+select t.err($$select public.ann_ack('$$ || :'an64' || $$', true)$$, '42501|غير مصرح', 'personal rows (0364): confirms no announcement');
+-- decisions and steps open to the person named on the row
+reset role;
+create or replace function t.named(p_cases text[]) returns text language plpgsql as $$   -- which of these calls went through; the others with their error
+declare q text; o text := ''; e text := '';
+begin
+  foreach q in array p_cases loop
+    begin execute q; o := o || split_part(split_part(q, 'public.', 2), '(', 1) || ' ';
+    exception when others then e := e || split_part(split_part(q, 'public.', 2), '(', 1) || ' [' || sqlerrm || '] '; end;
+  end loop;
+  perform set_config('t.err', e, false); return btrim(o);
+end $$;
+grant execute on function t.named(text[]) to authenticated; set role authenticated;
+select array[format('select public.appr_act(%L, false, %L)', :'ap64', 'مبلغ مرتفع'), format('select public.request_clarify(%L, %L)', :'rq64', 'ما السبب؟'), format('select public.cancel_request(%L)', :'rm64'),
+  format('select public.it_request_decide(%L, true, null)', :'iw64'), format('select public.it_review_decide(%L, true, null)', :'ri64'), format('select public.it_ticket_note(%L, %L)', :'it64', 'ملاحظة'),
+  format('select public.it_ticket_update(%L, %L, null, null)', :'it64', 'closed'), format('select public.legal_request_answer(%L, %L, null)', :'lr64', 'closed'), format('select public.gov_member_record(%L)', :'gm64'),
+  format('select public.room_cancel(%L)', :'rb64'), format('select public.room_cancel_x(%L, false)', :'rb64'), format('select public.mpass_cancel(%L)', :'mp64'), format('select public.visitor_move(%L, %L, null)', :'vi64', 'cancelled'),
+  format('select public.mtg_void(%L, %L)', :'mm64', 'سبب الإلغاء'), format('select public.supply_req_decide(%L, null, null)', :'sr64'), format('select public.doc_share_revoke(%L)', :'ds64'), format('select public.delegation_end(%L)', :'dg64')]::text as nm64 \gset
+select t.ok(t.named(:'nm64'::text[]) = '', 'personal rows (0364): locked, he decides and cancels nothing that names him (17 calls)', t.named(:'nm64'::text[]));
+-- two-step verification: the password alone opens nothing, the code does
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.64"}', false);
+insert into auth.mfa_factors(id, user_id, status, factor_type, created_at, updated_at) select gen_random_uuid(), u, 'verified', 'totp', now(), now() from unnest(array[:'h64'::uuid, :'b64'::uuid]) u;
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated;
+select t.ok(t.reach(:'c64') = '' and t.reach(:'cx64') = '', 'personal rows (0364): with two-step verification on, the password alone reads nothing', t.reach(:'c64'));
+select set_config('request.jwt.claim.sub', :'b64', false);
+select t.ok(t.reach(:'c64') = '' and (select count(*) = 0 from public.company_groups) and (select count(*) = 0 from public.my_group_ids()) and public.my_group() is null, 'personal rows (0364): nor does the board member''s or the group owner''s', t.reach(:'c64'));
+select t.err($$select public.group_rename('$$ || :'gr64' || $$', 'اسم آخر')$$, '42501|غير مصرح', 'personal rows (0364): nor renames the group');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+select t.ok(t.reach(:'c64') like '%gov_meetings%' and (select count(*) = 1 from public.company_groups), 'personal rows (0364): the code opens them');
+select set_config('request.jwt.claim.sub', :'h64', false);
+select public.it_ticket_rate(:'it64', 5, null); select public.corr_ref_answer(:'cr64', 'تم الرد'); select public.gov_disclose(:'gm64', 2026, false, null, null) \g /dev/null
+select t.ok((select csat = 5 from public.it_tickets where id = :'it64'), 'personal rows (0364): and he acts again');
+select t.ok(cardinality(string_to_array(t.named(:'nm64'::text[]), ' ')) = 17, 'personal rows (0364): and decides and cancels what names him', current_setting('t.err'));
+reset role; select set_config('request.jwt.claims', '', false); select set_config('request.headers', '', false);
+-- the jobs judge him as when signed in: two-step verification does not silence his notices
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth, created_at) values (:'h64', 'https://push.test/364', 'k', 'a', now() - interval '1 day');
+update public.requests set status = 'pending', clarify_open = false where id = :'rq64'; insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (:'c64', :'o64', :'h64', public.riyadh_today() - 1, public.riyadh_today() + 5);
+select t.ok(exists(select 1 from public.push_due() where user_id = :'h64' and key = 'ann:' || :'an64') and exists(select 1 from public.push_due() where user_id = :'h64' and key like 'req:' || :'rq64' || ':%'), 'personal rows (0364): the job still tells him of an announcement and of a request to approve');
+-- the rule for tables to come: a policy that names the caller has person_open beside it
+select t.ok(not exists(select 1 from pg_policies p where p.schemaname = 'public' and coalesce(p.qual, '') || coalesce(p.with_check, '') ~ 'auth\.uid\(\)' and p.tablename not in ('members', 'nav_prefs', 'notif_settings', 'user_langs', 'terms_acceptance', 'violation_types')
+    and not exists(select 1 from pg_policies o where o.schemaname = 'public' and o.tablename = p.tablename and o.policyname = 'person_open' and o.permissive = 'RESTRICTIVE')),
+  'personal rows (0364): every table whose policies name the caller carries person_open (copy the loop of 0364 for a new one)',
+  (select string_agg(distinct p.tablename, ' ') from pg_policies p where p.schemaname = 'public' and coalesce(p.qual, '') || coalesce(p.with_check, '') ~ 'auth\.uid\(\)' and not exists(select 1 from pg_policies o where o.tablename = p.tablename and o.policyname = 'person_open')));
+-- repairs
+select set_config('request.jwt.claim.sub', :'o64', false); set role authenticated;
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c64', 'DEV', 'جهاز 364', 'service', 500, 15) returning id as dv64 \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c64', 'DV2', 'جهاز آخر 364', 'stock', 500, 15) returning id as dw64 \gset
+insert into public.parties(company_id, kind, name) values (:'c64', 'customer', 'مستهلك 364') returning id as pc64 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c64', 'customer', 'له رقم ضريبي 364', '300000000036433') returning id as pv64 \gset
+select public.consumer_settings_set(:'c64', jsonb_build_object('cpl_early', public.riyadh_today()));
+reset role; update public.consumer_settings set cpl_early = '2026-01-01' where company_id = :'c64'; set role authenticated;
+select public.cs_rma_save(:'c64', null, jsonb_build_object('party', :'pc64', 'item', :'dv64')) as m64 \gset
+select public.cs_rma_sale_set(:'m64', jsonb_build_object('delivered_on', public.riyadh_today() - 10)) \g /dev/null
+select statutory_until::text as su64 from public.cs_rma where id = :'m64' \gset
+reset role; update public.consumer_settings set cpl_early = null where company_id = :'c64'; insert into public.item_consumer(item_id, company_id, no_warranty) values (:'dv64', :'c64', 'live_animal'); set role authenticated;
+select public.cs_rma_save(:'c64', :'m64', jsonb_build_object('party', :'pc64', 'diagnosis', 'ملاحظة الفني')) \g /dev/null
+select public.cs_rma_move(:'m64', 'received', null);
+select t.ok((select statutory_until = :'su64'::date and in_warranty and diagnosis = 'ملاحظة الفني' from public.cs_rma where id = :'m64'), 'repair (0364): a note or a step keeps the warranty the order was opened with, whatever the settings became');
+select public.cs_rma_sale_set(:'m64', jsonb_build_object('delivered_on', public.riyadh_today() - 10, 'misuse', 'كسر ظاهر بسبب السقوط')) \g /dev/null
+select t.ok((select statutory_until = :'su64'::date and not in_warranty from public.cs_rma where id = :'m64'), 'repair (0364): misuse ends the free repair, not the period');
+reset role; update public.consumer_settings set cpl_early = '2026-01-01' where company_id = :'c64'; delete from public.item_consumer where item_id = :'dv64'; set role authenticated;
+select public.cs_rma_sale_set(:'m64', jsonb_build_object('delivered_on', public.riyadh_today() - 20)) \g /dev/null
+select t.ok((select statutory_until = :'su64'::date - 10 and in_warranty from public.cs_rma where id = :'m64'), 'repair (0364): another delivery date is worked out again');
+reset role; update public.cs_rma set item_id = :'dw64' where id = :'m64';
+select t.ok((select statutory_until = (public.riyadh_today() - 20 + interval '2 years')::date from public.cs_rma where id = :'m64'), 'repair (0364): so is another item');
+update public.cs_rma set party_id = :'pv64' where id = :'m64';
+select t.ok((select statutory_until is null and not in_warranty from public.cs_rma where id = :'m64'), 'repair (0364): and another customer, a trader');
+-- the shop's buyer, filed under a VAT number, and the other way round
+insert into public.sales_orders(company_id, kind, no, date, party_id) values (:'c64', 'order', 'SO-64V', public.riyadh_today(), :'pv64') returning id as sv64 \gset
+insert into public.sales_orders(company_id, kind, no, date, party_id) values (:'c64', 'order', 'SO-64C', public.riyadh_today(), :'pc64') returning id as sc64 \gset
+insert into public.shop_orders(company_id, no, name, phone, lines, est_total, status, order_id, buyer, decided_at) values (:'c64', 'WEB-64V', 'مشتر 364', '0550000364', '[]', 1, 'accepted', :'sv64', 'consumer', now()), (:'c64', 'WEB-64C', 'مشتر 364', '0550000365', '[]', 1, 'accepted', :'sc64', 'business', now());
+set role authenticated;
+select public.post_sales_invoice(:'c64', jsonb_build_object('party', :'pv64', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'dv64', 'qty', 1, 'price', 500, 'vat', 15)))) as iv64 \gset
+select public.post_sales_invoice(:'c64', jsonb_build_object('party', :'pc64', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'dv64', 'qty', 1, 'price', 500, 'vat', 15)))) as ic64 \gset
+reset role; update public.sales_invoices set order_id = :'sv64' where id = :'iv64'; update public.sales_invoices set order_id = :'sc64' where id = :'ic64'; set role authenticated;
+select public.cs_rma_save(:'c64', null, jsonb_build_object('party', :'pv64', 'item', :'dv64')) as mv64 \gset
+select public.cs_rma_sale_set(:'mv64', jsonb_build_object('invoice', :'iv64', 'misuse', 'كسر ظاهر بسبب السقوط')) \g /dev/null
+select public.cs_rma_save(:'c64', :'mv64', '{"labor":50}') \g /dev/null
+select t.ok((public.cs_rma_consumer(:'mv64')->>'needs_ok')::boolean, 'repair (0364): he bought in the shop as a consumer: a paid repair waits for his approval, VAT number or not');
+select t.err($$select public.cs_rma_invoice('$$ || :'mv64' || $$')$$, 'موافقة العميل', 'repair (0364): and is not billed without it');
+select public.cs_rma_save(:'c64', null, jsonb_build_object('party', :'pc64', 'item', :'dv64')) as mc64 \gset
+select public.cs_rma_sale_set(:'mc64', jsonb_build_object('invoice', :'ic64')) \g /dev/null
+select public.cs_rma_save(:'c64', :'mc64', '{"labor":50}') \g /dev/null
+select t.ok(public.cs_rma_invoice(:'mc64') is not null, 'repair (0364): bought for a business in the shop: billed as a trader''s');
+reset role;
+select t.ok(not has_function_privilege('anon', 'public.shut_cos()', 'execute') and not has_function_privilege('authenticated', 'public.cs_rma_buyer(public.cs_rma)', 'execute'), 'personal rows (0364): the helpers are closed');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
