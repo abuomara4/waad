@@ -44,7 +44,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
   if (!legalTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للشؤون القانونية.'))} <a href="#/mylegal">${esc(tr('طلباتي القانونية'))}</a></div>`; return; }
   const dept = tierOn('riyada'), tab = dept ? ((q && q.get && q.get('t')) || 'cases') : 'firms';   // 0242: the legal department from «ريادة»; the partner firms on every plan
   if (!dept) { page.innerHTML = `<div class="head"><div><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1><div class="muted">${esc(tr('القضايا والوكالات والعقود والطلبات القانونية في باقة «ريادة» وما فوقها.'))}</div></div></div><div id="lgbody"></div>`; }
-  const [al, em] = dept ? await Promise.all([db.rpc('legal_alerts', { p_company: S.cid }), employeesMap()]) : [{ hearings: [], poa_expiring: [] }, {}];
+  const [al, em] = dept ? await Promise.all([db.rpc('legal_alerts', { p_company: S.cid }), namesMap()]) : [{ hearings: [], poa_expiring: [] }, {}];
   const TABS = [['cases', 'القضايا والجلسات'], ['matters', 'المسائل القانونية'], ['contracts', 'العقود'], ['clauses', 'مكتبة البنود'], ['templates', 'القوالب'], ['poas', 'الوكالات'], ['requests', 'الطلبات القانونية'],
     ['notices', 'الإنذارات'], ['calendar', 'تقويم الامتثال'], ['entities', 'الكيانات'], ['shares', 'المساهمون'], ['archive', 'أرشيف العقود'], ['ip', 'الملكية الفكرية'], ['holds', 'الحجز القانوني'], ['reports', 'التقارير'], ['kpis', 'مؤشرات القانونية'], ['bills', 'فواتير المحامين الخارجيين'], ['kb', 'مكتبة المعرفة القانونية'], ['firms', 'مكاتب المحاماة الشريكة'], ['team', 'الفريق القانوني']];   // 0291: legal2.js; 0334: bills, kb (pl22.js)
   const alerts = [].concat(al.hearings.map(h => `${esc(tr('جلسة'))} <span class="num">${esc(dtl(h.at))}</span>: <b>${esc(h.title)}</b> <span class="num">${esc(h.no)}</span>${h.place ? ' · ' + esc(h.place) : ''}`),
@@ -70,10 +70,10 @@ VIEWS['#/legal'] = async (page, arg, q) => {
     const next = c => hs.find(h => h.case_id === c.id && new Date(h.at) >= new Date(Date.now() - 864e5));
     const form = c => dlg(c ? c.no + ' · ' + c.title : tr('قضية جديدة'), `<div class="fg">${field('عنوان القضية', inp('title', c ? c.title : '', 'maxlength="200" required'), 'wide')}
         ${field('النوع', `<select name="kind">${Object.entries(LG_KIND).map(([k, v]) => opt(k, tr(v), c ? c.kind : 'commercial')).join('')}</select>`)}${field('صفة المنشأة', `<select name="role">${Object.entries(LG_ROLE).map(([k, v]) => opt(k, tr(v), c ? c.our_role : 'defendant')).join('')}</select>`)}
-        ${field('الطرف الآخر', inp('opp', c ? c.opponent || '' : '', 'maxlength="200"'))}${field('الموظف (للقضايا العمالية)', `<select name="emp"><option value="">—</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', c ? c.employee_id : '')).join('')}</select>`)}
+        ${field('الطرف الآخر', inp('opp', c ? c.opponent || '' : '', 'maxlength="200"'))}${field('الموظف (للقضايا العمالية)', `<select name="emp">${none(c ? c.employee_id : '')}${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', c ? c.employee_id : '')).join('')}</select>`)}
         ${field('المحكمة أو الجهة', inp('court', c ? c.court || '' : '', 'maxlength="200"'))}${field('رقم القضية', inp('cno', c ? c.case_no || '' : '', 'maxlength="80" dir="ltr"'))}
         ${field('تاريخ القيد', `<input type="date" name="filed" value="${esc(c ? c.filed_on || '' : '')}">`)}${field('مبلغ المطالبة', inp('claim', c ? c.claim_amount || '' : '', 'type="number" min="0" step="0.01"'))}
-        ${field('المحامي', inp('law', c ? c.lawyer || '' : '', 'maxlength="150"'))}${field('المحامي المسؤول (مستخدم يُذكَّر بالجلسات)', `<select name="lu"><option value="">—</option>${us7.map(u => opt(u.user_id, u.name, c ? c.lawyer_user || '' : '')).join('')}</select>`)}${field('الأتعاب', inp('fees', c ? c.fees || '' : '', 'type="number" min="0" step="0.01"'))}
+        ${field('المحامي', inp('law', c ? c.lawyer || '' : '', 'maxlength="150"'))}${field('المحامي المسؤول (مستخدم يُذكَّر بالجلسات)', `<select name="lu">${none(c ? c.lawyer_user || '' : '')}${us7.map(u => opt(u.user_id, u.name, c ? c.lawyer_user || '' : '')).join('')}</select>`)}${field('الأتعاب', inp('fees', c ? c.fees || '' : '', 'type="number" min="0" step="0.01"'))}
         ${field('الحالة', `<select name="st">${Object.entries(LG_ST).map(([k, v]) => opt(k, tr(v), c ? c.status : 'open')).join('')}</select>`)}${field('المبلغ المحكوم به', inp('jud', c ? c.judgment_amount || '' : '', 'type="number" min="0" step="0.01"'))}
         ${field('النتيجة', `<textarea name="out" rows="2" maxlength="2000">${esc(c ? c.outcome || '' : '')}</textarea>`, 'wide')}${field('ملاحظات', `<textarea name="notes" rows="3" maxlength="4000">${esc(c ? c.notes || '' : '')}</textarea>`, 'wide')}${confBox(c)}
         ${c ? `<div class="wide"><h3>${esc(tr('الجلسات'))}</h3>${hs.filter(h => h.case_id === c.id).map(h => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b class="num">${esc(dtl(h.at))}</b> ${esc(h.place || '')}${h.attendee ? ' · ' + esc(h.attendee) : ''}${h.result ? `<div>${esc(tr('النتيجة'))}: ${esc(h.result)}</div>` : ''}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد جلسات'))}</p>`}
@@ -99,9 +99,10 @@ VIEWS['#/legal'] = async (page, arg, q) => {
         { t: 'المطالبة', r: 1, h: c => c.claim_amount ? money(c.claim_amount) : '—' }, { t: 'الجلسة القادمة', h: c => { const h = next(c); return h ? `<span class="num">${esc(dtl(h.at))}</span>` : '—'; } },
         { t: 'الحالة', h: c => `<span class="badge ${['settled', 'closed'].includes(c.status) ? '' : 'wait'}">${esc(tr(LG_ST[c.status]))}</span>` }], cs, { onRow: true, empty: 'لا توجد قضايا مسجلة' })}</div>`;
     $('#lgcn', box).onclick = () => legalCaseExtras(form(null), null);
-    bindRows(box, cs, c => { const d = form(c); legalCaseExtras(d, c); legalWall($('#lwall', d), 'case', c, ppl7); setTimeout(() => { const b = $('#lpb'); if (b) b.onclick = () => busy(b, async () => { try {
+    const openCase = c => { const d = form(c); legalCaseExtras(d, c); legalWall($('#lwall', d), 'case', c, ppl7); setTimeout(() => { const b = $('#lpb'); if (b) b.onclick = () => busy(b, async () => { try {
       const dl = await db.rpc('legal_provision_set', { p_case: c.id, p_likelihood: $('#lpl').value, p_amount: +$('#lpa').value || 0 });
-      toast(+dl ? tr('قُيد فرق المخصص') + ': ' + money(dl) : tr('لا تغيير في المخصص')); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }); }, 50); return d; });
+      toast(+dl ? tr('قُيد فرق المخصص') + ': ' + money(dl) : tr('لا تغيير في المخصص')); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }); }, 50); return d; };
+    bindRows(box, cs, openCase); openById(cs, openCase);
   }
 
   if (tab === 'firms') {   // 0239: partner law firms; Waad connects, the licensed firm advises (Advocacy regulation art. 19)
@@ -183,10 +184,10 @@ VIEWS['#/legal'] = async (page, arg, q) => {
   }
 
   if (tab === 'team') {
-    const [mem, team] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), db.get('legal_team', { company_id: 'eq.' + S.cid })]);
+    const [mem, team] = await Promise.all([membersNamed(), db.get('legal_team', { company_id: 'eq.' + S.cid })]);
     const can = has('owner');
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الفريق القانوني'))}</h2><button type="button" class="btn sm" id="lglog">${esc(tr('سجل التغييرات'))}</button></div><p class="muted small" style="margin-top:0">${esc(tr('يعيّن المالك الفريق القانوني. من يوم التعيين يكتب الفريق وحده، ويطلع المالك دون تعديل، ولا يرى مدير النظام سجلات القانونية. الملف السري لا يراه إلا المسمّون فيه.'))}</p>
-      ${tbl([{ t: 'المستخدم', h: m => esc(m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8)) + ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` },
+      ${tbl([{ t: 'المستخدم', h: m => esc(m.name) + (m.role ? ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` : '') },
         { t: 'في الفريق القانوني', h: m => `<input type="checkbox" data-lgt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في الفريق القانوني'))}">` }], mem)}</div>`;
     $$('[data-lgt]', box).forEach(c => c.onchange = async () => { try { await db.rpc('legal_team_set', { p_company: S.cid, p_user: c.dataset.lgt, p_on: c.checked }); S.ta = await db.rpc('team_access', { p_company: S.cid }); toast(tr('تم الحفظ')); route(); } catch (e) { c.checked = !c.checked; toast(e.message); } });
     $('#lglog', box).onclick = () => areaLog('legal');

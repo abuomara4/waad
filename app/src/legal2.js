@@ -41,12 +41,12 @@ const lgPlus = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864
 
 // the legal team (owner / admin and the members on the team) for owners and assignees
 async function legalPeople() {
-  const [mem, team, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []),
-    db.get('legal_team', { company_id: 'eq.' + S.cid }).catch(() => []), employeesMap().catch(() => ({}))]);
+  const [mem, team, em] = await Promise.all([membersNamed(),
+    db.get('legal_team', { company_id: 'eq.' + S.cid }).catch(() => []), namesMap().catch(() => ({}))]);
   return mem.filter(m => team.length ? team.some(t => t.user_id === m.user_id) : ['owner', 'admin'].includes(m.role))
-    .map(m => ({ id: m.user_id, name: m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8) }));
+    .map(m => ({ id: m.user_id, name: m.name }));
 }
-const lgPeopleSel = (n, ppl, v) => `<select name="${n}"><option value="">—</option>${ppl.map(p => opt(p.id, p.name, v || '')).join('')}</select>`;
+const lgPeopleSel = (n, ppl, v) => `<select name="${n}">${none(v || '')}${ppl.map(p => opt(p.id, p.name, v || '')).join('')}</select>`;
 const lgPartiesGet = () => db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []);   // 0341: every page (was cut at 2,000)
 
 /* ---------- 1. documents of any legal record ---------- */
@@ -195,8 +195,8 @@ LEGAL_TABS2.matters = async (box, { em }) => {
   const spent = m => tm.filter(t => t.matter_id === m.id).reduce((s, t) => s + +(t.amount || 0), 0);
   const form = m => { const d = dlg(m ? m.no + ' · ' + m.title : tr('مسألة قانونية جديدة'), `<div class="fg">${field('عنوان المسألة', inp('title', m ? m.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LM_KIND, m ? m.kind : 'transaction'))}${field('الحالة', lgSel('st', LM_ST, m ? m.status : 'open'))}${field('الأولوية', lgSel('pri', LPRI, m ? m.priority : 'normal'))}
-      ${field('الطرف الآخر أو الجهة', inp('cp', m ? m.counterparty || '' : '', 'maxlength="200"'))}${field('العميل أو المورد', `<select name="party"><option value="">—</option>${pts.map(p => opt(p.id, p.name, m ? m.party_id : '')).join('')}</select>`)}
-      ${field('الموظف المعني', `<select name="emp"><option value="">—</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m ? m.employee_id : '')).join('')}</select>`)}
+      ${field('الطرف الآخر أو الجهة', inp('cp', m ? m.counterparty || '' : '', 'maxlength="200"'))}${field('العميل أو المورد', `<select name="party">${none(m ? m.party_id : '')}${pts.map(p => opt(p.id, p.name, m ? m.party_id : '')).join('')}</select>`)}
+      ${field('الموظف المعني', `<select name="emp">${none(m ? m.employee_id : '')}${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m ? m.employee_id : '')).join('')}</select>`)}
       ${field('المسؤول في الفريق', lgPeopleSel('own', ppl, m ? m.owner_user : ''))}${field('المحامي', inp('law', m ? m.lead_lawyer || '' : '', 'maxlength="150"'))}${field('مكتب المحاماة', inp('firm', m ? m.firm || '' : '', 'maxlength="150"'))}
       ${field('الميزانية', inp('bud', m ? m.budget || '' : '', 'type="number" min="0" step="0.01"'))}${field('تاريخ الفتح', lgDate('op', m ? m.opened_on : today()))}${field('التاريخ المستهدف', lgDate('tg', m ? m.target_on : ''))}
       ${field('الوصف', lgTxt('desc', m ? m.description : '', 3, 4000), 'wide')}${field('النتيجة', lgTxt('out', m ? m.outcome : '', 2), 'wide')}${conflictBtn()}${confBox(m)}
@@ -255,8 +255,8 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
   const open = obs.filter(o => o.status === 'open'), done = obs.filter(o => o.status !== 'open').reverse().slice(0, 30);
   const form = o => { const ro = o && o.status !== 'open'; const d = dlg(o ? o.title : tr('التزام نظامي جديد'), `<div class="fg">${field('الالتزام', inp('title', o ? o.title : '', 'maxlength="200" required' + (ro ? ' readonly' : '')), 'wide')}
       ${field('التصنيف', lgSel('cat', LOB_CAT, o ? o.category : 'license'))}${field('الجهة', inp('auth', o ? o.authority || '' : '', 'maxlength="150"'))}${field('الرقم المرجعي', inp('ref', o ? o.ref_no || '' : '', 'maxlength="80" dir="ltr"'))}
-      ${field('الكيان', `<select name="ent"><option value="">—</option>${ents.map(e => opt(e.id, e.name, o ? o.entity_id : '')).join('')}</select>`)}
-      ${field('مستند المنشأة المرتبط (السجل أو الرخصة)', `<select name="cdoc"><option value="">—</option>${cds.map(x => opt(x.id, cdn(x), o ? o.company_doc_id || '' : '')).join('')}</select>`, 'wide')}
+      ${field('الكيان', `<select name="ent">${none(o ? o.entity_id : '')}${ents.map(e => opt(e.id, e.name, o ? o.entity_id : '')).join('')}</select>`)}
+      ${field('مستند المنشأة المرتبط (السجل أو الرخصة)', `<select name="cdoc">${none(o ? o.company_doc_id || '' : '')}${cds.map(x => opt(x.id, cdn(x), o ? o.company_doc_id || '' : '')).join('')}</select>`, 'wide')}
       ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}">`)}
       ${field('التكرار', `<select name="rep"><option value="">${esc(tr('مرة واحدة'))}</option>${[1, 3, 6, 12, 24, 36, 60].map(n => opt(String(n), tr('كل') + ' ' + n + ' ' + tr('شهر'), o && o.every_months ? String(o.every_months) : '')).join('')}</select>`)}
       ${field('التذكير قبل (أيام)', inp('rem', o ? (o.remind_days || []).join(', ') : '30, 7, 1', 'dir="ltr" maxlength="40"'))}${field('ملاحظات', lgTxt('notes', o ? o.notes : '', 2, 1000), 'wide')}
@@ -358,11 +358,11 @@ LEGAL_TABS2.ip = async box => {
   const soon = i => i.expires_on && !['abandoned', 'rejected', 'expired'].includes(i.status) && i.expires_on <= lgPlus(today(), i.remind_days);
   const form = i => { const d = dlg(i ? i.title : tr('حق ملكية فكرية جديد'), `<div class="fg">${field('الاسم أو العلامة', inp('title', i ? i.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LIP_KIND, i ? i.kind : 'trademark'))}${field('الحالة', lgSel('st', LIP_ST, i ? i.status : 'filed'))}
-      ${field('المالك (الكيان)', `<select name="ent"><option value="">—</option>${ents.map(e => opt(e.id, e.name, i ? i.entity_id : '')).join('')}</select>`)}${field('اسم المالك كما في الشهادة', inp('own', i ? i.owner_name || '' : '', 'maxlength="200"'))}
+      ${field('المالك (الكيان)', `<select name="ent">${none(i ? i.entity_id : '')}${ents.map(e => opt(e.id, e.name, i ? i.entity_id : '')).join('')}</select>`)}${field('اسم المالك كما في الشهادة', inp('own', i ? i.owner_name || '' : '', 'maxlength="200"'))}
       ${field('رقم الإيداع', inp('fno', i ? i.filing_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('رقم التسجيل', inp('rno', i ? i.reg_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('الفئات', inp('cls', i ? i.classes || '' : '', 'maxlength="200" dir="ltr"'))}
       ${field('الدولة', inp('ctry', i ? i.country : 'SA', 'maxlength="60"'))}${field('الجهة', inp('auth', i ? i.authority || '' : '', 'maxlength="150"'))}${field('الوكيل', inp('agent', i ? i.agent || '' : '', 'maxlength="150"'))}
       ${field('تاريخ الإيداع', lgDate('fd', i ? i.filed_on : ''))}${field('تاريخ التسجيل', lgDate('rd', i ? i.registered_on : ''))}${field('تاريخ انتهاء الحماية', lgDate('ex', i ? i.expires_on : ''))}
-      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
+      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
       ${i ? '<div class="wide" id="lipf"></div>' : ''}</div>`,
     async f => { const row = { title: f.title.trim(), kind: f.kind, status: f.st, entity_id: blank(f.ent), owner_name: blank(f.own), filing_no: blank(f.fno), reg_no: blank(f.rno), classes: blank(f.cls), country: f.ctry || 'SA',
         authority: blank(f.auth), agent: blank(f.agent), filed_on: blank(f.fd), registered_on: blank(f.rd), expires_on: blank(f.ex), remind_days: +f.rem || 0, opposition: blank(f.opp), notes: blank(f.notes) };
@@ -382,9 +382,9 @@ LEGAL_TABS2.notices = async (box, { em }) => {
   const [ns, pts, cs] = await Promise.all([db.get('legal_notices', { company_id: 'eq.' + S.cid, order: 'notice_date.desc', limit: 500 }), lgPartiesGet(), db.get('legal_cases', { company_id: 'eq.' + S.cid, select: 'id,no,title', order: 'created_at.desc' }).catch(() => [])]);
   const form = n => { const d = dlg(n ? n.no + ' · ' + n.subject : tr('إنذار أو خطاب رسمي'), `<div class="fg">${field('الموضوع', inp('sub', n ? n.subject : '', 'maxlength="200" required'), 'wide')}
       ${field('الاتجاه', `<select name="dir">${opt('out', tr('صادر منا'), n ? n.direction : 'out')}${opt('in', tr('وارد إلينا'), n ? n.direction : 'out')}</select>`)}${field('الطرف الآخر', inp('cp', n ? n.counterparty || '' : '', 'maxlength="200"'))}
-      ${field('العميل أو المورد', `<select name="party"><option value="">—</option>${pts.map(p => opt(p.id, p.name, n ? n.party_id : '')).join('')}</select>`)}
-      ${field('الموظف', `<select name="emp"><option value="">—</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', n ? n.employee_id : '')).join('')}</select>`)}
-      ${field('القضية', `<select name="case"><option value="">—</option>${cs.map(c => opt(c.id, c.no + ' · ' + c.title, n ? n.case_id : '')).join('')}</select>`)}
+      ${field('العميل أو المورد', `<select name="party">${none(n ? n.party_id : '')}${pts.map(p => opt(p.id, p.name, n ? n.party_id : '')).join('')}</select>`)}
+      ${field('الموظف', `<select name="emp">${none(n ? n.employee_id : '')}${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', n ? n.employee_id : '')).join('')}</select>`)}
+      ${field('القضية', `<select name="case">${none(n ? n.case_id : '')}${cs.map(c => opt(c.id, c.no + ' · ' + c.title, n ? n.case_id : '')).join('')}</select>`)}
       ${field('تاريخ الإنذار', `<input type="date" name="dt" value="${esc(n ? n.notice_date : today())}" required>`)}${field('طريقة التبليغ', lgSel('m', LN_METHOD, n ? n.method : 'registered_mail'))}
       ${field('إثبات التبليغ', inp('proof', n ? n.proof_ref || '' : '', 'maxlength="150"'))}${field('موعد الرد (يحدده الفريق)', lgDate('due', n ? n.response_due : ''))}
       ${field('الحالة', lgSel('st', LN_ST, n ? n.status : 'open'))}${field('تاريخ الرد', lgDate('rd', n ? n.responded_on : ''))}

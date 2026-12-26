@@ -74,7 +74,7 @@ async function shopPayCard(box, mgr) {
     <label class="row" style="gap:6px"><input type="checkbox" name="cod" style="width:auto" ${has('cod') ? 'checked' : ''} ${dis}> ${esc(tr('الدفع عند الاستلام'))}</label>
     <label class="row" style="gap:6px"><input type="checkbox" name="transfer" style="width:auto" ${has('transfer') ? 'checked' : ''} ${dis}> ${esc(tr('تحويل بنكي'))}</label>
     <div class="fg">${field('الآيبان', inp('iban', v.iban || '', `dir="ltr" maxlength="34" placeholder="SA00 0000 0000 0000 0000 0000" ${dis}`))}${field('البنك', inp('bank', v.bank || '', `maxlength="80" ${dis}`))}${field('اسم صاحب الحساب', inp('holder', v.holder || '', `maxlength="120" ${dis}`))}</div>
-    <p class="small muted">${esc(tr('الدفع بالبطاقة يحتاج مزود دفع باشتراك لكل منشأة، وينتظر قرار المالك.'))}</p><div id="sfpe"></div>${mgr ? `<button class="btn pri">${esc(tr('حفظ'))}</button>` : ''}`;
+    <p class="small muted">${esc(tr('الدفع بالبطاقة غير متاح في المتجر حاليا.'))}</p><div id="sfpe"></div>${mgr ? `<button class="btn pri">${esc(tr('حفظ'))}</button>` : ''}`;
   if (!mgr) return;
   el.onsubmit = async e => { e.preventDefault(); const f = formData(el), m = ['cod', 'transfer'].filter(k => f[k]);
     if (f.iban && !SFX.ibanNorm(f.iban)) return showErr($('#sfpe', el), new Error(tr('تحقق من الآيبان: أرقام التحقق لا تطابق')));
@@ -112,7 +112,7 @@ async function svSnapCard(page, from, to) {
   const rows = await db.get('std_var_snaps', { company_id: 'eq.' + S.cid, order: 'date_to.desc', limit: 60, select: 'id,date_from,date_to,totals,note,by_name,created_at' }).catch(() => []);
   const can2 = has('owner', 'admin', 'finance') || can('je'), el = document.createElement('div'); el.className = 'card'; page.appendChild(el);
   el.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${esc(tr('الفترات المقفلة'))}</h2>${can2 ? `<button type="button" class="btn" id="svsc">${esc(tr('إقفال هذه الفترة'))}</button>` : ''}</div>
-    <p class="small muted">${esc(tr('الإقفال يحفظ تقرير الانحرافات كما هو في نهاية الفترة ولا يتغير بعدها. لا يُرحّل قيد للانحرافات: ترحيلها يغيّر طريقة تقييم المخزون، وينتظر قرار المالك.'))}</p>
+    <p class="small muted">${esc(tr('الإقفال يحفظ تقرير الانحرافات كما هو في نهاية الفترة ولا يتغير بعدها. لا يُرحّل قيد للانحرافات: ترحيلها يغيّر طريقة تقييم المخزون.'))}</p>
     ${tbl([{ t: 'الفترة', h: s => `${fdate(s.date_from)} — ${fdate(s.date_to)}` }, { t: 'المعياري', r: 1, h: s => money((s.totals || {}).std) }, { t: 'الفعلي', r: 1, h: s => money((s.totals || {}).actual) },
       { t: 'الانحراف الكلي', r: 1, h: s => money((s.totals || {}).total) }, { t: 'أقفلها', h: s => `${esc(s.by_name || '')}<div class="small muted">${x5Time(s.created_at)}</div>` }, { t: '', h: s => `<button type="button" class="btn sm" data-svp="${s.id}">${esc(tr('طباعة'))}</button>` }], rows, { empty: 'لا فترات مقفلة', search: false })}`;
   if ($('#svsc', el)) $('#svsc', el).onclick = () => modal(tr('إقفال هذه الفترة'), `<p>${fdate(from)} — ${fdate(to)}</p>${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}`,

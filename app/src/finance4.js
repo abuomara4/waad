@@ -9,7 +9,7 @@ async function dimsLoad() {
 const dimsOn = () => (S.dims || []).filter(d => d.active && d.values.some(v => v.active));
 const dimName = d => (LANG === 'en' && d.name_en) || d.name;
 const dimHeads = () => dimsOn().map(d => `<th>${esc(dimName(d))}</th>`).join('');
-const dimCells = l => dimsOn().map(d => `<td><select data-dim="${d.slot}" aria-label="${esc(dimName(d))}" style="min-width:110px"><option value="">—</option>${d.values.filter(v => v.active).map(v => opt(v.id, v.code + ' · ' + v.name, ((l || {}).dims || {})[d.slot] || '')).join('')}</select></td>`).join('');
+const dimCells = l => dimsOn().map(d => `<td><select data-dim="${d.slot}" aria-label="${esc(dimName(d))}" style="min-width:110px">${none(((l || {}).dims || {})[d.slot] || '')}${d.values.filter(v => v.active).map(v => opt(v.id, v.code + ' · ' + v.name, ((l || {}).dims || {})[d.slot] || '')).join('')}</select></td>`).join('');
 const dimRead = tr => { const o = {}; $$('[data-dim]', tr).forEach(s => { if (s.value) o[s.dataset.dim] = s.value; }); return Object.keys(o).length ? o : undefined; };
 
 VIEWS['#/dims'] = async (page, arg, q) => {
@@ -75,12 +75,12 @@ VIEWS['#/leases'] = async page => {
       { t: 'الحالة', h: r => `<span class="badge ${LS_ST[r.status][1]}">${esc(tr(LS_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد عقود', onRow: true })}`;
   $('#lsr', page).onclick = async () => { try { const n = await db.rpc('lease_run', { p_company: S.cid, p_through: today() }); toast(tr('رُحّل') + ' ' + n + ' ' + tr('شهرا')); route(); } catch (e) { toast(e.message); } };
   const form = r => modal(r ? r.no : tr('عقد إيجار'), `<div class="fg">${field('الأصل المستأجر', inp('name', r ? r.name : '', 'required maxlength="120"'), 'wide')}
-      ${field('المؤجر', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('تاريخ البداية', inp('start', r ? r.start_date : today(), 'type="date" required'))}
+      ${field('المؤجر', `<select name="party">${none(r && r.party_id)}${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('تاريخ البداية', inp('start', r ? r.start_date : today(), 'type="date" required'))}
       ${field('المدة بالأشهر', inp('months', r ? r.months : 12, 'type="number" min="1" max="600" required'))}${field('الدفعة', inp('payment', r ? r.payment : '', 'type="number" min="0.01" step="0.01" required'))}
       ${field('كل', `<select name="every">${[[1, 'شهر'], [3, 'ربع سنة'], [6, 'نصف سنة'], [12, 'سنة']].map(([v, t]) => opt(v, tr(t), r ? r.every_months : 1)).join('')}</select>`)}
       ${field('توقيت الدفع', `<select name="advance">${opt('true', tr('مقدما (أول الفترة)'), String(r ? r.advance : true))}${opt('false', tr('مؤخرا (آخر الفترة)'), String(r ? r.advance : true))}</select>`)}
       ${field('معدل الخصم السنوي % (الضمني أو معدل الاقتراض الإضافي)', inp('rate', r ? r.rate_pct : '', 'type="number" min="0" max="50" step="0.001"'))}${field('التكاليف المباشرة الأولية', inp('idc', r ? r.idc : 0, 'type="number" min="0" step="0.01"'))}
-      ${field('يُدفع من', `<select name="paid_from">${opt('1120', tr('البنك'), r ? r.paid_from : '1120')}${opt('1110', tr('الصندوق'), r ? r.paid_from : '1120')}</select>`)}${field('مركز التكلفة', `<select name="cc"><option value="">—</option>${ccs.filter(c => c.active).map(c => opt(c.id, ccName(c), r && r.cost_center_id)).join('')}</select>`)}
+      ${field('يُدفع من', `<select name="paid_from">${opt('1120', tr('البنك'), r ? r.paid_from : '1120')}${opt('1110', tr('الصندوق'), r ? r.paid_from : '1120')}</select>`)}${field('مركز التكلفة', `<select name="cc">${none(r && r.cost_center_id)}${ccs.filter(c => c.active).map(c => opt(c.id, ccName(c), r && r.cost_center_id)).join('')}</select>`)}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="exempt" style="width:auto" ${r && r.exempt ? 'checked' : ''}> ${esc(tr('معفى: قصير الأجل (12 شهرا أو أقل) أو أصل منخفض القيمة'))}</label>
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="low" style="width:auto"> ${esc(tr('أصل منخفض القيمة (عقد أطول من 12 شهرا)'))}</label></div>`,
     { onOk: async f => { await db.rpc('lease_save', { p_company: S.cid, p: { id: r ? r.id : null, name: f.name, party: f.party, start: f.start, months: +f.months, payment: +f.payment, every: +f.every, advance: f.advance === 'true', rate: +f.rate || 0, idc: +f.idc || 0,

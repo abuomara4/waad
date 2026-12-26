@@ -161,8 +161,8 @@ VIEWS['#/safety'] = async page => {
       ${field('النوع', `<select name="kind">${Object.entries(SAFE_KIND).map(([k, v]) => opt(k, tr(v), i ? i.kind : 'injury')).join('')}</select>`)}
       ${field('الشدة', `<select name="sev">${Object.entries(SAFE_SEV).map(([k, v]) => opt(k, tr(v), i ? i.severity : 'first_aid')).join('')}</select>`)}
       ${field('التاريخ', `<input name="on" type="date" max="${now}" value="${i ? i.occurred_on : now}" required>`)}${field('المكان', inp('place', i ? i.place || '' : '', 'maxlength="200"'))}
-      ${field('الموظف المصاب', `<select name="emp"><option value="">${esc(tr('لا أحد'))}</option>${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
-      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}
+      ${field('الموظف المصاب', `<select name="emp">${none(i ? i.employee_id : '', tr('لا أحد'))}${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
+      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}
       ${field('ماذا حدث', `<textarea name="desc" maxlength="2000" required rows="3">${esc(i ? i.description : '')}</textarea>`, 'wide')}
       ${field('السبب', `<textarea name="cause" maxlength="1000" rows="2">${esc(i ? i.cause || '' : '')}</textarea>`, 'wide')}
       ${field('الإجراء التصحيحي', `<textarea name="act" maxlength="1000" rows="2">${esc(i ? i.action || '' : '')}</textarea>`, 'wide')}
@@ -235,7 +235,7 @@ async function auditRiskReg(box) {
   const lvI = (n, v) => `<select name="${n}" required>${[1, 2, 3, 4, 5].map(x => opt(x, x + ' · ' + tr(['ضئيل', 'محدود', 'متوسط', 'كبير', 'جسيم'][x - 1]), v)).join('')}</select>`;
   const riskForm = r => { const d = dlg(r ? r.title : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r ? r.title : '', 'maxlength="200" required'), 'wide')}
       ${field('التصنيف', `<select name="cat">${Object.entries(RISK_CAT).map(([k, v]) => opt(k, tr(v), r ? r.category : 'operational')).join('')}</select>`)}${field('المسؤول', inp('owner', r ? r.owner || '' : '', 'maxlength="100"'))}
-      ${field('مالك الخطر (مستخدم يُنبَّه)', `<select name="ou"><option value="">—</option>${GRC_US.map(u => opt(u.user_id, u.name, r ? r.owner_user || '' : '')).join('')}</select>`)}
+      ${field('مالك الخطر (مستخدم يُنبَّه)', `<select name="ou">${none(r ? r.owner_user || '' : '')}${GRC_US.map(u => opt(u.user_id, u.name, r ? r.owner_user || '' : '')).join('')}</select>`)}
       ${field('الاحتمال', lv('lik', r ? r.likelihood : 3))}${field('الأثر', lvI('imp', r ? r.impact : 3))}
       ${field('الوصف', `<textarea name="desc" rows="2" maxlength="2000">${esc(r ? r.description || '' : '')}</textarea>`, 'wide')}
       ${field('الضوابط الحالية', `<textarea name="ctl" rows="2" maxlength="2000">${esc(r ? r.controls || '' : '')}</textarea>`, 'wide')}

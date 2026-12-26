@@ -81,7 +81,7 @@ VIEWS['#/rdreport'] = async (page, arg, q) => {
 /* ----- the project's extra fields and tabs (projects.js calls these) ----- */
 function prjFormX(v, deps) {
   const wd = v.work_days || [], D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  return `${field('الإدارة', `<select name="department_id"><option value="">—</option>${deps.map(d => opt(d.id, (LANG === 'en' && d.name_en) || d.name, v.department_id)).join('')}</select>`)}
+  return `${field('الإدارة', `<select name="department_id">${none(v.department_id)}${deps.map(d => opt(d.id, (LANG === 'en' && d.name_en) || d.name, v.department_id)).join('')}</select>`)}
     ${field('لون النطاق (يحدده مدير المشروع)', `<select name="scope_rag"><option value="">—</option>${['green', 'amber', 'red'].map(c => opt(c, tr(RAG_C[c][1]), v.scope_rag)).join('')}</select>`)}
     ${field('ملاحظة النطاق', inp('scope_note', v.scope_note, 'maxlength="500"'), 'wide')}
     <div class="wide"><b class="small">${esc(tr('أيام العمل للجدول الزمني (فارغ = أيام تقويمية)'))}</b><div class="row small" style="gap:8px;flex-wrap:wrap">${D.map((t, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wd="${i}" style="width:auto"${wd.includes(i) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div></div>

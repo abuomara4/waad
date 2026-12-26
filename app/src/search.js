@@ -1,22 +1,32 @@
 'use strict';
 /* ===== البحث الشامل (Ctrl/⌘+K or the top-bar button): pages, employees, customers/suppliers, invoices, items, opportunities ===== */
+// 0371: what the services keep: customer tickets, repairs, IT tickets and devices, legal cases, projects (quick_find_more reads as the person
+// himself, so each table's own rules decide what he finds)
+const QF_MORE = { ticket: ['تذاكر الدعم والصيانة', x => '#/tickets/' + x.id], rma: ['الإرجاع والإصلاح', x => '#/rma?id=' + x.id], it: ['طلبات الدعم التقني', x => (x.desk ? '#/it?id=' : '#/myit?id=') + x.id],
+  device: ['الأجهزة', x => '#/it?t=assets&id=' + x.id], case: ['القضايا', x => '#/legal?t=cases&id=' + x.id], project: ['المشاريع', x => '#/projects/' + x.id] };
+async function moreFinds(v) {
+  const r = DEMO ? null : await db.rpc('quick_find_more', { p_company: S.cid, p_q: v }).catch(() => null); if (!r) return [];
+  return Object.entries(QF_MORE).flatMap(([k, [g, h]]) => (r[k] || []).map(x => ({ g, t: x.t || x.no, s: x.no, h: h(x) })).filter(x => mayOpen(x.h)));
+}
+const pageWord = (h, v) => (PAGE_WORDS[h] || '').split(' ').some(w => v.length > 2 && w.startsWith(v));
 function searchOpen() {
-  const d = modal(tr('بحث'), `<input id="gsq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث: موظف، عميل، رقم فاتورة، صنف، صفحة…'))}">
+  const d = modal(tr('بحث'), `<input id="gsq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث: موظف، عميل، رقم فاتورة أو تذكرة، صنف، مشروع، صفحة…'))}">
     <div id="gsr" class="gsr" role="listbox"></div><p class="small muted" style="margin:8px 0 0">${esc(tr('اختصار: Ctrl+K أو ⌘K · الأسهم للتنقل · Enter للفتح'))}</p>`, { wide: true });
   const q = $('#gsq', d), out = $('#gsr', d); let t = 0, sel = 0, hits = [];
   const like = v => '*' + v.replace(/[*,()]/g, ' ') + '*';
   const run = async () => {
     const v = q.value.trim(); if (v.length < 2) { out.innerHTML = ''; hits = []; return; }
     const L = like(v), g = (p, f) => p.then(f).catch(() => []);
-    const pages = navItems().filter(i => i.h && tr(i.t).toLowerCase().includes(v.toLowerCase())).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
+    const pages = navItems().filter(i => i.h && (tr(i.t).toLowerCase().includes(v.toLowerCase()) || pageWord(i.h, v.toLowerCase()))).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
     const parts = await Promise.all([
       isHR() ? g(db.get('employees', { company_id: 'eq.' + S.cid, or: `(full_name.ilike.${L},full_name_en.ilike.${L},emp_no.ilike.${L},national_id.ilike.${L})`, select: 'id,full_name,emp_no', limit: 6 }), r => r.map(e => ({ g: 'الموظفون', t: e.full_name, s: e.emp_no, h: '#/docs/' + e.id }))) : [],
       can('sales') || can('purch') ? g(db.get('parties', { company_id: 'eq.' + S.cid, or: `(name.ilike.${L},name_en.ilike.${L},vat_no.ilike.${L},phone.ilike.${L})`, select: 'id,name,kind', limit: 6 }), r => r.map(p => ({ g: 'العملاء والموردون', t: p.name, s: tr(p.kind === 'customer' ? 'عميل' : 'مورد'), h: '#/statement/' + p.id }))) : [],
       can('sales') ? g(db.get('sales_invoices', { company_id: 'eq.' + S.cid, no: 'ilike.' + L, select: 'id,no,date,total', order: 'date.desc', limit: 5 }), r => r.map(x => ({ g: 'فواتير المبيعات', t: x.no, s: x.date + ' · ' + money(x.total), h: '#/sales/' + x.id }))) : [],
-      can('purch') ? g(db.get('purchase_bills', { company_id: 'eq.' + S.cid, or: `(no.ilike.${L},ref.ilike.${L})`, select: 'id,no,date,total', order: 'date.desc', limit: 5 }), r => r.map(x => ({ g: 'فواتير المشتريات', t: x.no, s: x.date + ' · ' + money(x.total), h: '#/purchases/' + x.id }))) : [],
+      can('purch') ? g(db.get('purchase_bills', { company_id: 'eq.' + S.cid, or: `(no.ilike.${L},supplier_ref.ilike.${L})`, select: 'id,no,date,total', order: 'date.desc', limit: 5 }), r => r.map(x => ({ g: 'فواتير المشتريات', t: x.no, s: x.date + ' · ' + money(x.total), h: '#/purchases/' + x.id }))) : [],
       isFin() ? g(db.get('items', { company_id: 'eq.' + S.cid, or: `(name.ilike.${L},code.ilike.${L},barcode.ilike.${L})`, select: 'id,code,name', limit: 5 }), r => r.map(x => ({ g: 'الأصناف', t: x.name, s: x.code, h: '#/items' }))) : [],
       can('sales') || can('mkt') ? g(db.get('crm_leads', { company_id: 'eq.' + S.cid, or: `(title.ilike.${L},prospect.ilike.${L},no.ilike.${L})`, select: 'id,no,title', limit: 5 }), r => r.map(x => ({ g: 'الفرص', t: x.title, s: x.no, h: '#/crm/' + x.id }))) : []]);
-    hits = pages.concat(...parts); sel = 0; draw();
+    const more = await moreFinds(v); if (q.value.trim() !== v) return;
+    hits = pages.concat(...parts, more); sel = 0; draw();
   };
   const draw = () => { let last = '';
     out.innerHTML = hits.length ? hits.map((h, i) => (h.g !== last ? `<div class="gsg">${esc(tr((last = h.g)))}</div>` : '') + `<a class="gsi${i === sel ? ' on' : ''}" href="${esc(h.h)}" data-i="${i}" role="option"><b>${esc(h.t)}</b>${h.s ? ` <span class="small muted num">${esc(h.s)}</span>` : ''}</a>`).join('')

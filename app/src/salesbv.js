@@ -3,7 +3,7 @@
    rebates (#/rebates), sales territories (#/territories), recipes (#/recipes), store channels (#/channels), audience segments
    (#/audience), marketing consent (#/consents), events and exhibitions (#/events). The parts used inside other pages are in
    salesb.js; the figures in salesbpure.js (SXB). ===== */
-const sxSel = (name, rows, sel, extra = '', blankTxt = '—') => `<select name="${name}" ${extra}>${blankTxt != null ? `<option value="">${esc(tr(blankTxt))}</option>` : ''}${rows.map(r => opt(r.id, r.name || r.code, sel)).join('')}</select>`;
+const sxSel = (name, rows, sel, extra = '', blankTxt = '—') => `<select name="${name}" ${extra}>${blankTxt != null ? none(sel, tr(blankTxt)) : ''}${rows.map(r => opt(r.id, r.name || r.code, sel).replace('<option ', '<option data-nt ')).join('')}</select>`;   // data-nt: the company's own names are never translated
 const sxMulti = (name, rows, sel = []) => `<select name="${name}" multiple size="6" style="min-height:120px">${rows.map(r => `<option value="${esc(r.id)}"${sel.includes(r.id) ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
 const sxPicked = (d, name) => [...$(`[name=${name}]`, d).selectedOptions].map(o => o.value);
 const sxPrintBtn = id => `<button type="button" class="btn" id="${id}">${esc(tr('طباعة'))}</button>`;
@@ -151,7 +151,7 @@ async function rcpForm(x) {
   let lines = [{ item: '', qty: '', scrap: 0 }], outQ = 1;
   if (x) { const [b] = await db.get('boms', { company_id: 'eq.' + S.cid, item_id: 'eq.' + x.item, select: 'id,output_qty' }); if (b) { outQ = +b.output_qty;
     lines = (await db.get('bom_lines', { bom_id: 'eq.' + b.id, select: 'item_id,qty,scrap_pct', order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, scrap: +l.scrap_pct })); } }
-  const ing = items.filter(i => !i.track_serial && !i.track_expiry), iopt = sel => `<option value="">—</option>${ing.map(i => opt(i.id, i.code + ' · ' + i.name + (i.unit ? ' (' + i.unit + ')' : ''), sel)).join('')}`;
+  const ing = items.filter(i => !i.track_serial && !i.track_expiry), iopt = sel => `${none(sel)}${ing.map(i => opt(i.id, i.code + ' · ' + i.name + (i.unit ? ' (' + i.unit + ')' : ''), sel)).join('')}`;
   const d = modal(x ? tr('وصفة') + ' ' + x.name : tr('وصفة جديدة'), `<div class="fg">${field('الطبق', `<select name="dish" ${x ? 'disabled' : 'required'}>${iopt(x ? x.item : '')}</select>`, 'wide')}${field('عدد الحصص من هذه المقادير', inp('out', outQ, 'type="number" min="0.001" step="0.001" required'))}</div>
     <div class="tw"><table><thead><tr><th>${esc(tr('المكوّن'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('الهدر %'))}</th><th></th></tr></thead><tbody id="rcl"></tbody></table></div>
     <button type="button" class="btn sm" id="rca">+ ${esc(tr('مكوّن'))}</button>${x ? ` <button type="button" class="btn sm" id="rco">${esc(tr(x.auto ? 'إيقاف الخصم مع البيع' : 'تشغيل الخصم مع البيع'))}</button>` : ''}
@@ -284,14 +284,14 @@ VIEWS['#/consents'] = async (page, arg) => {
   const pm = {}; custs.forEach(c => pm[c.id] = c.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الموافقة على التسويق'))}</h1><div class="muted small">${esc(tr('موافقة كل عميل على التواصل التسويقي لكل قناة، وسجلها، ورابط خاص يسحب منه موافقته.'))}</div></div></div>
     <div class="note small">${esc(tr('السجل لا يُعدّل ولا يُحذف: السحب سطر جديد. واجبات حماية البيانات الشخصية على منشأتكم (للتحقق من النظام ولوائحه)، ووعد يحفظ الدليل وينفذ السحب.'))}</div>
-    <div class="card fg">${field('العميل', `<select id="cnp"><option value="">—</option>${custs.map(c => opt(c.id, c.name + (c.phone ? ' · ' + c.phone : ''), arg || '')).join('')}</select>`, 'wide')}</div><div id="cnb"></div>
+    <div class="card fg">${field('العميل', `<select id="cnp">${none(arg || '')}${custs.map(c => opt(c.id, c.name + (c.phone ? ' · ' + c.phone : ''), arg || '')).join('')}</select>`, 'wide')}</div><div id="cnb"></div>
     <div class="card"><h2>${esc(tr('آخر التغييرات'))}</h2>${tbl([{ t: 'العميل', h: x => `<a href="#/consents/${x.party_id}" data-nt>${esc(pm[x.party_id] || '')}</a>` }, { t: 'القناة', h: x => esc(tr(MK_CH[x.channel])) },
-      { t: 'الحالة', h: x => bdg(x.granted ? 'موافق' : 'سحب الموافقة', x.granted ? 'ok' : 'bad') }, { t: 'المصدر', h: x => esc(tr(CN_SRC[x.source] || x.source)) }, { t: 'الوقت', h: x => x5Time(x.at) }], recent, { empty: 'لا توجد سجلات بعد' })}</div>`;
+      { t: 'الحالة', h: x => bdg(x.granted ? 'موافق' : 'سُحبت الموافقة', x.granted ? 'ok' : 'bad') }, { t: 'المصدر', h: x => esc(tr(CN_SRC[x.source] || x.source)) }, { t: 'الوقت', h: x => x5Time(x.at) }], recent, { empty: 'لا توجد سجلات بعد' })}</div>`;
   const one = async id => { const box = $('#cnb', page); if (!id) { box.innerHTML = ''; return; }
     const v = await db.rpc('consent_view', { p_company: S.cid, p_party: id });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2 data-nt>${esc(pm[id] || '')}</h2><div class="row" style="gap:6px"><button class="btn sm pri" id="cng">${esc(tr('تسجيل موافقة'))}</button><button class="btn sm" id="cnw">${esc(tr('سحب موافقة'))}</button><button class="btn sm" id="cnl">${esc(tr('رابط إلغاء الاشتراك'))}</button></div></div>
-      <p>${Object.entries(MK_CH).map(([k, t]) => `${esc(tr(t))}: ${v.now[k] === true ? bdg('موافق', 'ok') : v.now[k] === false ? bdg('سحب الموافقة', 'bad') : bdg('لم يُسأل')}`).join(' · ')}</p>
-      ${tbl([{ t: 'القناة', h: x => esc(tr(MK_CH[x.channel])) }, { t: 'الحالة', h: x => bdg(x.granted ? 'موافق' : 'سحب الموافقة', x.granted ? 'ok' : 'bad') }, { t: 'المصدر', h: x => esc(tr(CN_SRC[x.source] || x.source)) },
+      <p>${Object.entries(MK_CH).map(([k, t]) => `${esc(tr(t))}: ${v.now[k] === true ? bdg('موافق', 'ok') : v.now[k] === false ? bdg('سُحبت الموافقة', 'bad') : bdg('لم يُسأل')}`).join(' · ')}</p>
+      ${tbl([{ t: 'القناة', h: x => esc(tr(MK_CH[x.channel])) }, { t: 'الحالة', h: x => bdg(x.granted ? 'موافق' : 'سُحبت الموافقة', x.granted ? 'ok' : 'bad') }, { t: 'المصدر', h: x => esc(tr(CN_SRC[x.source] || x.source)) },
         { t: 'الدليل', h: x => `<span data-nt>${esc(x.evidence || '')}</span>` }, { t: 'الوقت', h: x => x5Time(x.at) }], v.log, { empty: 'لا يوجد سجل', search: false })}<div id="cnlk"></div></div>`;
     const dlg = g => modal(tr(g ? 'تسجيل موافقة' : 'سحب موافقة'), `<div class="fg"><div class="wide">${Object.entries(MK_CH).map(([k, t]) => `<label class="small" style="margin-inline-end:10px"><input type="checkbox" name="c_${k}" style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div>
       ${field(g ? 'كيف وافق؟ (نموذج موقع، رسالة منه بتاريخ…)' : 'ملاحظة', inp('ev', '', (g ? 'required ' : '') + 'maxlength="500"'), 'wide')}</div>`, { onOk: async f => {
@@ -317,7 +317,7 @@ VIEWS['#/events'] = async (page, arg) => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفعاليات والمعارض'))}</h1><div class="muted small">${esc(tr('التسجيل والحضور والمتابعة، والفرص التي جاءت من كل فعالية وتكلفة الحاضر.'))}</div></div><div class="row"><button class="btn pri" id="evn">${esc(tr('فعالية جديدة'))}</button></div></div>
     ${tbl([{ t: 'الرقم', h: e => `<span class="num">${esc(e.no)}</span>` }, { t: 'الفعالية', k: 'name' }, { t: 'النوع', h: e => esc(tr(EV_KIND[e.kind])) }, { t: 'التاريخ', h: e => sxDate(e.starts) + (e.ends !== e.starts ? ' – ' + sxDate(e.ends) : '') },
       { t: 'المدينة', h: e => esc(e.city || '—') }, { t: 'الحالة', h: e => bdg(EV_ST[e.status][0], EV_ST[e.status][1]) }, { t: 'المسجلون', r: 1, h: e => `<span class="num">${e.reg}${e.capacity ? ' / ' + e.capacity : ''}</span>` },
-      { t: 'الحضور', r: 1, h: e => `<span class="num">${e.att}</span>` }, { t: 'فرص', r: 1, h: e => `<span class="num">${e.leads}</span>` }, { t: 'مكسوبة', r: 1, h: e => `<span class="num">${e.won}</span>` }, { t: 'الإيراد', r: 1, h: e => money(e.revenue) },
+      { t: 'الحضور', r: 1, h: e => `<span class="num">${e.att}</span>` }, { t: 'فرص', r: 1, h: e => `<span class="num">${e.leads}</span>` }, { t: 'مكسوبة', r: 1, h: e => `<span class="num">${e.won}</span>` }, { t: 'القيمة المتوقعة', r: 1, h: e => money(e.revenue) },
       { t: 'تكلفة الحاضر', r: 1, h: e => money(e.per_att) }], rows, { empty: 'لا توجد فعاليات بعد', onRow: true })}`;
   $('#evn', page).onclick = () => evForm(null);
   bindRows(page, rows, e => location.hash = '#/events/' + e.id);

@@ -272,7 +272,7 @@ VIEWS['#/shipments'] = async (page, arg) => {
 };
 function snvShipForm(s, sups) {
   s = s || {}; const ic = s.incoterm || '';
-  const d = modal(tr(s.id ? 'تعديل ملف الشحنة' : 'ملف شحنة جديد'), `<div class="fg">${field('المورد', `<select name="party"><option value="">—</option>${sups.map(p => opt(p.id, p.name, s.party_id || '')).join('')}</select>`)}${field('النقل', `<select name="mode">${[['sea', 'بحري'], ['air', 'جوي'], ['land', 'بري']].map(([k, t]) => opt(k, tr(t), s.mode || 'sea')).join('')}</select>`)}
+  const d = modal(tr(s.id ? 'تعديل ملف الشحنة' : 'ملف شحنة جديد'), `<div class="fg">${field('المورد', `<select name="party">${none(s.party_id || '')}${sups.map(p => opt(p.id, p.name, s.party_id || '')).join('')}</select>`)}${field('النقل', `<select name="mode">${[['sea', 'بحري'], ['air', 'جوي'], ['land', 'بري']].map(([k, t]) => opt(k, tr(t), s.mode || 'sea')).join('')}</select>`)}
     ${field('شرط التسليم الدولي', `<select name="incoterm"><option value="">—</option>${SN_INC().map(([c, t]) => opt(c, t, ic)).join('')}</select>`)}${field('المكان المسمى', inp('incoterm_place', s.incoterm_place || '', 'maxlength="120"'))}
     ${field('تصبح البضاعة ملك المنشأة عند', `<select name="own_at">${[['ship', 'الشحن من بلد المورد'], ['arrival', 'الوصول للميناء'], ['delivery', 'الاستلام في المستودع']].map(([k, t]) => opt(k, tr(t), s.own_at || SCM.ownAt(ic))).join('')}</select>`)}
     ${field('رقم البوليصة', inp('bl_no', s.bl_no || '', 'maxlength="80" dir="ltr"'))}${field('أرقام الحاويات', inp('containers', s.containers || '', 'maxlength="500" dir="ltr"'), 'wide')}${field('الناقل', inp('carrier', s.carrier || '', 'maxlength="160"'))}${field('السفينة أو الرحلة', inp('vessel', s.vessel || '', 'maxlength="160"'))}

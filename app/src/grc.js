@@ -66,7 +66,7 @@ function grcIn(f, r) {
   if (type === 'num') return field(t, `<input type="number" name="${k}" step="any" ${o && o.min != null ? `min="${o.min}"` : ''} ${o && o.mx != null ? `max="${o.mx}"` : ''} value="${v == null ? '' : esc(v)}"${req}>`);
   if (type === 'sel' || type === 'opt') { const m = typeof o.m === 'function' ? o.m() : o.m;
     return field(t, `<select name="${k}"${req}>${type === 'opt' ? '<option value="">—</option>' : ''}${Object.entries(m).map(([a, b]) => opt(a, tr(b), v == null ? (o.def || '') : v)).join('')}</select>`); }
-  if (type === 'user') return field(t, `<select name="${k}"${req}><option value="">—</option>${GRC_US.map(u => opt(u.user_id, u.name, v || '')).join('')}</select>`);
+  if (type === 'user') return field(t, `<select name="${k}"${req}>${none(v || '')}${GRC_US.map(u => opt(u.user_id, u.name, v || '')).join('')}</select>`);
   if (type === 'chk') return `<label class="row" style="gap:8px"><input type="checkbox" name="${k}" style="width:auto" ${v ? 'checked' : ''}> ${esc(tr(t))}</label>`;
   if (type === 'url') return field(t, `<input name="${k}" type="url" dir="ltr" maxlength="500" placeholder="https://" value="${esc(v || '')}">`, 'wide');
   return field(t, inp(k, v, `maxlength="${mx}"${req}`), o && o.wide ? 'wide' : '');
@@ -117,6 +117,9 @@ async function grcView(page, arg, q, sect) {
   if ($('#grclog', page)) $('#grclog', page).onclick = () => areaLog('grc');
   const box = $('#grcb', page), fn = GRC_TABS[tab];
   if (!fn) return;
+  // 0371: once an audit team is named, the owner reads and the auditors write (0307): say it, and hide the forms the database would refuse
+  if (sect === 'audit' && !GRC_BOTH.has(tab) && !grcIs('audit') && (await db.get('grc_team', { company_id: 'eq.' + S.cid, area: 'eq.audit', select: 'user_id', limit: 1 }).catch(() => [])).length)
+    roGate(page, false, 'تطلع على سجلات التدقيق الداخلي دون تعديل: يكتبها فريق التدقيق الذي عيّنه المالك.', null);
   try { await fn(box, q); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
@@ -511,7 +514,7 @@ const GRC_TABS = {
   async ethics(box) {
     const y = new Date(today()).getFullYear();
     const [gs, sn, coi, em] = await Promise.all([db.get('grc_gifts', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('grc_sensitive', { company_id: 'eq.' + S.cid }),
-      db.get('grc_coi', { company_id: 'eq.' + S.cid, year: 'eq.' + y }), employeesMap()]);
+      db.get('grc_coi', { company_id: 'eq.' + S.cid, year: 'eq.' + y }), namesMap()]);
     const en = id => (em[id] || {}).full_name || '—', act = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
     box.innerHTML = grcCard('geg', 'سجل الهدايا والضيافة', '', tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no || '')}</span>` }, { t: 'الموظف', h: g => esc(en(g.employee_id)) }, { t: 'الهدية', h: g => lab(GIFT_D, g.direction) + ' · ' + esc(g.counterparty) + `<div class="small muted">${esc(g.description)}</div>` },
         { t: 'القيمة', r: 1, h: g => money(g.value) }, { t: 'التاريخ', h: g => fdate(g.occurred_on) }, { t: 'الحالة', h: g => bdg(GIFT_ST[g.status], g.status === 'approved' ? 'ok' : g.status === 'rejected' ? 'bad' : g.needs_approval && g.status === 'declared' ? 'wait' : '') }], gs, { onRow: true, empty: 'لا توجد هدايا مفصح عنها' })
@@ -591,7 +594,7 @@ async function grcCaseDlg(id) {
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwn" rows="2" maxlength="4000" placeholder="${esc(tr('لا يراها المبلّغ'))}" style="flex:1"></textarea>${grcBtn('gwns', 'حفظ')}</div>
     <h3 style="font-size:15px">${esc(tr('القرار'))}</h3><div class="fg">${field('الحالة', `<select id="gwst">${Object.entries(WB_ST).map(([k, v]) => opt(k, tr(v), c.status)).join('')}</select>`)}
       ${field('الخطورة', `<select id="gwsv"><option value="">—</option>${Object.entries(LMH).map(([k, v]) => opt(k, tr(v), c.severity || '')).join('')}</select>`)}
-      ${field('المعالج', `<select id="gwh"><option value="">—</option>${(c.handlers || []).map(h => opt(h.user_id, h.name || '', c.handler_user || '')).join('')}</select>`)}
+      ${field('المعالج', `<select id="gwh">${none(c.handler_user || '')}${(c.handlers || []).map(h => opt(h.user_id, h.name || '', c.handler_user || '')).join('')}</select>`)}
       ${field('نتيجة المعالجة', `<textarea id="gwo" rows="2" maxlength="4000">${esc(c.outcome || '')}</textarea>`, 'wide')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gwup', 'حفظ القرار', 1)}${c.route === 'independent' ? '' : grcBtn('gwx', 'أتنحى عن هذا البلاغ (تعارض مصالح)')}
       <select id="gwxo" ${c.route === 'independent' ? 'hidden' : ''} style="width:auto"><option value="">${esc(tr('استبعاد معالج معني بالبلاغ'))}</option>${(c.handlers || []).filter(h => h.user_id !== me).map(h => opt(h.user_id, h.name || '', '')).join('')}</select></div>`, { wide: true });
@@ -649,10 +652,10 @@ VIEWS['#/mygrc'] = async page => {
       ${field('التاريخ', `<input type="date" name="o" value="${today()}" required>`)}</div>`,
     async x => { const n = await db.rpc('gift_declare', { p_company: S.cid, p: { direction: x.d, counterparty: x.c, description: x.ds, value: x.v, occurred_on: x.o } }); toast(tr('سُجّل الإفصاح') + ' ' + n); });
   if ($('#mgcn', page)) $('#mgcn', page).onclick = () => { const c = coi[0];
-    dlg(tr('إفصاح تعارض المصالح') + ' ' + y, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" ${!c || !c.has_conflict ? 'checked' : ''}> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عملي'))}</label>
+    dlg(tr('إفصاح تعارض المصالح') + ' ' + y, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" ${c && !c.has_conflict ? 'checked' : ''}> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عملي'))}</label>
       <label class="row" style="gap:8px"><input type="radio" name="c" value="yes" style="width:auto" ${c && c.has_conflict ? 'checked' : ''}> ${esc(tr('توجد مصلحة أفصح عنها'))}</label>
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000">${esc(c ? c.details || '' : '')}</textarea>`, 'wide')}${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="2000">${esc(c ? c.related || '' : '')}</textarea>`, 'wide')}</div>`,
-      async () => { const Fm = $('#mform'); await db.rpc('coi_declare', { p_company: S.cid, p_conflict: Fm.querySelector('input[name=c][value=yes]').checked, p_details: Fm.det.value, p_related: Fm.rel.value }); toast(tr('سُجّل الإفصاح')); }, { ok: tr('توقيع وإرسال'), wide: true }); };
+      async () => { const Fm = $('#mform'); await db.rpc('coi_declare', { p_company: S.cid, p_conflict: coiPick(Fm), p_details: Fm.det.value, p_related: Fm.rel.value }); toast(tr('سُجّل الإفصاح')); }, { ok: tr('توقيع وإرسال'), wide: true }); };
   $('#mgxn', page).onclick = () => policyExceptionForm(pols);
   await myGrc7(page);   // 0307
   if (typeof myGrc8 === 'function') await myGrc8(page);   // 0335: controls to confirm, engagements to rate
@@ -768,7 +771,7 @@ async function policyDraftsDlg(pols) {
       { t: 'الحالة', h: x => bdg(D_ST[x.status], x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'wait') }], ds, { onRow: true, empty: 'لا توجد مسودات' })}
     <div class="row" style="margin-top:8px">${grcBtn('pdn', '+ مسودة', 1)}</div>`, { wide: true });
   const form = x => { d.close(); const v = x || {};
-    dlg(x ? x.title : tr('مسودة سياسة'), `<div class="fg">${field('السياسة', `<select name="p"><option value="">${esc(tr('سياسة جديدة'))}</option>${pols.map(p => opt(p.id, p.title, v.policy_id || '')).join('')}</select>`)}
+    dlg(x ? x.title : tr('مسودة سياسة'), `<div class="fg">${field('السياسة', `<select name="p">${none(v.policy_id || '', tr('سياسة جديدة'))}${pols.map(p => opt(p.id, p.title, v.policy_id || '')).join('')}</select>`)}
         ${field('العنوان', inp('title', v.title || '', 'required maxlength="200"'))}${field('العنوان بالإنجليزية', inp('title_en', v.title_en || '', 'dir="ltr" maxlength="200"'))}
         ${field('النص', `<textarea name="body" rows="8">${esc(v.body || '')}</textarea>`, 'wide')}${field('النص بالإنجليزية (اختياري)', `<textarea name="body_en" rows="4" dir="ltr">${esc(v.body_en || '')}</textarea>`, 'wide')}
         ${field('ما الذي تغيّر', `<textarea name="note" rows="2" maxlength="2000">${esc(v.change_note || '')}</textarea>`, 'wide')}
@@ -782,7 +785,7 @@ async function policyDraftsDlg(pols) {
   bindRows(d, ds, x => x.status === 'published' ? null : form(x));
 }
 async function policyExceptionsDlg(pols) {
-  const [xs, em] = await Promise.all([db.get('policy_exceptions', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap()]);
+  const [xs, em] = await Promise.all([db.get('policy_exceptions', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), namesMap()]);
   const d = modal(tr('الاستثناءات من السياسات'), tbl([{ t: 'السياسة', h: x => esc((pols.find(p => p.id === x.policy_id) || {}).title || '') + (x.scope ? `<div class="small muted">${esc(x.scope)}</div>` : '') },
     { t: 'الموظف', h: x => esc(x.employee_id && em[x.employee_id] ? em[x.employee_id].full_name : x.requested_by_name || '') }, { t: 'السبب', h: x => esc(x.reason) }, { t: 'المدة', h: x => `<span class="num">${esc(x.valid_from)} – ${esc(x.valid_to)}</span>` },
     { t: 'القرار', h: x => x.status === 'requested' ? `<button type="button" class="btn sm pri" data-pxa="${x.id}">${esc(tr('موافقة'))}</button> <button type="button" class="btn sm" data-pxr="${x.id}">${esc(tr('رفض'))}</button>` : bdg(x.status === 'approved' ? 'موافق عليه' : 'مرفوض', x.status === 'approved' ? (x.valid_to < today() ? '' : 'ok') : 'bad') + (x.decided_by_name ? `<div class="small muted">${esc(x.decided_by_name)}</div>` : '') }],

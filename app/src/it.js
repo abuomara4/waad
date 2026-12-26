@@ -26,7 +26,7 @@ const IT_LIC = { user: 'لكل مستخدم', device: 'لكل جهاز', core: '
 const IT_DISP = { sold: 'بيع', recycled: 'إعادة تدوير', donated: 'تبرع', destroyed: 'إتلاف', returned_vendor: 'إعادة للمورد' };
 const IT_EV = { ordered: 'طُلب', received: 'استُلم', assigned: 'سُلّم', returned: 'استُرجع', repair_out: 'أُرسل للصيانة', repair_in: 'عاد من الصيانة', maintenance: 'صيانة', audit: 'جرد', disposed: 'أُتلف', lost: 'فُقد', found: 'وُجد', note: 'ملاحظة' };
 const IT_DEF_MATRIX = { high: { high: 'urgent', medium: 'high', low: 'normal' }, medium: { high: 'high', medium: 'normal', low: 'low' }, low: { high: 'normal', medium: 'low', low: 'low' } };
-const itTeam = () => has('owner', 'admin') || !!S.itTeam;
+const itTeam = () => has('owner', 'admin', 'itadmin') || !!S.itTeam;   // «مدير التقنية» (0340) runs the desk, as it_cos() in the database
 const itPriBadge = p => `<span class="badge ${p === 'urgent' ? 'bad' : p === 'high' ? 'wait' : ''}">${esc(tr(IT_PRI[p]))}</span>`;
 const itStBadge = (t) => `<span class="badge ${['resolved', 'closed'].includes(t.status) ? 'ok' : t.due_at && new Date(t.due_at) < new Date() ? 'bad' : 'wait'}">${esc(tr(IT_ST[t.status]))}</span>`;
 const itDT = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
@@ -77,13 +77,13 @@ function itTicketForm(assets, cis) {
 async function itTicketView(t) {
   const team = itTeam();
   const [notes, tasks] = await Promise.all([db.get('it_ticket_notes', { ticket_id: 'eq.' + t.id, order: 'at' }).catch(() => []), db.get('it_ticket_tasks', { ticket_id: 'eq.' + t.id, order: 'sort' }).catch(() => [])]);
-  const [mem, em, probs, groups, cis, majors] = team ? await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => []), employeesMap(),
+  const [mem, em, probs, groups, cis, majors] = team ? await Promise.all([membersNamed(), namesMap(),
     db.get('it_problems', { company_id: 'eq.' + S.cid, status: 'neq.resolved', select: 'id,no,title' }).catch(() => []), db.get('it_groups', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }).catch(() => []),
     db.get('it_cis', { company_id: 'eq.' + S.cid, status: 'eq.active', order: 'name', select: 'id,name' }).catch(() => []),
     db.get('it_majors', { company_id: 'eq.' + S.cid, status: 'in.(investigating,identified,monitoring)', select: 'id,no,title' }).catch(() => [])]) : [[], {}, [], [], [], []];
   // 0303: a ticket can belong to a project (IT projects run in the projects section)
   const projs = team ? await db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];
-  const nm = m => (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8));
+  const nm = m => m.name;
   const mine = t.requester === S.session.user.id, done = ['resolved', 'closed'].includes(t.status);
   const d = modal(t.no + ' · ' + t.subject, `<p class="small muted" style="margin-top:0">${esc(t.requester_name || '')} · ${esc(tr(IT_CAT[t.category]))} · ${itPriBadge(t.priority)} · ${itStBadge(t)}
       · ${esc(tr(IT_SRC[t.source] || ''))}${t.reopened ? ` · <span class="badge wait">${esc(tr('أعيد فتحه'))} ${t.reopened}</span>` : ''}${t.csat ? ' · ' + itStars(t.csat) : ''}</p>
@@ -98,13 +98,13 @@ async function itTicketView(t) {
     ${mine && done && !t.csat ? `<div class="card" style="margin-top:10px"><b>${esc(tr('قيّم الحل'))}</b><div class="row" style="gap:4px;margin:6px 0" role="radiogroup" aria-label="${esc(tr('قيّم الحل'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn sm" data-itr="${n}" aria-label="${n}">${'★'.repeat(n)}</button>`).join('')}</div>
       ${field('تعليق (اختياري)', `<input id="itrn" maxlength="1000">`)}</div>` : ''}
     <div class="fg" style="margin-top:10px">${field('ملاحظة', `<textarea id="itn" rows="2" maxlength="2000"></textarea>`, 'wide')}
-    ${team ? field('الحالة', `<select id="its">${Object.entries(IT_ST).map(([k, v]) => opt(k, tr(v), t.status)).join('')}</select>`) + field('المكلّف', `<select id="ita"><option value="">—</option>${mem.map(m => opt(m.user_id, nm(m), t.assignee)).join('')}</select>`)
+    ${team ? field('الحالة', `<select id="its">${Object.entries(IT_ST).map(([k, v]) => opt(k, tr(v), t.status)).join('')}</select>`) + field('المكلّف', `<select id="ita">${none(t.assignee)}${mem.filter(m => (m.it && !m.gone) || m.user_id === t.assignee).map(m => opt(m.user_id, nm(m), t.assignee)).join('')}</select>`)
       + field('من المتأثر؟', `<select id="itim">${Object.entries(IT_IMP).map(([k, v]) => opt(k, tr(v), t.impact)).join('')}</select>`) + field('هل توقف العمل؟', `<select id="itur">${Object.entries(IT_URG).map(([k, v]) => opt(k, tr(v), t.urgency)).join('')}</select>`)
-      + field('مجموعة الدعم', `<select id="itg"><option value="">—</option>${groups.map(g => opt(g.id, g.name, t.group_id)).join('')}</select>`) + (cis.length ? field('الخدمة أو العنصر', `<select id="itci"><option value="">—</option>${cis.map(c => opt(c.id, c.name, t.ci_id)).join('')}</select>`) : '')
+      + field('مجموعة الدعم', `<select id="itg">${none(t.group_id)}${groups.map(g => opt(g.id, g.name, t.group_id)).join('')}</select>`) + (cis.length ? field('الخدمة أو العنصر', `<select id="itci">${none(t.ci_id)}${cis.map(c => opt(c.id, c.name, t.ci_id)).join('')}</select>`) : '')
       + field('الحل', `<textarea id="itr" rows="2" maxlength="2000">${esc(t.resolution || '')}</textarea>`, 'wide')
-      + (probs.length || t.problem_id ? field('مرتبط بمشكلة', `<select id="itp"><option value="">—</option>${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`) : '')
-      + (majors.length || t.major_id ? field('ضمن حادث كبير', `<select id="itmj"><option value="">—</option>${majors.map(p => opt(p.id, p.no + ' · ' + p.title, t.major_id)).join('')}</select>`) : '')
-      + (projs.length || t.project_id ? field('المشروع', `<select id="itpj"><option value="">—</option>${projs.map(p => opt(p.id, p.name, t.project_id)).join('')}</select>`) : '') : ''}</div>`, {
+      + (probs.length || t.problem_id ? field('مرتبط بمشكلة', `<select id="itp">${none(t.problem_id)}${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`) : '')
+      + (majors.length || t.major_id ? field('ضمن حادث كبير', `<select id="itmj">${none(t.major_id)}${majors.map(p => opt(p.id, p.no + ' · ' + p.title, t.major_id)).join('')}</select>`) : '')
+      + (projs.length || t.project_id ? field('المشروع', `<select id="itpj">${none(t.project_id)}${projs.map(p => opt(p.id, p.name, t.project_id)).join('')}</select>`) : '') : ''}</div>`, {
     ok: tr('حفظ'), wide: true, onOk: async (f, dd) => {
       const note = $('#itn', dd).value.trim(); if (note) await db.rpc('it_ticket_note', { p_id: t.id, p_body: note });
       if (team) {
@@ -117,7 +117,7 @@ async function itTicketView(t) {
       }
       route(); } });
   fileBox($('#itfb', d), 'it_files', 'ref_id', t.id).catch(() => {});
-  const bar = $('.mb', d);
+  const bar = $('.df', d);
   if (bar && mine && !done && !team) bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="itcl">${esc(tr('إغلاق الطلب'))}</button>`);
   if (bar && mine && done) bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="itro">${esc(tr('إعادة فتح الطلب'))}</button>`);
   if (bar && team && done && t.resolution) bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="itkb">${esc(tr('مقالة معرفة من الحل'))}</button>`);
@@ -189,7 +189,7 @@ VIEWS['#/myit'] = async page => {
   $('#itsec', page).onclick = () => dlg(tr('الإبلاغ عن حادث أمني'), `<p class="small muted" style="margin-top:0">${esc(tr('رسالة مريبة، رابط ضغطته بالخطأ، جهاز مفقود، أو ملفات تغيرت فجأة: أبلغ فورا ولا تحذف شيئا.'))}</p>
     <div class="fg">${field('النوع', itSel('k', IT_SECK, 'phishing'))}${field('العنوان', inp('t', '', 'required maxlength="200"'), 'wide')}${field('ماذا حدث؟', `<textarea name="b" rows="4" maxlength="4000"></textarea>`, 'wide')}</div>`,
     async f => { const n = await db.rpc('it_sec_report', { p_company: S.cid, p_kind: f.k, p_title: f.t, p_body: f.b }); toast(tr('وصل بلاغك إلى فريق التقنية') + ' · ' + n); }, { ok: tr('إرسال') });
-  bindRows($('#itmine', page), tk, t => itTicketView(t));
+  bindRows($('#itmine', page), tk, t => itTicketView(t)); openById(tk, itTicketView);
   $$('[data-itcat]', page).forEach(b => b.onclick = () => itCatalogOrder(cat.find(x => x.id === b.dataset.itcat), sys));
   $$('[data-itok]', page).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('it_request_decide', { p_id: b.dataset.itok, p_ok: true }); toast(tr('تمت الموافقة')); route(); }));
   $$('[data-itno]', page).forEach(b => b.onclick = () => dlg(tr('سبب الرفض'), `<div class="fg">${field('السبب', inp('why', '', 'required maxlength="300"'), 'wide')}</div>`,
@@ -219,11 +219,11 @@ const IT_ADV = ['cmdb', 'endpoints', 'vulns', 'controls'];   // the advanced reg
 VIEWS['#/it'] = async (page, arg, q) => {
   if (!itTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق تقنية المعلومات. لمشكلة في جهازك أو برامجك افتح «طلب دعم تقني».'))} <a href="#/myit">${esc(tr('طلب دعم تقني'))}</a></div>`; return; }
   const tab = (q && q.get && q.get('t')) || 'tickets', sec = (IT_SECTIONS.find(s => s[2].some(x => x[0] === tab)) || IT_SECTIONS[0]);
-  const emP = employeesMap(); emP.catch(() => {});   // the staff list alongside the housekeeping (the alerts must follow it)
+  const emP = namesMap(); emP.catch(() => {});   // the staff list alongside the housekeeping (the alerts must follow it)
   await db.rpc('it_housekeep', { p_company: S.cid }).catch(() => {});
   const [al, em] = await Promise.all([db.rpc('it_alerts', { p_company: S.cid }), emP]);
   const en = id => (em[id] || {}).full_name || '—', act = Object.values(em).filter(e => !e.end_date);
-  const empSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}><option value="">—</option>${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
+  const empSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}>${none(v)}${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
   const L = (a, f) => (a || []).map(f);
   const alerts = [].concat(L(al.leavers_access, x => `${esc(tr('صلاحية مفتوحة لموظف انتهت خدمته'))}: <b>${esc(x.name)}</b> · ${esc(x.system)}`),
     L(al.leavers_assets, x => `${esc(tr('جهاز لم يُسترد من موظف انتهت خدمته'))}: <b>${esc(x.name)}</b> · <span class="num">${esc(x.tag)}</span>`),
@@ -265,7 +265,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
         <div class="row" style="gap:6px;flex-wrap:wrap">${[['all', 'الكل'], ['mine', 'المسندة إلي'], ['none', 'بلا مكلّف'], ['late', 'المتأخرة']].map(([k, x]) => `<a class="btn sm ${k === flt ? 'pri' : ''}" href="#/it?t=tickets&f=${k}">${esc(tr(x))}</a>`).join('')}</div></div>
         ${tbl(cols, open, { onRow: true, empty: 'لا توجد طلبات مفتوحة', cards: true })}</div>
       <div class="card" style="margin-top:14px"><h2>${esc(tr('منتهية'))}</h2>${tbl(cols.concat([{ t: 'التقييم', h: t => itStars(t.csat) }]), done.slice(0, 100), { onRow: true, empty: 'لا توجد', cards: true })}</div>`;
-    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done.slice(0, 100), itTicketView);
+    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done.slice(0, 100), itTicketView); openById(tk, itTicketView);
     db.rpc('it_esc_seen', { p_company: S.cid }).catch(() => {});
   }
 
@@ -279,7 +279,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
         { t: 'الحالة', h: a => `<span class="badge ${a.status === 'assigned' ? 'ok' : ['repair', 'lost', 'ordered'].includes(a.status) ? 'wait' : ''}">${esc(tr(IT_AST[a.status]))}</span>` },
         { t: 'الموظف', h: a => a.employee_id ? esc(en(a.employee_id)) + (em[a.employee_id] && em[a.employee_id].end_date ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') : '—' },
         { t: 'الضمان', h: a => fdate(a.warranty_until) }, { t: 'الأصل الثابت', h: a => bk[a.id] ? `<span class="num">${esc(bk[a.id].code)}</span>` : '—' }, { t: 'التكلفة', r: 1, h: a => a.cost ? money(a.cost) : '—' }], as, { onRow: true, empty: 'لا توجد أجهزة مسجلة', cards: true })}</div>`;
-    $('#itan', box).onclick = () => itAssetForm(null); bindRows(box, as, view);
+    $('#itan', box).onclick = () => itAssetForm(null); bindRows(box, as, view); openById(as, view);
     $('#itpo', box).onclick = () => itReceivePo();
     $('#itlbl', box).onclick = () => { const w = document.createElement('div');
       w.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4mm">${as.filter(a => a.status !== 'disposed').map(a => `<div style="border:1px solid #999;padding:2mm;text-align:center;break-inside:avoid"><div style="font-size:9pt">${esc(S.company && S.company.name || '')}</div>${barcodeSvg(a.tag, { h: 30 })}<b style="font-size:10pt">${esc(a.tag)}</b></div>`).join('')}</div>`;
@@ -304,7 +304,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
         ${field('الوصف', inp('desc', c ? c.description || '' : '', 'maxlength="1000"'), 'wide')}
         ${field('حقول النموذج (سطر لكل حقل: الاسم | النوع | الخيارات | * للإلزامي)', `<textarea name="fields" rows="4" placeholder="${esc(tr('نوع الجهاز | قائمة | محمول، مكتبي | *'))}">${esc(fLines(c))}</textarea>`, 'wide')}
         <p class="muted small wide">${esc(tr('الأنواع'))}: ${Object.values(T).map(x => esc(tr(x))).join('، ')}</p>
-        ${field('يمنح صلاحية في نظام', `<select name="sys"><option value="">—</option>${sys.filter(s => !s.is_waad).map(s => opt(s.id, s.name, c && c.system_id)).join('')}</select>`)}${field('المستوى الافتراضي', inp('lvl', c ? c.level || '' : '', 'maxlength="80"'))}
+        ${field('يمنح صلاحية في نظام', `<select name="sys">${none(c && c.system_id)}${sys.filter(s => !s.is_waad).map(s => opt(s.id, s.name, c && c.system_id)).join('')}</select>`)}${field('المستوى الافتراضي', inp('lvl', c ? c.level || '' : '', 'maxlength="80"'))}
         ${field('مدة الوصول بالأيام (فارغ = دائم)', inp('adays', c && c.access_days || '', 'type="number" min="1" max="365"'))}
         ${field('خطوات التنفيذ (سطر لكل خطوة)', `<textarea name="tasks" rows="4">${esc(c ? (c.tasks || []).join('\n') : '')}</textarea>`, 'wide')}
         ${c ? field('الحالة', `<select name="act">${opt('true', tr('متاحة'), String(c.active))}${opt('false', tr('موقوفة'), String(c.active))}</select>`) : ''}</div>`,

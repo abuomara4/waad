@@ -243,7 +243,8 @@ async function asData(q, n) {
     const wantC = /(عقود|عقد|contract)/.test(n), wantD = /(اقام|جواز|رخص|وثيق|وثائق|مستند|iqama|passport|permit|document)/.test(n), wantI = /(اقام|iqama)/.test(n) && !/(جواز|رخص|وثيق|وثائق|مستند|passport|permit|document)/.test(n);
     const list = al.filter(a => a.level !== 'missing' && a.kind !== 'missing' && (wantC && wantD ? (a.kind === 'doc' || a.kind === 'contract') : wantC ? a.kind === 'contract' : a.kind === 'doc' && (!wantI || a.label === 'iqama'))), exp = list.filter(a => a.level === 'expired').length;
     const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
-    return asCard({ text: list.length ? aF("مستندات وعقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).", "{1} documents and contracts expired or ending within {0} days ({2} already expired).", days, list.length, exp) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
+    return asCard({ text: list.length ? (wantC && wantD ? aF("مستندات وعقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).", "{1} documents and contracts expired or ending within {0} days ({2} already expired).", days, list.length, exp)
+      : wantC ? aF('عقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).', '{1} contracts expired or ending within {0} days ({2} already expired).', days, list.length, exp) : aF('مستندات منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية)، دون العقود.', '{1} documents expired or ending within {0} days ({2} already expired), contracts not counted.', days, list.length, exp)) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
       list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
   }
   // --- my own pay (any employee) ---
@@ -324,6 +325,19 @@ async function asData(q, n) {
     const c = st => ps.filter(p => p.status === st).length;
     return asCard({ text: aF("المشاريع: {0} جارية، و{1} متوقفة، و{2} مكتملة.", "Projects: {0} active, {1} on hold, {2} done.", c('active'), c('on_hold'), c('done')), go: '#/projects', goLabel: aW('المشاريع', 'Projects') });
   }
+  // 0371: questions the trial company asked and Rasheed answered with something else
+  if (/(شعار|logo)/.test(n) && /(اغير|غير|ابدل|ارفع|اضيف|احط|تغيير|change|upload|add|set)/.test(n)) {
+    if (!has('owner', 'admin')) return asCard({ text: aW('شعار المنشأة يغيره المالك أو مدير النظام من إعدادات المنشأة.', 'The company logo is changed by the owner or the system admin in the company settings.') });
+    return asCard({ text: aW('افتح إعدادات المنشأة، ثم «شعار المنشأة»، واختر الصورة واحفظ. يظهر في الخطابات والفواتير.', 'Open the company settings, then the company logo, choose the picture and save. It appears on letters and invoices.'), go: '#/settings', goLabel: aW('الإعدادات', 'Settings') }); }
+  if (/(حسابي|my account)/.test(n) && /(احذف|حذف|الغي|امسح|delete|remove|close)/.test(n))
+    return asCard({ text: aW('تطلب حذف حسابك من قائمة حسابك أعلى الصفحة: «حذف حسابي». تجد هناك ما يُحذف وما يبقى بحكم النظام، وتقدر تتراجع قبل التنفيذ.', 'Ask for it from your account menu at the top: «Delete my account». The page says what is deleted, what the law keeps, and how to withdraw the request.'), go: '#/deleteaccount', goLabel: aW('حذف حسابي', 'Delete my account') });
+  if (/(قضيه|قضايا|القضايا|دعوي|دعاوي|lawsuits?|cases?)/.test(n) && /(كم|عدد|عندي|عندنا|مفتوح|قايم|قائم|how many|open)/.test(n) && !/(نظام العمل|ماده|article)/.test(n)) {
+    if (!asNav('#/legal')) return asNo();
+    const cs = await db.get('legal_cases', { company_id: 'eq.' + S.cid, select: 'status' }), op = cs.filter(c => !['settled', 'closed'].includes(c.status)).length;
+    return asCard({ text: aF('القضايا القائمة: {0} من {1} مسجلة.', 'Open legal cases: {0} of {1} on record.', op, cs.length), go: '#/legal?t=cases', goLabel: aW('القضايا', 'Legal cases') }); }
+  if (/(تقنيه|تقني|\bit\b)/.test(n) && /(تذاكر|تذكره|طلبات|طلب|tickets?|requests?)/.test(n) && /(كم|عدد|مفتوح|how many|open)/.test(n)) {
+    const desk = !!asNav('#/it'), ts = await db.get('it_tickets', Object.assign({ company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'status', limit: 5000 }, desk ? {} : { requester: 'eq.' + S.session.user.id }));
+    return asCard({ text: desk ? aF('طلبات الدعم التقني المفتوحة: {0}، منها {1} بانتظار صاحب الطلب.', 'Open IT requests: {0}, of which {1} wait for the requester.', ts.length, ts.filter(t => t.status === 'waiting').length) : aF('طلباتك المفتوحة لدى التقنية: {0}.', 'Your open IT requests: {0}.', ts.length), go: desk ? '#/it' : '#/myit', goLabel: aW(desk ? 'تقنية المعلومات' : 'طلب دعم تقني', desk ? 'IT desk' : 'IT request') }); }
   if (/(تذاكر|تذكره|شكاوي العملاء|tickets?)/.test(n) && /(كم|مفتوح|مفتوحه|معلق|جديد|open|how many|pending)/.test(n) && !/(تقنيه|it )/.test(n)) {
     if (!asNav('#/tickets')) return asNo();
     const ts = await db.get('service_tickets', { company_id: 'eq.' + S.cid, status: 'in.(new,open,waiting)', select: 'status', limit: 5000 });

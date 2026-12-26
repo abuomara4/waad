@@ -26,7 +26,7 @@ async function cardExplainForm(t, fin) {
       ${field('حساب المصروف', `<select name="account"><option value="">—</option>${acc.filter(a => !a.inactive).map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), t.exp_account)).join('')}</select>`)}
       ${field('ضريبة القيمة المضافة في الفاتورة', inp('vat', t.vat || 0, 'type="number" min="0" step="0.01"'))}
       ${field('الرقم الضريبي للبائع (من الفاتورة)', inp('vat_no', t.vat_no || '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}
-      ${field('مركز التكلفة', `<select name="cc"><option value="">—</option>${ccs.filter(c => c.active !== false).map(c => opt(c.id, ccName(c), t.cost_center_id)).join('')}</select>`)}
+      ${field('مركز التكلفة', `<select name="cc">${none(t.cost_center_id)}${ccs.filter(c => c.active !== false).map(c => opt(c.id, ccName(c), t.cost_center_id)).join('')}</select>`)}
       ${field('صورة الفاتورة (صورة أو PDF)', '<input type="file" name="rf" accept="image/*,.pdf">', 'wide')}</div>
       <p class="muted small">${esc(tr('ضريبة المدخلات لا تُخصم إلا بفاتورة فيها الرقم الضريبي للبائع.'))}</p>`, {
     onOk: async f => {
@@ -72,7 +72,7 @@ VIEWS['#/cards'] = async page => {
   $('#ccs', page).onchange = go; $('#ccf', page).onchange = go;
   const cardForm = c => modal(c ? c.name : tr('بطاقة جديدة'), `<div class="fg">${field('اسم البطاقة', inp('name', c ? c.name : '', 'required maxlength="80" placeholder="' + esc(tr('بطاقة المشتريات')) + '"'))}
       ${field('آخر 4 أرقام', inp('last4', c ? c.last4 : '', 'required dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}
-      ${field('حامل البطاقة', `<select name="holder"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name + (e.emp_no ? ' · ' + e.emp_no : ''), c && c.holder)).join('')}</select>`)}
+      ${field('حامل البطاقة', `<select name="holder">${none(c && c.holder)}${emps.map(e => opt(e.id, e.full_name + (e.emp_no ? ' · ' + e.emp_no : ''), c && c.holder)).join('')}</select>`)}
       ${field('حد البطاقة (اختياري)', inp('limit', c && c.limit ? c.limit : '', 'type="number" min="1" step="0.01"'))}
       ${c ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${c.active ? ' checked' : ''}> ${esc(tr('فعّالة'))}</label>` : ''}</div>
       <p class="muted small">${esc(tr('لا يُحفظ رقم البطاقة كاملا: آخر 4 أرقام فقط.'))}</p>`, {
@@ -90,7 +90,7 @@ VIEWS['#/cards'] = async page => {
   $$('[data-ccx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.ccx), true));
   $$('[data-ccr]', page).forEach(b => b.onclick = () => cardReceiptOpen(b.dataset.ccr).catch(e => toast(e.message)));
   $$('[data-cca]', page).forEach(b => b.onclick = () => { const t = txs.find(x => x.id === b.dataset.cca);
-    modal(tr('إسناد الحركة لموظف'), `<div class="fg">${field('الموظف', `<select name="e"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, t.employee_id)).join('')}</select>`)}</div>`,
+    modal(tr('إسناد الحركة لموظف'), `<div class="fg">${field('الموظف', `<select name="e">${none(t.employee_id)}${emps.map(e => opt(e.id, e.full_name, t.employee_id)).join('')}</select>`)}</div>`,
       { onOk: async f => { await db.rpc('corp_card_assign', { p_txn: t.id, p_emp: blank(f.e) }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-ccd]', page).forEach(b => b.onclick = () => modal(tr('استبعاد الحركة'), `<p class="muted small">${esc(tr('مثل سداد البطاقة نفسه أو حركة مكررة: لا تُرحّل.'))}</p><div class="fg">${field('السبب', inp('r', '', 'required maxlength="300"'), 'wide')}</div>`,
     { ok: 'استبعاد', onOk: async f => { await db.rpc('corp_card_exclude', { p_txn: b.dataset.ccd, p_reason: f.r }); toast(tr('تم')); route(); } }));
@@ -133,14 +133,14 @@ VIEWS['#/lessor'] = async page => {
       { t: 'الحالة', h: r => `<span class="badge ${LSR_ST[r.status][1]}">${esc(tr(LSR_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد عقود', onRow: true })}</div></div>`;
   $('#lsrp', page).onclick = () => printBlock($('#lsrr', page), tr('عقود التأجير (المؤجر)'));
   const form = r => modal(r ? r.no : tr('عقد تأجير'), `<div class="fg">${field('العقار أو المعدة المؤجرة', inp('subject', r ? r.subject : '', 'required maxlength="200"'), 'wide')}
-      ${field('المستأجر (عميل)', `<select name="party" required><option value="">—</option>${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}
+      ${field('المستأجر (عميل)', `<select name="party" required>${none(r && r.party_id)}${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}
       ${field('من', inp('start', r ? r.start_date : today(), 'type="date" required'))}${field('إلى', inp('end', r ? r.end_date : '', 'type="date" required'))}
       ${field('الإيجار لكل فترة (قبل الضريبة)', inp('rent', r ? r.rent : '', 'type="number" min="0.01" step="0.01" required'))}
       ${field('الدورية', `<select name="every">${[1, 3, 6, 12].map(v => opt(v, tr(EV[v]), r ? r.every : 1)).join('')}</select>`)}
       ${field('الفوترة', `<select name="advance">${opt('true', tr('مقدما (أول الفترة)'), String(r ? r.advance : true))}${opt('false', tr('مؤخرا (آخر الفترة)'), String(r ? r.advance : true))}</select>`)}
       ${field('نسبة ضريبة القيمة المضافة %', inp('vat', r ? r.vat_rate : 15, 'type="number" min="0" max="100" step="0.01"'))}
       ${field('تأمين مسترد', inp('deposit', r ? r.deposit : 0, 'type="number" min="0" step="0.01"'))}
-      ${brs.length ? field('الفرع', `<select name="branch"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>
+      ${brs.length ? field('الفرع', `<select name="branch">${none(r && r.branch_id, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>
       <p class="muted small">${esc(tr('نسبة الضريبة يحددها محاسب المنشأة حسب نوع العقار (السكني يختلف عن التجاري)، وتُطبق فقط إذا كانت المنشأة مسجلة في ضريبة القيمة المضافة.'))}</p>`, {
     onOk: async f => { await db.rpc('lessor_lease_save', { p_company: S.cid, p: { id: r ? r.id : null, party: f.party, subject: f.subject, start: f.start, end: f.end, rent: +f.rent, every: +f.every, advance: f.advance === 'true', vat: +f.vat, deposit: +f.deposit || 0, note: f.note, ...(brs.length ? { branch: f.branch || '' } : {}) } });
       toast(tr('تم الحفظ')); route(); } });

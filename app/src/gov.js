@@ -39,7 +39,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   const tab = (q && q.get && q.get('t')) === 'risks' ? 'meetings' : (q && q.get && q.get('t')) || 'meetings';
   const top = tierOn('enterprise');   // 0359: the board from «ريادة»; its pay, the authority matrix and the strategic plan in «مؤسسات»
   if (!top && ['remun', 'doa'].includes(tab)) { page.innerHTML = tierNote('enterprise'); return; }
-  const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), employeesMap()]);
+  const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), namesMap()]);
   const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => !e.end_date);
   const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['register', 'سجل الأعضاء والحضور'], ['remun', 'المكافآت والبدلات'], ['annual', 'التقرير السنوي'], ['shares', 'المساهمون'], ['insiders', 'المطلعون وفترات الحظر'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']].filter(x => top || !['remun', 'doa'].includes(x[0]));
   const alerts = [].concat(al.meetings.map(m => `${esc(tr('اجتماع'))} <b>${esc(m.body)}</b> <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span>${m.place ? ' · ' + esc(m.place) : ''}`),
@@ -58,7 +58,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   if (tab === 'meeting') return govMeetingFile(box, bodies, q);   // 0307
   if (tab === 'shares') return sharesTab(box, q);
   if (['register', 'remun', 'annual', 'insiders'].includes(tab)) return gov27Tab(tab, box);   // 0327
-  const empSel = (n, v) => `<select name="${n}"><option value="">—</option>${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
+  const empSel = (n, v) => `<select name="${n}">${none(v)}${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
 
   if (tab === 'meetings') {
     if (!bodies.length) { box.innerHTML = `<div class="note">${esc(tr('أضف مجلس الإدارة أو اللجان أولا من تبويب «المجالس واللجان».'))}</div>`; return; }
@@ -66,7 +66,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       db.get('gov_docs', { company_id: 'eq.' + S.cid, select: 'id,meeting_id,title,file_name', order: 'created_at' }).catch(() => []), db.get('gov_agenda_items', { company_id: 'eq.' + S.cid, select: 'id,meeting_id,seq,title', order: 'seq' }).catch(() => [])]);
     const resForm = (m, r) => { const vl = r && r.vote_status, lk = m && m.minutes_status === 'approved'; const d = dlg(r ? r.no : tr('قرار جديد'), `<div class="fg">${field('نص القرار', `<textarea name="text" rows="3" maxlength="4000" required>${esc(r ? r.text : '')}</textarea>`, 'wide')}
         ${field('موافق', inp('vf', r && r.votes_for != null ? r.votes_for : '', 'type="number" min="0"'))}${field('معارض', inp('va', r && r.votes_against != null ? r.votes_against : '', 'type="number" min="0"'))}${field('ممتنع', inp('vb', r && r.votes_abstain != null ? r.votes_abstain : '', 'type="number" min="0"'))}
-        ${m ? field('بند جدول الأعمال', `<select name="ag"><option value="">—</option>${ags.filter(x => x.meeting_id === m.id).map(x => opt(x.id, x.seq + '. ' + x.title, r ? r.agenda_id || '' : '')).join('')}</select>`) : ''}
+        ${m ? field('بند جدول الأعمال', `<select name="ag">${none(r ? r.agenda_id || '' : '')}${ags.filter(x => x.meeting_id === m.id).map(x => opt(x.id, x.seq + '. ' + x.title, r ? r.agenda_id || '' : '')).join('')}</select>`) : ''}
         ${field('نتيجة القرار', `<select name="oc"><option value="">—</option>${Object.entries(GOUT).map(([k, v]) => opt(k, tr(v), r ? r.outcome || '' : '')).join('')}</select>`)}${field('سبب الرفض أو التأجيل', inp('on', r ? r.outcome_note || '' : '', 'maxlength="2000"'))}
         ${field('المسؤول عن التنفيذ (موظف)', empSel('emp', r ? r.owner_emp : ''))}${field('أو اسم المسؤول', inp('own', r ? r.owner_name || '' : '', 'maxlength="150"'))}${field('موعد التنفيذ', `<input type="date" name="due" value="${esc(r ? r.due || '' : '')}">`)}
         ${r ? field('الحالة', `<select name="st">${Object.entries(GR_ST).map(([k, v]) => opt(k, tr(v), r.status)).join('')}</select>`) + field('المتابعة', `<textarea name="fu" rows="2" maxlength="4000">${esc(r.followup || '')}</textarea>`, 'wide') : ''}</div>`,
@@ -118,10 +118,10 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   if (tab === 'minutes') return govMinutesTab(box, bodies);   // 0287
   if (tab === 'calendar') return govCalendarTab(box, bodies);   // 0287
   if (tab === 'bodies') {
-    const [mem, users, brr] = await Promise.all([db.get('gov_members', { company_id: 'eq.' + S.cid, order: 'role' }), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => []),
+    const [mem, users, brr] = await Promise.all([db.get('gov_members', { company_id: 'eq.' + S.cid, order: 'role' }), membersNamed(),
       db.get('board_report_rules', { company_id: 'eq.' + S.cid, select: 'body_id,kinds' }).catch(() => [])]);
     const brRules = {}; brr.forEach(x => brRules[x.body_id] = x.kinds || []);
-    const uName = u => { const x = users.find(m => m.user_id === u); return x && x.employee_id && em[x.employee_id] ? em[x.employee_id].full_name : (u || '').slice(0, 8); };
+    const uName = u => { const x = users.find(m => m.user_id === u); return x ? x.name : '—'; };
     const form = b => dlg(b ? b.name : tr('مجلس أو لجنة'), `<div class="fg">${field('الاسم', inp('name', b ? b.name : '', 'maxlength="120" required'))}${field('النوع', `<select name="kind">${Object.entries(GB_KIND).map(([k, v]) => opt(k, tr(v), b ? b.kind : 'board')).join('')}</select>`)}
         ${field('بداية الدورة', `<input type="date" name="tf" value="${esc(b ? b.term_from || '' : '')}">`)}${field('نهاية الدورة', `<input type="date" name="tt" value="${esc(b ? b.term_to || '' : '')}">`)}
         <div class="wide"><h3>${esc(tr('قواعد التصويت والنصاب'))}</h3><p class="muted small" style="margin:0">${esc(tr('أدخلها من نظام المنشأة الأساس أو لائحة اللجنة (للتحقق). وعد يحسب بها النتيجة ولا يفترض قاعدة نظامية.'))}</p></div>
@@ -220,12 +220,12 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind,related_party', order: 'name' }).catch(() => []), db.get('gov_members', { company_id: 'eq.' + S.cid, select: 'id,name' }),
       db.get('gov_resolutions', { company_id: 'eq.' + S.cid, select: 'id,no,text', order: 'created_at.desc', limit: 200 })]);
     const APR = { pending: 'بانتظار الموافقة', board: 'وافق المجلس', assembly: 'وافقت الجمعية العامة', rejected: 'مرفوض' };
-    const form = r => dlg(r ? r.party_name : tr('تعامل مع طرف ذي علاقة'), `<div class="fg">${field('الطرف (من العملاء أو الموردين)', `<select name="p"><option value="">—</option>${ps.map(p => opt(p.id, p.name, r ? r.party_id : '')).join('')}</select>`)}
+    const form = r => dlg(r ? r.party_name : tr('تعامل مع طرف ذي علاقة'), `<div class="fg">${field('الطرف (من العملاء أو الموردين)', `<select name="p">${none(r ? r.party_id : '')}${ps.map(p => opt(p.id, p.name, r ? r.party_id : '')).join('')}</select>`)}
         ${field('أو اسم الطرف', inp('pn', r ? r.party_name : '', 'maxlength="200"'))}${field('العلاقة', inp('rel', r ? r.relation || '' : '', 'maxlength="200" placeholder="' + esc(tr('مثال: يملكها قريب عضو مجلس')) + '"'))}
         ${field('طبيعة التعامل', inp('nat', r ? r.nature : '', 'maxlength="500" required'), 'wide')}${field('المبلغ', inp('amt', r ? r.amount || '' : '', 'type="number" min="0" step="0.01"'))}${field('التاريخ', inp('d', r ? r.date : today(), 'type="date"'))}
-        ${field('العضو صاحب المصلحة', `<select name="m"><option value="">—</option>${mem.map(m => opt(m.id, m.name, r ? r.member_id : '')).join('')}</select>`)}
+        ${field('العضو صاحب المصلحة', `<select name="m">${none(r ? r.member_id : '')}${mem.map(m => opt(m.id, m.name, r ? r.member_id : '')).join('')}</select>`)}
         ${field('الموافقة', `<select name="ap">${Object.entries(APR).map(([k, v]) => opt(k, tr(v), r ? r.approval : 'pending')).join('')}</select>`)}
-        ${field('قرار الموافقة', `<select name="res"><option value="">—</option>${rs.map(x => opt(x.id, x.no + ' · ' + String(x.text).slice(0, 60), r ? r.resolution_id : '')).join('')}</select>`, 'wide')}
+        ${field('قرار الموافقة', `<select name="res">${none(r ? r.resolution_id : '')}${rs.map(x => opt(x.id, x.no + ' · ' + String(x.text).slice(0, 60), r ? r.resolution_id : '')).join('')}</select>`, 'wide')}
         ${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="1000"'), 'wide')}</div><p class="muted small">${esc(tr('العضو صاحب المصلحة لا يستطيع التصويت على القرار المرتبط بتعامله.'))}</p>`,
       async f => { const pn = (f.pn || '').trim() || (ps.find(p => p.id === f.p) || {}).name || '';
         const row = { party_id: blank(f.p), party_name: pn, relation: blank(f.rel), nature: f.nat.trim(), amount: blank(f.amt), date: f.d || today(), member_id: blank(f.m), approval: f.ap, resolution_id: blank(f.res), note: blank(f.note) };
@@ -266,10 +266,10 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   }
 
   if (tab === 'team') {
-    const [mem, team] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), db.get('gov_team', { company_id: 'eq.' + S.cid })]);
+    const [mem, team] = await Promise.all([membersNamed(), db.get('gov_team', { company_id: 'eq.' + S.cid })]);
     const can = has('owner');
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('أمانة المجلس'))}</h2><button type="button" class="btn sm" id="gvlog">${esc(tr('سجل التغييرات'))}</button></div><p class="muted small" style="margin-top:0">${esc(tr('يعيّن المالك أمانة المجلس. من يوم التعيين تكتب الأمانة وحدها، ويطلع المالك دون تعديل، ولا يرى مدير النظام سجلات المجلس. إن أردت الكتابة بنفسك فأضف نفسك.'))}</p>
-      ${tbl([{ t: 'المستخدم', h: m => esc(m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8)) + ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` },
+      ${tbl([{ t: 'المستخدم', h: m => esc(m.name) + (m.role ? ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` : '') },
         { t: 'في أمانة المجلس', h: m => `<input type="checkbox" data-gvt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في أمانة المجلس'))}">` }], mem)}</div>`;
     $$('[data-gvt]', box).forEach(c => c.onchange = async () => { try { await db.rpc('gov_team_set', { p_company: S.cid, p_user: c.dataset.gvt, p_on: c.checked }); S.ta = await db.rpc('team_access', { p_company: S.cid }); toast(tr('تم الحفظ')); route(); } catch (e) { c.checked = !c.checked; toast(e.message); } });
     $('#gvlog', box).onclick = () => areaLog('gov');
@@ -334,22 +334,24 @@ VIEWS['#/board'] = async page => {
   { const iv = document.createElement('div'); $('.head', page).after(iv); boardInvites(iv); }
   $$('[data-evm]', page).forEach(b => b.onclick = () => { const e = evs.find(x => x.id === b.dataset.evm); govEvalForm(e, async (sc, c) => { await db.rpc('gov_eval_answer', { p_eval: e.id, p_scores: sc, p_comment: c }); route(); }); });
   $$('[data-dsc]', page).forEach(b => b.onclick = () => { const d = ds.find(x => x.member_id === b.dataset.dsc);
-    dlg(tr('إفصاح تعارض المصالح') + ' ' + y, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" ${!d || !d.has_conflict ? 'checked' : ''}> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عضويتي'))}</label>
+    dlg(tr('إفصاح تعارض المصالح') + ' ' + y, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" ${d && !d.has_conflict ? 'checked' : ''}> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عضويتي'))}</label>
       <label class="row" style="gap:8px"><input type="radio" name="c" value="yes" style="width:auto" ${d && d.has_conflict ? 'checked' : ''}> ${esc(tr('توجد مصلحة أفصح عنها'))}</label>
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000">${esc(d ? d.details || '' : '')}</textarea>`, 'wide')}
       ${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="4000">${esc(d ? d.related_parties || '' : '')}</textarea>`, 'wide')}</div>`,
-      async () => { const F = $('#mform'), yes = F.querySelector('input[name=c][value=yes]').checked;
+      async () => { const F = $('#mform'), yes = coiPick(F);
         await db.rpc('gov_disclose', { p_member: b.dataset.dsc, p_year: y, p_conflict: yes, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); route(); }, { ok: tr('توقيع وإرسال'), wide: true }); });
   const lists = await Promise.all(mine.map(m => db.rpc('board_reports', { p_body: m.body_id }).then(l => l.map(x => Object.assign(x, { body: m.body_id }))).catch(() => [])));   // last: the buttons above must work before the reports arrive
   boardReportsCard(brBox, [].concat(...lists), id => { const x = [].concat(...lists).find(z => z.id === id); return db.rpc('board_reports', { p_body: x.body, p_id: id }); }, bn);
 };
 
 /* ---------- 0237: board evaluation form (portal with a login, or the private link) ---------- */
+// 0371: a declaration and an evaluation start empty: one press used to sign «no conflict» and to mark 3 for every question
+const coiPick = F => { const x = F.querySelector('input[name=c]:checked'); if (!x) throw new Error(tr('اختر: لا توجد مصلحة، أو توجد مصلحة تفصح عنها')); return x.value === 'yes'; };
 function govEvalForm(e, save) {
   dlg(tr('تقييم المجلس') + ' ' + e.year, `<p class="muted small" style="margin-top:0">${esc(tr('من 1 (ضعيف) إلى 5 (ممتاز). النتائج تُعرض مجمّعة دون اسمك.'))}</p>
-    ${e.questions.map((q, i) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><div class="small"><b class="num">${i + 1}.</b> ${esc(q)}</div><div class="row" style="gap:10px;margin-top:4px">${[1, 2, 3, 4, 5].map(n => `<label class="small"><input type="radio" name="q${i}" value="${n}" style="width:auto" ${n === 3 ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>`).join('')}
+    ${e.questions.map((q, i) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><div class="small"><b class="num">${i + 1}.</b> ${esc(q)}</div><div class="row" style="gap:10px;margin-top:4px">${[1, 2, 3, 4, 5].map(n => `<label class="small"><input type="radio" name="q${i}" value="${n}" style="width:auto"> ${n}</label>`).join('')}</div></div>`).join('')}
     <div class="fg">${field('ملاحظاتك (اختياري)', `<textarea name="c" rows="3" maxlength="2000"></textarea>`, 'wide')}</div>`,
-    async () => { const F = $('#mform'), sc = e.questions.map((q, i) => +((F.querySelector(`input[name=q${i}]:checked`) || {}).value || 0)); await save(sc, F.c.value); toast(tr('شكرا، سُجّل تقييمك')); }, { ok: tr('إرسال'), wide: true });
+    async () => { const F = $('#mform'), sc = e.questions.map((q, i) => +((F.querySelector(`input[name=q${i}]:checked`) || {}).value || 0)), miss = sc.map((x, i) => x ? 0 : i + 1).filter(Boolean); if (miss.length) throw new Error(tr('أجب عن كل الأسئلة. الباقي') + ': ' + miss.join('، ')); await save(sc, F.c.value); toast(tr('شكرا، سُجّل تقييمك')); }, { ok: tr('إرسال'), wide: true });
 }
 
 /* ---------- 0237: the private-link portal of an external member (no login) ---------- */
@@ -385,10 +387,10 @@ async function gpPublicView(token) {
   $$('[data-prv]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('gov_portal_rsvp', { p_token: token, p_invite: b.dataset.prv, p_rsvp: b.dataset.k }); toast(tr('تم الحفظ')); again(); } catch (e) { toast(e.message); } }));
   $$('[data-ev]', box).forEach(b => b.onclick = () => { const e = o.evaluations.find(x => x.id === b.dataset.ev);
     govEvalForm(e, async (sc, c) => { await db.rpc('gov_portal_eval', { p_token: tk(), p_eval: e.id, p_scores: sc, p_comment: c }); again(); }); });
-  if ($('#gpd', box)) $('#gpd', box).onclick = () => dlg(tr('إفصاح تعارض المصالح') + ' ' + o.year, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" checked> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عضويتي'))}</label>
+  if ($('#gpd', box)) $('#gpd', box).onclick = () => dlg(tr('إفصاح تعارض المصالح') + ' ' + o.year, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto"> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عضويتي'))}</label>
       <label class="row" style="gap:8px"><input type="radio" name="c" value="yes" style="width:auto"> ${esc(tr('توجد مصلحة أفصح عنها'))}</label>
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000"></textarea>`, 'wide')}${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="4000"></textarea>`, 'wide')}</div>`,
-    async () => { const F = $('#mform'); await db.rpc('gov_portal_disclose', { p_token: tk(), p_conflict: F.querySelector('input[name=c][value=yes]').checked, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); again(); }, { ok: tr('توقيع وإرسال'), wide: true });
+    async () => { const F = $('#mform'); await db.rpc('gov_portal_disclose', { p_token: tk(), p_conflict: coiPick(F), p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); again(); }, { ok: tr('توقيع وإرسال'), wide: true });
   if (needOtp) box.addEventListener('click', ev => {   // an action before the code: ask for it first (the database refuses anyway)
     if (!ev.target.closest('[data-vt],[data-mdo],[data-mpk],[data-mdn],[data-ev],#gpd,[data-gpma]')) return;
     ev.preventDefault(); ev.stopPropagation(); gpOtpDlg(token, st, again); }, true);

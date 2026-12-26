@@ -2904,7 +2904,7 @@ with sync_playwright() as pw:
     go(o, f'#/projects/{prj}?t=eot'); o.wait_for_selector('#eotn'); o.click('#eotn'); o.wait_for_selector('#dlg[open] input[name=title]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the claim dialog\'s controls are named' + (' · ' + r if r else ''))
     o.fill('#dlg input[name=title]', 'تأخر تسليم الموقع'); o.fill('#dlg input[name=event_from]', '2026-11-01'); o.fill('#dlg input[name=aware_on]', '2026-11-02'); o.fill('#dlg input[name=days_claimed]', '10'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select count(*) from project_eot_claims where project_id='{prj}' and days_claimed = 10") == '1', 'claims (0334): a claim recorded from the project page')
-    for h in ['#/bookings', '#/bookings?t=find', '#/bookings?t=cap', '#/rd', '#/rd?t=grants', '#/myideas', '#/legal?t=bills', '#/legal?t=kb']:
+    for h in ['#/resbook', '#/resbook?t=find', '#/resbook?t=cap', '#/rd', '#/rd?t=grants', '#/myideas', '#/legal?t=bills', '#/legal?t=kb']:
         go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'projects and legal (0334): screen opens, controls named · ' + h + (' · ' + r if r else ''))
     # 0336: the gate and security, exit passes, the fleet report, the suggestion box and board packs open with named controls; a pass, a suggestion and a pack from the screens
     n36 = len(o.errors)

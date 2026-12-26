@@ -247,7 +247,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0053_units_serials.sql**: delivery_post_sn, grn_post_sn, item_serial_guard, item_unit_guard, serial_find, sn_in, sn_list, sn_out, sn_void
 - **0054_hr_extras.sql**: insurance_member_guard
 - **0056_module_report_guard.sql**: grade_exceptions, insurance_alerts, training_plan_summary
-- **0057_marketing.sql**: campaign_guard, crm_lead_campaign_guard, marketing_summary
+- **0057_marketing.sql**: campaign_guard, crm_lead_campaign_guard
 - **0058_projects.sql**: project_child_guard, project_guard, project_summary, require_proj
 - **0059_demo_data.sql**: demo_clear, demo_seed
 - **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content, site_hit
@@ -515,3 +515,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0364_personal_rows_lock.sql**: c64_patch, cs_rma_buyer, cs_rma_cp_trg, shut_cos
 - **0365_store_stock_issue.sql**: c63_patch, sl_books_can, sl_entry_live, sl_issue, sl_issue_back, sl_issue_partial, sl_issue_void, sl_note_for, store_books_count, store_books_cover, store_books_view, store_issue_late, store_issue_return, store_order_issues
 - **0366_stage_findings.sql**: emp_apply_more, employees_file_check, employees_one_id, import_employees, member_branches_set, price_pending_count, scoped_branches, scoped_emps, update_employees
+- **0371_trial_findings_services.sql**: c71_patch, cs_pick, it_replies, lat_digits, marketing_summary, my_audit_ended, names_ok, quick_find_more, require_fin_any, staff_names

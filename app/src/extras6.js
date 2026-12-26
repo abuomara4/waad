@@ -97,11 +97,11 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
       { t: 'الموعد', h: r => x5Time(r.scheduled_at) }, { t: 'الفني', h: r => esc((em[r.assigned_to] || {}).full_name || '—') }, { t: 'الحالة', h: r => fjBadge(r.status) }], ls, { empty: 'لا توجد مهام', onRow: true })}`;
   const emps = Object.values(em).filter(e => !e.end_date);
   const form = j => { const d = modal(j ? j.no : tr('مهمة ميدانية'), `<div class="fg">${field('المهمة', inp('title', j ? j.title : '', 'required maxlength="200"'), 'wide')}
-      ${field('العميل', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, j && j.party_id)).join('')}</select>`)}${field('من تذكرة', `<select name="ticket"><option value="">—</option>${tickets.map(t => opt(t.id, t.no + ' · ' + t.subject, j && j.ticket_id)).join('')}</select>`)}
+      ${field('العميل', `<select name="party">${none(j && j.party_id)}${parties.map(p => opt(p.id, p.name, j && j.party_id)).join('')}</select>`)}${field('من تذكرة', `<select name="ticket">${none(j && j.ticket_id)}${tickets.map(t => opt(t.id, t.no + ' · ' + t.subject, j && j.ticket_id)).join('')}</select>`)}
       ${field('جهة التواصل', inp('contact', j ? j.contact || '' : ''))}${field('الجوال', inp('phone', j ? j.phone || '' : '', 'dir="ltr"'))}${field('العنوان', inp('address', j ? j.address || '' : '', 'maxlength="300"'), 'wide')}
       ${field('خط العرض', inp('lat', j && j.lat != null ? j.lat : '', 'type="number" step="0.000001" dir="ltr"'))}${field('خط الطول', inp('lng', j && j.lng != null ? j.lng : '', 'type="number" step="0.000001" dir="ltr"'))}
-      ${field('الموعد', inp('at', j ? F56.dayOf(j.scheduled_at) + 'T' + F56.hm(j.scheduled_at) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
-      ${field('المهارة المطلوبة', `<select name="skill"><option value="">—</option>${sks.map(s => opt(s.id, s.name, j && j.skill_id)).join('')}</select>`)}${field('مدة الزيارة (دقيقة)', inp('dur', j && j.dur_min ? j.dur_min : 60, 'type="number" min="15" max="1440" step="15"'))}
+      ${field('الموعد', inp('at', j ? F56.dayOf(j.scheduled_at) + 'T' + F56.hm(j.scheduled_at) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned">${none(j && j.assigned_to)}${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
+      ${field('المهارة المطلوبة', `<select name="skill">${none(j && j.skill_id)}${sks.map(s => opt(s.id, s.name, j && j.skill_id)).join('')}</select>`)}${field('مدة الزيارة (دقيقة)', inp('dur', j && j.dur_min ? j.dur_min : 60, 'type="number" min="15" max="1440" step="15"'))}
       ${field('قائمة الفحص (سطر لكل بند)', `<textarea name="cl" rows="3">${esc(j ? j.checklist.map(c => c.t).join('\n') : '')}</textarea>`, 'wide')}
       ${j ? `<label class="row small" style="gap:6px"><input type="checkbox" name="cancel" style="width:auto"> ${esc(tr('إلغاء المهمة'))}</label><div class="wide"><button type="button" class="btn sm" id="fjpl">${esc(tr('عنوان العميل المحفوظ وجهازه'))}</button></div>` : ''}</div>`,
     { onOk: async f => { await db.rpc('field_job_save', { p_company: S.cid, p_id: j ? j.id : null, p: { title: f.title, party: f.party, ticket: f.ticket, contact: f.contact, phone: f.phone, address: f.address, lat: f.lat, lng: f.lng,
@@ -120,8 +120,8 @@ function fjView(j, em) {
 // 0310: the job's place from the customer's saved addresses (with coordinates) and the device from his installed base
 async function fjPlace(j) {
   const [ads, assets] = await Promise.all([db.get('party_addresses', { party_id: 'eq.' + j.party_id, active: 'eq.true', select: 'id,label,city,district,street,lat,lng' }).catch(() => []), db.get('customer_assets', { party_id: 'eq.' + j.party_id, status: 'eq.active', select: 'id,name,serial' }).catch(() => [])]);
-  modal(tr('مكان الزيارة والجهاز'), `<div class="fg">${field('العنوان', `<select name="a"><option value="">—</option>${ads.map(a => opt(a.id, [a.label, a.city, a.district, a.lat != null ? '📍' : ''].filter(Boolean).join(' · '), j.address_id)).join('')}</select>`)}
-      ${field('الجهاز', `<select name="s"><option value="">—</option>${assets.map(a => opt(a.id, a.name + (a.serial ? ' · ' + a.serial : ''), j.asset_id)).join('')}</select>`)}</div>`, {
+  modal(tr('مكان الزيارة والجهاز'), `<div class="fg">${field('العنوان', `<select name="a">${none(j.address_id)}${ads.map(a => opt(a.id, [a.label, a.city, a.district, a.lat != null ? '📍' : ''].filter(Boolean).join(' · '), j.address_id)).join('')}</select>`)}
+      ${field('الجهاز', `<select name="s">${none(j.asset_id)}${assets.map(a => opt(a.id, a.name + (a.serial ? ' · ' + a.serial : ''), j.asset_id)).join('')}</select>`)}</div>`, {
     onOk: async f => { await db.rpc('field_job_place', { p_job: j.id, p_address: f.a || null, p_asset: f.s || null }); toast(tr('تم الحفظ')); route(); } });
 }
 // the technician's own jobs, from the phone

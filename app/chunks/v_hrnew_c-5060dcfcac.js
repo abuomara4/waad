@@ -49,7 +49,7 @@ async function hncLists(page) {
     <p class="muted small">${esc(tr('أمثلة للبنود: طفايات الحريق صالحة ومفحوصة، مخارج الطوارئ خالية، صندوق الإسعافات مكتمل، معدات الوقاية مستعملة، التمديدات الكهربائية سليمة، التخزين على الرفوف آمن.'))}</p>`;
   const form = c => modal(tr(c ? 'تعديل قائمة التفتيش' : 'قائمة تفتيش جديدة'), `<div class="fg">${field('اسم القائمة', inp('name', c ? c.name : '', 'required maxlength="150"'), 'wide')}
       ${field('التكرار', `<select name="freq">${Object.entries(hncFreq).map(([k, t]) => opt(k, tr(t), c ? c.freq : 'weekly')).join('')}</select>`)}
-      ${field('الفرع', `<select name="branch_id"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, c && c.branch_id)).join('')}</select>`)}
+      ${field('الفرع', `<select name="branch_id">${none(c && c.branch_id, tr('كل الفروع'))}${brs.map(b => opt(b.id, b.name, c && c.branch_id)).join('')}</select>`)}
       ${field('المكان', inp('place', c ? c.place || '' : '', 'maxlength="200"'), 'wide')}
       ${field('البنود: بند في كل سطر، وضع * في أول السطر للبند الحرج', `<textarea name="items" rows="10" required>${esc(c ? (c.items || []).map(x => (x.crit ? '* ' : '') + x.q).join('\n') : '')}</textarea>`, 'wide')}</div>
       ${c ? `<label class="row" style="gap:6px"><input type="checkbox" name="active" ${c.active ? 'checked' : ''}> ${esc(tr('القائمة مفعلة'))}</label>` : ''}`,

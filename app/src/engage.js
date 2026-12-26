@@ -61,7 +61,8 @@ async function annHome(page) {
     db.get('surveys', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,title,closes_on' }).catch(() => []),
     db.get('survey_takers', { user_id: 'eq.' + S.session.user.id, select: 'survey_id' }).catch(() => [])]);
   const unread = anns.filter(a => !a.archived_at && (!a.expires_on || a.expires_on >= td) && (a.pinned || !reads.some(r => r.announcement_id === a.id && (!a.requires_ack || r.acked_at))));
-  const waiting = svs.filter(s => (!s.closes_on || s.closes_on >= td) && !took.some(t => t.survey_id === s.id));
+  const waiting = !S.emp && S.boardMember ? [] : svs.filter(s =>   // 0371: staff surveys are not for an outside board member
+    (!s.closes_on || s.closes_on >= td) && !took.some(t => t.survey_id === s.id));
   if (!unread.length && !waiting.length) return;
   const box = document.createElement('div');
   box.innerHTML = unread.map(a => `<div class="card annc" style="margin-bottom:12px;border-inline-start:4px solid var(--gold,#c9a227)"><div class="row" style="justify-content:space-between;gap:8px">

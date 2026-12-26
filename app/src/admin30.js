@@ -168,7 +168,7 @@ async function a3Plan(box, bt) {
         { t: '', h: x => `<button type="button" class="btn sm" data-ep="${x.id}">${esc(tr('تعديل'))}</button>` }], s.spaces, { empty: 'لا توجد مكاتب بعد', page: false })}</div>`).join('') : `<div class="card empty">${esc(tr('ابدأ بإضافة مبنى أو موقع، ثم أدواره ومكاتبه.'))}</div>`}
     ${ov.unseated.length ? `<div class="card"><h2>${esc(tr('موظفون بلا مكان'))} <span class="num">(${ov.unseated.length})</span></h2><p class="small" data-nt>${ov.unseated.slice(0, 300).map(e => esc(e.name)).join('، ')}</p></div>` : ''}</div>`;
   const siteForm = s => modal(tr(s ? 'تعديل الموقع' : 'مبنى أو موقع'), `<div class="fg">${field('الاسم', inp('name', s && s.name, 'required maxlength="120"'), 'wide')}${field('النوع', `<select name="kind">${Object.entries(A3_SITE).map(([k, v]) => opt(k, tr(v), s && s.kind)).join('')}</select>`)}
-      ${field('الفرع', `<select name="branch"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, s && s.branch)).join('')}</select>`)}${field('المدينة', inp('city', s && s.city, 'maxlength="60"'))}${field('المساحة (م²)', inp('area', s && s.area, 'type="number" min="0" step="0.01"'))}
+      ${field('الفرع', `<select name="branch">${none(s && s.branch, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, b.name, s && s.branch)).join('')}</select>`)}${field('المدينة', inp('city', s && s.city, 'maxlength="60"'))}${field('المساحة (م²)', inp('area', s && s.area, 'type="number" min="0" step="0.01"'))}
       ${field('العنوان', inp('address', s && s.address, 'maxlength="300"'), 'wide')}${s ? field('الحالة', `<select name="active">${opt('true', tr('قائم'), String(s.active))}${opt('false', tr('موقوف'), String(s.active))}</select>`) : ''}</div>`,
     { onOk: async f => { if (s) f.id = s.id; await db.rpc('fac_site_save', { p_company: S.cid, p: f }); toast(tr('تم الحفظ')); route(); } });
   const spaceForm = x => modal(tr(x ? 'تعديل المكان' : 'مكتب أو مكان'), `<div class="fg">${field('الموقع', `<select name="site" required>${ov.sites.filter(s => s.active || (x && x.site.id === s.id)).map(s => opt(s.id, s.name, x && x.site.id)).join('')}</select>`, 'wide')}
@@ -297,7 +297,7 @@ async function a3Fines(box, bt) {
   const form = f => modal(tr(f ? 'تعديل المخالفة' : 'مخالفة مرورية'), `<div class="fg">${field('السيارة', `<select name="vehicle" required>${sc.vehicles.map(v => opt(v.id, v.plate, f && f.vehicle_id)).join('')}</select>`)}${field('رقم المخالفة', inp('vno', f && f.violation_no, 'maxlength="40" dir="ltr"'))}
       ${field('وقت المخالفة', inp('at', f ? ADM30.riyadh(f.violated_at).replace(' ', 'T') : '', 'type="datetime-local" required max="' + a3Now().slice(0, 16) + '"'))}${field('المبلغ', inp('amount', f && f.amount, 'type="number" min="0.01" step="0.01" required'))}
       ${field('نوع المخالفة', inp('kind', f && f.kind, 'required maxlength="200"'), 'wide')}${field('المكان', inp('place', f && f.place, 'maxlength="200"'))}${field('آخر موعد للسداد', inp('due', f && f.due_date, 'type="date"'))}
-      ${field('السائق', `<select name="emp"><option value="">${esc(tr('يحدده وعد من الرحلات والتسليم'))}</option>${emps.map(e => opt(e.id, e.full_name, f && f.emp_id)).join('')}</select>`, 'wide')}</div>`,
+      ${field('السائق', `<select name="emp">${none(f && f.emp_id, tr('يحدده وعد من الرحلات والتسليم'))}${emps.map(e => opt(e.id, e.full_name, f && f.emp_id)).join('')}</select>`, 'wide')}</div>`,
     { onOk: async v => { if (f) v.id = f.id; v.at = ADM30.fromRiyadh(v.at); await db.rpc('fleet_fine_save', { p_company: S.cid, p: v }); toast(tr('تم الحفظ')); route(); } });
   a3Act(bt, '#ffn', () => form(null));
   const open = async f => {
@@ -332,7 +332,7 @@ async function a3Acc(box, bt) {
   a3Act(bt, '#fax', () => exportMenu($('#fal', box), 'accidents', tr('الحوادث والتأمين')));
   const form = a => modal(tr(a ? 'تعديل الحادث' : 'حادث'), `<div class="fg">${field('السيارة', `<select name="vehicle" required>${sc.vehicles.map(v => opt(v.id, v.plate, a && a.vehicle_id)).join('')}</select>`)}
       ${field('وقت الحادث', inp('at', a ? ADM30.riyadh(a.happened_at).replace(' ', 'T') : '', 'type="datetime-local" required max="' + a3Now().slice(0, 16) + '"'))}${field('المكان', inp('place', a && a.place, 'maxlength="200"'))}
-      ${field('السائق', `<select name="emp"><option value="">${esc(tr('يحدده وعد من الرحلات والتسليم'))}</option>${emps.map(e => opt(e.id, e.full_name, a && a.emp_id)).join('')}</select>`)}
+      ${field('السائق', `<select name="emp">${none(a && a.emp_id, tr('يحدده وعد من الرحلات والتسليم'))}${emps.map(e => opt(e.id, e.full_name, a && a.emp_id)).join('')}</select>`)}
       ${field('ما حدث', `<textarea name="description" rows="3" maxlength="2000" required>${esc((a && a.description) || '')}</textarea>`, 'wide')}${field('إصابات', `<select name="injuries">${opt('false', tr('لا'), String(a && a.injuries))}${opt('true', tr('نعم'), String(a && a.injuries))}</select>`)}
       ${field('رقم تقرير نجم أو المرور', inp('report_no', a && a.report_no, 'maxlength="60" dir="ltr"'))}${field('الخطأ', `<select name="fault">${Object.entries(A3_FAULT).map(([k, v]) => opt(k, tr(v), a && a.fault)).join('')}</select>`)}
       ${field('نسبة خطأ سائقنا (%)', inp('fault_pct', a && a.fault_pct, 'type="number" min="0" max="100"'))}${field('تقدير الضرر', inp('damage', a && a.damage_est, 'type="number" min="0" step="0.01"'))}

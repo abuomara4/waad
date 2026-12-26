@@ -34,9 +34,9 @@ async function kpiGoalForm(k, done) {
     ${field('المستهدف', inp('target', k ? k.target : '', 'type="number" step="any" required'))}
     ${field('يتحقق عندما تكون القيمة', `<select name="direction">${opt('above', tr('المستهدف أو أعلى'), k ? k.direction : 'above')}${opt('below', tr('المستهدف أو أقل'), k ? k.direction : 'above')}</select>`)}
     ${field('خط التنبيه (اختياري)', inp('warn', k && k.warn != null ? k.warn : '', 'type="number" step="any"'))}
-    ${brs.length ? field('الفرع', `<select name="branch_id"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.code + ' · ' + nm(b), k && k.branch_id)).join('')}</select>`) : ''}
-    ${field('القسم (لمؤشرات الموظفين)', `<select name="dept_id"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(d => opt(d.id, nm(d), k && k.dept_id)).join('')}</select>`)}
-    ${field('النتيجة الرئيسية المرتبطة (OKR)', `<select name="kr_id"><option value="">—</option>${krs.map(r => opt(r.id, r.title, k && k.kr_id)).join('')}</select>`, 'wide')}
+    ${brs.length ? field('الفرع', `<select name="branch_id">${none(k && k.branch_id, tr('كل الفروع'))}${brs.map(b => opt(b.id, b.code + ' · ' + nm(b), k && k.branch_id)).join('')}</select>`) : ''}
+    ${field('القسم (لمؤشرات الموظفين)', `<select name="dept_id">${none(k && k.dept_id, tr('كل الأقسام'))}${deps.map(d => opt(d.id, nm(d), k && k.dept_id)).join('')}</select>`)}
+    ${field('النتيجة الرئيسية المرتبطة (OKR)', `<select name="kr_id">${none(k && k.kr_id)}${krs.map(r => opt(r.id, r.title, k && k.kr_id)).join('')}</select>`, 'wide')}
     ${field('المسؤول', inp('owner_name', k ? k.owner_name || '' : '', 'maxlength="150"'))}
     ${k ? `<label class="row small" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${k.active === false ? '' : ' checked'}> ${esc(tr('نشط'))}</label>` : ''}</div>
     <p class="small muted">${esc(tr('الرقم الفعلي يُحسب من لوحات وعد نفسها للفترة الجارية. كل مستخدم يرى من الأهداف ما تعرضه له لوحاته فقط. النتيجة الرئيسية المرتبطة تأخذ الرقم الفعلي عند «تحديث من بيانات وعد».'))}</p>`,

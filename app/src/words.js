@@ -37,4 +37,8 @@ const AW = (() => {
   }
   return { ar, arMoney, en, enMoney };
 })();
+// a page also answers to the word people type for it in the other language, or to the everyday word
+const PAGE_WORDS = { '#/payroll': 'payroll salary wages رواتب معاشات', '#/leavecal': 'leave vacation holidays اجازات اجازة', '#/att': 'attendance حضور دوام', '#/employees': 'employees staff', '#/sales': 'invoices sales فواتير', '#/purchases': 'bills purchases فواتير المشتريات',
+  '#/items': 'items stock inventory مخزون', '#/projects': 'projects', '#/recruit': 'recruitment jobs hiring', '#/journal': 'journal entries', '#/reports': 'reports income statement balance sheet', '#/tax': 'vat tax ضريبة ضريبه', '#/requests': 'my requests leave request طلب اجازة',
+  '#/payslips': 'payslip salary slip راتبي', '#/settings': 'settings logo الشعار شعار', '#/users': 'users invite', '#/permissions': 'permissions roles', '#/tickets': 'tickets support', '#/it': 'it helpdesk', '#/crm': 'crm leads', '#/eos': 'end of service', '#/quotes': 'quotes quotations', '#/pos': 'pos till cashier' };
 if (typeof module !== 'undefined') module.exports = AW;

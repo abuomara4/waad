@@ -420,6 +420,7 @@ video{-webkit-touch-callout:none}
     if(n===2&&!phone(f.phone.value)){f.phone.focus();return err(T('رقم الجوال بصيغة 05XXXXXXXX.','Mobile as 05XXXXXXXX.')),false}
     if(n===2&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())){f.email.focus();return err(T('البريد الإلكتروني غير صحيح.','Invalid e-mail.')),false}
     return true};
+  var AR=function(t){return /[\u0600-\u06FF]/.test(t||'')?t:''};   // only the database's own words, never a technical sentence
   document.getElementById('lfnext').addEventListener('click',function(){if(check(step))show(step+1)});
   document.getElementById('lfback').addEventListener('click',function(){show(step-1)});
   var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en()?o.getAttribute('data-en'):o.getAttribute('data-ar')})};opts();
@@ -434,7 +435,7 @@ video{-webkit-touch-callout:none}
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
     // confirmed by e-mail; the database refuses that way once the Waad team switches the check on (0273 platform_lawfirm_captcha_set)
     var direct=function(){return fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p})})};
-    var fail=function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(j.code&&TM[j.code]?tm(j.code):(j.message||''))})};
+    var fail=function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(j.code&&TM[j.code]?tm(j.code):AR(j.message))})};
     (TSK?fetch('https://egfygyfmwqxshvwbevdd.supabase.co/functions/v1/lawfirm',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p,token:tok})})
         .then(function(r){return r.status!==503?r:r.clone().json().catch(function(){return {}}).then(function(j){return j.code==='off'?direct():r})}):direct())
     .then(fail)
@@ -447,7 +448,7 @@ video{-webkit-touch-callout:none}
   var lk=/[#&]lfc=([0-9a-f]{64})/.exec(location.hash);
   if(lk){history.replaceState(null,'',location.pathname+location.search);m.style.color='';m.textContent=T('جارٍ تأكيد الطلب…','Confirming…');f.scrollIntoView({block:'start'});
     fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/law_firm_apply_confirm',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p_token:lk[1]})})
-    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'');return j})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(AR(j.message));return j})})
     .then(function(j){m.style.color='#0f766e';m.textContent=j.already?T('طلبكم مؤكد ووصل إلى فريق وعد، سنتواصل معكم.','Your application is confirmed and with the Waad team; we will contact you.'):T('تأكد طلبكم ووصل إلى فريق وعد. نتحقق من الترخيص والبيانات ونتواصل معكم، ثم يصلكم رمز المكتب بالبريد.','Confirmed: your application is with the Waad team. We verify the licence and details and contact you; then your firm code reaches you by e-mail.')})
     .catch(function(x){err(x.message||T('تعذر التأكيد، حاول مرة أخرى.','Could not confirm, try again.'))});}
 })();

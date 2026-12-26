@@ -158,6 +158,15 @@ const AUD_COLS = {
   purchases: [['no', 'الفاتورة'], ['ref', 'رقم المورد'], ['date', 'التاريخ'], ['supplier', 'المورد'], ['subtotal', 'قبل الضريبة', 1], ['vat', 'الضريبة', 1], ['total', 'الإجمالي', 1], ['status', 'الحالة']],
   payments: [['no', 'السند'], ['date', 'التاريخ'], ['direction', 'النوع'], ['party', 'الطرف'], ['amount', 'المبلغ', 1], ['account', 'الحساب'], ['note', 'البيان']],
   assets: [['code', 'الرمز'], ['name', 'الأصل'], ['category', 'الفئة'], ['acquired', 'تاريخ الاقتناء'], ['cost', 'التكلفة', 1], ['salvage', 'القيمة المتبقية', 1], ['life_months', 'العمر بالأشهر', 1], ['status', 'الحالة'], ['disposed_on', 'تاريخ الاستبعاد'], ['disposal_amount', 'مبلغ الاستبعاد', 1]] };
+// 0371: what the auditor reads, in words and in Riyadh time, on the screen and in his file
+const AUD_V = { status: { posted: 'مُرحّل', void: 'ملغى', draft: 'مسودة', active: 'قائم', disposed: 'مستبعد', sold: 'مباع' }, action: { insert: 'إضافة', update: 'تعديل', delete: 'حذف' }, direction: { in: 'قبض', out: 'صرف' } };
+function audVal(k, v) {
+  if (v == null) return '';
+  if (k === 'at' || /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(String(v))) return saT(v);
+  if (k === 'entity') return tblTitle(v); if (k === 'field') return fieldTitle(v);
+  if (k === 'source') return typeof SRC !== 'undefined' && SRC[v] ? tr(SRC[v]) : tr('قيد آلي');
+  return AUD_V[k] && AUD_V[k][v] ? tr(AUD_V[k][v]) : String(v);
+}
 function auditorPortal(list) {
   $('#app').innerHTML = `<div class="auth" style="align-items:flex-start"><div class="abox" style="max-width:1100px;width:100%">${brand()}<div class="card"><div class="row" style="justify-content:space-between;align-items:center">
       <h2 style="margin:0">${esc(tr('بوابة المدقق الخارجي'))}</h2><button class="btn sm" id="aulo">${esc(tr('تسجيل الخروج'))}</button></div>
@@ -172,8 +181,8 @@ function auditorPortal(list) {
     $('#auv').innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(title)} · ${esc(x.company)} · <span class="num">${esc(x.from)} → ${esc(x.to)}</span></b>
         <button class="btn sm pri" id="aux">${esc(tr('تنزيل Excel'))}</button></div>
       <p class="small muted">${esc(tr('عدد السطور'))}: <span class="num">${x.rows.length}</span>${x.rows.length > 500 ? ' · ' + esc(tr('يظهر أول 500 هنا، والملف فيه الكل')) : ''}</p>
-      ${tbl(cols.map(([k, t, n]) => ({ t, r: n ? 1 : 0, h: r => n ? moneyN(r[k]) : esc(r[k] == null ? '' : String(r[k])) })), shown)}`;
-    $('#aux').onclick = () => anSave(xlsxBook([{ name: title, rows: [cols.map(c => tr(c[1]))].concat(x.rows.map(r => cols.map(([k, , n]) => n ? n0(r[k]) : (r[k] == null ? '' : String(r[k]))))) }]), title + '.xlsx');
+      ${tbl(cols.map(([k, t, n]) => ({ t, r: n ? 1 : 0, h: r => n ? moneyN(r[k]) : `<span data-nt>${esc(audVal(k, r[k]))}</span>` })), shown)}`;
+    $('#aux').onclick = () => anSave(xlsxBook([{ name: title, rows: [cols.map(c => tr(c[1]))].concat(x.rows.map(r => cols.map(([k, , n]) => n ? n0(r[k]) : audVal(k, r[k])))) }]), title + '.xlsx');
   } catch (e) { toast(e.message); } }));
 }
 // the owner gives the auditor access (inside the internal audit page)
@@ -192,7 +201,9 @@ async function auditorAccessCard(box) {
       ${field('من تاريخ', `<input type="date" name="f" value="${fyStart(fyPrevEnd())}" required>`)}${field('إلى تاريخ', `<input type="date" name="t" value="${fyPrevEnd()}" required>`)}${field('تنتهي الصلاحية في', `<input type="date" name="x" value="${CPM.addD(now, 60)}" min="${now}" required>`)}</div>`,
     { onOk: async f => { if (f.t < f.f) throw new Error(tr('تاريخ النهاية قبل البداية'));
       await db.ins('audit_access', { company_id: S.cid, auditor: f.aud, email: f.em.trim().toLowerCase(), from_date: f.f, to_date: f.t, expires_on: f.x }); toast(tr('مُنحت الصلاحية')); auditorAccessCard(box); } });
-  $$('[data-axs]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.upd('audit_access', { id: 'eq.' + b.dataset.axs }, { active: false }); auditorAccessCard(box); }));
+  $$('[data-axs]', box).forEach(b => b.onclick = () => busy(b, async () => { const a = rows.find(x => x.id === b.dataset.axs) || {};
+    if (!await confirmBox(tr('إيقاف اطلاع المدقق الخارجي'), (a.auditor || '') + ' · ' + tr('لن يفتح السجلات بعد الآن. لإعادته تُمنح صلاحية جديدة.'), tr('إيقاف'))) return;
+    await db.upd('audit_access', { id: 'eq.' + b.dataset.axs }, { active: false }); auditorAccessCard(box); }));
 }
 
 /* ---------- reference companies (0209): the owner chooses what Waad may say about his company ---------- */

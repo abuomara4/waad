@@ -7,7 +7,8 @@ const PRJ_BILLING = { fixed: 'مقطوعية (سعر ثابت)', hourly: 'زمن
 const TASK_STATUS = { todo: 'لم تبدأ', doing: 'جارية', done: 'منجزة' };
 const TS_STATUS = { submitted: ['بانتظار الاعتماد', 'wait'], approved: ['معتمدة', 'ok'], rejected: ['مرفوضة', 'bad'] };
 const prjOffice = () => has('owner', 'admin') || can('proj');   // runs all projects; otherwise a manager of his own projects (0125)
-const prjPeople = async () => { if (prjOffice()) return employeesMap(true); const m = {}; (await db.rpc('project_people', { p_company: S.cid })).forEach(e => m[e.id] = e); return m; };
+const prjPeople = async () => { if (isHR() || has('finance')) return employeesMap(true);   // 0371: a project manager got only the people whose files he reads (54 of 500)
+   const m = {}; (await db.rpc('project_people', { p_company: S.cid })).forEach(e => m[e.id] = e); return m; };
 const prjBadge = s => `<span class="badge ${s === 'active' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'on_hold' ? 'wait' : 'info'}">${esc(tr(PRJ_STATUS[s] || s))}</span>`;
 const taskBadge = s => `<span class="badge ${s === 'done' ? 'ok' : s === 'doing' ? 'info' : 'wait'}">${esc(tr(TASK_STATUS[s] || s))}</span>`;
 const prjPct = v => v == null ? '—' : `<span class="num">${(+v).toFixed(0)}%</span>`;
@@ -53,12 +54,12 @@ async function projectForm(p) {
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   modal(p ? tr('تعديل المشروع') : tr('مشروع جديد'), `<div class="fg">
     ${field('اسم المشروع', inp('name', v.name, 'required maxlength="150"'), 'wide')}
-    ${field('العميل', `<select name="party_id"><option value="">${esc(tr('— بلا عميل —'))}</option>${parties.map(x => opt(x.id, x.name, v.party_id)).join('')}</select>`)}
+    ${field('العميل', `<select name="party_id">${none(v.party_id, tr('— بلا عميل —'))}${parties.map(x => opt(x.id, x.name, v.party_id)).join('')}</select>`)}
     ${field('نوع العقد', `<select name="billing">${Object.entries(PRJ_BILLING).map(([k, t]) => opt(k, tr(t), v.billing)).join('')}</select>`)}
     ${field('قيمة العقد', inp('contract_value', v.contract_value, 'type="number" step="0.01" min="0"'))}
     ${field('سعر الساعة (للعقد بالساعة)', inp('hourly_rate', v.hourly_rate, 'type="number" step="0.01" min="0"'))}
     ${field('موازنة التكلفة', inp('cost_budget', v.cost_budget, 'type="number" step="0.01" min="0"'))}
-    ${field('مدير المشروع', `<select name="manager_id"><option value="">—</option>${emps.map(e => opt(e.id, ((LANG === 'en' && e.full_name_en) || e.full_name) + ' (' + e.emp_no + ')', v.manager_id)).join('')}</select>`)}
+    ${field('مدير المشروع', `<select name="manager_id">${none(v.manager_id)}${emps.map(e => opt(e.id, ((LANG === 'en' && e.full_name_en) || e.full_name) + ' (' + e.emp_no + ')', v.manager_id)).join('')}</select>`)}
     ${field('الموقع', inp('location', v.location, 'maxlength="200"'))}
     ${field('نسبة محتجز الضمان % (للمستخلصات)', inp('retention_pct', v.retention_pct || 0, 'type="number" step="0.01" min="0" max="100"'))}
     ${field('يُحسب المحتجز على', `<select name="retention_base">${opt('excl', tr('قيمة المستخلص قبل الضريبة'), v.retention_base)}${opt('incl', tr('إجمالي الفاتورة شاملا الضريبة'), v.retention_base)}</select>`)}
@@ -176,8 +177,8 @@ async function projectView(page, id) {
     if (typeof msBillBind === 'function') msBillBind(body);
     bindRows(body.querySelector('.card'), ms, m => msForm(m));
     const taskForm = t => { const d = modal(t ? tr('تعديل المهمة') : tr('مهمة جديدة'), `<div class="fg">${field('عنوان المهمة', inp('title', t ? t.title : '', 'required'), 'wide')}
-      ${field('المرحلة', `<select name="milestone_id"><option value="">—</option>${ms.map(m => opt(m.id, m.name, t && t.milestone_id)).join('')}</select>`)}
-      ${field('المكلّف', `<select name="assignee_id"><option value="">${esc(tr('— بلا تكليف —'))}</option>${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')', t && t.assignee_id)).join('')}</select>`)}
+      ${field('المرحلة', `<select name="milestone_id">${none(t && t.milestone_id)}${ms.map(m => opt(m.id, m.name, t && t.milestone_id)).join('')}</select>`)}
+      ${field('المكلّف', `<select name="assignee_id">${none(t && t.assignee_id, tr('— بلا تكليف —'))}${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')', t && t.assignee_id)).join('')}</select>`)}
       ${field('تاريخ البداية', inp('start_date', t ? t.start_date || '' : '', 'type="date"'))}${field('تاريخ التسليم', inp('due_date', t ? t.due_date || '' : '', 'type="date"'))}
       ${field('المدة بالأيام (للمسار الحرج)', inp('duration_days', t && t.duration_days != null ? t.duration_days : '', 'type="number" min="0" max="3650"'))}
       ${depEditor(tasks, t)}</div>

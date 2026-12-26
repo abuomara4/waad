@@ -44,7 +44,7 @@ async function snBuyDlg(soId) {
   const [rows, sups] = await Promise.all([db.rpc('so_buy_list', { p_company: S.cid }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' })]);
   const mine = rows.filter(r => r.order === soId);
   if (!mine.length) return toast(tr('كل بنود الأمر مغطاة بأوامر شراء مفتوحة'));
-  const d = modal(tr('شراء لأمر البيع'), `<div class="fg">${field('المورد', `<select name="s" required><option value="">—</option>${sups.map(p => opt(p.id, p.name, mine[0].supplier || '')).join('')}</select>`)}${field('التوريد المتوقع', '<input type="date" name="ex">')}
+  const d = modal(tr('شراء لأمر البيع'), `<div class="fg">${field('المورد', `<select name="s" required>${none(mine[0].supplier || '')}${sups.map(p => opt(p.id, p.name, mine[0].supplier || '')).join('')}</select>`)}${field('التوريد المتوقع', '<input type="date" name="ex">')}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="ds" style="width:auto"> ${esc(tr('شحن مباشر: يسلّم المورد البضاعة إلى عنوان العميل في أمر البيع'))}</label></div>
     <div class="tw"><table><thead><tr><th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('غير مغطى'))}</th><th class="r">${esc(tr('المتوفر'))}</th><th class="r">${esc(tr('الكمية'))}</th><th class="r">${esc(tr('السعر'))}</th></tr></thead><tbody>
     ${mine.map(r => { const need = +r.open - +r.pegged; return `<tr><td><span class="num">${esc(r.code)}</span> <span data-nt>${esc(r.name)}</span></td><td class="r num">${need}</td><td class="r num">${r.free == null ? '—' : +r.free}</td>

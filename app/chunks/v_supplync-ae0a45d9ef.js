@@ -198,7 +198,7 @@ VIEWS['#/batchcerts'] = async (page, arg) => {
   scvX(page, '#scvt', 'شهادات جودة الدفعات');
   const edit = (c, d0) => { const v = c || d0, ls = v.lines || [];
     const dlg = modal(tr(c ? 'تعديل الشهادة' : 'شهادة جودة دفعة'), `<div class="fg">${field('الدفعة', inp('batch', v.batch || '', 'maxlength="60"'))}${field('تاريخ الإنتاج', `<input type="date" name="made_on" value="${esc(v.made_on || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="expiry" value="${esc(v.expiry || '')}">`)}
-        ${field('الكمية', inp('qty', v.qty ?? '', 'type="number" min="0" step="any"'))}${field('العميل (اختياري)', `<select name="party"><option value="">—</option>${custs.map(p => opt(p.id, p.name, v.party_id || '')).join('')}</select>`)}</div>
+        ${field('الكمية', inp('qty', v.qty ?? '', 'type="number" min="0" step="any"'))}${field('العميل (اختياري)', `<select name="party">${none(v.party_id || '')}${custs.map(p => opt(p.id, p.name, v.party_id || '')).join('')}</select>`)}</div>
       <div class="tw"><table><thead><tr><th>${esc(tr('الخاصية'))}</th><th>${esc(tr('المواصفة'))}</th><th>${esc(tr('طريقة الفحص'))}</th><th>${esc(tr('النتيجة'))}</th><th>${esc(tr('مطابق'))}</th></tr></thead><tbody id="scvls">
         ${[...ls, {}, {}].map((l, i) => `<tr data-scvl="${i}"><td><input name="lp${i}" value="${esc(l.p || '')}" maxlength="200" aria-label="${esc(tr('الخاصية'))}"></td><td><input name="ls${i}" value="${esc(l.spec || '')}" maxlength="200" aria-label="${esc(tr('المواصفة'))}"></td>
           <td><input name="lm${i}" value="${esc(l.method || '')}" maxlength="200" aria-label="${esc(tr('طريقة الفحص'))}"></td><td><input name="lr${i}" value="${esc(l.result || '')}" maxlength="200" aria-label="${esc(tr('النتيجة'))}"></td><td><input type="checkbox" name="lo${i}" style="width:auto" ${l.ok ? 'checked' : ''} aria-label="${esc(tr('مطابق'))}"></td></tr>`).join('')}</tbody></table></div>
@@ -230,7 +230,7 @@ VIEWS['#/drivers'] = async (page, arg, q) => {
   const disp = has('owner', 'admin') || can('stock');   // who dispatches: sees the drivers' positions (driver_where / driver_track)
   const t = (q && q.get('t')) === 'cod' || !disp ? 'cod' : 'now';
   const head = `<div class="head"><div><h1>${esc(tr('المندوبون والتحصيل عند التسليم'))}</h1><div class="muted">${esc(tr('آخر موقع لكل مندوب أثناء التوصيل، وما معه من تحصيل، وتسوية النقد عند تسليمه.'))}</div></div><div class="row">${scvXBtn()}${scvSetBtn()}</div></div>
-    ${scvTabs('#/drivers', [...(disp ? [['now', 'المندوبون الآن']] : []), ['cod', 'التحصيل والتسوية']], t)}`;
+    ${scvTabs('#/drivers', [...(disp ? [['now', 'المندوبون الآن']] : []), ...(can('sales') || has('owner', 'admin', 'finance') ? [['cod', 'التحصيل والتسوية']] : [])], t)}`;
   if (t === 'now') {
     const [rows, cfg] = await Promise.all([db.rpc('driver_where', { p_company: S.cid }), db.rpc('scmc_settings_get', { p_company: S.cid })]);
     const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 6e4); return m < 60 ? m + ' ' + tr('دقيقة') : Math.round(m / 60) + ' ' + tr('ساعة'); };
@@ -266,7 +266,7 @@ VIEWS['#/scmkpi'] = async (page, arg, q) => {
   if (!(can('stock') || can('sales') || can('purch') || has('owner', 'admin', 'finance') || can('je') || can('reports'))) return scvDeny(page);
   const t = (q && q.get('t')) || 'board', [from, to] = scvPeriod(q), ext = `&from=${from}&to=${to}`;
   const head = `<div class="head"><div><h1>${esc(tr('مؤشرات سلسلة الإمداد'))}</h1><div class="muted">${esc(tr('التسليم للعملاء في الموعد وكاملا، ونسبة التلبية والنفاد، ودقة الجرد، وتكلفة الوحدة المنتجة والتوصيل، في لوحة واحدة.'))}</div></div><div class="row">${scvXBtn()}${scvSetBtn()}</div></div>
-    ${scvTabs('#/scmkpi', [['board', 'اللوحة'], ['otif', 'في الموعد وكاملا'], ['fill', 'التلبية والنفاد'], ['acc', 'دقة الجرد'], ['cost', 'التكلفة']], t, ext)}${scvPForm(from, to)}`;
+    ${scvTabs('#/scmkpi', [['board', 'اللوحة'], ['otif', 'في الموعد وكاملا'], ['fill', 'التلبية والنفاد'], ...(can('stock') || has('owner', 'admin', 'finance') || can('je') || can('reports') ? [['acc', 'دقة الجرد'], ['cost', 'التكلفة']] : [])], t, ext)}${scvPForm(from, to)}`;
   const done = (sel, name) => { scvPBind(page, '#/scmkpi?t=' + t); scvSetBind(page); scvX(page, sel, name); };
   if (t === 'board') {
     const r = await db.rpc('scm_dashboard', { p_company: S.cid, p_from: from, p_to: to }), o = r.otif || {}, f = r.fill || {}, s = r.stockout || {}, a = r.accuracy || {}, dv = r.delivery || {}, st = r.stock || {}, m = r.mfg || {}, pu = r.purch || {}, sp = r.suppliers || {}, dr = r.drivers || {}, mk = r.made || {}, sc = r.subcon || {};
