@@ -26061,6 +26061,37 @@ select t.err(q, '42501|مصرح', 'closed (0370): a plain employee, ' || n) from
 select t.ok((select count(*) = 0 from public.nursing_hours), 'closed (0370): nor does he read the nursing hours');
 reset role; select set_config('request.jwt.claim.sub', '', false);
 
+-- ================= 0372: a branch rule for every table with an employee, a user or a branch =================
+reset role; select set_config('request.jwt.claim.sub', :'o66', false) \g /dev/null
+update public.employees set manager_id = (select employee_id from public.members where user_id = :'h66') where id = :'r3_66';
+select id as r9_72 from public.employees where company_id = :'c66' and emp_no = '6609' \gset
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037201', 'r372@test'), ('00000000-0000-0000-0000-000000037202', 'j372@test');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c66', '00000000-0000-0000-0000-000000037201', 'accountant', :'r9_72'), (:'c66', '00000000-0000-0000-0000-000000037202', 'accountant', :'j7_66');
+insert into public.letters(company_id, employee_id, ref_no, kind, data) select :'c66', id, 'L72-' || emp_no, 'employment', '{}' from public.employees where id in (:'r3_66', :'r9_72', :'j7_66');
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount) select :'c66', id, 2026, 1, 'invoiced', 100, 5, 5 from public.employees where id in (:'r9_72', :'j7_66');
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.ok((select string_agg(ref_no, ',' order by ref_no) = 'L72-6603,L72-6607' from public.letters where company_id = :'c66' and ref_no like 'L72-%'), 'branch rule (0372): a limited HR officer reads the letters of his branch and of whoever reports to him, not of the others');
+select t.ok((select count(*) = 2 from public.letters_fp where company_id = :'c66' and ref_no like 'L72-%'), 'branch rule (0372): the masked view says the same');
+select t.ok((select count(*) = 0 from public.members where user_id = '00000000-0000-0000-0000-000000037201') and (select count(*) = 1 from public.members where user_id = '00000000-0000-0000-0000-000000037202') and (select count(*) = 1 from public.members where user_id = :'h66'), 'branch rule (0372): the accounts of his people and his own');
+reset role; update public.members set branches = array[:'bj66'::uuid] where user_id = :'f66'; set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+update public.members set must_change_password = true where company_id = :'c66' and role = 'accountant'; delete from public.members where user_id = '00000000-0000-0000-0000-000000037201';
+reset role;
+select t.ok((select not must_change_password from public.members where user_id = '00000000-0000-0000-0000-000000037201') and (select must_change_password from public.members where user_id = '00000000-0000-0000-0000-000000037202'), 'branch rule (0372): a limited finance manager changes the accountants of his branch only (he could remove any before)');
+set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok(public.commission_approve(:'c66', 2026, 1) = 1, 'branch rule (0372): he approves the commissions of his people');
+reset role; select t.ok((select string_agg(status, ',' order by status) = 'approved,calculated' from public.commissions where company_id = :'c66' and year = 2026 and month = 1), 'branch rule (0372): ... and the others wait');
+-- what waits for him stays open whatever the branch
+insert into public.appr_requests(company_id, no, doc_type, rpc, args, amount, title, maker, maker_name, steps, step, status, branch_id)
+  select :'c66', 'AP72-' || g, 'purchase', 'x', '{}', 10, 'طلب', :'o66', 'المالك', case g when 1 then jsonb_build_array(jsonb_build_object('users', jsonb_build_array(:'f66'), 'roles', '[]'::jsonb)) else jsonb_build_array(jsonb_build_object('users', jsonb_build_array(:'u66'), 'roles', '[]'::jsonb)) end, 0, 'pending', :'br66' from generate_series(1, 2) g;
+set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok((select string_agg(no, ',') = 'AP72-1' from public.appr_requests where no like 'AP72-%'), 'branch rule (0372): an approval of another branch is read by whoever it waits for, and by nobody else with a limit');
+select set_config('request.jwt.claim.sub', :'u66', false);
+select t.ok((select count(*) = 2 from public.appr_requests where no like 'AP72-%') and (select count(*) = 3 from public.letters where ref_no like 'L72-%'), 'branch rule (0372): without a limit nothing changes');
+reset role; update public.members set branches = array[:'br66'::uuid, :'bj66'::uuid] where user_id = :'f66'; update public.employees set manager_id = null where id = :'r3_66'; delete from public.members where user_id in ('00000000-0000-0000-0000-000000037201', '00000000-0000-0000-0000-000000037202');
+-- once per statement, never once per row
+select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(proj_can|proj_mgr|emps_scope_ok|branches_scope_ok)\((company_id|project_id|ARRAY)'), 'branch rule (0372): no rule asks for the project or the branch row by row',
+  (select string_agg(distinct tablename, ' ') from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(proj_can|proj_mgr|emps_scope_ok|branches_scope_ok)\((company_id|project_id|ARRAY)'));
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

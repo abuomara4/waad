@@ -4,7 +4,7 @@
 reset role;
 create schema if not exists pb;
 create table pb.v(k text primary key, id uuid);
-insert into pb.v select k, gen_random_uuid() from unnest(array['uo','uh','uf','um','ua','ut','ux','uc']) k;   -- owner, limited HR, finance, manager, accountant; the target; HR without a limit; a colleague of his own branch
+insert into pb.v select k, gen_random_uuid() from unnest(array['uo','uh','uf','um','ua','ut','ux','uc','ug']) k;   -- owner, limited HR, finance, manager, accountant; the target; HR and finance without a limit; a colleague of his own branch
 insert into auth.users(id, email) select id, k || '@probe.test' from pb.v;
 select set_config('request.jwt.claim.sub', (select id::text from pb.v where k = 'uo'), false) \g /dev/null
 insert into pb.v select 'co', public.create_company('منشأة المسبار', '300000000036643', '1010036604');
@@ -19,9 +19,9 @@ select e.id, c.id, 'PB' || upper(e.k), case e.k when 'et' then 'زاهر الم�
 update public.employees set manager_id = (select id from pb.v where k = 'eb') where id = (select id from pb.v where k = 'et');
 update public.employees set manager_id = (select id from pb.v where k = 'em') where id = (select id from pb.v where k = 'ec');
 insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict)
-select c.id, u.id, case u.k when 'uh' then 'hr' when 'uf' then 'finance' when 'um' then 'manager' when 'ux' then 'hr' else 'accountant' end, (select id from pb.v where k = 'e' || right(u.k, 1) and u.k <> 'ux'),
-       case when u.k not in ('ut','ux','uc') then array[(select id from pb.v where k = 'bm')] end, u.k in ('uh','uf')
-  from pb.v u, pb.v c where u.k in ('uh','uf','um','ua','ut','ux','uc') and c.k = 'co';
+select c.id, u.id, case u.k when 'uh' then 'hr' when 'uf' then 'finance' when 'ug' then 'finance' when 'um' then 'manager' when 'ux' then 'hr' else 'accountant' end, (select id from pb.v where k = 'e' || right(u.k, 1) and u.k not in ('ux','ug')),
+       case when u.k not in ('ut','ux','uc','ug') then array[(select id from pb.v where k = 'bm')] end, u.k in ('uh','uf')
+  from pb.v u, pb.v c where u.k in ('uh','uf','um','ua','ut','ux','uc','ug') and c.k = 'co';
 do $$ declare p text; begin   -- the accountant holds every permission
   for p in select distinct perm from public.finance_permissions loop
     begin insert into public.member_perms(company_id, user_id, perm) select c.id, u.id, p from pb.v u, pb.v c where u.k = 'ua' and c.k = 'co' on conflict do nothing; exception when others then null; end; end loop; end $$;
@@ -151,9 +151,10 @@ do $$ begin perform pb.run(); perform pb.run_own(); end $$;
 -- open on purpose. Colleagues talk, meet and swap shifts across branches, anyone reports an incident anywhere; choosing a colleague by name;
 -- «this number is taken» and «not found» in a file name the number he typed; the frame of a round (its name and settings), not its people;
 -- a move the owner scheduled is applied on its day; the service times of all tickets follow the company's setting; salary raises by the matrix
--- and payroll differences look only at the people he sees, a round gets only his people added.
+-- and payroll differences look only at the people he sees, a round gets only his people added;
+-- «may he manage these objectives» is answered with no; an approval he may not take names its number; anybody asks to join a training or leaves it, wherever it is held.
 select t.ok(x.l is null, 'branch probe (0366): no function answers or changes anything about a person, a user or a record of another branch', x.l) from (
-  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance,review_cycle_add}'::text[])) x;
+  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance,review_cycle_add,okr_can_manage,appr_act_many,train_enroll,train_withdraw,training_company}'::text[])) x;
 select t.ok(x.l is null, 'branch probe (0366): no list names him, except where colleagues are chosen', x.l) from (
   select string_agg(distinct fn || ' (' || who || ')', ' ') l from pb.out where verdict = 'LISTS' and fn <> all('{chat_people,cs_people,delegation_people,member_names,project_people,tender_people,adm_team_list,member_grants_list,import_contracts,import_documents,import_employees,update_employees}'::text[])) x;
 -- a call that stopped at another question before the branch (a made-up word, a number) proves nothing: there the text must ask for the branch
@@ -165,9 +166,9 @@ select t.ok(x.l is null, 'branch probe (0366): and where the call could not get 
     and (g.a ~ '\mp_[a-z_]*(emp|employee|user|branch|manager|driver|assigned|member)[a-z_]* uuid' or g.s ~ '->>\s*''([a-z_]*_)?(emp|employee|employee_id|user|branch|branch_id|driver|to_emp|assigned)'''
       or g.a ~ '\mp_(?!company)[a-z]+ uuid' and exists(select 1 from sc where g.s ~ ('(from|update|into|join)\s+public\.' || sc.tn || '\M')))
     -- asked by a function, a view or a trigger they go through
-    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate,trial_balance_full}'::text[])
+    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate,trial_balance_full,okr_progress}'::text[])
     -- company-level records, a shop's own till, and those that only name a colleague as responsible, driver, approver or invited
-    and g.n <> all('{access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
+    and g.n <> all('{careers_apply,corr_refer,custom_role_save,delegation_set,event_followup,headcount_decide,it_catalog_order,it_ticket_update,pos_park,project_hours,project_invoice_hours,referral_submit,vehicle_ack,access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
 -- the other half: with a colleague, a record and the branch of his own, or with nothing chosen (as a screen opens), nothing is refused for the
 -- branch. Whole-company figures (need_all_branches) and the whole payroll are the exceptions; the rest ask him to name a branch of his.
 select t.ok(x.l is null, 'branch probe (0366): on his own branch nobody is told that it is not his', x.l) from (
@@ -176,5 +177,92 @@ select t.ok(x.l is null, 'branch probe (0366): on his own branch nobody is told 
      and g.fn <> all('{deferred_tax_calc,fx_acct_post,tax_dep_to_book,vat_apport_year_post,payroll_prepare,hse_save,ga_viol_save,member_branches_set}'::text[])) x;
 select t.ok((select count(distinct fn) > 400 from pb.good where who = 'uh' and got like 'R:%') and (select count(distinct fn) > 400 from pb.good where who = 'uf' and got like 'R:%'), 'branch probe (0366): and most functions do answer him',
   (select string_agg(who || ' ' || n, ', ') from (select who, count(distinct fn) n from pb.good where got like 'R:%' group by 1) z));
+-- the column that says whose row it is: a person (e), a user (u) or a branch (b). Whoever is only named on it (a driver, a custodian, the one
+-- who wrote it) does not make it his
+create function pb.pcol(n text) returns text language sql immutable as $$
+  select case when n in ('branch_id', 'branch') then 'b' when n in ('employee_id', 'emp', 'emp_id', 'employee', 'holder_emp') then 'e' when n = 'user_id' then 'u' else '' end $$;
+-- ===== the tables themselves: every table with an employee, a user or a branch, read and written directly as the app may do =====
+create table pb.trow(tbl text, own boolean, rid tid, j jsonb, cols text, child boolean not null default false);
+-- p_all: the row names the person in every such column; otherwise one column at a time is not needed: a rule that lets him in by any of them would show it
+-- p_child: the second round, the lines of such a row: tables without a column of their own whose foreign key names one
+create function pb.tfill(p_own boolean, p_child boolean default false) returns void language plpgsql as $$
+declare e_ text := case when p_own then 'ec' else 'et' end; u_ text := case when p_own then 'uc' else 'ut' end; b_ text := case when p_own then 'bm' else 'bt' end; t text; col record; cols text; vals text; k text; rid tid; j jsonb; allc text;
+begin
+  set local session_replication_role = replica;
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not in ('employees','members','branches','companies','company_subscriptions')
+             and exists(select 1 from pg_attribute a where a.attrelid = c.oid and a.atttypid = 'uuid'::regtype and pb.pcol(a.attname) <> '' and not a.attisdropped) <> p_child
+             and (not p_child or exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = c.oid and cardinality(fk.conkey) = 1)) order by 1 loop
+      cols := ''; vals := '';
+      for col in select a.attname n, format_type(a.atttypid, null) ty, a.attnotnull nn, a.atthasdef or a.attidentity <> '' df, a.attgenerated <> '' gen from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum loop
+        continue when col.gen;
+        k := case when col.n = 'company_id' then '(select id from pb.v where k = ''co'')'
+          when col.ty = 'uuid' and pb.pcol(col.n) <> '' then format('(select id from pb.v where k = %L)', case pb.pcol(col.n) when 'e' then e_ when 'u' then u_ else b_ end)
+          when col.ty = 'uuid' and p_child and exists(select 1 from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)])
+            then (select quote_literal(z.j->>'id') || '::uuid' from pg_constraint fk join pb.trow z on z.tbl = fk.confrelid::regclass::text and z.own = p_own and not z.child and z.j ? 'id' where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)] limit 1)
+          when col.ty = 'uuid[]' and col.n ~ 'branch' then format('array[(select id from pb.v where k = %L)]', b_)
+          when col.nn and not col.df then case when col.ty = 'uuid' then 'gen_random_uuid()' when col.ty in ('text', 'character varying') then '''x'' || gen_random_uuid()::text' when col.ty = 'date' then 'public.riyadh_today()' when col.ty like 'timestamp%' then 'now()'
+            when col.ty in ('jsonb', 'json') then '''{}''::jsonb' when col.ty = 'boolean' then 'true' when col.ty like '%[]' then '''{}''' when col.ty like 'time%' then 'time ''08:00''' when col.ty = 'inet' then '''127.0.0.1''::inet' when col.ty = 'bytea' then '''\x00''::bytea' when col.ty ~ '^(integer|bigint)' then '(floor(random() * 1e6) + 1)::int' else '(floor(random() * 8) + 1)::int' end end;
+        if k is not null then cols := cols || ',' || quote_ident(col.n); vals := vals || ',' || k; end if;
+      end loop;
+      select string_agg(quote_ident(a.attname), ',' order by a.attnum) into allc from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.attidentity <> 'a';
+      begin
+        execute format('insert into public.%I(%s) select %s returning ctid, to_jsonb(%I.*)', t, substr(cols, 2), substr(vals, 2), t) into rid, j;
+        insert into pb.trow values (t, p_own, rid, j, allc, p_child);
+      exception when unique_violation then   -- one of him is there already
+        execute format('select ctid, to_jsonb(%I.*) from public.%I where to_jsonb(%I.*)::text ~ $1 limit 1', t, t, t) into rid, j using (select string_agg(v1.id::text, '|') from pb.v v1 where v1.k in (e_, u_, b_)); insert into pb.trow values (t, p_own, rid, j, allc);
+      when others then insert into pb.trow values (t, p_own, null, to_jsonb(sqlerrm), null, p_child); end;
+  end loop;
+end $$;
+-- the people's own rows of the two lists of the company
+create function pb.tbase() returns void language sql as $$
+  insert into pb.trow select 'members', v.k = 'uc', m.ctid, to_jsonb(m.*), (select string_agg(quote_ident(attname), ',' order by attnum) from pg_attribute where attrelid = 'public.members'::regclass and attnum > 0 and not attisdropped and attgenerated = '') from public.members m join pb.v v on v.id = m.user_id and v.k in ('ut', 'uc');
+  insert into pb.trow select 'employees', v.k = 'ec', m.ctid, to_jsonb(m.*), (select string_agg(quote_ident(attname), ',' order by attnum) from pg_attribute where attrelid = 'public.employees'::regclass and attnum > 0 and not attisdropped and attgenerated = '') from public.employees m join pb.v v on v.id = m.id and v.k in ('et', 'ec') $$;
+create table pb.tout(tbl text, who text, own boolean, seen boolean, upd boolean, del boolean, ins boolean);
+create function pb.trun(p_who text[]) returns void language plpgsql as $$
+declare r record; w text; s boolean; u boolean; d boolean; i boolean; n int; c text;
+begin
+  foreach w in array p_who loop
+    perform set_config('request.jwt.claim.sub', (select id::text from pb.v where k = w), false);
+    for r in select * from pb.trow where rid is not null loop
+      s := false; u := false; d := false; i := false;
+      select quote_ident(a.attname) into c from pg_attribute a where a.attrelid = ('public.' || r.tbl)::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and has_column_privilege('authenticated', a.attrelid, a.attnum, 'update') order by a.attnum desc limit 1;
+      begin
+        set local session_replication_role = replica; set local role authenticated;
+        begin execute format('select count(*) from public.%I where ctid = $1', r.tbl) into n using r.rid; s := n > 0; exception when insufficient_privilege then null; end;
+        if c is not null then begin execute format('update public.%I set %s = %s where ctid = $1', r.tbl, c, c) using r.rid; get diagnostics n = row_count; u := n > 0; raise exception using errcode = 'ZZ002'; exception when insufficient_privilege then null; when sqlstate 'ZZ002' then null; end; end if;
+        begin execute format('delete from public.%I where ctid = $1', r.tbl) using r.rid; get diagnostics n = row_count; d := n > 0; raise exception using errcode = 'ZZ002'; exception when insufficient_privilege then null; when sqlstate 'ZZ002' then null; end;
+        begin execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I, $1)', r.tbl, r.cols, r.cols, r.tbl) using r.j || case when jsonb_typeof(r.j->'id') = 'string' then jsonb_build_object('id', gen_random_uuid()) else '{}' end; i := true; raise exception using errcode = 'ZZ002';
+          exception when insufficient_privilege then null; when sqlstate 'ZZ002' then null; when unique_violation then i := true; end;
+        raise exception using errcode = 'ZZ003', message = concat_ws(',', s, u, d, i);
+      exception when sqlstate 'ZZ003' then c := sqlerrm; when others then c := 'false,false,false,false'; insert into pb.tout values (r.tbl || ' ' || sqlerrm, w, r.own, null, null, null, null); end;
+      insert into pb.tout values (r.tbl, w, r.own, split_part(c, ',', 1)::boolean, split_part(c, ',', 2)::boolean, split_part(c, ',', 3)::boolean, split_part(c, ',', 4)::boolean);
+    end loop;
+  end loop;
+end $$;
+-- a stranger writes them, so a default of auth.uid() names none of the people below
+select set_config('request.jwt.claim.sub', gen_random_uuid()::text, false) \g /dev/null
+select pb.tfill(false), pb.tfill(true) \g /dev/null
+select pb.tfill(false, true), pb.tfill(true, true), pb.tbase() \g /dev/null
+do $$ begin perform pb.trun(array['uh', 'uf', 'um', 'ua', 'ux', 'ug']); end $$;
+-- open on purpose, with the reason:
+--   who is on a team, and the names a request is routed to: adm_team, gov_team, grc_team, it_team, legal_team, ga_agents, cs_teams, cs_team_members
+--   the company's own set-up and calendar: appr_rules, cost_centers, grc_settings, mfg_settings, rooms, room_bookings, work_sites (read), okr_objectives (read)
+--   work of the company without a branch, done by its office: crm_activities, project_members, rfq_committee, rfq_tech_scores, policy_draft_votes
+--   the owner's own request, which waits for whoever answers it: owner_password_requests. The till's shift: pos_shifts, by its own roles
+select t.ok(x.l is null, 'branch rule (0372): someone limited to branches sees and changes no row of another branch, table by table', x.l) from (
+  select string_agg(distinct o.tbl || ' (' || o.who || ')', ' ') l from pb.tout o where not o.own and (o.seen or o.upd or o.del or o.ins) and exists(select 1 from pb.trow r where r.tbl = o.tbl and not r.child) and o.who in ('uh', 'uf', 'um', 'ua')
+     and o.tbl <> all('{adm_team,gov_team,grc_team,it_team,legal_team,ga_agents,cs_teams,cs_team_members,appr_rules,cost_centers,grc_settings,mfg_settings,rooms,room_bookings,crm_activities,project_members,rfq_committee,rfq_tech_scores,policy_draft_votes,owner_password_requests,pos_shifts}'::text[])
+     and not (o.tbl in ('work_sites', 'okr_objectives') and not (o.upd or o.del or o.ins))) x;
+select t.ok(x.l is null, 'branch rule (0372): nor a file behind such a row', x.l) from (
+  select string_agg(distinct o.tbl || ' (' || o.who || ')', ' ') l from pb.tout o where not o.own and (o.seen or o.upd or o.del or o.ins) and o.tbl in (select unnest(public.file_tables())) and o.who in ('uh', 'uf', 'um', 'ua')) x;
+select t.ok(x.l is null, 'branch rule (0372): on the rows of his own branch he does all that his role does without a limit', x.l) from (
+  select string_agg(o.tbl || ' (' || o.who || ')', ' ') l from pb.tout o join pb.tout n on n.tbl = o.tbl and n.own and n.who = case o.who when 'uh' then 'ux' else 'ug' end
+   where o.own and o.who in ('uh', 'uf') and o.tbl <> all('{corp_card_settlements,journal_line_dims,store_issues,store_issue_lines}'::text[])   -- 0272, 0320, 0365: of the whole company, or by the branch of the entry and of the order
+     and (o.seen, o.upd, o.del, o.ins) is distinct from (n.seen, n.upd, n.del, n.ins)) x;
+-- a table the probe could not fill, or one nobody may read directly, is judged by its text
+select t.ok(x.l is null, 'branch rule (0372): every table with an employee, a user or a branch has a rule, is closed, or was looked at above', x.l) from (
+  select string_agg(r.tbl, ' ') l from (select tbl from pb.trow where not child group by tbl having bool_or(rid is null)) r
+   where exists(select 1 from pg_policies z where z.schemaname = 'public' and z.tablename = r.tbl and z.permissive = 'PERMISSIVE') and not exists(select 1 from pg_policies z where z.schemaname = 'public' and z.tablename = r.tbl and coalesce(z.qual, '') ~ 'scoped_') and r.tbl <> all('{grc_settings,mfg_settings,pos_shifts}'::text[])) x;   -- one row a company, or one open shift
+select t.ok((select count(distinct tbl) > 240 from pb.tout where not own), 'branch rule (0372): the probe reached the tables', (select count(distinct tbl)::text from pb.tout where not own));
 select format('%s passed, %s failed', count(*) filter (where ok), count(*) filter (where not ok)) as summary from t.results \gset
 \warn :summary
