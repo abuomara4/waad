@@ -25680,7 +25680,7 @@ reset role; select set_config('request.jwt.claim.sub', :'o75', false); set role 
 select public.settlement_act(:'fs75', 'approve', null, 'اعتماد المالك');
 select t.err($$select public.settlement_post('$$ || :'fs75' || $$', '$$ || :'td75' || $$'::date + 1, '5200', '1120')$$, 'المستقبل', 'settlement (0370): no entry in the future');
 select public.settlement_post(:'fs75', :'td75', '5200', '1120') as j75 \gset
-select t.ok((select sum(debit) = :tot75 and sum(credit) = :tot75 from public.journal_lines where entry_id = :'j75') and (select status = 'paid' and entry_id = :'j75' from public.final_settlements where id = :'fs75'), 'settlement (0370): the entry is the approved sum and it is paid with it');
+select t.ok((select sum(debit) = sum(credit) and sum(credit) filter (where account_code = '1120') = :tot75 from public.journal_lines where entry_id = :'j75') and (select status = 'paid' and entry_id = :'j75' from public.final_settlements where id = :'fs75'), 'settlement (0370): the entry pays the approved sum (its other accounts: 0375) and it is paid with it');
 select t.err($$select public.settlement_post('$$ || :'fs75' || $$', '$$ || :'td75' || $$', '5200', '1120')$$, 'مصروفة', 'settlement (0370): once');
 -- H4: its entry reversed
 select public.reverse_journal(:'j75', :'td75') is not null as z75 \gset
@@ -25802,7 +25802,7 @@ delete from public.holidays where company_id = :'c75';
 select t.eq((select days from public.requests where id = :'hl75'), 5, 'holiday (0370): taken back, so is the day');
 select t.ok((select late_min = 40 and extra_min = 0 from public.attendance where id = :'ho75'), 'holiday (0370): taken back, the day is as it was');
 update public.attendance set check_in = public.riyadh_ts(:'sun75', '00:30'), check_out = public.riyadh_ts(:'sun75', '00:50') where id = :'ho75'; select public.att_recalc(:'ho75');
-select t.eq((select early_min from public.attendance where id = :'ho75'), 540, 'early (0370): never more than the shift (9 hours)');
+select t.eq((select early_min from public.attendance where id = :'ho75'), 480, 'early (0370, 0375): never more than the shift without its break (8 hours)');
 
 -- H5: moved, several at once, and after the company changed how it counts
 insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'c75', :'e2', 'leave', 'annual', 'approved', :'sun75'::date + 200, :'sun75'::date + 229, 30) returning id as hm75 \gset
@@ -26376,6 +26376,18 @@ select case when public.riyadh_today() - (:'b81'::date - 1) <= 30 then t.err($$s
   else t.ok(true, 'closed days (0375): the last closed day is more than thirty days ago') end;
 reset role;
 
+-- the same figures as a payroll line with everything in it: unpaid leave, a day of absence, sick leave beyond thirty days, lateness
+delete from public.attendance where employee_id = :'e7' and day in (t.day81(:'b81', 5), t.day81(:'b81', 6), t.day81(:'b81', 7), t.day81(:'b81', 9));
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days) values (:'c81', :'e7', 'leave', 'unpaid', 'approved', t.day81(:'b81', 5), t.day81(:'b81', 5), 1), (:'c81', :'e7', 'leave', 'unpaid', 'approved', t.day81(:'b81', 6), t.day81(:'b81', 6), 1),
+  (:'c81', :'e7', 'leave', 'sick', 'approved', :'a81'::date - 60, :'a81'::date - 31, 30), (:'c81', :'e7', 'leave', 'sick', 'approved', t.day81(:'b81', 9), t.day81(:'b81', 9), 1);
+update public.employees set end_date = :'z81', end_reason = 'agree' where id = :'e7';
+select public.payroll_line_recalc(:'rb81', :'e7');
+select set_config('request.jwt.claim.sub', :'o81', false);
+select t.ok((x->>'absent_days')::numeric = 3 and (x->>'absent')::numeric = 800 and (x->>'sick')::numeric = 66.67 and (x->>'late')::numeric = 66.67 and (x->>'net')::numeric = (select net from public.payroll_lines where run_id = :'rb81' and employee_id = :'e7'),
+  'settlement (0375): two unpaid days and one of absence 800.00, a sick day at three quarters 66.67, two hours late 66.67: the same net as the payroll', x::text || (select row_to_json(l)::text from public.payroll_lines l where run_id = :'rb81' and employee_id = :'e7')) from (select public.settlement_calc(:'e7', :'z81', 'agree')->'last' x) z;
+-- the month was paid while he was still at work: what came after the last day it counted is paid here, and nothing of the wage twice
+alter table public.payroll_lines disable trigger user; update public.payroll_lines set att_through = :'a81'::date + 19 where run_id = :'ra81' and employee_id = :'e4'; alter table public.payroll_lines enable trigger user;
+select t.ok((x->>'covered')::boolean and (x->>'amount')::numeric = 0 and x->>'from' = (:'a81'::date + 20)::text and (x->>'ot')::numeric = 104.17 and (x->>'net')::numeric = 104.17, 'settlement (0375): two hours after the payroll of his last month was closed: (9,000 + 3,500) / 240 x 2 = 104.17', x::text) from (select public.settlement_calc(:'e4', :'b81'::date - 1, 'employer', null, :'b81'::date - 1)->'last' x) z;
 -- E19, E22, E24
 insert into public.branches(company_id, code, name) values (:'c81', 'J81', 'جدة 375') returning id as bj81 \gset
 insert into public.holidays(company_id, day, name, branch_ids) values (:'c81', :'b81'::date + 5, 'عطلة جدة', array[:'bj81']::uuid[]);

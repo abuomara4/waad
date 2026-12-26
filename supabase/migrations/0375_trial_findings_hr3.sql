@@ -359,6 +359,10 @@ begin
   return case when er > 0 and tk > 0 and abs(er - tk) > 0.02 then round(b * tk / er, 2) else b end;
 end $$;
 revoke all on function public.gosi_line_base(uuid, uuid) from public, anon, authenticated;
+select pg_temp.p75('housing_inkind_set', $a$   where id = p_emp and company_id = p_company;
+end$a$, $n$   where id = p_emp and company_id = p_company;
+  perform public.payroll_recalc_emp(p_emp);   -- 0375: the draft payroll follows, as for any change of the wage
+end$n$);
 select pg_temp.p75('gosi_report', $a$         public.gosi_base(w.rate_basic, public.gosi_housing_for(e, w.rate_basic, w.rate_housing)), l.gosi, l.employer_gosi,$a$, $n$         public.gosi_line_base(p_run, l.employee_id), l.gosi, l.employer_gosi,   -- 0375: as it was worked out$n$);
 select pg_temp.p75r('gosi_report', $a$              then (select public.gosi_base(p.rate_basic,$a$, $b$from public.wage_month(l.employee_id, pms, pme) p) end,$b$, 'e7db238f115e20fa0f57c0ceb40f3024',
 $n$              then (select public.gosi_line_base(x.run_id, l.employee_id) from public.payroll_lines x where x.run_id = any(prs) and x.employee_id = l.employee_id limit 1) end,$n$);
