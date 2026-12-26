@@ -634,7 +634,7 @@ function waPhone(p) {   // Saudi numbers in any usual form, and international nu
   if (/^9665\d{8}$/.test(d)) return d;
   return !/^966/.test(d) && (/^(\+|00)/.test(s) ? /^[1-9]\d{7,14}$/ : /^[1-9]\d{10,14}$/).test(d) ? d : '';
 }
-const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(xClean(text));
+const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(sarWords(xClean(text)));
 const waBtn = (phone, text, label = 'إرسال واتساب', cls = 'btn wa') => `<a class="${cls}" target="_blank" rel="noopener" href="${esc(waUrl(phone, text))}">${esc(label)}</a>`;
 async function credentialsBox(e, pw, warnConfirm, mail) {
   let held = {}; if (e.id) { try { held = await contactHeld(e.id, e.phone, ''); } catch (er) { held = { phone: true }; } if (held.phone) e = { ...e, phone: '' }; }   // 0358

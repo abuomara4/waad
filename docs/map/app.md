@@ -400,6 +400,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/shipments` | supplynv.js |
 | `#/shoporders` | extras6.js |
 | `#/sign` | sign.js |
+| `#/sitereqs` | contracting.js |
 | `#/sod` | fingaps.js |
 | `#/sop` | supplynv.js |
 | `#/sopurch` | supplynv.js |
@@ -478,7 +479,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **admin8.js**: adm24, admB, admDesk, admNav, admNavEmp, admNavOffice, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
 - **admrpt.js**: ADM_S, admrB, admrNav, admrNavEmp, admrNotifs, appLink, blockSlides, bpChg, bpFmt, bpackForm, bpackHtml, bpackSlides, bpackView, chatAttachBtn, chatFilesBind, chatFilesHtml, chatFilesLoad, chatFilesSend, dtm, gateCfg, gateKeys, gateLog, gatePasses, gateRounds, imgSmaller, mpassHtml, mpassOpen, mpassPrint, odtSave, pptxSave, qrBox, qrCam, secAny, secDesk
 - **admrpure.js**: ADMR
-- **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
+- **agreements.js**: agBadge, agCan, agDue, agForm, agLeft, agMonths, agNotifs, agPeriodAmount, agRenews, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
@@ -494,10 +495,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **consumer60.js**: cnAll, cnArt, cnChq, cnClaimView, cnDate, cnDel, cnLeft, cnReady, cnRsc, cnRscNew, cnRscView, cnSel, cnSet, cnState, cnTabs, cnTbl, cnTrade
 - **consumer60pure.js**: CP6
 - **consumer60w.js**: cpBuyerField, cpContact, cpItemDlg, cpLoad, cpNotifs, cpOn, cpPortalBox, cpRecallBox, cpRmaBox, cpWarrantyNote
-- **contracting.js**: cpmCard, dlg, prjRetDue, projectDocsTab, projectHandoverTab, projectSiteTab, projectSubsTab
-- **core.js**: CAM_OK, IN_APP, accessNote, accountDeleteBox, adminEmail, afterRest, api, api0, appReady, applyLang, applyTheme, apprLike, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authPending, authPendingTake, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, bootCalls, brand, busy, camify, can, canAct, changePasswordView, chunkPrefetchList, codeAfterApproval, companyCodeBox, companyReset, confirmBox, csOpts, csvSafe, ctxFetch, ctxSame, curSign, curTheme, cycleTabs, dLoc, daysAr, dbAll, dbT, deadLinks, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, emptyPick, enF, endedView, errWords, esc, escN, expandPaged, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, fpHid, govR, has, hijriNum, hijriOn, homeHash, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isMgr, isStandalone, keepSaved, langBtn, langPick, lazyView, learnName, learnNames, legalOpen, legalR, listSearch, loadBar, loadContext, loadNotifs, lockedView, markWide, mayBuy, mayOpen, membersNamed, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, msgTr, myLangSave, n0, nameControl, nameSafe, namesFor, namesMap, namesOf, navCan, navIcon, navItems, navMerge, navNiche, needChunk, needNumber, noEmpNote, noVatNote, none, onHash, onJob, onboardView, openAttachment, openById, opt, payPrep, pendingForMe, pendingForMe0, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printFoot, printHead, printNeeds, printPrefs, printWhenReady, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, roleLabel, route, routeDenied, routeModule, rowSkip, sVat, saT, salesAsk, salesAskBtn, savedMark, savedName, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, staffNames, startTab, subLive, subRO, sureBtn, tabShow, tbl, tblBar, tblBind, tblDraw, tblPrune, tblRow, tblTop, teamOnly, teamRows, tierNote, tierOn, toast, today, toggleTheme, totpFactors, tr, trNum, trRun, trTo, trWalk, trialEnd, userNames, usesOn, vatReg, viewOnlyPage, waadInvoicePrint, waadReady, waadReadyNow, withTeam, xClean, xE, xT, xlDir, xlGet, xlS, zatcaKick
+- **contracting.js**: cpmCard, dlg, mrIssue, prjRetDue, projectDocsTab, projectHandoverTab, projectSiteTab, projectSubsTab
+- **core.js**: CAM_OK, IN_APP, accessNote, accountDeleteBox, adminEmail, afterRest, api, api0, appReady, applyLang, applyTheme, apprLike, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authPending, authPendingTake, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, bootCalls, brand, busy, camify, can, canAct, changePasswordView, chunkPrefetchList, codeAfterApproval, companyCodeBox, companyReset, confirmBox, csOpts, csvSafe, ctxFetch, ctxSame, curSign, curTheme, cycleTabs, dLoc, daysAr, dbAll, dbT, deadLinks, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, emptyPick, enF, endedView, errWords, esc, escN, expandPaged, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, fpHid, govR, has, hijriNum, hijriOn, homeHash, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isMgr, isStandalone, keepSaved, langBtn, langPick, lazyView, learnName, learnNames, legalOpen, legalR, listSearch, loadBar, loadContext, loadNotifs, lockedView, markWide, mayBuy, mayOpen, membersNamed, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, msgTr, myLangSave, n0, nameControl, nameSafe, namesFor, namesMap, namesOf, navCan, navIcon, navItems, navMerge, navNiche, needChunk, needNumber, noEmpNote, noVatNote, none, onHash, onJob, onboardView, openAttachment, openById, opt, payPrep, pendingForMe, pendingForMe0, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printFoot, printHead, printNeeds, printPrefs, printWhenReady, printWith, prjSees, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, roleLabel, route, routeDenied, routeModule, rowSkip, sVat, saT, salesAsk, salesAskBtn, sarWords, savedMark, savedName, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, staffNames, startTab, subLive, subRO, sureBtn, tabShow, tbl, tblBar, tblBind, tblDraw, tblPrune, tblRow, tblTop, teamOnly, teamRows, tierNote, tierOn, toast, today, toggleTheme, totpFactors, tr, trNum, trRun, trTo, trWalk, trialEnd, userNames, usesOn, vatReg, viewOnlyPage, waadInvoicePrint, waadReady, waadReadyNow, waitNotifs, withTeam, xClean, xE, xT, xlDir, xlGet, xlS, zatcaKick
 - **cpm.js**: CPM
-- **cs.js**: catName, catOpts, csBase, csContractsView, csCust, csCustom, csData, csDeny, csDur, csEvTxt, csFields, csFieldsHtml, csHelpUrl, csHelpView, csLate, csMe, csNewTicket, csNm, csNotifs, csPick, csProblems, csSla, csTicketPage, csTime, hcToken, portalTicketsBox, pplOpts, rmaForm, tkBadge
+- **cs.js**: catName, catOpts, csBase, csContractsView, csCust, csCustom, csData, csDeny, csDur, csEvTxt, csFields, csFieldsHtml, csHelpUrl, csHelpView, csLate, csMe, csMyComplaints, csNewTicket, csNm, csNotifs, csPick, csProblems, csSla, csTicketPage, csTime, hcToken, portalTicketsBox, pplOpts, rmaForm, tkBadge
 - **custom.js**: cfCollect, cfCols, cfDefs, cfFields, cfLabel, cfLoad, cfVal, cfView
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
@@ -574,7 +575,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **ics.js**: ICS, icsSave
 - **imp66pure.js**: IMP66
 - **inventory.js**: blindCount, bomCost, countView, invSheet, itemImport, itemUnits, itemsAll, moOps, roWhy, stockLevels, trForm, trView, whField, whList, whMap, whName
-- **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
+- **it.js**: itCatalogOrder, itDT, itFormK, itKbList, itKbOpen, itLevel, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView, termsDialog, termsGate, termsT
@@ -624,7 +625,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **priv58.js**: p58Doc, p58Letter, p58Std
 - **priv58pure.js**: dlClean, dlDefault, dlGrid, dlHit, dlInt, dlIssues, dlMove, dlSet, dlSize, dlSnap, dlZones, fpFormDrop, fpPartRoute, fpRouteKinds
 - **proj8.js**: depEditor, depGet, msBillBind, msBillCol, prjBudgetTab, prjCloseTab, prjFormGet, prjFormX, prjLinksTab, prjTabX, prjTabsX, ragDot
-- **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
+- **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjNames, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
 - **projects2.js**: bindMsPick, coPublicView, coQty, coToken, projNotifs, projectChangesTab, projectClaimsTab, projectRisksTab, riskCls
 - **projpure.js**: PRG
 - **purchase.js**: certForm, grnView, poBadge, poBillCap, poForm, poLineName, poLookups, poSheet, poStock, poView, prClassify
@@ -636,7 +637,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **recarchive.js**: archAuto, archDl, archManual, archName, archOpen, archTabs, archYear
 - **receipt_text.js**: receiptCheck, receiptFromText
 - **receipts.js**: ocrRead, ocrText, ocrWorker, receiptInfo, receiptKey, receiptReader, receiptRow, receiptSummary
-- **renewal.js**: instCard, renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, supTabs
+- **renewal.js**: instCard, renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, stoppedText, supTabs
 - **renewal_admin.js**: instAdminCard, raInstBadge, raLog, raMods, raScore, raSettings, raTemplate, raTouch
 - **report.js**: rpBars, rpBrand, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips, rvBind, rvEnd, rvKind, rvOf, rvSign, rvTaskBtn, rvTop
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals

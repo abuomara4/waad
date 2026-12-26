@@ -581,7 +581,7 @@ const IT_MORE = {
       box.innerHTML = `<a href="#/it?t=reviews" class="small back">${esc(tr('مراجعات الصلاحيات'))}</a>`;
       const c = itCard(box, { title: r.no + ' · ' + r.title, rows: items, empty: 'لا توجد بنود', note: tr('موعد الانتهاء') + ' ' + r.due_on + ' · ' + tr('لم يُقرر') + ': ' + items.filter(i => !i.decision).length,
         head: r.status === 'open' ? `<button class="btn" id="itrc">${esc(tr('إغلاق المراجعة'))}</button>` : '',
-        cols: [{ t: 'الموظف', h: i => esc(i.person || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(i.level || '—') },
+        cols: [{ t: 'الموظف', h: i => esc(i.person || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i)) },
           { t: 'المراجع', h: i => esc(i.reviewer_name || '—') }, { t: 'القرار', h: i => i.decision ? `<span class="badge ${i.decision === 'keep' ? 'ok' : 'bad'}">${esc(tr(i.decision === 'keep' ? 'إبقاء' : 'سحب'))}</span> <span class="small muted">${esc(i.decided_by || '')}${i.note ? ' · ' + esc(i.note) : ''}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }] });
       if ($('#itrc', c)) $('#itrc', c).onclick = async () => { const x = await db.rpc('it_review_close', { p_id: cur }); toast(tr('أُغلقت المراجعة') + ' · ' + tr('لم يُقرر') + ' ' + x.undecided); route(); };
       return; }

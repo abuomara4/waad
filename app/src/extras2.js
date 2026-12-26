@@ -168,7 +168,7 @@ async function quotePublicView(token) {
 }
 async function quoteLinkDialog(doc, party) {
   const t = await db.rpc('quote_link_get', { p_id: doc.id }), url = location.origin + location.pathname + '#/q/' + t;
-  const msg = tr('السادة') + ' ' + party.name + tr('،') + '\n' + tr('مرفق عرض السعر رقم') + ' ' + doc.no + ' ' + tr('بقيمة') + ' ' + money(doc.total) + '.\n' + tr('للاطلاع عليه وقبوله أو رفضه:') + '\n' + url;
+  const msg = tr('السادة') + ' ' + party.name + tr('،') + '\n' + tr('مرفق عرض السعر رقم') + ' ' + doc.no + ' ' + tr('بقيمة') + ' ' + sarWords(money(doc.total)) + '.\n' + tr('للاطلاع عليه وقبوله أو رفضه:') + '\n' + url;
   const d = modal(tr('رابط العرض للعميل'), `<p class="small">${esc(tr('يفتح العميل العرض بدون تسجيل دخول ويقبله أو يرفضه. عند القبول يتحول إلى أمر بيع تلقائيا.'))}</p><input id="qurl" readonly dir="ltr" value="${esc(url)}">
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="qcp">${esc(tr('نسخ الرابط'))}</button>${party.phone ? waBtn(party.phone, msg, tr('إرسال واتساب'), 'btn wa') : ''}
       ${party.email ? `<a class="btn" href="mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(tr('عرض سعر') + ' ' + doc.no)}&body=${encodeURIComponent(msg)}">${esc(tr('إيميل'))}</a>` : ''}<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a></div>`, {});

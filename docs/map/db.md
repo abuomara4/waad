@@ -202,6 +202,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0365_store_stock_issue.sql**: store_issue_backs, store_issue_lines, store_issues
 - **0370_trial_findings_hr2.sql**: leave_changes, nursing_hours, payroll_takes, payroll_takes_gaps, settle_links
 - **0375_trial_findings_hr3.sql**: settlement_takes
+- **0376_trial_findings_g.sql**: agreement_renewals
 
 ## Functions
 
@@ -307,7 +308,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0128_access_log.sql**: access_add, company_export
 - **0129_staff_password_help.sql**: staff_password_dismiss
 - **0130_leave_seha_abroad.sql**: requests_leave_guard, sick_preview, sick_split, sick_verify
-- **0133_agreements.sql**: agreements_due, agreements_guard
+- **0133_agreements.sql**: agreements_guard
 - **0134_weekly_report.sql**: weekly_report_due
 - **0135_approval_delegation.sql**: delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
 - **0136_branches.sql**: member_branch_set
@@ -349,7 +350,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0178_recruit_mailbox.sql**: mail_application_add, mail_application_assign, mail_application_dismiss, recruit_can, recruit_mail_skip, recruit_mailbox_off, recruit_mailbox_result, recruit_mailboxes_due
 - **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, wage_line_calc, wage_week_prepare, wage_week_set_line
 - **0180_variants_promos_rfqlink_approvals.sql**: pos_coupon_check, pos_promo_fits, pos_promo_live, pos_promos_active, purchase_appr_guard, rfq_invite, variants_generate
-- **0181_contracting_site.sql**: housing_guard, mr_decide, project_site_guard, project_task_deps_guard, project_template_apply, project_template_save, sc_save
+- **0181_contracting_site.sql**: housing_guard, project_site_guard, project_task_deps_guard, project_template_apply, project_template_save, sc_save
 - **0182_restaurant.sql**: kitchen_bump, pos_order_cancel, pos_order_clean, pos_order_pay, pos_order_save, pos_order_send
 - **0183_nurture_activity.sql**: platform_activity, trial_nurture_due, trial_nurture_mark
 - **0185_security_hardening.sql**: party_company_guard
@@ -396,7 +397,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0229_group_currencies.sql**: group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_pres_set, group_summary, my_group_ids
 - **0230_card_payments.sql**: card_pay_confirm, platform_card_settings, platform_card_settings_set
 - **0231_approval_engine_2.sql**: appr_can_act, appr_expand, appr_inbox, appr_norm, appr_rule_for, appr_rules_guard, appr_stats, appr_user_has_role, doa_apply
-- **0232_it_2.sql**: it_hr_events, it_numbers, it_sla_report, it_tasks_guard, it_ticket_links_guard, it_ticket_problem
+- **0232_it_2.sql**: it_hr_events, it_numbers, it_tasks_guard, it_ticket_links_guard, it_ticket_problem
 - **0233_contracts_clm.sql**: agreement_clauses_set, agreement_review, agreement_signed, clause_approve, clm_guard, ensure_legal_accounts, legal_provision_set, obligation_next, obligations_due
 - **0234_governance_2.sql**: gov_alerts, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_open, policy_meta_set, policy_version
 - **0235_group_ownership.sql**: group_ownership_guard
@@ -525,3 +526,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0373_branch_rule_documents.sql**: doc_scope_need, member_branch_default, member_projects, member_sees, member_sees_branch, scoped_cc_ids, scoped_docs
 - **0374_finance_findings2.sql**: accounts_control_seed, asset_sale_note, asset_sale_void, asset_sell, bank_match_many, bank_open_book, cash_flow, cash_flow_indirect, cf_accounts, cf_cash, cf_indirect, cf_lines, claim_rev_mark, cn_out_wh, cnl_vat_code, customer_credits, customer_refund, expired_ok, export_country, export_proof_ok, export_proof_save, exports_open, je_dead, party_advance, party_loose, price_approver_names, rescission_pay_void, si_no_rev, si_rep_follow, sil_zero_rate_guard, vat_filed_guard, vat_line_code, vatex_text, zz_p374
 - **0375_trial_findings_hr3.sql**: emp_day_hours, fines_back, gosi_line_base, hour_basis_set, loans_settled, ot_by_day, pay_account_left, payroll_ready, pen_griev_until, raise_unpaid, settle_debts, settle_month, settled_back, settlement_entry, settlement_je_lines, settlement_parts
+- **0376_trial_findings_g.sql**: agreement_renew, agreement_renew_do, agreements_due, agreements_renew_due, board_name, c76_patch, campaign_invoiced, cs_reg_reply, it_sla_report, mr_decide, mr_issue, mr_scope_ids, my_project_tasks, my_task_report, proj_names, project_billed, project_branch, project_branch_backfill, project_tasks_given, safety_due, site_requests, term_months, w76_push_due, waited_bell
