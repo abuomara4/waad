@@ -3,6 +3,14 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('26 ديسمبر 2026', '26 December 2026', [
+  ('تطبيق الجوال (0363): حفظ ملفات Excel وPDF وفتح المرفقات والطباعة من داخل التطبيق، وعرض أوضح عند تدوير الجوال',
+   'The phone app (0363): saving Excel and PDF files, opening attachments and printing from inside the app and a clearer view when the phone is held sideways'),
+  ('«حذف حسابي» (0363): يطلب المستخدم حذف حساب دخوله من داخل النظام ويتابع طلبه، وتبقى سبعة أيام للتراجع بعد الموافقة، ثم يُفرَّغ الحساب وتبقى سجلات المنشأة واسم من اعتمد فيها',
+   'Delete my account (0363): a user asks for the sign-in account to be deleted from inside the system and follows the request, seven days remain to change one\'s mind after approval, then the account is emptied while the company\'s records and the names of those who approved in them stay'),
+  ('حماية أدق (0364): قفل الحساب والتحقق بخطوتين يشملان كل ما يخص الشخص، ومنه ملفات المجلس والبلاغات والاعتمادات',
+   'Tighter protection (0364): the account lock and two-step verification now cover everything tied to a person, including board files, tickets and approvals'),
+  ('إصلاحات: تذكيرات الاعتماد تصل لمن فعّل التحقق بخطوتين، ومدة الضمان النظامي للإصلاح لا تتغير عند حفظ ملاحظة',
+   'Fixes: approval reminders reach people who use two-step verification, and the statutory warranty period of a repair no longer changes when a note is saved'),
   ('حماية المستهلك والتجار (0360): شاشة جاهزية للنظامين الجديدين بالمواد والروابط الرسمية وتواريخ السريان في مايو 2027، ومتابعة فسخ العقود ورد المبالغ ومواعيد التسليم، وعداد إخطار المورد بالنقص أو العيب مع خطاب جاهز',
    'Consumers and traders (0360): a readiness screen for the two new laws with their articles, official links and dates in May 2027, follow-up of cancelled contracts, refunds and delivery dates, and a countdown for telling a supplier about a shortage or defect with a ready letter'),
   ('مراكز الخدمة (0360): تقدير الإصلاح وموافقة العميل من رابطه الخاص، والضمان النظامي يُحسب من تاريخ التسليم، وضمان المنشأة الأطول يظهر باسم «ضمان إضافي»',
