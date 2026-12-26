@@ -335,7 +335,7 @@ create or replace function public.cf_accounts(p_company uuid) returns table(code
 -- the sale shows as the money received. The part of a bill or invoice that is a fixed asset is investing also when it is paid later (IAS 7 paragraph 16).
 -- What is paid on a lease before and after it starts is financing (IFRS 16 paragraph 50), its VAT and interest operating as before
 create or replace function public.cf_lines(p_company uuid, p_from date, p_to date) returns table(gid uuid, src text, code text, type text, line text, cf text, act text, amt numeric)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public set enable_nestloop = on as $$
   with ac as materialized (select * from public.cf_accounts(p_company)),
   ent as (
     select e.id, coalesce(o.source, e.source) src, coalesce(o.source_id, e.source_id) sid from public.journal_entries e left join public.journal_entries o on o.id = e.reverses
@@ -363,23 +363,24 @@ language sql stable security definer set search_path = public as $$
                             when n.cf in ('inv', 'fin') then n.cf else 'op' end, case when n.split and n.shr > 0 then n.amt - round(n.amt * n.shr, 2) else n.amt end) x
    where x.amt <> 0 $$;
 
+-- (cf_cash and cf_indirect join only what cf_lines gave, and the planner cannot know how much that is: without nested loops 100,000 entries take seconds)
 -- the money itself: each event's cash, given to its activities. When an activity moves the other way (goods got on a lease or on credit) it is set against
 -- the others, so only money that really moved is shown, and the sum is always the change of the cash accounts
 create or replace function public.cf_cash(p_company uuid, p_from date, p_to date) returns table(gid uuid, act text, line text, code text, amount numeric)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public set enable_nestloop = off as $$
   with l as materialized (select * from public.cf_lines(p_company, p_from, p_to)),
   c as (select l.gid, -sum(l.amt) c from l where l.act = 'cash' group by 1 having sum(l.amt) <> 0),
-  a0 as (select l.gid, l.act, sum(l.amt) n from l join c on c.gid = l.gid where l.act <> 'cash' group by 1, 2),
-  a as (select * from a0 union all select c.gid, 'op', c.c - coalesce((select sum(z.n) from a0 z where z.gid = c.gid), 0) from c),   -- lines of another branch that the reader does not see
+  a0 as materialized (select l.gid, l.act, sum(l.amt) n from l join c on c.gid = l.gid where l.act <> 'cash' group by 1, 2),
+  a as (select * from a0 union all select c.gid, 'op', c.c - coalesce(z.n, 0) from c left join (select a0.gid, sum(a0.n) n from a0 group by 1) z on z.gid = c.gid),   -- lines of another branch that the reader does not see
   a1 as (select a.gid, a.act, sum(a.n) n from a group by 1, 2 having sum(a.n) <> 0),
   a2 as (select a1.gid, a1.act, a1.n, c.c, sum(a1.n) over (partition by a1.gid order by a1.act) run, sum(a1.n) over (partition by a1.gid) tot from a1 join c on c.gid = a1.gid where sign(a1.n) = sign(c.c)),
-  a3 as (select a2.gid, a2.act, round(a2.c * a2.run / a2.tot, 2) - round(a2.c * (a2.run - a2.n) / a2.tot, 2) v from a2),
+  a3 as materialized (select a2.gid, a2.act, round(a2.c * a2.run / a2.tot, 2) - round(a2.c * (a2.run - a2.n) / a2.tot, 2) v from a2),
   k0 as (select l.gid, l.act, case when l.act = 'fin' and l.src = 'lease' then 'LEASE_LIAB' when l.act = 'inv' and l.cf <> 'inv' then 'PPE' else l.line end line,
                 case when l.act = 'op' then l.code end code, a3.v, sum(l.amt) n from l join a3 on a3.gid = l.gid and a3.act = l.act group by 1, 2, 3, 4, 5 having sum(l.amt) <> 0),
-  k1 as (select * from k0 where sign(k0.n) = sign(k0.v)),
+  k1 as materialized (select * from k0 where sign(k0.n) = sign(k0.v)),
   k2 as (select k1.*, sum(k1.n) over (partition by k1.gid, k1.act order by k1.line, k1.code nulls first) run, sum(k1.n) over (partition by k1.gid, k1.act) tot from k1)
   select k2.gid, k2.act, k2.line, k2.code, round(k2.v * k2.run / k2.tot, 2) - round(k2.v * (k2.run - k2.n) / k2.tot, 2) from k2
-  union all select a3.gid, a3.act, 'OTHER', null, a3.v from a3 where not exists(select 1 from k1 where k1.gid = a3.gid and k1.act = a3.act) $$;
+  union all select a3.gid, a3.act, 'OTHER', null, a3.v from a3 left join (select distinct k1.gid, k1.act from k1) y on y.gid = a3.gid and y.act = a3.act where y.gid is null $$;
 revoke all on function public.cf_accounts(uuid), public.cf_lines(uuid, date, date), public.cf_cash(uuid, date, date) from public, anon, authenticated;
 
 create or replace function public.cash_flow(p_company uuid, p_from date, p_to date) returns table(section text, line text, amount numeric)
@@ -412,13 +413,8 @@ end $$;
 
 -- the indirect statement starts from the profit and ends in the same operating figure. What moved in investing and financing accounts without money
 -- is named by its cause (depreciation, sale of assets, interest added to a debt), and what was bought on credit leaves the change of the payables
-create or replace function public.cash_flow_indirect(p_company uuid, p_from date, p_to date) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare r jsonb;
-begin
-  perform public.require_fin(p_company, 'reports');
-  perform public.need_all_branches(p_company);
-  perform public.fs_seed(p_company);
+create or replace function public.cf_indirect(p_company uuid, p_from date, p_to date) returns jsonb
+language sql stable security definer set search_path = public set enable_nestloop = off as $$
   with l as materialized (select * from public.cf_lines(p_company, p_from, p_to)), k as materialized (select * from public.cf_cash(p_company, p_from, p_to)),
   isb as materialized (select l.gid, l.src, l.line, l.cf, l.type in ('rev', 'exp') pl, sum(l.amt) amt from l where l.act <> 'cash' group by 1, 2, 3, 4, 5),
   res as materialized (select g.gid, sum(g.v) r from (select i.gid, i.amt v from isb i where not i.pl and i.cf in ('inv', 'fin') union all select k.gid, -k.amount from k where k.act <> 'op') g group by 1 having round(sum(g.v), 2) <> 0),
@@ -440,12 +436,18 @@ begin
     'investing', coalesce((select jsonb_agg(jsonb_build_object('line', x.line, 'name', coalesce(nm.name, 'أخرى'), 'name_en', coalesce(nm.name_en, 'Other'), 'amount', x.s) order by nm.sort)
         from (select k.line, sum(k.amount) s from k where k.act = 'inv' group by 1 having round(sum(k.amount), 2) <> 0) x left join nm on nm.code = x.line), '[]'),
     'financing', coalesce((select jsonb_agg(jsonb_build_object('line', x.line, 'name', coalesce(nm.name, 'أخرى'), 'name_en', coalesce(nm.name_en, 'Other'), 'amount', x.s) order by nm.sort)
-        from (select k.line, sum(k.amount) s from k where k.act = 'fin' group by 1 having round(sum(k.amount), 2) <> 0) x left join nm on nm.code = x.line), '[]'),
-    'cash_open', coalesce((select sum(j.debit - j.credit) from public.jl_rows(p_company) j join public.journal_entries e on e.id = j.entry_id join public.cf_accounts(p_company) a on a.code = j.account_code
-                            where a.cf = 'cash' and (e.date < p_from or (e.date <= p_to and public.je_is_opening(e.source, e.reverses)))), 0),
-    'cash_close', coalesce((select sum(j.debit - j.credit) from public.jl_rows(p_company) j join public.journal_entries e on e.id = j.entry_id join public.cf_accounts(p_company) a on a.code = j.account_code
-                            where a.cf = 'cash' and e.date <= p_to), 0)) into r;
-  return r;
+        from (select k.line, sum(k.amount) s from k where k.act = 'fin' group by 1 having round(sum(k.amount), 2) <> 0) x left join nm on nm.code = x.line), '[]')) $$;
+revoke all on function public.cf_indirect(uuid, date, date) from public, anon, authenticated;
+create or replace function public.cash_flow_indirect(p_company uuid, p_from date, p_to date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.require_fin(p_company, 'reports');
+  perform public.need_all_branches(p_company);
+  perform public.fs_seed(p_company);
+  return public.cf_indirect(p_company, p_from, p_to) || (select jsonb_build_object(
+      'cash_open', coalesce(sum(j.debit - j.credit) filter (where e.date < p_from or public.je_is_opening(e.source, e.reverses)), 0), 'cash_close', coalesce(sum(j.debit - j.credit), 0))
+    from public.jl_rows(p_company) j join public.journal_entries e on e.id = j.entry_id
+   where j.company_id = p_company and e.date <= p_to and j.account_code in (select a.code from public.cf_accounts(p_company) a where a.cf = 'cash'));
 end $$;
 
 /* ================= 5. expired goods are not sold without a word (F8) ================= */
