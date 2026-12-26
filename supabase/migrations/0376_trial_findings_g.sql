@@ -318,6 +318,12 @@ begin
   if a.lifecycle = 'signed' and not a.auto_renew then raise exception 'العقد موقّع ولا تُعدّل شروطه؛ أضف ملحقا أو عقدا جديدا'; end if;
   if a.lifecycle in ('legal_review', 'authority') then raise exception 'العقد قيد المراجعة؛ انتظر قرارها ثم جدّده'; end if;
   if p_months is not null and p_months not between 1 and 120 then raise exception 'مدة التجديد بين شهر و120 شهرا'; end if;
+  -- a signed contract is renewed for the term it was signed with (its own length when none is written); another term is a new contract or an annex.
+  -- One term ahead is enough: pressed again and again it would run for decades
+  if a.lifecycle = 'signed' then
+    if p_months is not null and p_months is distinct from coalesce(a.renew_months, public.term_months(a.start_date, a.end_date)) then raise exception 'العقد موقّع ولا تُعدّل شروطه؛ أضف ملحقا أو عقدا جديدا'; end if;
+    if a.end_date >= public.riyadh_today() + coalesce(make_interval(months => a.renew_months), make_interval(days => a.end_date - a.start_date + 1)) then raise exception 'جُدد العقد لمدة قادمة؛ يُجدد مرة أخرى حين تقترب نهايته'; end if;
+  end if;
   return public.agreement_renew_do(p_id, coalesce(p_months, a.renew_months), false);
 end $$;
 revoke all on function public.agreement_renew(uuid, int) from public, anon;

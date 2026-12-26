@@ -8880,6 +8880,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 العقد ليس قيد المراجعة القانونية	The contract is not under legal review
 العقد مغلق	The contract is closed
 العقد موقّع	The contract is signed
+العقد موقّع بلا مدة تجديد مكتوبة	The contract is signed with no renewal term written
 العقد موقّع ولا تُعدّل شروطه	The contract is signed and its terms cannot be changed
 العقد مُرسل للمراجعة من قبل	The contract was already sent for review
 العقد والأتعاب بين مكتبكم والمنشأة مباشرة	The engagement and fees are directly between your firm and the company
@@ -15821,6 +15822,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جدّد الربط من	Renew the link from
 جدّد قريبا	Renew soon
 جدّده	Renewed by
+جدّده بزر	Renew it with the button
+جدّده عند نهايته بزر	renew it at its end with the button
 جذب عملاء جدد للخدمة الجديدة	Attract new customers for the new service
 جرد	Count
 جرد أعمى	Blind count
@@ -15994,6 +15997,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جُدد العقد	Contract renewed
 جُدد العقد ثلاث مرات أو بلغت مدته أربع سنوات	The contract was renewed three times or reached four years
 جُدد العقد حتى	Contract renewed until
+جُدد العقد لمدة قادمة	The contract is already renewed for a coming term
 جُدولت إلى	Scheduled to
 جُدولت هذه الرسالة من قبل	This message was already scheduled
 جُدّد	Renewed
@@ -22061,6 +22065,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فلا مبلغ يُرد	so there is nothing to pay back
 فلا مرتجع لها هنا	so nothing returns for it here
 فلا مسير قادم له	so there is no next payroll
+فلا يتجدد وحده	so it does not renew by itself
 فلا يتعطل فرع بسبب فرع آخر	so one branch is never held up by another
 فلا يتغير	so it does not change
 فلا يتغير عنوانه	so its address does not change
@@ -33291,6 +33296,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يُثبت في المحضر	Recorded in the minutes
 يُجدد العقد الساري الذي له تاريخ نهاية	Only an active contract with an end date can be renewed
 يُجدد العقد الساري المحدد المدة فقط	Only the active fixed-term contract can be renewed
+يُجدد مرة أخرى حين تقترب نهايته	it can be renewed again when its end is near
 يُجدد من المنشأة الرئيسية	Renewed from the main company
 يُجمع من سجلات وعد	Compiled from Waad's records
 يُجمّع من مكوناته عند البيع	assembled from its parts when sold

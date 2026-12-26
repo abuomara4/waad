@@ -27821,6 +27821,15 @@ update public.agreements set lifecycle = 'signed' where id = :'as82'; set role a
 select t.err($$update public.agreements set auto_renew = true, renew_months = 120 where id = '$$ || :'as82' || $$'$$, 'موقّع', 'contract (0376): a signed one is not made to renew itself afterwards');
 reset role; update public.agreements set auto_renew = true, renew_months = 12 where id = :'as82'; set role authenticated;
 select t.err($$update public.agreements set renew_months = 24 where id = '$$ || :'as82' || $$'$$, 'موقّع', 'contract (0376): nor for another term');
+select t.err($$select public.agreement_renew('$$ || :'as82' || $$', 120)$$, 'موقّع', 'contract (0376): a signed one is not renewed for another term');
+reset role; update public.agreements set start_date = public.riyadh_today() - 360, end_date = public.riyadh_today() + 5 where id = :'as82'; set role authenticated;
+select public.agreement_renew(:'as82', 12) as re82 \gset
+select t.ok(:'re82'::date > public.riyadh_today() + 360, 'contract (0376): for the agreed term it is');
+select t.err($$select public.agreement_renew('$$ || :'as82' || $$', 12)$$, 'لمدة قادمة', 'contract (0376): one term ahead, not one after another');
+reset role; update public.agreements set renew_months = null, start_date = public.riyadh_today() - 100, end_date = public.riyadh_today() - 1 where id = :'as82'; set role authenticated;
+select t.err($$select public.agreement_renew('$$ || :'as82' || $$', 60)$$, 'موقّع', 'contract (0376): signed without a term: no other length');
+select public.agreement_renew(:'as82') as rf82 \gset
+select t.ok(:'rf82'::date = public.riyadh_today() + 99, 'contract (0376): the button renews it for its own length');
 update public.agreements set auto_renew = false, renew_months = null where id = :'as82';
 select t.ok((select not auto_renew and renew_set_on is null from public.agreements where id = :'as82'), 'contract (0376): the mark may be taken off'); reset role;
 set role authenticated;
