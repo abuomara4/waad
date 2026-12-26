@@ -574,7 +574,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrnew_f1.js**: hf1Can, hf1Head, hf1Kpi, hf1No
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
-- **hrs81.js**: s81Approve, s81Cash, s81FineBack, s81Hour, s81Kept, s81Later, s81Left, s81Miss, s81Post, s81Ready, s81Stale, s81Typ, s81Typed, s81Who, s88Basis, s88Changed, s88Earlier, s88Gap, s88Item, s88Items, s88Names, s88Recalc, s88Split, s88Stale, s88Word, s88Words
+- **hrs81.js**: s81Approve, s81Cash, s81FineBack, s81Hour, s81Kept, s81Later, s81Left, s81Miss, s81Post, s81Ready, s81Stale, s81Typ, s81Typed, s81Who, s88Basis, s88Changed, s88Earlier, s88Gap, s88Item, s88Items, s88Names, s88Pay, s88Recalc, s88Split, s88Stale, s88Word, s88Words
 - **hrs81pure.js**: HS81
 - **hrt75.js**: dealSet, eosDraft, eosFixed, eosNotice, eosWaive, lvForm, lvcBox, lvcDialog, lvcLine, lvcPage, myGrievance, nurDialog, nurMine, resignDeal, resignDealSave, rstCheck, rstFrom, rstRestBox, slToken, slView, t75Bell, t75R, t75Sum, takesGaps, tripsTaken
 - **hrt75pure.js**: HT75
