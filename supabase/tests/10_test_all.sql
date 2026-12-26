@@ -15596,6 +15596,7 @@ insert into public.project_tasks(company_id, project_id, title, duration_days, d
 select t.ok(public.project_budget_set(:'pj9', '[{"type":"subcontract","name":"مقاول الحفر","amount":30000},{"type":"labor","name":"العمالة","amount":20000}]') = 50000, 'projects (0309): budget lines saved');
 select t.ok((select cost_budget = 50000 from public.projects where id = :'pj9'), 'projects (0309): the cost budget is the total of its lines');
 reset role;
+update public.accounts set control = false where company_id = :'c9' and code = '2100';
 select public.post_journal(:'c9', current_date - 3, 'مستخلص مقاول الحفر', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5400', 'd', 7000, 'cc', :'pcc9'), jsonb_build_object('a', '2100', 'c', 7000)));
 select public.post_journal(:'c9', current_date - 3, 'أجور', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5200', 'd', 2500, 'cc', :'pcc9'), jsonb_build_object('a', '1110', 'c', 2500)));
 select set_config('request.jwt.claim.sub', :'p9', false); set role authenticated;
@@ -20884,8 +20885,8 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select public.ask_money_sum(:'cid', 'sales', current_date - 3650, current_date, null, null) as am342 \gset
 reset role;
-select t.ok((:'am342'::jsonb->>'v')::numeric = (select coalesce(sum(subtotal), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and date between current_date - 3650 and current_date)
-  and (:'am342'::jsonb->>'n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and date between current_date - 3650 and current_date)
+select t.ok((:'am342'::jsonb->>'v')::numeric = (select coalesce(sum(subtotal + adv_net), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not no_rev and date between current_date - 3650 and current_date)
+  and (:'am342'::jsonb->>'n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not no_rev and date between current_date - 3650 and current_date)
   and (:'am342'::jsonb->>'net')::numeric = (:'am342'::jsonb->>'v')::numeric - (:'am342'::jsonb->>'returns')::numeric
   and (:'am342'::jsonb->>'returns')::numeric = (select coalesce(sum(c.subtotal), 0) from public.credit_notes c where c.company_id = :'cid' and c.kind = 'sales' and c.date between current_date - 3650 and current_date),
   'Rasheed (0342): sales summed in the database before VAT, every invoice counted, the returns taken off for the net');
@@ -23022,9 +23023,13 @@ select public.rescission_open(:'c60', jsonb_build_object('party', :'pb60', 'good
 select t.ok((public.consumer_alerts(:'c60')->>'refund_late')::int = 1, 'rescission (0360): a refund waiting for the goods is not counted late, one with nothing to return is');
 select public.rescission_goods(:'r60b', null, '2026-03-14');
 select t.ok((public.consumer_alerts(:'c60')->>'refund_late')::int = 2, 'rescission (0360): the proof of sending ends the right to hold the money');
-select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"on":"2026-03-20","amount":100,"method":"transfer"}')$$, 'بالطريقة التي دفع', 'refund (0360): the same method unless agreed');
-select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"on":"2026-03-01","amount":100,"method":"cash"}')$$, 'بين الإشعار', 'refund (0360): not before the notice');
-select public.rescission_refund(:'r60b', '{"on":"2026-03-20","amount":100,"method":"transfer","alt":"agreed","alt_note":"وافقت برسالة"}');
+-- 0374: closed by the voucher that paid the money: she paid 200, got 100 back on the 1st (before her notice) and 100 on the 20th
+select public.record_payment(:'c60', jsonb_build_object('direction', 'in', 'party', :'pc60', 'amount', 200, 'date', '2026-02-20', 'account', '1110')) \g /dev/null
+select public.record_payment(:'c60', jsonb_build_object('direction', 'out', 'party', :'pc60', 'amount', 100, 'date', '2026-03-01', 'account', '1110')) as pv60a \gset
+select public.record_payment(:'c60', jsonb_build_object('direction', 'out', 'party', :'pc60', 'amount', 100, 'date', '2026-03-20', 'account', '1110')) as pv60b \gset
+select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"payment":"$$ || :'pv60b' || $$","method":"transfer"}')$$, 'بالطريقة التي دفع', 'refund (0360): the same method unless agreed');
+select t.err($$select public.rescission_refund('$$ || :'r60b' || $$', '{"payment":"$$ || :'pv60a' || $$","method":"cash"}')$$, 'بين الإشعار', 'refund (0360): not before the notice');
+select public.rescission_refund(:'r60b', jsonb_build_object('payment', :'pv60b', 'method', 'transfer', 'alt', 'agreed', 'alt_note', 'وافقت برسالة'));
 select t.ok((select status = 'refunded' and alt_reason = 'agreed' and closed_at is not null from public.rescissions where id = :'r60b'), 'refund (0360): another method with her clear consent');
 select t.err($$select public.rescission_end('$$ || :'r60b' || $$', 'refused', 'محاولة لاحقة')$$, 'أُغلق', 'refund (0360): a closed one stays closed');
 select t.err($$update public.rescissions set refund_due = null where true$$, 'permission|42501', 'rescission (0360): the record is written by its functions only');
@@ -23032,9 +23037,11 @@ select t.err($$update public.rescissions set refund_due = null where true$$, 'pe
 select public.post_sales_invoice(:'c60', jsonb_build_object('party', :'pc60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1, 'price', 1000, 'vat', 15)))) as i60 \gset
 select public.rescission_open(:'c60', jsonb_build_object('invoice', :'i60', 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'card')) as r60d \gset
 select t.err($$select public.rescission_refund('$$ || :'r60d' || $$', '{"amount":1150,"method":"card"}')$$, 'الإشعار الدائن', 'refund (0360): the credit note comes first');
+select public.record_payment(:'c60', jsonb_build_object('direction', 'in', 'party', :'pc60', 'invoice', :'i60', 'amount', 1150, 'account', '1120')) \g /dev/null
 select id as l60 from public.sales_invoice_lines where invoice_id = :'i60' \gset
 select public.post_credit_note(:'c60', jsonb_build_object('kind', 'sales', 'doc', :'i60', 'reason', 'فسخ العقد', 'lines', jsonb_build_array(jsonb_build_object('line', :l60, 'qty', 1)))) as cn60 \gset
-select public.rescission_refund(:'r60d', jsonb_build_object('amount', 1150, 'method', 'card', 'credit_note', :'cn60'));
+select public.record_payment(:'c60', jsonb_build_object('direction', 'out', 'party', :'pc60', 'invoice', :'i60', 'amount', 1150, 'account', '1120')) as pv60d \gset
+select public.rescission_refund(:'r60d', jsonb_build_object('payment', :'pv60d', 'method', 'card', 'credit_note', :'cn60'));
 select t.ok((select credit_note_id = :'cn60' and status = 'refunded' from public.rescissions where id = :'r60d'), 'refund (0360): closed with the invoice''s credit note');
 -- repair: warranty and approval
 insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c60', 'PRT', 'قطعة غيار 360', 'service', 'حبة', 40, 15) returning id as prt60 \gset
@@ -25073,9 +25080,9 @@ select set_config('request.jwt.claim.sub', :'o68', false); set role authenticate
 select public.ic_bill_make(:'ic9', jsonb_build_object('map', jsonb_build_object(:'il9', jsonb_build_object('account', '5300')))) as ib9 \gset
 reset role;
 select t.ok((select subtotal = 1875 and vat = 281.25 and total = 2156.25 from public.purchase_bills where id = :'ib9'), 'sister company (0368): her bill = the seller''s invoice, 2,156.25', (select subtotal || ' ' || vat from public.purchase_bills where id = :'ib9'));
-select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'prepay|doc_type in'
+select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'
      and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill')), 'advance (0368): no function adds up sales with the advances in',
-  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'prepay|doc_type in'));
+  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'));
 select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c69'), 'finance (0368): the second company''s books balance');
 -- ===== 0368 END =====
 

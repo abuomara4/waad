@@ -28,6 +28,8 @@ function f74Expired(page, er) {
     { ok: 'اعتماد البيع', onOk: async f => { if ((f.r || '').trim().length < 5) throw new Error('اكتب سبب بيع المنتهي'); S.f74exp = f.r.trim(); setTimeout(() => $('#ds', page) && $('#ds', page).click(), 50); } });
   return true;
 }
+// why a posted line has no VAT, for the page and the print: the tax invoice explains it (VAT IR 53(5)(k))
+const f74Why = l => l && l.vat_code && !n0(l.vat_rate) ? VATEX.find(x => x[0] === l.vat_code) : null;
 /* ---------- on a posted invoice: the export's papers, the customer's credit ---------- */
 const F74_XP = { decl_no: 'رقم البيان الجمركي', decl_on: 'تاريخ البيان', ship_no: 'رقم وثيقة الشحن', ship_on: 'تاريخ الشحن', place: 'مكان التسليم' };
 function f74DocHook(page, key, doc, lines, credit) {
@@ -54,7 +56,7 @@ async function f74AssetBox() {
   return { html: !vatReg() ? '' : `<div id="avx" class="wide" hidden><div class="fg">${field('هل البيع خاضع لضريبة القيمة المضافة؟', `<select name="vk" id="avk"><option value="">${esc(tr('اختر'))}</option>${Object.keys(F74_AV).map(k => opt(k, tr(F74_AV[k]))).join('')}</select>`, 'wide')}
       <div id="avp" hidden>${field('المشتري (تصدر له فاتورة ضريبية)', `<select name="vp">${partyOpts(ps)}</select>`)}</div><div id="avc" hidden>${field('بلد الوصول (حرفان مثل AE)', inp('vc', '', 'dir="ltr" maxlength="2"'))}</div><div id="avr" hidden class="wide">${field('ما يثبت أنها متاحة للاستخدام الشخصي ولم تُخصم ضريبتها', inp('vr', '', 'maxlength="300"'))}</div></div>
       <p class="small" id="avt"></p><p class="muted small">${esc(tr('بيع أصل استُعمل في النشاط توريد خاضع للضريبة ولو اشتُري دون ضريبة. والسيارة المقيدة وحدها لا ضريبة على بيعها (دليل الأصول الرأسمالية، واللائحة التنفيذية م50). إن لم تكن متأكدا فاسأل محاسبك.'))}</p></div>`,
-    bind: (d, amt, book) => { if (!$('#avk', d)) return; const a = $(`[name=${amt}]`, d), sync = () => { const v = n0(a.value), k = $('#avk', d).value, $('#avx', d).hidden = !(v > 0); $('#avp', d).hidden = !['std', 'estate', 'export'].includes(k); $('#avc', d).hidden = k !== 'export'; $('#avr', d).hidden = k !== 'restricted';
+    bind: (d, amt, book) => { if (!$('#avk', d)) return; const a = $(`[name=${amt}]`, d), sync = () => { const v = n0(a.value), k = $('#avk', d).value; $('#avx', d).hidden = !(v > 0); $('#avp', d).hidden = !['std', 'estate', 'export'].includes(k); $('#avc', d).hidden = k !== 'export'; $('#avr', d).hidden = k !== 'restricted';
         const x = F74.asset(k, v, book); $('#avt', d).innerHTML = k ? `${esc(tr('الضريبة'))} <b class="num">${money(x.vat)}</b> · ${esc(tr('المبلغ مع الضريبة'))} <b class="num">${money(x.total)}</b>${book == null ? '' : ` · ${esc(tr(x.gain < 0 ? 'خسارة' : 'ربح'))} <b class="num">${money(Math.abs(x.gain))}</b>`}` : ''; };
       a.addEventListener('input', sync); $('#avk', d).onchange = sync; sync(); },
     // the call: scrapped or given up for nothing as before, sold with the answer

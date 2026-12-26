@@ -3,7 +3,7 @@
 const F74 = (() => {
   const r2 = x => Math.round((Number(x) + Number.EPSILON * Math.sign(x || 0)) * 100) / 100;
   // items the system makes for its own invoices: never goods on a till
-  const SYS = ['ADV-PREPAY', 'PRJ-CLM', 'LEASE', 'REPAIR', 'ASSET-SALE'], sys = code => SYS.includes(code);
+  const SYS = ['ADV-PREPAY', 'PRJ-CLM', 'PRJ-HRS', 'PRJ-MS', 'RENTAL', 'LEASE', 'REPAIR', 'ASSET-SALE'], sys = code => SYS.includes(code);
   // a country other than the Kingdom, as two letters
   const abroad = c => { const v = String(c || '').trim().toUpperCase(); return /^[A-Z]{2}$/.test(v) && v !== 'SA' ? v : null; };
   // the lines of a sale at 0% whose item is taxed at 15%: only an export explains them (VAT IR 32, 33). what = goods | service
@@ -20,8 +20,10 @@ const F74 = (() => {
   const asset = (kind, price, book) => { const p = r2(price || 0), vat = kind === 'std' ? r2(p * 15 / 100) : 0; return { net: p, vat, total: r2(p + vat), gain: r2(p - (book || 0)) }; };
   // the operating figure of the indirect cash flow, from its parts
   const op = o => { if (!o) return 0; const s = k => (o[k] || []).reduce((a, r) => a + Number(r.amount || 0), 0); return r2(Number(o.profit || 0) + (o.adj ? s('adj') : Number(o.noncash || 0)) + s('provisions') + s('wc')); };
+  // an invoice with an export line is a tax invoice, not a simplified one, whoever the customer is
+  const std = lines => (lines || []).some(l => ['VATEX-SA-32', 'VATEX-SA-33'].includes(l.vat_code));
   // one bank line against several book lines: what is left is the fee
   const rest = (bank, picks) => r2(Number(bank) - picks.reduce((a, x) => a + Number(x), 0));
-  return { sys, abroad, exports: exports_, proof, asset, op, rest, r2 };
+  return { sys, std, abroad, exports: exports_, proof, asset, op, rest, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = F74;

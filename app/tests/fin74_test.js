@@ -2,7 +2,7 @@
 const F = require('../src/fin74pure.js');
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-ok(['ADV-PREPAY', 'REPAIR', 'ASSET-SALE'].every(F.sys) && !F.sys('BM-006') && !F.sys(undefined), 'till: the system\'s own items are not goods');
+ok(['ADV-PREPAY', 'REPAIR', 'RENTAL', 'PRJ-HRS', 'ASSET-SALE'].every(F.sys) && !F.sys('BM-006') && !F.sys(undefined), 'till: the system\'s own items are not goods');
 ok(F.abroad(' ae ') === 'AE' && F.abroad('SA') === null && F.abroad('السعودية') === null && F.abroad(null) === null, 'country: two letters other than SA');
 const items = [{ id: 'g', name: 'G', type: 'stock', vat_rate: 15 }, { id: 's', name: 'S', type: 'service', vat_rate: 15 }, { id: 'm', name: 'M', type: 'stock', vat_rate: 0, vat_exempt_code: 'VATEX-SA-35' }, { id: 'x', name: 'X', type: 'stock', vat_rate: 0, vat_exempt_code: 'VATEX-SA-32' }];
 const L = (i, vat) => ({ what: 'i:' + i, vat });
@@ -14,5 +14,6 @@ ok(F.proof(null, '2026-11-01', '2026-12-26').left === 35 && F.proof(null, '2026-
 let a = F.asset('std', 85000, 88666.67); ok(a.vat === 12750 && a.total === 97750 && a.gain === -3666.67, 'asset: 85,000 at 15% = 97,750; the loss does not change', a);
 a = F.asset('restricted', 85000, 80000); ok(a.vat === 0 && a.total === 85000 && a.gain === 5000, 'asset: a restricted car has no VAT', a);
 ok(F.op({ profit: 100, noncash: 999, adj: [{ amount: 10 }, { amount: 5.5 }], provisions: [{ amount: 1 }], wc: [{ amount: -20.25 }] }) === 96.25 && F.op({ profit: 1, noncash: 2 }) === 3 && F.op(null) === 0, 'cash flow: the operating figure from its parts');
+ok(F.std([{ vat_code: 'VATEX-SA-32' }]) && !F.std([{ vat_code: 'VATEX-SA-35' }, {}]) && !F.std(null), 'export: a tax invoice, medicines stay as they were');
 ok(F.rest(-5025, [-5000, -25]) === 0 && F.rest('-5025', ['-5000']) === -25 && F.rest(0.3, [0.1, 0.2]) === 0, 'bank: 5,025 = 5,000 + 25');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

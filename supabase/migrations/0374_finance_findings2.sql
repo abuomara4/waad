@@ -26,21 +26,13 @@ begin
 end $$;
 
 /* ================= 1. a filed VAT return closes its period (F4) ================= */
-create or replace function public.vat_open_check(p_company uuid, p_date date) returns void
-language plpgsql stable security definer set search_path = public as $$
-begin
-  if public.vat_filed(p_company, p_date) then raise exception 'إقرار ضريبة القيمة المضافة لهذه الفترة مقدَّم، فلا يتغير؛ سجّل التصحيح في فترة لاحقة'; end if;
-  if p_date <= coalesce((select books_closed_through from public.companies where id = p_company), '-infinity') then
-    raise exception 'التاريخ في فترة مقفلة'; end if;
-end $$;
-
 -- every document the return adds up (vat_return_rows). A rejected e-invoice must still be cancelled in the books (0306): what it takes out of the filed
 -- return is entered in the present period as a correction, so return and ledger agree
 create or replace function public.vat_filed_guard() returns trigger language plpgsql security definer set search_path = public as $$
 declare o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end; n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
   cid uuid := coalesce(n->>'company_id', o->>'company_id')::uuid; dt text := case tg_table_name when 'customs_vat' then 'decl_date' else 'date' end; od date; nd date; r public.vat_returns; amt numeric; v numeric;
 begin
-  if not exists(select 1 from public.vat_returns where company_id = cid) then return case when tg_op = 'DELETE' then old else new end; end if;
+  if public.purging() or not exists(select 1 from public.vat_returns where company_id = cid) then return case when tg_op = 'DELETE' then old else new end; end if;
   od := (o->>dt)::date; nd := (n->>dt)::date;
   if coalesce((coalesce(n, o)->>'is_opening')::boolean, false) then return case when tg_op = 'DELETE' then old else new end; end if;
   if tg_table_name = 'petty_claims' then   -- counted once approved, and only with VAT
@@ -311,7 +303,7 @@ select public.zz_p374('rescission_refund', 'if d < r.notice_on or d >', 'if null
       if lft > 0.01 then raise exception ''بقي للعميل % على الفاتورة: أكمل الرد بسند صرف قبل الإغلاق'', round(lft, 2); end if;
       select sum(z.amount) into a from public.payments z where z.invoice_id = r.invoice_id and z.direction = ''out'' and z.date >= r.notice_on;
     end if;
-  elsif coalesce(a, 0) <> 0 or exists(select 1 from public.sales_invoices s where s.id = r.invoice_id and public.paid_on(s.id) - s.total > 0.004) then
+  elsif (cn is not null or r.invoice_id is null) and (coalesce(a, 0) <> 0 or exists(select 1 from public.sales_invoices s where s.id = r.invoice_id and public.paid_on(s.id) - s.total > 0.004)) then
     raise exception ''يُغلق الرد بسند صرف للعميل: سجّل السند أولا ثم اختره هنا (أو صفر إن لم يكن العميل قد دفع شيئا)''; end if;
   if d < r.notice_on or d >');
 select public.zz_p374('rescission_refund', 'credit_note_id = cn, closed_by', 'credit_note_id = cn, payment_id = y.id, closed_by');
@@ -465,8 +457,8 @@ select public.zz_p374('sm_before', 'if free - held - old_ + new.qty < -0.0005 th
       select name into nm from public.items where id = new.item_id;
       if public.expired_ok(new.company_id) is not null then
         old_ := 0; new.note := left(coalesce(new.note || '' · '', '''') || ''بيع منتهي الصلاحية باعتماد '' || coalesce(public.signer_name(new.company_id), '''') || '': '' || public.expired_ok(new.company_id), 500);
-      elsif (public.supply_cfg(new.company_id)).block_expired then raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية، وبيعه ممنوع في إعدادات المخزون'', nm, greatest(free - held - old_, 0);
-      else raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية: لا يُباع إلا باعتماد من يملك تسوية المخزون وبسبب مكتوب'', nm, greatest(free - held - old_, 0); end if;
+      elsif (public.supply_cfg(new.company_id)).block_expired then raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية، وبيعه ممنوع في إعدادات المخزون'', nm, trim_scale(greatest(free - held - old_, 0));
+      else raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية: لا يُباع إلا باعتماد من يملك تسوية المخزون وبسبب مكتوب'', nm, trim_scale(greatest(free - held - old_, 0)); end if;
     end if;
     if free - held - old_ + new.qty < -0.0005 then');
 select public.zz_p374('sm_batches', 'expiry is not distinct from coalesce(new.expiry, expiry)) desc, expiry nulls last', 'expiry is not distinct from coalesce(new.expiry, expiry)) desc, (new.source = ''sale'' and expiry is not null and expiry < new.date), expiry nulls last');
