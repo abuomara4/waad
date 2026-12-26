@@ -1,0 +1,40 @@
+'use strict';
+/* ===== second round of the trial company, HR (0375): what a settlement leaves out, its entry before posting, what to look at before a payroll is approved,
+   the hour's wage as a company setting. Figures in hrs81pure.js ===== */
+const s81Left = x => { const L = HS81.leftRows(x); return !L.length ? '' : `<div class="note" style="margin-top:10px" data-s81left><b>${esc(tr('لم يدخل في المخالصة'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${L.map(r => `<li class="small">${r.href ? `<a href="${r.href}">${esc(tr(r.t))}</a>` : esc(tr(r.t))}${r.n != null ? ` · <span class="num">${r.n}</span>` : ''}${r.amt ? ` · <span class="num">${money(r.amt)}</span>` : ''}</li>`).join('')}</ul></div>`; };
+// posting an approved settlement: the entry is the server's, only the date and the account it is paid from are chosen
+async function s81Post(fs, done) {
+  const cash = await cashAccounts();
+  const d = modal(tr('ترحيل المخالصة محاسبيا'), `<p>${esc(tr('المبلغ'))}: <b class="num">${money(fs.total)}</b></p><div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}" required>`)}
+      ${field('حساب الصرف', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}</div><div id="s81e" aria-live="polite"></div>
+      <p class="muted small">${esc(tr('الأجر والإضافي على الرواتب، والمكافأة والإجازات على مخصصها، والتأمينات بحصتيها على مستحقات التأمينات، والسلف على سلف الموظفين. وهو القيد نفسه لو صُرفت من «مسيرات خارج الدورة». وتُسجل المخالصة مصروفة.'))}</p><label class="row small" style="gap:6px" data-again hidden><input type="checkbox" name="again" style="width:auto"> ${esc(tr('القيد السابق ليس لهذا المبلغ، رحّل قيدا جديدا'))}</label>`,
+    { ok: 'ترحيل', onOk: async (f, d) => { try { await db.rpc('settlement_post', { p_id: fs.id, p_date: f.d, p_dr: null, p_cr: f.cr, p_again: !!f.again }); } catch (e) { if (/يوجد قيد مرحّل/.test(e.message)) $('[data-again]', d).hidden = false; throw e; } toast(tr('رُحّل قيد المخالصة')); done(); } });
+  const sel = $('[name=cr]', d), draw = async () => { try { const L = await db.rpc('settlement_entry', { p_id: fs.id, p_cr: sel.value });
+    $('#s81e', d).innerHTML = `<div class="tw"><table><thead><tr><th>${esc(tr('الحساب'))}</th><th class="r">${esc(tr('مدين'))}</th><th class="r">${esc(tr('دائن'))}</th></tr></thead><tbody>${L.map(l => `<tr><td><span class="num">${esc(l.a)}</span> ${esc(tr(l.name || ''))}</td><td class="r num">${n0(l.d) ? money(l.d) : ''}</td><td class="r num">${n0(l.c) ? money(l.c) : ''}</td></tr>`).join('')}</tbody></table></div>`; } catch (e) { $('#s81e', d).innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
+  sel.onchange = draw; draw();
+}
+// under the steps of a payroll: whose part this is, until when attendance was counted, who has no IBAN, whose raise reaches back
+async function s81Ready(page, run, em) {
+  const x = await db.rpc('payroll_ready', { p_run: run.id }).catch(() => null); if (!x || !page.isConnected) return;
+  const who = ids => ids.slice(0, 8).map(i => `<span data-nt>${esc((em[i] || {}).full_name || '')}</span>`).join('، ') + (ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : ''), li = [];
+  if (x.limited) { li.push(`${esc(tr('ترى موظفي فروعك فقط'))}: <b class="num">${x.mine}</b> ${esc(tr('من'))} <b class="num">${x.all}</b>. ${esc(tr('المجاميع هنا لهم وحدهم، وإعداد المسير واعتماده لمن يرى كل الفروع.'))}`); ['re', 'otf', 'sg', 'ap', 'rt', 'pd'].forEach(k => { const b = $('#' + k, page); if (b) b.remove(); }); }
+  if (x.att_through && x.att_to && x.att_through < x.att_to) li.push(`${esc(tr('حُسب الحضور حتى'))} <b class="num">${fdate(x.att_through)}</b>. ${esc(tr('ما بعده من غياب وتأخير وإضافي يدخل في المسير التالي.'))}`);
+  if (x.no_iban.length) li.push(`${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${x.no_iban.length}</b>): ${who(x.no_iban)}`);
+  if (x.raises.length) li.push(`${esc(tr('لهم زيادة أو بدل بأثر رجعي في شهر معتمد، ولم تُحسب فروقاتها'))} (<b class="num">${x.raises.length}</b>): ${who(x.raises)} · <a href="#/retro">${esc(tr('فروقات الرواتب'))}</a>`);
+  if (li.length) { const n = document.createElement('div'); n.className = 'note'; n.id = 's81r'; n.innerHTML = `<b>${esc(tr(x.limited ? 'جزء من المسير' : 'راجع قبل الاعتماد أو الصرف'))}</b><ul style="margin:6px 0 0;padding-inline-start:18px">${li.map(t => `<li class="small">${t}</li>`).join('')}</ul>`;
+    const at = $('.paysteps', page); (at || $('.head', page)).insertAdjacentElement('afterend', n); }
+}
+// a payment larger than what is in the account: said, never refused (the books may be behind the bank)
+async function s81Cash(d, need, date) {
+  const sel = $('[name=acc]', d); if (!sel) return;
+  const box = document.createElement('p'); box.className = 'small'; box.setAttribute('aria-live', 'polite'); (sel.closest('label') || sel).insertAdjacentElement('afterend', box);
+  const draw = async () => { const b = await db.rpc('pay_account_left', { p_company: S.cid, p_code: sel.value }).catch(() => null); box.className = 'small'; box.innerHTML = '';
+    if (b != null && n0(b) < need) { box.className = 'note small'; box.innerHTML = `${esc(tr('رصيد الحساب في الدفاتر'))} <b class="num">${money(b)}</b>، ${esc(tr('أقل من مبلغ الصرف'))} <b class="num">${money(need)}</b>. ${esc(tr('تأكد أن الحساب صحيح وأن الإيداعات مسجلة.'))}`; } };
+  sel.addEventListener('change', draw); draw();
+}
+// the hour's wage: no official text gives the divisor of a monthly wage, so the company chooses and sees what it changes
+function s81Hour() { const cur = (S.company || {}).hour_basis || 'day8';
+  modal(tr('أجر الساعة'), `${field('كيف يُحسب أجر الساعة من الأجر الشهري؟', `<select name="m">${opt('day8', tr('أجر اليوم ÷ 8 ساعات لكل الموظفين'), cur)}${opt('shift', tr('أجر اليوم ÷ ساعات وردية الموظف (8 على الأكثر)'), cur)}</select>`, 'wide')}
+    <p class="small">${esc(tr('يدخل في الإضافي وحسم التأخير ومقابل الإجازة التعويضية. مثال: أجره 3,000 ودوامه 4 ساعات، فأجر ساعته 12.50 بالخيار الأول و25 بالثاني.'))}</p>
+    <p class="muted small">${esc(tr('المادة 107 توجب أجر الساعة مضافا إليه 50% من الأجر الأساسي، والمادة 27 من اللائحة تطبق ذلك على العامل لبعض الوقت، ولم نجد نصا رسميا يحدد المقسوم عليه. راجع مختصا إن كان لديك دوام جزئي. يسري على المسيرات غير المعتمدة والقادمة.'))}</p>`,
+    { onOk: async f => { await db.rpc('hour_basis_set', { p_company: S.cid, p_mode: f.m }); await loadContext(); toast(tr('تم الحفظ. أعد احتساب المسير المسودة ليظهر أثره')); route(); } }); }

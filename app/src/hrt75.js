@@ -18,7 +18,7 @@ async function eosFixed(page, v, em) {
   const fin = isFin() && (has('owner', 'admin', 'finance') || can('jepost'));
   box.innerHTML = `<div class="note ok" style="margin-top:14px" data-eosfix><b>${esc(tr(fs.status === 'paid' ? 'مخالصة مصروفة' : 'مخالصة معتمدة'))}</b> · <span class="num">${money(fs.total)}</span>${fs.approved_name ? ` · ${esc(tr('اعتمدها'))} <span data-nt>${esc(fs.approved_name)}</span> <span class="num">${esc(saT(fs.approved_at))}</span>` : ''}${fs.paid_on ? ` · ${esc(tr('صُرفت في'))} <span class="num">${fdate(fs.paid_on)}</span>` : ''}<div class="small">${esc(tr('هذه أرقامها كما اعتُمدت، وهي التي تُطبع وتُرحّل وتُصرف.'))}</div></div>
     <p class="small">${esc(tr('آخر يوم عمل'))}: <span class="num">${fdate(fs.end_date)}</span> · ${esc(tr(EOS_REASONS[fs.reason] || ''))}</p>
-    ${t75Sum(x, fs.total)}${eosNotice(x.notice)}
+    ${t75Sum(x, fs.total)}${eosNotice(x.notice)}${s81Left(x)}
     ${(fs.open_steps || []).length ? `<div class="note" style="margin-top:10px">${esc(tr('اعتُمدت وإخلاء الطرف غير مكتمل'))}: ${fs.open_steps.map(s => esc(tr(CLR_T[s] || s))).join('، ')} · <span data-nt>${esc(fs.open_note || '')}</span></div>` : ''}
     ${(fs.reopened || []).map(r => `<p class="small muted">${esc(tr('أُعيد فتحها'))} <span class="num">${esc(saT(r.at))}</span> · <span data-nt>${esc(r.by || '')}</span> · <span data-nt>${esc(r.reason || '')}</span> · ${esc(tr('كان إجماليها'))} <span class="num">${money(r.total)}</span></p>`).join('')}
     ${sig ? `<p class="small">${esc(tr(sig.status === 'signed' ? 'وقّعها الموظف' : 'بانتظار توقيع الموظف'))}${sig.signed_at ? ` <span class="num">${esc(saT(sig.signed_at))}</span>` : ''}</p>` : ''}
@@ -40,11 +40,7 @@ async function eosFixed(page, v, em) {
     $('#slc', d).onclick = async () => { try { await navigator.clipboard.writeText(u); toast(tr('نُسخ')); } catch (er) { toast(u); } }; } catch (er) { toast(er.message); } }));
   on('ereopen', () => modal(tr('إعادة فتح المخالصة'), `<p class="small">${esc(tr('تعود مسودة ليُعاد حسابها واعتمادها، ويبقى مبلغها السابق والسبب في سجلها.'))}</p>${field('السبب', '<textarea name="n" rows="3" required maxlength="500"></textarea>', 'wide')}`,
     { ok: 'إعادة الفتح', onOk: async f => { await db.rpc('settlement_reopen', { p_id: fs.id, p_reason: f.n || '' }); toast(tr('عادت مسودة')); $('#ef', page).requestSubmit(); } }));
-  on('epost', async () => { const [acs, cash] = await Promise.all([accounts(), cashAccounts()]), dr = acs.filter(a => !a.is_header && (a.type === 'exp' || a.type === 'liab')), g = (dr.find(a => /نهاية الخدمة/.test(a.name) && a.type === 'liab') || dr.find(a => /نهاية الخدمة/.test(a.name)) || {}).code;
-    modal(tr('ترحيل المخالصة محاسبيا'), `<p>${esc(tr('المبلغ'))}: <b class="num">${money(fs.total)}</b></p><div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}" required>`)}
-      ${field('من حساب (مدين): مخصص أو مصروف نهاية الخدمة', `<select name="dr">${dr.map(a => opt(a.code, a.code + ' · ' + a.name, g)).join('')}</select>`, 'wide')}${field('إلى حساب الصرف (دائن)', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`, 'wide')}</div>
-      <p class="muted small">${esc(tr('يُنشأ قيد يومية مرحّل باسم الموظف بالمبلغ المعتمد، وتُسجل المخالصة مصروفة. اختر الحسابين حسب سياسة منشأتك المحاسبية.'))}</p><label class="row small" style="gap:6px" data-again hidden><input type="checkbox" name="again" style="width:auto"> ${esc(tr('القيد السابق ليس لهذا المبلغ، رحّل قيدا جديدا'))}</label>`,
-      { ok: 'ترحيل', onOk: async (f, d) => { try { await db.rpc('settlement_post', { p_id: fs.id, p_date: f.d, p_dr: f.dr, p_cr: f.cr, p_again: !!f.again }); } catch (e) { if (/يوجد قيد مرحّل/.test(e.message)) $('[data-again]', d).hidden = false; throw e; } toast(tr('رُحّل قيد المخالصة')); $('#ef', page).requestSubmit(); } }); });
+  on('epost', () => s81Post(fs, () => $('#ef', page).requestSubmit()));
   return true;
 }
 // the answer about the notice: a change asks for a reason; a «no» after his last day asks for his written consent

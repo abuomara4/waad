@@ -201,6 +201,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0363_account_deletion.sql**: account_deletions, former_accounts
 - **0365_store_stock_issue.sql**: store_issue_backs, store_issue_lines, store_issues
 - **0370_trial_findings_hr2.sql**: leave_changes, nursing_hours, payroll_takes, payroll_takes_gaps, settle_links
+- **0375_trial_findings_hr3.sql**: settlement_takes
 
 ## Functions
 
@@ -522,3 +523,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0371_trial_findings_services.sql**: c71_patch, cs_pick, it_replies, lat_digits, marketing_summary, my_audit_ended, names_ok, phone_clean, quick_find_more, require_fin_any, staff_names
 - **0372_branch_rule_tables.sql**: appr_my_ids, led_projects, scoped_keys, scoped_people, scoped_rows, scoped_users
 - **0373_branch_rule_documents.sql**: doc_scope_need, member_branch_default, member_projects, member_sees, member_sees_branch, scoped_cc_ids, scoped_docs
+- **0375_trial_findings_hr3.sql**: emp_day_hours, fines_back, gosi_line_base, hour_basis_set, loans_settled, ot_by_day, pay_account_left, payroll_ready, pen_griev_until, raise_unpaid, settle_debts, settle_month, settled_back, settlement_entry, settlement_je_lines, settlement_parts

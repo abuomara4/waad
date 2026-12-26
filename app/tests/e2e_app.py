@@ -254,9 +254,10 @@ with sync_playwright() as pw:
     o.click('#bkf'); o.wait_for_selector('#dlg input[name=bk]'); o.fill('#dlg input[name=bk]', 'مصرف الراجحي — تبادل'); o.set_input_files('#bkt', bkx); o.wait_for_selector('#bks')
     ok(o.locator('[data-bi="2"]').input_value() == 'iban' and o.locator('[data-bi="3"]').input_value() == 'net', 'bank file: the bank columns are matched to Waad fields automatically')
     o.click('#bks'); o.wait_for_selector('#bkd')
+    nob = int(re.search(r'\d+', amt(o.inner_text('#nib b'))).group()) if o.locator('#nib').count() else 0   # 0375: whoever has no IBAN is named, not in the file
     with o.expect_download() as dl: o.click('#bkd')
     bp = os.path.join(tempfile.mkdtemp(), 'b.xlsx'); dl.value.save_as(bp); bws = openpyxl.load_workbook(bp).active
-    ok([c.value for c in bws[1]] == ['Employee Name', 'National ID', 'IBAN', 'Net Amount', 'Currency'] and bws.max_row == 4 and bws.cell(2, 5).value == 'SAR', 'bank file: the payroll exports in the bank\'s exact layout')
+    ok([c.value for c in bws[1]] == ['Employee Name', 'National ID', 'IBAN', 'Net Amount', 'Currency'] and bws.max_row == 4 - nob and all(bws.cell(i, 3).value for i in range(2, bws.max_row + 1)) and bws.cell(2, 5).value == 'SAR', 'bank file: the payroll exports in the bank\'s exact layout')
     o.click('#mx'); o.click('#gos'); o.wait_for_selector('#gsr table')
     ok('حصة المنشأة' in o.inner_text('#gsr') and o.locator('#gsr tbody tr').count() == 3, 'GOSI report lists every employee with both shares')
     o.click('#mx')
@@ -5576,6 +5577,62 @@ with sync_playwright() as pw:
     o70.click('#dlg [data-tkg]'); o70.fill('#dlg textarea[name=n]', 'سُوّي يدويا'); modal_ok(o70); o70.wait_for_timeout(700); ok(o70.locator('#tkgb').count() == 0 and sql(f"select done_note from payroll_takes_gaps where run_id='{r70}'") == 'سُوّي يدويا', 'old payrolls (0370): reviewed, off the list')
     ok(not [x for x in o70.errors + w70.errors if 'favicon' not in x], 'no script errors (0370): ' + '; '.join((o70.errors + w70.errors)[:3])); o70.context.close(); w70.context.close()
     # ---------- 0370 END ----------
+    # ---------- 0375 START: second round of the trial company, HR (own company) ----------
+    shots81 = os.environ.get('SHOTS81')
+    def shot81(p, n):
+        if shots81: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots81, n + '.png'), full_page=False)
+    o81 = new_page(b); signup(o81, 'hr375@test.sa'); o81.wait_for_selector('#cf', timeout=45000)
+    c81 = o81.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 375', p_vat: '300000000037573', p_cr: '1010037571' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance'], plan='enterprise', max_employees=500 where company_id='{c81}'")
+    m81 = ksa_today().replace(day=1); b81 = (m81 - datetime.timedelta(days=1)).replace(day=1); a81 = (b81 - datetime.timedelta(days=1)).replace(day=1); z81 = b81 + datetime.timedelta(days=18)
+    sqlx(f"insert into accounts(company_id, code, name, type, parent_code, is_header) values ('{c81}', '2500', 'مخصص نهاية الخدمة', 'liab', '2000', false), ('{c81}', '2510', 'مخصص الإجازات', 'liab', '2000', false) on conflict do nothing")
+    sqlx(f"insert into branches(company_id, code, name) values ('{c81}', 'J81', 'جدة 375')"); br81 = sql(f"select id from branches where company_id='{c81}' and code='J81'")
+    sqlx(f"""insert into employees(company_id, emp_no, full_name, gender, is_saudi, national_id, hire_date, basic, housing, transport, iban, branch_id) select '{c81}', v.no, v.nm, 'm', true, v.id, '2023-01-01', 6000, 1500, 500, v.ib, v.br
+      from (values ('B1', 'مغادر التجربة', '1000003811', null, null::uuid), ('B2', 'صاحب الزيادة', '1000003812', 'SA0380000000608010167519', null), ('B3', 'بلا آيبان', '1000003813', null, '{br81}'::uuid)) v(no, nm, id, ib, br)""")
+    e81 = {n: sql(f"select id from employees where company_id='{c81}' and emp_no='{n}'") for n in ('B1', 'B2', 'B3')}
+    o81.reload(); o81.wait_for_selector('#nav', state='attached', timeout=25000); num81 = lambda t: float(re.sub(r'[^0-9.]', '', amt(t)) or 0)
+    pay81 = lambda d: o81.evaluate(f"db.rpc('payroll_prepare', {{ p_company: S.cid, p_year: {d.year}, p_month: {d.month}, p_pay_date: null }})")
+    # the month before, paid; then the raise that reaches into it, and somebody who leaves on the 19th
+    ra81 = pay81(a81); sqlx(f"update payroll_runs set hr_ok_at=now(), fin_ok_at=now() where id='{ra81}'"); o81.evaluate(f"db.rpc('payroll_approve', {{ p_run: '{ra81}' }})")
+    sqlx(f"insert into salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, prev_gross) values ('{c81}', '{e81['B2']}', '{a81.replace(day=16)}', 7000, 1500, 500, 9000, 8000)")
+    sqlx(f"insert into attendance(company_id, employee_id, day, check_in, check_out, extra_min, ot_min, source) values ('{c81}', '{e81['B1']}', '{b81 + datetime.timedelta(days=3)}', '{b81 + datetime.timedelta(days=3)} 08:00+03', '{b81 + datetime.timedelta(days=3)} 23:00+03', 500, 453, 'hr')")
+    sqlx(f"insert into requests(company_id, employee_id, kind, status, amount, payload) values ('{c81}', '{e81['B1']}', 'advance', 'approved', 900, '{{\"inst\":3}}')")
+    sqlx(f"insert into contracts(company_id, employee_id, contract_type, start_date, first_start, end_date, monthly_paid, status) values ('{c81}', '{e81['B1']}', 'fixed', '2025-01-01', '2023-01-01', '{z81}', true, 'active')"); sqlx(f"update employees set end_date='{z81}', end_reason='expiry' where id='{e81['B1']}'")
+    rb81 = pay81(b81); go(o81, '#/payroll/' + rb81); o81.wait_for_selector('#s81r'); t81 = o81.inner_text('#s81r')
+    ok('بلا آيبان' in t81 and 'مغادر التجربة' in t81 and 'بأثر رجعي' in t81 and 'صاحب الزيادة' in t81 and o81.locator('#s81r a[href="#/retro"]').count() == 1, 'payroll (0375): who has no IBAN and whose raise reaches back are said on the draft'); shot81(o81, 'payroll_draft')
+    # the settlement
+    go(o81, '#/eos?e=' + e81['B1']); o81.wait_for_selector('#er .tw'); t81 = amt(o81.inner_text('#er'))
+    ok('العمل الإضافي المعتمد' in t81 and '346.04' in t81 and '−900.00' in t81.replace('-', '−').replace(' ', ''), 'settlement (0375): the 453 minutes approved are paid (346.04), and the whole loan comes off')
+    ok('لم يدخل في المخالصة' in t81 and '47' in o81.inner_text('[data-s81left]') and o81.locator('#epost, #esign').count() == 0, 'settlement (0375): the 47 minutes nobody approved are named'); shot81(o81, 'eos_draft')
+    g81 = num81(o81.inner_text('#er tfoot td.r')); o81.click('#esave'); o81.wait_for_function("document.querySelector('#er').innerText.includes('المخالصة المحفوظة')")
+    fs81 = sql(f"select id from final_settlements where employee_id='{e81['B1']}'"); o81.evaluate(f"db.rpc('settlement_act', {{ p_id: '{fs81}', p_act: 'approve', p_note: 'سلّم كل شيء' }}).then(() => {{ window.__a8 = 1; }})"); o81.wait_for_function("window.__a8")
+    go(o81, '#/loans'); ok('900.00' in amt(o81.inner_text('#page tbody')), 'loan (0375): approved, not paid yet: still open')
+    go(o81, '#/eos?e=' + e81['B1']); o81.wait_for_selector('#epost'); o81.click('#epost'); o81.wait_for_selector('#s81e tbody tr'); t81 = amt(o81.inner_text('#s81e'))
+    ok(all(x in t81 for x in ('2500', '2510', '2400', '1500', '1,021.26')) and o81.locator('#dlg select[name=dr]').count() == 0, 'entry (0375): shown before posting: wages, provisions, both shares of insurance, the loan'); shot81(o81, 'eos_entry')
+    modal_ok(o81); o81.wait_for_function("document.querySelector('#er') && document.querySelector('#er').innerText.includes('مخالصة مصروفة')")
+    ok(num81(sql(f"select sum(credit)::text from journal_lines l join final_settlements f on f.entry_id=l.entry_id where f.id='{fs81}' and l.account_code='1120'")) == g81, 'entry (0375): the bank pays the approved sum')
+    go(o81, '#/loans'); o81.wait_for_timeout(300); ok(re.search(r'(^|\s)0\.00', amt(o81.inner_text('#page tbody'))) is not None, 'loan (0375): closed with it'); shot81(o81, 'loans')
+    # the hour, the insurance list, the bank file
+    go(o81, '#/payroll'); o81.wait_for_selector('#hrb'); o81.click('#hrb'); o81.wait_for_selector('#dlg select[name=m]'); ok(o81.input_value('#dlg select[name=m]') == 'day8' and '107' in o81.inner_text('#dlg'), 'hour (0375): today\'s rule is the one chosen, with its article'); shot81(o81, 'hour')
+    o81.select_option('#dlg select[name=m]', 'shift'); modal_ok(o81); o81.wait_for_timeout(700); ok(sql(f"select hour_basis from companies where id='{c81}'") == 'shift', 'hour (0375): the company\'s choice is saved')
+    pay81(b81); sqlx(f"update payroll_runs set hr_ok_at=now(), fin_ok_at=now() where id='{rb81}'"); o81.evaluate(f"db.rpc('payroll_approve', {{ p_run: '{rb81}' }})")
+    sqlx(f"update companies set file_tpls = jsonb_build_object('banks', jsonb_build_array(jsonb_build_object('bank', 'بنك', 'ext', 'csv', 'codes', '[]'::jsonb, 'headers', '[\"IBAN\",\"Net\"]'::jsonb, 'map', '[\"iban\",\"net\"]'::jsonb))) where id='{c81}'"); o81.reload(); o81.wait_for_selector('#nav', state='attached', timeout=25000)
+    go(o81, '#/payroll/' + rb81); o81.wait_for_selector('#gos'); o81.click('#gos'); o81.wait_for_selector('#gsr'); t81 = o81.inner_text('#gsr'); ok('أجره في مخالصته' in t81.replace('وأجره', 'أجره') and 'مغادر التجربة' in t81 and 'تغيّر الأجر' in t81, 'insurance (0375): who left is in the list, and a changed wage says so'); shot81(o81, 'gosi'); o81.keyboard.press('Escape'); o81.wait_for_timeout(250)
+    o81.click('#bkf'); o81.wait_for_selector('#nib'); ok('بلا آيبان' in o81.inner_text('#nib') and num81(o81.inner_text('#dlg .card p b >> nth=0')) == 1, 'bank file (0375): whoever has no IBAN is out of the file and named'); shot81(o81, 'bank'); o81.keyboard.press('Escape'); o81.wait_for_timeout(250)
+    o81.click('#pd'); o81.wait_for_selector('#dlg .note'); ok('أقل من مبلغ الصرف' in o81.inner_text('#dlg'), 'payment (0375): more than the account holds in the books: said before it is recorded'); shot81(o81, 'pay'); o81.keyboard.press('Escape'); o81.wait_for_timeout(250)
+    # one branch of the payroll
+    h81 = new_page(b); signup(h81, 'jed375@test.sa'); h81.wait_for_selector('#cf', timeout=45000); u81 = sql("select id from auth.users where email='jed375@test.sa'"); sqlx(f"insert into members(company_id, user_id, role, branches, branch_strict) values ('{c81}', '{u81}', 'hr', array['{br81}']::uuid[], true)")
+    rc81 = pay81(m81); h81.goto(BASE + '/waad-app.html'); h81.wait_for_selector('#nav', state='attached', timeout=40000); go(h81, '#/payroll/' + rc81); h81.wait_for_selector('#s81r'); ok('ترى موظفي فروعك فقط' in h81.inner_text('#s81r') and h81.locator('#re, #sg, #ap').count() == 0, 'payroll (0375): an officer of one branch reads that it is one branch, without buttons he is refused'); shot81(h81, 'branch')
+    # words on the lists
+    sqlx(f"insert into holidays(company_id, day, name, branch_ids) values ('{c81}', '{m81 + datetime.timedelta(days=40)}', 'عطلة جدة', array['{br81}']::uuid[])"); go(o81, '#/att/settings'); o81.wait_for_selector('[data-hbr]'); ok('جدة 375' in o81.inner_text('[data-hbr]'), 'holidays (0375): the branch it is for stands beside it')
+    sqlx(f"insert into job_openings(company_id, title, positions, status) values ('{c81}', 'محاسب 375', 1, 'open')"); go(o81, '#/recruit'); o81.wait_for_selector('#crl'); ok('غير معروضة للعموم' in o81.inner_text('#page'), 'jobs (0375): an opening nobody outside sees says so'); o81.click('#crl'); o81.wait_for_selector('#crn'); ok('لا تعرض الصفحة أي وظيفة' in o81.inner_text('#crn'), 'jobs (0375): and so does the public page'); shot81(o81, 'jobs'); o81.keyboard.press('Escape'); o81.wait_for_timeout(200)
+    # the phone, and a payslip that adds up
+    o81.set_viewport_size({'width': 360, 'height': 760})
+    for h in ('#/payroll/' + rc81, '#/eos?e=' + e81['B1'], '#/loans', '#/payroll'): go(o81, h); o81.wait_for_timeout(700); ok(o81.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'phone (0375): ' + h.split('?')[0][:12] + ' fits 360 px'); shot81(o81, 'phone_' + re.sub(r'\W', '', h.split('?')[0])[:12])
+    sqlx(f"insert into members(company_id, user_id, role, employee_id) values ('{c81}', '{u81}', 'employee', '{e81['B3']}') on conflict (company_id, user_id) do update set role='employee', employee_id=excluded.employee_id, branches=null, branch_strict=false"); sqlx(f"alter table payroll_lines disable trigger user; update payroll_lines set overtime=62.63, net=net+62.63 where run_id='{rb81}' and employee_id='{e81['B3']}'; alter table payroll_lines enable trigger user")
+    h81.reload(); h81.wait_for_selector('#nav', state='attached', timeout=25000); go(h81, '#/payslips'); h81.wait_for_selector('#page tbody tr'); r81 = [num81(x) for x in h81.locator('#page tbody tr').first.locator('td.r').all_inner_texts()]; ok(len(r81) == 3 and abs(r81[0] - r81[1] - r81[2]) < 0.005 and r81[0] > 8062, 'payslips (0375): total less deductions is the net, overtime included ' + str(r81))
+    ok(not (o81.errors + h81.errors), 'HR (0375): no page errors ' + '; '.join(o81.errors + h81.errors)[:400]); [x.context.close() for x in (o81, h81)]
+    # ---------- 0375 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

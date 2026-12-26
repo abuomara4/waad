@@ -108,17 +108,17 @@ async function devImport() {
     // 0369: the punches go as they are, one row a person; the server knows the shifts and puts a night together
     const g = {}, dr = punches.map(p => p.day).sort(); punches.forEach(p => (g[p.no] = g[p.no] || []).push(p.day + ' ' + p.tm));
     const nos = new Set(Object.keys(g)), people = Object.entries(g).map(([no, at]) => ({ no, at: [...new Set(at)].sort() }));
-    const send = async check => { const o = { days: 0, failed: 0, last: '', unknown: new Set() };
+    const send = async (check, bar) => { const o = { days: 0, failed: 0, last: '', unknown: new Set() };
       const add = r => { o.days += r.days; o.failed += r.failed; if (r.last_error) o.last = r.last_error; (r.unknown || []).forEach(u => o.unknown.add(u)); };
       // a call that takes too long is sent again in two halves; the same file twice changes nothing
       const call = async rows => { try { add(await db.rpc('att_import_punches', { p_company: S.cid, p_rows: rows, p_check: check })); } catch (e) { if (rows.length < 2 || !(e.code === '57014' || e.status >= 500)) throw e; const h = rows.length >> 1; await call(rows.slice(0, h)); await call(rows.slice(h)); } };
-      for (const rows of IMP66.punchCalls(people)) await call(rows); return o; };
-    box.innerHTML = `<div class="muted small" style="margin-top:10px">${esc(tr('جارٍ التحميل…'))}</div>`;
-    let pre; try { pre = await send(true); } catch (e) { return showErr(box, e); }
+      const calls = IMP66.punchCalls(people); let i = 0; for (const rows of calls) { await call(rows); i++; if (bar) { bar.max = calls.length; bar.value = i; } } return o; };
+    const wait = () => { box.innerHTML = `<div class="small" style="margin-top:10px" role="status">${esc(tr('جارٍ قراءة البصمات وتوزيعها على الورديات. قد يستغرق الملف الكبير دقيقة أو أكثر، فلا تغلق النافذة.'))}</div><progress id="devbar" max="1" value="0" style="width:100%" aria-label="${esc(tr('تقدم القراءة'))}"></progress>`; return $('#devbar', box); };
+    let pre; try { pre = await send(true, wait()); } catch (e) { return showErr(box, e); }
     box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('بصمات'))}: <b class="num">${punches.length}</b> · ${esc(tr('أيام حضور'))}: <b class="num">${pre.days}</b> · ${esc(tr('موظفون'))}: <b class="num">${nos.size}</b> · <span class="num">${dr[0] || ''} → ${dr[dr.length - 1] || ''}</span></div>
       <p class="muted small">${esc(tr('الأيام المستوردة تحل محل ما سُجل لنفس الموظف في نفس اليوم.'))}</p><button type="button" class="btn pri" id="devgo">${esc(tr('استيراد'))}</button>`;
     $('#devgo', d).onclick = () => busy($('#devgo', d), async () => {
-      const { days: done, failed, last, unknown } = await send(false);
+      const { days: done, failed, last, unknown } = await send(false, wait());
       box.innerHTML = `<div class="note">${esc(tr('استُورد'))}: <b class="num">${done}</b> ${esc(tr('يوم'))}${failed ? ` · ${esc(tr('تعذّر'))}: <b class="num">${failed}</b> · ${esc(tr(last))}` : ''}${unknown.size ? `<br>${esc(tr('أرقام في الجهاز لا تطابق رقما وظيفيا'))}: <span class="num">${[...unknown].slice(0, 30).map(esc).join('، ')}</span>` : ''}</div>`;
       toast(tr('تم الاستيراد')); });
   };

@@ -47,8 +47,8 @@ VIEWS['#/dues'] = async page => {
 const H2_LOAN = { housing: 'قرض سكن', car: 'قرض سيارة', other: 'قرض آخر' };
 VIEWS['#/loans'] = async page => {
   if (!has('owner', 'admin', 'hr', 'finance')) return h2No(page);
-  const [rq, em, dd] = await Promise.all([h2Get('requests', { kind: 'eq.advance', status: 'in.(pending,approved)', order: 'created_at.desc' }), employeesMap(true), db.get('advance_deductions', { select: 'request_id,amount' }).catch(() => [])]);
-  const taken = {}; dd.forEach(x => taken[x.request_id] = n0(taken[x.request_id]) + n0(x.amount));
+  const [rq, em, dd, sd] = await Promise.all([h2Get('requests', { kind: 'eq.advance', status: 'in.(pending,approved)', order: 'created_at.desc' }), employeesMap(true), db.get('advance_deductions', { select: 'request_id,amount' }).catch(() => []), db.rpc('loans_settled', { p_company: S.cid }).catch(() => [])]);   // 0375: what a settlement took back
+  const taken = {}; dd.concat(sd || []).forEach(x => taken[x.request_id] = n0(taken[x.request_id]) + n0(x.amount));
   const rows = rq.map(r => { const p = r.payload || {}; return Object.assign({ left: r.status === 'approved' ? r2(n0(r.amount) - n0(taken[r.id])) : null, per: r2(n0(r.amount) / Math.max(1, n0(p.inst) || 1)), p }, r); });
   const co = S.company || {};
   page.innerHTML = h2Head('السلف والقروض', 'قسط السلفة لا يزيد على 10% من الأجر إلا بموافقة العامل الخطية (م92)، ومجموع كل الحسميات لا يزيد على نصف الأجر (م93). هنا قروض السكن والسيارات التي تسجلها الموارد البشرية مع تاريخ الموافقة، والسلف الافتتاحية من نظامك السابق.',

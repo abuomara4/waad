@@ -9,10 +9,11 @@ const HT75 = (() => {
     : code === 'marriage' || code === 'death' ? add(ev || from, 4) : code === 'death2' ? add(ev || from, 2) : code === 'birth' ? [add(from, 2), ev ? add(ev, 6) : add(from, 2)].sort()[0] : code === 'newbornd' ? add(from, 29) : null;
   const daysOf = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5) + 1;
   // the rows of a settlement as they are paid: [label, amount signed, how many, of what]; they add up to the total
-  const settleRows = x => { const n = v => +(v || 0), L = x.last || {}, N = x.notice || {}, t = x.tickets || {};
-    return [['المكافأة المستحقة', n(x.award)], ['بدل الإجازة', n(x.leave_pay), n(x.leave_days), 'يوم'], ['تعويض الإنهاء لغير سبب مشروع (م77)', n(x.compensation)], ['أجر أيام الشهر الأخير', n(L.amount), n(L.days), 'يوم'], ['غياب وإجازة بدون أجر في الشهر الأخير', -n(L.absent), n(L.absent_days), 'يوم'],
+  const settleRows = x => { const n = v => +(v || 0), L = x.last || {}, N = x.notice || {}, t = x.tickets || {}, O = x.owes || {};
+    return [['المكافأة المستحقة', n(x.award)], ['بدل الإجازة', n(x.leave_pay), n(x.leave_days), 'يوم'], ['تعويض الإنهاء لغير سبب مشروع (م77)', n(x.compensation)], ['أجر أيام الشهر الأخير', n(L.amount), n(L.days), 'يوم'], ['غياب وإجازة بدون أجر في الشهر الأخير', -n(L.absent), n(L.absent_days), 'يوم'], ['خصم الإجازة المرضية (م117)', -n(L.sick), n(L.sick_days), 'يوم'], ['حسم دقائق التأخير', -n(L.late), n(L.late_min), 'دقيقة'],
+      ['العمل الإضافي المعتمد (م107)', n(L.ot), Math.round((n(L.ot_min) / 60 + n(L.ot_typed)) * 100) / 100, 'ساعة'], ['عمولات معتمدة', n(L.commission)], ['مكافأة', n(L.bonus)],
       ['حصة الموظف في التأمينات عن الشهر الأخير', -n(L.gosi)], [N.side === 'company' ? 'مقابل مهلة الإشعار التي لم تُراعَ، للموظف (م76)' : 'مقابل مهلة الإشعار التي لم تُراعَ، على الموظف (م76)', (N.side === 'company' ? 1 : -1) * n(N.amount), n(N.short), 'يوم'],
-      ['رصيد الإجازة التعويضية', n(x.comp_pay), n(x.comp_hours), 'ساعة'], ['تذاكر سفر مستحقة لم تُستخدم، حسب العقد', n(t.pay)], ['مبالغ مستردة وفروقات رواتب سابقة', n((x.refunds || {}).amount)], ['حصة الموظف في التأمينات عن الفروقات', -n((x.refunds || {}).gosi)], ['سلفة متبقية تُحسم', -n(x.advance)]].filter(r => r[1] !== 0); };
+      ['رصيد الإجازة التعويضية', n(x.comp_pay), n(x.comp_hours), 'ساعة'], ['تذاكر سفر مستحقة لم تُستخدم، حسب العقد', n(t.pay)], ['مبالغ مستردة وفروقات رواتب سابقة', n((x.refunds || {}).amount)], ['حصة الموظف في التأمينات عن الفروقات', -n((x.refunds || {}).gosi)], ['سلفة متبقية تُحسم', -n(x.advance)], ['أجر إجازة صُرف مقدما', -n(O.leave)], ['بدل سكن صُرف مقدما', -n(O.housing)], ['مستحق من مسير سابق', -n(O.carry)]].filter(r => r[1] !== 0); };
   const settleSum = x => Math.round(settleRows(x).reduce((a, r) => a + r[1], 0) * 100) / 100;
   return { add, addM, leaveEnd, daysOf, settleRows, settleSum };
 })();

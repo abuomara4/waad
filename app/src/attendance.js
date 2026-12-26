@@ -216,6 +216,7 @@ function attEdit(r, em) {
 const holBranches = (brs, ids) => `<div class="wide" style="margin:8px 0"><b class="small">${esc(tr('الفروع التي تنطبق عليها العطلة (بلا اختيار = كل الفروع)'))}</b><div class="row" style="gap:10px;flex-wrap:wrap">${brs.map(b => `<label class="row small" style="gap:4px"><input type="checkbox" name="hb_${esc(b.id)}" style="width:auto"${(ids || []).includes(b.id) ? ' checked' : ''}> ${esc(brName(b))}</label>`).join('')}</div></div>`;
 const holPicked = (f, brs) => { const x = brs.filter(b => f['hb_' + b.id]).map(b => b.id); return x.length && x.length < brs.length ? x : null; };
 async function attSettings(box) {
+  const hbr = await branchesList().catch(() => []);
   const [sites, shifts, hols] = await Promise.all([db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('holidays', { company_id: 'eq.' + S.cid, order: 'day.desc' })]);
   const c = S.company;
   const deps = { list: await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []), cnt: {} };
@@ -242,7 +243,7 @@ async function attSettings(box) {
       ${tbl([{ t: 'الوردية', h: s => esc(s.name) + (s.is_default ? ' <span class="badge info">الافتراضية</span>' : '') }, { t: 'الوقت', h: s => `<span class="num">${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}</span>` }, { t: 'الراحة', h: s => s.break_min ? `<span class="num">${s.break_min}</span> ${esc(tr('د'))}` : '—' },
         { t: 'ساعات العمل', h: s => `<span class="num">${r2((spanMin(s.start_time, s.end_time) - n0(s.break_min)) / 60)}</span>` }, { t: 'في رمضان', h: s => s.ramadan_start ? `<span class="num">${s.ramadan_start.slice(0, 5)}–${s.ramadan_end.slice(0, 5)}</span>` : '<span class="muted small">' + esc(tr('حسب إعداد رمضان العام')) + '</span>' }, { t: 'السماح', h: s => s.grace_min + ' د' }, { t: 'أيام العمل', h: s => s.work_days.map(i => DOW[i]).join('، ') }], shifts, { empty: 'لا توجد ورديات', onRow: true })}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>العطل الرسمية</h2><div class="row"><button class="btn sm" id="nat">+ اليوم الوطني ويوم التأسيس</button><button class="btn sm" id="neid">${esc(tr('+ العيدان (تقويم أم القرى)'))}</button><button class="btn sm" id="nh">+ عطلة</button></div></div>
-      ${tbl([{ t: 'التاريخ', h: h => `${esc(dayName(h.day))} <span class="num">${fdate(h.day)}</span>` }, { t: 'العطلة', k: 'name' }], hols, { empty: 'لا توجد عطل', onRow: true })}
+      ${tbl([{ t: 'التاريخ', h: h => `${esc(dayName(h.day))} <span class="num">${fdate(h.day)}</span>` }, { t: 'العطلة', h: h => `<span data-nt>${esc(LANG === 'en' && h.name_en || h.name)}</span>` + ((h.branch_ids || []).length ? ` <span class="badge" data-hbr>${esc(tr('لفروع محددة'))}: <span data-nt>${esc(h.branch_ids.map(b => (hbr.find(x => x.id === b) || {}).name || '').filter(Boolean).join('، '))}</span></span>` : '') }], hols, { empty: 'لا توجد عطل', onRow: true })}
       <p class="muted small">أضف عطلتي عيد الفطر وعيد الأضحى بتواريخهما كل سنة حسب إعلان وزارة الموارد البشرية.</p></div>
     <div class="card"><h2>${esc(tr('ورديات الأقسام'))}</h2><p class="muted small">${esc(tr('الوردية الفعلية للموظف: ورديته في ملفه، وإلا وردية قسمه، وإلا الوردية الافتراضية.'))}</p>
       ${tbl([{ t: 'القسم', h: d => esc((LANG === 'en' && d.name_en) || d.name) }, { t: 'الموظفون', r: 1, h: d => String(deps.cnt[d.id] || 0) },
@@ -298,7 +299,6 @@ async function attSettings(box) {
   $('#ns', box).onclick = () => siteForm(null); bindRows(stbl, sites, siteForm);
   if (shiftAgain) { shiftAgain = false; shiftForm(null); }
   $('#nsh', box).onclick = () => shiftForm(null); bindRows(shtbl, shifts, shiftForm);
-  const hbr = await branchesList().catch(() => []);
   bindRows(htbl, hols, h => hbr.length > 1 ? modal(h.name + ' · ' + h.day, holBranches(hbr, h.branch_ids) + `<button type="button" class="btn sm danger" id="hdel">${esc(tr('حذف العطلة'))}</button>`,
     { onOk: async f => { await db.upd('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }, { branch_ids: holPicked(f, hbr) }); route(); } }) && ($('#hdel').onclick = async () => { try { await db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }) : confirmBox('حذف العطلة', h.name + ' · ' + h.day, 'حذف').then(ok => ok && db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }).then(route).catch(e => toast(e.message))));
   const dayList = (from, to) => { const out = []; for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to && out.length < 15; d = new Date(d.getTime() + 864e5)) out.push(d.toISOString().slice(0, 10)); return out; };

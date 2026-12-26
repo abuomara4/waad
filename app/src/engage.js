@@ -204,9 +204,9 @@ async function careersView(token) {
         setTimeout(() => modal(tr('وصل طلبك'), `<p>${esc(tr('شكرا لك. وصل طلبك إلى المنشأة، وسيتواصلون معك إذا تأهلت للمرحلة التالية.'))}</p>`, { ok: 'تم' }), 0); } }); });
 }
 async function careersLinkDialog() {
-  const tok = await db.rpc('careers_link_get', { p_company: S.cid }), pg = await db.rpc('careers_page_get', { p_company: S.cid }).catch(() => null) || {}, cf = pg.cfg || {};
+  const tok = await db.rpc('careers_link_get', { p_company: S.cid }), pg = await db.rpc('careers_page_get', { p_company: S.cid }).catch(() => null) || {}, cf = pg.cfg || {}, ops = await db.get('job_openings', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,public' }).catch(() => []), shown = ops.filter(o => o.public).length;
   const url = location.origin + location.pathname + (pg.slug ? '#/jobs/' + pg.slug : '#/careers/' + tok);
-  const m = modal(tr('صفحة الوظائف'), `<p class="small" style="margin-top:0">${esc(tr('رابط عام لمنشأتك يعرض الوظائف التي فعّلت لها «تظهر في صفحة الوظائف». انشره في موقعك أو حساباتك، والمتقدمون يصلون مباشرة إلى قائمة المرشحين.'))}</p>
+  const m = modal(tr('صفحة الوظائف'), `<p class="small" style="margin-top:0">${esc(tr('رابط عام لمنشأتك يعرض الوظائف التي فعّلت لها «تظهر في صفحة الوظائف». انشره في موقعك أو حساباتك، والمتقدمون يصلون مباشرة إلى قائمة المرشحين.'))}</p>${shown < ops.length || !ops.length ? `<div class="note small" id="crn">${esc(tr(shown ? 'وظائف مفتوحة لا تظهر في الصفحة' : 'لا تعرض الصفحة أي وظيفة الآن'))}${ops.length ? ` · <span class="num">${ops.length - shown}</span>` : ''}. ${esc(tr('افتح الوظيفة وفعّل «تظهر في صفحة الوظائف العامة».'))}</div>` : ''}
     <input id="curl" readonly dir="ltr" value="${esc(url)}"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="ccp">${esc(tr('نسخ الرابط'))}</button>
     <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a><button type="button" class="btn sm" id="cnew">${esc(tr('رابط جديد (يلغي القديم)'))}</button></div>
     <details style="margin-top:12px"${pg.slug ? '' : ' open'}><summary><b>${esc(tr('رابط مختصر وهوية المنشأة'))}</b></summary><fieldset id="cpf" class="fg" style="margin-top:8px;border:0;padding:0;min-width:0">
