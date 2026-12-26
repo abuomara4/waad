@@ -20,10 +20,10 @@ VIEWS['#/okrs'] = async (page, arg, q) => {
   const owner = o => o.scope === 'company' ? (S.company || {}).name || '' : o.scope === 'department' ? dm[o.department_id] || '' : (em[o.employee_id] || {}).full_name || '';
   const bar = p => `<div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(p * 100)}%;background:${p >= .7 ? 'var(--ok)' : p >= .4 ? 'var(--brand-blue,#217FE1)' : 'var(--wait)'}"></i></div>`;
   const card = o => { const p = prog(o);
-    return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><span class="badge">${esc(tr(OKR_SCOPE[o.scope]))}: ${esc(owner(o))}</span><h3 style="margin:6px 0">${esc(o.title)}</h3></div>
+    return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><span class="badge">${esc(tr(OKR_SCOPE[o.scope]))}: ${esc(owner(o))}</span><h3 style="margin:6px 0">${esc(uT(o.title))}</h3></div>
       <div style="min-width:120px;text-align:end"><b class="num">${Math.round(p * 100)}%</b>${manage(o) ? ` <button class="btn sm" data-oe="${o.id}">${esc(tr('تعديل'))}</button>` : ''}</div></div>${bar(p)}
-      <div style="margin-top:10px">${(km[o.id] || []).map(k => `<div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:160px">${esc(k.title)}</span>
-        <span class="small num">${r2(n0(k.current))} / ${r2(n0(k.target))}${k.unit ? ' ' + esc(k.unit) : ''}</span><span class="num small" style="width:42px">${Math.round(okrPct(k) * 100)}%</span>
+      <div style="margin-top:10px">${(km[o.id] || []).map(k => `<div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:160px">${esc(uT(k.title))}</span>
+        <span class="small num">${r2(n0(k.current))} / ${r2(n0(k.target))}${k.unit ? ' ' + esc(uN(k.unit)) : ''}</span><span class="num small" style="width:42px">${Math.round(okrPct(k) * 100)}%</span>
         ${manage(o) || mine(o) ? `<button class="btn sm" data-kp="${k.id}">${esc(tr('تحديث'))}</button>` : ''}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد نتائج رئيسية'))}</p>`}</div></div>`; };
   // 0337: «أهداف فريقي» (#/okrs?v=team) shows the personal objectives of the manager's whole tree (my_team: direct and indirect)
   const tv = q.get('v') === 'team' && !isHR(), inTree = o => !!(o.employee_id && o.employee_id !== S.emp && em[o.employee_id]);
@@ -39,8 +39,8 @@ VIEWS['#/okrs'] = async (page, arg, q) => {
     const d = modal(o ? tr('تعديل الهدف') : tr('هدف جديد'), `<div class="fg">${field('الهدف', inp('t', o && o.title, 'maxlength="200" required'), 'wide')}
         ${field('الفترة', `<select name="p">${P.list.map(p => opt(p, okrPeriodName(p), o ? o.period : period)).join('')}</select>`)}
         ${field('لمن', `<select name="sc">${(isHR() ? ['company', 'department', 'employee'] : ['employee']).map(s => opt(s, tr(OKR_SCOPE[s]), o ? o.scope : (isHR() ? 'company' : 'employee'))).join('')}</select>`)}
-        <div data-s="department">${field('القسم', `<select name="dep">${deps.map(x => opt(x.id, x.name, o && o.department_id)).join('')}</select>`)}</div>
-        <div data-s="employee">${field('الموظف', `<select name="emp">${team.map(e => opt(e.id, e.full_name, o && o.employee_id)).join('')}</select>`)}</div>
+        <div data-s="department">${field('القسم', `<select name="dep">${deps.map(x => opt(x.id, uN(x.name), o && o.department_id)).join('')}</select>`)}</div>
+        <div data-s="employee">${field('الموظف', `<select name="emp">${team.map(e => opt(e.id, uT(e.full_name), o && o.employee_id)).join('')}</select>`)}</div>
         <div class="wide"><label>${esc(tr('النتائج الرئيسية (من 1 إلى 5)'))}</label><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('النتيجة'))}</th><th>${esc(tr('من'))}</th><th>${esc(tr('المستهدف'))}</th><th>${esc(tr('الوحدة'))}</th><th></th></tr></thead>
           <tbody id="okk">${[0, 1, 2, 3, 4].map(i => krRow(ks[i], i)).join('')}</tbody></table></div></div>
         ${o ? `<div class="wide"><button type="button" class="btn danger sm" id="okdel">${esc(tr('حذف الهدف'))}</button></div>` : ''}</div>`, {
@@ -63,7 +63,7 @@ VIEWS['#/okrs'] = async (page, arg, q) => {
   if ($('#okn', page)) $('#okn', page).onclick = () => form(null);
   $$('[data-oe]', page).forEach(b => b.onclick = () => form(objs.find(o => o.id === b.dataset.oe)));
   $$('[data-kp]', page).forEach(b => b.onclick = () => { const k = krs.find(x => x.id === b.dataset.kp);
-    modal(tr('تحديث التقدم'), `<p>${esc(k.title)}</p>${field('القيمة الحالية', inp('v', n0(k.current), 'type="number" step="0.01" required'))}<p class="muted small">${esc(tr('من'))} <span class="num">${r2(n0(k.start_value))}</span> ${esc(tr('إلى'))} <span class="num">${r2(n0(k.target))}</span>${k.unit ? ' ' + esc(k.unit) : ''}</p>`,
+    modal(tr('تحديث التقدم'), `<p>${esc(uT(k.title))}</p>${field('القيمة الحالية', inp('v', n0(k.current), 'type="number" step="0.01" required'))}<p class="muted small">${esc(tr('من'))} <span class="num">${r2(n0(k.start_value))}</span> ${esc(tr('إلى'))} <span class="num">${r2(n0(k.target))}</span>${k.unit ? ' ' + esc(uN(k.unit)) : ''}</p>`,
       { onOk: async f => { await db.rpc('okr_progress', { p_kr: k.id, p_value: +f.v }); toast(tr('تم الحفظ')); route(); } }); });
 };
 

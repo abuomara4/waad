@@ -49,7 +49,7 @@ const rpBars = (rows, fmt = money, href) => rows && rows.length ? hbars(rows.map
 // 0333: its columns sort by a click on their title (rptnw.js, table[data-srt])
 function rpTable(title, cols, rows, href) {
   return `<div class="card"><h2>${esc(tr(title))}</h2>${rows && rows.length ? `<div class="tw"><table data-srt><thead><tr>${cols.map(c => `<th tabindex="0" aria-sort="none"${c[2] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(r => `<tr>${cols.map((c, i) => { const v = c[1](r); return `<td${c[2] ? ' class="r num"' : ''}>${i === 0 && href && href(r) ? `<a href="${href(r)}">${v}</a>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`
+    ${rows.map(r => `<tr>${cols.map((c, i) => { const v = c[1](r); return `<td${c[2] ? ` class="${numCls(v)}"` : ''}>${i === 0 && href && href(r) ? `<a href="${href(r)}">${v}</a>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
 }
 
@@ -62,7 +62,7 @@ VIEWS['#/report'] = async page => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('f') || '') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('t') || '')) { from = q.get('f'); to = q.get('t'); }
   const st = { kind, from, to, br: q.get('b') || '', dep: q.get('d') || '', cmp: q.get('c') === 'ly' ? 'ly' : 'prev', tab: q.get('s') || '' };
   let [brs, deps] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,name_en' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name,name_en' }).catch(() => [])]);
-  const nm = x => (LANG === 'en' && x.name_en) || x.name;
+  const nm = x => (LANG === 'en' && x.name_en) || uN(x.name);
   // 0304: a member limited to branches picks among his own (the report is of one of them, never the whole company)
   const bsc = typeof brScope === 'function' ? await brScope().catch(() => ({})) : {};
   if (bsc && bsc.limited && Array.isArray(bsc.branches)) { brs = brs.filter(b => bsc.branches.includes(b.id)); if (!st.br && brs[0]) st.br = brs[0].id; }
@@ -116,13 +116,13 @@ VIEWS['#/report'] = async page => {
     printBlock(box, tr('التقرير التفاعلي') + ' ' + fdate(r.cur.from) + ' → ' + fdate(r.cur.to)); };
   // 0304: every format (Excel with one sheet per table, CSV, Word, PDF) from the whole report, every section
   $('#rpxl', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2>${esc(tr(t))}</h2>${rvTop(k, r, st, 1)}${rpSection(k, r, st)}${rvEnd(k, r, st, 1)}`).join('');
-    box.querySelectorAll('svg').forEach(x => x.remove()); exportMenu(box, 'waad-report-' + r.cur.from + '_' + r.cur.to, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };
+    exportMenu(box, 'waad-report-' + r.cur.from + '_' + r.cur.to, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };
   // 0304: the report asked for now reaches the one who asked (his sections, his branch), not the owner only
   $('#rpmail', page).onclick = async () => { try { await db.rpc('report_request', { p_company: S.cid, p_kind: st.kind === 'day' ? 'custom' : st.kind, p_from: st.from, p_to: st.to }); toast(tr('يصل التقرير لبريدك خلال 10 دقائق تقريبا')); } catch (e) { toast(e.message); } };
 };
 
 // 0345: whose report it is: the company's logo and name, the period, and Waad's name
-const rpBrand = r => { const c = S.company || {}, nm = (LANG === 'en' && c.name_en) || c.name || '', lg = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logo || '') ? c.logo : '';
+const rpBrand = r => { const c = S.company || {}, nm = (LANG === 'en' && c.name_en) || uN(c.name) || '', lg = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logo || '') ? c.logo : '';
   return `<div class="rpbrand"><span class="rpbl">${lg ? `<img src="${lg}" alt="">` : `<b>${esc(nm.trim().slice(0, 1))}</b>`}</span><div style="min-width:0"><b data-nt>${esc(nm)}</b><div class="small">${esc(tr('التقرير التفاعلي'))} · <span class="num">${esc(fdate(r.cur.from))}${r.cur.to !== r.cur.from ? ' → ' + esc(fdate(r.cur.to)) : ''}</span></div></div><span class="rpbw">${esc(tr('منصة وعد'))}</span></div>`; };
 function rpSection(k, r, st) {
   const c = r.cur || {}, p = (st.cmp === 'ly' ? r.ly : r.prev) || {}, ser = r.series || [], step = r.step, X = r.x || {}, D = r.d || {}, g = (o, x) => n0((o || {})[x]);
@@ -141,11 +141,11 @@ function rpSection(k, r, st) {
     ['انقطاع متصل (أيام عمل)', x => x.level === 'never' ? '—' : x.streak || '—', 1], ['مجموع السنة العقدية', x => x.level === 'never' ? '—' : x.total, 1], ['المطلوب', x => `<span class="${x.lv === 2 ? 'bad' : ''}">${esc(LANG === 'en' ? x.en : tr(x.ar))}</span>`]], absRows, x => '#/absence/' + x.id) : '';
   if (RP_DF.includes(k) || k.startsWith('d:')) { const z = (r.df || {})[k] || {}, lb = x => (LANG === 'en' ? x.en : tr(x.ar));
     return `<div class="grid">${(z.k || []).map(x => kpi(lb(x), x.m ? money(x.v) : nums(x.v), x.v, x.p == null || st.cmp === 'ly' ? null : x.p, { good: x.g !== false, href: x.url, f: x.m ? money : nums })).join('')}</div>
-      ${att((z.t || []).map(x => [lb(x), nums(x.n) + (x.old ? ' · ' + tr('أقدمها منذ') + ' ' + x.old + ' ' + tr('يوما') : ''), x.url, x.lv === 2]))}${z.camps && z.camps.length ? rpTable('الحملات والإعلانات', [['الحملة أو الإعلان', x => `<span data-nt>${esc(x.name)}</span>`], ['القناة', x => esc(LANG === 'en' ? x.en : tr(x.ar))], ['الميزانية', x => x.budget == null ? esc(tr('لم يُحدد')) : money(x.budget), 1], ['صُرف', x => `<span class="${x.budget && n0(x.spent) > n0(x.budget) ? 'bad' : ''}">${money(x.spent)}</span>`, 1],
-      ['عملاء محتملون', x => nums(x.leads), 1], ['صاروا عملاء', x => nums(x.won), 1], ['تكلفة العميل المحتمل', x => x.cpl == null ? esc(tr('لا يوجد بعد')) : money(x.cpl), 1], ['الإيراد', x => money(x.rev), 1]], z.camps, x => '#/marketing/' + x.id) : ''}${k.startsWith('d:') && !z.camps ? absCard() : ''}`; }
+      ${att((z.t || []).map(x => [lb(x), nums(x.n) + (x.old ? ' · ' + tr('أقدمها منذ') + ' ' + arCount(x.old, 'يوم') : ''), x.url, x.lv === 2]))}${z.camps && z.camps.length ? rpTable('الحملات والإعلانات', [['الحملة أو الإعلان', x => `<span data-nt>${esc(x.name)}</span>`], ['القناة', x => esc(LANG === 'en' ? x.en : tr(x.ar))], ['الميزانية', x => x.budget == null ? esc(tr('لم يُحدد')) : money(x.budget), 1], ['صُرف', x => `<span class="${x.budget && n0(x.spent) > n0(x.budget) ? 'bad' : ''}">${money(x.spent)}</span>`, 1],
+      ['عملاء محتملون', x => nums(x.leads), 1], ['صاروا عملاء', x => nums(x.won), 1], ['تكلفة العميل المحتمل', x => x.cpl == null ? esc(tr('لا يوجد بعد')) : money(x.cpl), 1], ['القيمة المتوقعة', x => money(x.rev), 1]], z.camps, x => '#/marketing/' + x.id) : ''}${k.startsWith('d:') && !z.camps ? absCard() : ''}`; }
   if (k === 'exec') {
     const f = r.fin || {}, pr = g(f, 'rev') - g(f, 'exp'), pp = st.cmp === 'ly' ? (f.rev_ly == null ? null : g(f, 'rev_ly') - g(f, 'exp_ly')) : g(f, 'rev_prev') - g(f, 'exp_prev');
-    return `<div class="grid">${kpi('المبيعات', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('المحصّل', money(c.collected), c.collected, pv('collected'), { href: '#/payments' })}
+    return `<div class="grid">${kpi('المبيعات (شامل الضريبة)', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('المحصّل', money(c.collected), c.collected, pv('collected'), { href: '#/payments' })}
       ${kpi('المدفوع', money(c.paid_out), c.paid_out, pv('paid_out'), { good: false, href: '#/payments' })}${r.fin ? kpi('صافي الربح', money(pr), pr, pp, { href: '#/reports?r=is&from=' + c.from + '&to=' + c.to }) : ''}
       ${kpi('رصيد الصندوق والبنك', money(c.cash), c.cash, null, { href: '#/bankmatch' })}${kpi('متأخر على العملاء', money(c.overdue), c.overdue, null, { href: '#/dunning' })}${r.hr ? kpi('الموظفون', nums(r.hr.staff), 0, null, { href: '#/employees' }) : ''}</div>
       ${grid(card('المبيعات والتحصيل والمدفوعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]], ['collected', 'المحصّل', RP_C[1]], ['paid_out', 'المدفوع', RP_C[2]]], step, { type: 'line' })),
@@ -167,10 +167,10 @@ function rpSection(k, r, st) {
         xx.id_60 && ['هويات ورخص وشهادات صحية تنتهي', xx.id_60, '#/docs'], xx.contracts_60 && ['عقود عمل تنتهي (60 يوما)', xx.contracts_60, '#/employees'], h.probation_ending && ['فترات تجربة تنتهي (30 يوما)', h.probation_ending, '#/probation'],
         xx.late_return && ['تأخروا عن العودة من السفر', xx.late_return, '#/travel', 1], Object.keys(pk).length && ['طلبات بانتظار الاعتماد', Object.values(pk).reduce((a, b) => a + n0(b), 0), '#/approvals'],
         xx.penalties_open && ['مخالفات لم يُبت فيها', xx.penalties_open, '#/penalties'], xx.courses_late && ['دورات إلزامية متأخرة', xx.courses_late, '#/courses'], h.attrition_high && ['مؤشر ترك العمل مرتفع', h.attrition_high, '#/predict/hr']])}
-      ${grid(rpTable('في إجازة الآن أو خلال أسبوعين', [['الموظف', x => esc(x.name)], ['النوع', x => esc(LANG === 'en' ? x.type_en || x.type : x.type)], ['من', x => esc(x.from)], ['إلى', x => esc(x.to)]], dd.leave, emp),
-        rpTable('مستندات تنتهي خلال 60 يوما', [['الموظف', x => esc(x.name)], ['المستند', x => esc(tr(RP_DOC[x.type] || x.type))], ['الانتهاء', x => esc(x.expiry)], ['متبقي', x => `<span class="${x.days <= 30 ? 'bad' : ''}">${x.days} ${esc(tr('يوما'))}</span>`, 1]], dd.docs, emp),
-        rpTable('طلبات بانتظار الاعتماد', [['الموظف', x => esc(x.name)], ['الطلب', x => esc(tr(RP_REQ[x.kind] || x.kind))], ['منذ', x => x.days + ' ' + esc(tr('يوما')), 1]], dd.pending, emp),
-        rpTable('انضموا وغادروا في الفترة', [['الموظف', x => esc(x.name)], ['المسمى', x => esc(x.job || '—')], ['الحركة', x => x.reason !== undefined ? `<span class="bad">${esc(tr('غادر'))}</span>` : `<span class="ok">${esc(tr('انضم'))}</span>`], ['التاريخ', x => esc(x.date)]], (dd.joined || []).concat(dd.left || []), emp))}${absCard()}`;
+      ${grid(rpTable('في إجازة الآن أو خلال أسبوعين', [['الموظف', x => esc(uN(x.name))], ['النوع', x => esc(LANG === 'en' ? x.type_en || x.type : x.type)], ['من', x => esc(x.from)], ['إلى', x => esc(x.to)]], dd.leave, emp),
+        rpTable('مستندات تنتهي خلال 60 يوما', [['الموظف', x => esc(uN(x.name))], ['المستند', x => esc(tr(RP_DOC[x.type] || x.type))], ['الانتهاء', x => esc(x.expiry)], ['متبقي', x => `<span class="${x.days <= 30 ? 'bad' : ''}">${esc(arCount(x.days, 'يوم'))}</span>`, 1]], dd.docs, emp),
+        rpTable('طلبات بانتظار الاعتماد', [['الموظف', x => esc(uN(x.name))], ['الطلب', x => esc(tr(RP_REQ[x.kind] || x.kind))], ['منذ', x => esc(arCount(x.days, 'يوم')), 1]], dd.pending, emp),
+        rpTable('انضموا وغادروا في الفترة', [['الموظف', x => esc(uN(x.name))], ['المسمى', x => esc(uN(x.job) || '—')], ['الحركة', x => x.reason !== undefined ? `<span class="bad">${esc(tr('غادر'))}</span>` : `<span class="ok">${esc(tr('انضم'))}</span>`], ['التاريخ', x => esc(x.date)]], (dd.joined || []).concat(dd.left || []), emp))}${absCard()}`;
   }
   if (k === 'fin') {
     const f = r.fin || {}, xx = X.fin || {}, dd = D.fin || {}, pr = g(f, 'rev') - g(f, 'exp'), ag = r.aging || {}, ly = st.cmp === 'ly', isq = '#/reports?r=is&from=' + c.from + '&to=' + c.to;
@@ -186,22 +186,22 @@ function rpSection(k, r, st) {
       ${att([g(c, 'overdue') && ['فواتير عملاء متأخرة', money(c.overdue), '#/dunning', 1], xx.bills_overdue && xx.bills_overdue.n && ['فواتير موردين متأخرة', money(xx.bills_overdue.amount), '#/purchases', 1],
         xx.cheques_7 && ['شيكات تستحق خلال 7 أيام', xx.cheques_7, '#/cheques'], xx.loans_15 && ['أقساط قروض خلال 15 يوما', xx.loans_15, '#/facilities'],
         xx.bank_open && ['حركات بنكية لم تُطابق', xx.bank_open, '#/bankmatch'], xx.drafts && ['قيود بانتظار الاعتماد', xx.drafts, '#/journal'], f.low_week && ['السيولة تقل عن الرواتب', tr('بعد') + ' ' + f.low_week + ' ' + tr('أسبوع'), '#/predict/finance', 1]])}
-      ${grid(rpTable('أكبر الفواتير المتأخرة', [['العميل', x => esc(x.party)], ['الفاتورة', x => esc(x.no || '')], ['متأخرة', x => x.days + ' ' + esc(tr('يوما')), 1], ['المتبقي', x => money(x.rem), 1]], dd.overdue, cust),
-        rpTable('فواتير موردين تستحق خلال 14 يوما', [['المورد', x => esc(x.party)], ['الفاتورة', x => esc(x.no || '')], ['الاستحقاق', x => esc(x.due)], ['المتبقي', x => money(x.rem), 1]], dd.bills_due),
-        rpTable('المصروفات مقارنة بالفترة السابقة', [['البند', x => esc(x.name)], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.expenses))}`;
+      ${grid(rpTable('أكبر الفواتير المتأخرة', [['العميل', x => esc(uT(x.party))], ['الفاتورة', x => esc(x.no || '')], ['متأخرة', x => esc(arCount(x.days, 'يوم')), 1], ['المتبقي', x => money(x.rem), 1]], dd.overdue, cust),
+        rpTable('فواتير موردين تستحق خلال 14 يوما', [['المورد', x => esc(uT(x.party))], ['الفاتورة', x => esc(x.no || '')], ['الاستحقاق', x => esc(x.due)], ['المتبقي', x => money(x.rem), 1]], dd.bills_due),
+        rpTable('المصروفات مقارنة بالفترة السابقة', [['البند', x => esc(uN(x.name))], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.expenses))}`;
   }
   if (k === 'sales') {
     const s = r.sales || {}, xx = X.sales || {}, dd = D.sales || {}, avg = g(c, 'sales_n') ? g(c, 'sales') / g(c, 'sales_n') : 0, avp = g(p, 'sales_n') ? g(p, 'sales') / g(p, 'sales_n') : 0;
-    return `<div class="grid">${kpi('المبيعات', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('عدد الفواتير', nums(c.sales_n), c.sales_n, pv('sales_n'), { href: '#/sales', f: nums })}
+    return `<div class="grid">${kpi('المبيعات (شامل الضريبة)', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('عدد الفواتير', nums(c.sales_n), c.sales_n, pv('sales_n'), { href: '#/sales', f: nums })}
       ${kpi('متوسط الفاتورة', money(avg), avg, pv('sales_n') == null ? null : avp)}${kpi('عملاء جدد', nums(s.new_customers), 0, null, { href: '#/parties/customer' })}
       ${kpi('عروض الأسعار (المقبول)', nums(s.quotes) + ' (' + nums(s.quotes_won) + ')', 0, null, { href: '#/quotes' })}${kpi('قيمة الفرص المفتوحة', money(s.pipeline), 0, null, { href: '#/crm' })}</div>
       ${grid(card('المبيعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]]], step)), card('أكبر العملاء', rpBars((r.top_customers || []).map(x => ({ label: x.name, v: x.amount })))),
         card('الأصناف الأكثر مبيعا', rpBars((r.top_items || []).map(x => ({ label: x.name, v: x.amount })))))}
       ${att([g(c, 'overdue_n') && ['فواتير عملاء متأخرة', nums(c.overdue_n), '#/dunning', 1], (xx.quotes_7 || {}).n && ['عروض أسعار تنتهي خلال 7 أيام', xx.quotes_7.n, '#/quotes'], s.stopped && ['عملاء توقفوا عن الشراء', s.stopped, '#/predict/sales', 1],
         xx.tickets && ['تذاكر دعم مفتوحة', xx.tickets, '#/tickets'], g(c, 'contracts_due') && ['عقود عملاء تنتهي', nums(c.contracts_due), '#/agreements']])}
-      ${grid(rpTable('العملاء مقارنة بالفترة السابقة', [['العميل', x => esc(x.name)], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.customers, cust),
-        rpTable('مندوبو المبيعات', [['المندوب', x => esc(x.name)], ['الفواتير', x => nums(x.n), 1], ['صافي المبيعات', x => money(x.amount), 1]], dd.reps),
-        rpTable('عروض أسعار تنتهي خلال 14 يوما', [['العميل', x => esc(x.party)], ['العرض', x => esc(x.no || '')], ['حتى', x => esc(x.until)], ['القيمة', x => money(x.total), 1]], dd.quotes, cust))}`;
+      ${grid(rpTable('العملاء مقارنة بالفترة السابقة', [['العميل', x => esc(uN(x.name))], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.customers, cust),
+        rpTable('مندوبو المبيعات', [['المندوب', x => esc(uN(x.name))], ['الفواتير', x => nums(x.n), 1], ['صافي المبيعات', x => money(x.amount), 1]], dd.reps),
+        rpTable('عروض أسعار تنتهي خلال 14 يوما', [['العميل', x => esc(uT(x.party))], ['العرض', x => esc(x.no || '')], ['حتى', x => esc(x.until)], ['القيمة', x => money(x.total), 1]], dd.quotes, cust))}`;
   }
   if (k === 'purch') {
     const s = r.stock || {}, xx = X.purch || {}, dd = D.purch || {};
@@ -209,17 +209,17 @@ function rpSection(k, r, st) {
       ${xx.po_open ? kpi('أوامر شراء مفتوحة', nums(xx.po_open.n), 0, null, { href: '#/porders' }) : ''}</div>
       ${grid(card('المشتريات', rpChart(ser, [['purchases', 'المشتريات', RP_C[2]]], step)), card('أكبر الموردين في الفترة', rpBars((xx.top_suppliers || []).map(x => ({ label: x.name, v: x.amount })))))}
       ${att([s.late_po && ['أوامر شراء تأخر وصولها', s.late_po, '#/porders', 1], xx.requests && ['طلبات شراء بانتظار الاعتماد', xx.requests, '#/approvals']])}
-      ${grid(rpTable('أوامر الشراء المفتوحة', [['الأمر', x => esc(x.no || '')], ['المورد', x => esc(x.party)], ['الوصول المتوقع', x => `<span class="${x.late ? 'bad' : ''}">${esc(x.expected || '—')}</span>`], ['القيمة', x => money(x.total), 1]], dd.po),
-        rpTable('الموردون مقارنة بالفترة السابقة', [['المورد', x => esc(x.name)], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.suppliers))}`;
+      ${grid(rpTable('أوامر الشراء المفتوحة', [['الأمر', x => esc(x.no || '')], ['المورد', x => esc(uT(x.party))], ['الوصول المتوقع', x => `<span class="${x.late ? 'bad' : ''}">${esc(x.expected || '—')}</span>`], ['القيمة', x => money(x.total), 1]], dd.po),
+        rpTable('الموردون مقارنة بالفترة السابقة', [['المورد', x => esc(uN(x.name))], ['الفترة', x => money(x.cur), 1], ['السابقة', x => money(x.prev), 1]], dd.suppliers))}`;
   }
   if (k === 'stock') {
     const s = r.stock || {}, xx = X.stock || {}, dd = D.stock || {};
     return `<div class="grid">${kpi('قيمة المخزون', money(s.stock_value), 0, null, { href: '#/items' })}${kpi('منه راكد', money(s.slow_value), 0, null, { href: '#/predict/stock' })}${kpi('أصناف تنفد خلال أسبوعين', nums(s.running_out_n), 0, null, { href: '#/demand' })}</div>
       ${grid(card('المخزون حسب المستودع', rpBars((xx.by_wh || []).map(x => ({ label: x.name, v: x.value })))))}
       ${att([s.running_out_n && ['أصناف تنفد خلال أسبوعين', s.running_out_n, '#/demand', 1], xx.expiring && ['دفعات قد تنتهي صلاحيتها', xx.expiring, '#/expiry'], xx.counts_open && ['جرد مفتوح لم يُرحّل', xx.counts_open, '#/counts']])}
-      ${grid(rpTable('أصناف قد تنفد', [['الصنف', x => esc(x.name)], ['الكمية', x => nums(x.qty), 1], ['البيع اليومي', x => nums(x.per_day), 1], ['تكفي', x => `<span class="${x.days <= 7 ? 'bad' : ''}">${nums(x.days)} ${esc(tr('يوما'))}</span>`, 1]], dd.running),
-        rpTable('المخزون الراكد', [['الصنف', x => esc(x.name)], ['الكمية', x => nums(x.qty), 1], ['القيمة', x => money(x.value), 1], ['آخر بيع', x => esc(x.last || '—')]], dd.slow),
-        rpTable('دفعات قريبة الانتهاء', [['الصنف', x => esc(x.name)], ['الدفعة', x => esc(x.batch || '')], ['الانتهاء', x => esc(x.expiry)], ['لن يُباع', x => nums(x.unsold), 1]], dd.expiring))}`;
+      ${grid(rpTable('أصناف قد تنفد', [['الصنف', x => esc(uN(x.name))], ['الكمية', x => nums(x.qty), 1], ['البيع اليومي', x => nums(x.per_day), 1], ['تكفي', x => `<span class="${x.days <= 7 ? 'bad' : ''}">${esc(arCount(x.days, 'يوم'))}</span>`, 1]], dd.running),
+        rpTable('المخزون الراكد', [['الصنف', x => esc(uN(x.name))], ['الكمية', x => nums(x.qty), 1], ['القيمة', x => money(x.value), 1], ['آخر بيع', x => esc(x.last || '—')]], dd.slow),
+        rpTable('دفعات قريبة الانتهاء', [['الصنف', x => esc(uN(x.name))], ['الدفعة', x => esc(x.batch || '')], ['الانتهاء', x => esc(x.expiry)], ['لن يُباع', x => nums(x.unsold), 1]], dd.expiring))}`;
   }
   if (k === 'proj') {
     const s = r.proj || {}, xx = X.proj || {}, dd = D.proj || {};
@@ -227,7 +227,7 @@ function rpSection(k, r, st) {
       ${kpi('متوقع تأخرها', nums(s.late), 0, null, { href: '#/predict/projects' })}${kpi('متوقع تجاوز ميزانيتها', nums(s.over), 0, null, { href: '#/predict/projects' })}</div>
       ${grid(card('ساعات العمل', rpChart(ser, [['hours', 'الساعات', RP_C[4]]], step, { fmt: nums })), card('الإنجاز الفعلي والمخطط', rpBars((r.projects || []).map(x => ({ label: x.name, v: x.actual })), v => nums(v) + '%')))}
       ${att([s.late && ['تأخر متوقع', s.late, '#/predict/projects', 1], s.over && ['تجاوز متوقع للميزانية', s.over, '#/predict/projects', 1], xx.timesheets && ['ساعات بانتظار الاعتماد', xx.timesheets, '#/projects'], xx.milestones_7 && ['مراحل تنتهي هذا الأسبوع', xx.milestones_7, '#/projects']])}
-      ${rpTable('المشاريع النشطة', [['المشروع', x => esc(x.name)], ['الإنجاز', x => x.actual == null ? '—' : nums(x.actual) + '%', 1], ['الموعد', x => esc(x.due || '—')], ['الانتهاء المتوقع', x => `<span class="${x.late > 0 ? 'bad' : ''}">${esc(x.finish || '—')}</span>`],
+      ${rpTable('المشاريع النشطة', [['المشروع', x => esc(uN(x.name))], ['الإنجاز', x => x.actual == null ? '—' : nums(x.actual) + '%', 1], ['الموعد', x => esc(x.due || '—')], ['الانتهاء المتوقع', x => `<span class="${x.late > 0 ? 'bad' : ''}">${esc(x.finish || '—')}</span>`],
         ['الميزانية', x => x.budget == null ? '—' : money(x.budget), 1], ['التكلفة المتوقعة', x => x.eac == null ? '—' : money(x.eac), 1]], dd.list, x => x.id ? '#/projects/' + x.id : '')}`;
   }
   // forecasts
@@ -250,7 +250,7 @@ function rvTop(k, r, st, print) {
   const secN = s => s === 'exec' ? tr('الإدارة') : s.startsWith('d:') ? ((r.df || {})[s] || {})[LANG === 'en' ? 'en' : 'ar'] || '' : tr((RP_SEC.find(x => x[0] === s) || ['', ''])[1]);
   const note = nts.length || can ? `<div class="card rvnote"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>${esc(tr(k === 'exec' ? 'تعليقات مديري الأقسام' : 'تعليق مدير القسم'))}</h2>${can ? `<button type="button" class="btn sm" data-rvn="${esc(k)}">${esc(tr(mine ? 'تعديل التعليق' : 'اكتب تعليقا'))}</button>` : ''}</div>
     ${nts.map(x => `<div class="rvq"><b>${esc(secN(x.sec))}</b> <span class="small muted">${esc(x.by || '')} · <span class="num">${esc(x.at)}</span></span><div data-nt style="white-space:pre-wrap">${esc(x.body)}</div></div>`).join('') || `<p class="small muted">${esc(tr('سطران يشرحان أرقام القسم في هذه الفترة، يظهران هنا وفي ملف التقرير.'))}</p>`}</div>` : '';
-  const go = rvOf(r, k, 'goals'), val = (g, v) => g.m ? money(v) : `<span class="num">${esc(String(Math.round(n0(v) * 10) / 10))}${g.p ? '%' : g.unit ? ' ' + esc(g.unit) : ''}</span>`;
+  const go = rvOf(r, k, 'goals'), val = (g, v) => g.m ? money(v) : `<span class="num">${esc(String(Math.round(n0(v) * 10) / 10))}${g.p ? '%' : g.unit ? ' ' + esc(uN(g.unit)) : ''}</span>`;
   const ord = { off: 0, near: 1, ok: 2 };
   return note + (go.length ? `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>${esc(tr('الأهداف'))} <span class="badge ${go.some(g => g.st === 'off') ? 'bad' : 'ok'}"><span class="num">${go.filter(g => g.st === 'ok').length}/${go.length}</span> ${esc(tr('على المسار'))}</span></h2>${print ? '' : `<a class="small" href="#/kpiboard">${esc(tr('كل الأهداف'))}</a>`}</div>
     <div class="tw"><table><thead><tr>${['الهدف', 'الفعلي', 'المستهدف', 'التحقق', 'الحالة', ''].map((t, i) => `<th${i === 1 || i === 2 ? ' class="r"' : ''}>${esc(tr(t))}</th>`).join('')}</tr></thead><tbody>${go.slice().sort((a, b) => ord[a.st] - ord[b.st]).map(g => `<tr><td><b data-nt>${esc(g.name)}</b>${g.branch || g.dept ? `<div class="small muted" data-nt>${esc([g.branch, g.dept].filter(Boolean).join(' · '))}</div>` : ''}</td><td class="r"><b>${val(g, g.actual)}</b></td><td class="r">${g.dir === 'below' ? '≤ ' : ''}${val(g, g.target)}</td>
@@ -271,7 +271,7 @@ function rvEnd(k, r, st, print) {
   if (ta.length) out.push(`<div class="card"><h2>${esc(tr('مهام كُلّف بها من التقرير'))} <span class="badge num">${ta.length}</span></h2>${ta.map(x => `<div class="row rvc"><div style="flex:1;min-width:0"><a href="#/directives?t=all&id=${esc(x.id)}" data-nt>${esc(x.subject)}</a><div class="small muted"><span data-nt>${esc(x.to || '—')}</span> · ${esc(tr('الموعد'))} <span class="num">${esc(x.due)}</span></div></div><span class="badge ${x.late ? 'bad' : RV_TS[x.status][1]}">${esc(tr(x.late ? 'متأخرة' : RV_TS[x.status][0]))}</span></div>`).join('')}</div>`);
   const fi = rvOf(r, k, 'fill');
   if (fi.length) { const ok = fi.filter(x => x.ok).length, pc = Math.round(100 * ok / fi.length), bad = fi.filter(x => !x.ok);
-    out.push(`<div class="card"><h2>${esc(tr('اكتمال البيانات'))} <span class="badge ${pc >= 90 ? 'ok' : pc >= 60 ? 'wait' : 'bad'} num">${pc}%</span></h2>${bad.length ? bad.map(x => `<div class="row rvc"><div style="flex:1;min-width:0"><a href="${esc(x.url)}">${esc(rvL(x))}</a><div class="small muted">${x.k === 'last' ? esc(tr('آخر تسجيل قبل')) + ` <span class="num">${x.days}</span> ` + esc(tr('يوما')) : `<span class="num">${x.n}${x.of ? ' / ' + x.of : ''}</span> ${esc(tr('ناقصة'))}`}</div></div>${rvTaskBtn(x.sec, rvL(x), print)}</div>`).join('') + `<p class="small muted">${esc(tr('أرقام هذه الأقسام قد تكون أقل من الواقع حتى تُستكمل.'))}</p>` : `<p class="small ok">✓ ${esc(tr('كل الأقسام سجّلت بياناتها كالمعتاد'))}</p>`}</div>`); }
+    out.push(`<div class="card"><h2>${esc(tr('اكتمال البيانات'))} <span class="badge ${pc >= 90 ? 'ok' : pc >= 60 ? 'wait' : 'bad'} num">${pc}%</span></h2>${bad.length ? bad.map(x => `<div class="row rvc"><div style="flex:1;min-width:0"><a href="${esc(x.url)}">${esc(rvL(x))}</a><div class="small muted">${x.k === 'last' ? esc(tr('آخر تسجيل قبل')) + ' ' + esc(arCount(x.days, 'يوم')) : `<span class="num">${x.n}${x.of ? ' / ' + x.of : ''}</span> ${esc(tr('ناقصة'))}`}</div></div>${rvTaskBtn(x.sec, rvL(x), print)}</div>`).join('') + `<p class="small muted">${esc(tr('أرقام هذه الأقسام قد تكون أقل من الواقع حتى تُستكمل.'))}</p>` : `<p class="small ok">✓ ${esc(tr('كل الأقسام سجّلت بياناتها كالمعتاد'))}</p>`}</div>`); }
   const sw = rvOf(r, k, 'swot').filter(x => 'swot'.includes(x.quad));
   return (out.length ? `<div class="rvg">${out.join('')}</div>` : '') + (sw.length ? `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>${esc(tr('تحليل سوات'))}</h2>${print ? '' : `<a class="btn sm" href="#/swot">${esc(tr('فتح التحليل وتعديله'))}</a>`}</div>
     <div class="swg">${RV_Q.map(([q, t, c]) => `<div class="swq" style="border-top-color:${c}"><h3>${esc(tr(t))}</h3><ul>${sw.filter(x => x.quad === q).map(x => `<li data-nt>${esc(LANG === 'en' ? x.en : x.ar)}${x.auto ? ` <span class="badge">${esc(tr('مقترح'))}</span>` : ''}</li>`).join('') || '<li class="muted">—</li>'}</ul></div>`).join('')}</div></div>` : '');

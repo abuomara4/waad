@@ -56,6 +56,17 @@ function trRun(run) {
 // the marks stay on the screen only: api0 takes them out of everything that is sent
 const XM = '\u2060', xMark = t => XL === 'ur' && /[؀-ۿ]/.test(t) ? XM + t.split(XM).join('') + XM : t;
 const xClean = s => typeof s === 'string' && s.includes(XM) ? s.split(XM).join('') : s;
+// G32: what a person typed is never rebuilt from the words the dictionary knows (a board resolution
+// came out as «Approval For branch opened Dammam»). uT(v): typed text, shown as written, or under the English name its owner gave the record. uN(v): a name or a note that may
+// also be one of Waad's own (a default account, a note the system writes): translated only when the dictionary knows the whole of it.
+// Both use the marks above, so they work in a title, an option and an attribute alike. app/tests/typed_text.js lists the places without them.
+const TYPED_AR = /[\u0600-\u06ff\u00ab\u00bb]/;
+function uT(v) { if (LANG !== 'en' || typeof v !== 'string' || !TYPED_AR.test(v) || v.includes(XM)) return v;
+  const n = EN_NAMES[v.trim().replace(/\s+/g, ' ')]; return XM + (n != null ? n : v) + XM; }
+function uN(v) { if (LANG !== 'en' || typeof v !== 'string' || !TYPED_AR.test(v) || v.includes(XM)) return v;
+  if (typeof EN_OK !== 'undefined' && !EN_OK) return v;   // the dictionary is not here yet: the page is translated when it comes
+  const runs = v.match(AR_RUN); if (!runs || trNum(v) != null || runs.every(r => xlGet(r) != null) && runs.some(r => r.length > 1)) return v;   // «م73» beside other words is an article; «م3» alone is a unit
+  return uT(v); }
 // a sentence with numbers in it is translated whole when the dictionary has it with a place for each number ({1}, {2}): cut at the
 // numbers, its pieces came out in the wrong order
 const NUM_RUN = /\u2066[^\u2069]*\u2069|[\d٠-٩](?:[\d٠-٩.,:\/-]*[\d٠-٩])?/g;
@@ -63,7 +74,7 @@ function trNum(s) {
   const n = [], k = s.trim().replace(/[ \u00a0\n]+/g, ' ').replace(NUM_RUN, m => '{' + n.push(m) + '}'); if (!n.length) return null;
   const w = xlGet(k); return w == null ? null : s.match(/^\s*/)[0] + xMark(w.replace(/\{(\d+)\}/g, (m, i) => n[i - 1] == null ? m : n[i - 1])) + s.match(/\s*$/)[0];
 }
-const AR_SEG = new RegExp(XM + '[^' + XM + ']*' + XM + '|' + AR_RUN.source + '|[،؛؟«»]|[٠-٩]', 'g');
+const AR_SEG = new RegExp(XM + '[^' + XM + ']*(?:' + XM + '|$)|' + AR_RUN.source + '|[،؛؟«»]|[٠-٩]', 'g');
 function trTo(s) {
   s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
   if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   // a bilingual print in the first seconds: ask for it (safe before needChunk's state exists)
@@ -90,6 +101,8 @@ function applyLang() {
   trObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach(trWalk); else trWalk(m.target); } });
   trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
 }
+// the invisible marks (uT, Urdu) stay on the screen: what is copied from it carries none of them
+document.addEventListener('copy', e => { const t = e.target && e.target.value === undefined ? String(getSelection()) : ''; if (t.includes(XM) && e.clipboardData) { e.clipboardData.setData('text/plain', xClean(t)); e.preventDefault(); } });
 function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
 // the language list: Arabic, English and the workers' languages (their names in their own script)
 function langPick() {
@@ -381,7 +394,7 @@ const NOTANWEEN = /[\u064B-\u064D]/g;
 const escN = (ar, en) => `<span data-nt>${esc((LANG === 'en' && en) || ar)}</span>`;
 // CSV text cells: a value a spreadsheet would read as a formula (= + - @ tab CR first) gets a leading apostrophe (WAD-31);
 // numbers, and plain signed numbers such as "+966 50 123 4567" or "-12.50", stay exactly as they are
-const csvSafe = v => { if (typeof v === 'number') return v; const t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d[\d .,]*$/.test(t) ? "'" + t : t; };
+const csvSafe = v => { if (typeof v === 'number') return v; const t = xClean(String(v == null ? '' : v)); return /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d[\d .,]*$/.test(t) ? "'" + t : t; };
 const esc = v => String(v == null ? '' : v).replace(NOTANWEEN, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // amounts carry the Saudi riyal sign (U+20C1, SAMA guidelines: left of the number with a space, left of a minus sign) inside an LTR isolate;
 // moneyN is the number alone (inputs, calculations)
@@ -402,7 +415,9 @@ const onJob = e => !e.end_date || e.end_date >= today();
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
 const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوما', 'day', 'days'], 'ساعة': ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'hour', 'hours'],
-  'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'] };
+  'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'],
+  'شهر': ['شهر واحد', 'شهرين', 'أشهر', 'شهرا', 'month', 'months'], 'تذكرة': ['تذكرة واحدة', 'تذكرتين', 'تذاكر', 'تذكرة', 'ticket', 'tickets'], 'قرار': ['قرار واحد', 'قرارين', 'قرارات', 'قرارا', 'resolution', 'resolutions'],
+  'طلب': ['طلب واحد', 'طلبين', 'طلبات', 'طلبا', 'request', 'requests'], 'منشور': ['منشور واحد', 'منشورين', 'منشورات', 'منشورا', 'post', 'posts'] };
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
   if (LANG === 'en') return n + ' ' + xT(u, n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
@@ -471,7 +486,9 @@ function tblBind(a, s, r) {
     for (const w of ws) { const t = TBLS.get(w.dataset.tm); if (!t) continue; (t.binds = t.binds || new Map()).set(s + '\n' + src, [s, fn]); } } });
   return a;
 }
-const tblRow = (t, i) => `<tr${t.onRow ? ` class="click" data-row="${i}"` : ''}>${t.cols.map(c => `<td class="${c.r ? 'r num' : ''}"${t.cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(t.rows[i]) : esc(t.rows[i][c.k])}</td>`).join('')}</tr>`;
+// a figure cell reads left to right; one that holds an Arabic word beside its number («3 أيام») keeps the page's direction, or the two change places
+const numCls = h => (/[\u0621-\u064a]/.test(String(h).replace(/<[^>]*>/g, '')) ? 'r' : 'r num');
+const tblRow = (t, i) => `<tr${t.onRow ? ` class="click" data-row="${i}"` : ''}>${t.cols.map(c => { const h = c.h ? c.h(t.rows[i]) : esc((/^(title|subject|body|description|resolution)$/.test(c.k) ? uT : uN)(t.rows[i][c.k])); return `<td class="${c.r ? numCls(h) : ''}"${t.cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${h}</td>`; }).join('')}</tr>`;
 function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards, sticky, page = true, search = true } = {}) {
   if (!rows || !rows.length) return `<div class="tw"><div class="empty"><svg class="eico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg><div>${esc(empty)}</div></div></div>`;
   const t = { cols, rows, onRow, cards, idx: rows.map((_, i) => i), shown: rows.length }, paged = page && rows.length > TBL_AT;
@@ -547,7 +564,7 @@ function keepSaved(root) {
     const n = savedName(v), o = new Option(n || tr('المحفوظ حاليا (خارج قائمتك)'), v, true, true); o.dataset.saved = '1'; if (n) o.dataset.nt = ''; else if (typeof namesOf === 'function') namesOf([v]).then(() => { const t = savedName(v); if (t && o.isConnected) { o.dataset.nt = ''; o.textContent = t; } }).catch(() => {}); const moved = s.selectedIndex > 0; const at = s.value; s.add(o, os.length && os[0].value === '' ? 1 : 0); if (moved) s.value = at; });
 }
 // whose name it is, when some list of names already on hand has it
-const savedName = v => { const e = (cache.emps || []).find(x => x.id === v) || (cache.names || []).find(x => x.id === v || x.user_id === v); return e ? (LANG === 'en' && e.full_name_en) || e.full_name : ''; };
+const savedName = v => { const e = (cache.emps || []).find(x => x.id === v) || (cache.names || []).find(x => x.id === v || x.user_id === v); return e ? (LANG === 'en' && e.full_name_en) || uT(e.full_name) : ''; };
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !n.isConnected) continue;
   if (n.tagName === 'OPTION' ? n.dataset.savedw : n.querySelector('option[data-savedw]')) keepSaved(n.closest('select') ? n.closest('select').parentNode : n);
   if (S.cid && !ADMIN && !DEMO && waadReadyOk && n.closest('#page') && (n.tagName === 'A' || n.querySelector('a[href^="#/"]'))) deadLinks(n.tagName === 'A' ? n.parentNode : n); } }).observe(document.documentElement, { childList: true, subtree: true });
@@ -614,7 +631,7 @@ function emptyPick(d, e) {
   if (e && (['23514', '23502', '42501', '22007', '22008'].includes(e.code) || /^(غير مصرح|بيانات غير مكتملة|قيمة غير صالحة)/.test(e.message || ''))) {
     const em = $$('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search]),select,textarea', d).filter(x => !x.value.trim() && x.offsetParent !== null && !x.disabled && nameOf(x)), rq = em.filter(x => x.required || (x.tagName === 'SELECT' && /^(الموظف|العامل|الزميل)/.test(nameOf(x)))), x = rq[0];
     if (x) { x.focus(); return new Error(tr(x.tagName === 'SELECT' ? 'اختر' : 'اكتب') + ' «' + nameOf(x) + '»'); }
-    const ds = $$('input[type=date]', d).filter(i => i.value && i.offsetParent !== null), i2 = ds.findIndex((i, k) => k && i.value < ds[k - 1].value && /نهاية|إلى|ينتهي|end|until/i.test(nameOf(i) + i.name));
+    const ds = $$('input[type=date]', d).filter(i => i.value && i.offsetParent !== null), i2 = ds.findIndex((i, k) => k && i.value < ds[k - 1].value && /نهاية|إلى|ينتهي|موعد|استحقاق|الرد|end|until|due/i.test(nameOf(i) + i.name));
     if (e.code === '23514' && i2 > 0) return new Error(tr('تاريخ النهاية قبل البداية') + ': «' + nameOf(ds[i2]) + '»');
     if (em.length && e.code !== '42501' && !/^غير مصرح/.test(e.message || '')) return new Error(tr('قيمة غير صالحة أو ناقصة. الحقول الفارغة') + ': ' + em.slice(0, 4).map(k => '«' + nameOf(k) + '»').join('، '));
     return e; }
@@ -654,11 +671,11 @@ function printHead(title) {
   const c = S.company || {}, pp = printPrefs(), ids = pp.ids === false ? '' : [c.cr_no && 'السجل التجاري ' + c.cr_no, c.vat_no && 'الرقم الضريبي ' + c.vat_no].filter(Boolean).join(' · ');
   const col = /^#[0-9a-f]{6}$/i.test(pp.color || '') ? pp.color : '', lg = pp.logo || 'start';
   const logo = c.logo && lg !== 'none' ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : '';
-  return `${pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(pp.label)}</div>` : ''}<div class="ph"${col ? ` style="border-bottom-color:${col}"` : ''}><div class="ph-brand"${lg === 'center' ? ' style="flex-direction:column;align-items:center;text-align:center;flex:1"' : lg === 'end' ? ' style="flex-direction:row-reverse"' : ''}>${logo}<div><div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(c.name || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
-    <div class="ph-meta">${title ? `<div class="ph-t">${esc(title)}</div>` : ''}<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div></div></div>`;
+  return `${pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(uN(pp.label))}</div>` : ''}<div class="ph"${col ? ` style="border-bottom-color:${col}"` : ''}><div class="ph-brand"${lg === 'center' ? ' style="flex-direction:column;align-items:center;text-align:center;flex:1"' : lg === 'end' ? ' style="flex-direction:row-reverse"' : ''}>${logo}<div><div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(uN(c.name) || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : ''}</div></div>
+    <div class="ph-meta">${title ? `<div class="ph-t">${esc(title).replace(/\d+[-\/]\d+[-\/]\d+/g, m => `<span style="white-space:nowrap">${m}</span>`)}</div>` : ''}<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div></div></div>`;
 }
 const printFoot = () => { const pp = Object.assign({}, printPrefs()); if (typeof EXPORT_MARK !== 'undefined' && EXPORT_MARK) pp.label = [pp.label, EXPORT_MARK].filter(Boolean).join(' · ');   // 0332: the exporter's name on the paper
-  return pp.footer || pp.label ? `<div class="pfoot" style="margin-top:8mm;border-top:0.6pt solid #ccc;padding-top:2mm;font-size:8.5pt;color:#555;display:flex;justify-content:space-between;gap:6mm"><span>${esc(pp.footer || '')}</span><b style="color:#b91c1c">${esc(pp.label || '')}</b></div>` : ''; };
+  return pp.footer || pp.label ? `<div class="pfoot" style="margin-top:8mm;border-top:0.6pt solid #ccc;padding-top:2mm;font-size:8.5pt;color:#555;display:flex;justify-content:space-between;gap:6mm"><span>${esc(pp.footer || '')}</span><b style="color:#b91c1c">${esc(uN(pp.label) || '')}</b></div>` : ''; };
 // a table drawn in pages (tbl) copied for printing or a file: the copy gets every row (after its search), not only those drawn
 function expandPaged(orig, cp) {
   const os = [...(orig.matches && orig.matches('[data-tm]') ? [orig] : []), ...orig.querySelectorAll('[data-tm]')], cs = [...(cp.matches && cp.matches('[data-tm]') ? [cp] : []), ...cp.querySelectorAll('[data-tm]')];
@@ -680,13 +697,47 @@ function printWith(node, pageCss) {
   const done = () => { over = true; PRINT_END = null; document.body.classList.remove('printing'); st.remove(); pa.replaceChildren(); window.removeEventListener('afterprint', done); };
   pa.replaceChildren(node); PRINT_END = done;
   window.addEventListener('afterprint', done);
-  printWhenReady(pa, () => { if (!over) window.print(); });
+  printWhenReady(pa, () => { if (over) return; const go = () => { if (!over) window.print(); }, b = paperBox(pageCss); if (!b || !node.querySelector || !node.querySelector('table,.kpi')) return go();
+    const turn = r => { if (r === 'land') st.textContent = pageCss.replace('portrait', 'landscape'); go(); };
+    // a wide screen lays the sheet out as the paper does; a phone's own rules (cards instead of tables) do not, so there it is measured in a frame
+    if (window.innerWidth >= 800) turn(paperTry(pa, node, b)); else paperFrame(node, b.w, () => paperTry(node.parentElement, node, b)).then(r => { pa.replaceChildren(node); turn(r); }, () => { if (node.parentElement !== pa) pa.replaceChildren(node); go(); }); });
 }
+// G28: no figure is ever cut on paper. A printed table used to keep the screen's scroll box: what did not fit its half of the page was cut
+// off, and paper cannot be swiped. Every sheet (print window and PDF file alike) goes through paperFit: words wrap, a table that does not fit
+// beside another takes the whole width, then the page turns to landscape, and what is still too wide is drawn smaller. Amounts never wrap.
+const PX_MM = 96 / 25.4, PAPERS = { a4: [210, 297], a5: [148, 210], a3: [297, 420], letter: [215.9, 279.4], legal: [215.9, 355.6] };
+function paperBox(css) {   // the printable width in px of «@page{size:A4 portrait;margin:12mm}»; null when it names no known sheet
+  const s = (String(css).match(/size:\s*([^;}]+)/) || [])[1] || '', p = PAPERS[(s.match(/[a-z]+\d?/i) || [''])[0].toLowerCase()], mm = parseFloat((String(css).match(/margin:\s*([\d.]+)mm/) || [])[1] || 0); if (!p) return null;
+  const land = /landscape/.test(s); return { w: Math.floor(((land ? p[1] : p[0]) - 2 * mm) * PX_MM), wide: land ? null : Math.floor((p[1] - 2 * mm) * PX_MM) }; }
+function paperFit(doc) {   // the sheet is laid out at the paper's width; answers the smallest scale it had to use
+  let min = 1; const room = el => { const c = getComputedStyle(el); return el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); }, box = t => t.closest('.tw') || t.parentElement;
+  const over = t => { const b = box(t); return b && b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1; };   // the box is not zoomed itself, so every browser measures it alike
+  const ts = [...doc.querySelectorAll('table')].filter(t => !t.parentElement.closest('table'));
+  for (const t of ts) if (over(t)) { t.classList.add('pfit'); for (const c of t.querySelectorAll('td')) if (/\d/.test(c.textContent) && !/[A-Za-z\u0621-\u064a]/.test(c.textContent)) c.style.whiteSpace = 'nowrap'; }   // a date breaks at its hyphens
+  for (const t of ts) if (over(t)) { for (let c = t, p = t.parentElement; p && p !== doc.parentElement; c = p, p = p.parentElement) if (/grid/.test(getComputedStyle(p).display)) c.style.gridColumn = '1 / -1'; }
+  for (const t of ts) for (let i = 0; i < 4 && over(t); i++) { const z = (+t.style.zoom || 1) * box(t).clientWidth / box(t).scrollWidth * (i ? 0.97 : 0.995); t.style.zoom = z.toFixed(3); min = Math.min(min, z); }
+  // a headline amount wider than its box
+  for (const k of doc.querySelectorAll('.kpi')) for (const v of k.querySelectorAll('.v,b')) { const r = room(k), w = v.scrollWidth; if (w > r * 0.93 && r > 0 && /\d/.test(v.textContent)) { v.style.fontSize = Math.floor(parseFloat(getComputedStyle(v).fontSize) * Math.min(1, r / w * 0.9)) + 'px'; v.style.whiteSpace = 'nowrap'; } }
+  return min; }
+const paperReset = doc => { doc.querySelectorAll('.pfit').forEach(t => t.classList.remove('pfit')); doc.querySelectorAll('table').forEach(t => { t.style.zoom = ''; }); doc.querySelectorAll('.kpi .v,.kpi b').forEach(v => { v.style.fontSize = ''; }); };
+// fits the sheet to the width of its paper; 'land' when a wide table is readable only on the paper turned round
+function paperTry(host, node, b) {
+  const old = host.getAttribute('style'); let out = ''; const at = w => { host.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${w}px`; };
+  try { at(b.w); const a = paperFit(node); if (a < 0.72 && b.wide) { paperReset(node); at(b.wide); if (paperFit(node) > a) out = 'land'; else { paperReset(node); at(b.w); paperFit(node); } } } catch (_) { /* printed as it is */ }
+  if (old == null) host.removeAttribute('style'); else host.setAttribute('style', old); return out; }
+// the sheet laid out in a hidden page of its own as wide as the paper, with the print rules on and its fonts loaded
+async function paperFrame(node, w, use) {
+  const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:1123px;border:0`; document.body.appendChild(f);
+  try { const d = f.contentDocument, h = document.documentElement; d.open(); d.write('<!DOCTYPE html><html><head></head><body></body></html>'); d.close(); d.documentElement.lang = h.lang; d.documentElement.dir = h.dir; d.documentElement.className = h.className;
+    const st = d.createElement('style'); st.textContent = pdfCss(); d.head.appendChild(st); d.body.className = 'printing'; d.body.style.margin = '0';
+    const pa = d.createElement('div'); pa.id = 'printarea'; pa.style.cssText = 'display:block'; d.body.appendChild(pa); pa.appendChild(node); void pa.offsetHeight;
+    if (d.fonts) await Promise.race([Promise.all([d.fonts.ready].concat(printNeeds(pa).map(p => p.catch(() => { })))), new Promise(r => setTimeout(r, 3000))]);
+    return await use(pa); } finally { if (node.ownerDocument !== document) document.adoptNode(node); f.remove(); } }
 // 0369: a browser draws a text whose first font is still loading as empty space, so the first sheet of a session could come out without
 // the name, the ID and the amounts. Every print path waits for the fonts (and pictures) its own text needs, three seconds at most.
 let PRINT_END = null;
 function printNeeds(root) {
-  const want = new Map(), out = [], F = document.fonts;
+  const want = new Map(), out = [], F = (root.ownerDocument || document).fonts;
   if (F && F.check) { for (const el of root.querySelectorAll('*')) { let t = ''; for (const c of el.childNodes) if (c.nodeType === 3) t += c.data; if (!t.trim()) continue;
       const cs = getComputedStyle(el), k = `${cs.fontStyle} ${cs.fontWeight} 16px ${cs.fontFamily}`; let set = want.get(k); if (!set) want.set(k, set = new Set()); for (const ch of t) set.add(ch); }
     for (const [k, set] of want) { const t = [...set].join(''); try { if (!F.check(k, t)) out.push(F.load(k, t)); } catch (_) { } } }
@@ -722,16 +773,16 @@ async function waadInvoicePrint(id, credit) {
   const te = v.credit ? 'Credit Note' : !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice';
   const qr = v.tax && typeof QR !== 'undefined' ? QR.svg(QR.zatca({ seller: s.name, vat: s.vat, time: new Date(v.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), total: v.total, tax: v.vat }), 120) : '';
   const n = document.createElement('div'); n.className = 'pdoc winv';
-  n.innerHTML = `<div class="wi-head"><div class="wi-brand"><img class="wi-logo" src="${LOGO_L}" alt="${esc(tr('وعد'))}"><div class="wi-co">${esc(s.name || 'شركة وعد لتقنية المعلومات')}
-        ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(s.address)}</div>` : ''}</div></div>
+  n.innerHTML = `<div class="wi-head"><div class="wi-brand"><img class="wi-logo" src="${LOGO_L}" alt="${esc(tr('وعد'))}"><div class="wi-co">${esc(uN(s.name) || 'شركة وعد لتقنية المعلومات')}
+        ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(uT(s.address))}</div>` : ''}</div></div>
       <div class="wi-qr">${qr}</div></div>
     <div class="wi-title"><div><b>${esc(t)}</b> <span dir="ltr">${te}</span></div><div class="wi-meta">${esc(tr(v.credit ? 'رقم الإشعار' : 'رقم الفاتورة'))}: <b class="num">${esc(v.no || '')}</b>${v.credit ? ` · ${esc(tr('عن الفاتورة'))} <b class="num">${esc(v.ref || '')}</b> <span class="num">${esc(v.ref_date || '')}</span>` : ''} · ${esc(tr('التاريخ'))}: <b class="num">${esc(v.date)}</b></div></div>
-    <div class="wi-to"><span class="muted">${esc(tr('العميل'))}</span> <b>${esc(b.name || '')}</b>${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}</div>
+    <div class="wi-to"><span class="muted">${esc(tr('العميل'))}</span> <b>${esc(uN(b.name) || '')}</b>${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}</div>
     <table class="ptbl wi-tbl"><thead><tr><th>${esc(tr('البيان'))}</th><th>${esc(tr('المدة'))}</th><th>${esc(tr('المبلغ'))}</th></tr></thead>
       <tbody><tr><td>${esc(tr(v.credit ? 'مبلغ مردود من اشتراك نظام وعد' : 'اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
       <tfoot>${v.tax ? `<tr><td colspan="2">${esc(tr('الإجمالي قبل الضريبة'))}</td><td class="num">${m(v.net)}</td></tr><tr><td colspan="2">${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></td><td class="num">${m(v.vat)}</td></tr>` : ''}
       <tr class="wi-tot"><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
-    <div class="small" style="margin-top:12px">${[v.contract_on ? [tr('تاريخ التعاقد'), v.contract_on] : 0, v.period_from && !v.credit ? [tr('فترة الاشتراك'), v.period_from + ' ← ' + v.period_to] : 0].filter(Boolean).map(([a, x]) => `${esc(a)}: <span class="num">${esc(x)}</span> · `).join('')}${esc(tr('طريقة الدفع'))}: ${esc(tr({ transfer: 'تحويل بنكي', card: 'بطاقة', cash: 'نقدا', other: 'أخرى' }[v.method] || 'أخرى'))} · ${esc(tr('حالة الدفع'))}: ${esc(tr(v.credit ? 'رُدّ المبلغ' : 'مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
+    <div class="small" style="margin-top:12px">${[v.contract_on ? [tr('تاريخ التعاقد'), v.contract_on] : 0, v.period_from && !v.credit ? [tr('فترة الاشتراك'), v.period_from + ' ← ' + v.period_to] : 0].filter(Boolean).map(([a, x]) => `${esc(a)}: <span class="num">${esc(x)}</span> · `).join('')}${esc(tr('طريقة الدفع'))}: ${esc(tr({ transfer: 'تحويل بنكي', card: 'بطاقة', cash: 'نقدا', other: 'أخرى' }[v.method] || 'أخرى'))} · ${esc(tr('حالة الدفع'))}: ${esc(tr(v.credit ? 'رُدّ المبلغ' : 'مدفوعة'))}${v.note ? '<br>' + esc(uN(v.note)) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
     <div class="wi-foot"><span dir="ltr" class="num">${esc(ph)}</span> · <span dir="ltr">${esc(ct.email || '__WAAD_EMAIL__')}</span> · <span dir="ltr">${site}</span><div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
   printWith(n, '@page{size:A4 portrait;margin:14mm}');
 }
@@ -1299,11 +1350,11 @@ const subLive = () => { const s = S.sub; if (!s || DEMO) return true;   // the p
 function pendingView() {
   const own = has('owner'); if (own && S.cid) LS.set('waad.codewait.' + S.cid, '1');   // 0366: on the first opening after the approval the owner is shown the company code
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('وصلنا طلبك'))}</h2>
-    <p>${esc(tr('سجّلنا منشأتك'))} «<b>${esc(S.company ? S.company.name : '')}</b>»${esc(tr('، وفريق وعد يتواصل معك خلال يوم عمل لتوقيع العقد وتفعيل حسابك. لا يُطلب منك أي دفع الآن.'))}</p>
+    <p>${esc(tr('سجّلنا منشأتك'))} «<b>${esc(S.company ? uN(S.company.name) : '')}</b>»${esc(tr('، وفريق وعد يتواصل معك خلال يوم عمل لتوقيع العقد وتفعيل حسابك. لا يُطلب منك أي دفع الآن.'))}</p>
     ${own && S.company && S.company.code ? `<p class="small">${esc(tr('رمز منشأتك'))}: <b class="code num" id="pcode">${esc(S.company.code)}</b> · ${esc(tr('احفظه، يدخل به موظفوك بعد التفعيل.'))}</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="pchk">${esc(tr('تحقق مرة ثانية'))}</button>
       <a class="btn" href="${SITE_URL}contact.html#contact" target="_blank" rel="noopener">${esc(tr('تواصل معنا'))}</a><button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button></div>
-    ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(c.name)}</button>`).join(' ')}</p>` : ''}</div>
+    ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(uN(c.name))}</button>`).join(' ')}</p>` : ''}</div>
     <p class="muted small" style="text-align:center">${langBtn('linkbtn')} · <a href="#" id="adb">${esc(tr('حذف حسابي'))}</a></p></div></div>`;
   $('#pchk').onclick = () => boot(); $('#adb').onclick = e => { e.preventDefault(); accountDeleteBox(S.cid); };   // 0363
   document.querySelectorAll('[data-pco]').forEach(b => b.onclick = () => afterRest(() => switchCompany(b.dataset.pco, '#/home')));
@@ -1537,15 +1588,15 @@ function navItems() {
 // the company switcher: a group's companies under the group's name (0140), the others after them
 function csOpts() {
   const gs = [...new Set(S.companies.filter(c => c.group_name).map(c => c.group_name))];
-  return gs.map(g => `<optgroup label="${esc(g)}">${S.companies.filter(c => c.group_name === g).map(c => opt(c.company_id, c.name, S.cid)).join('')}</optgroup>`).join('')
-    + S.companies.filter(c => !c.group_name).map(c => opt(c.company_id, c.name, S.cid)).join('');
+  return gs.map(g => `<optgroup label="${esc(g)}">${S.companies.filter(c => c.group_name === g).map(c => opt(c.company_id, uN(c.name), S.cid)).join('')}</optgroup>`).join('')
+    + S.companies.filter(c => !c.group_name).map(c => opt(c.company_id, uN(c.name), S.cid)).join('');
 }
 function shell() {
   const multi = S.companies.length > 1; // one account = one company (subscription); the switcher only appears for someone invited into more than one
   $('#app').innerHTML = `<a class="skip" href="#" data-skip="page">${esc(tr('تخطَّ إلى المحتوى'))}</a><div class="shell"><aside class="side" id="side">${brand()}<nav class="nav" id="nav"></nav></aside>
     <div class="main"><header class="top"><button class="btn sm menu" id="mb" aria-label="القائمة"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <a href="#/home" class="tlogo" aria-label="وعد Waad"><img class="wlogo wl-d" src="${LOGO_D}" alt="وعد Waad"><img class="wlogo wl-l" src="${LOGO_L}" alt="وعد Waad"></a>
-      <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(roleLabel())}</span></div><div class="sp"></div>
+      <div class="cname"><b>${esc(S.company ? uN(S.company.name) : '')}</b> <span class="badge info">${esc(roleLabel())}</span></div><div class="sp"></div>
       ${multi ? `<select id="cs" style="width:auto;min-height:32px" aria-label="${esc(tr('المنشأة'))}">${csOpts()}</select>` : ''}
       ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
       <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(roleLabel()))}</span><span class="bdot" id="bcnt" hidden></span></button>
@@ -2029,7 +2080,7 @@ async function membersNamed(ids = []) {   // ids: users written on old records, 
   return out.concat([...u.values()]);
 }
 // the users of the company by name: [{ user_id, name, it }], an outside board member too (he showed as a code)
-async function userNames() { return (await staffNames()).filter(x => x.user_id).map(x => ({ user_id: x.user_id, name: LANG === 'en' && x.full_name_en || x.full_name || '', it: x.it, employee_id: x.id, gone: !x.working })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')); }
+async function userNames() { return (await staffNames()).filter(x => x.user_id).map(x => ({ user_id: x.user_id, name: LANG === 'en' && x.full_name_en || uT(x.full_name) || '', it: x.it, employee_id: x.id, gone: !x.working })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')); }
 // the requests waiting for me: the home page, the menu counts and the bell ask at the same moment on a start; one question serves them all
 let pendingP = null;
 function pendingForMe() { if (pendingP) return pendingP; pendingP = pendingForMe0(); pendingP.finally(() => { pendingP = null; }).catch(() => {}); return pendingP; }

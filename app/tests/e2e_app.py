@@ -1985,7 +1985,7 @@ with sync_playwright() as pw:
     for q in ["select string_agg(coalesce(full_name,'')||' '||coalesce(job_title,''),' ') from employees", "select string_agg(name||' '||replace(coalesce(address,''),'،',' '),' ') from companies", "select string_agg(name,' ') from departments",
               "select string_agg(name,' ') from work_sites", "select string_agg(name,' ') from shifts", "select string_agg(name,' ') from holidays", "select string_agg(name,' ') from items", "select string_agg(name,' ') from parties", "select string_agg(reason,' ') from credit_notes",
               "select string_agg(coalesce(description,'')||' '||coalesce(inv_text,'')||' '||coalesce(emp_defense,'')||' '||coalesce(griev_text,'')||' '||coalesce(griev_note,'')||' '||coalesce(decision_note,''),' ') from penalties",
-              "select string_agg(coalesce(note,''),' ') from requests", "select string_agg(coalesce(title,''),' ') from trainings", "select string_agg(coalesce(full_name,''),' ') from candidates", "select string_agg(coalesce(memo,''),' ') from journal_entries",
+              "select string_agg(coalesce(note,''),' ') from requests", "select string_agg(coalesce(title,''),' ') from trainings", "select string_agg(coalesce(full_name,''),' ') from candidates", "select string_agg(coalesce(title,''),' ') from job_openings", "select string_agg(coalesce(memo,''),' ') from journal_entries",
               "select string_agg(coalesce(addressee,''),' ') from letters", "select string_agg(coalesce(note,''),' ') from attendance", "select string_agg(coalesce(title,'')||' '||coalesce(notes,''),' ') from employee_documents", "select string_agg(coalesce(reason,''),' ') from period_locks", "select string_agg(name,' ') from fixed_assets", "select string_agg(coalesce(name,''),' ') from currencies", "select string_agg(coalesce(bank,'')||' '||coalesce(reason,''),' ') from cheques", "select string_agg(coalesce(reason,''),' ') from fiscal_closings", "select string_agg(l->>'desc',' ') from petty_claims, jsonb_array_elements(lines) l"]:
         try: typed.update(re.sub('[\u064b-\u064d]', '', w) for w in re.findall(r'[؀-ۿ]+', sql(q) or ''))   # the screen shows typed text without tanween
         except Exception: pass
@@ -1995,7 +1995,7 @@ with sync_playwright() as pw:
     for h in ['#/home', '#/employees', '#/docs', '#/att', '#/leavecal', '#/penalties', '#/penalties?t=register', '#/penalties?t=table', '#/penalties/' + pid_any, '#/payroll', '#/eos', '#/org', '#/org?v=dept', '#/docs/' + sql("select id from employees where emp_no='5000'"), '#/recruit', '#/training', '#/hrreports', '#/reviews', '#/settings', '#/sales', '#/purchases', '#/payments', '#/items', '#/journal', '#/reports', '#/approvals', '#/requests', '#/profile', '#/payslips', '#/attendance', '#/users', '#/assets', '#/bankrec', '#/costcenters', '#/budgets', '#/budgets?m=edit', '#/periods', '#/reports?r=cf', '#/cheques?v=all', '#/currencies', '#/petty', '#/opening', '#/mypetty', '#/statement/' + cust_id, '#/privacy', '#/terms', '#/crm', '#/crmlost', '#/marketing', '#/projects', '#/rfq', '#/grades', '#/insurance', '#/trainplan', '#/serials', '#/clearance', '#/coa']:
         go(o, h); o.wait_for_timeout(700)
         txt = o.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let r=[],n;while(n=w.nextNode()){if(n.parentElement.closest('[data-nt],script,style'))continue;r.push(n.nodeValue)}return r.join('\\n')})()")
-        left = [r for r in set(ARX.findall(txt)) if not all(w in typed for w in r.split())]
+        left = [r for r in set(ARX.findall(txt)) if not all(w in typed for w in r.replace('،', ' ').split())]
         if left: leftovers[h] = left[:12]
     ok(not leftovers, 'English mode: no untranslated Arabic on any screen ' + json.dumps(leftovers, ensure_ascii=False)[:1500])
     um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(500)
@@ -5719,6 +5719,96 @@ with sync_playwright() as pw:
     go74(m74, '#/sales/new', '#dpt'); m74.select_option('#dpt', d74['ae']); item74(m74, 1, d74['srv']); m74.select_option('#lb tr:nth-child(1) select[data-f=vat]', '0'); m74.wait_for_selector('#xps', state='visible'); m74.click('#ds'); m74.wait_for_selector('#derr .err'); ok('غير المقيم' in m74.inner_text('#derr'), 'export (0374): a service at 0% needs its conditions confirmed'); shot74(m74, 'm_service'); m74.context.close()
     ok(not g74.errors, 'finance (0374): no page errors ' + '; '.join(g74.errors)[:200]); g74.context.close()
     # ---------- 0374 END ----------
+    # ---------- G83 START: paper, time lines, typed text, the firm's portal on a phone (own company) ----------
+    shots83 = os.environ.get('SHOTS83')
+    def shot83(p, n, full=False):
+        if shots83: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots83, n + '.png'), full_page=full)
+    def go83(p, h, sel): p.evaluate("location.hash='#/home'"); p.wait_for_timeout(250); p.evaluate(f"location.hash='{h}'"); p.wait_for_selector(sel, timeout=15000); p.wait_for_timeout(250)
+    def lang83(p, l): p.evaluate(f"setLang('{l}')"); p.wait_for_function("document.documentElement.dir === '%s' && document.querySelector('#nav')" % ('rtl' if l in ('ar', 'ur') else 'ltr'), timeout=20000); p.wait_for_timeout(700)
+    g83 = new_page(b); signup(g83, 'trial83@test.sa'); g83.wait_for_selector('#cf', timeout=45000)
+    c83 = g83.evaluate("db.rpc('create_company', { p_name: 'منشأة الورق 83', p_vat: '300000000083003', p_cr: '1010083001' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c83}'")
+    g83.evaluate("LS.set('waad.cid', '%s')" % c83); g83.goto(BASE + '/waad-app.html'); g83.wait_for_selector('#nav', state='attached', timeout=25000)
+    d83 = g83.evaluate("""async () => { const c = S.cid, y = +today().slice(0, 4), one = async (t, x) => (await db.ins(t, Object.assign({ company_id: c }, x)))[0].id, r = {};
+      r.cu = await one('parties', { kind: 'customer', name: 'مؤسسة فرع الموافقة' });
+      const p = r.pj = (await db.ins('projects', { company_id: c, no: 'PRJ-83', name: 'مشروع فتح فرع', billing: 'fixed', status: 'active', start_date: addDays(today(), -60), due_date: addDays(today(), 300) }))[0].id;
+      const m = await one('project_milestones', { project_id: p, name: 'اعتماد القواعد', weight: 100, start_date: addDays(today(), -60), end_date: addDays(today(), -10) });
+      await one('project_tasks', { project_id: p, milestone_id: m, title: 'الموافقة على فتح فرع الدمام', status: 'todo', start_date: addDays(today(), 200), due_date: addDays(today(), 260) });
+      return r; }""")
+    sqlx(f"insert into project_change_orders(company_id, project_id, no, date, title, value_delta, days_delta, cost_delta, items, status) values ('{c83}', '{d83['pj']}', 'CO-1', current_date, 'زيادة قواعد', 1000, 3, 0, '[]', 'approved')")
+    # --- the time line: months, bars and today run from the reading side
+    TL83 = """() => { const c = document.querySelector('.gm').closest('.card'), q = e => e.getBoundingClientRect(), mid = r => (r.left + r.right) / 2, ms = [...c.querySelectorAll('.gm')].map(e => ({ t: e.innerText.trim(), x: q(e) })), rows = [...c.querySelectorAll('[style*="border-radius:4px"]')].filter(e => e.parentElement.style.position === 'relative');
+      return { rtl: document.documentElement.dir === 'rtl', months: ms.map(m => m.t), xs: ms.map(m => mid(m.x)), bars: rows.map(e => mid(q(e))), today: mid(q(c.querySelector('[style*="var(--bad)"]'))), box: [q(rows[0].parentElement).left, q(rows[0].parentElement).right], edge: ms.map(m => document.documentElement.dir === 'rtl' ? m.x.right : m.x.left) }; }"""
+    def tl_ok(t):   # later is further along; the first bar (past) lies before today, the second (future) after; the first month starts where the bars start
+        s = -1 if t['rtl'] else 1; x = [s * v for v in t['xs']]
+        return t['months'] == sorted(t['months']) and x == sorted(x) and s * t['bars'][0] < s * t['today'] < s * t['bars'][1] and abs(t['edge'][0] - t['box'][1 if t['rtl'] else 0]) < 3 and all(t['box'][0] - 1 <= v <= t['box'][1] + 60 for v in t['edge'])
+    go83(g83, '#/projects/' + d83['pj'] + '?t=gantt', '#pbody .card')
+    seen(g83, "!!document.querySelector('.gm')"); t83 = g83.evaluate(TL83); ok(t83['rtl'] and tl_ok(t83), f'time line (G35): in Arabic months, bars and today run right to left together {t83["months"][:2]}'); shot83(g83, 'gantt_ar')
+    lang83(g83, 'en'); go83(g83, '#/projects/' + d83['pj'] + '?t=gantt', '#pbody .card')
+    seen(g83, "!!document.querySelector('.gm')"); t83 = g83.evaluate(TL83); ok(not t83['rtl'] and tl_ok(t83), 'time line (G35): in English left to right'); shot83(g83, 'gantt_en')
+    # --- typed text on an English screen
+    x83 = g83.evaluate("xClean(document.querySelector('#page').innerText)"); ok('الموافقة على فتح فرع الدمام' in x83 and 'مشروع فتح فرع' in x83 and 'اعتماد القواعد' in x83, 'typed text (G32): project, phase and task read as written on the English screen')
+    v83 = g83.evaluate("""() => { const d = document.createElement('div'); d.innerHTML = `<p>${esc(uT('الموافقة على فتح فرع الدمام'))} · ${esc(tr('الحالة'))}</p><i title="${esc(uT('اعتماد ميزانية 2027 بمبلغ 30 مليون ريال'))}">${esc(uN('م3'))}</i><b>${esc(uN('المخزون'))}</b><s>${esc(uN('زيادة قواعد'))}</s><u>AG-1 · ${esc(uT(String('فتح فرع الموافقة').slice(0, 8)))}</u>`;
+      document.body.appendChild(d); trWalk(d); const r = [d.querySelector('p').innerText, d.querySelector('i').title, d.querySelector('i').innerText, d.querySelector('b').innerText, d.querySelector('s').innerText, d.querySelector('u').innerText].map(xClean); d.remove(); return r; }""")
+    ok(v83 == ['الموافقة على فتح فرع الدمام · Status', 'اعتماد ميزانية 2027 بمبلغ 30 مليون ريال', 'م3', 'Inventory', 'زيادة قواعد', 'AG-1 · فتح فرع '.rstrip() if v83[5] == v83[5].rstrip() else 'AG-1 · فتح فرع '], f'typed text (G32): sentences, a tooltip, a unit and a shortened text stay; Waad\'s own words are translated {v83}')
+    ok(g83.evaluate("xClean(csvSafe(uT('زيادة قواعد'))) === csvSafe(uT('زيادة قواعد'))"), 'typed text (G32): the marks never reach a file')
+    # --- paper: amounts of nine digits in every table of the period report
+    BIG83 = """() => { window.__rpc83 = window.__rpc83 || db.rpc; const big = 987654321.99, nm = i => ['شركة أفق النخيل للتجارة والمقاولات المحدودة', 'مؤسسة الواحة الخضراء', 'عميل نقدي'][i % 3], up = o => { if (!o) return; for (const k of ['sales', 'collected', 'paid_out', 'bills', 'exp', 'rev', 'profit', 'cash', 'ar', 'ap', 'overdue', 'purchases', 'stock_value', 'payroll']) if (k in o || k === 'sales') o[k] = big; };
+      db.rpc = async (n, a) => { const r = await window.__rpc83.call(db, n, a); if (n !== 'my_report' || !r || !r.cur) return r; up(r.cur); up(r.prev); up(r.fin); r.x = r.x || {}; for (const k in r.x) up(r.x[k]);
+        r.series = [1, 2, 3].map(i => ({ w: addDays(r.cur.from, i * 7), sales: big / i, collected: big / 2, paid_out: big / 3, rev: big, exp: big / 2 }));
+        const L = f => [0, 1, 2, 3].map(i => Object.assign({ name: nm(i), party: nm(i), no: 'INV-2026-000' + i, days: 45 + i, rem: big, cur: big, prev: big, total: big, amount: big, value: big, n: 12, qty: 1234567, due: r.cur.to, until: r.cur.to, last: r.cur.to }, f)); r.d = Object.assign(r.d || {}, {}); const D = r.d;
+        for (const [s, ks] of [['fin', ['overdue', 'bills_due', 'expenses']], ['sales', ['customers', 'reps', 'quotes']], ['stock', ['po', 'suppliers', 'slow']]]) { D[s] = D[s] || {}; ks.forEach(k => { D[s][k] = L(); }); }
+        D.hr = Object.assign(D.hr || {}, { leave: L({ type: 'إجازة سنوية', type_en: 'Annual leave', from: r.cur.from, to: r.cur.to }) });
+        r.rv = Object.assign(r.rv || {}, { why: { sales: { d: -big, n_prev: 4, n: 1, by_n: big, by_avg: -big, rows: [0, 1, 2].map(i => ({ pid: 'x', name: nm(i), prev: big, cur: big / 9, d: -big })) }, fin: { d: -big, other: 0, rows: [0, 1, 2].map(i => ({ name: nm(i), prev: big, cur: big, d: -big })) } } }); return r; }; }"""
+    # every figure lies inside the sheet and inside its own cell, no box that cuts lies round it, and side by side cells do not overlap
+    CUT83 = """root => { const W = root.getBoundingClientRect(), bad = []; root.querySelectorAll('td,th,.v,.num,b').forEach(e => { if (!/[0-9]/.test(e.innerText || e.textContent)) return; const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); if (!q.width) return; const t = (e.textContent || '').trim().slice(0, 30);
+        if (q.left < W.left - 1 || q.right > W.right + 1) bad.push('sheet: ' + t); for (let p = e; p && p !== root; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1) { bad.push('box: ' + t); break; } }
+        if (/^T[DH]$/.test(e.tagName)) { const c = e.getBoundingClientRect(); if (q.left < c.left - 1.5 || q.right > c.right + 1.5) bad.push('cell: ' + t); } }); return bad; }"""
+    g83.evaluate(BIG83); m83 = '#/report?k=month&f=' + ksa_today().isoformat()[:8] + '01&t=' + ksa_today().isoformat()
+    for l83 in ('ar', 'en'):
+        lang83(g83, l83); go83(g83, m83, '#rppdf'); g83.wait_for_function("document.querySelector('#rpsec .kpi') && document.querySelector('#rpmail').onclick", timeout=15000)
+        g83.evaluate("window.__p83 = window.print; window.print = () => { window.__n83 = (window.__n83 || 0) + 1; }"); g83.click('#rppdf'); seen(g83, 'window.__n83 > 0'); g83.evaluate('window.__n83 = 0')
+        g83.emulate_media(media='print'); g83.set_viewport_size({'width': 703, 'height': 1000}); cut = g83.evaluate("() => (%s)(document.querySelector('#printarea .pdoc'))" % CUT83); n83 = g83.locator('#printarea td').count(); ch83 = g83.locator('#printarea svg.rpch').count()
+        ok(n83 > 100 and not cut and ch83 >= 2, f'paper (G28): the printed report cuts no amount of nine digits, {l83}, {n83} cells, {ch83} charts {cut[:3]}')
+        if shots83: g83.locator('#printarea').screenshot(path=os.path.join(shots83, f'report_print_{l83}.png'))
+        g83.emulate_media(media='screen'); g83.set_viewport_size({'width': 1280, 'height': 900}); g83.evaluate("window.print = window.__p83; window.dispatchEvent(new Event('afterprint'))")
+        # the PDF file: its pages as pictures; the bars of the first chart are on it, and no row lies across two pages
+        g83.evaluate("window.__j83 = null; if (!window.__pj83) { window.__pj83 = PP.pdfFromJpegs; PP.pdfFromJpegs = (p, t) => { window.__j83 = p; return window.__pj83(p, t); }; } if (!window.__pf83 && typeof paperFrame === 'function') { window.__pf83 = paperFrame; paperFrame = (n, w, use) => window.__pf83(n, w, async pa => { const r = await use(pa); if (r) window.__c83 = (%s)(pa.firstElementChild); return r; }); } 0" % CUT83)
+        g83.click('#rpxl'); g83.wait_for_selector('#dlg[open] [data-xf=pdf]')
+        with g83.expect_download(timeout=60000) as dl: g83.click('#dlg [data-xf=pdf]')
+        px = g83.evaluate("""async () => { const out = []; for (const p of window.__j83 || []) { const i = await createImageBitmap(new Blob([p.data], { type: 'image/jpeg' })), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 16) if (Math.abs(d[k] - 33) < 25 && Math.abs(d[k + 1] - 127) < 25 && Math.abs(d[k + 2] - 225) < 25) n++; out.push(n); } return { blue: out, cut: window.__c83 }; }""")
+        if shots83: [open(os.path.join(shots83, f'report_pdf_{l83}_{i}.jpg'), 'wb').write(bytes(x)) for i, x in enumerate(g83.evaluate("(window.__j83 || []).slice(0, 5).map(p => [...p.data])"))]
+        ok(px['cut'] == [] and px['blue'] and px['blue'][0] > 3000, f'paper (G28): the PDF file shows the charts and cuts no amount, {l83} {px["blue"][:3]} {(px["cut"] or ["not measured"])[:3]}')
+        if l83 == 'ar':
+            if not g83.locator('#dlg[open]').count(): g83.click('#rpxl')
+            with g83.expect_download(timeout=30000) as dl: g83.click('#dlg [data-xf=xlsx]')
+            fp = os.path.join(tempfile.mkdtemp(), 'r.xlsx'); dl.value.save_as(fp); w83 = openpyxl.load_workbook(fp); s83 = w83.worksheets
+            why = next((s for s in s83 if 'لماذا نقصت المبيعات' in s.title), None)
+            ok(s83[0].title == 'الأرقام الرئيسية' and s83[0].max_row > 5 and why is not None and 'التقرير التفاعلي' in str(why['A1'].value) and sum(isinstance(r[3].value, (int, float)) and r[3].value < 0 for r in why.iter_rows(min_row=3)) == 3, f'Excel (G28): headline figures first, sheets by their titles, differences as numbers {[s.title for s in s83][:4]}')
+        g83.evaluate("(() => { const d = document.querySelector('#dlg'); if (d && d.open) d.close(); })()")
+    # a table of twelve amounts: the sheet turns to landscape, still nothing cut; and from a phone the same
+    W83 = """() => { const d = document.createElement('div'); d.innerHTML = tbl([{ t: 'البيان', h: r => esc(r.n) }].concat([...Array(12)].map((_, i) => ({ t: 'المبلغ ' + (i + 1), r: 1, h: () => money(987654321.99) }))), [{ n: 'شركة أفق النخيل للتجارة والمقاولات' }, { n: 'مؤسسة الواحة' }]); window.__p83 = window.print; window.__n83 = 0; window.print = () => { window.__n83++; }; printBlock(d, 'جدول عريض'); }"""
+    lang83(g83, 'ar'); g83.evaluate(W83); seen(g83, 'window.__n83 > 0'); g83.emulate_media(media='print'); g83.set_viewport_size({'width': 1032, 'height': 700})
+    ok(g83.evaluate("[...document.head.querySelectorAll('style')].some(s => /@page\\{size:A4 landscape/.test(s.textContent))") and not g83.evaluate("() => (%s)(document.querySelector('#printarea .pdoc'))" % CUT83), 'paper (G28): twelve amounts beside each other turn the sheet round and none is cut')
+    if shots83: g83.locator('#printarea').screenshot(path=os.path.join(shots83, 'wide_print.png'))
+    g83.emulate_media(media='screen'); g83.set_viewport_size({'width': 1280, 'height': 900}); g83.evaluate("window.print = window.__p83; window.dispatchEvent(new Event('afterprint'))")
+    m83p = new_page(b, mobile=True); m83p.click('[data-go=in]'); m83p.fill('input[name=email]', 'trial83@test.sa'); m83p.fill('input[name=password]', PW); m83p.click('#ab'); m83p.wait_for_selector('#nav', state='attached', timeout=25000); m83p.wait_for_timeout(800)
+    m83p.evaluate(W83); seen(m83p, 'window.__n83 > 0'); m83p.emulate_media(media='print'); m83p.set_viewport_size({'width': 1032, 'height': 700}); ok(m83p.locator('#printarea td').count() == 26 and not m83p.evaluate("() => (%s)(document.querySelector('#printarea .pdoc'))" % CUT83), 'paper (G28): the same from a phone')
+    m83p.context.close()
+    # --- the client's page of the project: the status in words
+    tok83 = g83.evaluate("db.rpc('project_portal_link', { p_project: '%s' })" % d83['pj']); v = new_page(b, mobile=True); v.goto(BASE + '/waad-app.html#/pp/' + tok83); v.reload(); seen(v, "/أوامر التغيير/.test(document.body.innerText)"); ok('approved' not in v.inner_text('body') and 'معتمد' in v.inner_text('body') and v.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'project page of the client (G20): the status in words'); shot83(v, 'client_page'); v.context.close()
+    # --- counted words, field names, levels of access, messages
+    w83 = g83.evaluate("[arCount(1, 'يوم'), arCount(2, 'يوم'), arCount(5, 'يوم'), arCount(15, 'يوم'), arCount(1, 'تذكرة'), fieldTitle('cost_center_id'), fieldTitle('contract_value'), fieldTitle('account_emptied'), fieldTitle('approved_by_name'), itLevel('accountant · employee · items، sales'), plainSar(money(1250)), plainSar('السادة ' + money(1250) + '.')]")
+    ok(w83[:5] == ['يوم واحد', 'يومين', '5 أيام', '15 يوما', 'تذكرة واحدة'], f'wording (C33): numbers with their word {w83[:5]}'); ok(w83[5:9] == ['مركز التكلفة', 'قيمة العقد', 'أُفرغ الحساب', 'اعتمده'], f'wording (C25, C26): fields by their names {w83[5:9]}')
+    ok(not re.search('[a-z]', w83[9]), f'wording (G6): roles and permissions in words {w83[9]}'); ok(w83[10] == '1,250.00 SAR' and w83[11] == 'السادة 1,250.00 ريال.', f'messages (G8): the riyal as a word, not a sign the phone lacks {w83[10:]}')
+    # --- a law firm on a phone: nothing wider than the screen
+    sqlx("insert into law_firms(name, license_no, email, active, code) select 'مكتب 83', 'L-83', 'firm83@test.sa', true, 'L83A2B4' where not exists (select 1 from law_firms where code = 'L83A2B4')")
+    f83 = new_page(b, mobile=True); f83.wait_for_timeout(500)
+    f83.evaluate("""async () => { await waadReady(); const rows = [{ id: 'a', company: 'شركة نوران التلال للتجارة والخدمات', subject: 'قضية أجور عمالية متأخرة منذ سنة', status: 'sent', assignee: null, created_at: new Date().toISOString() }], o = db.rpc; db.rpc = async (n, a) => n === 'law_firm_inbox' ? rows : n === 'law_unread' ? {} : o.call(db, n, a); await firmPortal({ firm: 'مكتب العدالة التجريبي', name: 'سالم المحامي', role: 'manager', code: 'L83A2B4', username: 's' }); }""")
+    f83.wait_for_selector('#fpb table'); r83 = f83.evaluate("() => { const W = innerWidth, o = [...document.querySelectorAll('.auth .card, #fplo, #adb, #fplg, #fpmfa, #fppw, .auth .tabs a, .auth .kpi')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > W + 1; }).map(e => e.id || e.className); const t = document.querySelector('#fpb .tw'); return { o, tw: t.scrollWidth > t.clientWidth && getComputedStyle(t).overflowX === 'auto' }; }")
+    ok(not r83['o'] and r83['tw'], f'law firm on a phone (G45): the card, its buttons and tabs fit; the table slides in its own box {r83}'); shot83(f83, 'firm_phone'); f83.context.close()
+    ok(not g83.errors, 'G83: no page errors ' + '; '.join(g83.errors)[:300]); g83.context.close()
+    # ---------- G83 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

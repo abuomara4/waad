@@ -116,7 +116,7 @@ VIEWS['#/ideas'] = async page => {
   const rows = await db.rpc('waad_ideas_list', { p_company: S.cid });
   page.innerHTML = `${supTabs('#/ideas')}<div class="head"><div><h1>${esc(tr('اقترح ميزة'))}</h1><div class="muted">${esc(tr('اقتراحك يصل لفريق وعد، وصوّت لما تحتاجه منشأتك. نُبلغك عند التنفيذ.'))}</div></div>
       <button type="button" class="btn pri" id="idnew">${esc(tr('اقتراح جديد'))}</button></div>
-    <div class="card">${tbl([{ t: 'الاقتراح', h: x => `<b>${esc(x.title)}</b>${x.mine ? ` <span class="badge info">${esc(tr('اقتراح منشأتك'))}</span>` : ''}${x.body ? `<div class="small muted" data-nt>${esc(x.body)}</div>` : ''}${x.reply ? `<div class="small">${esc(tr('رد فريق وعد'))}: <span data-nt>${esc(x.reply)}</span></div>` : ''}` },
+    <div class="card">${tbl([{ t: 'الاقتراح', h: x => `<b>${esc(uT(x.title))}</b>${x.mine ? ` <span class="badge info">${esc(tr('اقتراح منشأتك'))}</span>` : ''}${x.body ? `<div class="small muted" data-nt>${esc(x.body)}</div>` : ''}${x.reply ? `<div class="small">${esc(tr('رد فريق وعد'))}: <span data-nt>${esc(x.reply)}</span></div>` : ''}` },
       { t: 'الحالة', h: x => `<span class="badge ${(RN_IDEA[x.status] || [])[1] || ''}">${esc(tr((RN_IDEA[x.status] || [x.status])[0]))}</span>` },
       { t: 'الأصوات', r: 1, h: x => `<span class="num">${x.votes}</span>` },
       { t: '', h: x => ['done', 'declined'].includes(x.status) ? '' : `<button type="button" class="btn sm${x.voted ? ' pri' : ''}" data-vote="${esc(x.id)}" data-on="${x.voted ? '0' : '1'}">${esc(tr(x.voted ? 'صوّتّ ✓' : 'أؤيد'))}</button>` }],

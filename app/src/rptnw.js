@@ -27,7 +27,7 @@ async function kpiGoalForm(k, done) {
   const [brs, deps, krs] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,name_en' }).catch(() => []),
     db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name,name_en' }).catch(() => []),
     db.get('okr_key_results', { company_id: 'eq.' + S.cid, select: 'id,title,objective_id', order: 'title' }).catch(() => [])]);
-  const nm = x => (LANG === 'en' && x.name_en) || x.name;
+  const nm = x => (LANG === 'en' && x.name_en) || uN(x.name);
   modal(tr(k ? 'تعديل الهدف' : 'هدف جديد على مؤشر'), `<div class="fg">${field('اسم الهدف', inp('name', k ? k.name : '', 'required maxlength="150" minlength="3"'), 'wide')}
     ${field('المؤشر', `<select name="metric" required>${Object.entries(KPI_DM).map(([m, t]) => opt(m, tr(t), k ? k.metric : 'd_sales')).join('')}</select>`)}
     ${field('الفترة', `<select name="period">${Object.entries(KPI_PER).map(([m, t]) => opt(m, tr(t), (k && k.period) || 'month')).join('')}</select>`)}
@@ -36,7 +36,7 @@ async function kpiGoalForm(k, done) {
     ${field('خط التنبيه (اختياري)', inp('warn', k && k.warn != null ? k.warn : '', 'type="number" step="any"'))}
     ${brs.length ? field('الفرع', `<select name="branch_id">${none(k && k.branch_id, tr('كل الفروع'))}${brs.map(b => opt(b.id, b.code + ' · ' + nm(b), k && k.branch_id)).join('')}</select>`) : ''}
     ${field('القسم (لمؤشرات الموظفين)', `<select name="dept_id">${none(k && k.dept_id, tr('كل الأقسام'))}${deps.map(d => opt(d.id, nm(d), k && k.dept_id)).join('')}</select>`)}
-    ${field('النتيجة الرئيسية المرتبطة (OKR)', `<select name="kr_id">${none(k && k.kr_id)}${krs.map(r => opt(r.id, r.title, k && k.kr_id)).join('')}</select>`, 'wide')}
+    ${field('النتيجة الرئيسية المرتبطة (OKR)', `<select name="kr_id">${none(k && k.kr_id)}${krs.map(r => opt(r.id, uT(r.title), k && k.kr_id)).join('')}</select>`, 'wide')}
     ${field('المسؤول', inp('owner_name', k ? k.owner_name || '' : '', 'maxlength="150"'))}
     ${k ? `<label class="row small" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${k.active === false ? '' : ' checked'}> ${esc(tr('نشط'))}</label>` : ''}</div>
     <p class="small muted">${esc(tr('الرقم الفعلي يُحسب من لوحات وعد نفسها للفترة الجارية. كل مستخدم يرى من الأهداف ما تعرضه له لوحاته فقط. النتيجة الرئيسية المرتبطة تأخذ الرقم الفعلي عند «تحديث من بيانات وعد».'))}</p>`,

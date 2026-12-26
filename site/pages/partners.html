@@ -81,12 +81,14 @@
   var show=function(n){step=n;steps.forEach(function(d){d.hidden=+d.getAttribute('data-step')!==n});dots.forEach(function(d){d.style.opacity=+d.getAttribute('data-sv')===n?'1':'.45'});
     document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';if(n===3)tsStart();f.scrollIntoView({block:'start',behavior:'smooth'})};
   var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
-  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(v.replace(/[\s-]/g,''))};
+  // 0368: Arabic digits in any box (num.js, the helper of every form); a number set without typing (autofill) is read the same way
+  var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
+  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(DG(v).replace(/[\s-]/g,''))};
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
     if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
     if(n===1&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
     if(n===1&&f.ft.value==='professional_company'&&f.cr.value.trim().length<5){f.cr.focus();return err(T('اكتب رقم سجل الشركة المهنية.','Enter the professional company registration number.')),false}
-    if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(f.sa.value.trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
+    if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(DG(f.sa.value).trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
     if(n===1&&f.map.value.trim()&&!/^https:\/\/\S{6,}$/i.test(f.map.value.trim())){f.map.focus();return err(T('رابط الخرائط يبدأ بـ https://','The map link starts with https://')),false}
     if(n===1&&f.web.value.trim()&&!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(f.web.value.trim())){f.web.focus();return err(T('الموقع الإلكتروني غير صحيح.','Invalid website.')),false}
     if(n===2&&!phone(f.phone.value)){f.phone.focus();return err(T('رقم الجوال بصيغة 05XXXXXXXX.','Mobile as 05XXXXXXXX.')),false}
@@ -95,14 +97,14 @@
   var AR=function(t){return /[\u0600-\u06FF]/.test(t||'')?t:''};   // only the database's own words, never a technical sentence
   document.getElementById('lfnext').addEventListener('click',function(){if(check(step))show(step+1)});
   document.getElementById('lfback').addEventListener('click',function(){show(step-1)});
-  var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en()?o.getAttribute('data-en'):o.getAttribute('data-ar')})};opts();
+  var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=document.documentElement.lang==='ar'?o.getAttribute('data-ar'):o.getAttribute('data-en')})};opts();
   f.addEventListener('submit',function(e){
     e.preventDefault(); if(f.hp.value) return; if(!check(3)) return;
     var b=document.getElementById('lfsend'); b.disabled=true; m.style.color=''; m.textContent=T('جارٍ الإرسال…','Sending…');
     if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
     var p={
-      name:f.name.value,firm_type:f.ft.value,license_no:f.lic.value,cr_no:f.cr.value||null,city:f.city.value,address:f.addr.value,short_address:f.sa.value.trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
-      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
+      name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:DG(f.plic.value),phone:DG(f.phone.value),email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
     // confirmed by e-mail; the database refuses that way once the Waad team switches the check on (0273 platform_lawfirm_captcha_set)

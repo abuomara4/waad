@@ -4,7 +4,7 @@
    files of the package; pptxBlob zips them with export_lib's zipStore. Node test: app/tests/pptx_test.js ===== */
 const PPTX_ROWS = 12;
 const PPTX_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
-const pxX = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const pxX = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2060]/g, '');
 // a deck: { title, sub, mark, rtl, slides: [{ title, rows: [[header…], [cells…]…] } | { title, lines: [text…] }] } → slides of at most PPTX_ROWS rows
 function pptxPlan(deck) {
   const out = [{ kind: 'cover', title: deck.title || 'Waad', sub: deck.sub || '', mark: deck.mark || '' }];

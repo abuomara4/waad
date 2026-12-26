@@ -22,7 +22,7 @@ VIEWS['#/contractrev'] = async page => {
       { t: 'صافي التسوية', r: 1, h: x => money(x.details.filter(d => !d.skip).reduce((a, d) => a + n0(d.adj), 0)) }], done)}</div>` : ''}`;
   const est = () => Object.fromEntries($$('[data-est]', page).filter(i => i.value !== '').map(i => [i.dataset.est, +i.value]));
   const show = rows => { const ok = rows.filter(r => !r.skip);
-    $('#crv', page).innerHTML = rows.length ? tbl([{ t: 'المشروع', h: r => `<span class="num">${esc(r.no)}</span> ${esc(r.name)}` + (r.skip ? ` <span class="badge wait">${esc(tr('أدخل التكلفة التقديرية'))}</span>` : '') },
+    $('#crv', page).innerHTML = rows.length ? tbl([{ t: 'المشروع', h: r => `<span class="num">${esc(r.no)}</span> ${esc(uN(r.name))}` + (r.skip ? ` <span class="badge wait">${esc(tr('أدخل التكلفة التقديرية'))}</span>` : '') },
       { t: 'قيمة العقد', r: 1, h: r => money(r.contract) }, { t: 'التكلفة التقديرية الكلية', h: r => `<input type="number" min="0" step="0.01" data-est="${r.project}" value="${r.est == null ? '' : r.est}" style="max-width:130px" aria-label="${esc(tr('التكلفة التقديرية الكلية'))}">` },
       { t: 'التكلفة حتى التاريخ', r: 1, h: r => money(r.cost) }, { t: 'نسبة الإنجاز', r: 1, h: r => pctTxt(r.pct) }, { t: 'الإيراد المستحق', r: 1, h: r => r.skip ? '—' : money(r.recognised) },
       { t: 'المفوتر', r: 1, h: r => money(r.billed) }, { t: 'التسوية', r: 1, h: r => r.skip ? '—' : `<b class="${n0(r.adj) >= 0 ? 'ok' : 'bad'}">${money(r.adj)}</b>` },
@@ -73,7 +73,7 @@ VIEWS['#/invwd'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('هبوط قيمة المخزون'))}</h1><div class="muted">${esc(tr('عندما يقل ما يمكن بيع الصنف به (بعد تكاليف البيع) عن تكلفته، تُخفّض قيمته إلى صافي القيمة القابلة للتحقق (IAS 2): مصروف في 5962 مقابل مخصص في 1390. ويُرد التخفيض إذا ارتفعت القيمة، بحد ما خُفّض للصنف.'))}</div></div>
       <button class="btn pri" id="iwg">${esc(tr('ترحيل'))}</button></div>
     <div class="card"><div class="fg">${field('التاريخ', `<input type="date" id="iwd" value="${lastMonthEnd()}" max="${today()}">`)}${field('السبب', '<input id="iwr" maxlength="300" placeholder="' + esc(tr('تقادم، تلف، انخفاض سعر البيع')) + '">')}</div>
-      ${tbl([{ t: 'الصنف', h: i => `<span class="num">${esc(i.code)}</span> ${esc(i.name)}` }, { t: 'الكمية', r: 1, h: i => qtyTxt((st[i.id] || {}).qty) }, { t: 'التكلفة', r: 1, h: i => money((st[i.id] || {}).value || 0) },
+      ${tbl([{ t: 'الصنف', h: i => `<span class="num">${esc(i.code)}</span> ${esc(uN(i.name))}` }, { t: 'الكمية', r: 1, h: i => qtyTxt((st[i.id] || {}).qty) }, { t: 'التكلفة', r: 1, h: i => money((st[i.id] || {}).value || 0) },
         { t: 'خُفّض سابقا', r: 1, h: i => had[i.id] ? money(had[i.id]) : '—' }, { t: 'تخفيض (+) أو رد (−)', h: i => `<input type="number" step="0.01" data-wd="${i.id}" style="max-width:130px" aria-label="${esc(tr('المبلغ'))}">` }], rows, { empty: 'لا توجد أصناف في المخزون' })}</div>`;
   $('#iwg', page).onclick = () => busy($('#iwg', page), async () => { const ls = $$('[data-wd]', page).filter(i => n0(i.value)).map(i => ({ item: i.dataset.wd, amount: +i.value, reason: $('#iwr', page).value }));
     if (!ls.length) return toast(tr('أدخل مبلغا لصنف واحد على الأقل'));
@@ -106,7 +106,7 @@ VIEWS['#/commissions'] = async page => {
   if ($('#cmp', page)) $('#cmp', page).onclick = () => busy($('#cmp', page), async () => { try { const n = await db.rpc('commission_to_payroll', { p_run: $('#cmr', page).value }); toast(tr('أضيفت للمسير') + ': ' + n); route(); } catch (e) { toast(e.message); } });
   const reps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const form = p => { const t = (p ? p.tiers : [{ from: 0, pct: 2 }]).concat(Array(4).fill({})).slice(0, 5);
-    dlg(p ? tr('خطة عمولة') : tr('خطة عمولة جديدة'), `<div class="fg">${field('المندوب', `<select name="emp"><option value="">${esc(tr('كل المندوبين'))}</option>${reps.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', p ? p.employee_id || '' : '')).join('')}</select>`)}
+    dlg(p ? tr('خطة عمولة') : tr('خطة عمولة جديدة'), `<div class="fg">${field('المندوب', `<select name="emp"><option value="">${esc(tr('كل المندوبين'))}</option>${reps.map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')', p ? p.employee_id || '' : '')).join('')}</select>`)}
       ${field('الأساس', `<select name="basis">${opt('invoiced', tr('المبيعات المفوترة'), p ? p.basis : 'invoiced')}${opt('collected', tr('المبالغ المحصّلة'), p ? p.basis : '')}</select>`)}
       ${p ? field('الحالة', `<select name="act">${opt('true', tr('مفعّلة'), String(p.active))}${opt('false', tr('موقوفة'), String(p.active))}</select>`) : ''}</div>
       <p class="small muted">${esc(tr('الشرائح: من مبلغ مبيعات الشهر، والنسبة. اترك الباقي فارغا.'))}</p>
@@ -234,10 +234,10 @@ async function exportRequestsCard(el) {
   const pend = rows.filter(r => r.status === 'pending');
   el.innerHTML = `<h2>${esc(tr('طلبات فريق وعد لتصدير بياناتك'))}</h2>
     <p class="small muted" style="margin-top:0">${esc(tr('لا يستطيع فريق وعد تصدير بيانات منشأتك إلا بموافقتك هنا. الموافقة تسمح بتصدير واحد خلال 48 ساعة، ويصلك إيميل بعده. إذا لم تطلب شيئا من فريق وعد فارفض الطلب وراسلنا.'))}</p>
-    ${pend.map(r => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.reason)}</b>
+    ${pend.map(r => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(uN(r.reason))}</b>
       <div class="small muted num">${esc(saT(r.requested_at))}</div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-xok="${r.id}">${esc(tr('أوافق على تصدير واحد'))}</button><button class="btn sm" data-xno="${r.id}">${esc(tr('أرفض'))}</button></div></div>`).join('')}
-    ${tbl([{ t: 'السبب', h: r => esc(r.reason) }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.requested_at).slice(0, 10))}</span>` },
+    ${tbl([{ t: 'السبب', h: r => esc(uN(r.reason)) }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.requested_at).slice(0, 10))}</span>` },
       { t: 'الحالة', h: r => `<span class="badge ${(ST[r.status] || [])[1] || ''}">${esc(tr((ST[r.status] || [r.status])[0]))}</span>` }], rows.filter(r => r.status !== 'pending'), { empty: '—' })}`;
   const decide = (id, ok) => async () => {
     if (!await confirmBox(tr(ok ? 'الموافقة على التصدير' : 'رفض الطلب'), tr(ok ? 'يستطيع فريق وعد تصدير نسخة كاملة من بيانات منشأتك مرة واحدة خلال 48 ساعة. متأكد؟' : 'لن يُصدَّر شيء. متأكد؟'))) return;
@@ -257,7 +257,7 @@ VIEWS['#/mybooks'] = async page => {
   const [cal, chk, mc] = await Promise.all([db.rpc('filing_calendar', { p_company: S.cid }), db.rpc('books_checks', { p_company: S.cid }),
     db.rpc('month_close_status', { p_company: S.cid, p_month: prev.slice(0, 7) + '-01' }).catch(() => null)]);
   const c = S.company || {}, canSet = has('owner', 'admin', 'finance');
-  const dueTxt = d => d.days === 0 ? tr('اليوم') : d.days + ' ' + tr('يوما');
+  const dueTxt = d => d.days === 0 ? tr('اليوم') : arCount(d.days, 'يوم');
   const calRow = d => d.kind === 'vat' ? [tr(d.open ? 'إقرار ضريبة القيمة المضافة (الفترة الجارية)' : 'إقرار ضريبة القيمة المضافة وسدادها'), d.from + ' → ' + d.to, `#/reports?r=vat&from=${d.from}&to=${d.to}`, d.open ? 'افتح الإقرار حتى الآن' : 'افتح الإقرار']
     : d.kind === 'zakat' ? [tr('إقرار الزكاة وسدادها'), tr('السنة المنتهية في') + ' ' + d.year_end, '#/tax?t=zk&s=est', 'احسب الزكاة التقديرية'] : [tr('ضريبة الاستقطاع المحجوزة الشهر الماضي'), d.n + ' ' + tr('مبالغ لم تُورَّد'), '#/wht', 'افتح الاستقطاع'];
   const tasks = mc ? mc.checks.filter(x => !x.na && BK_TASK[x.k]) : [];

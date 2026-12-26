@@ -100,7 +100,7 @@ async function offClock(pos, photo) {
 }
 function offlineView() {
   const c = offCtx(); S.cid = c.cid;
-  $('#app').innerHTML = `<div class="portal" id="offv"><div class="phead"><div><h1>${esc(c.name || tr('وعد'))}</h1><div class="small muted">${esc(c.empName || '')}</div></div></div>
+  $('#app').innerHTML = `<div class="portal" id="offv"><div class="phead"><div><h1>${esc(uN(c.name) || tr('وعد'))}</h1><div class="small muted">${esc(c.empName || '')}</div></div></div>
     <div class="card" style="text-align:center"><h2>📡 ${esc(tr('لا يوجد اتصال بالإنترنت'))}</h2><p class="muted">${esc(tr('يعود النظام تلقائيا عند عودة الاتصال.'))}</p>
       ${c.att && c.emp ? `<button class="btn pri big" id="offc">${esc(tr('تسجيل الحضور أو الانصراف دون اتصال'))}</button><p class="small muted">${esc(tr('تُحفظ البصمة بوقت جهازك وموقعه، وتظهر للموارد البشرية بأنها سُجّلت دون اتصال.'))}</p>` : ''}
       <div class="row" id="offw" style="justify-content:center;gap:8px;flex-wrap:wrap"></div><p class="small" id="offn"></p><button class="btn" id="offr">${esc(tr('إعادة المحاولة'))}</button></div></div>`;
@@ -117,8 +117,8 @@ function offlineView() {
 function offPosSale(shift, doc, cash, card, lines, total) {
   const ref = offPush({ kind: 'pos', shift, doc, cash, card });
   const n = document.createElement('div');
-  n.innerHTML = `<div style="max-width:80mm;margin:auto;font-size:12px"><h3 style="text-align:center;margin:0">${esc((S.company || {}).name || '')}</h3><p style="text-align:center;margin:4px 0"><b>${esc(tr('إيصال مؤقت، بيع دون اتصال'))}</b></p>
-    <p class="num" style="text-align:center;margin:0">${esc(saT(new Date()))} · ${esc(String(ref).slice(0, 8).toUpperCase())}</p><table style="width:100%">${lines.map(l => `<tr><td>${esc(l.it.name)} × <span class="num">${+l.qty}</span></td><td class="num" style="text-align:left">${moneyN(l.qty * l.price)}</td></tr>`).join('')}</table>
+  n.innerHTML = `<div style="max-width:80mm;margin:auto;font-size:12px"><h3 style="text-align:center;margin:0">${esc(uN((S.company || {}).name) || '')}</h3><p style="text-align:center;margin:4px 0"><b>${esc(tr('إيصال مؤقت، بيع دون اتصال'))}</b></p>
+    <p class="num" style="text-align:center;margin:0">${esc(saT(new Date()))} · ${esc(String(ref).slice(0, 8).toUpperCase())}</p><table style="width:100%">${lines.map(l => `<tr><td>${esc(uN(l.it.name))} × <span class="num">${+l.qty}</span></td><td class="num" style="text-align:left">${moneyN(l.qty * l.price)}</td></tr>`).join('')}</table>
     <p style="text-align:center"><b>${esc(tr('الإجمالي شامل الضريبة'))}: ${money(total)}</b></p><p style="text-align:center;font-size:11px">${esc(tr('تصدر الفاتورة الضريبية المبسطة عند عودة الاتصال، ويمكن طباعتها أو إرسالها للعميل بعدها.'))}</p></div>`;
   printBlock(n, tr('إيصال مؤقت'));
   toast(tr('لا يوجد اتصال: حُفظ البيع على جهازك ويُرسل عند عودة الاتصال'));
@@ -149,7 +149,7 @@ async function offCard(box, kind) {
       <label class="btn sm" style="margin:0">${esc(tr('استيراد نسخة احتياطية'))}<input type="file" id="ofrs" accept=".json,application/json" hidden></label></p>
       <p class="small muted">${esc(tr('ما يُسجّل دون اتصال يُحفظ في مكانين على هذا الجهاز. لا تمسح بيانات المتصفح قبل الإرسال، ونزّل نسخة احتياطية إن طال الانقطاع؛ استيرادها لا يكرر بيعا أُرسل.'))}</p>
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(saT(x.at))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
-    ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
+    ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc(uT((em[r.employee_id] || {}).full_name) || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
       { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
       { t: 'وصل بعد', h: r => offLag(r) }], punches, { empty: 'لا توجد بصمات دون اتصال' })}

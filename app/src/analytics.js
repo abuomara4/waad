@@ -20,7 +20,7 @@ function anPreset(k) {
 // a ratio beyond ±300% (revenue tiny next to costs) says nothing useful on screen: «غير ذي دلالة»; exports keep the raw figure (review 2026-12-09)
 const anFmt = (v, f) => v == null || v === '' ? '—' : f === 'money' ? money(v) : f === 'pct' ? (Math.abs(n0(v)) > 300 ? tr('غير ذي دلالة') : r2(n0(v)) + '%') : f === 'num' ? String(r2(n0(v))) : String(v);
 const anChg = (v, p) => p == null || n0(p) === 0 ? null : r2((n0(v) - n0(p)) / Math.abs(n0(p)) * 100);
-const anNm = x => (LANG === 'en' && x.name_en) || x.name;
+const anNm = x => (LANG === 'en' && x.name_en) || uN(x.name);
 
 // the attention indicators' targets: the company's own (0304, «أهداف المؤشرات»), else the earlier defaults
 const AN_TG = [['payroll_ratio', 'تكلفة الرواتب من الإيرادات (حد أعلى %)', 40], ['top_customer', 'حصة أكبر عميل من المبيعات (حد أعلى %)', 30], ['turnover', 'معدل الدوران في الفترة (حد أعلى %)', 10],
@@ -304,7 +304,7 @@ async function dashBranches(box, title) {
   box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
   const rows = (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => r.branch_id || n0(r.sales) || n0(r.purchases) || n0(r.payroll) || n0(r.revenue) || n0(r.expense) || n0(r.headcount));
   if (!box.isConnected) return;
-  const nm = r => r.branch_id ? `${r.code} · ${(LANG === 'en' && r.name_en) || r.name}` : tr('بلا فرع');
+  const nm = r => r.branch_id ? `${r.code} · ${(LANG === 'en' && r.name_en) || uN(r.name)}` : tr('بلا فرع');
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr('الفروع'))}</h2>`}
       <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select><a class="btn sm" href="#/branches">${esc(tr('إدارة الفروع'))}</a></div></div>
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
@@ -352,7 +352,7 @@ async function dashGroup(box, title) {
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${Object.entries(ST).map(([k, [t, c]]) => `<span class="badge ${n(k) && k !== 'matched' && k !== 'reviewed' ? c : ''}">${esc(tr(t))}: <span class="num">${n(k)}</span></span>`).join('')}</div></div>
       <div class="card">${tbl([{ t: 'التاريخ', h: r => fdate(r.date) }, { t: 'البائع', h: r => `<span data-nt>${esc(cn(r.seller))}</span>` }, { t: 'المشتري', h: r => `<span data-nt>${esc(cn(r.buyer))}</span>` },
         { t: 'فاتورة البيع', h: r => `<span class="num">${esc(r.doc || '—')}</span>` }, { t: 'قيمتها', r: 1, h: r => r.invoice != null ? money(r.invoice) : '—' }, { t: 'فاتورة المشتريات', h: r => `<span class="num">${esc(r.bill_no || '—')}</span>` },
-        { t: 'قيمتها', r: 1, h: r => r.bill != null ? money(r.bill) : '—' }, { t: 'النتيجة', h: r => `<span class="badge ${ST[r.status][1]}">${esc(tr(ST[r.status][0]))}</span>${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}` },
+        { t: 'قيمتها', r: 1, h: r => r.bill != null ? money(r.bill) : '—' }, { t: 'النتيجة', h: r => `<span class="badge ${ST[r.status][1]}">${esc(tr(ST[r.status][0]))}</span>${r.note ? `<div class="small muted">${esc(uN(r.note))}</div>` : ''}` },
         { t: '', h: r => ['amount', 'missing', 'orphan'].includes(r.status) ? `<button type="button" class="btn sm" data-icr="${esc(JSON.stringify([r.seller, r.buyer, r.doc || r.bill_no]))}">${esc(tr('مراجعة'))}</button>` : '' }], rows, { empty: 'لا توجد فواتير بين الشركات في الفترة' })}</div>`;
   } else if (v === 'own') {   // 0235/0236: ownership, goodwill, impairment, ownership changes and loss of control (IFRS 10, IFRS 3, IAS 36)
     const x = await db.rpc('group_ownership_list', { p_group: g.id }); ownInfo = x;
@@ -368,14 +368,14 @@ async function dashGroup(box, title) {
           { t: 'المقابل', r: 1, h: c => money(c.consideration) }, { t: 'التغير في تكلفة الاستثمار', r: 1, h: c => money(c.cost_change) }, { t: '', h: c => `<button type="button" class="btn sm" data-gocd="${c.id}">${esc(tr('حذف'))}</button>` }], x.changes, { empty: 'لا يوجد' })}</div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('هبوط قيمة الشهرة'))}</h2><button type="button" class="btn sm" id="goimn">+ ${esc(tr('هبوط'))}</button></div>
         <p class="muted small" style="margin-top:0">${esc(tr('نتيجة اختبار الهبوط السنوي للشهرة يدخلها المحاسب بمبلغ وتاريخ، ولا يُعكس الهبوط بعد تسجيله (معيار المحاسبة الدولي 36).'))}</p>
-        ${tbl([{ t: 'التاريخ', h: m => fdate(m.date) }, { t: 'الشركة', h: m => `<span data-nt>${esc(cn(m.company_id))}</span>` }, { t: 'المبلغ', r: 1, h: m => money(m.amount) }, { t: 'ملاحظة', h: m => esc(m.note || '') },
+        ${tbl([{ t: 'التاريخ', h: m => fdate(m.date) }, { t: 'الشركة', h: m => `<span data-nt>${esc(cn(m.company_id))}</span>` }, { t: 'المبلغ', r: 1, h: m => money(m.amount) }, { t: 'ملاحظة', h: m => esc(uN(m.note) || '') },
           { t: '', h: m => `<button type="button" class="btn sm" data-goid="${m.id}">${esc(tr('حذف'))}</button>` }], x.impairments, { empty: 'لا يوجد' })}</div>`;
   } else if (v === 'zakat') {   // 0306: one zakat return for the wholly owned companies (Zakat Implementing Regulation 1445H Art. 16)
     const ye = LS.get('waad.gzy') || fyPrevEnd(), fs = fyStart(ye), x = await db.rpc('group_zakat_info', { p_group: g.id, p_from: fs, p_to: ye }), sv = x.saved, lock = sv && sv.status === 'filed'; zkInfo = { ye, fs, x };
     const K = [['equity', 'حقوق الملكية'], ['liabilities', 'الالتزامات غير المتداولة'], ['deducted', 'الأصول المحسومة (الثابتة)'], ['profit_adj', 'الربح المعدل']], adj = (sv && sv.inputs && sv.inputs.adj) || {};
     body = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('إقرار زكوي واحد للشركة القابضة وشركاتها المملوكة لها بالكامل، مباشرة أو غير مباشرة. الشركة غير المملوكة بالكامل تقدّم إقرارها المستقل، والشركة الداخلة في الموحد تقدّم إقرار معلومات. بعد تقديم الموحد لا يُعدل عنه إلا بموافقة الهيئة (اللائحة التنفيذية لجباية الزكاة 1445هـ، م16).'))}</p>
         <div class="row" style="gap:6px;align-items:center"><label style="margin:0">${esc(tr('نهاية السنة المالية'))}</label><input type="date" id="gzy" value="${esc(ye)}" style="width:auto">${sv ? `<span class="badge ${lock ? 'ok' : 'wait'}">${esc(tr(lock ? 'مقدَّم' : 'مسودة'))}</span>` : ''}</div></div>
-      <div class="card">${tbl([{ t: '', h: c => `<input type="checkbox" data-gz="${c.id}" style="width:auto"${(sv ? sv.companies.includes(c.id) : c.eligible) ? ' checked' : ''}${c.eligible && !lock ? '' : ' disabled'} aria-label="${esc(c.name)}">` }, { t: 'الشركة', h: c => `<b data-nt>${esc(c.name)}</b>${c.eligible ? '' : ` <span class="badge wait">${esc(tr('إقرار مستقل'))}</span>`}` }, { t: 'الملكية', r: 1, h: c => `<span class="num">${+c.pct}%</span>` },
+      <div class="card">${tbl([{ t: '', h: c => `<input type="checkbox" data-gz="${c.id}" style="width:auto"${(sv ? sv.companies.includes(c.id) : c.eligible) ? ' checked' : ''}${c.eligible && !lock ? '' : ' disabled'} aria-label="${esc(uN(c.name))}">` }, { t: 'الشركة', h: c => `<b data-nt>${esc(c.name)}</b>${c.eligible ? '' : ` <span class="badge wait">${esc(tr('إقرار مستقل'))}</span>`}` }, { t: 'الملكية', r: 1, h: c => `<span class="num">${+c.pct}%</span>` },
         ...K.map(([k, t]) => ({ t, r: 1, h: c => money(c.inputs[k]) })), { t: 'استثمار الأم فيها', r: 1, h: c => n0(c.invest) ? money(-c.invest) : '' }], x.companies, { page: false, search: false })}
         <h2>${esc(tr('استبعادات يضيفها المحاسب'))}</h2><p class="small muted">${esc(tr('قروض وأرباح بين الشركات الداخلة في الإقرار: اكتب أثرها بالإشارة (− يخفض).'))}</p><div class="fg">${K.map(([k, t]) => field(t, `<input type="number" step="0.01" data-gza="${k}" value="${n0(adj[k]) || ''}"${lock ? ' disabled' : ''}>`)).join('')}</div>
         ${lock ? '' : `<div class="row" style="gap:6px"><button type="button" class="btn pri" id="gzs">${esc(tr('احسب واحفظ'))}</button>${sv ? `<button type="button" class="btn" id="gzf">${esc(tr('تسجيل التقديم'))}</button>` : ''}</div>`}</div>
@@ -405,7 +405,7 @@ async function dashGroup(box, title) {
   } else if (v === 'is') {
     const ord = { revenue: 0, cogs: 1, expense: 2, adjust: 3, net_profit: 9, nci: 10, parent: 11 }, sec = { revenue: 'الإيرادات', cogs: 'تكلفة المبيعات', expense: 'المصروفات', adjust: 'تسويات التوحيد', net_profit: '', nci: '', parent: '' };
     const rows = (await db.rpc('group_income_statement_m', { p_group: g.id, p_from: from, p_to: to })).map((x, i) => [x, i]).sort((a, b) => ((ord[a[0].section] ?? 5) - (ord[b[0].section] ?? 5)) || a[1] - b[1]).map(x => x[0]);
-    body = `<div class="card">${tbl([{ t: 'القسم', h: x => esc(tr(sec[x.section] || '')) }, { t: 'الحساب', h: x => x.section === 'net_profit' ? `<b>${esc(tr(x.name))}</b>` : `<span class="num">${esc(x.code)}</span> ${esc(x.name)}` },
+    body = `<div class="card">${tbl([{ t: 'القسم', h: x => esc(tr(sec[x.section] || '')) }, { t: 'الحساب', h: x => x.section === 'net_profit' ? `<b>${esc(tr(x.name))}</b>` : `<span class="num">${esc(x.code)}</span> ${esc(uN(x.name))}` },
       ...cos.map(c => ({ t: c.name, r: 1, h: x => x.section === 'net_profit' ? `<b>${money(by(x, c.id))}</b>` : by(x, c.id) ? money(by(x, c.id)) : '' })), elCol,
       { t: 'المجموعة', r: 1, h: x => x.section === 'net_profit' ? `<b class="${n0(x.amount) < 0 ? 'bad' : 'ok'}">${money(x.amount)}</b>` : `<b>${money(x.amount)}</b>` }], rows, { empty: 'لا توجد حركات' })}</div>`;
   } else if (v === 'bs') {
@@ -465,7 +465,7 @@ async function dashGroup(box, title) {
   if (g.reader) { $$('#gbody button', box).forEach(b => b.remove()); $('#gbody', box).insertAdjacentHTML('afterbegin', `<p class="small muted">${esc(tr('أنت محاسب المجموعة: تقرأ تقاريرها ولا تغيّر إعداداتها.'))}</p>`); }   // 0320: read only
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
   if ($('#gun', box)) $('#gun', box).onclick = () => { const f0 = modal(tr('مخزون متبقٍ من شركة شقيقة'), `<div class="fg">${field('التاريخ (نهاية الفترة)', inp('d', to, 'type="date" required'))}
-        ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, c.name, (cos[1] || {}).id)).join('')}</select>`)}
+        ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, uN(c.name), '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, uN(c.name), (cos[1] || {}).id)).join('')}</select>`)}
         ${field('قيمة المتبقي بتكلفة المشتري', inp('h', '', 'type="number" min="0" step="0.01" required'))}${field('نسبة ربح البائع %', inp('m', '', 'type="number" min="0" max="100" step="0.001" required'))}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>
         <p class="small muted" id="gum"></p>`, { onOk: async f => { await db.rpc('group_upi_set', { p_group: g.id, p_as_of: f.d, p_seller: f.s, p_buyer: f.b, p_held: +f.h, p_margin: +f.m, p_note: f.n || null }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } });
       const fm = $('#mform', f0), sug = async () => { if (fm.s.value === fm.b.value) { $('#gum', f0).textContent = ''; return; } const m = await db.rpc('group_upi_margin', { p_group: g.id, p_seller: fm.s.value, p_buyer: fm.b.value, p_to: fm.d.value }).catch(() => null);
@@ -483,7 +483,7 @@ async function dashGroup(box, title) {
   if ($('#gtofx', box)) $('#gtofx', box).onclick = () => { LS.set('waad.gdv', 'fx'); dashGroup(box, title).catch(() => {}); };
   if ($('#gpres', box)) $('#gpres', box).onclick = () => busy($('#gpres', box), async () => { await db.rpc('group_pres_set', { p_group: g.id, p_currency: $('#gpc', box).value.trim() }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); });
   $$('[data-gcc]', box).forEach(b => b.onclick = () => { const c = fxInfo.companies.find(z => z.id === b.dataset.gcc);
-    modal(c.name, `<div class="fg">${field('عملة الدفاتر', inp('c', c.currency, 'maxlength="3" required dir="ltr" style="text-transform:uppercase"'))}${field('السعر التاريخي لحقوق الملكية', inp('r', c.equity_rate || '', 'type="number" min="0" step="0.00000001"'))}</div>
+    modal(uN(c.name), `<div class="fg">${field('عملة الدفاتر', inp('c', c.currency, 'maxlength="3" required dir="ltr" style="text-transform:uppercase"'))}${field('السعر التاريخي لحقوق الملكية', inp('r', c.equity_rate || '', 'type="number" min="0" step="0.00000001"'))}</div>
       <p class="muted small">${esc(tr('السعر التاريخي: سعر الصرف يوم تأسيس الشركة أو تملكها، يُترجم به رأس المال والأرباح المحتجزة.'))}</p>`,
       { onOk: async f => { await db.rpc('group_currency_set', { p_company: c.id, p_currency: f.c.trim(), p_equity_rate: blank(f.r) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); });
   if ($('#gfr', box)) $('#gfr', box).onclick = () => { const curs = [...new Set(fxInfo.companies.map(c => c.currency).filter(c => c !== fxInfo.pres))];
@@ -492,7 +492,7 @@ async function dashGroup(box, title) {
       { onOk: async f => { await db.ins('group_fx_rates', { group_id: g.id, currency: f.c.trim().toUpperCase(), as_of: f.d, closing: +f.cl, average: +f.av, source: blank(f.s) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
   $$('[data-gfrd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.del('group_fx_rates', { id: 'eq.' + b.dataset.gfrd }); dashGroup(box, title).catch(() => {}); }));
   $$('[data-gow]', box).forEach(b => b.onclick = () => { const r = ownInfo.companies.find(z => z.company_id === b.dataset.gow);
-    modal(r.name, `<div class="fg">${field('نسبة ملكية الشركة الأم % عند الاقتناء', inp('pct', r.pct || '', 'type="number" min="0.01" max="100" step="0.01" required'))}${field('تاريخ الاقتناء (السيطرة)', inp('on', r.acquired_on || '', 'type="date"'))}
+    modal(uN(r.name), `<div class="fg">${field('نسبة ملكية الشركة الأم % عند الاقتناء', inp('pct', r.pct || '', 'type="number" min="0.01" max="100" step="0.01" required'))}${field('تاريخ الاقتناء (السيطرة)', inp('on', r.acquired_on || '', 'type="date"'))}
       ${field('المقابل المدفوع للسيطرة', inp('cost', r.cost || 0, 'type="number" min="0" step="0.01"'))}${field('صافي الأصول بالقيمة العادلة عند الاقتناء', inp('na', r.net_assets || 0, 'type="number" step="0.01"'))}
       <div class="wide"><h3>${esc(tr('اقتناء على مراحل (حصة سابقة قبل السيطرة)'))}</h3></div>
       ${field('القيمة العادلة للحصة السابقة يوم السيطرة', inp('pfv', r.prior_fv == null ? '' : r.prior_fv, 'type="number" min="0" step="0.01"'))}${field('قيمتها الدفترية في دفاتر الأم', inp('pcv', r.prior_carrying == null ? '' : r.prior_carrying, 'type="number" min="0" step="0.01"'))}
@@ -508,12 +508,12 @@ async function dashGroup(box, title) {
     const del = $('#gowd'); if (del) del.onclick = async () => { await db.del('group_ownership', { id: 'eq.' + r.id }); $('#dlg').close(); dashGroup(box, title).catch(() => {}); }; });
   const subs = () => (ownInfo ? ownInfo.companies.filter(c => c.id) : []);
   if ($('#gochn', box)) $('#gochn', box).onclick = () => { if (!subs().length) { toast(tr('سجّل الشركة شركة تابعة أولا')); return; }
-    modal(tr('تغيّر نسبة الملكية'), `<div class="fg">${field('الشركة', `<select name="c">${subs().map(c => opt(c.company_id, c.name, '')).join('')}</select>`)}${field('التاريخ', inp('d', today(), 'type="date" required'))}
+    modal(tr('تغيّر نسبة الملكية'), `<div class="fg">${field('الشركة', `<select name="c">${subs().map(c => opt(c.company_id, uN(c.name), '')).join('')}</select>`)}${field('التاريخ', inp('d', today(), 'type="date" required'))}
       ${field('النسبة بعد التغيّر %', inp('p', '', 'type="number" min="0.01" max="100" step="0.01" required'))}${field('المقابل (موجب عند الشراء، سالب عند البيع)', inp('k', '', 'type="number" step="0.01" required'))}
       ${field('التغير في تكلفة الاستثمار في دفاتر الأم (موجب عند الشراء، سالب بتكلفة المباع)', inp('cc', '', 'type="number" step="0.01" required'), 'wide')}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}</div>`,
       { onOk: async f => { await db.ins('group_ownership_changes', { group_id: g.id, company_id: f.c, date: f.d, pct_after: +f.p, consideration: +f.k || 0, cost_change: +f.cc || 0, note: blank(f.n) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
   if ($('#goimn', box)) $('#goimn', box).onclick = () => { if (!subs().length) { toast(tr('سجّل الشركة شركة تابعة أولا')); return; }
-    modal(tr('هبوط قيمة الشهرة'), `<div class="fg">${field('الشركة', `<select name="c">${subs().map(c => opt(c.company_id, c.name, '')).join('')}</select>`)}${field('التاريخ', inp('d', today(), 'type="date" required'))}
+    modal(tr('هبوط قيمة الشهرة'), `<div class="fg">${field('الشركة', `<select name="c">${subs().map(c => opt(c.company_id, uN(c.name), '')).join('')}</select>`)}${field('التاريخ', inp('d', today(), 'type="date" required'))}
       ${field('المبلغ', inp('a', '', 'type="number" min="0.01" step="0.01" required'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}</div>`,
       { onOk: async f => { await db.ins('group_gw_impairments', { group_id: g.id, company_id: f.c, date: f.d, amount: +f.a, note: blank(f.n) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
   $$('[data-gocd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.del('group_ownership_changes', { id: 'eq.' + b.dataset.gocd }); dashGroup(box, title).catch(() => {}); }));
@@ -523,12 +523,12 @@ async function dashGroup(box, title) {
     modal(tr('مراجعة فرق') + ' · ' + doc, `<div class="fg">${field('السبب', inp('n', '', 'required maxlength="500" placeholder="' + esc(tr('مثال: الفاتورة تصل الشهر القادم')) + '"'), 'wide')}</div>`,
       { onOk: async f => { await db.ins('group_ic_reviews', { group_id: g.id, seller_id: sl, buyer_id: by, doc_no: doc, note: f.n.trim(), reviewed_by_name: S.me ? S.me.name : null }); dashGroup(box, title).catch(() => {}); } }); });
   if ($('#gasn', box)) $('#gasn', box).onclick = () => modal(tr('شركة زميلة'), `<div class="fg">${field('الاسم', inp('n', '', 'required maxlength="200"'))}
-      ${field('الشركة المستثمرة', `<select name="inv">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('إن كانت من شركات وعد في المجموعة', `<select name="co"><option value="">${esc(tr('شركة خارجية'))}</option>${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}
+      ${field('الشركة المستثمرة', `<select name="inv">${cos.map(c => opt(c.id, uN(c.name), '')).join('')}</select>`)}${field('إن كانت من شركات وعد في المجموعة', `<select name="co"><option value="">${esc(tr('شركة خارجية'))}</option>${cos.map(c => opt(c.id, uN(c.name), '')).join('')}</select>`)}
       ${field('نسبة الملكية %', inp('p', '', 'type="number" min="0.01" max="99.99" step="0.01" required'))}${field('منذ تاريخ', inp('d', today(), 'type="date" required'))}
       ${field('القيمة الأولى (التكلفة، أو القيمة العادلة للحصة المتبقية)', inp('ic', '', 'type="number" min="0" step="0.01" required'))}${field('تكلفتها في دفاتر المستثمر', inp('bc', '', 'type="number" min="0" step="0.01"'))}</div>`,
     { wide: true, onOk: async f => { await db.ins('group_associates', { group_id: g.id, investor_id: f.inv, name: f.n.trim(), company_id: blank(f.co), pct: +f.p, from_date: f.d, initial_carrying: +f.ic || 0, book_cost: +f.bc || 0 }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } });
   $$('[data-gasr]', box).forEach(b => b.onclick = () => { const a = asInfo.associates.find(z => z.id === b.dataset.gasr);
-    modal(tr('نتائج فترة') + ' · ' + a.name, `<div class="fg">${field('حتى تاريخ', inp('d', today(), 'type="date" required'))}${a.company_id ? '' : field('صافي ربحها للفترة (من قوائمها)', inp('pr', '', 'type="number" step="0.01" required'))}
+    modal(tr('نتائج فترة') + ' · ' + uN(a.name), `<div class="fg">${field('حتى تاريخ', inp('d', today(), 'type="date" required'))}${a.company_id ? '' : field('صافي ربحها للفترة (من قوائمها)', inp('pr', '', 'type="number" step="0.01" required'))}
       ${field('الدخل الشامل الآخر', inp('oci', 0, 'type="number" step="0.01"'))}${field('توزيعات استلمها المستثمر', inp('dv', 0, 'type="number" min="0" step="0.01"'))}</div>`,
       { onOk: async f => { await db.ins('group_associate_results', { associate_id: a.id, group_id: g.id, period_to: f.d, profit: a.company_id ? null : +f.pr || 0, oci: +f.oci || 0, dividends: +f.dv || 0 }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); });
   $$('[data-gasd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.del('group_associates', { id: 'eq.' + b.dataset.gasd }); dashGroup(box, title).catch(() => {}); }));

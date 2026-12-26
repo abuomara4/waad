@@ -6,7 +6,7 @@ const s81Left = x => { const L = HS81.leftRows(x); return !L.length ? '' : `<div
 async function s81Post(fs, done) {
   const cash = await cashAccounts();
   const d = modal(tr('ترحيل المخالصة محاسبيا'), `<p>${esc(tr('المبلغ'))}: <b class="num">${money(fs.total)}</b></p><div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}" required>`)}
-      ${field('حساب الصرف', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}</div><div id="s81e" aria-live="polite"></div>
+      ${field('حساب الصرف', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + uN(a.name), '1120')).join('')}</select>`)}</div><div id="s81e" aria-live="polite"></div>
       <p class="muted small">${esc(tr('الأجر والإضافي على الرواتب، والمكافأة والإجازات على مخصصها، والتأمينات بحصتيها على مستحقات التأمينات، والسلف على سلف الموظفين. وهو القيد نفسه لو صُرفت من «مسيرات خارج الدورة». وتُسجل المخالصة مصروفة.'))}</p><label class="row small" style="gap:6px" data-again hidden><input type="checkbox" name="again" style="width:auto"> ${esc(tr('القيد السابق ليس لهذا المبلغ، رحّل قيدا جديدا'))}</label>`,
     { ok: 'ترحيل', onOk: async (f, d) => { try { await db.rpc('settlement_post', { p_id: fs.id, p_date: f.d, p_dr: null, p_cr: f.cr, p_again: !!f.again }); } catch (e) { if (/يوجد قيد مرحّل/.test(e.message)) $('[data-again]', d).hidden = false; throw e; } toast(tr('رُحّل قيد المخالصة')); done(); } });
   const sel = $('[name=cr]', d), draw = async () => { try { const L = await db.rpc('settlement_entry', { p_id: fs.id, p_cr: sel.value });

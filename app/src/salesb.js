@@ -10,7 +10,7 @@ async function rbHint(box, party) {
   if (!box) return; box.innerHTML = ''; if (!party || !can('sales')) return;
   const r = await db.rpc('rebate_customer', { p_company: S.cid, p_party: party }).catch(() => []);
   if (!r.length) return;
-  box.innerHTML = `<div class="note small">${r.map(x => `${esc(x.name)}: <b class="num">${+x.pct}%</b>${x.next ? ` · ${esc(tr('الشريحة التالية'))} <span class="num">${+x.next.pct}%</span>${x.next.gap != null ? ` ${esc(tr('بعد'))} <span class="num">${x.basis === 'qty' ? +x.next.gap : moneyN(x.next.gap)}</span>` : ''}` : ''}`).join('<br>')}</div>`;
+  box.innerHTML = `<div class="note small">${r.map(x => `${esc(uN(x.name))}: <b class="num">${+x.pct}%</b>${x.next ? ` · ${esc(tr('الشريحة التالية'))} <span class="num">${+x.next.pct}%</span>${x.next.gap != null ? ` ${esc(tr('بعد'))} <span class="num">${x.basis === 'qty' ? +x.next.gap : moneyN(x.next.gap)}</span>` : ''}` : ''}`).join('<br>')}</div>`;
 }
 
 /* ----- 7. the public pages: unsubscribe and event registration (no sign-in) ----- */
@@ -63,7 +63,7 @@ function posxGrid(grid, sellable, add) {
   if (!PX.cat) PX.cat = fav.length ? '*' : '';
   const list = PX.cat === '*' ? fav : PX.cat ? sellable.filter(i => i.category === PX.cat) : sellable.slice(0, 60);
   const tile = i => { const b = bm[i.id] || {}; return `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:8px;cursor:pointer;${b.color ? `border-inline-start:6px solid ${b.color};` : ''}">
-      ${b.img ? `<img src="${esc(b.img)}" alt="" style="width:100%;height:72px;object-fit:contain;display:block;margin-bottom:4px">` : ''}<b>${esc(b.label || i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`; };
+      ${b.img ? `<img src="${esc(b.img)}" alt="" style="width:100%;height:72px;object-fit:contain;display:block;margin-bottom:4px">` : ''}<b>${esc(uN(b.label) || uN(i.name))}</b><div class="small muted num">${money(i.sale_price)}</div></button>`; };
   grid.innerHTML = `<div class="row" style="grid-column:1/-1;gap:6px;flex-wrap:wrap">${fav.length ? `<button type="button" class="btn sm ${PX.cat === '*' ? 'pri' : ''}" data-cat="*">★ ${esc(tr('المفضلة'))}</button>` : ''}<button type="button" class="btn sm ${PX.cat === '' ? 'pri' : ''}" data-cat="">${esc(tr('الكل'))}</button>
       ${cats.map(c => `<button type="button" class="btn sm ${PX.cat === c ? 'pri' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>${list.map(tile).join('') || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`}`;
   $$('[data-cat]', grid).forEach(b => b.onclick = () => { PX.cat = b.dataset.cat; posxGrid(grid, sellable, add); });
@@ -85,7 +85,7 @@ async function posxInit(page, ctx) {
       const r = await db.rpc('pos_park', { p_company: S.cid, p_shift: shift.id, p: { label: f.l, party: ($('#pcu', page) || {}).value || null, total: r2(total), cart: cart.map(l => ({ item: l.it.id, qty: l.qty, disc: n0(l.disc), ...(l.bc ? { bc: l.bc } : {}) })) } });
       cart.length = 0; draw(); toast(tr('عُلّق البيع') + ' ' + r.no); count(); } }); };
   $('#pxr', page).onclick = async () => { const l = await count();
-    const d = modal(tr('البيوع المعلقة'), tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'الوصف', h: x => esc(x.label || '') + (x.mine ? '' : ` <span class="small muted">(${esc(tr('كاشير آخر'))})</span>`) },
+    const d = modal(tr('البيوع المعلقة'), tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'الوصف', h: x => esc(uN(x.label) || '') + (x.mine ? '' : ` <span class="small muted">(${esc(tr('كاشير آخر'))})</span>`) },
       { t: 'البنود', r: 1, h: x => `<span class="num">${x.lines}</span>` }, { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: 'الوقت', h: x => x5Time(x.at) },
       { t: '', h: x => `<button type="button" class="btn sm pri" data-pt="${x.id}">${esc(tr('استدعاء'))}</button> <button type="button" class="btn sm" data-pd="${x.id}">${esc(tr('إلغاء'))}</button>` }], l, { empty: 'لا توجد بيوع معلقة', search: false, page: false }), { ok: null, wide: true });
     $$('[data-pt]', d).forEach(b => b.onclick = async () => { if (cart.length) return toast(tr('أكمل البيع الحالي أو علّقه أولا'));
@@ -102,11 +102,11 @@ async function posxButtons(sellable, after) {
   const cfg = await db.rpc('salesx_get', { p_company: S.cid }).catch(() => ({}));
   const im = {}; sellable.forEach(i => im[i.id] = i);
   const d = modal(tr('الأزرار السريعة'), `<p class="small muted" style="margin-top:0">${esc(tr('الأصناف المفضلة تظهر أولا في نقطة البيع، بلون وصورة صغيرة.'))}</p><div id="pxbl"></div>
-    <div class="fg" style="margin-top:8px">${field('الصنف', `<select id="pxbi"><option value="">—</option>${sellable.map(i => opt(i.id, (i.code ? i.code + ' · ' : '') + i.name)).join('')}</select>`)}${field('اسم الزر', '<input id="pxbt" maxlength="40">')}
+    <div class="fg" style="margin-top:8px">${field('الصنف', `<select id="pxbi"><option value="">—</option>${sellable.map(i => opt(i.id, (i.code ? i.code + ' · ' : '') + uN(i.name))).join('')}</select>`)}${field('اسم الزر', '<input id="pxbt" maxlength="40">')}
       ${field('اللون', '<input id="pxbc" type="color" value="#1B6CC9">')}${field('الترتيب', '<input id="pxbs" type="number" min="0" max="9999" value="0">')}${field('صورة', '<input id="pxbf" type="file" accept="image/png,image/jpeg,image/webp">')}
       <div class="wide"><button type="button" class="btn pri" id="pxbo">${esc(tr('حفظ الزر'))}</button></div></div>
     <hr>${field('رسالة شاشة العميل عند الانتظار', `<input id="pxcm" maxlength="200" value="${esc(cfg.cd_message || '')}">`, 'wide')}<button type="button" class="btn" id="pxcs">${esc(tr('حفظ الرسالة'))}</button>`, { ok: null, wide: true });
-  const list = () => { $('#pxbl', d).innerHTML = tbl([{ t: 'الصنف', h: b => `${b.img ? `<img src="${esc(b.img)}" alt="" style="height:28px;vertical-align:middle">` : ''} ${esc(b.label || (im[b.item_id] || {}).name || '')}` },
+  const list = () => { $('#pxbl', d).innerHTML = tbl([{ t: 'الصنف', h: b => `${b.img ? `<img src="${esc(b.img)}" alt="" style="height:28px;vertical-align:middle">` : ''} ${esc(uN(b.label) || uN((im[b.item_id] || {}).name) || '')}` },
       { t: 'اللون', h: b => b.color ? `<span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${esc(b.color)}"></span>` : '—' }, { t: 'الترتيب', r: 1, h: b => `<span class="num">${b.sort}</span>` },
       { t: '', h: b => `<button type="button" class="btn sm" data-bo="${b.item_id}">${esc(tr(b.active ? 'إخفاء' : 'إظهار'))}</button>` }], PX.buttons, { empty: 'لا توجد أزرار بعد', search: false, page: false });
     $$('[data-bo]', d).forEach(x => x.onclick = async () => { const b = PX.buttons.find(y => y.item_id === x.dataset.bo);

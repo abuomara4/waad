@@ -27,7 +27,7 @@ VIEWS['#/expats'] = async page => {
         ${ren.by_month.length ? tbl([{ t: 'الشهر', h: x => `<span class="num">${esc(String(x.month).slice(0, 7))}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], ren.by_month, {}) : ''}
         ${!fees.iqama && !fees.work_permit ? `<p class="note small">${esc(tr('أدخل تكاليف التجديد السنوية لمنشأتك من «تكاليف التجديد والإعدادات» ليحسبها النظام ويدخلها في توقع التدفق النقدي.'))}</p>` : ''}</div></div>
     <div class="card"><h2>${esc(tr('إقامات ورخص عمل وجوازات تنتهي خلال 90 يوما'))}</h2>${tbl([{ t: 'الموظف', h: d => `<span data-nt>${esc(d.name)}</span>` }, { t: 'المستند', h: d => esc(tr(DOC_N[d.type] || d.type)) },
-      { t: 'الرقم', h: d => `<span class="num">${esc(d.no || '')}</span>` }, { t: 'الانتهاء', h: d => fdate(d.expiry) }, { t: 'متبقي', r: 1, h: d => `<b class="num ${d.days < 0 ? 'bad' : d.days <= 30 ? 'wait' : ''}">${d.days < 0 ? esc(tr('منتهي')) : d.days + ' ' + esc(tr('يوما'))}</b>` }], o.docs, { empty: 'لا توجد مستندات تنتهي قريبا' })}</div>
+      { t: 'الرقم', h: d => `<span class="num">${esc(d.no || '')}</span>` }, { t: 'الانتهاء', h: d => fdate(d.expiry) }, { t: 'متبقي', r: 1, h: d => `<b class="num ${d.days < 0 ? 'bad' : d.days <= 30 ? 'wait' : ''}">${d.days < 0 ? esc(tr('منتهي')) : esc(arCount(d.days, 'يوم'))}</b>` }], o.docs, { empty: 'لا توجد مستندات تنتهي قريبا' })}</div>
     <div class="card"><h2>${esc(tr('خارج المملكة الآن (خروج وعودة)'))}</h2>${tbl([{ t: 'الموظف', h: a => `<span data-nt>${esc(a.name)}</span>` }, { t: 'السفر', h: a => fdate(a.from) }, { t: 'العودة المتوقعة', h: a => a.back ? fdate(a.back) : '—' },
       { t: 'انتهاء التأشيرة', h: a => a.expires ? fdate(a.expires) : '—' }, { t: '', h: a => a.late ? `<span class="badge bad">${esc(tr('تأخر عن العودة'))}</span>` : '' }], o.abroad, { empty: 'لا يوجد أحد خارج المملكة' })}</div>
     <div class="card" id="xptr"><h2>${esc(tr('متابعة نقل الكفالة'))}</h2>${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '')}</span>` }, { t: 'الاتجاه', h: x => esc(tr(x.direction === 'in' ? 'إلى كفالتنا' : 'من كفالتنا')) },
@@ -46,7 +46,7 @@ VIEWS['#/expats'] = async page => {
       { ok: 'حفظ', onOk: async (f, dd) => { const ids = $$('[data-xm1]:checked', dd).map(x => x.dataset.xm1); if (!ids.length) throw new Error(tr('اختر موظفا واحدا على الأقل')); const n = await db.rpc('expat_set_many', { p_company: S.cid, p_emps: ids, p_sponsorship: f.sp }); cache.emps = null; toast(tr('تم الحفظ') + ': ' + n); route(); } });
     $('#xma', d).onchange = ev => $$('[data-xm1]', d).forEach(x => { x.checked = ev.target.checked; }); };
   // one employee: sponsorship, border number, occupation, final exit
-  bindRows($('#xpe', page), xs, e => { const d = modal(tr('بيانات الكفالة') + ' · ' + e.full_name, `<div class="fg">
+  bindRows($('#xpe', page), xs, e => { const d = modal(tr('بيانات الكفالة') + ' · ' + uT(e.full_name), `<div class="fg">
       ${field('الكفالة', `<select name="sp" id="xsp">${Object.entries(SPN).filter(([k]) => k !== 'unset').map(([k, v]) => opt(k, tr(v[0]), e.sponsorship || 'company')).join('')}</select>`)}
       <div id="xsn">${field('اسم الكفيل أو الجهة', inp('sn', e.sponsor_name || '', 'maxlength="150"'))}</div>
       ${field('رقم الحدود', inp('bn', e.border_no || '', 'dir="ltr" inputmode="numeric" maxlength="12"'))}${field('المهنة في الإقامة', inp('ij', e.iqama_job || '', 'maxlength="120"'))}
@@ -63,7 +63,7 @@ VIEWS['#/expats'] = async page => {
     { onOk: async f => { await db.rpc('expat_settings', { p_company: S.cid, p_fees: { iqama: f.iq, work_permit: f.wp, insurance: f.in, other: f.ot }, p_nit_other: !!f.no }); if (S.company) S.company.nit_other_sponsor = !!f.no; toast(tr('تم الحفظ')); route(); } });
   // a sponsorship transfer with its checklist
   const xform = x => { const steps = x ? x.steps : XFER_STEPS.map(t => ({ t: tr(t), done: false }));
-    const d = modal(x ? tr('متابعة نقل كفالة') : tr('متابعة نقل كفالة جديدة'), `<div class="fg">${field('الموظف', `<select name="e" ${x ? 'disabled' : ''}>${xs.map(e => opt(e.id, e.full_name, x ? x.employee_id : '')).join('')}</select>`)}
+    const d = modal(x ? tr('متابعة نقل كفالة') : tr('متابعة نقل كفالة جديدة'), `<div class="fg">${field('الموظف', `<select name="e" ${x ? 'disabled' : ''}>${xs.map(e => opt(e.id, uT(e.full_name), x ? x.employee_id : '')).join('')}</select>`)}
       ${field('الاتجاه', `<select name="dir">${opt('in', tr('إلى كفالتنا'), x ? x.direction : 'in')}${opt('out', tr('من كفالتنا'), x ? x.direction : 'in')}</select>`)}${field('الطرف الآخر', inp('o', x ? x.other_party || '' : '', 'maxlength="150"'))}</div>
       <div id="xst" style="margin-top:8px">${steps.map((s, i) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" data-sx="${i}" style="width:auto" ${s.done ? 'checked' : ''}> <input data-st="${i}" value="${esc(s.t)}" maxlength="120" style="flex:1"></label>`).join('')}</div>
       ${field('ملاحظة', inp('n', x ? x.note || '' : '', 'maxlength="500"'))}<p class="small muted">${esc(tr('خطوات متابعة داخلية؛ عدّلها حسب إجراءات قوى ومقيم الحالية.'))}</p>

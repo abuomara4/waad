@@ -3,7 +3,7 @@
 const CF_ENT = { employee: 'ملف الموظف', party: 'العميل والمورد', item: 'الصنف', project: 'المشروع', asset: 'الأصل الثابت' };
 const CF_KIND = { text: 'نص', longtext: 'نص طويل', number: 'رقم', date: 'تاريخ', select: 'قائمة اختيار', yesno: 'نعم أو لا', email: 'بريد إلكتروني', phone: 'رقم جوال' };
 const cfDefs = entity => (S.cf || []).filter(c => c.entity === entity && c.active);
-const cfLabel = c => (LANG === 'en' && c.label_en) || c.label;
+const cfLabel = c => (LANG === 'en' && c.label_en) || uN(c.label);
 // the fields inside a form (a heading, then one input per field; names cf_<id>)
 function cfFields(entity, vals) {
   const defs = cfDefs(entity); if (!defs.length) return ''; vals = vals || {};
@@ -35,7 +35,7 @@ VIEWS['#/customfields'] = async page => {
   if (!has('owner', 'admin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك ومدير النظام.'))}</div>`; return; }
   const rows = await db.get('custom_fields', { company_id: 'eq.' + S.cid, order: 'entity,sort,created_at' });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحقول المخصصة'))}</h1><div class="muted">${esc(tr('أضف حقولا خاصة بمنشأتك لملف الموظف أو بطاقة العميل والمورد أو الصنف، مثل: فصيلة الدم، رقم رخصة القيادة، المنطقة، لون المنتج.'))}</div></div><button class="btn pri" id="cfn">${esc(tr('+ حقل'))}</button></div>
-    ${tbl([{ t: 'الحقل', h: c => `<b>${esc(c.label)}</b>${c.label_en ? ` <span class="small muted">${esc(c.label_en)}</span>` : ''}${c.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}` },
+    ${tbl([{ t: 'الحقل', h: c => `<b>${esc(uN(c.label))}</b>${c.label_en ? ` <span class="small muted">${esc(c.label_en)}</span>` : ''}${c.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}` },
       { t: 'يظهر في', h: c => esc(tr(CF_ENT[c.entity])) + (c.required ? ` <span class="badge">${esc(tr('إلزامي'))}</span>` : '') }, { t: 'النوع', h: c => esc(tr(CF_KIND[c.kind])) + (c.kind === 'select' ? `<div class="small muted">${esc(c.options.join('، '))}</div>` : '') }], rows, { empty: 'لا توجد حقول مخصصة بعد', onRow: true })}`;
   bindRows(page, rows, c => form(c)); $('#cfn', page).onclick = () => form(null);
   function form(c) { const v = c || { entity: 'employee', kind: 'text', options: [], active: true, sort: rows.length };

@@ -1,6 +1,6 @@
 'use strict';
 /* ===== shared by the system and the admin site: file download, uncompressed ZIP, .xlsx writer, full company export ===== */
-function anSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function anSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = xClean(name); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function crc32(b) { let c, t = crc32.t; if (!t) { t = crc32.t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
   c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 function zipStore(files, type) {
@@ -17,7 +17,7 @@ function zipStore(files, type) {
   return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 function xlsxBook(sheets) {
-  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2060]/g, '');
   const colL = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26), used = new Set();
   const nm = s => { let b = String(s).replace(/[\[\]:*?/\\]/g, ' ').slice(0, 28).trim() || 'Sheet', n = b, i = 2; while (used.has(n.toLowerCase())) n = b.slice(0, 25) + ' ' + i++; used.add(n.toLowerCase()); return n; };
   const rtl = document.documentElement.dir === 'rtl', names = sheets.map(s => nm(s.name));
@@ -107,8 +107,58 @@ const EXP_C = { name: ['الاسم', 'Name'], full_name: ['الاسم الكام
   amount: ['المبلغ', 'Amount'], total: ['الإجمالي', 'Total'], subtotal: ['قبل الضريبة', 'Subtotal'], vat: ['الضريبة', 'VAT'], qty: ['الكمية', 'Qty'], price: ['السعر', 'Price'], status: ['الحالة', 'Status'],
   note: ['ملاحظة', 'Note'], reason: ['السبب', 'Reason'], kind: ['النوع', 'Kind'], type: ['النوع', 'Type'], title: ['العنوان', 'Title'], description: ['الوصف', 'Description'], start_date: ['تاريخ البداية', 'Start date'],
   due_date: ['تاريخ الاستحقاق', 'Due date'], expiry_date: ['تاريخ الانتهاء', 'Expiry date'], file_name: ['اسم الملف', 'File name'], debit: ['مدين', 'Debit'], credit: ['دائن', 'Credit'], memo: ['البيان', 'Memo'],
-  month: ['الشهر', 'Month'], days: ['الأيام', 'Days'], role: ['الصلاحية', 'Role'], created_at: ['تاريخ الإنشاء', 'Created at'] };
-const fieldTitle = k => !k ? '' : EXP_C[k] ? EXP_C[k][LANG === 'en' ? 1 : 0] : String(k).replace(/_/g, ' ');
+  month: ['الشهر', 'Month'], days: ['الأيام', 'Days'], role: ['الصلاحية', 'Role'], created_at: ['تاريخ الإنشاء', 'Created at'],
+  // the other fields of the change log (C25, C26), without _id / _name: what the owner and the auditor read instead of a column's code
+  active: ['مفعّل', 'Active'], at: ['الوقت', 'Time'], by_name: ['بواسطة', 'By'], user_id: ['المستخدم', 'User'], source: ['المصدر', 'Source'], body: ['النص', 'Text'], category: ['التصنيف', 'Category'], by_user: ['بواسطة', 'By'], version: ['الإصدار', 'Version'],
+  owner: ['المسؤول', 'Owner'], due_on: ['الموعد', 'Due on'], approved_by: ['اعتمده', 'Approved by'], approved: ['اعتمده', 'Approved by'], entry: ['القيد', 'Journal entry'], cost_entry: ['قيد التكلفة', 'Cost entry'], plan: ['الخطة', 'Plan'],
+  seq: ['الترتيب', 'Order'], sort: ['الترتيب', 'Order'], place: ['المكان', 'Place'], location: ['الموقع', 'Location'], done_at: ['وقت الإنجاز', 'Done at'], done_on: ['تاريخ الإنجاز', 'Done on'], done_by: ['أنجزه', 'Done by'], result: ['النتيجة', 'Result'],
+  outcome: ['النتيجة', 'Outcome'], conclusion: ['الخلاصة', 'Conclusion'], action: ['الإجراء', 'Action'], actions: ['الإجراءات', 'Actions'], void_reason: ['سبب الإلغاء', 'Reason for cancelling'], ref: ['المرجع', 'Reference'], ref_no: ['رقم المرجع', 'Reference no.'],
+  period_from: ['من فترة', 'Period from'], period_to: ['إلى فترة', 'Period to'], period: ['الفترة', 'Period'], case: ['القضية', 'Case'], value: ['القيمة', 'Value'], contract_value: ['قيمة العقد', 'Contract value'], created_by: ['أنشأه', 'Created by'],
+  created: ['أنشأه', 'Created by'], member: ['العضو', 'Member'], meeting: ['الاجتماع', 'Meeting'], requested_by: ['طلبه', 'Requested by'], requested: ['مقدم الطلب', 'Requested by'], closed_on: ['تاريخ الإغلاق', 'Closed on'], closed_by: ['أغلقه', 'Closed by'],
+  close_note: ['ملاحظة الإغلاق', 'Closing note'], data: ['البيانات', 'Data'], engagement: ['مهمة التدقيق', 'Audit engagement'], resolution: ['القرار', 'Resolution'], day: ['اليوم', 'Day'], order: ['الأمر', 'Order'], invoice: ['الفاتورة', 'Invoice'],
+  invoice_no: ['رقم الفاتورة', 'Invoice no.'], body_id: ['المجلس أو اللجنة', 'Board or committee'], submitted_at: ['وقت التقديم', 'Submitted at'], submitted_by: ['قدّمه', 'Submitted by'], decision: ['القرار', 'Decision'], decision_note: ['ملاحظة القرار', 'Decision note'],
+  decide_note: ['ملاحظة القرار', 'Decision note'], decided_by: ['قرّره', 'Decided by'], decided: ['قرّره', 'Decided by'], decided_on: ['تاريخ القرار', 'Decided on'], decided_at: ['وقت القرار', 'Decided at'], subject: ['الموضوع', 'Subject'],
+  vehicle: ['المركبة', 'Vehicle'], matter: ['الملف القانوني', 'Legal matter'], added_at: ['وقت الإضافة', 'Added at'], added_by: ['أضافه', 'Added by'], lines: ['البنود', 'Lines'], items: ['الأصناف', 'Items'], campaign: ['الحملة', 'Campaign'],
+  request: ['الطلب', 'Request'], budget: ['الموازنة', 'Budget'], cost_budget: ['موازنة التكلفة', 'Cost budget'], detail: ['التفاصيل', 'Detail'], details: ['التفاصيل', 'Details'], expires_on: ['تاريخ الانتهاء', 'Expires on'], expires_at: ['وقت الانتهاء', 'Expires at'],
+  expiry: ['تاريخ الانتهاء', 'Expiry'], agreement: ['العقد', 'Contract'], contract: ['العقد', 'Contract'], basis: ['الأساس', 'Basis'], currency: ['العملة', 'Currency'], asset: ['الأصل', 'Asset'], valid_from: ['ساري من', 'Valid from'],
+  valid_to: ['ساري حتى', 'Valid to'], valid_until: ['ساري حتى', 'Valid until'], issued_at: ['وقت الإصدار', 'Issued at'], issued_on: ['تاريخ الإصدار', 'Issued on'], issued_by: ['أصدره', 'Issued by'], summary: ['الملخص', 'Summary'],
+  risk: ['الخطر', 'Risk'], group: ['المجموعة', 'Group'], grp: ['المجموعة', 'Group'], review_on: ['موعد المراجعة', 'Review on'], review: ['المراجعة', 'Review'], review_note: ['ملاحظة المراجعة', 'Review note'], reviewed_by: ['راجعه', 'Reviewed by'],
+  area: ['النطاق', 'Area'], scope: ['النطاق', 'Scope'], doc: ['المستند', 'Document'], since: ['منذ', 'Since'], sent_at: ['وقت الإرسال', 'Sent at'], fx_rate: ['سعر الصرف', 'Exchange rate'], fx_total: ['الإجمالي بالعملة', 'Total in currency'],
+  rate: ['النسبة أو السعر', 'Rate'], start_on: ['تاريخ البداية', 'Start date'], starts_on: ['تاريخ البداية', 'Start date'], date_from: ['من تاريخ', 'From date'], date_to: ['إلى تاريخ', 'To date'], starts: ['البداية', 'Starts'], end_on: ['تاريخ النهاية', 'End date'],
+  ends_on: ['تاريخ النهاية', 'End date'], ends: ['النهاية', 'Ends'], ends_at: ['وقت النهاية', 'Ends at'], starts_at: ['وقت البداية', 'Starts at'], started_at: ['وقت البدء', 'Started at'], ended_at: ['وقت الانتهاء', 'Ended at'], custom: ['حقول إضافية', 'Extra fields'],
+  driver: ['السائق', 'Driver'], level: ['المستوى', 'Level'], cost: ['التكلفة', 'Cost'], label: ['التسمية', 'Label'], mo_id: ['أمر الإنتاج', 'Production order'], serial: ['الرقم التسلسلي', 'Serial no.'], signed_at: ['وقت التوقيع', 'Signed at'],
+  signed: ['الموقّع', 'Signed by'], signer: ['الموقّع', 'Signer'], months: ['عدد الأشهر', 'Months'], bill: ['فاتورة المورد', 'Supplier bill'], shares: ['عدد الأسهم', 'Shares'], id_no: ['رقم الهوية', 'ID number'], delivered_at: ['وقت التسليم', 'Delivered at'],
+  channel: ['القناة', 'Channel'], carrier: ['الناقل', 'Carrier'], capacity: ['الطاقة', 'Capacity'], dept: ['القسم', 'Department'], department: ['القسم', 'Department'], branch: ['الفرع', 'Branch'], employee: ['الموظف', 'Employee'],
+  occurred_on: ['تاريخ الحدوث', 'Occurred on'], response: ['الرد', 'Response'], authority: ['الجهة', 'Authority'], evidence: ['الدليل', 'Evidence'], contact: ['جهة الاتصال', 'Contact'], firm: ['المكتب', 'Firm'], policy: ['السياسة', 'Policy'],
+  attendees: ['الحضور', 'Attendees'], audience: ['الجمهور', 'Audience'], assessed_on: ['تاريخ التقييم', 'Assessed on'], end_reason: ['سبب الانتهاء', 'Reason for ending'], org: ['الجهة', 'Organisation'], mode: ['الطريقة', 'Mode'], received_on: ['تاريخ الاستلام', 'Received on'],
+  received_by: ['استلمه', 'Received by'], country: ['الدولة', 'Country'], city: ['المدينة', 'City'], district: ['الحي', 'District'], street: ['الشارع', 'Street'], postal_code: ['الرمز البريدي', 'Postal code'], address: ['العنوان', 'Address'],
+  vat_rate: ['نسبة الضريبة', 'VAT rate'], year_end: ['نهاية السنة', 'Year end'], grade: ['الدرجة', 'Grade'], quarter: ['الربع', 'Quarter'], required: ['مطلوب', 'Required'], journal: ['القيد', 'Journal entry'], unit: ['الوحدة', 'Unit'],
+  payment: ['السند', 'Payment'], ticket: ['التذكرة', 'Ticket'], batch: ['الدفعة', 'Batch'], short_address: ['العنوان المختصر', 'Short address'], done_note: ['ملاحظة الإنجاز', 'Completion note'], target: ['المستهدف', 'Target'], frequency: ['التكرار', 'Frequency'],
+  every_months: ['كل كم شهر', 'Every (months)'], notice_days: ['مدة الإشعار بالأيام', 'Notice days'], person: ['الشخص', 'Person'], perm: ['الصلاحية', 'Permission'], reported_by: ['أبلغ عنه', 'Reported by'], requester: ['مقدم الطلب', 'Requester'],
+  objective: ['الهدف', 'Objective'], obligation: ['الالتزام', 'Obligation'], returned_on: ['تاريخ الإرجاع', 'Returned on'], return_note: ['ملاحظة الإرجاع', 'Return note'], auto_renew: ['تجديد تلقائي', 'Auto renew'], run: ['المسير', 'Payroll run'],
+  sales_rep: ['المندوب', 'Sales rep'], scores: ['الدرجات', 'Scores'], paid_on: ['تاريخ الدفع', 'Paid on'], parent: ['التابع له', 'Parent'], activity: ['النشاط', 'Activity'], assignee: ['المكلف', 'Assignee'], assigned_on: ['تاريخ التكليف', 'Assigned on'],
+  planned_on: ['التاريخ المخطط', 'Planned on'], source_url: ['رابط المصدر', 'Source link'], spent: ['المصروف', 'Spent'], po_id: ['أمر الشراء', 'Purchase order'], stage: ['المرحلة', 'Stage'], milestone: ['المرحلة', 'Milestone'], tags: ['الوسوم', 'Tags'],
+  system: ['النظام', 'System'], terms: ['الشروط', 'Terms'], from_wh: ['من مستودع', 'From warehouse'], to_wh: ['إلى مستودع', 'To warehouse'], program: ['البرنامج', 'Programme'], manager: ['المدير', 'Manager'], control: ['الضابط', 'Control'],
+  provider: ['مزود الخدمة', 'Provider'], material: ['المادة', 'Material'], published_at: ['وقت النشر', 'Published at'], training: ['الدورة', 'Training'], updated_at: ['وقت التعديل', 'Updated at'], updated_by: ['عدّله', 'Updated by'],
+  metric: ['المؤشر', 'Metric'], billing: ['طريقة الفوترة', 'Billing'], min_amount: ['الحد الأدنى', 'Minimum amount'], max_amount: ['الحد الأعلى', 'Maximum amount'], birth_date: ['تاريخ الميلاد', 'Birth date'], counterparty: ['الطرف الآخر', 'Counterparty'],
+  approved_on: ['تاريخ الاعتماد', 'Approved on'], approved_at: ['وقت الاعتماد', 'Approved at'], enabled: ['مفعّل', 'Enabled'], credit_note: ['الإشعار الدائن', 'Credit note'], written_by: ['كتبه', 'Written by'], about: ['نبذة', 'About'],
+  account: ['الحساب', 'Account'], account_code: ['الحساب', 'Account'], account_emptied: ['أُفرغ الحساب', 'Account emptied'], cost_center: ['مركز التكلفة', 'Cost centre'], party: ['الطرف', 'Party'], customer: ['العميل', 'Customer'],
+  supplier: ['المورد', 'Supplier'], item: ['الصنف', 'Item'], warehouse: ['المستودع', 'Warehouse'], project: ['المشروع', 'Project'], task: ['المهمة', 'Task'], lead: ['الفرصة', 'Lead'], name_en: ['الاسم بالإنجليزية', 'Name in English'],
+  title_en: ['العنوان بالإنجليزية', 'Title in English'], full_name_en: ['الاسم الكامل بالإنجليزية', 'Full name in English'], cr_no: ['رقم السجل التجاري', 'CR number'], vat_no: ['الرقم الضريبي', 'VAT number'], bank: ['البنك', 'Bank'],
+  credit_limit: ['حد الائتمان', 'Credit limit'], terms_days: ['مدة السداد بالأيام', 'Payment terms (days)'], retention_pct: ['نسبة المحتجز', 'Retention %'], salvage: ['القيمة المتبقية', 'Salvage value'], life_months: ['العمر بالأشهر', 'Life in months'],
+  sponsorship: ['الكفالة', 'Sponsorship'], gender: ['الجنس', 'Gender'], notes: ['الملاحظات', 'Notes'], color: ['اللون', 'Colour'], likelihood: ['الاحتمال', 'Likelihood'], impact: ['الأثر', 'Impact'], severity: ['الشدة', 'Severity'],
+  sub: ['التفصيل', 'Detail'], discount: ['الخصم', 'Discount'], paid: ['المدفوع', 'Paid'], balance: ['الرصيد', 'Balance'], sale_price: ['سعر البيع', 'Sale price'], purchase_price: ['سعر الشراء', 'Purchase price'], reorder_level: ['حد إعادة الطلب', 'Reorder level'],
+  shift_id: ['الوردية', 'Shift'], work_site_id: ['موقع العمل', 'Work site'], other_allowances: ['بدلات أخرى', 'Other allowances'], from_date: ['من تاريخ', 'From date'], to_date: ['إلى تاريخ', 'To date'], hours: ['الساعات', 'Hours'],
+  is_saudi: ['سعودي', 'Saudi'], mobile: ['الجوال', 'Mobile'], roles: ['الأدوار', 'Roles'], perms: ['الصلاحيات', 'Permissions'], step: ['مرحلة الاعتماد', 'Approval step'], route: ['مسار الاعتماد', 'Approval route'], payload: ['تفاصيل الطلب', 'Request details'],
+  prepared_by: ['أعدّه', 'Prepared by'], prepared_at: ['وقت الإعداد', 'Prepared at'], prepared_name: ['اسم من أعدّه', 'Prepared by (name)'], reviewed_at: ['وقت المراجعة', 'Reviewed at'], posted_by: ['رحّله', 'Posted by'], posted_at: ['وقت الترحيل', 'Posted at'],
+  paid_at: ['وقت الدفع', 'Paid at'], closed_at: ['وقت الإغلاق', 'Closed at'], cancelled_at: ['وقت الإلغاء', 'Cancelled at'], year: ['السنة', 'Year'], check_in: ['الحضور', 'Check-in'], check_out: ['الانصراف', 'Check-out'], late_min: ['دقائق التأخير', 'Late minutes'],
+  early_min: ['دقائق الخروج المبكر', 'Early-leave minutes'], worked_min: ['دقائق العمل', 'Minutes worked'], extra_min: ['الدقائق الإضافية', 'Extra minutes'], ot_min: ['الإضافي المعتمد', 'Approved overtime'], permit_min: ['دقائق الاستئذان', 'Permission minutes'],
+  start_time: ['وقت البداية', 'Start time'], end_time: ['وقت النهاية', 'End time'], grace_min: ['مهلة التأخير', 'Grace minutes'], break_min: ['الاستراحة', 'Break'], work_days: ['أيام العمل', 'Working days'], is_default: ['افتراضية', 'Default'],
+  lat: ['خط العرض', 'Latitude'], lng: ['خط الطول', 'Longitude'], radius_m: ['نطاق الموقع (م)', 'radius m'], progress: ['نسبة الإنجاز', 'Completion rate'], priority: ['الأولوية', 'Priority'], due: ['الموعد', 'Due'], att_enabled: ['تفعيل الحضور', 'Attendance on'],
+  att_start: ['بداية الحضور', 'Attendance start'], modules: ['الأقسام المفعّلة', 'Enabled modules'], logo: ['الشعار', 'Logo'], contract_type: ['نوع العقد', 'Contract type'], renewal_no: ['رقم التجديد', 'Renewal number'], doc_type: ['نوع المستند', 'Document type'],
+  doc_no: ['رقم المستند', 'Document no.'], issue_date: ['تاريخ الإصدار', 'Issue date'], score: ['الدرجة', 'Score'], rating: ['التقييم', 'Rating'], direction: ['النوع', 'Type'], method: ['طريقة الدفع', 'Payment method'] };
+const fieldTitle = k => { if (!k) return ''; const x = EXP_C[k] || EXP_C[k.replace(/_name$/, '')] || EXP_C[k.replace(/_(id|user|emp)$/, '')], w = String(k).replace(/_/g, ' '); if (x) return x[LANG === 'en' ? 1 : 0];
+  return LANG === 'en' ? w : 'حقل آخر: ' + w; };
 const expPick = p => xT(p[0], p[1]);
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -151,8 +201,10 @@ async function exportZip(d, companyName, getFile) {
 }
 
 // every table inside a box as one Excel sheet each (numbers stay numbers)
-function tablesXlsx(root, name) { const num = t => { const v = t.replace(/[,\s\u2066\u2069\u20C1\u00A0]/g, ''); return /^-?\d+(\.\d+)?$/.test(v) ? (t.includes('\u20C1') ? { sar: +v } : +v) : t; };
+function tablesXlsx(root, name, title) { const num = t0 => { const t = xClean(t0), v = t.replace(/[,\s\u2066\u2069\u20C1\u00A0]/g, '').replace(/\u2212/g, '-').replace(/^\+/, t.includes('\u20C1') ? '' : '+'); return /^-?\d+(\.\d+)?$/.test(v) ? (t.includes('\u20C1') ? { sar: +v } : +v) : t; };
   const rowsOf = tb => typeof tableRows === 'function' ? tableRows(tb) : Array.from(tb.rows).map(r => Array.from(r.cells).map(c => c.innerText.trim()));   // docgen.js: every row of a long table
   const lab = typeof printLabel === 'function' ? printLabel() : '';
-  const sheets = Array.from(root.querySelectorAll('table')).map((tb, i) => ({ name: (name || 'Waad') + (i ? ' ' + (i + 1) : ''), rows: [...(lab ? [[lab]] : []), ...rowsOf(tb).map(r => r.map(v => num(String(v))))] }));
+  const tabs = Array.from(root.querySelectorAll('table')), many = title && tabs.length > 1 && typeof dgHead === 'function';   // G28: a report of many tables: each sheet carries its table's title, and the headline figures come first
+  const sheets = tabs.map((tb, i) => ({ name: (many && dgHead(tb, root)) || (name || 'Waad') + (i ? ' ' + (i + 1) : ''), rows: [...(many ? [[[dgHead(tb, root), title].filter(Boolean).join(' · ')]] : []), ...(lab ? [[lab]] : []), ...rowsOf(tb).map(r => r.map(v => num(String(v))))] }));
+  const ks = many ? dgKpis(root) : []; if (ks.length) sheets.unshift({ name: tr(DG_KPI), rows: [[title || name], ...ks.map(k => [k.l, num(k.v), k.d])] });
   if (!sheets.length) return toast(tr('لا توجد بيانات للتصدير')); anSave(xlsxBook(sheets), (name || 'waad') + '.xlsx'); }

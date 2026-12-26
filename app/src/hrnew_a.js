@@ -18,7 +18,7 @@ VIEWS['#/orgplan'] = async (page, arg) => {
   if (arg) return hnaPlan(page, arg, deps);
   const plans = await db.get('org_plans', { company_id: 'eq.' + S.cid, select: 'id,kind,name,as_of,status,created_name,created_at,applied_at', order: 'created_at.desc' }).catch(() => []);
   const st = { open: ['مفتوحة', 'info'], applied: ['مطبقة', 'ok'], archived: ['مؤرشفة', ''] };
-  const cols = [{ t: 'الاسم', h: p => esc(p.name) }, { t: 'التاريخ', h: p => fdate(p.as_of) }, { t: 'أنشأها', h: p => `<span data-nt>${esc(p.created_name || '')}</span>` }];
+  const cols = [{ t: 'الاسم', h: p => esc(uN(p.name)) }, { t: 'التاريخ', h: p => fdate(p.as_of) }, { t: 'أنشأها', h: p => `<span data-nt>${esc(p.created_name || '')}</span>` }];
   page.innerHTML = hnaHead('نسخ الهيكل وإعادة الهيكلة', 'احفظ نسخة مؤرخة من الهيكل، وجرّب هيكلا جديدا وقارن أثره على المناصب والتكلفة قبل اعتماده.', hnaBtn('ops', 'نسخة من الهيكل الآن') + hnaBtn('opd', 'مسودة إعادة هيكلة', 'pri'))
     + `<div class="card"><h2>${esc(tr('مسودات إعادة الهيكلة'))}</h2><div id="opdt">${tbl(cols.concat([{ t: 'الحالة', h: p => `<span class="badge ${st[p.status][1]}">${esc(tr(st[p.status][0]))}</span>` }]), plans.filter(p => p.kind === 'draft'), { onRow: true, empty: 'لا توجد مسودات' })}</div></div>
     <div class="card"><h2>${esc(tr('نسخ الهيكل المؤرخة'))}</h2><div id="opst">${tbl(cols, plans.filter(p => p.kind === 'snapshot'), { onRow: true, empty: 'لا توجد نسخ' })}</div></div>
@@ -28,13 +28,13 @@ VIEWS['#/orgplan'] = async (page, arg) => {
   hnaOn(page, 'ops', () => modal(tr('نسخة من الهيكل الآن'), field('الاسم', inp('n', tr('نسخة الهيكل') + ' ' + today(), 'required maxlength="120"'), 'wide'),
     { onOk: async f => { const id = await db.rpc('org_plan_take', { p_company: S.cid, p_name: f.n }); location.hash = '#/orgplan/' + id; } }));
   hnaOn(page, 'opd', () => modal(tr('مسودة إعادة هيكلة'), `<div class="fg">${field('الاسم', inp('n', tr('إعادة هيكلة') + ' ' + today().slice(0, 4), 'required maxlength="120"'), 'wide')}
-      ${field('تبدأ من', `<select name="from"><option value="">${esc(tr('الهيكل الحالي'))}</option>${plans.map(p => opt(p.id, p.name + ' · ' + p.as_of)).join('')}</select>`, 'wide')}</div>`,
+      ${field('تبدأ من', `<select name="from"><option value="">${esc(tr('الهيكل الحالي'))}</option>${plans.map(p => opt(p.id, uN(p.name) + ' · ' + p.as_of)).join('')}</select>`, 'wide')}</div>`,
     { onOk: async f => { const id = await db.rpc('org_plan_draft', { p_company: S.cid, p_name: f.n, p_from: f.from || null }); location.hash = '#/orgplan/' + id; } }));
 };
 async function hnaPlan(page, id, deps) {
   const [[p], cur] = await Promise.all([db.get('org_plans', { id: 'eq.' + id }), db.rpc('org_plan_current', { p_company: S.cid })]);
   if (!p) { page.innerHTML = `<div class="err">${esc(tr('غير موجود'))}</div>`; return; }
-  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || d.name])), draft = p.kind === 'draft', edit = draft && p.status === 'open';
+  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || uN(d.name)])), draft = p.kind === 'draft', edit = draft && p.status === 'open';
   let rows = p.rows || [], vac = p.vacancies || [];
   const draw = () => {
     const nm = Object.fromEntries(rows.concat(cur).map(r => [r.id, r.name]));
@@ -54,15 +54,15 @@ async function hnaPlan(page, id, deps) {
         d.moved.map(x => ({ name: x.name, txt: esc(tr('المدير')) + ': <span data-nt>' + esc(nm[x.from.mgr] || '—') + '</span> ← <span data-nt>' + esc(nm[x.to.mgr] || '—') + '</span> · ' + esc(tr('القسم')) + ': ' + esc(dn[x.from.dept] || '—') + ' ← ' + esc(dn[x.to.dept] || '—') }))
           .concat(d.titles.map(x => ({ name: x.name, txt: esc(tr('المسمى')) + ': ' + esc(x.from) + ' ← ' + esc(x.to) })), d.costs.map(x => ({ name: x.name, txt: esc(tr('التكلفة الشهرية')) + ': ' + money(x.from) + ' ← ' + money(x.to) })),
             d.leaving.map(x => ({ name: x.name, txt: `<span class="bad">${esc(tr(draft ? 'يغادر الهيكل' : 'غادر'))}</span>` }))), { empty: '—' })}</div>` : ''}
-      ${vac.length ? `<div class="card"><h2>${esc(tr('الشواغر الجديدة'))}</h2><div id="opvt">${tbl([{ t: 'المسمى', h: v => esc(v.title) }, { t: 'القسم', h: v => esc(dn[v.dept] || '—') }, { t: 'العدد', r: 1, h: v => hnaNum(v.n || 1) }, { t: 'التكلفة الشهرية لكل شاغر', r: 1, h: v => money(v.cost) }], vac, { onRow: edit, page: false, search: false })}</div></div>` : ''}
+      ${vac.length ? `<div class="card"><h2>${esc(tr('الشواغر الجديدة'))}</h2><div id="opvt">${tbl([{ t: 'المسمى', h: v => esc(uT(v.title)) }, { t: 'القسم', h: v => esc(dn[v.dept] || '—') }, { t: 'العدد', r: 1, h: v => hnaNum(v.n || 1) }, { t: 'التكلفة الشهرية لكل شاغر', r: 1, h: v => money(v.cost) }], vac, { onRow: edit, page: false, search: false })}</div></div>` : ''}
       <div class="card"><h2>${esc(tr(draft ? 'الهيكل المقترح' : 'الهيكل في النسخة'))}</h2>${edit ? `<p class="muted small">${esc(tr('اضغط على الموظف لتغيير مديره أو قسمه أو مسماه أو تكلفته، أو لإخراجه من الهيكل. يُحفظ كل تغيير في المسودة فورا.'))}</p>` : ''}<div id="oprt">${tbl([
-        { t: 'الرقم', h: r => hnaNum(r.no) }, { t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span>` + (r.out ? ` <span class="badge bad">${esc(tr('يغادر الهيكل'))}</span>` : '') }, { t: 'المسمى', h: r => esc(r.title || '') },
+        { t: 'الرقم', h: r => hnaNum(r.no) }, { t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span>` + (r.out ? ` <span class="badge bad">${esc(tr('يغادر الهيكل'))}</span>` : '') }, { t: 'المسمى', h: r => esc(uT(r.title) || '') },
         { t: 'القسم', h: r => esc(dn[r.dept] || '—') }, { t: 'المدير المباشر', h: r => `<span data-nt>${esc(nm[r.mgr] || '—')}</span>` }, { t: 'التكلفة الشهرية', r: 1, h: r => money(r.cost) }], rows, { onRow: edit, empty: 'لا يوجد موظفون' })}</div></div></div>`;
     hnaExport(page, 'opx', '#opbody', 'org-' + p.as_of, p.name);
     if (!edit) return;
     const save = async () => { await db.rpc('org_plan_save', { p_id: p.id, p_rows: rows, p_vac: vac, p_name: null }); draw(); };
     bindRows($('#oprt', page), rows, r => { const live = rows.filter(x => !x.out && x.id !== r.id);
-      modal(r.name, `<div class="fg">${field('المدير المباشر', `<select name="mgr"><option value="">— ${esc(tr('أعلى الهيكل'))}</option>${live.map(x => opt(x.id, x.name + ' (' + x.no + ')', r.mgr || '')).join('')}</select>`, 'wide')}
+      modal(uN(r.name), `<div class="fg">${field('المدير المباشر', `<select name="mgr"><option value="">— ${esc(tr('أعلى الهيكل'))}</option>${live.map(x => opt(x.id, uN(x.name) + ' (' + x.no + ')', r.mgr || '')).join('')}</select>`, 'wide')}
         ${field('القسم', `<select name="dept"><option value="">—</option>${deps.map(x => opt(x.id, dn[x.id], r.dept || '')).join('')}</select>`)}${field('المسمى', inp('title', r.title || '', 'maxlength="150"'))}
         ${field('التكلفة الشهرية', inp('cost', r.cost, 'type="number" min="0" step="0.01"'))}<label class="row small" style="gap:6px"><input type="checkbox" name="out"${r.out ? ' checked' : ''}> ${esc(tr('يغادر الهيكل'))}</label></div>`,
       { onOk: async f => { const old = Object.assign({}, r); Object.assign(r, { mgr: f.mgr || null, dept: f.dept || null, title: f.title || '', cost: +f.cost || 0, out: !!f.out });
@@ -154,7 +154,7 @@ VIEWS['#/wpsindex'] = async (page, arg, q) => {
   const k = +((q && q.get('m')) || 12), d = await db.rpc('wps_index', { p_company: S.cid, p_months: k });
   const ST = { on_time: ['في موعده', 'ok'], late: ['متأخر', 'bad'], unpaid: ['لم يُسجَّل صرفه', 'bad'], not_due: ['لم يحن موعده', 'info'] };
   page.innerHTML = hnaHead('مؤشر حماية الأجور', 'هل صُرفت رواتب كل شهر في موعدها؟ الموعد يوم الصرف في إعدادات المنشأة، وآخر الشهر إن لم يُحدد (المادة 90).',
-      `<form id="wpf" class="row" style="gap:6px"><select name="m" aria-label="${esc(tr('الفترة'))}">${[6, 12, 24, 36].map(n => opt(n, n + ' ' + tr('شهرا'), String(k))).join('')}</select><button class="btn">${esc(tr('عرض'))}</button></form>` + hnaBtn('wpx', 'تصدير وطباعة'))
+      `<form id="wpf" class="row" style="gap:6px"><select name="m" aria-label="${esc(tr('الفترة'))}">${[6, 12, 24, 36].map(n => opt(n, arCount(n, 'شهر'), String(k))).join('')}</select><button class="btn">${esc(tr('عرض'))}</button></form>` + hnaBtn('wpx', 'تصدير وطباعة'))
     + `<div id="wpb"><div class="grid">${hnaKpi('نسبة الأشهر في موعدها', hnaNum(hnaPct(d.on_time, d.due) + '%'), hnaNum(d.on_time) + ' / ' + hnaNum(d.due))}${hnaKpi('أشهر متأخرة', hnaNum(d.late))}${hnaKpi('أشهر بلا صرف مسجل', hnaNum(d.unpaid))}
       ${hnaKpi('رواتب بآيبان صحيح', hnaNum(hnaPct(d.iban, d.lines) + '%'), hnaNum(d.iban) + ' / ' + hnaNum(d.lines))}</div>
     <div class="card">${tbl([{ t: 'الشهر', h: r => hnaNum(r.ym) }, { t: 'الموعد', h: r => fdate(r.due) }, { t: 'الحالة', h: r => `<span class="badge ${ST[r.state][1]}">${esc(tr(ST[r.state][0]))}</span>` },
@@ -176,8 +176,8 @@ VIEWS['#/attreport'] = async (page, arg, q) => {
     { t: 'التأخير', r: 1, h: x => hnaMins(x.late_min) }, { t: 'خروج مبكر', r: 1, h: x => hnaMins(x.early_min) }, { t: 'إضافي معتمد', r: 1, h: x => hnaMins(x.ot_min) }];
   page.innerHTML = hnaHead('تقرير الحضور الشهري', 'كل الموظفين في شهر واحد، مجمّعين حسب الفرع والقسم، قابلا للتصدير إلى Excel.',
       `<form id="arpf" class="row" style="gap:6px"><input type="month" name="m" value="${esc(m)}" max="${today().slice(0, 7)}" aria-label="${esc(tr('الشهر'))}"><select name="by" aria-label="${esc(tr('التجميع'))}">${Object.entries(T).map(([k, t]) => opt(k, tr(t), by)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button></form>` + hnaBtn('arpx', 'تصدير وطباعة'))
-    + `<div id="arpb"><p class="muted small">${esc(tr('الفترة'))}: ${fdate(d.from)} – ${fdate(d.to)}</p><div class="card"><h2>${esc(tr(T[by]))}</h2>${tbl((by !== 'dept' ? [{ t: 'الفرع', h: x => esc(x.branch || tr('بلا فرع')) }] : []).concat(by !== 'branch' ? [{ t: 'القسم', h: x => esc(x.dept || tr('بلا قسم')) }] : [], sumCols), g, { page: false, search: false, empty: 'لا توجد بيانات' })}</div>
-    <div class="card"><h2>${esc(tr('تفصيل الموظفين'))}</h2>${tbl([{ t: 'الرقم', h: x => hnaNum(x.no) }, { t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'الفرع', h: x => esc(x.branch || '—') }, { t: 'القسم', h: x => esc(x.dept || '—') }].concat(sumCols.slice(1).filter(c => c.t !== 'نسبة الغياب')), d.rows, { empty: 'لا يوجد موظفون' })}</div></div>
+    + `<div id="arpb"><p class="muted small">${esc(tr('الفترة'))}: ${fdate(d.from)} – ${fdate(d.to)}</p><div class="card"><h2>${esc(tr(T[by]))}</h2>${tbl((by !== 'dept' ? [{ t: 'الفرع', h: x => esc(uN(x.branch) || tr('بلا فرع')) }] : []).concat(by !== 'branch' ? [{ t: 'القسم', h: x => esc(uN(x.dept) || tr('بلا قسم')) }] : [], sumCols), g, { page: false, search: false, empty: 'لا توجد بيانات' })}</div>
+    <div class="card"><h2>${esc(tr('تفصيل الموظفين'))}</h2>${tbl([{ t: 'الرقم', h: x => hnaNum(x.no) }, { t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'الفرع', h: x => esc(uN(x.branch) || '—') }, { t: 'القسم', h: x => esc(uN(x.dept) || '—') }].concat(sumCols.slice(1).filter(c => c.t !== 'نسبة الغياب')), d.rows, { empty: 'لا يوجد موظفون' })}</div></div>
     <p class="muted small">${esc(tr('الغياب والتأخير والإضافي المعتمد بالقواعد نفسها التي تنتقل إلى مسير الرواتب.'))}</p>`;
   $('#arpf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = '#/attreport?m=' + f.m + '&by=' + f.by; };
   hnaExport(page, 'arpx', '#arpb', 'attendance-' + m, 'تقرير الحضور الشهري');
@@ -191,7 +191,7 @@ VIEWS['#/leavebal'] = async (page, arg, q) => {
   page.innerHTML = hnaHead('أرصدة الإجازات في تاريخ', 'رصيد الإجازة السنوية لكل موظف في يوم تختاره، للمخصصات ومراجعة نهاية السنة.',
       `<form id="lbf" class="row" style="gap:6px"><input type="date" name="d" value="${esc(dt)}" aria-label="${esc(tr('في تاريخ'))}"><button class="btn">${esc(tr('عرض'))}</button></form>` + hnaBtn('lbx', 'تصدير وطباعة'))
     + `<div id="lbb"><div class="grid">${hnaKpi('الموظفون', hnaNum(rows.length))}${hnaKpi('مجموع الأرصدة (يوم)', hnaNum(HNA.r2(tot('balance'))))}${pay ? hnaKpi('قيمتها بالأجر اليومي', money(rows.reduce((a, r) => a + Math.max(0, +r.balance) * +r.daily, 0))) : ''}</div>
-    <div class="card">${tbl([{ t: 'الرقم', h: r => hnaNum(r.no) }, { t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span>` }, { t: 'الفرع', h: r => esc(r.branch || '—') }, { t: 'القسم', h: r => esc(r.dept || '—') },
+    <div class="card">${tbl([{ t: 'الرقم', h: r => hnaNum(r.no) }, { t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span>` }, { t: 'الفرع', h: r => esc(uN(r.branch) || '—') }, { t: 'القسم', h: r => esc(uN(r.dept) || '—') },
       { t: 'تاريخ المباشرة', h: r => fdate(r.hire) }, { t: 'المستحق حتى التاريخ', r: 1, h: r => hnaNum(r.accrued) }, { t: 'المستخدم', r: 1, h: r => hnaNum(r.taken) }, { t: 'الرصيد', r: 1, h: r => `<b class="num ${+r.balance < 0 ? 'bad' : ''}">${r.balance}</b>` },
       { t: 'محجوز بعده', r: 1, h: r => hnaNum(r.booked) }].concat(pay ? [{ t: 'القيمة', r: 1, h: r => money(Math.max(0, +r.balance) * +r.daily) }] : []), rows, { empty: 'لا يوجد موظفون' })}</div></div>
     <p class="muted small">${esc(tr('المستحق بنظام الإجازة السنوية لكل موظف (21 يوما، و30 بعد خمس سنوات — المادة 109) أو بسياسة المنشأة إن كانت أكثر. القيمة: الرصيد × (الأساسي + السكن + النقل ÷ 30).'))}</p>`;
@@ -208,10 +208,10 @@ VIEWS['#/refer'] = async (page) => {
   const [o, mine] = await Promise.all([db.rpc('referral_openings', { p_company: S.cid }), db.get('job_referrals', { referrer_id: 'eq.' + S.emp, order: 'created_at.desc' })]);
   const cfg = o.cfg || {};
   page.innerHTML = hnaHead('رشّح معارفك', cfg.on ? (+cfg.bonus ? tr('مكافأة الترشيح') + ' ' + moneyN(cfg.bonus) + ' ' + tr('ريال بعد') + ' ' + (cfg.wait_days || 90) + ' ' + tr('يوما من مباشرة المرشح إن بقي على رأس العمل.') : '') : 'برنامج الترشيح غير مفعّل في المنشأة')
-    + (cfg.note ? `<div class="note">${esc(cfg.note)}</div>` : '')
-    + `<div class="card"><h2>${esc(tr('الوظائف المتاحة'))}</h2><div id="rfo">${tbl([{ t: 'الوظيفة', h: x => esc(x.title) }, { t: 'القسم', h: x => esc(x.dept || '—') }, { t: '', h: () => `<span class="btn sm pri">${esc(tr('رشّح'))}</span>` }], o.openings, { onRow: true, empty: 'لا توجد وظائف متاحة الآن' })}</div></div>
+    + (cfg.note ? `<div class="note">${esc(uN(cfg.note))}</div>` : '')
+    + `<div class="card"><h2>${esc(tr('الوظائف المتاحة'))}</h2><div id="rfo">${tbl([{ t: 'الوظيفة', h: x => esc(uT(x.title)) }, { t: 'القسم', h: x => esc(uN(x.dept) || '—') }, { t: '', h: () => `<span class="btn sm pri">${esc(tr('رشّح'))}</span>` }], o.openings, { onRow: true, empty: 'لا توجد وظائف متاحة الآن' })}</div></div>
     <div class="card"><h2>${esc(tr('ترشيحاتي'))}</h2>${tbl([{ t: 'المرشح', h: r => `<span data-nt>${esc(r.full_name)}</span>` }, { t: 'التاريخ', h: r => fdate(r.created_at) }, { t: 'الحالة', h: r => hnaB(HNA_RS, r.status) }, { t: 'المكافأة', h: r => hnaB(HNA_BS, r.bonus_status) + (r.bonus_due_on && r.bonus_status === 'waiting' ? ` <span class="small muted">${fdate(r.bonus_due_on)}</span>` : '') }], mine, { empty: 'لم ترشّح أحدا بعد' })}</div>`;
-  bindRows($('#rfo', page), o.openings, x => modal(tr('رشّح لوظيفة') + ': ' + x.title, `<div class="fg">${field('اسم المرشح', inp('name', '', 'required maxlength="150"'), 'wide')}${field('الجوال', inp('phone', '', 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', '', 'type="email" dir="ltr"'))}
+  bindRows($('#rfo', page), o.openings, x => modal(tr('رشّح لوظيفة') + ': ' + uT(x.title), `<div class="fg">${field('اسم المرشح', inp('name', '', 'required maxlength="150"'), 'wide')}${field('الجوال', inp('phone', '', 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', '', 'type="email" dir="ltr"'))}
       ${field('الجنس', `<select name="gender">${opt('m', tr('ذكر'))}${opt('f', tr('أنثى'))}</select>`)}${field('صلة المعرفة', inp('relation', '', 'maxlength="100"'))}${field('لماذا ترشحه؟', '<textarea name="note" rows="3" maxlength="1000"></textarea>', 'wide')}
       <p class="muted small wide">${esc(tr('أخبر المرشح أنك رشحته وأن الموارد البشرية ستتواصل معه. بياناته تُحفظ في ملفات المرشحين لهذه الوظيفة فقط.'))}</p></div>`,
     { ok: 'إرسال الترشيح', onOk: async f => { await db.rpc('referral_submit', { p_company: S.cid, p_opening: x.id, p: f }); toast(tr('أُرسل الترشيح')); route(); } }));
@@ -247,13 +247,13 @@ VIEWS['#/onbprogress'] = async (page) => {
   const d = await db.rpc('onboard_progress', { p_company: S.cid }), tot = d.depts.reduce((a, x) => a + x.total, 0), done = d.depts.reduce((a, x) => a + x.done, 0);
   page.innerHTML = hnaHead('تقدم التهيئة', 'نسبة إكمال مهام التهيئة لكل قسم ولكل جهة (التقنية والمالية والشؤون الإدارية…)، والمهام المتأخرة.', `<a class="btn" href="#/onboardplus">${esc(tr('مهام التهيئة الموزعة'))}</a>`)
     + `<div class="grid">${hnaKpi('موظفون في التهيئة', hnaNum(d.depts.reduce((a, x) => a + x.hires, 0)))}${hnaKpi('نسبة الإكمال', hnaNum(hnaPct(done, tot) + '%'), hnaNum(done) + ' / ' + hnaNum(tot))}${hnaKpi('مهام متأخرة', hnaNum(d.late.length))}</div>
-    <div class="card"><h2>${esc(tr('حسب القسم'))}</h2>${tbl([{ t: 'القسم', h: x => esc(x.dept || tr('بلا قسم')) }, { t: 'الموظفون', r: 1, h: x => hnaNum(x.hires) }, { t: 'أكملوا', r: 1, h: x => hnaNum(x.complete) }, { t: 'المهام', r: 1, h: x => hnaNum(x.done + '/' + x.total) },
+    <div class="card"><h2>${esc(tr('حسب القسم'))}</h2>${tbl([{ t: 'القسم', h: x => esc(uN(x.dept) || tr('بلا قسم')) }, { t: 'الموظفون', r: 1, h: x => hnaNum(x.hires) }, { t: 'أكملوا', r: 1, h: x => hnaNum(x.complete) }, { t: 'المهام', r: 1, h: x => hnaNum(x.done + '/' + x.total) },
       { t: 'متأخرة', r: 1, h: x => x.late ? `<span class="num bad">${x.late}</span>` : '0' }, { t: 'الإكمال', h: x => `<div class="row" style="gap:6px">${hnaBar(x.pct)}<span class="num">${x.pct}%</span></div>` }], d.depts, { page: false, search: false, empty: 'لا يوجد موظفون في التهيئة' })}</div>
     <div class="card"><h2>${esc(tr('حسب الجهة'))}</h2>${tbl([{ t: 'الجهة', h: x => esc(tr(HNA_ROLE[x.role] || x.role)) }, { t: 'المهام', r: 1, h: x => hnaNum(x.done + '/' + x.total) }, { t: 'متأخرة', r: 1, h: x => x.late ? `<span class="num bad">${x.late}</span>` : '0' },
       { t: 'الإكمال', h: x => hnaBar(hnaPct(x.done, x.total)) }], d.roles, { page: false, search: false })}</div>
     <div class="card"><h2>${esc(tr('مهام تُغلق تلقائيا'))}</h2>${tbl([{ t: 'تُغلق عند', h: x => esc(tr(HNA_LINK[x.link] || x.link)) }, { t: 'المهام', r: 1, h: x => hnaNum(x.done + '/' + x.total) }], d.links, { page: false, search: false, empty: 'لا توجد مهام مربوطة' })}
       <p class="muted small">${esc(tr('اربط مهمة في قالب التهيئة بتسليم العهدة أو إنشاء حساب الدخول أو منح صلاحية نظام، فتُغلق وحدها عند حدوث ذلك.'))}</p></div>
-    ${d.late.length ? `<div class="card"><h2>${esc(tr('المهام المتأخرة'))}</h2><div id="obl">${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'المهمة', h: x => esc(x.title) }, { t: 'الجهة', h: x => esc(tr(HNA_ROLE[x.role] || x.role)) }, { t: 'الاستحقاق', h: x => `<span class="bad">${fdate(x.due)}</span>` }], d.late, { onRow: true })}</div></div>` : ''}`;
+    ${d.late.length ? `<div class="card"><h2>${esc(tr('المهام المتأخرة'))}</h2><div id="obl">${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'المهمة', h: x => esc(uT(x.title)) }, { t: 'الجهة', h: x => esc(tr(HNA_ROLE[x.role] || x.role)) }, { t: 'الاستحقاق', h: x => `<span class="bad">${fdate(x.due)}</span>` }], d.late, { onRow: true })}</div></div>` : ''}`;
   if ($('#obl', page)) bindRows($('#obl', page), d.late, x => location.hash = '#/onboardplus/' + x.emp);
 };
 
@@ -281,13 +281,13 @@ VIEWS['#/perfcycle'] = async (page, arg) => {
       ${pct == null ? '' : `<div class="row" style="gap:8px;margin:8px 0">${hnaBar(pct)}<span class="num">${pct}%</span></div>`}<div class="small muted">${body}</div></div>`;
   const setupOk = (c.w_goals || 0) > 0 && p.scale_set;
   page.innerHTML = hnaHead('دورة الأداء خطوة بخطوة', 'الإعداد ثم التقييم الذاتي ثم تقييم المدير ثم المعايرة ثم الزيادة، في تسلسل واحد.',
-      `<select id="pcs" aria-label="${esc(tr('الدورة'))}">${cycles.map(x => opt(x.id, x.name, cyc.id)).join('')}</select>` + (isHR() ? hnaBtn('pcw', 'دورة جديدة بالمعالج') : ''))
+      `<select id="pcs" aria-label="${esc(tr('الدورة'))}">${cycles.map(x => opt(x.id, uN(x.name), cyc.id)).join('')}</select>` + (isHR() ? hnaBtn('pcw', 'دورة جديدة بالمعالج') : ''))
     + `<p class="muted">${fdate(c.period_start)} – ${fdate(c.period_end)} · ${esc(tr('التقييمات'))} ${hnaNum(n)}${p.no_reviewer ? ` · <span class="bad">${esc(tr('بلا مقيّم'))} ${p.no_reviewer}</span>` : ''}</p>`
     + step(1, 'الإعداد: النموذج والأوزان وسلم التقدير', setupOk, null, esc(tr('الأوزان')) + ': ' + hnaNum(c.w_goals + '/' + c.w_comp + '/' + c.w_okr) + ' · ' + esc(tr(c.self_review ? 'بتقييم ذاتي' : 'بلا تقييم ذاتي')) + ' · ' + esc(tr(p.scale_set ? 'سلم التقدير محدد' : 'سلم التقدير الافتراضي')), '#/perfsetup', 'نموذج التقييم والمعايرة')
     + (c.self_review ? step(2, 'التقييم الذاتي', n && p.self_done >= n, hnaPct(p.self_done, n), hnaNum(p.self_done + '/' + n) + ' ' + esc(tr('قيّموا أنفسهم')), '#/reviews/' + c.id, 'متابعة التقييمات') : step(2, 'التقييم الذاتي', true, null, esc(tr('غير مفعّل في هذه الدورة')), '', ''))
     + step(3, 'تقييم المدير واعتماد الموارد البشرية', n && p.approved >= n, hnaPct(p.approved, n), esc(tr('أرسلها المدراء')) + ' ' + hnaNum(p.submitted + '/' + n) + ' · ' + esc(tr('معتمد')) + ' ' + hnaNum(p.approved + '/' + n) + ' · ' + esc(tr('اطّلع الموظف')) + ' ' + hnaNum(p.acked), '#/reviews/' + c.id, 'متابعة التقييمات')
     + step(4, 'المعايرة', p.cal_sessions > 0 && p.cal_locked >= p.cal_sessions, p.cal_sessions ? hnaPct(p.cal_locked, p.cal_sessions) : 0, esc(tr('جلسات المعايرة')) + ' ' + hnaNum(p.cal_sessions) + ' · ' + esc(tr('مقفلة')) + ' ' + hnaNum(p.cal_locked) + ' · ' + esc(tr('تقديرات عُدّلت')) + ' ' + hnaNum(p.calibrated), '#/perfsetup', 'جلسات المعايرة')
-    + step(5, 'الزيادة السنوية حسب التقييم', p.salary_reviews.some(s => s.status === 'applied'), null, esc(tr(p.matrix_set ? 'مصفوفة الزيادات محددة' : 'أدخل مصفوفة الزيادات')) + (p.salary_reviews.length ? ' · ' + p.salary_reviews.map(s => esc(s.title)).join('، ') : ''), p.matrix_set ? '#/salaryreview' : '#/merit', p.matrix_set ? 'مراجعة الرواتب السنوية' : 'الزيادات والمكافأة السنوية');
+    + step(5, 'الزيادة السنوية حسب التقييم', p.salary_reviews.some(s => s.status === 'applied'), null, esc(tr(p.matrix_set ? 'مصفوفة الزيادات محددة' : 'أدخل مصفوفة الزيادات')) + (p.salary_reviews.length ? ' · ' + p.salary_reviews.map(s => esc(uT(s.title))).join('، ') : ''), p.matrix_set ? '#/salaryreview' : '#/merit', p.matrix_set ? 'مراجعة الرواتب السنوية' : 'الزيادات والمكافأة السنوية');
   $('#pcs', page).onchange = ev => location.hash = '#/perfcycle/' + ev.target.value;
   hnaOn(page, 'pcw', wizard);
 };

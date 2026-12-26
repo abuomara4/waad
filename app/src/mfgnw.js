@@ -21,7 +21,7 @@ async function soMfgBox(page, doc, lines, open) {
     ${open && can('stock') && r.lines.some(l => need(l) > 0) ? `<button type="button" class="btn" id="mfgsm">${esc(tr('أمر إنتاج لهذا الأمر'))}</button>` : ''}`;
   page.appendChild(card);
   const b = $('#mfgsm', card); if (!b) return;
-  b.onclick = () => { const d = modal(tr('أمر إنتاج لهذا الأمر'), r.lines.filter(l => need(l) > 0).map(l => `<label class="row small" style="gap:8px;margin:4px 0" data-mfgl="${l.line}"><span style="flex:2" data-nt>${esc(l.name)}</span><input type="number" min="0" step="0.001" value="${need(l)}" style="width:110px"> <span class="muted">${esc(l.unit || '')}</span></label>`).join('')
+  b.onclick = () => { const d = modal(tr('أمر إنتاج لهذا الأمر'), r.lines.filter(l => need(l) > 0).map(l => `<label class="row small" style="gap:8px;margin:4px 0" data-mfgl="${l.line}"><span style="flex:2" data-nt>${esc(l.name)}</span><input type="number" min="0" step="0.001" value="${need(l)}" style="width:110px"> <span class="muted">${esc(uN(l.unit) || '')}</span></label>`).join('')
       + field('تاريخ الإنتاج المخطط', `<input type="date" name="d" value="${today()}">`), { ok: 'إنشاء', onOk: async f => {
       const n = await db.rpc('so_make', { p_order: doc.id, p_lines: $$('[data-mfgl]', d).map(x => ({ line: +x.dataset.mfgl, qty: +$('input', x).value || 0, date: f.d })) }); toast(tr('أُنشئت أوامر الإنتاج') + ': ' + n); route(); } }); };
 }

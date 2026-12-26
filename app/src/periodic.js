@@ -50,10 +50,10 @@ async function recipientsBox(box) {
   let sug = [], own = [];
   try { [list, sug, own] = await Promise.all([db.rpc('report_recipients_list', { p_company: S.cid }), db.rpc('report_managers_suggest', { p_company: S.cid }).catch(() => []), db.rpc('report_own_depts', { p_company: S.cid }).catch(() => [])]); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const [deps, brs] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name,name_en' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,name_en' }).catch(() => [])]);
-  const dnm = id => { const x = deps.find(z => z.id === id) || brs.find(z => z.id === id); return x ? ((LANG === 'en' && x.name_en) || x.name) : ''; };
+  const dnm = id => { const x = deps.find(z => z.id === id) || brs.find(z => z.id === id); return x ? ((LANG === 'en' && x.name_en) || uN(x.name)) : ''; };
   const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(xT('، ', ', '));
   // 0346: the departments the company added (security, marketing …) stand beside the built-in ones; their head is the suggestion
-  own = own || []; const SEC = [...RPT_SEC, ...own.map(o => [o.k, (LANG === 'en' && o.name_en) || o.name])]; sug = [...(sug || []), ...own.filter(o => o.head).map(o => ({ section: o.k, user_id: o.head }))];
+  own = own || []; const SEC = [...RPT_SEC, ...own.map(o => [o.k, (LANG === 'en' && o.name_en) || uN(o.name)])]; sug = [...(sug || []), ...own.filter(o => o.head).map(o => ({ section: o.k, user_id: o.head }))];
   // 0345: one row for each department: who gets its report, and the manager Waad suggests
   // purchasing and inventory stand under finance: its report carries them, and each may still have its own manager (owner 2026-12-24)
   // 0348: recruitment and training stand under HR in the same way
@@ -69,19 +69,19 @@ async function recipientsBox(box) {
     <hr style="border:0;border-top:1px dashed var(--line);margin:14px 0"><b>${esc(tr('إرسال التقارير للمديرين'))}</b>
     <div class="small muted" style="margin:2px 0 8px">${esc(tr('اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها. يصله ملف PDF بأقسامه فقط على بريده.'))}</div>
     ${on.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(tr('المستلم'))}</th><th>${esc(tr('التقارير'))}</th><th>${esc(tr('الأقسام'))}</th><th></th></tr></thead><tbody>${on.map(r => `<tr>
-      <td><b>${esc(r.name)}</b><div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? '' : ' · <span style="color:var(--bad)">' + esc(tr('لا يوجد بريد')) + '</span>'}</div></td>
+      <td><b>${esc(uN(r.name))}</b><div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? '' : ' · <span style="color:var(--bad)">' + esc(tr('لا يوجد بريد')) + '</span>'}</div></td>
       <td class="small">${esc(lab(r.kinds, RPT_KS))}</td><td class="small">${esc(lab(r.sections, SEC))}${r.dept_id || r.branch_id ? `<div class="muted">${esc([r.dept_id && tr('القسم') + ': ' + dnm(r.dept_id), r.branch_id && tr('الفرع') + ': ' + dnm(r.branch_id)].filter(Boolean).join(' · '))}</div>` : ''}</td>
       <td><button type="button" class="btn sm" data-rcp="${r.user_id}">${esc(tr('تعديل'))}</button></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="small muted">${esc(tr('لا يوجد مستلمون بعد: التقارير تصل للمالك فقط.'))}</p>`}
     <button type="button" class="btn sm" id="rcpadd" ${list.some(r => !r.active) ? '' : 'disabled'}>${esc(tr('+ إضافة مستلم'))}</button>`;
   const edit = r => {
-    const d = modal(tr('تقارير') + ' · ' + r.name, `${r.email ? '' : `<div class="err">${esc(tr('لا يوجد بريد لهذا المستخدم: أضف بريده في ملف الموظف ليصله التقرير.'))}</div>`}
+    const d = modal(tr('تقارير') + ' · ' + uN(r.name), `${r.email ? '' : `<div class="err">${esc(tr('لا يوجد بريد لهذا المستخدم: أضف بريده في ملف الموظف ليصله التقرير.'))}</div>`}
       <div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? ' · ' + esc(r.email) : ''}</div>
       <h4 style="margin:12px 0 6px">${esc(tr('التقارير التي تصله'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_KS.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rk2="${k}" style="width:auto" ${r.kinds.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
       <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${SEC.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs2="${k}" style="width:auto" ${r.sections.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
       <p class="small muted" style="margin-top:10px">${esc(tr('«لوحة الإدارة التنفيذية» تعني التقرير كاملا بكل الأقسام. اختر ما يخص عمله فقط: الأرقام التي تصله تخرج من النظام إلى بريده.'))}</p>
-      <div class="fg">${deps.length ? field('قسمه (أرقام الموظفين والحضور لقسمه فقط)', `<select id="rcpd"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || x.name, r.dept_id || (r.active ? '' : r.heads || ''))).join('')}</select>`) : ''}
-        ${brs.length ? field('فرعه', `<select id="rcpb">${(r.branches || []).length ? '' : `<option value="">${esc(tr('كل الفروع'))}</option>`}${brs.filter(x => !(r.branches || []).length || r.branches.includes(x.id)).map(x => opt(x.id, x.code + ' · ' + ((LANG === 'en' && x.name_en) || x.name), r.branch_id || '')).join('')}</select>`) : ''}</div>
+      <div class="fg">${deps.length ? field('قسمه (أرقام الموظفين والحضور لقسمه فقط)', `<select id="rcpd"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || uN(x.name), r.dept_id || (r.active ? '' : r.heads || ''))).join('')}</select>`) : ''}
+        ${brs.length ? field('فرعه', `<select id="rcpb">${(r.branches || []).length ? '' : `<option value="">${esc(tr('كل الفروع'))}</option>`}${brs.filter(x => !(r.branches || []).length || r.branches.includes(x.id)).map(x => opt(x.id, x.code + ' · ' + ((LANG === 'en' && x.name_en) || uN(x.name)), r.branch_id || '')).join('')}</select>`) : ''}</div>
       ${(r.branches || []).length ? `<p class="small muted">${esc(tr('هذا المستخدم مقيد بفروعه: يصله تقرير فرعه فقط.'))}</p>` : ''}
       ${r.active ? `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" id="rcpoff" style="width:auto"> ${esc(tr('إيقاف إرسال التقارير له'))}</label>` : ''}`, { ok: 'حفظ', onOk: async () => {
         const ks = $$('[data-rk2]', d).filter(x => x.checked).map(x => x.dataset.rk2), ss = $$('[data-rs2]', d).filter(x => x.checked).map(x => x.dataset.rs2), off = !!($('#rcpoff', d) && $('#rcpoff', d).checked);
@@ -107,7 +107,7 @@ async function recipientsBox(box) {
   $$('[data-rcp]', box).forEach(b => b.onclick = () => edit(on.find(r => r.user_id === b.dataset.rcp)));
   $('#rcpadd', box).onclick = () => {
     const rest = list.filter(r => !r.active).sort((a, b) => (a.role === 'employee') - (b.role === 'employee') || String(a.name).localeCompare(String(b.name)));
-    const d = modal(tr('إضافة مستلم للتقارير'), field('المستخدم', `<select id="rcpu">${rest.map(r => `<option value="${r.user_id}">${esc(r.name)} · ${esc(tr(ROLES[r.role] || r.role))}</option>`).join('')}</select>`), { ok: 'التالي', onOk: () => {
+    const d = modal(tr('إضافة مستلم للتقارير'), field('المستخدم', `<select id="rcpu">${rest.map(r => `<option value="${r.user_id}">${esc(uN(r.name))} · ${esc(tr(ROLES[r.role] || r.role))}</option>`).join('')}</select>`), { ok: 'التالي', onOk: () => {
       const r = rest.find(x => x.user_id === $('#rcpu', d).value); if (!r) return;
       setTimeout(() => edit(Object.assign({}, r, { kinds: r.kinds.length ? r.kinds : ['week', 'month'], sections: r.sections.length ? r.sections : rptSecFor(r.role) })), 0); } });
   };

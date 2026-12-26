@@ -67,7 +67,7 @@ VIEWS['#/labels'] = async page => {
     return items.filter(i => (!k || i.category === k) && arHit([i.name, i.name_en, i.code, i.barcode], q)); };
   const total = () => { const n = Object.values(qty).reduce((a, b) => a + b, 0); $('#lbt', page).textContent = n ? tr('عدد الملصقات') + ': ' + n : ''; };
   const draw = () => { const rows = shown().slice(0, 300);
-    $('#lbl', page).innerHTML = tbl([{ t: 'الصنف', h: i => esc(i.name) + `<div class="small muted num" dir="ltr">${esc(bc(i))}${isEan13(bc(i)) ? ' · EAN-13' : ''}</div>` },
+    $('#lbl', page).innerHTML = tbl([{ t: 'الصنف', h: i => esc(uN(i.name)) + `<div class="small muted num" dir="ltr">${esc(bc(i))}${isEan13(bc(i)) ? ' · EAN-13' : ''}</div>` },
       { t: 'السعر شامل الضريبة', r: 1, h: i => money(pin(i)) },
       { t: 'العدد', h: i => `<input type="number" min="0" max="500" data-q="${i.id}" value="${qty[i.id] || ''}" placeholder="0" style="max-width:80px" aria-label="${esc(tr('العدد'))}">` }], rows, { empty: 'لا توجد أصناف' });
     $$('[data-q]', page).forEach(x => x.oninput = () => { const v = Math.max(0, Math.min(500, Math.floor(n0(x.value)))); if (v) qty[x.dataset.q] = v; else delete qty[x.dataset.q]; total(); }); };
@@ -78,7 +78,7 @@ VIEWS['#/labels'] = async page => {
     const list = items.filter(i => qty[i.id]); if (!list.length) return toast(tr('أدخل عدد الملصقات لصنف واحد على الأقل'));
     const [, w, h] = LABEL_SIZES[$('#lbs', page).value], a4 = $('#lbs', page).value === 'a4', o = { n: $('#lbn', page).checked, e: $('#lbe', page).checked, p: $('#lbr', page).checked, c: $('#lbc', page).checked };
     const node = document.createElement('div'); node.className = 'lblsheet' + (a4 ? ' a4' : ''); node.dir = 'rtl';
-    const one = i => `<div class="lbl" style="width:${w}mm;height:${h}mm">${o.c ? `<div class="lbc">${esc((S.company || {}).name || '')}</div>` : ''}${o.n ? `<div class="lbn">${esc(i.name)}</div>` : ''}${o.e && i.name_en ? `<div class="lbn" dir="ltr">${esc(i.name_en)}</div>` : ''}
+    const one = i => `<div class="lbl" style="width:${w}mm;height:${h}mm">${o.c ? `<div class="lbc">${esc(uN((S.company || {}).name) || '')}</div>` : ''}${o.n ? `<div class="lbn">${esc(uN(i.name))}</div>` : ''}${o.e && i.name_en ? `<div class="lbn" dir="ltr">${esc(i.name_en)}</div>` : ''}
       ${o.p ? `<div class="lbp num">${money(pin(i))}</div>` : ''}<div class="lbb">${barcodeSvg(bc(i))}</div><div class="lbv num" dir="ltr">${esc(bc(i))}</div></div>`;
     node.innerHTML = list.map(i => Array(qty[i.id]).fill(0).map(() => one(i)).join('')).join('');
     printWith(node, a4 ? '@page{size:A4;margin:10mm 6mm}' : `@page{size:${w}mm ${h}mm;margin:0}`);
@@ -89,7 +89,7 @@ VIEWS['#/labels'] = async page => {
 const GC_SRC = { '1110': 'نقدا في الصندوق', '1120': 'تحويل أو شبكة إلى البنك', '5976': 'مجانا (تسويق أو تعويض)' };
 function giftCardPrint(g) {
   const c = S.company || {}, node = document.createElement('div'); node.dir = 'rtl'; node.className = 'gcard';
-  node.innerHTML = `<div class="gch">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}<b>${esc(c.name || '')}</b></div>
+  node.innerHTML = `<div class="gch">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}<b>${esc(uN(c.name) || '')}</b></div>
     <div class="gct">${esc(g.kind === 'credit' ? 'رصيد عميل · Store credit' : 'بطاقة هدية · Gift card')}</div>
     <div class="gca num">${money(g.amount)}</div><div class="gcb">${barcodeSvg(g.code, { h: 30 })}</div><div class="gcc num" dir="ltr">${esc(g.code)}</div>
     ${g.expires_on ? `<div class="gce">صالحة حتى · Valid until <span class="num">${esc(g.expires_on)}</span></div>` : ''}`;
@@ -115,14 +115,14 @@ VIEWS['#/giftcards'] = async page => {
   $('#gcn', page).onclick = () => modal(tr('بطاقة جديدة'), `<div class="fg">
       ${field('النوع', `<select name="kind">${opt('gift', tr('بطاقة هدية'))}${opt('credit', tr('رصيد عميل'))}</select>`)}${field('المبلغ', inp('amount', '', 'type="number" min="1" step="0.01" required'))}
       ${field('طريقة الدفع', `<select name="src">${Object.entries(GC_SRC).map(([k, v]) => opt(k, tr(v))).join('')}</select>`)}
-      ${field('العميل (اختياري)', `<select name="party"><option value="">—</option>${custs.map(c => opt(c.id, c.name)).join('')}</select>`)}
+      ${field('العميل (اختياري)', `<select name="party"><option value="">—</option>${custs.map(c => opt(c.id, uN(c.name))).join('')}</select>`)}
       ${field('تنتهي في (اختياري)', `<input name="exp" type="date" min="${now}">`)}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>
       <p class="small muted">${esc(tr('يُقيد المبلغ على الصندوق أو البنك أو مصروف البطاقات المجانية، مقابل التزام بطاقات الهدايا.'))}</p>`,
     { ok: 'إصدار', onOk: async f => { const r = await db.rpc('gift_card_issue', { p_company: S.cid, p_kind: f.kind, p_amount: +f.amount, p_source: f.src, p_party: f.party || null, p_expires: f.exp || null, p_note: f.note || null });
       toast(tr('صدرت البطاقة') + ' ' + r.code); route(); setTimeout(() => giftCardPrint({ code: r.code, amount: r.amount, kind: f.kind, expires_on: f.exp || null }), 400); } });
   bindRows(page, cards, g => {
     const mv = moves.filter(m => m.card_id === g.id);
-    const d = modal(g.code, `<p class="small">${esc(tr(g.kind === 'credit' ? 'رصيد عميل' : 'بطاقة هدية'))}${g.party_id ? ' · ' + esc(pn(g.party_id)) : ''} · ${esc(tr(GC_SRC[g.source] || ''))}${g.note ? ' · ' + esc(g.note) : ''}</p>
+    const d = modal(g.code, `<p class="small">${esc(tr(g.kind === 'credit' ? 'رصيد عميل' : 'بطاقة هدية'))}${g.party_id ? ' · ' + esc(pn(g.party_id)) : ''} · ${esc(tr(GC_SRC[g.source] || ''))}${g.note ? ' · ' + esc(uN(g.note)) : ''}</p>
       <p>${esc(tr('الرصيد'))} <b class="num">${money(left[g.id] || 0)}</b> ${esc(tr('من أصل'))} <span class="num">${money(g.amount)}</span></p>
       ${tbl([{ t: 'التاريخ', h: m => fdate(saT(m.at).slice(0, 10)) }, { t: 'الحركة', h: m => esc(tr(m.kind === 'issue' ? 'إصدار' : 'استخدام في فاتورة')) }, { t: 'المبلغ', r: 1, h: m => money(m.amount) }], mv)}
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn" id="gcpr">${esc(tr('طباعة البطاقة'))}</button>
@@ -154,15 +154,15 @@ VIEWS['#/safety'] = async page => {
       { t: 'أيام ضائعة', r: 1, h: i => n0(i.days_lost) }, { t: 'إبلاغ التأمينات', h: i => i.gosi_reported_on ? fdate(i.gosi_reported_on) : needGosi(i) ? `<span class="badge wait">${esc(tr('لم يُسجّل'))}</span>` : '—' },
       { t: 'الحالة', h: i => i.status === 'closed' ? `<span class="badge ok">${esc(tr('مغلق'))}</span>` : `<span class="badge wait">${esc(tr('مفتوح'))}</span>` + (i.action_due && i.action_due < now ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') }],
       inc, { onRow: true, empty: 'لا توجد حوادث مسجلة' })}</div>
-    <div class="card" id="sfppe"><h2>${esc(tr('معدات الوقاية الشخصية'))}</h2>${tbl([{ t: 'الموظف', h: p => esc(en(p.employee_id)) }, { t: 'المعدة', h: p => esc(p.item) + (p.size ? ` <span class="muted small">${esc(p.size)}</span>` : '') },
+    <div class="card" id="sfppe"><h2>${esc(tr('معدات الوقاية الشخصية'))}</h2>${tbl([{ t: 'الموظف', h: p => esc(en(p.employee_id)) }, { t: 'المعدة', h: p => esc(uT(p.item)) + (p.size ? ` <span class="muted small">${esc(p.size)}</span>` : '') },
       { t: 'العدد', r: 1, h: p => p.qty }, { t: 'سُلّمت', h: p => fdate(p.issued_on) }, { t: 'الاستبدال', h: p => fdate(p.replace_on) + (!p.returned_on && p.replace_on && p.replace_on <= now ? ` <span class="badge wait">${esc(tr('حان'))}</span>` : '') },
       { t: 'أُعيدت', h: p => fdate(p.returned_on) }, { t: '', h: p => `<button type="button" class="btn sm" data-pr="${p.id}">${esc(tr('سند استلام'))}</button>` }], ppe, { empty: 'لا توجد معدات مسلّمة' })}</div>`;
   const incForm = i => dlg(i ? tr(SAFE_KIND[i.kind]) + ' · ' + fdate(i.occurred_on) : tr('حادث أو إصابة'), `<div class="fg">
       ${field('النوع', `<select name="kind">${Object.entries(SAFE_KIND).map(([k, v]) => opt(k, tr(v), i ? i.kind : 'injury')).join('')}</select>`)}
       ${field('الشدة', `<select name="sev">${Object.entries(SAFE_SEV).map(([k, v]) => opt(k, tr(v), i ? i.severity : 'first_aid')).join('')}</select>`)}
       ${field('التاريخ', `<input name="on" type="date" max="${now}" value="${i ? i.occurred_on : now}" required>`)}${field('المكان', inp('place', i ? i.place || '' : '', 'maxlength="200"'))}
-      ${field('الموظف المصاب', `<select name="emp">${none(i ? i.employee_id : '', tr('لا أحد'))}${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
-      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}
+      ${field('الموظف المصاب', `<select name="emp">${none(i ? i.employee_id : '', tr('لا أحد'))}${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
+      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + uN(x.name), i ? i.project_id || '' : '')).join('')}</select>`) : ''}
       ${field('ماذا حدث', `<textarea name="desc" maxlength="2000" required rows="3">${esc(i ? i.description : '')}</textarea>`, 'wide')}
       ${field('السبب', `<textarea name="cause" maxlength="1000" rows="2">${esc(i ? i.cause || '' : '')}</textarea>`, 'wide')}
       ${field('الإجراء التصحيحي', `<textarea name="act" maxlength="1000" rows="2">${esc(i ? i.action || '' : '')}</textarea>`, 'wide')}
@@ -184,7 +184,7 @@ VIEWS['#/safety'] = async page => {
   bindRows($('#sfinc', page), inc, i => { incForm(i); const b = $('#dlg #injc'); if (b) db.rpc('injury_calc', { p_id: i.id }).then(x => { b.innerHTML = `<div class="note">${esc(tr('التقدير من البيانات المحفوظة'))}: ${esc(tr('معونة العجز المؤقت'))} <b class="num">${money(x.allowance)}</b> (<span class="num">${x.days_full}</span> ${esc(tr('يوما بأجر كامل'))}${x.days_75 ? ` + <span class="num">${x.days_75}</span> ${esc(tr('يوما بـ75%'))}` : ''}، م137)${n0(x.compensation) ? ` · ${esc(tr('التعويض'))} <b class="num">${money(x.compensation)}</b> (م138)` : ''}${x.over_year ? ` · <span class="bad">${esc(tr('بلغ العلاج سنة: تُعد الإصابة عجزا كليا (م137)'))}</span>` : ''}
       <div class="small muted">${esc(tr('إذا كان المصاب مشتركا في فرع الأخطار المهنية فالتعويض على التأمينات الاجتماعية حسب نظامها، فراجعها قبل الصرف (للتحقق). ولا يلزم صاحب العمل إذا ثبت التعمد أو سوء السلوك المقصود أو رفض العلاج دون سبب (م139).'))}</div></div>`; }).catch(() => {}); });
   $('#sfp', page).onclick = () => dlg(tr('تسليم معدات وقاية'), `<div class="fg">
-      ${field('الموظف', `<select name="emp" required><option value="">—</option>${staff.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
+      ${field('الموظف', `<select name="emp" required><option value="">—</option>${staff.map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')')).join('')}</select>`)}
       ${field('المعدة', `<input name="item" list="ppel" maxlength="100" required><datalist id="ppel">${['خوذة', 'حذاء سلامة', 'سترة عاكسة', 'نظارة واقية', 'قفازات', 'كمامة', 'سدادات أذن', 'حزام أمان للعمل على ارتفاع'].map(x => `<option value="${esc(tr(x))}">`).join('')}</datalist>`)}
       ${field('العدد', inp('qty', 1, 'type="number" min="1" required'))}${field('المقاس', inp('size', '', 'maxlength="20"'))}
       ${field('تاريخ التسليم', `<input name="on" type="date" value="${now}" required>`)}${field('موعد الاستبدال', '<input name="rep" type="date">')}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>`,
@@ -193,7 +193,7 @@ VIEWS['#/safety'] = async page => {
   // a receipt the employee signs for the equipment handed over
   $$('[data-pr]', page).forEach(b => b.onclick = () => { const p = ppe.find(x => x.id === b.dataset.pr), e = em[p.employee_id] || {};
     const n = document.createElement('div'); n.innerHTML = `<h2 style="text-align:center">${esc(tr('سند استلام معدات وقاية شخصية'))}</h2>
-      <p>${esc(tr('أقر أنا'))} <b>${esc(e.full_name || '')}</b> (${esc(tr('الرقم الوظيفي'))} <span class="num">${esc(e.emp_no || '')}</span>) ${esc(tr('بأنني استلمت معدات الوقاية التالية، وأتعهد باستعمالها أثناء العمل والمحافظة عليها.'))}</p>
+      <p>${esc(tr('أقر أنا'))} <b>${esc(uT(e.full_name) || '')}</b> (${esc(tr('الرقم الوظيفي'))} <span class="num">${esc(e.emp_no || '')}</span>) ${esc(tr('بأنني استلمت معدات الوقاية التالية، وأتعهد باستعمالها أثناء العمل والمحافظة عليها.'))}</p>
       ${tbl([{ t: 'المعدة', k: 'item' }, { t: 'المقاس', h: x => esc(x.size || '') }, { t: 'العدد', r: 1, h: x => x.qty }, { t: 'تاريخ التسليم', h: x => fdate(x.issued_on) }], [p])}
       <div style="display:flex;justify-content:space-between;margin-top:40px"><div>${esc(tr('توقيع الموظف'))}: ____________</div><div>${esc(tr('المسلّم'))}: ____________</div></div>`;
     printBlock(n, tr('سند استلام معدات وقاية')); });
@@ -225,7 +225,7 @@ async function auditRiskReg(box) {
         ${[5, 4, 3, 2, 1].map(l => `<tr><th class="small muted num" style="padding:0 6px">${l}</th>${[1, 2, 3, 4, 5].map(i => cell(l, i)).join('')}</tr>`).join('')}
         <tr><th></th>${[1, 2, 3, 4, 5].map(i => `<th class="small muted num">${i}</th>`).join('')}</tr></tbody></table>
         <div class="small muted" style="margin-top:6px">${esc(tr('عمودي: الاحتمال · أفقي: الأثر'))}</div></div>
-      <div class="card" id="rkt"><h2>${esc(tr('سجل المخاطر'))}</h2>${tbl([{ t: 'الخطر', h: r => `<span class="num small muted">${esc(r.no || '')}</span> ${esc(r.title)}<div class="small muted">${esc(tr(RISK_CAT[r.category]))}${r.owner ? ' · ' + esc(r.owner) : ''}</div>` },
+      <div class="card" id="rkt"><h2>${esc(tr('سجل المخاطر'))}</h2>${tbl([{ t: 'الخطر', h: r => `<span class="num small muted">${esc(r.no || '')}</span> ${esc(uT(r.title))}<div class="small muted">${esc(tr(RISK_CAT[r.category]))}${r.owner ? ' · ' + esc(r.owner) : ''}</div>` },
         { t: 'الدرجة', r: 1, h: r => { const [t, c] = riskLevel(sc(r)); return `<span class="num">${sc(r)}</span> <span class="badge ${c}">${esc(tr(t))}</span>`; } },
         { t: 'المعالجة', h: r => esc(tr(RISK_TRT[r.treatment])) }, { t: 'المراجعة', h: r => fdate(r.review_on) + (r.status === 'open' && r.review_on && r.review_on < now ? ` <span class="badge wait">${esc(tr('حان'))}</span>` : '') },
         { t: 'الحالة', h: r => r.status === 'closed' ? `<span class="badge">${esc(tr('مغلق'))}</span>` : `<span class="badge ok">${esc(tr('مفتوح'))}</span>` }],
@@ -233,9 +233,9 @@ async function auditRiskReg(box) {
     <div class="card" id="auext" style="margin-bottom:14px"></div>`;
   const lv = (n, v) => `<select name="${n}" required>${[1, 2, 3, 4, 5].map(x => opt(x, x + ' · ' + tr(['نادر', 'غير مرجح', 'ممكن', 'مرجح', 'شبه مؤكد'][x - 1]), v)).join('')}</select>`;
   const lvI = (n, v) => `<select name="${n}" required>${[1, 2, 3, 4, 5].map(x => opt(x, x + ' · ' + tr(['ضئيل', 'محدود', 'متوسط', 'كبير', 'جسيم'][x - 1]), v)).join('')}</select>`;
-  const riskForm = r => { const d = dlg(r ? r.title : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r ? r.title : '', 'maxlength="200" required'), 'wide')}
+  const riskForm = r => { const d = dlg(r ? uT(r.title) : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r ? r.title : '', 'maxlength="200" required'), 'wide')}
       ${field('التصنيف', `<select name="cat">${Object.entries(RISK_CAT).map(([k, v]) => opt(k, tr(v), r ? r.category : 'operational')).join('')}</select>`)}${field('المسؤول', inp('owner', r ? r.owner || '' : '', 'maxlength="100"'))}
-      ${field('مالك الخطر (مستخدم يُنبَّه)', `<select name="ou">${none(r ? r.owner_user || '' : '')}${GRC_US.map(u => opt(u.user_id, u.name, r ? r.owner_user || '' : '')).join('')}</select>`)}
+      ${field('مالك الخطر (مستخدم يُنبَّه)', `<select name="ou">${none(r ? r.owner_user || '' : '')}${GRC_US.map(u => opt(u.user_id, uN(u.name), r ? r.owner_user || '' : '')).join('')}</select>`)}
       ${field('الاحتمال', lv('lik', r ? r.likelihood : 3))}${field('الأثر', lvI('imp', r ? r.impact : 3))}
       ${field('الوصف', `<textarea name="desc" rows="2" maxlength="2000">${esc(r ? r.description || '' : '')}</textarea>`, 'wide')}
       ${field('الضوابط الحالية', `<textarea name="ctl" rows="2" maxlength="2000">${esc(r ? r.controls || '' : '')}</textarea>`, 'wide')}

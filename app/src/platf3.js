@@ -8,12 +8,12 @@ function printHeadLayout(title, ppIn) {
   const col = /^#[0-9a-f]{6}$/i.test(pp.color || '') ? pp.color : '';
   const ids = pp.ids === false ? '' : [c.cr_no && 'السجل التجاري ' + c.cr_no, c.vat_no && 'الرقم الضريبي ' + c.vat_no].filter(Boolean).join(' · ');
   const part = k => k === 'logo' ? (c.logo && pp.logo !== 'none' ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : '')
-    : k === 'name' ? `<div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(c.name || '')}</div>`
+    : k === 'name' ? `<div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(uN(c.name) || '')}</div>`
     : k === 'ids' ? (ids ? `<div class="ph-ids">${esc(ids)}</div>` : '')
-    : k === 'address' ? (c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : '')
+    : k === 'address' ? (c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : '')
     : k === 'title' ? (title ? `<div class="ph-t">${esc(title)}</div>` : '')
     : k === 'date' ? `<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div>`
-    : k === 'label' ? (pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(pp.label)}</div>` : '') : '';
+    : k === 'label' ? (pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(uN(pp.label))}</div>` : '') : '';
   const bd = col ? `border-bottom-color:${col};` : '';
   if (al === 'split') {
     const b = sd.brand, li = b.indexOf('logo'), rest = b.filter(k => k !== 'logo').map(part).join('');
@@ -70,7 +70,7 @@ async function f3LockCard(box) {
     <div class="fg">${field('القفل بعد', `<select id="lka">${opt('', tr('متوقف'), co.lock_after == null ? '' : String(co.lock_after))}${[...new Set([3, 5, 7, 10, 15, 20].concat(co.lock_after || []))].sort((a, b) => a - b).map(n => opt(String(n), n + ' ' + tr('محاولات فاشلة'), co.lock_after == null ? '' : String(co.lock_after))).join('')}</select>`)}
       ${field('مدة القفل', `<select id="lkm">${[[15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [240, '4 ساعات'], [1440, '24 ساعة']].map(([n, t]) => opt(String(n), tr(t), String(co.lock_minutes || 30))).join('')}</select>`)}
       <div class="wide"><button type="button" class="btn pri sm" id="lks">${esc(tr('حفظ'))}</button></div></div>
-    ${locks.length ? `<h3 style="margin:10px 0 6px">${esc(tr('المقفلة الآن'))}</h3>` + tbl([{ t: 'الشخص', h: x => esc(x.name || '') }, { t: 'حتى', h: x => `<span class="num">${esc(atLocal(x.until).replace('T', ' '))}</span>` },
+    ${locks.length ? `<h3 style="margin:10px 0 6px">${esc(tr('المقفلة الآن'))}</h3>` + tbl([{ t: 'الشخص', h: x => esc(uN(x.name) || '') }, { t: 'حتى', h: x => `<span class="num">${esc(atLocal(x.until).replace('T', ' '))}</span>` },
       { t: '', h: x => `<button type="button" class="btn sm" data-ulk="${esc(x.user_id)}">${esc(tr('فك القفل'))}</button>` }], locks, { search: false }) : ''}`;
   $('#lks', box).onclick = async ev => { const a = $('#lka', box).value, m = +$('#lkm', box).value;
     try { await busy(ev.target, () => db.rpc('lock_policy_set', { p_company: S.cid, p_after: a ? +a : null, p_minutes: m })); Object.assign(S.company, { lock_after: a ? +a : null, lock_minutes: m }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };

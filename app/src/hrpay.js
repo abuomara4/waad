@@ -65,7 +65,7 @@ async function hrlView(token) {
     body = `<div class="card"><h2>${esc(tr('العرض الوظيفي'))}: <span data-nt>${esc(f.job || '')}</span></h2>
       <div class="tw"><table><tbody>${row('القسم', f.dept ? `<span data-nt>${esc(f.dept)}</span>` : '')}${row('الراتب الأساسي', money(f.basic))}${row('بدل السكن', money(f.housing))}${row('بدل النقل', money(f.transport))}
         ${n0(f.other) ? row('بدلات أخرى', money(f.other)) : ''}${row('إجمالي الراتب الشهري', '<b>' + money(f.total) + '</b>')}${row('تاريخ المباشرة', fdate(f.start_on))}
-        ${f.probation_days ? row('فترة التجربة', `<span class="num">${f.probation_days}</span> ${esc(tr('يوما'))}`) : ''}${row('نوع العقد', esc(tr(f.contract_type === 'indefinite' ? 'غير محدد المدة' : 'محدد المدة')) + (f.contract_months ? ` <span class="num">(${f.contract_months})</span> ${esc(tr('شهرا'))}` : ''))}
+        ${f.probation_days ? row('فترة التجربة', `${esc(arCount(f.probation_days, 'يوم'))}`) : ''}${row('نوع العقد', esc(tr(f.contract_type === 'indefinite' ? 'غير محدد المدة' : 'محدد المدة')) + (f.contract_months ? ` <span class="num">(${f.contract_months})</span> ${esc(tr('شهرا'))}` : ''))}
         ${row('ينتهي العرض في', fdate(f.expires_on))}</tbody></table></div>${f.benefits ? `<p class="small" data-nt>${esc(f.benefits)}</p>` : ''}
       ${done ? `<div class="note">${esc(tr(f.status === 'accepted' ? 'قبلتَ العرض، شكرا لك. ستتواصل معك الموارد البشرية.' : f.status === 'declined' ? 'سُجّل اعتذارك عن العرض.' : 'العرض لم يعد متاحا.'))}</div>`
         : o.expired ? `<div class="note">${esc(tr('انتهت صلاحية الرابط'))}</div>`
@@ -81,9 +81,9 @@ async function hrlView(token) {
       <button class="btn pri" id="hlts">${esc(tr('إرسال الإجابات'))}</button>`}</div>`;
   } else if (o.kind === 'slot') {
     const b = o.booked;
-    body = `<div class="card"><h2>${esc(tr('اختر موعد المقابلة'))}${o.job ? ': <span data-nt>' + esc(o.job) + '</span>' : ''}</h2>
+    body = `<div class="card"><h2>${esc(tr('اختر موعد المقابلة'))}${o.job ? ': <span data-nt>' + esc(uN(o.job)) + '</span>' : ''}</h2>
       ${b ? `<div class="note">${esc(tr('موعدك'))}: <span class="num">${esc(new Date(b.starts_at).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', dateStyle: 'full', timeStyle: 'short' }))}</span>
-          · ${esc(tr(HRX_MODE[b.mode] || b.mode))}${b.place ? ' · <span data-nt>' + esc(b.place) + '</span>' : ''}${/^https:\/\//i.test(b.link || '') ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(tr('رابط المقابلة'))}</a>` : ''}</div>
+          · ${esc(tr(HRX_MODE[b.mode] || b.mode))}${b.place ? ' · <span data-nt>' + esc(uT(b.place)) + '</span>' : ''}${/^https:\/\//i.test(b.link || '') ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(tr('رابط المقابلة'))}</a>` : ''}</div>
           <button class="btn sm" id="hlics">${esc(tr('إضافة إلى التقويم'))}</button>` : ''}
       ${o.expired ? `<div class="note">${esc(tr('انتهت صلاحية الرابط'))}</div>` : (o.slots || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${o.slots.map(s => `<button type="button" class="btn" data-slot="${esc(s.id)}"><span class="num">${esc(new Date(s.starts_at).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span> · ${esc(tr(HRX_MODE[s.mode] || s.mode))}</button>`).join('')}</div>`
         : b ? '' : `<p class="muted">${esc(tr('لا توجد مواعيد متاحة الآن، ستتواصل معك الموارد البشرية.'))}</p>`}</div>`;

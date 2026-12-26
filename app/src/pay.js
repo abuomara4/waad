@@ -23,7 +23,7 @@ async function cardPayOpen() {
   const fits = x.plans.filter(p => p.fits), cur = S.sub && S.sub.plan_id;
   const d = modal(tr('ادفع اشتراكك بالبطاقة'), `${x.test ? `<div class="note warn small">${esc(tr('وضع التجربة: لا يُخصم مبلغ حقيقي.'))}</div>` : ''}
     <p class="muted small" style="margin-top:0">${esc(tr('السعر محسوب على عدد موظفيك النشطين'))}: <b class="num">${x.employees}</b>. ${esc(tr('الأسعار شاملة الضريبة.'))}</p>
-    <div class="fg">${field('الباقة', `<select id="cpp">${x.plans.map(p => `<option value="${p.id}" ${p.fits ? '' : 'disabled'} ${p.id === cur || (!cur && fits[0] && p.id === fits[0].id) ? 'selected' : ''}>${esc(p.name)}${p.fits ? '' : ' · ' + esc(tr('أكثر من حدها'))}</option>`).join('')}</select>`)}
+    <div class="fg">${field('الباقة', `<select id="cpp">${x.plans.map(p => `<option value="${p.id}" ${p.fits ? '' : 'disabled'} ${p.id === cur || (!cur && fits[0] && p.id === fits[0].id) ? 'selected' : ''}>${esc(uN(p.name))}${p.fits ? '' : ' · ' + esc(tr('أكثر من حدها'))}</option>`).join('')}</select>`)}
       ${field('المدة', `<select id="cpy">${opt('false', tr('شهر'), 'false')}${opt('true', tr('سنة (تدفع 10 أشهر)'), 'false')}</select>`)}</div>
     <p style="font-size:1.1em">${esc(tr('المبلغ'))}: <b class="num" id="cpa"></b></p>
     <div id="cpf"></div><p class="muted small">${esc(tr('بيانات البطاقة تذهب مباشرة إلى ميسّر (بوابة دفع سعودية مرخصة) ولا يحفظها وعد. بعد الدفع تصلك فاتورة وعد الضريبية.'))}</p>`,

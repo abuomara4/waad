@@ -10,9 +10,9 @@ async function portalView(token) {
   const co = d.company, inv = d.invoices || [], rem = i => Math.max(0, r2(n0(i.total) - n0(i.paid) - n0(i.credit)));
   // 0368: what the statement says: every open invoice, the opening ones too, less what is on account or credited beyond its invoice
   const due = r2(inv.reduce((a, i) => a + n0(i.total) - n0(i.paid) - n0(i.credit), 0) - n0(d.on_account)), acct = r2(inv.reduce((a, i) => a + rem(i), 0) - due);
-  box.innerHTML = `<div class="phead">${co.logo ? `<img src="${esc(co.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(co.name)}</h1><div class="small muted">${[co.cr_no && tr('السجل التجاري') + ' ' + co.cr_no, co.vat_no && tr('الرقم الضريبي') + ' ' + co.vat_no].filter(Boolean).map(esc).join(' · ')}</div></div>
+  box.innerHTML = `<div class="phead">${co.logo ? `<img src="${esc(co.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(uN(co.name))}</h1><div class="small muted">${[co.cr_no && tr('السجل التجاري') + ' ' + co.cr_no, co.vat_no && tr('الرقم الضريبي') + ' ' + co.vat_no].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="sp"></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
-    <div class="card"><div class="muted small">${esc(tr('بوابة العميل'))}</div><h2 style="margin:4px 0">${esc(d.party.name)}</h2>
+    <div class="card"><div class="muted small">${esc(tr('بوابة العميل'))}</div><h2 style="margin:4px 0">${esc(uN(d.party.name))}</h2>
       <div class="grid" style="margin-top:10px"><div class="card kpi"><div class="muted small">${esc(tr('عدد الفواتير'))}</div><div class="v num">${inv.length}</div></div>
         <div class="card kpi"><div class="muted small">${esc(tr('المستحق عليكم'))}</div><div class="v num ${due > 0.001 ? 'bad' : 'ok'}">${money(due > 0 ? due : 0)}</div>${acct > 0.004 ? `<div class="small muted">${esc(tr('بعد خصم رصيد لكم'))} <span class="num">${money(acct)}</span></div>` : ''}</div></div></div>
     <div class="card"><h2>${esc(tr('الفواتير'))}</h2>${tbl([{ t: 'الرقم', h: i => `<span class="num">${esc(i.no)}</span>${i.opening ? `<div class="small muted">${esc(tr('رصيد سابق'))}</div>` : ''}` }, { t: 'التاريخ', h: i => fdate(i.date) }, { t: 'الاستحقاق', h: i => fdate(i.due_date) },
@@ -24,12 +24,12 @@ async function portalView(token) {
   bindRows(box, inv, i => {
     const lines = i.lines || [];
     const m = modal(tr('فاتورة') + ' ' + i.no, `<p class="small muted">${fdate(i.date)} · ${esc(tr('الاستحقاق'))} ${fdate(i.due_date)}</p>
-      ${tbl([{ t: 'البند', h: l => esc(l.item) }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }, { t: 'السعر', r: 1, h: l => money(l.price) }, { t: 'الضريبة', r: 1, h: l => money(l.vat) }, { t: 'المبلغ', r: 1, h: l => money(n0(l.amount) + n0(l.vat)) }], lines)}
+      ${tbl([{ t: 'البند', h: l => esc(uT(l.item)) }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }, { t: 'السعر', r: 1, h: l => money(l.price) }, { t: 'الضريبة', r: 1, h: l => money(l.vat) }, { t: 'المبلغ', r: 1, h: l => money(n0(l.amount) + n0(l.vat)) }], lines)}
       <p class="r">${esc(tr('قبل الضريبة'))} <span class="num">${money(i.subtotal)}</span> · ${esc(tr('الضريبة'))} <span class="num">${money(i.vat)}</span> · <b>${esc(tr('الإجمالي'))} <span class="num">${money(i.total)}</span></b></p>
       <p class="r">${esc(tr('المدفوع'))} <span class="num">${money(i.paid)}</span>${n0(i.credit) ? ` · ${esc(tr('إشعارات دائنة'))} <span class="num">${money(i.credit)}</span>` : ''} · <b>${esc(tr('المتبقي'))} <span class="num">${money(rem(i))}</span></b></p>
       <button type="button" class="btn" id="ppr">${esc(tr('طباعة'))}</button>`, { wide: true });
     $('#ppr', m).onclick = () => { const n = document.createElement('div'); n.className = 'pdoc';
-      n.innerHTML = `<h2>${esc(co.name)}</h2><p>${esc(tr('فاتورة'))} <b class="num">${esc(i.no)}</b> · ${esc(d.party.name)} · ${fdate(i.date)}</p>` + $('.tw', m).outerHTML + $$('p.r', m).map(x => x.outerHTML).join('');
+      n.innerHTML = `<h2>${esc(uN(co.name))}</h2><p>${esc(tr('فاتورة'))} <b class="num">${esc(i.no)}</b> · ${esc(uN(d.party.name))} · ${fdate(i.date)}</p>` + $('.tw', m).outerHTML + $$('p.r', m).map(x => x.outerHTML).join('');
       printWith(n, '@page{size:A4 portrait;margin:12mm}'); };
   });
 }
@@ -38,7 +38,7 @@ async function portalView(token) {
 async function portalLinkDialog(party) {
   const tok = await db.rpc('portal_link_get', { p_party: party.id }), url = location.origin + location.pathname + '#/portal/' + tok;
   const msg = tr('السادة') + ' ' + party.name + tr('،') + '\n' + tr('يمكنكم الاطلاع على فواتيركم والمبالغ المستحقة عبر الرابط:') + '\n' + url;
-  const d = modal(tr('بوابة العميل') + ' · ' + party.name, `<p class="small">${esc(tr('رابط خاص يفتح للعميل فواتيره والمتبقي عليه دون تسجيل دخول. أرسله للعميل فقط.'))}</p>
+  const d = modal(tr('بوابة العميل') + ' · ' + uN(party.name), `<p class="small">${esc(tr('رابط خاص يفتح للعميل فواتيره والمتبقي عليه دون تسجيل دخول. أرسله للعميل فقط.'))}</p>
     <input id="purl" readonly dir="ltr" value="${esc(url)}">
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="pcp">${esc(tr('نسخ الرابط'))}</button>${waBtn(party.phone, msg, tr('إرسال واتساب'), 'btn wa')}
       <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a><button type="button" class="btn danger" id="prv">${esc(tr('إلغاء الرابط'))}</button></div>`, {});
@@ -55,7 +55,7 @@ VIEWS['#/recurring'] = async page => {
   const tot = r => r2((r.lines || []).reduce((a, l) => a + n0(l.qty) * n0(l.price), 0));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفواتير المتكررة'))}</h1><div class="muted">${esc(tr('فاتورة تتكرر لعميل كل شهر أو أكثر (إيجار، صيانة، اشتراك). عند موعدها تصدرها بضغطة، وتُرحّل كأي فاتورة.'))}</div></div>
       <div class="row">${due.length ? `<button class="btn pri" id="rcall">${esc(tr('إصدار المستحق'))} <span class="num">(${due.length})</span></button>` : ''}<button class="btn" id="rcnew">${esc(tr('+ فاتورة متكررة'))}</button></div></div>
-    ${tbl([{ t: 'العميل', h: r => esc(pm[r.party_id] || '') + `<div class="small muted">${esc(r.title)}</div>` }, { t: 'قبل الضريبة', r: 1, h: r => money(tot(r)) },
+    ${tbl([{ t: 'العميل', h: r => esc(pm[r.party_id] || '') + `<div class="small muted">${esc(uT(r.title))}</div>` }, { t: 'قبل الضريبة', r: 1, h: r => money(tot(r)) },
       { t: 'التكرار', h: r => esc(r.every_months === 1 ? tr('شهريا') : tr('كل') + ' ' + r.every_months + ' ' + tr('أشهر')) },
       { t: 'الموعد القادم', h: r => r.active ? `<span class="num ${r.next_date <= td ? 'bad' : ''}">${esc(r.next_date)}</span>${r.next_date <= td ? ` <span class="badge bad">${esc(tr('مستحقة'))}</span>` : ''}` : `<span class="badge">${esc(tr('موقوفة'))}</span>` },
       { t: 'صدر منها', r: 1, h: r => `<span class="num">${r.issued_count}</span>` },
@@ -67,8 +67,8 @@ VIEWS['#/recurring'] = async page => {
   $('#rcnew', page).onclick = () => form(null);
   function form(r) { const v = r || { every_months: 1, next_date: td, lines: [{ item: '', qty: 1, price: '' }] };
     if (!parties.length) return toast(tr('أضف عميلا أولا'));
-    const row = l => `<tr><td><select data-it>${items.map(i => opt(i.id, i.code + ' · ' + i.name, l.item)).join('')}</select></td><td><input data-q type="number" min="0.001" step="any" value="${esc(l.qty)}" style="width:90px"></td><td><input data-p type="number" min="0" step="0.01" value="${esc(l.price)}" style="width:120px"></td><td><button type="button" class="btn sm" data-x>×</button></td></tr>`;
-    const m = modal(r ? tr('تعديل فاتورة متكررة') : tr('فاتورة متكررة جديدة'), `<div class="fg">${field('العميل', `<select name="party">${parties.map(p => opt(p.id, p.name, v.party_id)).join('')}</select>`)}${field('الوصف', inp('title', v.title, 'required maxlength="120" placeholder="' + esc(tr('مثل: إيجار شهري، عقد صيانة')) + '"'))}
+    const row = l => `<tr><td><select data-it>${items.map(i => opt(i.id, i.code + ' · ' + uN(i.name), l.item)).join('')}</select></td><td><input data-q type="number" min="0.001" step="any" value="${esc(l.qty)}" style="width:90px"></td><td><input data-p type="number" min="0" step="0.01" value="${esc(l.price)}" style="width:120px"></td><td><button type="button" class="btn sm" data-x>×</button></td></tr>`;
+    const m = modal(r ? tr('تعديل فاتورة متكررة') : tr('فاتورة متكررة جديدة'), `<div class="fg">${field('العميل', `<select name="party">${parties.map(p => opt(p.id, uN(p.name), v.party_id)).join('')}</select>`)}${field('الوصف', inp('title', v.title, 'required maxlength="120" placeholder="' + esc(tr('مثل: إيجار شهري، عقد صيانة')) + '"'))}
       ${field('التكرار', `<select name="ev">${[1, 2, 3, 6, 12].map(k => opt(String(k), k === 1 ? tr('شهريا') : k === 12 ? tr('سنويا') : tr('كل') + ' ' + k + ' ' + tr('أشهر'), String(v.every_months))).join('')}</select>`)}
       ${field('الموعد القادم', `<input type="date" name="nx" value="${esc(v.next_date)}" required>`)}${field('ينتهي بعد (اختياري)', `<input type="date" name="en" value="${esc(v.end_date || '')}">`)}
       ${r ? field('الحالة', `<select name="act">${opt('true', tr('فعّالة'), String(v.active))}${opt('false', tr('موقوفة'), String(v.active))}</select>`) : ''}</div>

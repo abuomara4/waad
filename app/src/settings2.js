@@ -177,7 +177,7 @@ async function bulkLogins() {
     <button type="button" class="btn pri" id="blgo">${esc(tr('ابدأ'))}</button>` : ''}<div id="blout" style="margin-top:10px"></div>`, {});
   if (!$('#blgo', d)) return;
   $('#blgo', d).onclick = ev => busy(ev.target, async () => { const n = Math.max(1, Math.min(+$('#bln', d).value || 1, todo.length, 500)), out = $('#blout', d), ok = [], bad = [];
-    for (const [i, e] of todo.slice(0, n).entries()) { out.innerHTML = `<p class="small">${esc(tr('جارٍ الإنشاء'))} <span class="num">${i + 1} / ${n}</span> · ${esc(e.full_name)}</p>`;
+    for (const [i, e] of todo.slice(0, n).entries()) { out.innerHTML = `<p class="small">${esc(tr('جارٍ الإنشاء'))} <span class="num">${i + 1} / ${n}</span> · ${esc(uT(e.full_name))}</p>`;
       const pw = tempPassword();
       try { const nonce = await db.rpc('staff_login_prepare', { p_company: S.cid, p_employee: e.id, p_role: 'employee' });
         const res = await authApi.createStaff(staffEmail(S.company.code, e.emp_no), pw);
@@ -189,7 +189,7 @@ async function bulkLogins() {
       await new Promise(r => setTimeout(r, 400)); }
     cache.logins = null;
     const link = location.origin + location.pathname + '?c=' + S.company.code;
-    out.innerHTML = `<p><b class="num">${ok.length}</b> ${esc(tr('دخول جاهز'))}${bad.length ? ` · <span class="bad"><b class="num">${bad.length}</b> ${esc(tr('لم يُنشأ'))}</span>` : ''}</p>${bad.length ? tbl([{ t: 'الموظف', h: x => esc(x[0].full_name) }, { t: 'السبب', h: x => esc(x[1]) }], bad) : ''}
+    out.innerHTML = `<p><b class="num">${ok.length}</b> ${esc(tr('دخول جاهز'))}${bad.length ? ` · <span class="bad"><b class="num">${bad.length}</b> ${esc(tr('لم يُنشأ'))}</span>` : ''}</p>${bad.length ? tbl([{ t: 'الموظف', h: x => esc(uT(x[0].full_name)) }, { t: 'السبب', h: x => esc(x[1]) }], bad) : ''}
       ${ok.length ? `<button type="button" class="btn pri" id="blx">${esc(tr('تنزيل بيانات الدخول (Excel)'))}</button>` : ''}`;
     if ($('#blx', out)) $('#blx', out).onclick = () => { anSave(xlsxBook([{ name: tr('بيانات الدخول'), rows: [[tr('الرقم الوظيفي'), tr('الاسم'), tr('رمز المنشأة'), tr('كلمة المرور المؤقتة'), tr('الرابط')],
       ...ok.map(([e, pw]) => [e.emp_no, e.full_name, S.company.code, pw, link])] }]), 'waad-staff-logins.xlsx');
@@ -200,7 +200,7 @@ async function branchStrict() {
   const [mem, em, brs] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id,branches,branch_strict' }), employeesMap(), branchesList()]);
   const list = mem.filter(m => m.role !== 'owner' && [m.role, ...(m.extra_roles || [])].some(r => r === 'hr' || r === 'finance'));
   const d = modal(tr('تقييد الموارد البشرية والمالية بفروعهم'), `<p class="small" style="margin-top:0">${esc(tr('افتراضيا ترى الموارد البشرية والمالية كل الفروع. لمن يعمل لفرع أو منطقة اضغط «اختيار الفروع»: يرى موظفي فروعه ومستنداتها فقط.'))}</p>
-    ${tbl([{ t: 'المستخدم', h: m => esc((em[m.employee_id] || {}).full_name || '—') }, { t: 'الأدوار', h: m => [m.role, ...(m.extra_roles || [])].map(r => esc(tr(ROLES[r] || r))).join('، ') },
+    ${tbl([{ t: 'المستخدم', h: m => esc(uT((em[m.employee_id] || {}).full_name) || '—') }, { t: 'الأدوار', h: m => [m.role, ...(m.extra_roles || [])].map(r => esc(tr(ROLES[r] || r))).join('، ') },
       { t: 'فروعه', h: m => brAll(m) ? esc(tr('كل الفروع')) : m.branches.map(id => `<b class="num">${esc((brs.find(b => b.id === id) || {}).code || '?')}</b>`).join('، ') },
       { t: '', h: m => [m.role, ...(m.extra_roles || [])].includes('admin') ? `<span class="small muted">${esc(tr('مدير النظام يرى كل الفروع'))}</span>` : `<button type="button" class="btn sm" data-bst="${m.user_id}">${esc(tr('اختيار الفروع'))}</button>` }], list, { empty: 'لا يوجد مستخدمون بدور الموارد البشرية أو المالية' })}`, {});
   $$('[data-bst]', d).forEach(x => x.onclick = () => strictBranches(mem.find(m => m.user_id === x.dataset.bst), brs, (em[(mem.find(m => m.user_id === x.dataset.bst) || {}).employee_id] || {}).full_name));
@@ -224,7 +224,7 @@ async function dsrTool(box) {
   const em = Object.values(await employeesMap()).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name), 'ar'));
   const c = document.createElement('div'); c.className = 'card'; c.id = 'dsrt';
   c.innerHTML = `<h2>${esc(tr('تنفيذ طلبات أصحاب البيانات'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('بعد تسجيل الطلب أعلاه: صدّر كل ما يخص الشخص في ملف واحد، أو صحح بياناته من ملفه، أو أخفِ هوية موظف سابق. كل إجراء يُسجّل ولا يُحذف.'))}</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="dsre" style="max-width:340px"><option value="">${esc(tr('اختر الموظف'))}</option>${em.map(e => opt(e.id, e.full_name + ' · ' + e.emp_no + (e.end_date ? ' (' + tr('انتهت خدمته') + ')' : ''))).join('')}</select>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="dsre" style="max-width:340px"><option value="">${esc(tr('اختر الموظف'))}</option>${em.map(e => opt(e.id, uT(e.full_name) + ' · ' + e.emp_no + (e.end_date ? ' (' + tr('انتهت خدمته') + ')' : ''))).join('')}</select>
       <button type="button" class="btn" id="dsrx">${esc(tr('تصدير كل بياناته'))}</button><button type="button" class="btn" id="dsrc">${esc(tr('تصحيح بياناته'))}</button>
       ${has('owner', 'admin') ? `<button type="button" class="btn danger" id="dsra">${esc(tr('إخفاء هوية موظف سابق'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('الإخفاء يستبدل الاسم بـ«موظف سابق» ويمسح الهوية والجوال والبريد والآيبان والعنوان، وتبقى المبالغ والتواريخ لتبقى الرواتب والحسابات صحيحة. تحقق من مدة الحفظ النظامية قبل الإخفاء (للتحقق).'))}</p>`;
@@ -240,6 +240,6 @@ async function dsrTool(box) {
     } catch (e) { toast(e.message); } });
   $('#dsrc', c).onclick = () => { const id = pick(); if (!id) return; db.rpc('dsr_log', { p_company: S.cid, p_emp: id, p_action: 'correct', p_reason: tr('فتح الملف لتصحيح البيانات بطلب صاحبها') }).catch(() => {}); location.hash = '#/emp/' + id; };
   if ($('#dsra', c)) $('#dsra', c).onclick = () => { const id = pick(); if (!id) return; const e = em.find(x => x.id === id) || {};
-    modal(tr('إخفاء هوية موظف سابق'), `<p class="note warn">${esc(tr('لا يمكن التراجع عن الإخفاء. احذف دخول الموظف أولا إن وُجد.'))}</p><p><b>${esc(e.full_name || '')}</b> <span class="num">${esc(e.emp_no || '')}</span></p>
+    modal(tr('إخفاء هوية موظف سابق'), `<p class="note warn">${esc(tr('لا يمكن التراجع عن الإخفاء. احذف دخول الموظف أولا إن وُجد.'))}</p><p><b>${esc(uT(e.full_name) || '')}</b> <span class="num">${esc(e.emp_no || '')}</span></p>
       ${field('السبب ومرجع الطلب', inp('r', '', 'required minlength="5" maxlength="500"'))}`, { ok: tr('إخفاء الهوية'), onOk: async f => { await db.rpc('dsr_anonymize', { p_company: S.cid, p_emp: id, p_reason: f.r }); cache.emps = null; toast(tr('تم')); route(); } }); };
 }

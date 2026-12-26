@@ -217,7 +217,7 @@ ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 for page, out, title, desc in PAGES:
     body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
-    if 'type="number"' in body: body = '<script src="num.js"></script>\n' + body   # 0368: Arabic digits, ٫ and ٬ in the calculators, as in the system
+    if 'type="number"' in body or 'NUMX' in body: body = '<script src="num.js"></script>\n' + body   # 0368: Arabic digits, ٫ and ٬ in the calculators, as in the system
     title = seo_title(page, out, title)
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out

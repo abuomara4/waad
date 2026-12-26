@@ -12,6 +12,12 @@ function tableRows(tb) {
     return rowsOf(tb.rows); }
   return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
 }
+// the title that stands above a table, and the headline figures of a report (G28)
+function dgHead(tb, root) { let el = tb; while (el && el !== root) { for (let p = el.previousElementSibling; p; p = p.previousElementSibling) { if (p.tagName === 'TABLE' || (p.querySelector && p.querySelector('table'))) break; const h = /^H[1-4]$/.test(p.tagName) ? p : p.querySelector && p.querySelector('h1,h2,h3,h4'); if (h) return h.textContent.replace(/\s+/g, ' ').trim(); } el = el.parentElement; } return ''; }
+const DG_KPI = 'الأرقام الرئيسية';
+const dgKpis = root => { const t = e => e ? xClean(e.textContent).replace(/\s+/g, ' ').trim() : ''; let sec = ''; const out = [];
+  root.querySelectorAll('h2,.kpi').forEach(k => { if (!k.classList.contains('kpi')) { if (!k.closest('.card')) sec = t(k); return; }
+    const l = t(k.querySelector('.muted')), ve = k.querySelector('.v') || k.querySelector('b'), v = t(ve); if (l && v) out.push({ l: (sec ? sec + ' · ' : '') + l, v, d: Array.from(k.children).filter(c => c !== ve && !c.contains(ve) && c !== k.querySelector('.muted')).map(t).join(' ') }); }); return out; };
 // the classification line chosen in the print settings (e.g. «سري»), shown on exports and printouts
 let EXPORT_MARK = '';   // 0332: «صدّره: name — time» while a file is being made
 const printLabel = () => [((S.company && S.company.print_prefs) || {}).label || '', EXPORT_MARK].filter(Boolean).join(' · ');
@@ -24,7 +30,7 @@ function tablesCsv(root, name) {
 
 /* ----- Word (.docx): headings, paragraphs and tables of a block, right-to-left in Arabic ----- */
 function docxBlob(node, title) {
-  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2060]/g, '');
   const rtl = LANG !== 'en', ar = s => /[\u0600-\u06FF]/.test(s);
   const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/><w:bCs/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${ar(t) || rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
   const par = (t, o = {}) => `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}${o.center ? '<w:jc w:val="center"/>' : ''}<w:spacing w:after="${o.after == null ? 80 : o.after}"/></w:pPr>${run(t, o)}</w:p>`;
@@ -34,7 +40,7 @@ function docxBlob(node, title) {
   const out = [];
   const walk = el => {
     if (el.nodeType === 3) { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) out.push(par(t)); return; }
-    if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/.test(el.tagName) || el.classList.contains('tmbar')) return;
+    if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/i.test(el.tagName) || el.classList.contains('tmbar')) return;
     if (el.tagName === 'TABLE') { out.push(tblXml(tableRows(el))); return; }
     const hasBlock = Array.from(el.children).some(c => BLOCK.test(c.tagName));
     if (!hasBlock) { const t = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!t) return;
@@ -61,24 +67,39 @@ function docxBlob(node, title) {
 const PDF_W = 794, PDF_H = 1123;   // A4 at 96 dpi
 let PDF_CSS = null;
 const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
+// a row, a chart or a line never lies across two pages of the PDF: what would be cut starts the next page, a table with its header again
+function pdfBreaks(doc, H) {
+  const M = 45, top0 = doc.getBoundingClientRect().top, done = new Set(), el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
+  for (const e of el) { const r = e.getBoundingClientRect(); if (!r.height) continue; const y = r.top - top0, head = e.closest('thead'), b1 = head && head.parentElement.tBodies[0] && head.parentElement.tBodies[0].rows[0], h = /^H[123]$/.test(e.tagName) ? r.height + 110 : r.height + (b1 ? b1.getBoundingClientRect().height + 4 : 0);   // a title or a header row never stays behind alone if (h > H - 2 * M) continue;
+    let p = Math.floor(y / H); const lim = (p + 1) * H - M, first = p * H + M; let to = y + h > lim ? (p + 1) * H + M : p > 0 && y < first - 1 ? first : 0; if (!to) continue;
+    const gap = Math.ceil(to - y);
+    if (head) { const w = e.closest('.tw') || e.closest('table'), g = doc.ownerDocument.createElement('div'); g.style.height = gap + 'px'; w.before(g); }
+    else if (e.tagName === 'TR') { const tb = e.closest('table'), hd = tb.tHead && tb.tHead.rows[0], z = +tb.style.zoom || 1, g = doc.ownerDocument.createElement('tr'); g.innerHTML = `<td colspan="${e.cells.length}" style="border:0;padding:0;height:${gap / z}px;background:#fff"></td>`; e.before(g);
+      if (hd && e.closest('tbody') && !done.has(e)) { const c = hd.cloneNode(true); g.after(c); } }
+    else if (e.tagName.toLowerCase() === 'svg' || e.tagName === 'IMG') { const g = doc.ownerDocument.createElement('div'); g.style.height = gap + 'px'; e.before(g); }
+    else e.style.marginTop = (parseFloat(getComputedStyle(e).marginTop) || 0) + gap + 'px';
+    done.add(e); } }
 async function pdfPages(node) {
-  const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true');
-  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${PDF_W}px;background:#fff`;
-  const pa = document.createElement('div'); pa.id = 'printarea'; pa.style.display = 'block';
-  const doc = node.cloneNode(true); pa.appendChild(doc); host.appendChild(pa); document.body.appendChild(host);
-  doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = PDF_W + 'px';
-  if (typeof dlPages === 'function') dlPages(doc);   // 0358: a designed sheet breaks between rows and repeats the table's header
-  const h = Math.max(PDF_H, Math.ceil(host.scrollHeight)); const n = Math.ceil(h / PDF_H);
-  if (n > 80) { host.remove(); throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه')); }
-  const html = new XMLSerializer().serializeToString(pa); host.remove();
+  // laid out in a hidden page as wide as the paper, with the print rules on (core.js paperFrame), so what is measured is what is drawn (G28)
+  const doc = node.cloneNode(true); if (LANG === 'en') trWalk(doc);   // a sheet that was never on the screen has not met the translator yet (its letterhead stayed Arabic)
+  let W = PDF_W, H = PDF_H;
+  const lay = (w, h) => { W = w; H = h; return paperFrame(doc, w, pa => {
+    doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = w + 'px'; const z = paperFit(doc); if (z < 0.72 && w === PDF_W && !doc.classList.contains('dl') && !doc.querySelector('.dl')) return null;
+    if (typeof dlPages === 'function') dlPages(doc);   // 0358: a designed sheet breaks between rows and repeats the table's header
+    if (!doc.classList.contains('dl')) pdfBreaks(doc, h);
+    const n = Math.max(1, Math.ceil((doc.getBoundingClientRect().height - 46) / h));   // the sheet's own bottom margin alone makes no page
+    if (n > 80) throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه'));
+    return { n, html: new XMLSerializer().serializeToString(pa) }; }); };
+  let r = await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   // a table too wide for the upright page: the page turned round
+  const n = r.n, html = r.html;
   const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PDF_W}" height="${n * PDF_H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${n * H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();
   const k = 2, out = [];
   for (let i = 0; i < n; i++) {
-    const c = document.createElement('canvas'); c.width = PDF_W * k; c.height = PDF_H * k; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, i * PDF_H, PDF_W, PDF_H, 0, 0, c.width, c.height);
+    const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, i * H, W, H, 0, 0, c.width, c.height);
     const pp = typeof printPrefs === 'function' ? printPrefs() : {};   // 0336: the watermark on every page of the PDF
     if (pp.wm && pp.label) { g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.PI / 6); g.fillStyle = 'rgba(185,28,28,0.12)'; g.font = `bold ${Math.round(c.width / 7)}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pp.label, 0, 0); g.restore(); }
     const b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];   // throws on a browser that marks the drawing unsafe
@@ -117,7 +138,7 @@ async function exportMenu(root, name, title) {
   $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
     EXPORT_MARK = typeof exportMark === 'function' ? exportMark() : '';
     try { await busy(b, async () => {
-      if (k === 'xlsx') tablesXlsx(root, name);
+      if (k === 'xlsx') tablesXlsx(root, name, title);
       else if (k === 'pptx') { if (typeof blockPptx === 'function') blockPptx(root, name, title); else pptxSave(blockSlides(root, title || name), name); }   // 0332 (pptx_lib.js); 0336 (admrpt.js) when the first is absent
       else if (k === 'csv') tablesCsv(root, name);
       else if (k === 'ods') tablesOds(root, name);
@@ -162,7 +183,7 @@ async function docShareView(token) {
   if (!r || !r.ok) { box.innerHTML = `<h2>${esc(tr('الرابط غير صالح أو انتهت مدته'))}</h2><p class="muted">${esc(tr('اطلب من المرسل رابطا جديدا.'))}</p>`; return; }
   box.className = ''; box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b data-nt>${esc(r.title)}</b> <span class="small muted" data-nt>${esc(r.company || '')}</span></div>
     <span class="small muted">${esc(tr('متاح حتى'))} <span class="num">${esc(saT(r.expires_at))}</span></span></div>
-    <iframe id="dsf" sandbox="" title="${esc(r.title)}" style="width:100%;height:78vh;border:1px solid #ddd;border-radius:8px;margin-top:10px;background:#fff"></iframe>
+    <iframe id="dsf" sandbox="" title="${esc(uT(r.title))}" style="width:100%;height:78vh;border:1px solid #ddd;border-radius:8px;margin-top:10px;background:#fff"></iframe>
     <p class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="dsp">${esc(tr('طباعة أو حفظ PDF'))}</button></p>`;
   // shown in a frame that runs no scripts; printed from a cleaned copy (no scripts, frames, handlers or javascript: links)
   const f = $('#dsf'); f.srcdoc = r.html;

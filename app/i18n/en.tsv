@@ -4183,6 +4183,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 استجواب شفهي	Oral questioning
 استحق إنذار الغياب الكتابي	Due a written absence warning
 استحق الإنذار الكتابي الآن	The written warning is due now
+استحقاق	due
 استحقاق التذكرة	Ticket entitlement
 استحقاق العوائد	Accrual of returns
 استحقاق رواتب	Payroll accrual
@@ -5526,6 +5527,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأرقام التسلسلية غير صحيحة	The serial numbers are not valid
 الأرقام التسلسلية للأصناف المخزنية فقط	Serial numbers are for stock items only
 الأرقام التي تصله تخرج من النظام إلى بريده	the figures he receives leave the system for his mailbox
+الأرقام الرئيسية	Headline figures
 الأرقام المستخدمة	Figures used
 الأرقام المعلّمة	The marked figures
 الأرقام داخل الملف المرفق	the figures inside the attached file
@@ -9989,6 +9991,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المحسوم	Deducted
 المحصل	Collected
 المحصل بالتنفيذ	Collected through enforcement
+المحصل شامل الضريبة	Collected incl. VAT
 المحصّل	Collected
 المحصّل في اليوم	Collected that day
 المحصّل من العملاء	Collected from customers
@@ -10718,6 +10721,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المفضلة	Favourites
 المفضّل	Preferred
 المفوتر	Invoiced
+المفوتر قبل الضريبة	Invoiced before VAT
 المفوتر والمحصل من الفواتير الصادرة بعد تلك الفرصة فقط	Invoiced and collected come only from invoices issued after that opportunity
 المفوتر والمحصل من عملاء الحملة منذ أول فرصة لهم فيها	Invoiced to and collected from the campaign's customers since their first opportunity in it
 المفوضون بالتوقيع	Authorised signatories
@@ -13611,6 +13615,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تذكرة جديدة	New ticket
 تذكرة دعم	Support ticket
 تذكرة سفر	Travel ticket
+تذكرة واحدة	1 ticket
+تذكرتين	2 tickets
 تذكير	Remind
 تذكير العميل	Customer reminder
 تذكير المحامي بالجلسة قبلها بـ	Remind the lawyer of the hearing before it by
@@ -19592,6 +19598,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شهر فقط من المدفوعات	months of payments only
 شهر كامل	Full month
 شهر كامل بعد إجازة الوضع	One month with full pay after maternity leave
+شهر واحد	1 month
 شهرا	months
 شهرا أو أقل	months or less
 شهرا التي قبله	months before it
@@ -19607,6 +19614,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شهري أو يومي	monthly or daily
 شهريا	Monthly
 شهرية	Monthly
+شهرين	2 months
 شهور يغطيها النقد	Months covered by cash
 شهية المخاطر	Risk appetite
 شواغر	openings
@@ -20348,7 +20356,10 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلب موعد مع مدير	Request a meeting with a manager
 طلب نسيان البصمة خلال	A forgotten-fingerprint request is within
 طلب نقل أو ترقية	Transfer or promotion request
+طلب واحد	1 request
 طلب وظيفة	Position request
+طلبا	requests
+طلبات	requests
 طلبات أثناء الزيارة	Orders during the visit
 طلبات أخرى	Other requests
 طلبات أصبحت جاهزة	orders now ready
@@ -20501,6 +20512,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلبه الموظف	Requested by the employee
 طلبها	Asked by
 طلبيات لم تصل في موعدها	Orders not arrived on time
+طلبين	2 requests
 طوبقت	Matched
 طويل	is too long
 طويل جدا	Too long
@@ -22493,6 +22505,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرار غير معروف	Unknown decision
 قرار فترة التجربة	Probation decision
 قرار متأخر	Overdue resolution
+قرار واحد	1 resolution
+قرارا	resolutions
 قرارات	Resolutions
 قرارات التوطين الرسمية	Official localization decisions
 قرارات المجلس أو اللجان المطلوب منك تنفيذها	Board or committee resolutions you are asked to carry out
@@ -22509,6 +22523,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرارات مطلوب منك تنفيذها	resolutions you are asked to carry out
 قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك	Decisions for one activity need you to link their titles yourself
 قرارك	Your decision
+قرارين	2 resolutions
 قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
 قرض	Loan
@@ -28484,9 +28499,12 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 منشور	Published
 منشور جديد	New post
 منشور جديد في هذا اليوم	New post on this day
+منشور واحد	1 post
+منشورا	posts
 منشورات	posts
 منشورات بانتظار اعتمادك	posts waiting for your approval
 منشورة	Published
+منشورين	2 posts
 منصب	Position
 منصب جديد	New position
 منصة المتجر	The store's platform
@@ -29200,6 +29218,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نص الاعتراض	Objection text
 نص الاعتراض مطلوب	The objection text is required
 نص البند	Clause text
+نص البيان قصير	The press release is too short
 نص التبليغ للعملاء	Text of the notice to customers
 نص التعليمات من المنشأة نفسها	The wording is the company's own
 نص التعميم	Circular text

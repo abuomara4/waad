@@ -63,7 +63,7 @@ async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind
   const body = () => msgFill(tpl ? tpl.body : deflt, facts), subj = () => tpl && tpl.subject ? msgFill(tpl.subject, facts) : title + ' ' + no + ' · ' + co;
   const mail = () => party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(subj())}&body=${encodeURIComponent($('#sdm', d).value)}` : '';
   const d = modal(tr('إرسال للطرف الآخر') + ' · ' + no, `<p class="small muted" style="margin-top:0">${esc(tr('واتساب والبريد لا يحملان مرفقا من المتصفح: أرسل رابطا آمنا ينتهي بعد مدة، أو أنشئ ملف PDF وشاركه من جوالك.'))}</p>
-    <textarea id="sdm" rows="7" data-nt>${esc(body())}</textarea>
+    <textarea id="sdm" rows="7" data-nt>${esc(plainSar(body()))}</textarea>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
       <button type="button" class="btn" id="sdl">${esc(tr('إضافة رابط آمن'))}</button><select id="sdd" style="width:auto" aria-label="${esc(tr('مدة الرابط'))}">${[3, 7, 14, 30].map(n => opt(n, n + ' ' + tr('يوم'), 7)).join('')}</select>
       <button type="button" class="btn" id="sdf">${esc(tr('ملف PDF'))}</button><button type="button" class="btn" id="sdp">${esc(tr('طباعة'))}</button></div>

@@ -21,7 +21,7 @@ const ARCH_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg
   odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet' };
 const ARCH_ACCEPT = Object.keys(ARCH_MIME).map(x => '.' + x).join(',');
 const archYear = d => (d ? String(d).slice(0, 4) : '');
-const archName = r => (LANG === 'en' && (r.full_name_en || r.name_en)) || r.full_name || r.name || '';
+const archName = r => (LANG === 'en' && (r.full_name_en || r.name_en)) || uT(r.full_name) || uN(r.name) || '';
 const archDl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
 
 // a document file from the archive, downloaded with its own name
@@ -42,7 +42,7 @@ async function archAuto(k) {
     const [em, jo] = await Promise.all([q('employees', { end_date: 'lt.' + td, order: 'end_date.desc', select: 'id,emp_no,full_name,full_name_en,job_title,job_title_en,hire_date,end_date,end_reason' }),
       q('job_openings', { status: 'eq.closed', order: 'created_at.desc', select: 'id,title,created_at' })]);
     return [['الموظفون السابقون', [{ t: 'الموظف', h: e => link('#/emp/' + e.id, archName(e)) + ` <span class="num muted small">${esc(e.emp_no || '')}</span>` },
-        { t: 'الوظيفة', h: e => esc((LANG === 'en' && e.job_title_en) || e.job_title || '') }, { t: 'المباشرة', h: e => fdate(e.hire_date) }, { t: 'آخر يوم عمل', h: e => fdate(e.end_date) },
+        { t: 'الوظيفة', h: e => esc((LANG === 'en' && e.job_title_en) || uN(e.job_title) || '') }, { t: 'المباشرة', h: e => fdate(e.hire_date) }, { t: 'آخر يوم عمل', h: e => fdate(e.end_date) },
         { t: 'سبب الانتهاء', h: e => esc(tr(e.end_reason || '—')) }], em, e => e.end_date],
       ['الوظائف المغلقة', [{ t: 'الوظيفة', h: j => link('#/recruit', j.title) }, { t: 'تاريخ الإعلان', h: j => fdate(j.created_at) }], jo, j => j.created_at]];
   }
@@ -50,7 +50,7 @@ async function archAuto(k) {
     const [pr, pl, fa] = await Promise.all([q('payroll_runs', { status: 'in.(approved,paid)', order: 'year.desc,month.desc', select: 'id,year,month,status,pay_date' }),
       q('period_locks', { order: 'at.desc', select: 'action,through,reason,at' }), q('fixed_assets', { status: 'eq.disposed', order: 'disposed_on.desc', select: 'id,code,name,name_en,cost,disposed_on' })]);
     return [['مسيرات الرواتب المعتمدة', [{ t: 'المسير', h: r => link('#/payroll/' + r.id, r.month + '/' + r.year) }, { t: 'تاريخ الصرف', h: r => (r.pay_date || r.paid_at ? fdate(r.pay_date || saT(r.paid_at).slice(0, 10)) : '—') }, { t: 'الحالة', h: r => badge(r.status) }], pr, r => r.year + '-' + String(r.month).padStart(2, '0') + '-01'],
-      ['إقفال الفترات المالية', [{ t: 'حتى تاريخ', h: r => fdate(r.through) }, { t: 'الإجراء', h: r => esc(tr(r.action === 'lock' ? 'إقفال' : r.action === 'unlock' ? 'فتح' : r.action || '')) }, { t: 'السبب', h: r => esc(r.reason || '—') }, { t: 'في', h: r => fdate(r.at) }], pl, r => r.through || r.at],
+      ['إقفال الفترات المالية', [{ t: 'حتى تاريخ', h: r => fdate(r.through) }, { t: 'الإجراء', h: r => esc(tr(r.action === 'lock' ? 'إقفال' : r.action === 'unlock' ? 'فتح' : r.action || '')) }, { t: 'السبب', h: r => esc(uN(r.reason) || '—') }, { t: 'في', h: r => fdate(r.at) }], pl, r => r.through || r.at],
       ['الأصول المستبعدة', [{ t: 'الأصل', h: r => esc((r.code ? r.code + ' · ' : '') + archName(r)) }, { t: 'التكلفة', r: 1, h: r => money(r.cost) }, { t: 'تاريخ الاستبعاد', h: r => fdate(r.disposed_on) }], fa, r => r.disposed_on]];
   }
   if (k === 'sales' || k === 'purch') {
@@ -99,9 +99,9 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
   const who = d => (d.employee_id && emps[d.employee_id] ? archName(emps[d.employee_id]) : d.party_id ? archName(parties.find(p => p.id === d.party_id) || {}) : '');
   const draw = () => {
     const y = $('#ary', page).value, keep = (rows, dt) => (y ? rows.filter(r => archYear(dt(r)) === y) : rows);
-    const dcols = [{ t: 'المستند', h: d => `<a href="#" data-ao="${d.id}">${esc(d.title)}</a><div class="small muted" data-nt>${esc(d.file_name)} · ${Math.max(1, Math.round(d.size / 1024))} KB</div>` },
+    const dcols = [{ t: 'المستند', h: d => `<a href="#" data-ao="${d.id}">${esc(uT(d.title))}</a><div class="small muted" data-nt>${esc(d.file_name)} · ${Math.max(1, Math.round(d.size / 1024))} KB</div>` },
       { t: 'التاريخ', h: d => (d.doc_date ? fdate(d.doc_date) : '—') }, { t: 'المرجع', h: d => `<span class="num">${esc(d.ref || '—')}</span>` },
-      { t: k === 'hr' ? 'الموظف' : ['sales', 'purch'].includes(k) ? 'الطرف' : 'ملاحظة', h: d => esc(who(d) || d.note || '—') }, { t: 'أُضيف', h: d => fdate(d.created_at) },
+      { t: k === 'hr' ? 'الموظف' : ['sales', 'purch'].includes(k) ? 'الطرف' : 'ملاحظة', h: d => esc(who(d) || uN(d.note) || '—') }, { t: 'أُضيف', h: d => fdate(d.created_at) },
       ...(boss ? [{ t: '', h: d => ARCH_KEEP.has(d.doc_kind) ? `<span class="small muted" title="${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}">🔒</span>`
         : `<button class="btn sm danger" data-ad="${d.id}" aria-label="${esc(tr('حذف'))}">×</button>` }] : [])];
     $('#arbody', page).innerHTML = `<section class="arsec"><h2>${esc(tr('مستندات أرشيف') + ' ' + tr(tab.t))}</h2>${tbl(dcols, keep(docs, d => d.doc_date || d.created_at), { empty: 'لا توجد مستندات مؤرشفة بعد' })}</section>
@@ -125,7 +125,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
       return archDl(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), name + '.csv'); }
     if (f === 'doc') { const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(tr('الأرشيف'))}</title>
         <style>body{font-family:Arial,sans-serif;direction:${LANG === 'en' ? 'ltr' : 'rtl'}}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #999;padding:4px 6px;font-size:11pt}h2{font-size:14pt}</style></head>
-        <body><h1>${esc(tr('الأرشيف') + ' · ' + tr(tab.t))}</h1><p>${esc((S.company || {}).name || '')} · ${esc(today())}</p>${c.innerHTML}</body></html>`;
+        <body><h1>${esc(tr('الأرشيف') + ' · ' + tr(tab.t))}</h1><p>${esc(uN((S.company || {}).name) || '')} · ${esc(today())}</p>${c.innerHTML}</body></html>`;
       return archDl(new Blob(['﻿' + html], { type: 'application/msword' }), name + '.doc'); }
     const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الأرشيف') + ' · ' + tr(tab.t)) + c.innerHTML; printWith(doc, '@page{size:A4 landscape;margin:10mm}'); });
   // a document of any common format into this department's archive

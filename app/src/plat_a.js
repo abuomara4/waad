@@ -55,10 +55,10 @@ VIEWS['#/roles'] = async page => {
   const em = await employeesMap().catch(() => ({})), who = m => (em[m.employee_id] || {}).full_name || tr(ROLES[m.role] || m.role);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأدوار المخصصة'))}</h1><div class="muted">${esc(tr('سمّ الأدوار كما في منشأتك (محاسب ذمم دائنة، مشرف فرع…) واختر صلاحياتها، ثم أسندها للأشخاص. تعديل الدور يحدّث صلاحيات كل من يحمله.'))}</div></div>
     <div class="row" style="gap:6px"><button type="button" class="btn pri" id="crn">${esc(tr('دور جديد'))}</button><button type="button" class="btn" id="crx">${esc(tr('تصدير وطباعة'))}</button></div></div>
-    <div class="card" id="crbox">${tbl([{ t: 'الدور', h: r => `<b>${esc((LANG === 'en' && r.name_en) || r.name)}</b>${r.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}${r.note ? `<div class="muted small">${esc(r.note)}</div>` : ''}` },
+    <div class="card" id="crbox">${tbl([{ t: 'الدور', h: r => `<b>${esc((LANG === 'en' && r.name_en) || uN(r.name))}</b>${r.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}${r.note ? `<div class="muted small">${esc(uN(r.note))}</div>` : ''}` },
       { t: 'الوظيفة الأساسية', h: r => esc(tr(CR_BASE[r.base_role] || r.base_role)) },
       { t: 'الصلاحيات', h: r => `<span class="small">${r.perms.map(p => esc(tr(FPERMS[p] || p))).join('، ')}${r.grants.length ? ' · <b>' + r.grants.map(g => esc(tr(g === 'export' ? 'التصدير' : 'البيانات الحساسة'))).join('، ') + '</b>' : ''}</span>` },
-      { t: 'من يحمله', h: r => `<span class="small">${r.holders.map(h => esc(h.name)).join('، ') || '—'}</span>` },
+      { t: 'من يحمله', h: r => `<span class="small">${r.holders.map(h => esc(uN(h.name))).join('، ') || '—'}</span>` },
       { t: '', h: r => `<button type="button" class="btn sm" data-cre="${r.id}">${esc(tr('تعديل'))}</button> <button type="button" class="btn sm" data-cra="${r.id}">${esc(tr('إسناد'))}</button>` }], rows, { empty: 'لا توجد أدوار مخصصة بعد' })}</div>`;
   const form = r => {
     const pk = Object.keys(FPERMS);
@@ -79,7 +79,7 @@ VIEWS['#/roles'] = async page => {
   $$('[data-cre]', page).forEach(b => b.onclick = () => form(rows.find(x => x.id === b.dataset.cre)));
   $$('[data-cra]', page).forEach(b => b.onclick = () => { const r = rows.find(x => x.id === b.dataset.cra);
     const cand = mem.filter(m => m.role !== 'owner' && m.user_id !== S.session.user.id);
-    modal(tr('إسناد الدور') + ': ' + r.name, `<p class="muted small">${esc(tr('يأخذ الشخص الوظيفة الأساسية وصلاحيات الدور بدل صلاحياته الحالية.'))}</p>
+    modal(tr('إسناد الدور') + ': ' + uN(r.name), `<p class="muted small">${esc(tr('يأخذ الشخص الوظيفة الأساسية وصلاحيات الدور بدل صلاحياته الحالية.'))}</p>
       ${field('الشخص', `<select name="u" required><option value="">—</option>${cand.map(m => opt(m.user_id, who(m) + (m.custom_role_id === r.id ? ' ✓' : ''))).join('')}</select>`)}
       <label class="row small" style="gap:4px"><input type="checkbox" name="off" style="width:auto"> ${esc(tr('فك الربط بالدور (تبقى صلاحياته الحالية)'))}</label>`, { onOk: async f => {
         if (!f.u) throw new Error(tr('اختر الشخص'));
@@ -105,7 +105,7 @@ VIEWS['#/secaudit'] = async (page, arg, q) => {
   if (tab === 'sessions') {
     const ss = await db.rpc('company_sessions', { p_company: S.cid }).catch(() => []);
     box.innerHTML = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('كل جهاز دخل به أحد من منشأتك ولم يخرج. أنهِ جلسة جهاز مفقود أو موظف غادر، أو أخرج الشخص من كل أجهزته.'))}</p>
-      ${tbl([{ t: 'الشخص', h: x => esc(x.name || '') + ` <span class="muted small">${esc(tr(ROLES[x.role] || x.role))}</span>` }, { t: 'الجهاز', h: x => esc(typeof uaShort === 'function' ? uaShort(x.ua) : x.ua) + (x.current ? ` <span class="badge ok">${esc(tr('هذا الجهاز'))}</span>` : '') },
+      ${tbl([{ t: 'الشخص', h: x => esc(uN(x.name) || '') + ` <span class="muted small">${esc(tr(ROLES[x.role] || x.role))}</span>` }, { t: 'الجهاز', h: x => esc(typeof uaShort === 'function' ? uaShort(x.ua) : x.ua) + (x.current ? ` <span class="badge ok">${esc(tr('هذا الجهاز'))}</span>` : '') },
         { t: 'عنوان IP', h: x => `<span class="num" dir="ltr">${esc(x.ip || '—')}</span>` }, { t: 'بدأت', h: x => saTs(x.created_at) }, { t: 'آخر نشاط', h: x => saTs(x.last) },
         { t: '', h: x => x.mine ? '' : `<button type="button" class="btn sm" data-se="${esc(x.id)}" data-u="${esc(x.user_id)}">${esc(tr('إنهاء'))}</button> <button type="button" class="btn sm danger" data-sa="${esc(x.user_id)}">${esc(tr('كل أجهزته'))}</button>` }], ss, { empty: 'لا توجد جلسات' })}</div>`;
     $$('[data-se]', box).forEach(b => b.onclick = async () => { try { await db.rpc('company_session_end', { p_company: S.cid, p_user: b.dataset.u, p_session: b.dataset.se }); toast(tr('أُنهيت الجلسة')); route(); } catch (e) { toast(e.message); } });
@@ -115,7 +115,7 @@ VIEWS['#/secaudit'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card">${period('lgo', m30, td, `<label class="row small" style="gap:4px;margin-bottom:8px"><input type="checkbox" id="lgf" style="width:auto"> ${esc(tr('المحاولات الفاشلة فقط'))}</label>`)}<div id="lgr"></div>
       <p class="muted small">${esc(tr('يُسجَّل كل دخول ناجح، وكل محاولة فاشلة لحساب في منشأتك. تُحفظ 400 يوم.'))}</p></div>`;
     const load = async () => { try { const r = await db.rpc('company_logins', { p_company: S.cid, p_from: $('[name=f]', box).value, p_to: $('[name=t]', box).value, p_failed: $('#lgf', box).checked });
-      $('#lgr', box).innerHTML = tbl([{ t: 'الوقت', h: x => saTs(x.at) }, { t: 'الشخص', h: x => esc(x.name || '') }, { t: 'النتيجة', h: x => x.ok ? `<span class="badge ok">${esc(tr('نجح'))}</span>` : `<span class="badge bad">${esc(tr('فشل'))}</span>` },
+      $('#lgr', box).innerHTML = tbl([{ t: 'الوقت', h: x => saTs(x.at) }, { t: 'الشخص', h: x => esc(uN(x.name) || '') }, { t: 'النتيجة', h: x => x.ok ? `<span class="badge ok">${esc(tr('نجح'))}</span>` : `<span class="badge bad">${esc(tr('فشل'))}</span>` },
         { t: 'الطريقة', h: x => esc(x.method || '') }, { t: 'عنوان IP', h: x => `<span class="num" dir="ltr">${esc(x.ip || '—')}</span>` }, { t: 'الجهاز', h: x => esc(typeof uaShort === 'function' ? uaShort(x.ua) : (x.ua || '')) }], r, { empty: 'لا يوجد دخول في الفترة' }); } catch (e) { toast(e.message); } };
     $('#lgo', box).onclick = load; $('#lgox', box).onclick = () => exportMenu($('#lgr', box), tr('سجل الدخول')); load();
   } else if (tab === 'ips') {
@@ -124,18 +124,18 @@ VIEWS['#/secaudit'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card"><h2>${esc(tr('عناوين الدخول المسموحة للإدارة'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('اكتب عناوين أو نطاقات شبكة منشأتك (مثل 212.100.1.0/24). من له صلاحية إدارية ويدخل من خارجها تتوقف صلاحياته حتى يعود لشبكة المنشأة. الموظفون والمالك غير مقيدين. اتركها فارغة للسماح من كل مكان.'))}</p>
       <p class="small">${esc(tr('عنوانك الآن'))}: <b class="num" dir="ltr">${esc(st.ip || '—')}</b></p>
       ${field('العناوين (واحد في كل سطر)', `<textarea id="ipl" rows="4" dir="ltr">${esc((co.allowed_ips || []).join('\n'))}</textarea>`)}<button type="button" class="btn pri" id="ips">${esc(tr('حفظ'))}</button></div>
-      <div class="card"><h2>${esc(tr('عناوين مفاتيح الربط (API)'))}</h2>${tbl([{ t: 'المفتاح', h: k => esc(k.name) + ` <span class="num muted small">${esc(k.prefix)}…</span>` },
+      <div class="card"><h2>${esc(tr('عناوين مفاتيح الربط (API)'))}</h2>${tbl([{ t: 'المفتاح', h: k => esc(uN(k.name)) + ` <span class="num muted small">${esc(k.prefix)}…</span>` },
         { t: 'العناوين المسموحة', h: k => `<span class="num small" dir="ltr">${esc((k.allowed_ips || []).join(', ') || tr('الكل'))}</span>` }, { t: '', h: k => `<button type="button" class="btn sm" data-ki="${k.id}">${esc(tr('تعديل'))}</button>` }], keys, { empty: 'لا توجد مفاتيح', search: false })}</div>`;
     const lines = s => s.split(/[\n,،]+/).map(x => x.trim()).filter(Boolean);
     $('#ips', box).onclick = async ev => { try { await busy(ev.target, () => db.rpc('allowed_ips_set', { p_company: S.cid, p_ips: lines($('#ipl', box).value) })); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
     $$('[data-ki]', box).forEach(b => b.onclick = () => { const k = keys.find(x => x.id === b.dataset.ki);
-      modal(tr('عناوين المفتاح') + ': ' + k.name, field('العناوين (واحد في كل سطر، فارغ = الكل)', `<textarea name="l" rows="4" dir="ltr">${esc((k.allowed_ips || []).join('\n'))}</textarea>`), { onOk: async f => {
+      modal(tr('عناوين المفتاح') + ': ' + uN(k.name), field('العناوين (واحد في كل سطر، فارغ = الكل)', `<textarea name="l" rows="4" dir="ltr">${esc((k.allowed_ips || []).join('\n'))}</textarea>`), { onOk: async f => {
         await db.rpc('api_key_ips_set', { p_key: k.id, p_ips: lines(f.l || '') }); toast(tr('تم الحفظ')); route(); } }); });
   } else if (tab === 'approvals') {
     box.innerHTML = `<div class="card">${period('apo', m30, td)}<div id="apr"></div><p class="muted small">${esc(tr('من سجلات الاعتماد في كل الأقسام: الطلبات والمستندات المالية والرواتب والمالية والمخزون. للمدقق الداخلي والخارجي.'))}</p></div>`;
     const load = async () => { try { const r = await db.rpc('approvals_report', { p_company: S.cid, p_from: $('[name=f]', box).value, p_to: $('[name=t]', box).value });
       $('#apr', box).innerHTML = tbl([{ t: 'الوقت', h: x => saTs(x.at) }, { t: 'المجال', h: x => esc(tr(SA_AREA[x.area] || x.area)) }, { t: 'المستند', h: x => esc(x.doc || '') },
-        { t: 'القرار', h: x => { const [t, c] = SA_DEC[x.decision] || [x.decision, '']; return `<span class="badge ${c}">${esc(tr(t))}</span>`; } }, { t: 'بواسطة', h: x => esc(x.name || '') }, { t: 'ملاحظة', h: x => `<span class="small">${esc(x.note || '')}</span>` }], r, { empty: 'لا توجد اعتمادات في الفترة' }); } catch (e) { toast(e.message); } };
+        { t: 'القرار', h: x => { const [t, c] = SA_DEC[x.decision] || [x.decision, '']; return `<span class="badge ${c}">${esc(tr(t))}</span>`; } }, { t: 'بواسطة', h: x => esc(uN(x.name) || '') }, { t: 'ملاحظة', h: x => `<span class="small">${esc(uN(x.note) || '')}</span>` }], r, { empty: 'لا توجد اعتمادات في الفترة' }); } catch (e) { toast(e.message); } };
     $('#apo', box).onclick = load; $('#apox', box).onclick = () => exportMenu($('#apr', box), tr('تقرير الاعتمادات'), tr('من اعتمد ماذا ومتى')); load();
   } else if (tab === 'siem') {
     box.innerHTML = `<div class="card"><h2>${esc(tr('ملف للنظام الأمني لدى المنشأة'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('التغييرات والاطلاع والتصدير والدخول في ملف واحد بصيغة يقرؤها نظام مراقبة الأمن (SIEM): JSON Lines أو CEF أو CSV. 92 يوما في الملف الواحد.'))}</p>
@@ -152,7 +152,7 @@ apikey: &lt;anon key&gt;
   } else if (tab === 'trash') {
     box.innerHTML = `<div class="card">${period('tro', m30, td)}<div id="trr"></div><p class="muted small">${esc(tr('السجلات المحذوفة كما حُفظت في سجل التدقيق. الاستعادة ترجع السجل وكل ما حُذف معه في اللحظة نفسها. لا تُستعاد الصلاحيات والمستخدمون ومفاتيح الربط. المرفقات الكبيرة لا تُحفظ في السجل.'))}</p></div>`;
     const load = async () => { try { const r = await db.rpc('trash_list', { p_company: S.cid, p_from: $('[name=f]', box).value, p_to: $('[name=t]', box).value });
-      $('#trr', box).innerHTML = tbl([{ t: 'حُذف', h: x => saTs(x.at) }, { t: 'الجدول', h: x => esc(typeof EXP_T !== 'undefined' && EXP_T[x.entity] ? expPick(EXP_T[x.entity]) : x.entity) }, { t: 'السجل', h: x => esc(x.label || x.entity_id || '') + (x.group > 1 ? ` <span class="muted small">+${x.group - 1}</span>` : '') },
+      $('#trr', box).innerHTML = tbl([{ t: 'حُذف', h: x => saTs(x.at) }, { t: 'الجدول', h: x => esc(typeof EXP_T !== 'undefined' && EXP_T[x.entity] ? expPick(EXP_T[x.entity]) : x.entity) }, { t: 'السجل', h: x => esc(uN(x.label) || x.entity_id || '') + (x.group > 1 ? ` <span class="muted small">+${x.group - 1}</span>` : '') },
         { t: 'حذفه', h: x => esc(x.by || '') }, { t: '', h: x => `<button type="button" class="btn sm" data-tr="${x.id}">${esc(tr('استعادة'))}</button>` }], r, { empty: 'لا توجد محذوفات في الفترة' });
       $$('[data-tr]', box).forEach(b => b.onclick = async () => { try { const n = await busy(b, () => db.rpc('trash_restore', { p_company: S.cid, p_audit: +b.dataset.tr })); toast(tr('استُعيد') + ': ' + n); load(); } catch (e) { toast(e.message); } }); } catch (e) { toast(e.message); } };
     $('#tro', box).onclick = load; $('#trox', box).onclick = () => exportMenu($('#trr', box), tr('سلة المحذوفات')); load();
@@ -165,9 +165,9 @@ apikey: &lt;anon key&gt;
       <label class="row" style="gap:6px"><input type="checkbox" id="pvx" style="width:auto"${co.export_restricted ? ' checked' : ''}> <b>${esc(tr('التصدير بإذن فقط'))}</b></label>
       <p class="muted small">${esc(tr('لا يصدّر القوائم (Excel وCSV وWord وPDF وPowerPoint والطباعة) إلا المالك ومدير النظام ومن له إذن «التصدير». كل ملف يحمل اسم من صدّره ووقته، ويُسجَّل في سجل الوصول.'))} ${esc(tr('يمنع أزرار التصدير فقط ولا يمنع النسخ من الشاشة'))}.</p>
       <button type="button" class="btn pri" id="pvs">${esc(tr('حفظ'))}</button></div>
-      <div class="card"><h2>${esc(tr('الأذونات لكل شخص'))}</h2>${tbl([{ t: 'الشخص', h: x => esc(x.name || '') + ` <span class="muted small">${esc(tr(ROLES[x.role] || x.role))}</span>` },
-        { t: 'التصدير', h: x => `<input type="checkbox" data-g="export" data-u="${x.user_id}" aria-label="${esc(tr('التصدير') + ' · ' + (x.name || ''))}" style="width:auto"${x.export ? ' checked' : ''}>` },
-        { t: 'البيانات الحساسة', h: x => `<input type="checkbox" data-g="sens" data-u="${x.user_id}" aria-label="${esc(tr('البيانات الحساسة') + ' · ' + (x.name || ''))}" style="width:auto"${x.sens ? ' checked' : ''}>` }], gl, { empty: 'لا يوجد أشخاص بصلاحيات إدارية' })}</div>`;
+      <div class="card"><h2>${esc(tr('الأذونات لكل شخص'))}</h2>${tbl([{ t: 'الشخص', h: x => esc(uN(x.name) || '') + ` <span class="muted small">${esc(tr(ROLES[x.role] || x.role))}</span>` },
+        { t: 'التصدير', h: x => `<input type="checkbox" data-g="export" data-u="${x.user_id}" aria-label="${esc(tr('التصدير') + ' · ' + (uN(x.name) || ''))}" style="width:auto"${x.export ? ' checked' : ''}>` },
+        { t: 'البيانات الحساسة', h: x => `<input type="checkbox" data-g="sens" data-u="${x.user_id}" aria-label="${esc(tr('البيانات الحساسة') + ' · ' + (uN(x.name) || ''))}" style="width:auto"${x.sens ? ' checked' : ''}>` }], gl, { empty: 'لا يوجد أشخاص بصلاحيات إدارية' })}</div>`;
     $('#pvs', box).onclick = async ev => { try { await busy(ev.target, () => db.rpc('privacy_set', { p_company: S.cid, p_mask: $('#pvm', box).checked, p_restrict: $('#pvx', box).checked })); PRIV = null; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
     $$('[data-g]', box).forEach(c => c.onchange = async () => { try { await db.rpc('member_grant_set', { p_company: S.cid, p_user: c.dataset.u, p_kind: c.dataset.g, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
   } else if (tab === 'mail') {
@@ -234,7 +234,7 @@ async function reqAsksBind(d, r, decide) {
   const acts = (await db.get('request_actions', { request_id: 'eq.' + r.id, action: 'in.(returned,clarify,answered,resubmitted)', order: 'at' }).catch(() => [])) || [];
   const mine = r.employee_id && r.employee_id === S.emp, foot = $('.df', d), db_ = $('.db', d); if (!db_) return;
   const c = document.createElement('div'); c.className = 'card'; c.style.cssText = 'margin:12px 0 0;padding:12px';
-  let html = acts.length ? `<b class="small">${esc(tr('الاستيضاح والتعديل'))}</b><ul class="small" style="margin:6px 0">${acts.map(a => `<li><b>${esc(tr(RQ_ACT[a.action] || a.action))}</b> ${fdt(a.at)}${a.note ? ' — ' + esc(a.note) : ''}</li>`).join('')}</ul>` : '';
+  let html = acts.length ? `<b class="small">${esc(tr('الاستيضاح والتعديل'))}</b><ul class="small" style="margin:6px 0">${acts.map(a => `<li><b>${esc(tr(RQ_ACT[a.action] || a.action))}</b> ${fdt(a.at)}${a.note ? ' — ' + esc(uN(a.note)) : ''}</li>`).join('')}</ul>` : '';
   if (mine && (r.status === 'returned' || (r.status === 'pending' && r.clarify_open))) {
     html += r.status === 'returned' ? `<p class="small" style="margin:6px 0">${esc(tr('أُعيد طلبك للتعديل. أضف ما طُلب ثم أعد إرساله، أو ألغه.'))}</p>
       ${r.kind === 'leave' && r.from_date ? `<div class="fg">${field('من', `<input type="date" id="rqf" value="${esc(r.from_date)}">`)}${field('إلى', `<input type="date" id="rqt" value="${esc(r.to_date || '')}">`)}</div>` : r.kind === 'expense' ? `<div class="fg">${field('المبلغ', `<input type="number" id="rqm" min="0.01" step="0.01" value="${esc(r.amount)}">`)}</div>` : ''}
@@ -272,7 +272,7 @@ async function exportGate() {
   modal(tr('التصدير غير مسموح'), `<p>${esc(tr('منشأتك تقصر التصدير والطباعة على من له إذن «التصدير». اطلبه من المالك أو مدير النظام.'))}</p>`, {}); return false;
 }
 function exportMark() { const n = typeof signerNameMe === 'function' ? signerNameMe() : ((S.myEmp && S.myEmp.full_name) || (S.session && S.session.user && S.session.user.email) || '');
-  return tr('صدّره') + ': ' + n + ' — ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+  return tr('صدّره') + ': ' + n + ' — ' + saT(new Date()).slice(0, 16); }
 // every table of a block as slides; a block with no table becomes text slides
 function blockPptx(root, name, title) {
   const tabs = Array.from(root.querySelectorAll('table')), rowsOf = tb => typeof tableRows === 'function' ? tableRows(tb) : Array.from(tb.rows).map(r => Array.from(r.cells).map(c => c.innerText.trim()));
