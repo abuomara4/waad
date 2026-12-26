@@ -450,6 +450,7 @@ begin
   perform public.fp_need(r.company_id, array['pay']);
   me := (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date; lim := not (r.company_id in (select public.unscoped_cos()));
   select count(*), count(*) filter (where not lim or (r.company_id, l.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) into tot, mine from public.payroll_lines l where l.run_id = p_run;
+  if lim and mine = 0 then raise exception 'لا أحد من فروعك في هذا المسير' using errcode = '42501'; end if;
   return jsonb_build_object('limited', lim and mine < tot, 'mine', mine, 'all', tot,
     'att_from', r.att_from, 'att_through', (select max(l.att_through) from public.payroll_lines l where l.run_id = p_run), 'att_to', r.att_to,
     'raises', case when r.status = 'draft' then coalesce((select jsonb_agg(e.id order by e.emp_no) from public.payroll_lines l join public.employees e on e.id = l.employee_id
