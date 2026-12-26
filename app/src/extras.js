@@ -49,7 +49,8 @@ async function dunDialog(c, lang) {
 /* ----- price lists and quantity discounts ----- */
 VIEWS['#/pricelists'] = async page => {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [lists, rules, items, parties] = await Promise.all([db.get('price_lists', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('price_list_rules', { company_id: 'eq.' + S.cid }),
+  const [pc, lists, rules, items, parties] = await Promise.all([db.rpc('my_price_can', { p_company: S.cid }).catch(() => null), db.get('price_lists', { company_id: 'eq.' + S.cid, order: 'name' }),   // pc before the page is drawn: its buttons answered nobody until it came
+     db.get('price_list_rules', { company_id: 'eq.' + S.cid }),
     db.get('items', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,sale_price,active' }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,price_list_id' })]);
   const im = {}; items.forEach(i => im[i.id] = i);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('قوائم الأسعار'))}</h1><div class="muted">${esc(tr('سعر خاص لكل فئة عملاء، وخصم يزيد مع الكمية. تُطبَّق تلقائيا في عروض الأسعار وأوامر البيع وفواتير المبيعات، ويبقى تعديل السعر في المستند متاحا.'))}</div></div><button class="btn pri" id="pln">+ ${esc(tr('قائمة أسعار'))}</button></div>
@@ -80,7 +81,6 @@ VIEWS['#/pricelists'] = async page => {
     if ($('#pld', d)) $('#pld', d).onclick = async () => { d.close(); if (!await confirmBox(tr('حذف القائمة'), tr('يُحذف السعر الخاص من عملاء هذه القائمة ويعودون للافتراضية.'), tr('حذف'))) return; await db.rpc('price_list_delete', { p_id: l.id }); PL_CACHE.clear(); PL_HAS = null; toast(tr('حُذفت')); route(); };
   };
   // 0368: a list is what a discount is measured against: making or changing one is a permission of its own
-  const pc = await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null);
   if (pc === false) { $('#pln', page).remove(); $('.head', page).insertAdjacentHTML('afterend', `<div class="note small" data-plno>${esc(tr('قوائم الأسعار يضعها ويربطها بالعملاء من لديه صلاحية «تعديل أسعار البيع»'))}</div>`); return; }
   $('#pln', page).onclick = () => edit(null);
   bindRows(page, lists, l => edit(l));

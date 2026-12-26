@@ -7,6 +7,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/abroad` | payx.js |
 | `#/absence` | payx.js |
 | `#/accesslog` | permissions.js |
+| `#/acctfirm` | acctfirm.js |
+| `#/acctportal` | acctfirm.js |
 | `#/admset` | adm24.js |
 | `#/agenda` | adm24.js |
 | `#/agreements` | agreements.js |
@@ -475,6 +477,7 @@ Screen routes → file. Search a name here, then open only that file.
 ## Top-level functions by file
 
 - **acctdel.js**: adUses
+- **acctfirm.js**: acBadge, acBooks, acConsent, acD, acDate, acEnd, acEntry, acFail, acForm, acFyEnd, acList, acNeed, acPick, acRoom, acTry, acYears
 - **adm24.js**: a24B, a24Deps, a24Desk, a24DirOpen, a24Many, a24Minute, a24MinuteForm, a24People, a24Pick, a24Print, a24T, a24Uid
 - **admin30.js**: a3Acc, a3Act, a3Assign, a3Bills, a3Cmp, a3Emps, a3Files, a3FilesBind, a3FilesHtml, a3Fines, a3Fleet, a3Log, a3No, a3Now, a3Plan, a3Req, a3Seg, a3Sum, a3T, a3Util, adm30Notifs, corrRefsHook, letterRevoke, verifyQr, verifyToken, verifyUrl, verifyView
 - **admin30pure.js**: ADM30
@@ -582,15 +585,15 @@ Screen routes → file. Search a name here, then open only that file.
 - **it.js**: itCatalogOrder, itDT, itFormK, itKbList, itKbOpen, itLevel, itPermW, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
 - **law82pure.js**: LAW82
-- **law82v.js**: tdNum, tdV
+- **law82v.js**: tdGaps, tdNum, tdOut, tdV
 - **law82w.js**: l82Help, l82Link, law82Bid, law82Bind, law82Fields, law82Notifs, law82Row, law82Wave
-- **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
+- **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView, lfW
 - **legal.js**: legalHash, legalHtml, legalView, termsDialog, termsGate, termsT
 - **legal2.js**: agNegotiation, conflictBind, conflictBtn, entityEvents, entityPeople, legalCaseExtras, legalCaseFormExtra, legalCaseRow, legalExec, legalFiles, legalLaborFile, legalNotifs, legalPeople, legalPoaExtras, lgDate, lgFieldsParse, lgFieldsText, lgLate, lgPartiesGet, lgPeopleSel, lgPlus, lgRender, lgSel, lgTxt, matterTasks, matterTime, myLegalExtras, poaUsesBox
 - **legal7.js**: confB, confBox, fileText7, legalOrphans, legalWall
 - **legaldiff.js**: LegalDiff
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
-- **letters.js**: dlApply, dlPages, gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod, tradeLetter
+- **letters.js**: auditExemptDoc, dlApply, dlPages, gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod, tradeLetter
 - **marketing.js**: campaignForm, campaignView, mktBadge, mktNotifs, roiCls
 - **mfgnv.js**: mfxB, mfxBill, mfxBillRead, mfxDeny, mfxIssueDlg, mfxItems, mfxKpi, mfxLinkDlg, mfxMoView, mfxQ, mfxRecvDlg, mfxSince, mfxSubDlg, mfxWave, mfxWhSel
 - **mfgnw.js**: mfgNotifs, mfgPlain, soMfgBox

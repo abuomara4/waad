@@ -3,6 +3,18 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('الروابط والرموز السرية (0383): إنشاء روابط عروض الأسعار والبوابات والتوقيع ومكاتب المحاماة وحسابات الموظفين باسم مستخدم يعتمد على مصدر ثابت للرموز',
+   'Private links and codes (0383): links for quotations, portals, signing and law firms, and staff accounts by user name, draw their codes from one dependable source'),
+  ('مكتب المحاسبة والمراجعة (0380): تختار المنشأة مكتبا يمسك دفاترها أو مراجع حسابات مرخصا يراجعها من داخل وعد، وتوافق على ما يراه ولأي سنة، وترى كل ما فتحه، وتنهي اطلاعه متى شاءت. الرواتب تظهر له مبالغ مجمعة بلا أسماء',
+   'Accounting and audit offices (0380): a company chooses an office to keep its books or a licensed auditor to audit them from inside Waad, agrees to what it sees and for which year, sees everything it opened, and ends the access whenever it likes. Pay appears to it as totals without names'),
+  ('بوابة لمكاتب المحاسبة ومراجعي الحسابات (0380): كل المنشآت في قائمة واحدة، ومستندات مطلوبة وقيود مقترحة ترحلها المنشأة وتقرير موقع، ولا يجمع مكتب بين مسك الدفاتر ومراجعتها للسنة نفسها، والانضمام من صفحة جديدة في الموقع',
+   "A portal for accounting offices and auditors (0380): all clients in one list, documents asked for, entries the company posts, and the signed report. One office never keeps and audits the same year's books. Offices apply on a new page of the website"),
+  ('هل يلزم منشأتك مراجع حسابات؟ (0380): جواب من أرقام دفاترك مع رقم المادة في نظام الشركات، ومسودة إفادة جاهزة إذا لم يلزم، وتذكير بموعد إيداع القوائم المالية',
+   "Does your company need an auditor? (0380): an answer from your books' figures with the article of the Companies Law, a ready draft statement when none is needed, and a reminder of the date to deposit the financial statements"),
+  ('مكاتب المحاماة الشريكة (0380): إذا تغيّر بريد المكتب أو أُنشئ له مدير برابط إعداد جديد يتوقف اطلاعه على طلباتكم حتى توافقوا من جديد، ويصلكم تنبيه بذلك',
+   "Partner law firms (0380): when a firm's e-mail changes or a manager is made for it from a new set-up link, its access to your requests stops until you agree again, and you get a notice"),
+  ('شاشات الأصناف وقوائم الأسعار والأرشيف: الأزرار تعمل من أول ضغطة حتى مع بطء الاتصال',
+   'Items, price lists and archive screens: the buttons work from the first press, even on a slow connection'),
   ('الإفصاح السنوي عن التدريب (0382): ورقة بترتيب دليل وزارة الموارد البشرية للمنشأة التي يبلغ متوسطها 50 عاملا فأكثر، تسمّي ما ينقصها ولا تخمّنه، مع نوع الدورة ووحداتها وتذكير قبل 31 يناير 2027 يتوقف حين تسجل أنك أفصحت. تدخلها أنت في قوى',
    'Yearly training disclosure (0382): a sheet in the order of the HRSD guide for companies averaging 50 workers or more. It names what is missing and guesses nothing, records the kind of each training and its units, and reminds you before 31 January 2027 until you mark it done. You enter it in Qiwa yourself'),
   ('توطين القطاع السياحي (0382) في «أجر المهنة في قرارات التوطين»: مهن القرار 137440 ونسبها بتواريخها، ومنها الطاهي بنسبة 30% من 3 يناير 2027، تظهر لمنشآت الضيافة والسياحة فقط ولا تُحسب قائمة قبل موعدها',

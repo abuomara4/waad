@@ -36,6 +36,12 @@ ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailt
 xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
 ok(xl.count('<sheet ') == 6 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA, PDPL and providers sheets')
 
+def until(p, js, arg=None, ms=30000):   # wait_for_function polls with eval, which the page's own policy refuses: ask from outside instead
+    for _ in range(ms // 100):
+        if p.evaluate(js, arg=arg) if arg is not None else p.evaluate(js): return
+        p.wait_for_timeout(100)
+    raise AssertionError('never came true: ' + js[:160])
+
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
     c = b.new_context(locale='ar-SA')
@@ -137,6 +143,16 @@ with sync_playwright() as pw:
     ok(len(fn) == 2 and fn[0]['token'] == 'tok-1' and fn[1]['token'] == 'tok-2' and fn[1]['p']['email'] == 'firm@example.com' and fn[1]['p']['consents']['verify'] is True
        and not any(u.endswith('/rest/v1/rpc/law_firm_apply') for u, _ in sent), 'partners (0273): the application and a fresh token go to the Edge Function only, never the direct path')
     ok(not csp, 'partners (0273): no Content-Security-Policy error with the robot check off or on %s' % csp[:2])
+    # 0380: the accounting offices' page runs the same script with its own questions
+    ac = re.sub(r"var TSK='[^']*'", "var TSK=''", open(os.path.join(SITE, 'accountants.html'), encoding='utf-8').read()); sent.clear()
+    ok('frame-src https://challenges.cloudflare.com;' in ac and 'محام' not in re.search(r'<form.*?</form>', ac, re.S).group(0) and '__' not in re.search(r'<form.*?</form>', ac, re.S).group(0), 'accountants (0380): the robot check may load there too, and the form asks an accounting office only')
+    c.route('https://waad.test/accountants.html', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=ac)); g.goto('https://waad.test/accountants.html'); g.wait_for_selector('#lfap')
+    g.fill('#lfap [name=name]', 'مكتب الميزان'); g.select_option('#lfap [name=ft]', 'individual'); g.fill('#lfap [name=lic]', 'A-1234'); g.fill('#lfap [name=scope]', 'مراجعة الحسابات'); g.select_option('#lfap [name=city]', 'الرياض'); g.fill('#lfap [name=addr]', 'حي العليا شارع 5'); g.click('#lfnext')
+    ok('اختر ما يقدمه المكتب' in g.inner_text('#lfmsg'), 'accountants (0380): what the office offers is asked'); g.check('#lfap [name=of][value=audit]'); g.click('#lfnext')
+    g.fill('#lfap [name=contact]', 'محاسب الاختبار'); g.select_option('#lfap [name=role]', 'accountant'); g.fill('#lfap [name=phone]', '0551234567'); g.fill('#lfap [name=email]', 'office@example.com'); g.click('#lfnext')
+    for x in ('c1', 'c2', 'c3', 'c4'): g.check('#lfap [name=%s]' % x)
+    g.click('#lfsend'); g.locator('#lfmsg', has_text='بقيت خطوة').wait_for(timeout=5000); ap = [_json.loads(b)['p'] for u, b in sent if u.endswith('/rest/v1/rpc/law_firm_apply')]
+    ok(len(ap) == 1 and ap[0]['kind'] == 'acct' and ap[0]['offers'] == ['audit'] and ap[0]['license_scope'] == 'مراجعة الحسابات' and ap[0]['consents']['verify'] is True, 'accountants (0380): the application goes with its kind, its offers and what the licence covers')
     # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
     import mimetypes
     LANGS = ['', 'en', 'ur', 'hi', 'tl', 'bn', 'zh']; gone = []
@@ -156,7 +172,7 @@ with sync_playwright() as pw:
     for l in LANGS:
         base = 'https://site.test/' + (l + '/' if l else '')
         gone.clear(); h.goto(base + 'status.html', wait_until='domcontentloaded')
-        h.wait_for_function("document.querySelectorAll('#sttab .badge').length === 3")
+        until(h, "document.querySelectorAll('#sttab .badge').length === 3")
         t = h.inner_text('#stall').strip(); clock = h.inner_text('#stat')
         if h.locator('#sttab .badge.bad').count() or t != (word.get(l) or xl[l]['كل الخدمات تعمل']) or not re.fullmatch(r'\d\d:\d\d:\d\d', clock) or re.search('[٠-٩]', clock) or gone: wrong.append((l or 'ar', t, clock, gone[:2]))
         # «Ask Rasheed» on the same page: it opens, answers in the page's language (English in the five more), and its links exist
@@ -186,7 +202,7 @@ with sync_playwright() as pw:
     c3 = b.new_context(locale='ar-SA'); c3.route(re.compile(r'^https?://'), lambda r: r.abort()); c3.route(re.compile(r'https://[^/]*supabase\.co/'), pub)
     v = c3.new_page(); v.goto('file://' + os.path.join(SITE, 'lead.html') + '?k=' + key); v.wait_for_selector('#f input[name=phone]'); v.press_sequentially('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧') if hasattr(v, 'press_sequentially') else v.type('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧')
     ok(v.input_value('#f input[name=phone]') == '0551234567', 'lead form: Arabic digits become 0-9 while typing')
-    v.click('#f button'); v.wait_for_function("document.querySelector('#f .err').textContent"); t1 = v.inner_text('#f .err'); v.click('#f button'); v.wait_for_function("t => document.querySelector('#f .err').textContent && document.querySelector('#f .err').textContent !== t", arg=t1); t2 = v.inner_text('#f .err')
+    v.click('#f button'); until(v, "document.querySelector('#f .err').textContent"); t1 = v.inner_text('#f .err'); v.click('#f button'); until(v, "t => document.querySelector('#f .err').textContent && document.querySelector('#f .err').textContent !== t", arg=t1); t2 = v.inner_text('#f .err')
     ok('تعذر الإرسال' in t1 and 'relation' not in t1 and t2 == 'رقم الجوال غير صحيح', 'lead form: a technical refusal is said in plain words, the form\'s own words stay %s' % [t1, t2])
     ok(all('var say = function' in open(os.path.join(SITE, x), encoding='utf-8').read() and 'textContent = x.message' not in open(os.path.join(SITE, x), encoding='utf-8').read() for x in ('shop.html', 'lead.html', 'chat.html')), 'shop, lead form and chat: every refusal goes through the same words')
     # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
@@ -208,7 +224,7 @@ with sync_playwright() as pw:
     for l in LANGS:
         base = 'https://site.test/' + (l + '/' if l else '')
         gone.clear(); h.goto(base + 'status.html', wait_until='domcontentloaded')
-        h.wait_for_function("document.querySelectorAll('#sttab .badge').length === 3")
+        until(h, "document.querySelectorAll('#sttab .badge').length === 3")
         t = h.inner_text('#stall').strip(); clock = h.inner_text('#stat')
         if h.locator('#sttab .badge.bad').count() or t != (word.get(l) or xl[l]['كل الخدمات تعمل']) or not re.fullmatch(r'\d\d:\d\d:\d\d', clock) or re.search('[٠-٩]', clock) or gone: wrong.append((l or 'ar', t, clock, gone[:2]))
         # «Ask Rasheed» on the same page: it opens, answers in the page's language (English in the five more), and its links exist
@@ -233,7 +249,7 @@ with sync_playwright() as pw:
     for w in (360, 390, 1001, 1100, 1280, 1366, 1440):
         g2.set_viewport_size({'width': w, 'height': 800})
         for l in LANGS:
-            for p in ('index.html', 'partners.html', 'pricing.html'):
+            for p in ('index.html', 'partners.html', 'accountants.html', 'pricing.html'):
                 g2.goto('https://site.test/' + (l + '/' if l else '') + p, wait_until='load'); g2.evaluate('document.fonts.ready')
                 o = g2.evaluate("""() => { const W = document.documentElement.clientWidth, b = [...document.querySelectorAll('header .bar > *, header nav a')].filter(x => x.offsetWidth).map(x => x.getBoundingClientRect());
                   return Math.round(Math.max(document.documentElement.scrollWidth - W, Math.max(...b.map(r => r.right)) - W, -Math.min(...b.map(r => r.left)))); }""")

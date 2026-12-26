@@ -35,15 +35,16 @@ const LAW82 = (() => {
   const letter = (i, en) => en ? 'abcdefghijk'[i] : '\u0623\u0628\u062C\u062F\u0647\u0648\u0632\u062D\u0637\u064A\u0643'[i];   // the article's own lettering
   // a paper is good on its last day; the latest one of the whole company counts, a branch's own paper is only pointed at
   const bid = (docs, on, day) => PAPERS.filter(p => !p[2] || on[p[2]]).map(([l, k]) => {
-    const mine = (docs || []).filter(d => d.doc_type === k), co = mine.filter(d => !d.branch_id).sort((a, b) => String(b.expiry_date || '').localeCompare(String(a.expiry_date || ''))), d = co[0];
-    const st = !d ? (mine.length ? 'branch' : 'missing') : !d.expiry_date ? 'nodate' : d.expiry_date < day ? 'expired' : 'ok';
+    const mine = (docs || []).filter(d => d.doc_type === k), co = mine.filter(d => !d.branch_id).sort((a, b) => String(b.confirm_due || b.expiry_date || '').localeCompare(String(a.confirm_due || a.expiry_date || ''))), d = co[0];
+    // the register: no end date under the law M/83 (Art. 11); the date of its next yearly confirmation comes first, then a date typed under the old law
+    const st = d && k === 'cr' && (d.confirm_due || !d.expiry_date) ? (!d.confirm_due ? 'ask' : d.confirm_due < day ? 'confirm' : 'ok') : !d ? (mine.length ? 'branch' : 'missing') : !d.expiry_date ? 'nodate' : d.expiry_date < day ? 'expired' : 'ok';
     return { l, k, st, doc: d || null }; });
-  const bidReady = rows => rows.every(r => r.st === 'ok');
+  const bidBad = rows => rows.filter(r => r.st !== 'ok' && r.st !== 'ask').length, bidReady = rows => rows.every(r => r.st === 'ok');   // «ask» is neither ready nor missing
 
   const W25 = { limit: 187500, start: '2027-02-01' };
   // over = the standard-rated sales alone pass the limit in a year; maybe = only with zero-rated ones; ask = nothing here settles it
   const wave = years => { const y = years || [], over = y.filter(x => +x.std > W25.limit).map(x => x.year), m = y.filter(x => +x.std + +(x.zero || 0) > W25.limit).map(x => x.year);
     return over.length ? { st: 'over', years: over } : m.length ? { st: 'maybe', years: m } : { st: 'ask', years: [] }; };
-  return { KINDS, BY_MEASURE, MIN_UNITS, units, sheet, PAPERS, letter, bid, bidReady, W25, wave };
+  return { KINDS, BY_MEASURE, MIN_UNITS, units, sheet, PAPERS, letter, bid, bidBad, bidReady, W25, wave };
 })();
 if (typeof module !== 'undefined') module.exports = LAW82;

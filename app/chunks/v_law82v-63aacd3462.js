@@ -7,6 +7,11 @@ const TD_MISS = { st_s: 'المتدربون من الطلاب السعوديين
   n_gr_s: 'الخريجون السعوديون في خطة العام القادم', n_gr_o: 'الخريجون غير السعوديين في خطة العام القادم', n_budget: 'موازنة التدريب للعام القادم', n_wages: 'أجور العاملين المتوقعة للعام القادم', n_kinds: 'أنواع التدريب للعام القادم' };
 const TD_FIX = { hours: 'دورات بلا عدد ساعات، وساعاتها لا تدخل في المتوسط', kind: 'دورات بلا نوع، فلا تُحسب وحداتها', measure: 'دورات تنقصها المدة بأيام العمل أو الساعات الدراسية', cost: 'دورات تكلفتها صفر، تأكد أنها بلا تكلفة', open: 'دورات انتهت ولم تُسجل نتيجة بعض متدربيها' };
 const tdV = (v, m) => v == null ? `<span class="badge wait">${esc(tr('ينقص'))}</span>` : m === 'm' ? money(v) : `<span class="num">${esc(String(v) + (m === '%' ? '%' : ''))}</span>`;
+// the payrolls that are missing: the month, the group, a draft or none; then the pay that is told and not added
+const tdOut = d => +((d.wage_out || {}).oc || 0) + +((d.wage_out || {}).fs || 0);
+const tdGaps = d => { const g = d.wage_gaps || [], o = d.wage_out || {}, many = g.some(x => x.group), st = x => tr(x.st === 'draft' ? 'لم يُعتمد' : 'لا يوجد');
+  return (g.length ? `<li id="tdw">${esc(tr('الأجور غير مكتملة، والمعتمد منها حتى الآن'))} ${money(d.wages)}. ${esc(tr('ينقصها'))}:<ul style="margin:0;padding-inline-start:18px">${g.map(x => `<li><span class="num">${x.m}/${d.year}</span> · ${x.st === 'out' ? `${esc(tr('موظفون ليسوا في أي مسير'))}: <b class="num">${x.n}</b>` : x.week ? esc(tr('مسيرات أسبوعية')) + ` <b class="num">${x.n}</b>` : x.group ? `<span data-nt>${esc(LANG === 'en' && x.group_en ? x.group_en : x.group)}</span>` : esc(tr(many ? 'المسير الرئيسي' : 'مسير الشهر'))}${x.st === 'out' ? '' : ' · ' + esc(st(x))}</li>`).join('')}</ul></li>` : '')
+    + (o.oc ? `<li>${esc(tr('مسيرات خارج الدورة معتمدة لم تُجمع مع الأجور'))}: <b class="num">${o.oc}</b></li>` : '') + (o.fs ? `<li>${esc(tr('مخالصات فيها أجر الشهر الأخير لم يُجمع مع الأجور'))}: <b class="num">${o.fs}</b></li>` : ''); };
 VIEWS['#/traindisc'] = async (page, arg, q) => {
   if (!hrCan('hr_train')) { page.innerHTML = `<div class="err">${esc(tr('غير مصرح'))}</div>`; return; }
   const td = today(), last = +td.slice(0, 4), dflt = td.slice(5) >= '12-15' ? last : last - 1, y = Math.min(Math.max(+(q && q.get('y')) || dflt, 2023), last);
@@ -29,10 +34,10 @@ VIEWS['#/traindisc'] = async (page, arg, q) => {
       ${f.kinds ? `<p>${esc(tr('أنواع تدريب الطلاب والخريجين'))}: <span data-nt>${esc(f.kinds)}</span></p>` : ''}
       ${h3('خطة العام القادم')}${pairs([row('العاملون', ...two(s.next.workers)), row('الطلاب', ...two(s.next.students)), row('الخريجون الباحثون عن عمل', ...two(s.next.graduates))])}${vals1([one('الموازنة الإجمالية لأنشطة التدريب', s.next.budget, 'm'), one('أجور العاملين المتوقعة', s.next.wages, 'm'), one('نسبة الموازنة من أجور العاملين', s.next.pct, '%')])}
       <p>${esc(tr('أنواع التدريب وأنشطته'))}: ${s.next.kinds ? `<span data-nt>${esc(s.next.kinds)}</span>` : tdV(null)}</p>
-      <p class="muted small">${esc(tr('متوسط الساعات = ساعات الدورات المكتملة ÷ متوسط عدد العاملين. الأجور من الأجر الإجمالي في مسيرات الرواتب الشهرية المعتمدة. تُحسب الدورة في السنة التي انتهت فيها.'))}</p></div>
+      <p class="muted small">${esc(tr('متوسط الساعات = ساعات الدورات المكتملة ÷ متوسط عدد العاملين. الأجور من الأجر الإجمالي في المسيرات الشهرية والأسبوعية المعتمدة لكل المجموعات، والأسبوع في السنة التي ينتهي فيها. تُحسب الدورة في السنة التي انتهت فيها.'))}</p></div>
     <div class="card" id="tdm"><h2>${esc(tr('ما ينقص الورقة'))}</h2>
-      ${s.miss.length || s.fix.length || (d.wage_gaps || []).length || !d.pay ? `<ul style="margin:0;padding-inline-start:18px">${s.fix.map(([k, n]) => `<li>${esc(tr(TD_FIX[k]))}: <b class="num">${n}</b></li>`).join('')}
-        ${!d.pay ? `<li>${esc(tr('الأجور لا تظهر لك، اطلبها ممن يرى الرواتب'))}</li>` : (d.wage_gaps || []).length ? `<li>${esc(tr('أشهر بلا مسير رواتب معتمد'))}: <span class="num">${d.wage_gaps.join('، ')}</span></li>` : ''}
+      ${s.miss.length || s.fix.length || (d.wage_gaps || []).length || tdOut(d) || !d.pay ? `<ul style="margin:0;padding-inline-start:18px">${s.fix.map(([k, n]) => `<li>${esc(tr(TD_FIX[k]))}: <b class="num">${n}</b></li>`).join('')}
+        ${!d.pay ? `<li>${esc(tr('الأجور لا تظهر لك، اطلبها ممن يرى الرواتب'))}</li>` : tdGaps(d)}
         ${s.miss.map(k => `<li>${esc(tr(TD_MISS[k]))}</li>`).join('')}</ul>` : `<p>${esc(tr('لا ينقصها شيء.'))}</p>`}
       ${(d.gaps || []).length ? `<div id="tdg">${tbl([{ t: 'الدورة', h: g => `<span data-nt>${esc(LANG === 'en' && g.title_en ? g.title_en : g.title)}</span>` }, { t: 'ينقص', h: g => [g.kind && 'النوع', g.hours && 'الساعات', g.measure && 'المدة بالأيام أو الساعات الدراسية', g.cost && 'التكلفة صفر', g.open && 'نتيجة الحضور'].filter(Boolean).map(t => `<span class="badge wait">${esc(tr(t))}</span>`).join(' ') }], d.gaps, { onRow: true, search: false })}</div>` : ''}</div>
     <div class="card" id="tdu"><h2>${esc(tr('الوحدات التدريبية'))}</h2><p>${esc(tr('لا تقل مدة التدريب المفصح عنها عن 8 وحدات لكل متدرب في السنة.'))}</p>

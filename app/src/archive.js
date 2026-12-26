@@ -53,15 +53,17 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     const m = modal(d ? tr('تعديل مستند') : tr('مستند جديد للمنشأة'), `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(CO_DOC_T).map(([k, t]) => opt(k, t[LANG === 'en' ? 1 : 0], v.doc_type)).join('')}</select>`)}
       ${field('الاسم أو الوصف', inp('title', v.title, 'maxlength="120"'))}${enF('title_en', v.title_en)}${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr" maxlength="60"'))}
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
+      <div data-cdcr>${field('موعد التأكيد السنوي القادم للسجل', `<input type="date" name="cfd" value="${esc(v.confirm_due || '')}">`)}</div>
       ${field('الفرع (رخصة البلدية والدفاع المدني لكل فرع)', `<select name="br">${none(v.branch_id, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, uN(b.name), v.branch_id)).join('')}</select>`)}
       ${field('المسؤول عن التجديد', `<select name="own">${none(v.owner_emp)}${Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp).map(e => opt(e.id, uT(e.full_name), v.owner_emp)).join('')}</select>`)}
       ${field('ملاحظات', inp('notes', v.notes, 'maxlength="500"'), 'wide')}${d ? '<div class="wide" id="cdf" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide"><button type="button" class="btn sm danger" id="cdd">' + esc(tr('حذف المستند')) + '</button></div>' : filePick()}</div>
       <p class="muted small">${esc(tr('يظهر التنبيه قبل الانتهاء بـ60 و30 يوما في الجرس والصفحة الرئيسية.'))}</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('اكتب اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
-        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes), branch_id: blank(f.br), owner_emp: blank(f.own) };
+        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), confirm_due: f.t === 'cr' ? blank(f.cfd) : null, notes: blank(f.notes), branch_id: blank(f.br), owner_emp: blank(f.own) };
         if (d) await db.upd('company_documents', { id: 'eq.' + d.id }, row);
         else { await saveWithFiles('company_doc', Object.assign(row, { company_id: S.cid }), $('#mform').files.files); }
         toast(tr('تم الحفظ')); route(); } });
+    { const s = m.querySelector('select[name=t]'), w = m.querySelector('[data-cdcr]'), on = () => { w.hidden = s.value !== 'cr'; }; s.addEventListener('change', on); on(); }   // 0382
     if (d) { fileBox($('#cdf', m), 'company_document_files', 'company_document_id', d.id).catch(() => {});
       $('#cdd', m).onclick = async () => { if (!await confirmBox(tr('حذف المستند'), tr('يُحذف المستند ومرفقاته.'), tr('حذف'))) return; try { await db.del('company_documents', { id: 'eq.' + d.id }); toast(tr('حُذف')); route(); } catch (er) { toast(er.message); } }; }
   }

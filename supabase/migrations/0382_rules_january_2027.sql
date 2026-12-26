@@ -137,13 +137,15 @@ begin
   if ind is distinct from 'hospitality' then return jsonb_build_object('on', false); end if;
   select m.answer into a from public.rule_marks m where m.company_id = p_company and m.rule = 'tourism' and m.year = 0;
   if a = 'no' then return jsonb_build_object('on', false, 'answer', a, 'can', public.rule_mark_ok(p_company, 'tourism')); end if;
-  return public.tourism_core(p_company, public.riyadh_today(), p_company in (select public.unscoped_cos())) || jsonb_build_object('on', true, 'answer', a, 'can', public.rule_mark_ok(p_company, 'tourism'));
+  return public.tourism_core(p_company, public.riyadh_today(), p_company in (select public.unscoped_cos())) || jsonb_build_object('on', true, 'whole', p_company in (select public.unscoped_cos()), 'answer', a, 'can', public.rule_mark_ok(p_company, 'tourism'));
 end $$;
 
 /* ================= 2. the papers of a government tender ================= */
 alter table public.company_documents drop constraint if exists company_documents_doc_type_check;
 alter table public.company_documents add constraint company_documents_doc_type_check check (doc_type in ('cr','municipal','chamber','civil_defense','lease','insurance','zakat','gosi','saudization','vat','other',
   'contractors','engineers','classification','local_content','wage_cert','sme','activity_licence'));
+-- the commercial register has no end date any more: its data are confirmed every year (law M/83, Art. 11), and it is suspended 90 days after a confirmation that fell due (Art. 15): uqn.gov.sa/details?p=26565
+alter table public.company_documents add column if not exists confirm_due date;
 
 /* ================= 3. the yearly training disclosure ================= */
 alter table public.trainings add column if not exists kind text check (kind in ('course','workshop','lecture','elearning','study','mentoring','ojt','rotation'));   -- the guide's table of training kinds
@@ -171,6 +173,32 @@ begin
   return public.train_due_core(p_company, public.riyadh_today());
 end $$;
 
+-- the wages of a year. A month may have several payrolls (one for each pay group, 0337: the database lets nobody stand in two of them) and daily workers are
+-- paid by the week (0179): every approved one is added, a week in the year it ends. Named as missing: a payroll still a draft, a group without a
+-- payroll while one of its people is in no payroll of that month, and a week not approved. Whoever changed his group stays covered by the payroll he is in.
+create or replace function public.train_wages(p_company uuid, p_year int, p_to date) returns table(total numeric, gaps jsonb, outside jsonb) language sql stable security definer set search_path = public as $$
+  with runs as materialized (select r.id, r.month m, r.group_id g, r.status <> 'draft' ok from public.payroll_runs r where r.company_id = p_company and r.year = p_year and r.month <= extract(month from p_to)),
+  paid as materialized (select r.m, l.employee_id, l.gross, r.ok from runs r join public.payroll_lines l on l.run_id = r.id),
+  weeks as materialized (select w.id, w.week_start, w.status <> 'draft' ok, (select coalesce(sum(l.gross), 0) from public.wage_week_lines l where l.week_id = w.id) gross from public.wage_weeks w
+      where w.company_id = p_company and w.week_end between make_date(p_year, 1, 1) and p_to),
+  mon as (select m, make_date(p_year, m, 1) ms, (make_date(p_year, m, 1) + interval '1 month - 1 day')::date me from generate_series(1, extract(month from p_to)::int) m),
+  staff as materialized (select e.id, e.pay_group_id g, e.pay_basis b, e.hire_date h, e.end_date x from public.employees e where e.company_id = p_company),
+  -- the months with no payroll at all, by group
+  none as (select distinct mon.m, s.g from mon join staff s on s.b = 'monthly' and s.h <= mon.me and (s.x is null or s.x >= mon.ms)
+      where not exists(select 1 from runs r where r.m = mon.m and r.g is not distinct from s.g) and not exists(select 1 from paid p where p.m = mon.m and p.employee_id = s.id) and not (s.x between mon.ms and mon.me and public.fs_covers(s.id, mon.ms))),
+  -- employed the whole month, in no payroll of it, though his group has one
+  lost as (select mon.m, count(*)::int n from mon join staff s on s.b = 'monthly' and s.h <= mon.ms and (s.x is null or s.x >= mon.me) and mon.me <= p_to
+      where exists(select 1 from runs r where r.m = mon.m and r.g is not distinct from s.g) and not exists(select 1 from paid p where p.m = mon.m and p.employee_id = s.id) and not (s.x is not null and public.fs_covers(s.id, mon.ms)) group by mon.m),
+  wk as (select extract(month from d + 6)::int m, coalesce(w.id is not null, false) draft from generate_series(make_date(p_year, 1, 1) - extract(dow from make_date(p_year, 1, 1))::int, p_to - 6, interval '7 days') gs cross join lateral (select gs::date d) z
+      left join weeks w on w.week_start = d where not coalesce(w.ok, false) and (w.id is null or w.gross > 0) and d + 6 >= make_date(p_year, 1, 1)
+       and exists(select 1 from staff s where s.b = 'daily' and s.h <= d + 6 and (s.x is null or s.x >= d) and not exists(select 1 from paid p where p.m = extract(month from d + 6) and p.employee_id = s.id))),
+  gap as (select r.m, 'draft' st, r.g, 1 n, false week from runs r where not r.ok union all select m, 'none', g, 1, false from none union all select m, 'out', null, n, false from lost union all select m, case when draft then 'draft' else 'none' end, null, count(*)::int, true from wk group by m, draft)
+  select (select coalesce(sum(gross), 0) from paid where ok) + (select coalesce(sum(gross), 0) from weeks where ok),
+    coalesce((select jsonb_agg(jsonb_build_object('m', q.m, 'st', q.st, 'week', q.week, 'n', q.n, 'group', g.name, 'group_en', g.name_en) order by q.m, q.week, g.name nulls first, q.st) from gap q left join public.pay_groups g on g.id = q.g), '[]'::jsonb),
+    -- approved pay that is in neither: told, not added
+    jsonb_build_object('oc', (select count(*) from public.pay_oc_runs o where o.company_id = p_company and o.year = p_year and o.month <= extract(month from p_to) and o.status <> 'draft'),
+      'fs', (select count(*) from public.final_settlements f where f.company_id = p_company and f.wage_in and f.status in ('approved', 'paid') and f.end_date between make_date(p_year, 1, 1) and p_to)) $$;
+
 create or replace function public.train_disclosure(p_company uuid, p_year int) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare td date := public.riyadh_today(); d1 date; d2 date; av numeric; pay boolean;
 begin
@@ -179,26 +207,26 @@ begin
   if p_year is null or p_year not between 2023 and extract(year from td)::int then raise exception 'السنة غير صحيحة'; end if;
   d1 := make_date(p_year, 1, 1); d2 := least(td, make_date(p_year, 12, 31)); av := public.train_avg(p_company, d1, d2); pay := public.rule_pay_ok(p_company);
   return (with t as materialized (select x.*, public.train_units(x.kind, x.hours, x.measure) u from public.trainings x where x.company_id = p_company and coalesce(x.end_date, x.start_date) between d1 and d2),
-    att as materialized (select a.training_id, a.employee_id, a.status, e.is_saudi from public.training_attendees a join t on t.id = a.training_id join public.employees e on e.id = a.employee_id and e.company_id = p_company),
-    per as (select att.employee_id, att.is_saudi, sum(t.u) u, bool_or(t.u is null) unk from att join t on t.id = att.training_id where att.status = 'completed' group by 1, 2),
+    att as materialized (select a.training_id, a.employee_id, a.status, e.is_saudi, t.kind, t.hours, t.u from public.training_attendees a join t on t.id = a.training_id join public.employees e on e.id = a.employee_id and e.company_id = p_company),
+    -- the guide counts a study for Saudi workers only
+    per as (select att.employee_id, att.is_saudi, sum(case when att.kind = 'study' and not att.is_saudi then 0 else att.u end) u, bool_or(att.u is null and (att.kind is distinct from 'study' or att.is_saudi)) unk from att where att.status = 'completed' group by 1, 2),
     el as (select distinct c.employee_id, e.is_saudi from public.course_attempts c join public.employees e on e.id = c.employee_id and e.company_id = p_company where c.company_id = p_company and c.passed and (c.taken_at at time zone 'Asia/Riyadh')::date between d1 and d2),
-    mon as (select m, (make_date(p_year, m, 1) + interval '1 month - 1 day')::date me, (select r.id from public.payroll_runs r where r.company_id = p_company and r.year = p_year and r.month = m and r.status in ('approved', 'paid')) run
-              from generate_series(1, extract(month from d2)::int) m),
+    opn as (select att.training_id, count(*) n from att where att.status = 'enrolled' group by 1),
+    wag as materialized (select w.* from public.train_wages(p_company, p_year, d2) w where pay),
     pl as (select * from public.training_plans p where p.company_id = p_company and p.year = p_year + 1 and p.status <> 'cancelled')
     select jsonb_build_object('year', p_year, 'from', d1, 'to', d2, 'ended', d2 = make_date(p_year, 12, 31), 'avg', round(av, 1), 'over', av >= 50, 'pay', pay,
       'saudi', (select count(*) from per where is_saudi), 'other', (select count(*) from per where not is_saudi),
       'el_saudi', (select count(*) from el where is_saudi), 'el_other', (select count(*) from el where not is_saudi),
-      'hours', (select coalesce(sum(t.hours), 0) from att join t on t.id = att.training_id where att.status = 'completed'),
+      'hours', (select coalesce(sum(att.hours), 0) from att where att.status = 'completed'),
       'cost', (select coalesce(sum(t.cost), 0) from t),
       'low', jsonb_build_object('saudi', (select count(*) from per where is_saudi and not unk and u < 8), 'other', (select count(*) from per where not is_saudi and not unk and u < 8)),
       'unknown', jsonb_build_object('saudi', (select count(*) from per where is_saudi and unk and coalesce(u, 0) < 8), 'other', (select count(*) from per where not is_saudi and unk and coalesce(u, 0) < 8)),
-      'kinds', coalesce((select jsonb_agg(jsonb_build_object('kind', k.kind, 'n', k.n, 'saudi', k.s, 'other', k.o) order by k.kind nulls last) from (select t.kind, count(distinct t.id) n, count(distinct att.employee_id) filter (where att.is_saudi) s,
-          count(distinct att.employee_id) filter (where not att.is_saudi) o from t left join att on att.training_id = t.id and att.status = 'completed' group by t.kind) k), '[]'::jsonb),
+      'kinds', coalesce((select jsonb_agg(jsonb_build_object('kind', k.kind, 'n', k.n, 'saudi', k.s, 'other', k.o) order by k.kind nulls last) from (select t.kind, count(*) n, coalesce(max(c.s), 0) s, coalesce(max(c.o), 0) o from t left join (select att.kind, count(distinct att.employee_id) filter (where att.is_saudi) s,
+          count(distinct att.employee_id) filter (where not att.is_saudi) o from att where att.status = 'completed' group by att.kind) c on c.kind is not distinct from t.kind group by t.kind) k), '[]'::jsonb),
       'gaps', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'title_en', t.title_en, 'kind', t.kind is null, 'hours', t.hours is null, 'measure', t.kind in ('study', 'ojt', 'rotation') and t.measure is null, 'cost', t.cost = 0,
-          'open', (select count(*) from att where att.training_id = t.id and att.status = 'enrolled')) order by t.start_date)
-        from t where t.kind is null or t.hours is null or (t.kind in ('study', 'ojt', 'rotation') and t.measure is null) or t.cost = 0 or exists(select 1 from att where att.training_id = t.id and att.status = 'enrolled')), '[]'::jsonb),
-      'wages', case when pay then (select coalesce(sum(l.gross), 0) from public.payroll_lines l join mon on mon.run = l.run_id) end,
-      'wage_gaps', case when pay then (select coalesce(jsonb_agg(m order by m), '[]'::jsonb) from mon where run is null and exists(select 1 from public.employees e where e.company_id = p_company and e.hire_date <= mon.me and (e.end_date is null or e.end_date >= make_date(p_year, m, 1)))) end,
+          'open', coalesce(o.n, 0)) order by t.start_date)
+        from t left join opn o on o.training_id = t.id where t.kind is null or t.hours is null or (t.kind in ('study', 'ojt', 'rotation') and t.measure is null) or t.cost = 0 or o.n > 0), '[]'::jsonb),
+      'wages', (select w.total from wag w), 'wage_gaps', (select w.gaps from wag w), 'wage_out', (select w.outside from wag w),
       'tamheer', (select count(*) from public.support_programs s where s.company_id = p_company and s.program = 'tamheer' and s.start_on <= d2 and s.end_on >= d1),
       'plan', (select jsonb_build_object('n', count(*), 'people', sum(participants), 'no_people', count(*) filter (where participants is null), 'budget', sum(budget), 'no_budget', count(*) filter (where budget is null),
           'titles', coalesce(jsonb_agg(jsonb_build_object('t', title, 'e', title_en) order by quarter nulls last, title), '[]'::jsonb)) from pl),
@@ -257,7 +285,7 @@ begin
   on conflict (company_id, rule, year) do update set answer = excluded.answer, detail = excluded.detail, by_uid = excluded.by_uid, by_name = excluded.by_name, at = now();
 end $$;
 
-revoke all on function public.rule_mark_ok(uuid, text), public.rule_pay_ok(uuid), public.tourism_core(uuid, date, boolean), public.train_units(text, numeric, numeric), public.train_avg(uuid, date, date), public.train_due_core(uuid, date),
+revoke all on function public.rule_mark_ok(uuid, text), public.rule_pay_ok(uuid), public.tourism_core(uuid, date, boolean), public.train_units(text, numeric, numeric), public.train_avg(uuid, date, date), public.train_wages(uuid, int, date), public.train_due_core(uuid, date),
   public.wave25_linked(uuid), public.wave25_alert(uuid) from public, anon, authenticated;
 revoke all on function public.loc_tour_set(uuid, text, text), public.tourism_loc(uuid), public.train_due(uuid), public.train_disclosure(uuid, int), public.wave25_state(uuid), public.rule_mark_set(uuid, text, int, text, jsonb) from public, anon, authenticated;
 grant execute on function public.loc_tour_set(uuid, text, text), public.tourism_loc(uuid), public.train_due(uuid), public.train_disclosure(uuid, int), public.wave25_state(uuid), public.rule_mark_set(uuid, text, int, text, jsonb) to authenticated;
