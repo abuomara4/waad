@@ -53,8 +53,8 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
     if ($('#s9pins', page)) $('#s9pins', page).onclick = async e => { try { await busy(e.target, () => db.rpc('pos_sup_pin_set', { p_company: S.cid, p_pin: $('#s9pin', page).value })); $('#s9pin', page).value = ''; toast(tr('حُفظ الرمز')); } catch (er) { toast(er.message); } };
     if ($('#s9log', page)) { const lg = await db.get('pos_sup_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 200 }).catch(() => []), us = await membersNamed(lg.flatMap(x => [x.cashier, x.supervisor]));
       const un = {}; us.forEach(m => un[m.user_id] = m.name);
-      const AC = { return: 'مرتجع', cancel: 'إلغاء طلب', drawer: 'فتح الدرج', fail: 'رمز خاطئ' };
-      $('#s9log', page).innerHTML = tbl([{ t: 'الوقت', h: x => x5Time(x.at) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'fail' ? 'bad' : ''}">${esc(tr(AC[x.action]))}</span>` }, { t: 'الكاشير', h: x => esc(un[x.cashier] || '') }, { t: 'المشرف', h: x => esc(un[x.supervisor] || '—') }, { t: 'السبب', h: x => esc(uN(x.reason) || '') }], lg, { empty: 'لا يوجد شيء بعد' }); }
+      const AC = { return: 'مرتجع', cancel: 'إلغاء طلب', drawer: 'فتح الدرج', fail: 'رمز خاطئ', find: 'بحث عن إيصال فرع آخر', find_no: 'بحث لم يطابق إيصالا' };
+      $('#s9log', page).innerHTML = tbl([{ t: 'الوقت', h: x => x5Time(x.at) }, { t: 'الإجراء', h: x => `<span class="badge ${/^(fail|find_no)$/.test(x.action) ? 'bad' : ''}">${esc(tr(AC[x.action]))}</span>` }, { t: 'الكاشير', h: x => esc(un[x.cashier] || '') }, { t: 'المشرف', h: x => esc(un[x.supervisor] || '—') }, { t: 'السبب', h: x => esc(uN(x.reason) || '') }], lg, { empty: 'لا يوجد شيء بعد' }); }
     return;
   }
   if (t === 'shop') {

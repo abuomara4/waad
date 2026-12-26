@@ -29,8 +29,8 @@ VIEWS['#/dunning'] = async page => {
 };
 async function dunDialog(c, lang) {
   let url = ''; try { url = location.origin + location.pathname + '#/portal/' + await db.rpc('portal_link_get', { p_party: c.party_id }); } catch (e) { url = ''; }
-  const txt = dunText(c, lang, url), sub = lang === 'en' ? `Payment reminder: ${(S.company || {}).name || ''}` : `تذكير بفواتير مستحقة: ${(S.company || {}).name || ''}`, q = encodeURIComponent;
-  const d = modal(tr('تذكير العميل') + ' · ' + uN(c.name), `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(plainSar(txt))}</textarea>
+  const txt = sarWords(dunText(c, lang, url)), sub = lang === 'en' ? `Payment reminder: ${(S.company || {}).name || ''}` : `تذكير بفواتير مستحقة: ${(S.company || {}).name || ''}`, q = encodeURIComponent;
+  const d = modal(tr('تذكير العميل') + ' · ' + uN(c.name), `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(txt)}</textarea>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${c.phone ? `<a class="btn wa" id="dwa" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}</a>` : ''}
       ${c.email ? `<a class="btn" id="dgm" target="_blank" rel="noopener" href="#">Gmail</a><a class="btn" id="dol" target="_blank" rel="noopener" href="#">Outlook</a><a class="btn" id="dml" href="#">${esc(tr('تطبيق البريد'))}</a>` : ''}
       <button type="button" class="btn" id="dcp">${esc(tr('نسخ الرسالة'))}</button></div>

@@ -127,7 +127,7 @@ async function penDetail(page, id) {
   if ($('#papl', page)) $('#papl', page).onclick = async () => { if (!await confirmBox('توقيع الجزاء', 'سيصدر القرار: ' + penTxt + '. تأكد من إبلاغ العامل كتابة.', 'توقيع الجزاء')) return;
     try { await db.rpc('pen_decide', { p_id: id, p_apply: true, p_notified: $('#pnot', page).value, p_note: null }); toast('صدر الجزاء'); route(); refreshCounts(); } catch (er) { toast(er.message); } };
   if ($('#pdrop', page)) $('#pdrop', page).onclick = () => modal('حفظ المخالفة', field('سبب الحفظ', '<textarea name="n" rows="2"></textarea>'), { ok: 'حفظ المخالفة', onOk: async f => { await db.rpc('pen_decide', { p_id: id, p_apply: false, p_notified: null, p_note: f.n }); toast('حُفظت المخالفة'); route(); } });
-  const gd = async ov => { try { const back = await db.rpc('pen_grievance_decide', { p_id: id, p_overturn: ov, p_note: $('#gnote', page).value }); toast(ov && n0(back) ? tr('أُلغي الجزاء، ويعود للموظف في المسير القادم') + ' ' + money(back) : 'تم'); route(); refreshCounts(); } catch (er) { toast(er.message); } };
+  const gd = async ov => { try { const back = await db.rpc('pen_grievance_decide', { p_id: id, p_overturn: ov, p_note: $('#gnote', page).value }); const gone = ov && n0(back) && e.end_date && e.end_date < today(); if (!gone) toast(ov && n0(back) ? tr('أُلغي الجزاء، ويعود للموظف في المسير القادم') + ' ' + money(back) : 'تم'); route(); if (gone) s81FineBack(p.employee_id, back); refreshCounts(); } catch (er) { toast(er.message); } };
   if ($('#gup', page)) $('#gup', page).onclick = () => gd(false);
   if ($('#gov', page)) $('#gov', page).onclick = () => gd(true);
 }

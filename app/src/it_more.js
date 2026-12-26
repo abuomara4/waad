@@ -581,7 +581,7 @@ const IT_MORE = {
       box.innerHTML = `<a href="#/it?t=reviews" class="small back">${esc(tr('مراجعات الصلاحيات'))}</a>`;
       const c = itCard(box, { title: r.no + ' · ' + r.title, rows: items, empty: 'لا توجد بنود', note: tr('موعد الانتهاء') + ' ' + r.due_on + ' · ' + tr('لم يُقرر') + ': ' + items.filter(i => !i.decision).length,
         head: r.status === 'open' ? `<button class="btn" id="itrc">${esc(tr('إغلاق المراجعة'))}</button>` : '',
-        cols: [{ t: 'الموظف', h: i => esc(uT(i.person) || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i.level) || '—') },
+        cols: [{ t: 'الموظف', h: i => esc(uT(i.person) || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i)) },
           { t: 'المراجع', h: i => esc(i.reviewer_name || '—') }, { t: 'القرار', h: i => i.decision ? `<span class="badge ${i.decision === 'keep' ? 'ok' : 'bad'}">${esc(tr(i.decision === 'keep' ? 'إبقاء' : 'سحب'))}</span> <span class="small muted">${esc(i.decided_by || '')}${i.note ? ' · ' + esc(uN(i.note)) : ''}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }] });
       if ($('#itrc', c)) $('#itrc', c).onclick = async () => { const x = await db.rpc('it_review_close', { p_id: cur }); toast(tr('أُغلقت المراجعة') + ' · ' + tr('لم يُقرر') + ' ' + x.undecided); route(); };
       return; }
@@ -630,7 +630,7 @@ const IT_MORE = {
     itCard(box, { title: 'التعارضات القائمة', rows: conf, empty: 'لا توجد تعارضات', cols: [{ t: 'الموظف', h: c => esc(uN(c.name)) }, { t: 'القاعدة', h: c => esc(c.rule) }, { t: 'يجمع', h: c => esc(c.a) + ' <b>+</b> ' + esc(c.b) }] });
     itCard(box, { title: 'مستخدمو وعد وصلاحياتهم', rows: wa, empty: 'لا يوجد', note: 'تُعدّل من صفحة المستخدمين (للمالك ومدير النظام)، وتدخل في مراجعات الصلاحيات تلقائيا.',
       cols: [{ t: 'المستخدم', h: m => esc(uN(m.name)) + (m.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') }, { t: 'الدور', h: m => esc(tr(ROLES[m.role] || m.role)) + (m.extra_roles.length ? ' + ' + m.extra_roles.map(r => esc(tr(ROLES[r] || r))).join('، ') : '') },
-        { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(p => esc(itLevel(p))).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
+        { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(p => esc(itPermW(p))).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
     if (has('owner', 'admin')) { const sb = document.createElement('div'); sb.className = 'card'; sb.id = 'sod'; sb.style.marginTop = '14px'; box.appendChild(sb); await sodCard(sb, true); }   // «زائدة» 2026-12-22: was #/sod in finance
   },
   // 0303: phishing drills inside Waad — a realistic notice in the staff's bell; opening it counts as a click, reporting it is the right answer

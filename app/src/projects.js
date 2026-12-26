@@ -9,6 +9,8 @@ const TS_STATUS = { submitted: ['بانتظار الاعتماد', 'wait'], appr
 const prjOffice = () => has('owner', 'admin') || can('proj');   // runs all projects; otherwise a manager of his own projects (0125)
 const prjPeople = async () => { if (isHR() || has('finance')) return employeesMap(true);   // 0371: a project manager got only the people whose files he reads (54 of 500)
    const m = {}; (await db.rpc('project_people', { p_company: S.cid })).forEach(e => m[e.id] = e); return m; };
+// 0376: names only, for whoever runs a project without the sales, purchasing or stock files (customer | supplier | item)
+const prjNames = kind => db.rpc('proj_names', { p_company: S.cid, p_kind: kind }).catch(() => kind === 'item' ? db.get('items', Object.assign(C(), { type: 'eq.stock', select: 'id,code,name,unit,active', order: 'name' })) : db.get('parties', Object.assign(C(), { kind: 'eq.' + kind, select: 'id,name,active', order: 'name' }))).catch(() => []);
 const prjBadge = s => `<span class="badge ${s === 'active' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'on_hold' ? 'wait' : 'info'}">${esc(tr(PRJ_STATUS[s] || s))}</span>`;
 const taskBadge = s => `<span class="badge ${s === 'done' ? 'ok' : s === 'doing' ? 'info' : 'wait'}">${esc(tr(TASK_STATUS[s] || s))}</span>`;
 const prjPct = v => v == null ? '—' : `<span class="num">${(+v).toFixed(0)}%</span>`;
@@ -48,13 +50,13 @@ VIEWS['#/projects'] = async (page, arg) => {
 };
 
 async function projectForm(p) {
-  const [parties, em, tpls, deps] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), prjPeople(),
+  const [parties, em, tpls, deps] = await Promise.all([prjNames('customer'), prjPeople(),
     p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []), db.get('departments', Object.assign(C(), { select: 'id,name,name_en', order: 'name' })).catch(() => [])]);
   const v = p || { billing: 'fixed', status: 'active' };
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   modal(p ? tr('تعديل المشروع') : tr('مشروع جديد'), `<div class="fg">
     ${field('اسم المشروع', inp('name', v.name, 'required maxlength="150"'), 'wide')}
-    ${field('العميل', `<select name="party_id">${none(v.party_id, tr('— بلا عميل —'))}${parties.map(x => opt(x.id, uN(x.name), v.party_id)).join('')}</select>`)}
+    ${field('العميل', `<select name="party_id">${none(v.party_id, tr('— بلا عميل —'))}${parties.filter(x => x.active !== false || x.id === v.party_id).map(x => opt(x.id, uN(x.name), v.party_id)).join('')}</select>`)}
     ${field('نوع العقد', `<select name="billing">${Object.entries(PRJ_BILLING).map(([k, t]) => opt(k, tr(t), v.billing)).join('')}</select>`)}
     ${field('قيمة العقد', inp('contract_value', v.contract_value, 'type="number" step="0.01" min="0"'))}
     ${field('سعر الساعة (للعقد بالساعة)', inp('hourly_rate', v.hourly_rate, 'type="number" step="0.01" min="0"'))}
@@ -92,7 +94,7 @@ async function projectView(page, id) {
     prjOffice() ? db.get('timesheets', Object.assign(C(), { project_id: 'eq.' + id, order: 'work_date.desc' })) : db.rpc('project_hours', { p_project: id }),
     db.get('project_milestones', Object.assign(C(), { project_id: 'eq.' + id, order: 'sort,start_date,created_at' })),
     db.get('project_members', Object.assign(C(), { project_id: 'eq.' + id })),
-    prjPeople(), db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []),
+    prjPeople(), prjNames('customer'),
     db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), db.rpc('timesheets_pending', { p_company: S.cid }).catch(() => [])]);
   if (!p) { page.innerHTML = `<div class="note">${esc(tr('المشروع غير موجود'))}</div>`; return; }
   const r = pnl.find(x => x.project_id === id) || {}, pg = r.progress || {};
@@ -162,7 +164,7 @@ async function projectView(page, id) {
         <div class="kanban" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${Object.keys(TASK_STATUS).map(s => `<div class="kcol" data-col="${s}" style="background:var(--soft);border-radius:10px;padding:8px;min-height:120px">
           <div class="small" style="font-weight:700;margin-bottom:6px">${esc(tr(TASK_STATUS[s]))} <span class="num muted">${col(s).length}</span></div>
           ${col(s).map(t => `<div class="kcard card" draggable="true" data-t="${t.id}" style="padding:8px 10px;margin:0 0 6px;cursor:grab">
-            <div>${esc(uT(t.title))}</div><div class="small muted">${esc(nm(em[t.assignee_id]))}${t.due_date ? ' · ' + fdate(t.due_date) : ''}${t.milestone_id ? ' · ' + esc(msName(t.milestone_id)) : ''}</div>
+            <div>${esc(uT(t.title))}</div><div class="small muted">${esc(nm(em[t.assignee_id]))}${t.due_date ? ' · ' + fdate(t.due_date) : ''}${t.milestone_id ? ' · ' + esc(msName(t.milestone_id)) : ''}</div>${t.report_note ? `<div class="small" data-tnote><span data-nt>${esc(t.report_note)}</span> <span class="muted num">${esc(saT(t.reported_at).slice(0, 10))}</span></div>` : ''}
             <div class="row" style="gap:4px;margin-top:4px">${s !== 'todo' ? `<button type="button" class="btn sm" data-mv="${t.id}" data-to="${s === 'done' ? 'doing' : 'todo'}" aria-label="${esc(tr('رجوع'))}">‹</button>` : ''}${s !== 'done' ? `<button type="button" class="btn sm" data-mv="${t.id}" data-to="${s === 'todo' ? 'doing' : 'done'}" aria-label="${esc(tr('التالي'))}">›</button>` : ''}
               <button type="button" class="btn sm" data-tedit="${t.id}">${esc(tr('تعديل'))}</button></div></div>`).join('')}</div>`).join('')}</div></div>`;
     const msForm = m => { const d = modal(m ? tr('تعديل المرحلة') : tr('مرحلة جديدة'), `<div class="fg">${field('اسم المرحلة', inp('name', m && m.name, 'required maxlength="150"'), 'wide')}

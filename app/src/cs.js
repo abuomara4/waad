@@ -434,10 +434,21 @@ async function csContractsView(page, q) {
 }
 
 /* ---------- complaints received through an authority ---------- */
+// 0376: whoever a complaint is given to reads it and answers it; the register itself stays with sales
+function csMyComplaints(page, rows) {
+  if (!rows.length) return csDeny(page);
+  const who = r => tr(r.authority === 'other' && r.authority_name ? r.authority_name : REG_A[r.authority]);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشكاوى عبر الجهات'))}</h1><div class="muted">${esc(tr('الشكاوى المسندة إليك: اقرأ الشكوى واكتب الرد المرسل للجهة قبل موعده.'))}</div></div></div>
+    <div class="card" id="regm">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الجهة', h: r => esc(who(r)) + (r.authority_ref ? ` <span class="num small">${esc(r.authority_ref)}</span>` : '') }, { t: 'ملخص الشكوى', h: r => `<span data-nt>${esc(String(r.summary || '').slice(0, 160))}</span>` },
+      { t: 'آخر موعد للرد', h: r => r.due_on ? `<span class="${r.status === 'open' && r.due_on <= today() ? 'bad' : ''}">${fdate(r.due_on)}</span>` : '—' }, { t: 'الحالة', h: r => `<span class="badge ${REG_S[r.status][1]}">${esc(tr(REG_S[r.status][0]))}</span>` }], rows, { onRow: true, cards: true })}</div>`;
+  bindRows(page, rows, r => modal(r.no, `<p class="small muted">${esc(who(r))}${r.authority_ref ? ' · <span class="num">' + esc(r.authority_ref) + '</span>' : ''} · ${esc(tr('الاستلام'))} ${fdate(r.received_on)}${r.due_on ? ' · ' + esc(tr('آخر موعد للرد')) + ' ' + fdate(r.due_on) : ''}</p><p data-nt style="white-space:pre-wrap">${esc(r.summary || '')}</p>
+    ${r.status !== 'open' ? `<div class="note"><b>${esc(tr('ردنا'))}</b><div data-nt style="white-space:pre-wrap">${esc(r.response || '')}</div></div>` : `<div class="fg">${field('ردنا', `<textarea name="response" rows="4" required maxlength="5000"></textarea>`, 'wide')}${field('تاريخ الرد', inp('on', today(), `type="date" required min="${esc(r.received_on)}" max="${today()}"`))}</div>`}`,
+    r.status !== 'open' ? {} : { ok: tr('تسجيل الرد'), onOk: async f => { await db.rpc('cs_reg_reply', { p_id: r.id, p_response: f.response, p_on: f.on }); toast(tr('تم الحفظ')); route(); } }));
+}
 VIEWS['#/complaints'] = async (page, arg, q) => {
   const [b, rows, cst, tks] = await Promise.all([csBase(), db.get('cs_reg_complaints', { company_id: 'eq.' + S.cid, order: 'received_on.desc' }).catch(() => []), db.get('cs_settings', { company_id: 'eq.' + S.cid }).catch(() => []),
     db.get('service_tickets', { company_id: 'eq.' + S.cid, kind: 'eq.complaint', select: 'id,no,subject', order: 'created_at.desc', limit: 300 }).catch(() => [])]);   // one round
-  if (!b || !b.me.admin) return csDeny(page);
+  if (!b || !b.me.admin) return csMyComplaints(page, rows.filter(r => r.owner_emp === S.emp));
   const rd = (cst[0] || {}).reg_due_days || {};
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشكاوى عبر الجهات'))}</h1><div class="muted">${esc(tr('شكاوى العملاء التي تصل عبر جهة رسمية: رقمها لدى الجهة، ومهلة الرد، والرد، والنتيجة.'))}</div></div><button class="btn pri" id="rgn">+ ${esc(tr('شكوى'))}</button></div>
     <div class="note small">${esc(tr('لا يحدد وعد مهلا نظامية للرد: اكتب المهلة كما وردت من الجهة، أو ضع مهلة منشأتك لكل جهة في إعدادات خدمة العملاء بعد التحقق منها لدى الجهة المختصة.'))}</div>

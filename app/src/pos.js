@@ -260,7 +260,7 @@ async function posHistory() {
   $$('[data-zc]', d).forEach(b => b.onclick = () => { d.close(); posClose(b.dataset.zc); });
 }
 // 0368: the slip of a till return (80 mm): the credit note the customer is entitled to, with what was given back and how
-async function posReturnSlip(noteId, refund, how) {
+async function posReturnSlip(noteId, refund, how, invNo) {   // invNo: the receipt of a sale of another branch, which he may not read
   const [n] = await db.get('credit_notes', { id: 'eq.' + noteId }); if (!n) return; const c = S.company || {}; let held = null;
   if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
     const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + noteId, select: 'qr,inv_type,status,last_error' }).catch(() => []); if (z && z.qr) n._zqr = z.qr; if (zatcaHeld(z)) held = z; }
@@ -270,7 +270,7 @@ async function posReturnSlip(noteId, refund, how) {
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.setAttribute('data-ret', ''); w.dir = 'rtl';
   w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(uN(c.name) || '')}</div>
       ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || uT(c.address))}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'إشعار دائن للفاتورة الضريبية المبسطة<br>Simplified Tax Invoice Credit Note' : 'إشعار مرتجع<br>Return'}</div>
-      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : '')}</span></div><div>السبب Reason: ${esc(uN(n.reason))}</div></div>
+      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : invNo || '')}</span></div><div>السبب Reason: ${esc(uN(n.reason))}</div></div>
     <table style="width:100%;border-collapse:collapse;margin-top:2mm">${ls.map(l => `<tr><td>${esc(im[l.item_id] || '')}<br><span class="num">${+l.qty} × ${moneyP(l.unit_price)}</span></td><td class="num" style="text-align:end;vertical-align:bottom">${money(l.amount)}</td></tr>`).join('')}</table>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الإجمالي قبل الضريبة', money(n.subtotal))}${ln('ضريبة القيمة المضافة', money(n.vat))}${ln('إجمالي المرتجع Total', money(n.total), 1)}
       ${refund > 0 ? ln(how === 'card' ? 'رُدّ إلى البطاقة Refunded to card' : 'رُدّ نقدا Refunded in cash', money(refund)) : ''}${r2(n0(n.total) - refund) > 0 ? ln('يُخصم من حسابكم To your account', money(r2(n0(n.total) - refund))) : ''}</div>

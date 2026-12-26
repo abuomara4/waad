@@ -30,12 +30,12 @@ VIEWS['#/marketing'] = async (page, arg) => {
       <div class="card kpi"><div class="muted small">${esc(tr('إجمالي الإنفاق'))}</div><div class="v num">${money(spent)}</div>${budget ? `<div class="small muted">${esc(tr('الميزانية'))}: <span class="num">${money(budget)}</span></div>` : ''}</div>
       <div class="card kpi"><div class="muted small">${esc(tr('عملاء محتملون من الحملات'))}</div><div class="v num">${leads}</div>${cpl != null ? `<div class="small muted">${esc(tr('تكلفة العميل'))}: <span class="num">${money(cpl)}</span></div>` : ''}</div>
       <div class="card kpi"><div class="muted small">${esc(tr('صفقات مكسوبة'))}</div><div class="v num">${won}</div><div class="small muted">${esc(tr('قيمتها المتوقعة'))}: <span class="num">${money(revenue)}</span></div></div>
-      <div class="card kpi"><div class="muted small">${esc(tr('فُوتر لعملاء الحملات'))}</div><div class="v num">${money(inv)}</div><div class="small muted">${esc(tr('حُصّل منهم'))}: <span class="num">${money(got)}</span></div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('فُوتر لعملاء الحملات'))}</div><div class="v num">${money(inv)}</div><div class="small muted">${esc(tr('قبل الضريبة'))} · ${esc(tr('حُصّل منهم شاملا الضريبة'))}: <span class="num">${money(got)}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('العائد على الإنفاق'))}</div><div class="v num ${roiCls(roi)}">${roi == null ? '—' : roi + '%'}</div></div></div>
     ${tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'الحملة', k: 'name' }, { t: 'القناة', h: c => esc(tr(MKT_CHANNEL[c.channel] || c.channel)) }, { t: 'الحالة', h: c => mktBadge(c.status) },
       { t: 'الميزانية', r: 1, h: c => money(c.budget) }, { t: 'الإنفاق', r: 1, h: c => money(c.spent) },
       { t: 'عملاء', r: 1, h: c => `<span class="num">${n0((rm[c.id] || {}).leads)}</span>` }, { t: 'مكسوبة', r: 1, h: c => `<span class="num">${n0((rm[c.id] || {}).won)}</span>` },
-      { t: 'القيمة المتوقعة', r: 1, h: c => money((rm[c.id] || {}).revenue) }, { t: 'المفوتر قبل الضريبة', r: 1, h: c => money((rm[c.id] || {}).invoiced) }, { t: 'المحصل شامل الضريبة', r: 1, h: c => money((rm[c.id] || {}).collected) }, { t: 'تكلفة العميل', r: 1, h: c => money((rm[c.id] || {}).cost_per_lead) },
+      { t: 'القيمة المتوقعة', r: 1, h: c => money((rm[c.id] || {}).revenue) }, { t: 'المفوتر قبل الضريبة', r: 1, h: c => money((rm[c.id] || {}).invoiced) }, { t: 'المحصل شاملا الضريبة', r: 1, h: c => money((rm[c.id] || {}).collected) }, { t: 'تكلفة العميل', r: 1, h: c => money((rm[c.id] || {}).cost_per_lead) },
       { t: 'العائد %', r: 1, h: c => { const v = (rm[c.id] || {}).roi_real; return v == null ? '—' : `<span class="num ${roiCls(v)}">${v}%</span>`; } }],
       camps, { empty: 'لا توجد حملات بعد، ابدأ بحملة جديدة', onRow: true })}
     <p class="small muted">${esc(tr(MKT_RULE))}</p>`;
@@ -84,7 +84,7 @@ async function campaignView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('عملاء محتملون'))}</div><div class="v num">${leads.length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('مكسوبة'))}</div><div class="v num">${won.length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('القيمة المتوقعة'))}</div><div class="v num">${money(revenue)}</div></div>
-      <div class="card kpi"><div class="muted small">${esc(tr('فُوتر لعملاء الحملة'))}</div><div class="v num">${money(real.invoiced)}</div><div class="small muted">${esc(tr('حُصّل منهم'))}: <span class="num">${money(real.collected)}</span></div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('فُوتر لعملاء الحملة'))}</div><div class="v num">${money(real.invoiced)}</div><div class="small muted">${esc(tr('قبل الضريبة'))} · ${esc(tr('حُصّل منهم شاملا الضريبة'))}: <span class="num">${money(real.collected)}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة العميل'))}</div><div class="v num">${money(cpl)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('العائد على الإنفاق'))}</div><div class="v num ${roiCls(roi)}">${roi == null ? '—' : roi + '%'}</div></div></div>
     <p class="small muted">${esc(tr(MKT_RULE))}</p>

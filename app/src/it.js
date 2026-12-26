@@ -73,9 +73,17 @@ function itTicketForm(assets, cis) {
       $$('[data-kb]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); d.close(); itKbOpen(a.dataset.kb, () => toast(tr('سعدنا بحل مشكلتك'))); }); }, 400); });
 }
 
+// 0376: the field's own name («نوع الجهاز»), not its key in the form (f1)
+const itFormK = (c, k) => { const f = ((c && c.fields) || []).find(x => x.key === k); return k === 'level' ? tr('المستوى') : k === 'days' ? tr('المدة بالأيام') : f ? uT(f.label) : k; };
+// 0376: what a user of Waad may do, in words. Permissions set for him by name replace what his job gives, so then they are what is shown
+function itLevel(i) {
+  if (i.source !== 'waad') return i.level || '—';
+  const p = String(i.level || '').split(' · '), w = p.flatMap(x => x.split('، ')).map(x => x.trim()).filter(Boolean), roles = w.filter(x => ROLES[x]), perms = w.filter(x => !ROLES[x]), lead = roles.filter(x => ['admin', 'hr', 'finance', 'itadmin', 'manager'].includes(x));
+  return (perms.length ? lead.map(x => tr(ROLES[x])).concat(perms.map(x => tr(FPERMS[x] || x))) : roles.map(x => tr(ROLES[x]))).join('، ') || '—';
+}
 // one ticket: notes, files, and the IT team's actions; the requester rates, reopens or closes
 async function itTicketView(t) {
-  const team = itTeam();
+  const team = itTeam(), cats = t.form && t.catalog_id ? await db.get('it_catalog', { id: 'eq.' + t.catalog_id, select: 'id,fields' }).catch(() => []) : [];
   const [notes, tasks] = await Promise.all([db.get('it_ticket_notes', { ticket_id: 'eq.' + t.id, order: 'at' }).catch(() => []), db.get('it_ticket_tasks', { ticket_id: 'eq.' + t.id, order: 'sort' }).catch(() => [])]);
   const [mem, em, probs, groups, cis, majors] = team ? await Promise.all([membersNamed(), namesMap(),
     db.get('it_problems', { company_id: 'eq.' + S.cid, status: 'neq.resolved', select: 'id,no,title' }).catch(() => []), db.get('it_groups', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }).catch(() => []),
@@ -83,7 +91,9 @@ async function itTicketView(t) {
     db.get('it_majors', { company_id: 'eq.' + S.cid, status: 'in.(investigating,identified,monitoring)', select: 'id,no,title' }).catch(() => [])]) : [[], {}, [], [], [], []];
   // 0303: a ticket can belong to a project (IT projects run in the projects section)
   const projs = team ? await db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];
-  if (t.form && t.catalog_id && !(cache.itcat || []).some(c => c.id === t.catalog_id)) cache.itcat = (cache.itcat || []).concat(await db.get('it_catalog', { id: 'eq.' + t.catalog_id }).catch(() => []));
+  // 0376: a leaver's steps were all ticked while his access was still open and the laptop still with him
+  const [ac, dv] = team && t.category === 'offboarding' && t.employee_id ? await Promise.all([db.get('it_access', { employee_id: 'eq.' + t.employee_id, revoked_on: 'is.null', select: 'system' }).catch(() => []), db.get('it_assets', { employee_id: 'eq.' + t.employee_id, status: 'eq.assigned', select: 'tag' }).catch(() => [])]) : [[], []];
+  const left = [...ac.map(x => `${esc(tr('صلاحية'))} <b data-nt>${esc(x.system)}</b>`), ...dv.map(x => `${esc(tr('جهاز'))} <b class="num">${esc(x.tag)}</b>`)].join('، ');
   const nm = m => m.name;
   const mine = t.requester === S.session.user.id, done = ['resolved', 'closed'].includes(t.status);
   const d = modal(t.no + ' · ' + uT(t.subject), `<p class="small muted" style="margin-top:0">${esc(uT(t.requester_name) || '')} · ${esc(tr(IT_CAT[t.category]))} · ${itPriBadge(t.priority)} · ${itStBadge(t)}
@@ -91,9 +101,10 @@ async function itTicketView(t) {
     <p class="small" style="margin-top:0">${esc(tr('من المتأثر؟'))}: <b>${esc(tr(IT_IMP[t.impact] || ''))}</b> · ${esc(tr('هل توقف العمل؟'))}: <b>${esc(tr(IT_URG[t.urgency] || ''))}</b><br>
       ${esc(tr('أول استجابة'))}: ${t.first_response_at ? itDT(t.first_response_at) : esc(tr('لم تتم')) + (t.response_due_at ? ' · ' + esc(tr('المستهدف')) + ' ' + itDT(t.response_due_at) : '')} · ${esc(tr('مستهدف الحل'))} ${itDT(t.due_at)} ${itSla(t)}</p>
     ${t.body ? `<p style="white-space:pre-wrap">${esc(uT(t.body))}</p>` : ''}${t.resolution ? `<div class="note ok"><b>${esc(tr('الحل'))}:</b> ${esc(uT(t.resolution))}</div>` : ''}
-    ${t.form ? `<div class="small">${Object.entries(t.form).map(([k, v]) => `<div>${esc(k === 'level' ? tr('المستوى') : k === 'days' ? tr('المدة بالأيام') : itAsk(t, k))}: <b>${esc(v === true ? tr('نعم') : v === false ? tr('لا') : uT(v))}</b></div>`).join('')}</div>` : ''}
+    ${t.form ? `<div class="small">${Object.entries(t.form).map(([k, v]) => `<div>${esc(itFormK(cats.find(c => c.id === t.catalog_id), k))}: <b>${esc(v === true ? tr('نعم') : v === false ? tr('لا') : uT(v))}</b></div>`).join('')}</div>` : ''}
     ${t.csat_note ? `<p class="small">${esc(tr('تعليق التقييم'))}: ${esc(t.csat_note)}</p>` : ''}
     ${tasks.length ? `<h3>${esc(tr('خطوات التنفيذ'))} <span class="badge num">${tasks.filter(k => k.done).length} / ${tasks.length}</span></h3>${tasks.map(k => `<label class="small" style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-itk="${k.id}" ${k.done ? 'checked' : ''} ${team ? '' : 'disabled'}> ${esc(uT(k.title))}${k.done_by_name ? ` <span class="muted">(${esc(k.done_by_name)})</span>` : ''}</label>`).join('')}` : ''}
+    ${left ? `<div class="note warn small" data-left>${esc(tr('ما زال مفتوحا في السجل، وتأشير الخطوة لا يغلقه'))}: ${left}. <a href="#/it?t=access">${esc(tr('الصلاحيات'))}</a> · <a href="#/it?t=assets">${esc(tr('الأجهزة'))}</a></div>` : ''}
     <h3>${esc(tr('المتابعة'))}</h3>${notes.length ? notes.map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(uT(n.by_name) || '')}</b> <span class="muted num">${esc(saT(n.at))}</span><div style="white-space:pre-wrap" data-xm="it:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(uT(n.body))}</div></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد'))}</p>`}
     <div id="itfb" style="margin-top:8px"></div>
     ${mine && done && !t.csat ? `<div class="card" style="margin-top:10px"><b>${esc(tr('قيّم الحل'))}</b><div class="row" style="gap:4px;margin:6px 0" role="radiogroup" aria-label="${esc(tr('قيّم الحل'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn sm" data-itr="${n}" aria-label="${n}">${'★'.repeat(n)}</button>`).join('')}</div>
@@ -152,21 +163,17 @@ function itCatalogOrder(c, sys) {
 }
 
 /* ---------- every employee: status of the services, self-help, my tickets, my devices and access, what waits for me ---------- */
-// the question of a catalogue item by its key (f1, f2…): its label, never the key
-const itAsk = (w, k) => { const c = (cache.itcat || []).find(x => x.id === w.catalog_id), f = c && (c.fields || []).find(x => x.key === k); return f && f.label ? uT(f.label) : tr('إجابة'); };
 // a level of access in words: Waad's own roles and permissions are kept by their codes («accountant · employee · items، sales»); a level the
 // company named itself stays as it is
-const itLevel = l => l == null ? l : String(l).split(/(\s*[·،,+]\s*)/).map(x => ROLES[x] || FPERMS[x] ? tr(ROLES[x] || FPERMS[x]) : uN(x)).join('');
+const itPermW = l => l == null ? l : String(l).split(/(\s*[·،,+]\s*)/).map(x => ROLES[x] || FPERMS[x] ? tr(ROLES[x] || FPERMS[x]) : uN(x)).join('');
 VIEWS['#/myit'] = async page => {
   const [tk, as, ac, cat, wait, st, my, rv, sys, secs] = await Promise.all([db.get('it_tickets', { company_id: 'eq.' + S.cid, requester: 'eq.' + S.session.user.id, order: 'created_at.desc' }).catch(() => []),
     S.emp ? db.get('it_assets', { employee_id: 'eq.' + S.emp, order: 'tag' }).catch(() => []) : [], S.emp ? db.get('it_access', { employee_id: 'eq.' + S.emp, revoked_on: 'is.null', order: 'system' }).catch(() => []) : [],
-    db.get('it_catalog', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }).catch(() => []),
+    db.get('it_catalog', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
     db.get('it_tickets', { company_id: 'eq.' + S.cid, approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', order: 'created_at' }).catch(() => []),
     db.rpc('it_status', { p_company: S.cid }).catch(() => ({ services: [], incidents: [] })), db.rpc('it_my_alerts', { p_company: S.cid }).catch(() => ({})),
     db.get('it_review_items', { company_id: 'eq.' + S.cid, reviewer_user: 'eq.' + S.session.user.id, decision: 'is.null', order: 'person' }).catch(() => []),
     itTeam() ? db.get('it_systems', { company_id: 'eq.' + S.cid, select: 'id,name,levels' }).catch(() => []) : [], db.rpc('it_sec_mine', { p_company: S.cid }).catch(() => [])]);
-  cache.itcat = cat; const lost = wait.filter(w => w.form && w.catalog_id && !cat.some(c => c.id === w.catalog_id)).map(w => w.catalog_id);   // an item switched off since then still has its questions
-  if (lost.length) cache.itcat = cat.concat(await db.get('it_catalog', { id: 'in.(' + lost.join(',') + ')' }).catch(() => []));
   const SVC = { operational: ['يعمل', 'ok'], degraded: ['يعمل ببطء', 'wait'], outage: ['متوقف', 'bad'], maintenance: ['صيانة', 'wait'] };
   const MJ = { investigating: 'نتحقق من العطل', identified: 'عرفنا السبب', monitoring: 'نراقب بعد الإصلاح', resolved: 'عاد للعمل', closed: 'مغلق' };
   const openRv = rv.filter(i => i.decision == null);
@@ -178,13 +185,13 @@ VIEWS['#/myit'] = async page => {
     ${st.services.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('حالة الأنظمة'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${st.services.map(s => `<span class="badge ${(SVC[s.status] || [])[1] || ''}">${esc(uN(s.name))}: ${esc(tr((SVC[s.status] || [s.status])[0]))}</span>`).join('')}</div></div>` : ''}
     ${(my.pages || []).length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('استدعاءات المناوبة'))}</h2>${my.pages.map(p => `<div class="row" style="justify-content:space-between;gap:8px;padding:4px 0"><span><span class="num">${esc(p.no)}</span> ${esc(uT(p.subject))} · ${itDT(p.at)}</span><button type="button" class="btn sm pri" data-pga="${p.id}">${esc(tr('استلمت'))}</button></div>`).join('')}</div>` : ''}
     ${wait.length ? `<div class="card" id="itwait" style="margin-bottom:14px"><h2>${esc(tr('طلبات بانتظار موافقتك'))}</h2>${wait.map(w => `<div class="row" style="justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:wrap"><span><span class="num">${esc(w.no)}</span> <b>${esc(uT(w.subject))}</b> · ${esc(uT(w.requester_name) || '')}${w.approval_chain ? ` <span class="badge">${w.approval_step} / ${w.approval_chain.length}</span>` : ''}${w.body ? `<div class="small muted">${esc(uT(w.body))}</div>` : ''}
-        ${w.form ? `<div class="small">${Object.entries(w.form).map(([k, v]) => `${esc(k === 'level' ? tr('المستوى') : k === 'days' ? tr('المدة بالأيام') : itAsk(w, k))}: <b>${esc(v === true ? tr('نعم') : v === false ? tr('لا') : uT(v))}</b>`).join(' · ')}</div>` : ''}<div class="small bad" data-sod="${w.id}"></div></span>
+        ${w.form ? `<div class="small">${Object.entries(w.form).map(([k, v]) => `${esc(itFormK(cat.find(c => c.id === w.catalog_id), k))}: <b>${esc(v === true ? tr('نعم') : v === false ? tr('لا') : uT(v))}</b>`).join(' · ')}</div>` : ''}<div class="small bad" data-sod="${w.id}"></div></span>
       <span class="row" style="gap:6px"><button type="button" class="btn sm pri" data-itok="${w.id}">${esc(tr('موافقة'))}</button><button type="button" class="btn sm danger" data-itno="${w.id}">${esc(tr('رفض'))}</button></span></div>`).join('')}</div>` : ''}
     ${openRv.length ? `<div class="card" id="itrv" style="margin-bottom:14px"><h2>${esc(tr('مراجعة صلاحيات فريقك'))} <span class="badge num">${openRv.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('أكّد كل صلاحية يحتاجها الموظف لعمله، واسحب ما لا يحتاجه.'))}</p>
-      ${tbl([{ t: 'الموظف', h: i => esc(uT(i.person) || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('صلاحية مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i.level) || '—') },
+      ${tbl([{ t: 'الموظف', h: i => esc(uT(i.person) || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('صلاحية مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i)) },
         { t: '', h: i => `<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-rvk="${i.id}">${esc(tr('إبقاء'))}</button><button class="btn sm danger" data-rvr="${i.id}">${esc(tr('سحب'))}</button></div>` }], openRv, { cards: true })}</div>` : ''}
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('ابحث عن حل'))}</h2><input id="itkq" placeholder="${esc(tr('اكتب المشكلة، مثل: نسيت كلمة المرور'))}" autocomplete="off"><div id="itkr" style="margin-top:6px"></div></div>
-    ${cat.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('اطلب خدمة'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${cat.map(c => `<button type="button" class="btn" data-itcat="${c.id}" title="${esc(uT(c.description) || '')}">${esc(uN(c.name))}</button>`).join('')}</div></div>` : ''}
+    ${cat.some(c => c.active) ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('اطلب خدمة'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${cat.filter(c => c.active).map(c => `<button type="button" class="btn" data-itcat="${c.id}" title="${esc(uT(c.description) || '')}">${esc(uN(c.name))}</button>`).join('')}</div></div>` : ''}
     <div class="card" id="itmine"><h2>${esc(tr('طلباتي'))}</h2>${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>` }, { t: 'الموضوع', h: t => esc(uT(t.subject)) + `<div class="small muted">${esc(tr(IT_CAT[t.category]))}</div>` },
       { t: 'الأولوية', h: t => itPriBadge(t.priority) }, { t: 'الحالة', h: t => itStBadge(t) + (t.status === 'resolved' && !t.csat ? ` <span class="badge wait">${esc(tr('قيّم الحل'))}</span>` : '') + (t.csat ? ' ' + itStars(t.csat) : '') },
       { t: 'التاريخ', h: t => `<span class="num">${esc(saT(t.created_at).slice(0, 10))}</span>` }], tk, { onRow: true, empty: 'لا توجد طلبات', cards: true })}</div>

@@ -11,7 +11,7 @@ const prjRetDue = p => { if (!p.handover_date) return null; const d = new Date(p
 const dlg = (title, body, onOk, o = {}) => modal(title, body, Object.assign({ onOk: async (f, d) => { await onOk(f, d); route(); } }, o));
 
 async function projectSubsTab(body, p) {
-  const [subs, sups] = await Promise.all([db.get('subcontracts', { project_id: 'eq.' + p.id, order: 'created_at' }), db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name', select: 'id,name,active' })).catch(() => [])]);
+  const [subs, sups] = await Promise.all([db.get('subcontracts', { project_id: 'eq.' + p.id, order: 'created_at' }), prjNames('supplier')]);
   const cls = subs.length ? await db.get('subcontract_claims', { subcontract_id: 'in.(' + subs.map(s => s.id).join(',') + ')', order: 'seq' }) : [];
   const pn = {}; sups.forEach(x => pn[x.id] = x.name);
   const done = s => Math.max(0, ...cls.filter(c => c.subcontract_id === s.id && c.status === 'approved').map(c => +c.work_to_date));
@@ -23,12 +23,12 @@ async function projectSubsTab(body, p) {
         { t: 'المنجز', r: 1, h: s => money(done(s)) + ` <span class="muted small num">${s.value ? Math.round(done(s) / s.value * 100) : 0}%</span>` }, { t: 'المحتجز', r: 1, h: s => money(held(s)) + ` <span class="muted small num">(${+s.retention_pct}%)</span>` },
         { t: 'الحالة', h: s => `<span class="badge ${SC_ST[s.status][1]}">${esc(tr(SC_ST[s.status][0]))}</span>` }], subs, { onRow: true, empty: 'لا توجد عقود باطن لهذا المشروع' })}</div>
     <p class="muted small">${esc(tr('المستخلص = قيمة الأعمال المنجزة حتى تاريخه ناقص ما سبق اعتماده. عند الاعتماد تُنشأ فاتورة المقاول على مركز تكلفة المشروع (حساب 5400) ويبقى محتجز الضمان مستحقا عليها حتى يُفرج عنه.'))}</p>`;
-  const form = s => dlg(s ? s.no : tr('عقد باطن'), `<div class="fg">${field('المقاول (من الموردين)', `<select name="party" ${s ? 'disabled' : ''}>${sups.filter(x => x.active !== false || (s && x.id === s.party_id)).map(x => opt(x.id, uN(x.name), s && s.party_id)).join('')}</select>`)}
+  const form = s => dlg(s ? s.no : tr('عقد باطن'), `<div class="fg">${field('المقاول (من الموردين)', `<select name="party" ${s ? 'disabled' : 'required'}>${s ? '' : `<option value="">${esc(tr('اختر'))}</option>`}${sups.filter(x => x.active !== false || (s && x.id === s.party_id)).map(x => opt(x.id, uN(x.name), s && s.party_id)).join('')}</select>`)}
       ${field('قيمة العقد قبل الضريبة', inp('value', s ? s.value : '', 'type="number" step="0.01" min="0" required'))}${field('نسبة محتجز الضمان %', inp('ret', s ? s.retention_pct : 5, `type="number" step="0.5" min="0" max="20" ${s && cls.some(c => c.subcontract_id === s.id) ? 'readonly' : ''}`))}
       ${field('الضريبة', `<select name="vat">${opt('15', '15%', s ? String(+s.vat_rate) : '15')}${opt('0', '0%', s ? String(+s.vat_rate) : '15')}</select>`)}${field('نطاق الأعمال', `<textarea name="scope" rows="2" required>${esc(s ? s.scope : '')}</textarea>`, 'wide')}
       ${s ? field('الحالة', `<select name="status">${opt('active', tr('ساري'), s.status)}${opt('closed', tr('مغلق'), s.status)}</select>`) : ''}</div>
       <p class="muted small">${esc(tr('نسبة المحتجز شرط في العقد بينكم، لا نسبة نظامية.'))}</p>`,
-    f => db.rpc('sc_save', { p_project: p.id, p_doc: { id: s ? s.id : null, party: s ? s.party_id : f.party, value: +f.value, retention: +f.ret || 0, vat: +f.vat, scope: f.scope, status: f.status || null } }));
+    f => { if (!s && !f.party) throw new Error(tr('اختر المقاول')); return db.rpc('sc_save', { p_project: p.id, p_doc: { id: s ? s.id : null, party: s ? s.party_id : f.party, value: +f.value, retention: +f.ret || 0, vat: +f.vat, scope: f.scope, status: f.status || null } }); });
   $('#scn', body).onclick = () => form(null);
   bindRows(body, subs, s => {
     const sc = cls.filter(c => c.subcontract_id === s.id), dr = sc.find(c => c.status === 'draft');
@@ -58,14 +58,14 @@ async function projectSubsTab(body, p) {
 async function projectSiteTab(body, p) {
   const [reps, mrs, eqs, items] = await Promise.all([db.get('project_daily_reports', { project_id: 'eq.' + p.id, order: 'date.desc', limit: 60 }),
     db.get('project_material_requests', { project_id: 'eq.' + p.id, order: 'created_at.desc' }), db.get('project_equipment_logs', { project_id: 'eq.' + p.id, order: 'date.desc', limit: 200 }),
-    db.get('items', Object.assign(C(), { type: 'eq.stock', active: 'neq.false', select: 'id,code,name,unit', order: 'name' })).catch(() => [])]);
-  const im = {}; items.forEach(i => im[i.id] = i);
-  const MR = { requested: ['بانتظار الصرف', 'wait'], issued: ['صُرف', 'ok'], rejected: ['مرفوض', 'bad'] };
+    prjNames('item')]);
+  const im = {}; items.forEach(i => im[i.id] = i); const mrl = l => esc(uN((im[l.item] || {}).name) || '?') + ' × <span class="num">' + +l.qty + '</span>' + (+l.issued ? ` <span class="small muted">(${esc(tr('صُرف'))} <span class="num">${+l.issued}</span>)</span>` : '');
+  const MR = { requested: ['بانتظار الصرف', 'wait'], partial: ['صُرف جزء منه', 'wait'], issued: ['صُرف', 'ok'], rejected: ['مرفوض', 'bad'] };
   body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('التقرير اليومي للموقع'))}</h2><button class="btn pri" id="drn">${esc(tr('+ تقرير اليوم'))}</button></div>
       ${tbl([{ t: 'التاريخ', h: r => fdate(r.date) }, { t: 'العمال', r: 1, h: r => `<span class="num">${r.workers ?? '—'}</span>` }, { t: 'الطقس', h: r => esc(r.weather || '') }, { t: 'الأعمال المنجزة', h: r => esc(String(r.work_done).slice(0, 120)) },
         { t: 'معوقات', h: r => r.issues ? `<span class="badge wait">${esc(tr('نعم'))}</span>` : '' }], reps, { onRow: true, empty: 'لا توجد تقارير' })}</div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('طلبات مواد الموقع'))}</h2><button class="btn" id="mrn">${esc(tr('+ طلب مواد'))}</button></div>
-      ${tbl([{ t: 'الرقم', h: m => `<span class="num">${esc(m.no || '')}</span>` }, { t: 'المواد', h: m => (m.lines || []).map(l => esc(uN((im[l.item] || {}).name) || '?') + ' × <span class="num">' + +l.qty + '</span>').join('، ') },
+      ${tbl([{ t: 'الرقم', h: m => `<span class="num">${esc(m.no || '')}</span>` }, { t: 'المواد', h: m => (m.lines || []).map(mrl).join('، ') },
         { t: 'مطلوبة قبل', h: m => fdate(m.needed_by) }, { t: 'الحالة', h: m => `<span class="badge ${MR[m.status][1]}">${esc(tr(MR[m.status][0]))}</span>` }], mrs, { onRow: true, empty: 'لا توجد طلبات' })}</div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2>${esc(tr('ساعات المعدات'))}</h2><div class="row" style="gap:6px">
         <button class="btn" id="eqn">${esc(tr('+ ساعات معدة'))}</button>${can('je') ? `<button class="btn" id="eqp">${esc(tr('تحميل التكلفة على المشروع'))}</button>` : ''}</div></div>
@@ -80,7 +80,7 @@ async function projectSiteTab(body, p) {
       if (r) await db.upd('project_daily_reports', { id: 'eq.' + r.id }, row); else await db.ins('project_daily_reports', Object.assign(row, { company_id: S.cid, project_id: p.id })); }, { wide: true });
   $('#drn', body).onclick = () => repForm(null);
   const mrForm = () => dlg(tr('طلب مواد للموقع'), `<div class="fg">${field('مطلوبة قبل', inp('need', '', 'type="date"'))}${field('ملاحظة', inp('note', ''), 'wide')}</div>
-      <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>${[0, 1, 2, 3, 4].map(i => `<tr><td><select name="it${i}" aria-label="${esc(tr('الصنف'))} ${i + 1}"><option value="">—</option>${items.map(x => opt(x.id, x.code + ' · ' + uN(x.name))).join('')}</select></td><td><input name="q${i}" type="number" min="0" step="0.001" style="width:100px" aria-label="${esc(tr('الكمية'))} ${i + 1}"></td></tr>`).join('')}</tbody></table></div>`,
+      <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>${[0, 1, 2, 3, 4].map(i => `<tr><td><select name="it${i}" aria-label="${esc(tr('الصنف'))} ${i + 1}"><option value="">—</option>${items.filter(x => x.active !== false).map(x => opt(x.id, x.code + ' · ' + uN(x.name))).join('')}</select></td><td><input name="q${i}" type="number" min="0" step="0.001" style="width:100px" aria-label="${esc(tr('الكمية'))} ${i + 1}"></td></tr>`).join('')}</tbody></table></div>`,
     async f => { const lines = [0, 1, 2, 3, 4].filter(i => f['it' + i] && +f['q' + i] > 0).map(i => ({ item: f['it' + i], qty: +f['q' + i] }));
       if (!lines.length) throw new Error(tr('أضف صنفا وكمية'));
       await db.ins('project_material_requests', { company_id: S.cid, project_id: p.id, needed_by: blank(f.need), note: blank(f.note), lines }); }, { wide: true });
@@ -92,16 +92,30 @@ async function projectSiteTab(body, p) {
   if ($('#eqp', body)) $('#eqp', body).onclick = () => busy($('#eqp', body), async () => { try { const n = await db.rpc('project_equipment_post', { p_project: p.id, p_through: today() }); toast(tr('حُمّلت') + ' ' + n); route(); } catch (e) { toast(e.message); } });
   const cards = $$('.card', body);
   bindRows(cards[0], reps, r => repForm(r));
-  bindRows(cards[1], mrs, m => {
-    if (m.status !== 'requested' || !can('stock')) return modal(m.no || '', `<p>${(m.lines || []).map(l => esc(uN((im[l.item] || {}).name) || '?') + ' × ' + +l.qty).join('<br>')}</p>${m.reason ? `<p class="bad">${esc(uN(m.reason))}</p>` : ''}`);
-    dlg(tr('صرف طلب المواد') + ' ' + (m.no || ''), `<p>${(m.lines || []).map(l => esc(uN((im[l.item] || {}).name) || '?') + ' × <span class="num">' + +l.qty + '</span>').join('<br>')}</p>
-      <div class="fg">${field('القرار', `<select name="d">${opt('issue', tr('صرف من المخزون'))}${opt('reject', tr('رفض'))}</select>`)}<div id="mrw"></div>${field('سبب الرفض', inp('reason', ''), 'wide')}</div>`,
-      async f => db.rpc('mr_decide', { p_id: m.id, p_issue: f.d === 'issue', p_warehouse: f.wh || null, p_reason: f.reason || null }));
-    if (typeof whField === 'function') whField(null, 'يُصرف من مستودع').then(h => { const w = $('#mrw'); if (w) w.outerHTML = h; }).catch(() => {});
-  });
+  bindRows(cards[1], mrs, m => { if (can('stock') && ['requested', 'partial'].includes(m.status)) return mrIssue(Object.assign({}, m, { lines: (m.lines || []).map((l, i) => Object.assign({ i, name: (im[l.item] || {}).name, unit: (im[l.item] || {}).unit }, l)) }));
+    modal(m.no || '', `<p>${(m.lines || []).map(mrl).join('<br>')}</p>${m.note ? `<p class="small" data-nt>${esc(m.note)}</p>` : ''}${m.reason ? `<p class="note small" data-nt>${esc(m.reason)}</p>` : ''}`); });
   bindRows(cards[2], eqs, e => { if (e.entry_id && !has('owner', 'admin', 'finance')) return;
     confirmBox(tr('حذف'), tr(e.entry_id ? 'تُحذف الساعات ويُعكس قيدها.' : 'تُحذف الساعات.'), tr('حذف')).then(async y => { if (!y) return; try { await db.del('project_equipment_logs', { id: 'eq.' + e.id }); route(); } catch (er) { toast(er.message); } }); });
 }
+
+// 0376: the storekeeper issues what he has; the rest stays open, or is closed with its reason
+function mrIssue(m) {
+  const left = l => Math.round((n0(l.qty) - n0(l.issued)) * 1000) / 1000, open = m.lines.filter(l => left(l) > 0);
+  const d = dlg(tr('صرف طلب المواد') + ' ' + (m.no || ''), `${m.project ? `<p class="small muted"><span class="num">${esc(m.project_no || '')}</span> <span data-nt>${esc(m.project)}</span>${m.by ? ' · ' + esc(tr('طلبه')) + ' ' + esc(m.by) : ''}</p>` : ''}${m.note ? `<p class="small" data-nt>${esc(m.note)}</p>` : ''}
+      <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('المتبقي'))}</th>${open.some(l => l.stock != null) ? `<th class="r">${esc(tr('الرصيد'))}</th>` : ''}<th>${esc(tr('يُصرف الآن'))}</th></tr></thead><tbody>${open.map(l => `<tr><td><span data-nt>${esc(l.name || '?')}</span> <span class="small muted">${esc(uN(l.unit) || '')}</span></td><td class="r num">${left(l)}</td>${l.stock != null ? `<td class="r num ${n0(l.stock) < left(l) ? 'bad' : ''}">${n0(l.stock)}</td>` : ''}<td><input type="number" name="q${l.i}" min="0" max="${left(l)}" step="0.001" style="width:100px" value="${l.stock != null ? Math.max(0, Math.min(left(l), n0(l.stock))) : left(l)}" aria-label="${esc(tr('يُصرف الآن'))} ${esc(uN(l.name) || '')}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="fg"><div id="mrw"></div>${field('الباقي', `<select name="rest">${opt('open', tr('يبقى الطلب مفتوحا للباقي'))}${opt('close', tr('لن يُصرف الباقي'))}</select>`)}${field('السبب إن لم يُصرف الباقي', inp('reason', '', 'maxlength="300"'), 'wide')}</div>`,
+    f => db.rpc('mr_issue', { p_id: m.id, p_warehouse: f.warehouse || f.wh || null, p_lines: open.map(l => ({ i: l.i, qty: +f['q' + l.i] || 0 })), p_close: f.rest === 'close', p_reason: blank(f.reason) }), { wide: true, ok: tr('حفظ') });
+  if (typeof whField === 'function') whField(null, 'يُصرف من مستودع').then(h => { const w = $('#mrw', d); if (w) w.outerHTML = h; }).catch(() => {});
+}
+VIEWS['#/sitereqs'] = async page => {
+  if (!can('stock')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لأمين المخزن.'))}</div>`; return; }
+  const rows = await db.rpc('site_requests', { p_company: S.cid }), ST = { requested: ['بانتظار الصرف', 'wait'], partial: ['صُرف جزء منه', 'wait'], issued: ['صُرف', 'ok'], rejected: ['مرفوض', 'bad'] }, live = r => ['requested', 'partial'].includes(r.status);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات مواد المشاريع'))}</h1><div class="muted">${esc(tr('ما طلبته مواقع المشاريع من المخزون: اصرف المتوفر، ويبقى الباقي مفتوحا أو يُغلق بسببه.'))}</div></div></div>
+    <div class="card">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no || '')}</span>` }, { t: 'المشروع', h: r => `<span class="num small muted">${esc(r.project_no || '')}</span> <span data-nt>${esc(r.project)}</span>` },
+      { t: 'المواد', h: r => r.lines.map(l => `<span data-nt>${esc(l.name || '?')}</span> × <span class="num">${+l.qty}</span>${+l.issued ? ` <span class="small muted">(${esc(tr('صُرف'))} <span class="num">${+l.issued}</span>)</span>` : ''}`).join('، ') },
+      { t: 'مطلوبة قبل', h: r => fdate(r.needed_by) + (live(r) && r.needed_by && r.needed_by < today() ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') }, { t: 'الحالة', h: r => `<span class="badge ${ST[r.status][1]}">${esc(tr(ST[r.status][0]))}</span>` }], rows, { onRow: true, cards: true, empty: 'لا توجد طلبات' })}</div>`;
+  bindRows(page, rows, r => live(r) ? mrIssue(r) : modal(r.no || '', `<p>${r.lines.map(l => `<span data-nt>${esc(l.name || '?')}</span>: ${esc(tr('صُرف'))} <span class="num">${+l.issued}</span> / <span class="num">${+l.qty}</span>`).join('<br>')}</p>${r.reason ? `<p class="note small" data-nt>${esc(r.reason)}</p>` : ''}`));
+};
 
 async function projectDocsTab(body, p) {
   const [docs, rfis, mts] = await Promise.all([db.get('project_docs', { project_id: 'eq.' + p.id, order: 'created_at.desc', select: 'id,kind,title,rev,status,file_name,size,created_at' }),

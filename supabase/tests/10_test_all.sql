@@ -25411,7 +25411,7 @@ select pg_temp.as71(:'x71') \g /dev/null
 select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501', 'names (0371): not for another company');
 select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): not for another company');
 select t.err($$select * from public.marketing_summary('$$ || :'c71' || $$')$$, '42501|غير مشمول', 'marketing (0371): not for another company');
-select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"rma":[],"case":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
+select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"agr":[],"rma":[],"case":[],"meet":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
 -- who has left, and who is about to (review M3, L3)
 reset role;
 update public.employees set end_date = public.riyadh_today() + 40 where company_id = :'c71' and emp_no = '7125';
@@ -26255,7 +26255,7 @@ select t.ok((select count(*) = 1 from public.appr_requests where id = t.k73('rq_
 select t.ok((select string_agg(company_id::text, ',') = :'c66' from public.scoped_users() where user_id = t.k73('cash')), 'branch rule (0372 review): a user is known company by company');
 -- the trial, round 2: F1 to F3
 select t.ok((select string_agg(no, ',') = 'S73j' from public.pos_shifts where no like 'S73%') and (select string_agg(no, ',') = 'D73j' from public.delivery_notes where no like 'D73%'), 'branch rule (0373): tills and delivery notes of his store only');
-select t.err(replace(replace(q, '#c', :'c66'), '#w', t.k73('cust_j')::text), 'فروعك', 'branch rule (0373): refused on a paper of another branch: ' || n) from (values
+select t.err(replace(replace(q, '#c', :'c66'), '#w', t.k73('cust_j')::text), 'فروعك|فرع آخر', 'branch rule (0373): refused on a paper of another branch: ' || n) from (values
   ('credit note', $$select public.post_credit_note_cc('#c', jsonb_build_object('kind', 'sales', 'doc', t.k73('inv_r'), 'reason', 'سبب', 'lines', '[]'::jsonb))$$), ('debit note', $$select public.post_debit_note('#c', jsonb_build_object('ref', t.k73('inv_r'), 'reason', 'سبب', 'lines', '[]'::jsonb))$$),
   ('receipt', $$select public.record_payment('#c', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'invoice', t.k73('inv_r'), 'amount', 1))$$), ('payment', $$select public.record_payment('#c', jsonb_build_object('direction', 'out', 'party', t.k73('sup'), 'bill', t.k73('bill_r'), 'amount', 1))$$),
   ('payment batch', $$select public.payment_batch('#c', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('bill', t.k73('bill_r'), 'amount', 1))))$$), ('closing the till', $$select public.pos_shift_close(t.k73('shift_r'), 0, null)$$),
@@ -26282,6 +26282,230 @@ delete from public.members where company_id = :'c66' and employee_id in (:'r9_72
 insert into public.members(company_id, user_id, role, employee_id, branch_id) values (:'c66', '00000000-0000-0000-0000-000000037301', 'employee', :'r9_72', null), (:'c66', '00000000-0000-0000-0000-000000037302', 'employee', :'j7_66', :'br66');
 select t.ok((select branch_id = :'br66' and coalesce(cardinality(branches), 0) = 0 from public.members where user_id = '00000000-0000-0000-0000-000000037301') and (select branch_id = :'br66' from public.members where user_id = '00000000-0000-0000-0000-000000037302'), 'sign-in (0373): starts with the branch of the employee record, without limiting him');
 update public.members set branches = array[:'br66'::uuid, :'bj66'::uuid] where user_id = :'f66';
+
+-- ================= 0373 (review A to E): the till without a default branch, the jobs, a step always has someone, the person named on a record, returns and shipping across branches =================
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+create temp table k86(k text primary key, id uuid default gen_random_uuid()); grant select on k86 to authenticated;
+create function t.k86(x text) returns uuid language sql stable security definer set search_path = public, pg_temp as $$ select id from k86 where k = x $$;
+create function t.as86(x text) returns void language sql as $$ select set_config('request.jwt.claim.sub', case when x = '' then '' else t.k86(x)::text end, false) $$;
+insert into k86(k) select unnest(array['o','hx','hl','fl','fx','buy','cj','cr','sj','nm','out','e_o','e_hx','e_hl','e_fl','e_fx','e_buy','e_nm','e_r','e_mgr','cust','sup','it','sv','cc','ccj','w_j','w_r','prj','prj2','trn','ast','tick','job','job2','plan','prq','iss','book','ptw','rq_b','rq_p','rq_p2','rq_f','rq_f2','rq_h','rq_u','rq_m','rq_mv','so_j','so_r','bill','inv','flo','mo','slot','cand','op','risk','insp']);
+insert into auth.users(id, email) select id, k || '86@test' from k86 where k in ('o','hx','hl','fl','fx','buy','cj','cr','sj','nm','out');
+select t.as86('o') \g /dev/null
+insert into k86 values ('co', public.create_company('منشأة الفرعين', '300000000086003', '1010860003'));
+insert into public.branches(id, company_id, code, name) select gen_random_uuid(), t.k86('co'), c, 'فرع ' || c from unnest(array['J86','R86']) c;
+insert into k86 select 'bj', id from public.branches where company_id = t.k86('co') and code = 'J86' union all select 'br', id from public.branches where company_id = t.k86('co') and code = 'R86';
+begin; set local session_replication_role = replica;
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = t.k86('co');
+insert into public.employees(id, company_id, emp_no, full_name, hire_date, basic, branch_id, manager_id)
+  select t.k86('e_' || x), t.k86('co'), 'E86' || x, 'موظف ' || x, '2024-01-01', 5000, t.k86(b), t.k86(m) from (values ('hx','br',null), ('hl','bj',null), ('fl','bj',null), ('fx','br',null), ('buy','bj',null), ('nm','bj',null), ('r','br','e_mgr'), ('mgr','br',null)) v(x, b, m);
+insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict, branch_id)
+  select t.k86('co'), t.k86(u), r, t.k86(e), case when l then array[t.k86('bj')] end, l and r in ('hr','finance'), t.k86(d) from (values ('hx','hr','e_hx',false,null), ('hl','hr','e_hl',true,null), ('fl','finance','e_fl',true,null), ('buy','accountant','e_buy',true,null),
+    ('cj','accountant',null,true,null), ('sj','accountant',null,true,'bj'), ('cr','accountant',null,false,'br'), ('nm','employee','e_nm',true,'bj')) v(u, r, e, l, d);
+insert into public.member_perms(company_id, user_id, perm) select t.k86('co'), t.k86(u), p from (values ('buy','purch'), ('cj','sales'), ('cj','void'), ('cr','sales'), ('cr','void'), ('sj','stock')) v(u, p);
+insert into public.warehouses(id, company_id, code, name, branch_id) values (t.k86('w_j'), t.k86('co'), 'WJ86', 'مستودع ج', t.k86('bj')), (t.k86('w_r'), t.k86('co'), 'WR86', 'مستودع ر', t.k86('br'));
+insert into public.cost_centers(id, company_id, code, name, branch_id) values (t.k86('cc'), t.k86('co'), 'CC86', 'مركز ر', t.k86('br')), (t.k86('ccj'), t.k86('co'), 'CJ86', 'مركز ج', t.k86('bj'));
+insert into public.parties(id, company_id, kind, name) values (t.k86('cust'), t.k86('co'), 'customer', 'عميل 86'), (t.k86('sup'), t.k86('co'), 'supplier', 'مورد 86');
+insert into public.items(id, company_id, code, name, type, sale_price) values (t.k86('it'), t.k86('co'), 'IT86', 'صنف', 'stock', 100), (t.k86('sv'), t.k86('co'), 'SV86', 'خدمة', 'service', 100);
+insert into public.projects(id, company_id, no, name, cost_center_id, status, start_date, due_date) values (t.k86('prj'), t.k86('co'), 'P86', 'مشروع ر', t.k86('cc'), 'active', public.riyadh_today() - 200, public.riyadh_today() - 20), (t.k86('prj2'), t.k86('co'), 'P86b', 'مشروع آخر', t.k86('cc'), 'active', public.riyadh_today() - 200, public.riyadh_today() - 20);
+insert into public.project_milestones(company_id, project_id, name, weight, progress) values (t.k86('co'), t.k86('prj'), 'مرحلة', 100, 40);
+insert into public.trainings(id, company_id, title, start_date, branch_id) values (t.k86('trn'), t.k86('co'), 'دورة ر', '2026-01-01', t.k86('br'));
+insert into public.training_attendees(training_id, employee_id, company_id, status) values (t.k86('trn'), t.k86('e_nm'), t.k86('co'), 'completed');
+insert into public.fixed_assets(id, company_id, code, name, acquire_date, cost, life_months, cost_center_id) values (t.k86('ast'), t.k86('co'), 'FA86', 'مكيف', '2026-01-01', 1000, 60, t.k86('cc'));
+insert into public.maint_plans(id, company_id, title, every_days, next_due, asset_id, assignee_id) values (t.k86('plan'), t.k86('co'), 'صيانة', 30, '2026-12-01', t.k86('ast'), t.k86('e_nm')), (gen_random_uuid(), t.k86('co'), 'صيانة أخرى', 30, '2026-12-01', t.k86('ast'), null);
+insert into public.service_tickets(id, company_id, no, subject, branch_id) values (t.k86('tick'), t.k86('co'), 'T86', 'بلاغ ر', t.k86('br'));
+insert into public.field_jobs(id, company_id, no, title, scheduled_at, ticket_id, assigned_to) values (t.k86('job'), t.k86('co'), 'J86', 'زيارة', now(), t.k86('tick'), t.k86('e_nm')), (t.k86('job2'), t.k86('co'), 'J86b', 'زيارة أخرى', now(), t.k86('tick'), t.k86('e_r'));
+insert into public.project_requests(id, company_id, no, title, requested_by, project_id, need, est_cost, status) values (t.k86('prq'), t.k86('co'), 'Q86', 'طلب', t.k86('nm'), t.k86('prj'), 'حاجة', 10, 'returned'), (gen_random_uuid(), t.k86('co'), 'Q86b', 'طلب آخر', t.k86('o'), t.k86('prj'), 'حاجة', 10, 'returned');
+insert into public.project_issues(id, company_id, project_id, no, title, owner_emp) values (t.k86('iss'), t.k86('co'), t.k86('prj'), 'I86', 'قضية', t.k86('e_nm')), (gen_random_uuid(), t.k86('co'), t.k86('prj'), 'I86b', 'أخرى', null);
+insert into public.resource_bookings(id, company_id, project_id, from_date, to_date, employee_id) values (t.k86('book'), t.k86('co'), t.k86('prj'), '2026-12-01', '2026-12-30', t.k86('e_nm')), (gen_random_uuid(), t.k86('co'), t.k86('prj'), '2026-12-01', '2026-12-30', t.k86('e_r'));
+insert into public.project_charters(project_id, company_id, sponsor_emp) values (t.k86('prj'), t.k86('co'), t.k86('e_nm')), (t.k86('prj2'), t.k86('co'), t.k86('e_r'));
+insert into public.requests(id, company_id, employee_id, kind, route, step, status, step_user, created_by) select t.k86(q), t.k86('co'), t.k86(e), k, r, 0, 'pending', t.k86(u), t.k86(c) from (values ('rq_b','e_r','purchase',array['b'],null,null), ('rq_p','e_r','leave',array['p'],null,null), ('rq_p2','e_hx','leave',array['p'],null,null),
+  ('rq_f','e_r','advance',array['f'],null,null), ('rq_f2','e_fl','advance',array['f'],null,null), ('rq_h','e_hx','leave',array['h'],null,null), ('rq_u','e_hx','leave',array['u'],'hx',null), ('rq_m','e_r','leave',array['m'],null,null), ('rq_mv','e_r','move',array['g'],null,'nm')) v(q, e, k, r, u, c);
+update public.companies set hr_manager = t.k86('hx'), branch_stock = true where id = t.k86('co');
+insert into public.purchase_bills(id, company_id, no, date, due_date, party_id, subtotal, vat, total, branch_id) values (t.k86('bill'), t.k86('co'), 'B86', public.riyadh_today() - 1, public.riyadh_today(), t.k86('sup'), 100, 0, 100, t.k86('br'));
+insert into public.sales_invoices(id, company_id, no, date, due_date, party_id, subtotal, vat, total, branch_id) values (t.k86('inv'), t.k86('co'), 'I86', public.riyadh_today() - 1, public.riyadh_today(), t.k86('cust'), 100, 0, 100, t.k86('br'));
+insert into public.sales_orders(id, company_id, kind, no, date, party_id, branch_id, warehouse_id, status) values (t.k86('so_j'), t.k86('co'), 'order', 'SO86j', public.riyadh_today(), t.k86('cust'), t.k86('br'), t.k86('w_j'), 'open'), (t.k86('so_r'), t.k86('co'), 'order', 'SO86r', public.riyadh_today(), t.k86('cust'), t.k86('br'), t.k86('w_r'), 'open');
+insert into public.sales_order_lines(order_id, item_id, description, qty, unit_price, net_price, vat_rate, amount, vat) select t.k86(x), t.k86('it'), 'x', 2, 10, 10, 0, 20, 0 from unnest(array['so_j','so_r']) x;
+insert into public.payroll_runs(company_id, year, month, status, paid_at) select t.k86('co'), extract(year from d), extract(month from d), 'paid', now() from (select public.riyadh_today() - 32 d) z;
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) select r.id, t.k86('e_r'), 5000, 0, 0, 5000, 5000 from public.payroll_runs r where r.company_id = t.k86('co');
+commit;
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, source_id, note) select t.k86('co'), t.k86('it'), t.k86(w), public.riyadh_today(), 20, 200, 'adjust', gen_random_uuid(), 'بداية' from unnest(array['w_j','w_r']) w;
+
+create temp table s86(k text primary key, id uuid); create temp table s86n(no text, line bigint); grant all on s86, s86n to authenticated;
+-- A: limited to a branch, no default branch of his own (or one outside his limits)
+set role authenticated; select t.as86('cj') \g /dev/null
+insert into pg_temp.s86 select 'sh_j', public.pos_shift_open(t.k86('co'), 500, t.k86('w_j'));
+create function pg_temp.sell86(sh text, i text) returns uuid language sql as $$ select public.pos_sale(t.k86('co'), (select id from pg_temp.s86 where k = sh), jsonb_build_object('party', t.k86('cust'), 'lines', jsonb_build_array(jsonb_build_object('item', t.k86(i), 'qty', 2, 'price', 100))), 230, 0) $$;
+insert into pg_temp.s86 select 'sale_j', pg_temp.sell86('sh_j', 'sv');
+select t.ok((select s.branch_id = t.k86('bj') from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j') and (select count(*) = 1 from public.payments p join pg_temp.s86 x on x.id = p.invoice_id where x.k = 'sale_j' and p.branch_id = t.k86('bj')), 'till (0373 A): a cashier limited to a branch and without a default one sells and is paid, in his branch');
+reset role; update public.members set branch_id = t.k86('br') where user_id = t.k86('cj') and company_id = t.k86('co'); set role authenticated;
+insert into pg_temp.s86 select 'sale_j2', pg_temp.sell86('sh_j', 'sv');
+select t.ok((select s.branch_id = t.k86('bj') from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j2'), 'till (0373 A): a default branch outside his limits is not used');
+
+-- E1: a sale of the other branch comes back at his till
+select t.as86('cr') \g /dev/null
+insert into pg_temp.s86 select 'sh_r', public.pos_shift_open(t.k86('co'), 500, t.k86('w_r'));
+insert into pg_temp.s86 select 'sale_r', pg_temp.sell86('sh_r', 'it');
+insert into pg_temp.s86n select s.no, (select l.id from public.sales_invoice_lines l where l.invoice_id = s.id) from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r';
+select t.as86('cj') \g /dev/null
+select t.ok((select count(*) = 0 from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r') and public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n)) is null, 'till (0373 E): a sale of another branch is not in his lists, and its number alone finds nothing');
+select t.ok(x.j->>'id' = (select id::text from pg_temp.s86 where k = 'sale_r') and x.j->>'party' is null and (x.j->>'other')::boolean, 'till (0373 E): the number and the total printed on it do, without the customer', x.j::text) from (select public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '٢٣٠٫٠٠') j) x;
+
+select t.ok(public.pos_receipt_find(t.k86('co'), 'INV-NOPE', '230') is null and public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230.01') is null and public.pos_receipt_find(t.k86('co'), 'I86', '100') is null, 'till (0373 E): a missing sale, a wrong total and an invoice that passed no till: the same nothing');
+create function pg_temp.ret86(inv uuid, n text, a text) returns jsonb language sql as $$ select public.pos_return(t.k86('co'), (select id from pg_temp.s86 where k = 'sh_j'), inv, jsonb_build_array(jsonb_build_object('line', (select line from pg_temp.s86n), 'qty', 1)), 'cash', 'تالف', null, false, n, a) $$;
+select t.ok((select count(distinct x.j) = 1 and min(x.j->>'error') is not null from (select pg_temp.ret86(i, n, a) j from (values ((select id from pg_temp.s86 where k = 'sale_r'), null, null), ((select id from pg_temp.s86 where k = 'sale_r'), (select no from pg_temp.s86n), '229'), (t.k86('inv'), 'I86', '100'), (gen_random_uuid(), 'INV-NOPE', '1')) v(i, n, a)) x), 'till (0373 E): the return itself asks for the pair again, and answers one thing to all the rest');
+select t.ok(public.pos_receipt_find(t.k86('co'), (select s.no from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j'))->>'party' = 'عميل 86', 'till (0373 E): his own branch by the number, as before');
+insert into pg_temp.s86 select 'note', (public.pos_return(t.k86('co'), (select id from pg_temp.s86 where k = 'sh_j'), (select id from pg_temp.s86 where k = 'sale_r'), jsonb_build_array(jsonb_build_object('line', (select line from pg_temp.s86n), 'qty', 1)), 'cash', 'تالف', null, false, (select no from pg_temp.s86n), '230')->>'note')::uuid;
+select t.ok((select count(*) = 1 from public.credit_notes n join pg_temp.s86 x on x.id = n.id where x.k = 'note') and (select count(*) = 0 from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r'), 'till (0373 E): he reads the note he made, and still not the sale');
+select t.err($$select public.post_credit_note('$$ || t.k86('co') || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || (select id from pg_temp.s86 where k = 'sale_r') || $$', 'reason', 'سبب', 'lines', '[]'::jsonb))$$, 'فروعك', 'till (0373 E): a credit note on it outside the till stays refused');
+select t.ok((public.pos_shift_summary((select id from pg_temp.s86 where k = 'sh_j'))->>'refunds_cash')::numeric = 115, 'till (0373 E): the cash leaves his drawer');
+reset role;
+select t.ok((select m.warehouse_id = t.k86('w_j') from public.stock_moves m join pg_temp.s86 x on x.id = m.source_id where x.k = 'note') and (select p.branch_id = t.k86('bj') from public.payments p join public.pos_returns r on r.payment_id = p.id join pg_temp.s86 x on x.id = r.note_id where x.k = 'note'), 'till (0373 E): the goods enter the store and the refund the books of the branch that took them back');
+select t.ok((select bool_and(l.branch_id = case when l.account_code = '1300' then t.k86('bj') else t.k86('br') end) and sum(l.debit) = sum(l.credit) from public.journal_entries e join public.journal_lines l on l.entry_id = e.id join pg_temp.s86 x on x.id = e.source_id where x.k = 'note'), 'till (0373 E): the sale is taken off the branch that made it');
+select t.ok((select sum(l.debit - l.credit) filter (where l.branch_id = t.k86('br')) = 0 and coalesce(sum(l.debit - l.credit) filter (where l.branch_id = t.k86('bj')), 0) = 0 from public.journal_entries e join public.journal_lines l on l.entry_id = e.id
+  where l.account_code = '1200' and e.source_id in (select x.id from pg_temp.s86 x where x.k in ('sale_r','note') union select p.id from public.payments p join pg_temp.s86 x on x.id = p.invoice_id where x.k = 'sale_r')), 'till (0373 E): the customer''s account comes to nothing in the branch that sold and is untouched in the other');
+select t.ok(public.typed_amount('١٬٢٣٤٫٥٠') = 1234.5 and public.typed_amount('1,234.50 ر.س') = 1234.5 and public.typed_amount('۲۳۰') = 230 and public.typed_amount('230,00') = 230 and public.typed_amount('') is null and public.typed_amount('12.345') is null, 'till (0373 E): the total in Arabic or Latin digits');
+select t.ok((select count(*) = 6 from public.pos_sup_log where company_id = t.k86('co') and action = 'find_no' and cashier = t.k86('cj')) and (select count(*) = 1 from public.pos_sup_log where company_id = t.k86('co') and action = 'find' and cashier = t.k86('cj')), 'till (0373 E): each search is in the supervisor''s log, wrong and right', (select string_agg(action, ',') from public.pos_sup_log where company_id = t.k86('co')));
+set role authenticated;
+select count(public.pos_receipt_find(t.k86('co'), 'INV-9' || g, '230')) from generate_series(1, 4) g \g /dev/null
+select t.err($$select public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230')$$, 'محاولات كثيرة', 'till (0373 E): after ten wrong pairs in an hour even the right one waits for who sees every branch');
+select t.err($$select pg_temp.ret86((select id from pg_temp.s86 where k = 'sale_r'), (select no from pg_temp.s86n), '230')$$, 'محاولات كثيرة', 'till (0373 E): ... in the return too');
+select t.ok(public.pos_receipt_find(t.k86('co'), (select s.no from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j')) is not null, 'till (0373 E): ... and his own branch goes on');
+reset role; update public.pos_sup_log set at = at - interval '2 hours' where company_id = t.k86('co'); set role authenticated;
+select t.ok(public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230') is not null, 'till (0373 E): ... until the hour is over'); reset role;
+select t.ok(coalesce(current_setting('waad.pos_ret_wh', true), '') = '', 'till (0373 E): the mark does not outlive the return');
+set role authenticated; reset role; update public.pos_shifts set status = 'closed' where id = (select id from pg_temp.s86 where k = 'sh_j'); set role authenticated;
+select t.ok(public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230') is null, 'till (0373 E): without an open shift of his own he finds no sale of another branch');
+
+-- E2: the store of his branch ships an order of the other
+select t.as86('sj') \g /dev/null
+select t.ok((select string_agg(no, ',') = 'SO86j' from public.sales_orders where no like 'SO86%') and (select count(*) = 1 from public.sales_order_lines where order_id = t.k86('so_j')), 'store (0373 E): he reads the order his store delivers, not the one of the other store');
+insert into pg_temp.s86 select 'pick', public.pick_create(t.k86('co'), t.k86('so_j'), t.k86('w_j'), null, null);
+select public.pick_confirm(id, (select jsonb_agg(jsonb_build_object('line', l.id, 'picked', l.qty)) from public.pick_lines l where l.pick_id = x.id)) from pg_temp.s86 x where k = 'pick' \g /dev/null
+select t.ok(public.delivery_post_sn(t.k86('so_j'), jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', l.id, 'qty', 2)) from public.sales_order_lines l where l.order_id = t.k86('so_j')))) is not null, 'store (0373 E): he picks and ships it');
+select t.err(q, 'مستودع الأمر', 'store (0373 E): the order of the other store is refused and says who does it: ' || n) from (values ('picking', $$select public.pick_create(t.k86('co'), t.k86('so_r'), t.k86('w_j'), null, null)$$), ('shipping', $$select public.delivery_post_sn(t.k86('so_r'), '{"lines":[]}')$$), ('shipping, the inner function', $$select public.delivery_post(t.k86('so_r'), '{"lines":[]}')$$)) v(n, q);
+select t.as86('cj') \g /dev/null
+select t.err($$select public.pick_create(t.k86('co'), t.k86('so_j'), t.k86('w_j'), null, null)$$, 'فرع آخر', 'store (0373 E): a cashier without the stock permission does not');
+select t.ok((select count(*) = 0 from public.sales_orders where no like 'SO86%'), 'store (0373 E): ... nor reads it');
+-- the two that stay refused say what to do
+select t.err($$select public.record_payment(t.k86('co'), jsonb_build_object('direction', 'in', 'party', t.k86('cust'), 'invoice', t.k86('inv'), 'amount', 1))$$, 'على حساب العميل', 'receipt (0373 E): on an invoice of another branch, the message names the way');
+select t.as86('fl') \g /dev/null
+select t.err($$select public.payment_batch(t.k86('co'), jsonb_build_object('items', jsonb_build_array(jsonb_build_object('bill', t.k86('bill'), 'amount', 1))))$$, 'أخرجها من الدفعة', 'payment batch (0373 E): with a bill of another branch, the same');
+
+-- D: the person named on a record of another branch keeps that record, and nothing else there
+select t.as86('nm') \g /dev/null
+select t.ok((select string_agg(no, ',') = 'J86' from public.field_jobs where company_id = t.k86('co')) and (select count(*) = 1 from public.maint_plans where company_id = t.k86('co')) and (select string_agg(no, ',') = 'Q86' from public.project_requests where company_id = t.k86('co')) and (select string_agg(no, ',') = 'I86' from public.project_issues where company_id = t.k86('co'))
+  and (select count(*) = 1 from public.resource_bookings where company_id = t.k86('co')) and (select count(*) = 1 from public.project_charters where company_id = t.k86('co')), 'named (0373 D): his visit, plan, request, issue, booking and charter, one of each');
+select t.ok((select count(*) = 0 from public.projects where company_id = t.k86('co')) and (select count(*) = 0 from public.service_tickets where company_id = t.k86('co')) and (select count(*) = 0 from public.fixed_assets where company_id = t.k86('co')) and (select count(*) = 0 from public.project_milestones where company_id = t.k86('co')), 'named (0373 D): nothing else of that branch');
+select public.training_feedback(t.k86('trn'), 5, 5, null), public.maint_done(t.k86('plan'), public.riyadh_today(), 0, '[]', null), public.field_job_checkin(t.k86('job'), 24.7, 46.6), public.prq_submit(t.k86('prq')), public.issue_step(t.k86('iss'), 'doing', null), public.charter_approve(t.k86('prj')) \g /dev/null
+select public.cancel_request(t.k86('rq_mv')) \g /dev/null
+select t.ok((select status = 'doing' from public.project_issues where id = t.k86('iss')) and (select status = 'submitted' from public.project_requests where id = t.k86('prq')) and (select status = 'approved' from public.project_charters where project_id = t.k86('prj')), 'named (0373 D): and he does what he did on them');
+select t.err(q, 'فروعك|مصرح', 'named (0373 D): the others are refused: ' || n) from (values ('a visit of someone else', $$select public.field_job_checkin(t.k86('job2'), 24.7, 46.6)$$), ('a charter he does not sponsor', $$select public.charter_approve(t.k86('prj2'))$$)) v(n, q);
+reset role; select t.ok((select status = 'cancelled' from public.requests where id = t.k86('rq_mv')), 'named (0373 D): the move he filed is his to cancel');
+-- the name keeps a record, it never opens one: a row of one's own moved to a record of another branch, or a new one there, with oneself on it
+insert into public.projects(id, company_id, no, name, cost_center_id, status) select gen_random_uuid(), t.k86('co'), 'P86j', 'مشروع ج', t.k86('ccj'), 'active';
+insert into k86 select 'prjj', id from public.projects where company_id = t.k86('co') and name = 'مشروع ج';
+create function pg_temp.in86() returns text language plpgsql as $$
+declare r record; own text; row0 jsonb; me jsonb; out text[] := '{}'; kc text; cols text; idv jsonb; co uuid := t.k86('co'); pj uuid := t.k86('prjj'); pr uuid := t.k86('prj'); em uuid := t.k86('e_fl'); us uuid := t.k86('fl'); n int := 0; c int;
+begin
+  set local session_replication_role = replica; set local client_min_messages = error;
+  insert into public.fixed_assets(id, company_id, code, name, acquire_date, cost, life_months, cost_center_id) values (t.k86('slot'), co, 'FA86j', 'مكيف ج', '2026-01-01', 1, 12, t.k86('ccj'));
+  insert into public.production_orders(id, company_id, no, item_id, qty, warehouse_id) values (t.k86('mo'), co, 'MO86', t.k86('it'), 1, t.k86('w_j'));
+  for r in select * from (values
+    ('field_jobs', 'ticket_id', null::uuid, t.k86('tick'), '{"no":"X1","title":"زيارة","scheduled_at":"2026-12-01"}'::jsonb, 'assigned_to', em), ('fixed_assets', 'cost_center_id', t.k86('ccj'), t.k86('cc'), '{"code":"X1","name":"أصل","acquire_date":"2026-01-01","cost":1,"life_months":12}', 'custodian_id', em),
+    ('maint_plans', 'asset_id', t.k86('slot'), t.k86('ast'), '{"title":"صيانة","every_days":30,"next_due":"2026-12-01"}', 'assignee_id', em), ('floor_sessions', 'mo_id', t.k86('mo'), t.k86('flo'), jsonb_build_object('step_id', gen_random_uuid(), 'work_center_id', gen_random_uuid(), 'status', 'running'), 'employee_id', em),
+    ('project_requests', 'project_id', pj, pr, '{"no":"X1","title":"طلب"}', 'requested_by', us), ('project_requests', 'project_id', pj, pr, '{"no":"X2","title":"طلب"}', 'sponsor_emp', em), ('project_issues', 'project_id', pj, pr, '{"no":"X1","title":"قضية"}', 'owner_emp', em),
+    ('project_charters', 'project_id', pj, pr, '{}', 'sponsor_emp', em), ('project_tasks', 'project_id', pj, pr, '{"title":"مهمة"}', 'assignee_id', em), ('project_risks', 'project_id', pj, pr, '{"title":"خطر","probability":1,"impact":1}', 'owner_id', em), ('project_stakeholders', 'project_id', pj, pr, '{"name":"جهة"}', 'employee_id', em),
+    ('project_comms', 'project_id', pj, pr, '{"what":"تقرير","audience":"المالك"}', 'owner_emp', em), ('project_members', 'project_id', pj, pr, '{}', 'employee_id', em), ('resource_bookings', 'project_id', pj, pr, '{"from_date":"2026-12-01","to_date":"2026-12-02","role":"فني"}', 'employee_id', em), ('resource_bookings', 'project_id', pj, pr, '{"from_date":"2026-12-03","to_date":"2026-12-04","role":"فني"}', 'requested_by', us),
+    ('work_permits', 'project_id', pj, pr, '{"no":"X1","area":"سطح","type_name":"عمل","valid_from":"2026-12-01","valid_to":"2026-12-02"}', 'requested_by', em), ('work_permits', 'project_id', pj, pr, '{"no":"X2","area":"سطح","type_name":"عمل","valid_from":"2026-12-01","valid_to":"2026-12-02"}', 'created_by', us),
+    ('project_material_requests', 'project_id', pj, pr, '{}', 'created_by', us), ('project_rfis', 'project_id', pj, pr, '{"subject":"سؤال","question":"ما هو"}', 'created_by', us), ('qc_inspections', 'ref_id', null, t.k86('insp'), '{"no":"X1","ref_kind":"receipt","results":[],"status":"pass"}', 'inspector', us),
+    ('credit_notes', 'doc_id', (select id from pg_temp.s86 where k = 'sale_j'), t.k86('inv'), '{"no":"X1","kind":"sales","date":"2026-12-01","reason":"سبب","subtotal":1,"vat":0,"total":1}', 'created_by', us)) v(tb, link, own, other, base, who, me) loop
+    execute format('drop policy if exists t86 on public.%I', r.tb); execute format('create policy t86 on public.%I for all to authenticated using (company_id = %L) with check (true)', r.tb, co); execute format('grant select, insert, update on public.%I to authenticated', r.tb);
+    n := n + 1; kc := case when r.tb = 'project_charters' then 'project_id' else 'id' end; idv := case when r.tb = 'project_charters' then '{}'::jsonb when r.tb = 'floor_sessions' then '{}'::jsonb else jsonb_build_object('id', gen_random_uuid()) end;
+    row0 := r.base || idv || jsonb_build_object('company_id', co, r.link, r.own) || case r.tb when 'credit_notes' then jsonb_build_object('party_id', t.k86('cust')) when 'project_members' then jsonb_build_object('employee_id', r.me) else '{}' end;
+    select string_agg(quote_ident(key), ',') into cols from jsonb_object_keys(row0) key;
+    execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I, $1) returning %I::text', r.tb, cols, cols, r.tb, kc) into own using row0;
+    set local role authenticated;
+    -- moved to the other branch with oneself on it
+    begin execute format('update public.%I set %I = %L, %I = %L where %I::text = %L', r.tb, r.link, r.other, r.who, r.me, kc, own); out := out || (r.tb || ' moved');
+    exception when insufficient_privilege then null; when others then out := out || (r.tb || ' move: ' || sqlerrm); end;
+    -- a new one there
+    row0 := row0 || case when r.tb = 'project_charters' then '{}'::jsonb when r.tb = 'floor_sessions' then '{}'::jsonb else jsonb_build_object('id', gen_random_uuid()) end || jsonb_build_object(r.link, r.other, r.who, r.me);
+    select string_agg(quote_ident(key), ',') into cols from jsonb_object_keys(row0) key;
+    begin execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I, $1)', r.tb, cols, cols, r.tb) using row0; out := out || (r.tb || ' added');
+    exception when insufficient_privilege then null; when others then out := out || (r.tb || ' add: ' || sqlerrm); end;
+    -- and where it was, he names himself freely (the refusals above are the rule's)
+    begin execute format('update public.%I set %I = %L where %I::text = %L', r.tb, r.who, r.me, kc, own); get diagnostics c = row_count; if c <> 1 then out := out || (r.tb || ' own row not saved'); end if;
+    exception when others then out := out || (r.tb || ' own: ' || sqlerrm); end;
+    reset role;
+  end loop;
+  return n || ':' || array_to_string(out, ', ');
+end $$;
+select t.as86('fl') \g /dev/null
+begin; select pg_temp.in86() as in86 \gset
+rollback;
+select t.ok(:'in86' = '21:', 'named (0373 D): on each of the 18 tables, neither moving a row of his own to a record of another branch nor adding one with his name on it', :'in86');
+-- as it happens on the screens: a member of his own project moves himself into the other one
+insert into public.member_perms(company_id, user_id, perm) values (t.k86('co'), t.k86('nm'), 'proj'); insert into public.project_members(company_id, project_id, employee_id) values (t.k86('co'), t.k86('prjj'), t.k86('e_nm'));
+insert into public.project_tasks(id, company_id, project_id, title, assignee_id) values (t.k86('flo'), t.k86('co'), t.k86('prj'), 'مهمته هناك', t.k86('e_nm')), (t.k86('mo'), t.k86('co'), t.k86('prjj'), 'مهمته هنا', t.k86('e_nm'));
+set role authenticated; select t.as86('nm') \g /dev/null
+select t.err($$update public.project_members set project_id = t.k86('prj') where project_id = t.k86('prjj')$$, 'row-level', 'named (0373 D): a member does not move himself into a project of another branch');
+select t.err($$update public.project_tasks set project_id = t.k86('prj') where id = t.k86('mo')$$, 'row-level', 'named (0373 D): nor his task');
+select t.err($$insert into public.project_members(company_id, project_id, employee_id) values (t.k86('co'), t.k86('prj'), t.k86('e_nm'))$$, 'row-level', 'named (0373 D): nor adds himself');
+update public.project_tasks set status = 'done' where id = t.k86('flo');
+select t.ok((select status = 'done' from public.project_tasks where id = t.k86('flo')) and (select count(*) = 1 from public.projects where company_id = t.k86('co') ), 'named (0373 D): he closes the task he has there, and its project stays closed to him');
+select t.err($$update public.project_tasks set project_id = t.k86('prj2') where id = t.k86('flo')$$, 'row-level', 'named (0373 D): ... which stays in its project');
+reset role;
+
+-- C: every step has someone, and nobody decides his own
+reset role;
+create function pg_temp.who86(q text, s text) returns text language plpgsql as $$ declare u text; r public.requests; out text[] := '{}'; begin select * into r from public.requests where id = t.k86(q);
+  foreach u in array array['o','hx','hl','fl','fx','buy','nm'] loop perform t.as86(u); if public.can_act(r, s) then out := out || u; end if; end loop; perform t.as86(''); return array_to_string(out, ','); end $$;
+select t.ok(pg_temp.who86('rq_b', 'b') = 'o', 'steps (0373 C): the only buyer does not see the branch: the owner', pg_temp.who86('rq_b', 'b'));
+select t.ok(pg_temp.who86('rq_p', 'p') = 'hx', 'steps (0373 C): HR who sees every branch decides, not the owner', pg_temp.who86('rq_p', 'p'));
+select t.ok(pg_temp.who86('rq_p2', 'p') = 'o', 'steps (0373 C): when the only HR who sees him is himself: the owner', pg_temp.who86('rq_p2', 'p'));
+select t.ok(pg_temp.who86('rq_f', 'f') = 'o', 'steps (0373 C): no finance user sees the branch: the owner', pg_temp.who86('rq_f', 'f'));
+select t.ok(pg_temp.who86('rq_f2', 'f') = 'o', 'steps (0373 C): the only finance user asks for himself: the owner', pg_temp.who86('rq_f2', 'f'));
+select t.ok(pg_temp.who86('rq_h', 'h') = 'o' and pg_temp.who86('rq_u', 'u') = 'o', 'steps (0373 C): the HR manager, or the named person, is the requester: the owner', pg_temp.who86('rq_h', 'h') || ' / ' || pg_temp.who86('rq_u', 'u'));
+select t.ok(pg_temp.who86('rq_m', 'm') = 'o' and pg_temp.who86('rq_m', 'n') = 'o', 'steps (0373 C): a manager without an account: the owner', pg_temp.who86('rq_m', 'm') || ' / ' || pg_temp.who86('rq_m', 'n'));
+update public.employees set end_date = public.riyadh_today() - 1 where id = t.k86('e_hx');
+select t.ok(pg_temp.who86('rq_p', 'p') = 'o', 'steps (0373 C): HR who left the company holds no step', pg_temp.who86('rq_p', 'p'));
+update public.employees set end_date = null where id = t.k86('e_hx');
+begin; set local session_replication_role = replica; insert into public.employees(id, company_id, emp_no, full_name, hire_date, basic, branch_id) values (t.k86('e_o'), t.k86('co'), 'E86o', 'المالك', '2024-01-01', 5000, t.k86('br')); update public.members set employee_id = t.k86('e_o') where user_id = t.k86('o') and company_id = t.k86('co'); commit;
+set role authenticated; select t.as86('hx') \g /dev/null
+select t.ok((select string_agg(full_name, ',') = 'المالك' from public.request_waiting_on(t.k86('rq_p2'))), 'steps (0373 C): and he is told who it waits for');
+reset role; begin; set local session_replication_role = replica;
+insert into public.members(company_id, user_id, role) values (t.k86('co'), t.k86('fx'), 'admin'); update public.requests set employee_id = t.k86('e_o') where id = t.k86('rq_f'); commit;
+select t.ok(pg_temp.who86('rq_f', 'f') = 'fx', 'steps (0373 C): the owner asks and nobody of finance sees him: the admin', pg_temp.who86('rq_f', 'f'));
+
+-- the only owner asks: his to decide only while nobody else can, and the record says it was he
+reset role; delete from public.members where company_id = t.k86('co') and user_id = t.k86('fx'); update public.requests set employee_id = t.k86('e_o'), route = array['p','f'], step = 0 where id = t.k86('rq_f');
+select t.ok(pg_temp.who86('rq_f', 'p') = 'hx' and pg_temp.who86('rq_f', 'f') = 'o', 'the only owner (0373 C): HR decides its step of his request, and finance''s, which nobody else holds, is his', pg_temp.who86('rq_f', 'p') || ' / ' || pg_temp.who86('rq_f', 'f'));
+begin; set local session_replication_role = replica; insert into public.members(company_id, user_id, role) values (t.k86('co'), t.k86('out'), 'admin'); commit;
+select t.ok(pg_temp.who86('rq_f', 'f') !~ 'o', 'the only owner (0373 C): with an admin in the company it is not', pg_temp.who86('rq_f', 'f'));
+delete from public.members where company_id = t.k86('co') and user_id = t.k86('out');
+insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (t.k86('co'), t.k86('o'), t.k86('buy'), public.riyadh_today() - 1, public.riyadh_today() + 1);
+select t.ok(pg_temp.who86('rq_f', 'f') = 'buy', 'the only owner (0373 C): his deputy decides in his place', pg_temp.who86('rq_f', 'f'));
+delete from public.approval_delegations where company_id = t.k86('co') and to_user = t.k86('buy');
+set role authenticated; select t.as86('hx') \g /dev/null
+select public.decide_request(t.k86('rq_f'), true, null) \g /dev/null
+select t.as86('o') \g /dev/null
+select t.ok((select string_agg(full_name, ',') = 'المالك' from public.request_waiting_on(t.k86('rq_f'))) and t.k86('rq_f') = any(public.my_actionable_requests(t.k86('co'))), 'the only owner (0373 C): it is in his list');
+select public.decide_request(t.k86('rq_f'), false, 'لم أعد أحتاجها') \g /dev/null
+reset role; select t.ok((select string_agg(coalesce(note, '-'), ' | ' order by id) = '- | قرر المالك في طلبه بنفسه، ولا يوجد غيره من يبت فيه · لم أعد أحتاجها' from public.request_actions where request_id = t.k86('rq_f')), 'the only owner (0373 C): the record says he decided himself', (select string_agg(coalesce(note, '-'), ' | ' order by id) from public.request_actions where request_id = t.k86('rq_f')));
+
+-- B: a job has no user and sees the whole company; a visitor and an outsider see nothing
+reset role; select t.as86('') \g /dev/null
+begin; select set_config('waad.pr_sys', 'on', true) \g /dev/null
+select t.ok((select count(*) = 3 from public.pr_projects(t.k86('co'))) and (select count(*) > 0 from public.pr_attrition(t.k86('co'))) and (select count(*) > 0 from public.pr_customers_pay(t.k86('co'))) and (select count(*) > 0 from public.pr_buying(t.k86('co'))), 'jobs (0373 B): the reports see the projects, the people and the customers of the company',
+  (select count(*) from public.pr_projects(t.k86('co'))) || ' / ' || (select count(*) from public.pr_attrition(t.k86('co'))) || ' / ' || (select count(*) from public.pr_customers_pay(t.k86('co'))) || ' / ' || (select count(*) from public.pr_buying(t.k86('co'))));
+commit;
+select t.ok(jsonb_array_length(public.owner_report_x(t.k86('co'), public.riyadh_today() - 30, public.riyadh_today())->'proj'->'late') = 1, 'jobs (0373 B): the e-mailed report names the late project');
+select t.ok((public.wps_index_sys(t.k86('co'), 12)->>'lines')::int = 1, 'jobs (0373 B): the wage index counts the wages');
+select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'auth\.uid\(\)\) is null or' and has_function_privilege('anon', p.oid, 'execute')), 'jobs (0373 B): no list with that clause is open to a visitor');
+set role authenticated; select t.err(q, 'مصرح', 'jobs (0373 B): a session without a user gets nothing: ' || n) from (values ('projects', $$select public.pr_projects(t.k86('co'))$$), ('their results', $$select public.project_pnl(t.k86('co'))$$), ('attrition', $$select public.pr_attrition(t.k86('co'))$$), ('assets', $$select public.asset_register(t.k86('co'))$$)) v(n, q);
+select t.as86('out') \g /dev/null
+select t.err(q, 'مصرح', 'jobs (0373 B): nor an outsider: ' || n) from (values ('projects', $$select public.pr_projects(t.k86('co'))$$), ('their results', $$select public.project_pnl(t.k86('co'))$$), ('payments', $$select public.pr_customers_pay(t.k86('co'))$$), ('a receipt', $$select public.pos_receipt_find(t.k86('co'), 'I86')$$)) v(n, q);
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 
 -- ---------- 0375 START ----------
 -- ================= 0375: the last month in a settlement, its loans and its entry, the hour of a part-time worker, a cancelled fine, the insurance list (findings E, round 2) =================
@@ -26403,6 +26627,12 @@ reset role;
 select t.ok((select status = 'approved' and settled_fs is null from public.commissions where employee_id = :'e2' and amount = 400) and not exists(select 1 from public.settlement_takes where settlement_id = :'fs2'), 'settlement (0375): reopened: the commission is free, nothing taken back');
 set role authenticated;
 select t.ok((x->'last'->>'bonus')::numeric = 250 and (x->'last'->>'ot_typed')::numeric = 2 and (x->>'grand')::numeric = (:'a1'::jsonb->>'grand')::numeric, 'settlement (0375): and what HR had typed in the payroll line is not lost', x->>'last') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+-- and what was typed by mistake can be taken out: his line is gone, so it is corrected in the settlement opened again
+select t.err($$select public.settlement_typed_set('$$ || :'fs1' || $$', 0, 0)$$, 'أُعيد فتحها', 'settlement (0375): an approved one is not touched');
+select t.err($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, -1)$$, 'سالبة', 'settlement (0375): never a negative bonus'); select t.err($$select public.settlement_typed_set('$$ || :'fs2' || $$', null, 0)$$, 'سالبة', 'settlement (0375): nor nothing');
+select public.settlement_typed_set(:'fs2', 2, 0);
+select t.ok((x->'last'->>'bonus')::numeric = 0 and (x->'last'->>'ot_typed')::numeric = 2 and (x->>'grand')::numeric = (:'a1'::jsonb->>'grand')::numeric - 250, 'settlement (0375): a bonus typed by mistake is taken out after reopening, 250 less', x->>'last') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+select public.settlement_typed_set(:'fs2', 2, 250);
 -- a loan larger than his dues: they pay what they reach, the rest stays open
 reset role;
 insert into public.requests(company_id, employee_id, kind, status, amount, payload) values (:'c81', :'e2', 'advance', 'approved', 500000, '{}') returning id as big81 \gset
@@ -26535,16 +26765,262 @@ select t.ok((x->>'limited')::boolean and (x->>'mine')::int = 1 and (x->>'all')::
 reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.employees set branch_id = null where id = :'e5'; select set_config('request.jwt.claim.sub', :'j81', false); set role authenticated;
 select t.err($$select public.payroll_ready('$$ || :'rb81' || $$')$$, '42501', 'payroll (0375): with nobody of his in it, not even its size is told');
 select t.ok((select count(*) = 0 from public.gosi_report(:'rb81') where employee_id = :'e1'), 'insurance (0375): and the settlements of the others are not his to see');
+-- the bank's balance in the books: the whole company's, so not told to a finance member limited to a branch
+reset role; select set_config('request.jwt.claim.sub', :'f81', false); set role authenticated;
+select t.ok(public.pay_account_left(:'c81', '1120') is not null, 'payment (0375): the finance member of all branches sees what is left in the bank');
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.members set branches = array[:'bj81']::uuid[], branch_strict = true where company_id = :'c81' and user_id = :'f81';
+select set_config('request.jwt.claim.sub', :'f81', false); set role authenticated;
+select t.ok(public.pay_account_left(:'c81', '1120') is null, 'payment (0375): and one limited to a branch does not');
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.members set branches = null, branch_strict = false where company_id = :'c81' and user_id = :'f81';
 -- closed to everybody else
 reset role; select set_config('request.jwt.claim.sub', :'u81', false); set role authenticated;
+select t.err(q, '42501|مصرح', 'closed (0375): a plain employee, ' || n) from (values ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours'), ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds'), ($$select public.payroll_check('$$ || :'rb81' || $$')$$, 'the check before approving'), ($$select public.payroll_kept_set('$$ || :'rb81' || $$', '$$ || :'e4' || $$', true)$$, 'the kept hours')) v(q, n);
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): a plain employee, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
   ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'the hour')) v(q, n);
 reset role; select set_config('request.jwt.claim.sub', :'x81', false); set role authenticated;
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): another company, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
-  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement')) v(q, n);
+  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement'), ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours'),
+  ($$select public.settlement_later_set('$$ || :'fs2' || $$', true)$$, 'the later payroll'), ($$select public.settlement_stale('$$ || :'fs2' || $$')$$, 'whether it holds'), ($$select public.payroll_check('$$ || :'rb81' || $$')$$, 'the check before approving'), ($$select public.payroll_kept_set('$$ || :'rb81' || $$', '$$ || :'e4' || $$', true)$$, 'the kept hours')) v(q, n);
 reset role;
-select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
-  and not has_table_privilege('authenticated', 'public.settlement_takes', 'select'), 'closed (0375): the helpers and the table to everybody');
+select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until','wage_month','prev_days_due','fs_day_settled','fs_ot_check','settle_later','fs_prev_missing','typed_keep','fs_typed_back','emp_end_typed','payroll_check_data']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
+  and not has_table_privilege('authenticated', 'public.settlement_takes', 'select') and not has_table_privilege('authenticated', 'public.payroll_typed_left', 'select'), 'closed (0375): the helpers and the table to everybody');
+-- the last month of whoever leaves, against the payroll's own line for the same days: joined before or after the cutoff day, left in the same month or the next, a raise or an
+-- allowance inside it, the payroll of the month before approved, a draft or never made. Afterwards every payroll is prepared again and approved, and nothing is paid twice.
+-- Each case is undone (it answers through an exception): [wage and share by the payroll, by the settlement, what was paid more than his days, the notes, the days of the month before]
+create function t.mx81(p_cut int, p_hire text, p_same boolean, p_chg text, p_prev text) returns jsonb language plpgsql as $f$
+declare u uuid := gen_random_uuid(); c uuid; e uuid; e2 uuid; a date := (date_trunc('month', public.riyadh_today()) - interval '2 months')::date; b date := (date_trunc('month', public.riyadh_today()) - interval '1 month')::date;
+  h date := case p_hire when 'before' then a + 9 when 'after' then a + 21 else '2024-01-01' end; z date := case when p_same then a + 27 else b + 12 end; m date := case when p_same then a else b end; ref jsonb; x jsonb; fs uuid; paid numeric; d text;
+begin
+  insert into auth.users(id, email) values (u, u || '@test'); perform set_config('request.jwt.claim.sub', u::text, true);
+  c := public.create_company('منشأة ' || left(u::text, 8), '3' || lpad((abs(hashtext(u::text)))::text, 13, '0') || '3', '1' || lpad((abs(hashtext(u::text)) % 1000000000)::text, 9, '0'));
+  update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = c; update public.companies set payroll_cutoff = p_cut where id = c;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (c, '1', 'المغادر', '1000003751', true, 'm', h, 7001, 1503, 507) returning id into e;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (c, '2', 'زميله', '1000003752', true, 'm', '2024-01-01', 5000, 1000, 500) returning id into e2;
+  if p_chg = 'raise' then insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, wage_change, reason) values (c, e, z - 4, 10007, 1503, 507, 12017, true, 'زيادة');
+  elsif p_chg like 'allow%' then insert into public.employee_allowances(company_id, employee_id, name, amount, start_on, end_on) values (c, e, 'بدل', 311, case p_chg when 'allow' then z - 3 else h end, case p_chg when 'allowend' then z - 3 end); end if;
+  begin   -- by the payroll: the month before closed first
+    update public.employees set end_date = z, end_reason = 'agree' where id = e;
+    if p_same then update public.companies set payroll_cutoff = null where id = c; else perform t.mxrun81(c, a, true); end if;
+    perform t.mxrun81(c, m, false);
+    select jsonb_build_array(l.gross + l.arrears - l.gosi, l.employer_gosi) into ref from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e and make_date(r.year, r.month, 1) = m;
+    raise exception 'back' using errcode = 'P0099', detail = ref::text;
+  exception when sqlstate 'P0099' then get stacked diagnostics d = pg_exception_detail; ref := d::jsonb; end;
+  if p_prev <> 'absent' then perform t.mxrun81(c, a, p_prev = 'approved'); end if;
+  x := public.settlement_calc(e, z, 'agree'); update public.employees set end_date = z, end_reason = 'agree' where id = e;   -- the same before and after the day is in his file
+  if not p_same then perform t.mxrun81(c, b, false); end if;
+  if x->'last' is distinct from public.settlement_calc(e, z, 'agree')->'last' then raise exception 'mx81: not the same once the last day is recorded'; end if;
+  fs := public.settlement_save(e, z, 'agree'); perform public.settlement_act(fs, 'approve', null, 'سلّم كل شيء');
+  if p_prev = 'absent' then update public.companies set payroll_cutoff = null where id = c; end if;   -- the cutoff dropped later does not bring him back into that month
+  if not exists(select 1 from public.payroll_runs r where r.company_id = c and make_date(r.year, r.month, 1) = a and r.status <> 'draft') then perform t.mxrun81(c, a, true); end if;
+  if not p_same then perform t.mxrun81(c, b, true); end if;
+  select coalesce(sum(l.gross + l.arrears), 0) + (x->'last'->>'amount')::numeric + coalesce((x->'last'->>'prev')::numeric, 0) - (select sum(w.basic + w.housing + w.transport + w.allowances) from (values (a), (b)) k(ms)
+      cross join lateral public.wage_month(e, k.ms, (k.ms + interval '1 month - 1 day')::date) w where k.ms <= m) into paid from public.payroll_lines l where l.employee_id = e;
+  raise exception 'undo' using errcode = 'P0098', detail = jsonb_build_object('ref', ref, 'got', jsonb_build_array(x->'last'->'net', x->'last'->'gosi_er'), 'twice', paid, 'left', (select coalesce(string_agg(y->>'k', ','), '') from jsonb_array_elements(x->'left') y), 'prev', coalesce((x->'last'->>'prev_days')::int, 0))::text;
+exception when sqlstate 'P0098' then get stacked diagnostics d = pg_exception_detail; return d::jsonb;
+end $f$;
+create function t.mxrun81(p_co uuid, p_m date, p_ok boolean) returns uuid language plpgsql as $f$
+declare r uuid := public.payroll_prepare(p_co, extract(year from p_m)::int, extract(month from p_m)::int);
+begin
+  if p_ok and exists(select 1 from public.payroll_lines where run_id = r) then update public.payroll_runs set hr_ok_at = now(), hr_ok_by = (select auth.uid()), fin_ok_at = now(), fin_ok_by = (select auth.uid()) where id = r; perform public.payroll_approve(r); end if;
+  return r;
+end $f$;
+create table t.mxr81 as select v.*, t.mx81(cut, hire, same, chg, prv) x from (
+  select k.cut, k.hire, false same, g.chg, p.prv from (values (21, 'before'), (21, 'after'), (null, 'after')) k(cut, hire) cross join unnest(array['approved', 'draft', 'absent']) p(prv) cross join unnest(array['none', 'raise']) g(chg)
+  union all select 21, 'after', false, g, 'approved' from unnest(array['allow', 'allowend']) g
+  union all select k.cut, k.hire, true, g.chg, 'draft' from (values (21, 'before'), (21, 'after'), (null, 'before')) k(cut, hire) cross join unnest(array['raise', 'allowend']) g(chg)
+  union all select null, 'old', false, g, 'approved' from unnest(array['raise', 'allow', 'allowend']) g) v;
+select t.ok(count(*) = 29 and bool_and(x->'ref' = x->'got'), 'settlement (0375): the wage of the last days = the payroll line of the same days, to the halala, in 29 cases', string_agg(cut || hire || same || chg || prv || x::text, ' ') filter (where x->'ref' <> x->'got')) from t.mxr81;
+select t.ok(bool_and((x->>'twice')::numeric = 0), 'settlement (0375): every day paid once and only once, whatever was approved before and after it', string_agg(cut || hire || same || chg || prv || x::text, ' ') filter (where (x->>'twice')::numeric <> 0)) from t.mxr81;
+select t.ok(bool_and((x->>'prev')::int = case when not same and hire = 'after' and cut = 21 then 9 else 0 end), 'settlement (0375): nine days of the month before, only when no payroll of it will ever have them', string_agg(x::text, ' ')) from t.mxr81;
+select t.ok(bool_and(x->>'left' = case when same or prv = 'approved' or (x->>'prev')::int > 0 then '' when prv = 'draft' then 'prev_run' else 'prev_none' end), 'settlement (0375): and the note about that month says what is true', string_agg(x::text, ' ')) from t.mxr81;
+
+-- by hand, in one company: 8,000 a month
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037508', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037508', 'k375@test');
+select public.create_company('منشأة ثالثة 375', '300000000037523', '1010037503') as k81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'k81'; update public.companies set payroll_cutoff = 21 where id = :'k81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'k81', v.n, v.f, v.id, true, 'm', v.h, 6000, 1500, 500 from (values ('1', 'منضم بعد القطع', '1000003751', :'a81'::date + 21), ('2', 'صاحب زيادة', '1000003752', '2023-01-01'), ('3', 'سُجل متأخرا', '1000003753', '2023-01-01'), ('4', 'اعتمد قبل يومه', '1000003754', '2023-01-01')) v(n, f, id, h);
+select max(id::text) filter (where emp_no = '1') k1, max(id::text) filter (where emp_no = '2') k2, max(id::text) filter (where emp_no = '3') k3, max(id::text) filter (where emp_no = '4') k4 from public.employees where company_id = :'k81' \gset
+insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, wage_change, reason) values (:'k81', :'k2', :'b81'::date + 15, 9000, 1500, 500, 11000, true, 'زيادة');
+select t.ok((x->>'days')::int = 25 and (x->>'amount')::numeric = 7666.67, 'settlement (0375): 15 days of 8,000 and 10 of 11,000 = 7,666.67, not 25 of the last wage', x::text) from (select public.settlement_calc(:'k2', :'b81'::date + 24, 'agree')->'last' x) z;
+-- the month after it was closed without his first days (the month before was never made): they are paid in his settlement, with their insurance, in the entry too
+select t.mxrun81(:'k81', :'b81', true) kb81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id = :'k1';
+select public.settlement_save(:'k1', :'b81'::date + 12, 'agree') kf81 \gset
+select t.ok((x->>'covered')::boolean and (x->>'amount')::numeric = 0 and (x->>'prev_days')::int = 9 and (x->>'prev')::numeric = 2400 and (x->>'net')::numeric = 2400 - (x->>'gosi')::numeric and (x->>'gosi')::numeric = (x->>'prev_gosi')::numeric and (x->>'gosi')::numeric > 0, 'settlement (0375): nine days before the first payroll that had him: 2,400', x::text)
+  from (select data->'last' x from public.final_settlements where id = :'kf81') z;
+select public.settlement_act(:'kf81', 'approve', null, 'سلّم كل شيء'); select public.settlement_post(:'kf81', public.riyadh_today(), null, '1120', false) kj81 \gset
+select t.ok(public.fs_covers(:'k1', :'a81') and not public.fs_covers(:'k1', :'b81') and (select sum(debit) = sum(credit) from public.journal_lines where entry_id = :'kj81') and -(t.je81(:'kj81')->>'1120')::numeric = (select total from public.final_settlements where id = :'kf81')
+  and (t.je81(:'kj81')->>'5200')::numeric >= 2400, 'entry (0375): those days are in it and it balances; that month''s payroll can not take him any more', t.je81(:'kj81')::text);
+
+select t.ok((select g.employee_share = l.gosi + (f.data->'last'->>'gosi')::numeric and g.employer_share = l.employer_gosi + (f.data->'last'->>'gosi_er')::numeric from public.gosi_report(:'kb81') g join public.payroll_lines l on l.run_id = :'kb81' and l.employee_id = g.employee_id
+  join public.final_settlements f on f.id = :'kf81' where g.employee_id = :'k1'), 'insurance (0375): and their insurance is in the list of the month');
+
+-- a leaver of the last month recorded after this month's payroll was prepared: his commission and his instalment sit in the later draft
+insert into public.requests(company_id, employee_id, kind, status, amount, payload, created_at) values (:'k81', :'k3', 'advance', 'approved', 900, '{"inst":3}', now() - interval '20 days') returning id as kl81 \gset
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount, status) values (:'k81', :'k3', extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int, 'invoiced', 8000, 5, 400, 'approved');
+select t.mxrun81(:'k81', :'l81'::date + 1, false) kc81 \gset
+select public.commission_to_payroll(:'kc81') is not null z \gset
+select t.ok((select bonus = 400 from public.payroll_lines where run_id = :'kc81' and employee_id = :'k3') and public.advance_remaining(:'kl81') = 600, 'later draft (0375): the commission and an instalment of 300 are in it');
+update public.employees set end_date = :'l81', end_reason = 'agree' where id = :'k3';
+select t.ok((x->'last'->>'commission')::numeric = 400 and (x->>'advance')::numeric = 900, 'later draft (0375): the settlement pays the commission and takes the whole loan', x::text) from (select public.settlement_calc(:'k3', :'l81', 'agree') x) z;
+select public.settlement_save(:'k3', :'l81', 'agree') kg81 \gset
+select public.settlement_act(:'kg81', 'approve', null, 'سلّم كل شيء');
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'kc81' and employee_id = :'k3') and not exists(select 1 from public.advance_deductions where request_id = :'kl81') and (select settled_fs = :'kg81' and payroll_run_id is null from public.commissions where employee_id = :'k3') and public.advance_remaining(:'kl81') = 900, 'later draft (0375): both left it at the approval');
+select public.settlement_post(:'kg81', public.riyadh_today(), null, '1120', false) z \gset
+select t.mxrun81(:'k81', :'l81'::date + 1, false) z \gset
+select t.eq(public.advance_remaining(:'kl81'), 0, 'later draft (0375): posted, and that payroll prepared again: the loan is closed, not below nil');
+
+-- approved before the last day: he works on, so the days to come stay open for punches, not for overtime this settlement does not pay
+select least(public.riyadh_today() + 5, (:'l81'::date + 1 + interval '1 month - 1 day')::date) y81 \gset
+update public.companies set payroll_cutoff = null, att_enabled = true, att_start = public.riyadh_today() where id = :'k81';
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (:'k81', 'مكتب', '08:00', '17:00', '{0,1,2,3,4,5,6}', 10, 60, true);
+update public.employees set end_date = :'y81', end_reason = 'agree' where id = :'k4';
+select public.settlement_save(:'k4', :'y81', 'agree') kh81 \gset
+select public.settlement_act(:'kh81', 'approve', null, 'سلّم كل شيء');
+select t.ok(not public.att_day_locked(:'k4', public.riyadh_today()) and not public.att_day_locked(:'k4', :'y81') and public.att_day_locked(:'k4', public.riyadh_today() - 1) = (public.riyadh_today() - 1 >= (data->'last'->>'from')::date), 'last days (0375): approved early, the days until the last one stay open, what is behind is closed')
+  from public.final_settlements where id = :'kh81';
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source, extra_min) select :'k81', :'k4', public.riyadh_today(), s.id, public.riyadh_ts(public.riyadh_today(), '08:00'), public.riyadh_ts(public.riyadh_today(), '19:00'), 'hr', 120 from public.shifts s where s.company_id = :'k81' returning id as kt81 \gset
+select t.err($$select public.att_approve_ot('$$ || :'kt81' || $$', 60)$$, 'مخالصة', 'last days (0375): the overtime of an open day is approved after opening the settlement again, for it would not be paid');
+update public.final_settlements set end_date = public.riyadh_today() - 1 where id = :'kh81';
+select t.ok(public.att_day_locked(:'k4', public.riyadh_today()), 'last days (0375): after the last day they are closed'); update public.final_settlements set end_date = :'y81' where id = :'kh81';
+-- typed by hand in his line of a later payroll: named, decided on by HR, and never added or lost by itself
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'k81', v.n, v.f, v.id, true, 'm', '2023-01-01', 6000, 1500, 500 from (values ('5', 'له مكافأة لاحقة', '1000003755'), ('6', 'له مثلها', '1000003756')) v(n, f, id);
+select max(id::text) filter (where emp_no = '5') k5, max(id::text) filter (where emp_no = '6') k6 from public.employees where company_id = :'k81' \gset
+update public.companies set att_enabled = false where id = :'k81';
+select t.mxrun81(:'k81', :'l81'::date + 1, false) kc81 \gset
+select public.payroll_set_line(:'kc81', e, 2, 300, 50) from unnest(array[:'k5', :'k6']::uuid[]) e;
+update public.employees set end_date = :'l81', end_reason = 'agree' where id in (:'k5', :'k6');
+select t.mxrun81(:'k81', :'l81'::date + 1, false) z \gset
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'kc81' and employee_id = :'k5'), 'later amounts (0375): that payroll prepared again: his line is gone');
+select t.ok((x->'last'->>'bonus')::numeric = 0 and (x->'last'->>'ot')::numeric = 0 and (select jsonb_object_agg(y->>'k', coalesce(y->'amt', y->'n')) @> '{"later_bonus": 300, "later_ot": 2, "later_ded": 50}' from jsonb_array_elements(x->'left') y), 'later amounts (0375): what was typed there is named with its kind and amount, and not added', x->>'left') from (select public.settlement_calc(:'k5', :'l81', 'agree') x) z;
+select public.settlement_save(:'k5', :'l81', 'agree') kl5 \gset
+select t.err($$select public.settlement_act('$$ || :'kl5' || $$', 'approve', null, 'سلّم كل شيء')$$, 'قرر إضافتها', 'later amounts (0375): no approval before HR decides');
+select total kt5 from public.final_settlements where id = :'kl5' \gset
+select public.settlement_later_set(:'kl5', true);
+select t.err($$select public.settlement_act('$$ || :'kl5' || $$', 'approve', null, 'سلّم كل شيء')$$, 'أعد حسابها', 'later amounts (0375): decided, and then worked out again');
+select public.settlement_save(:'k5', :'l81', 'agree') z \gset
+select t.ok(total = :kt5 + 300 + round(11000 / 240.0 * 2, 2) and data->'last'->>'ot' = '91.67' and not exists(select 1 from jsonb_array_elements(data->'left') y where y->>'k' in ('later_bonus', 'later_ot')) and exists(select 1 from jsonb_array_elements(data->'left') y where y->>'k' = 'later_ded'), 'later amounts (0375): added: 300 and two hours, 91.67; the deduction is still only named', data->>'last') from public.final_settlements where id = :'kl5';
+select public.settlement_act(:'kl5', 'approve', null, 'سلّم كل شيء'); select public.settlement_reopen(:'kl5', 'مراجعة المبلغ اللاحق');
+select t.ok((x->'last'->>'bonus')::numeric = 300 and (x->'last'->>'ot_typed')::numeric = 2, 'later amounts (0375): opened again: once, not twice', x->>'last') from (select public.settlement_calc(:'k5', :'l81', 'agree') x) z;
+select public.settlement_later_set(:'kl5', false);
+select t.ok((x->>'grand')::numeric = :kt5 and (select count(*) = 3 from jsonb_array_elements(x->'left') y where y->>'k' like 'later%'), 'later amounts (0375): and it can be dropped then, still named', x->>'left') from (select public.settlement_calc(:'k5', :'l81', 'agree') x) z;
+select public.settlement_save(:'k6', :'l81', 'agree') kl6 \gset
+select public.settlement_later_set(:'kl6', false); select public.settlement_save(:'k6', :'l81', 'agree') z \gset
+select public.settlement_act(:'kl6', 'approve', null, 'سلّم كل شيء');
+select t.ok(status = 'approved' and total = :kt5, 'later amounts (0375): dropped: approved without them') from public.final_settlements where id = :'kl6';
+
+-- a settlement leaves the month before to its payroll, and that payroll is about to be approved without him
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037509', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037509', 'q375@test');
+select public.create_company('منشأة رابعة 375', '300000000037533', '1010037504') as q81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'q81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'q81', '1', 'زميله', '1000003751', true, 'm', '2023-01-01', 6000, 1500, 500);
+select t.mxrun81(:'q81', :'a81', false) qa81 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport, end_date, end_reason) values (:'q81', '2', 'أضيف بعد الإعداد', '1000003752', true, 'm', :'a81'::date + 9, 6000, 1500, 500, :'b81'::date + 12, 'agree') returning id as q2 \gset
+select t.ok(public.payroll_ready(:'qa81')->'settle_miss' = '[]', 'missing (0375): without a settlement nothing counts on that payroll');
+select public.settlement_save(:'q2', :'b81'::date + 12, 'agree') qf81 \gset
+select public.settlement_act(:'qf81', 'approve', null, 'سلّم كل شيء');
+select t.ok(public.payroll_ready(:'qa81')->'settle_miss' = jsonb_build_array(:'q2') and not public.settlement_stale(:'qf81'), 'missing (0375): before that payroll is approved it says whose settlement counts on it', public.payroll_ready(:'qa81')::text);
+update public.payroll_runs set hr_ok_at = now(), hr_ok_by = '00000000-0000-0000-0000-000000037509', fin_ok_at = now(), fin_ok_by = '00000000-0000-0000-0000-000000037509' where id = :'qa81';
+select public.payroll_approve(:'qa81') is not null z \gset
+select t.ok(public.settlement_stale(:'qf81'), 'missing (0375): approved without him: his settlement says that it must be opened again');
+select public.settlement_reopen(:'qf81', 'مسير الشهر السابق دونه'); select public.settlement_save(:'q2', :'b81'::date + 12, 'agree') z \gset
+select t.ok((data->'last'->>'prev')::numeric = 5600 and not public.settlement_stale(id), 'missing (0375): opened again it pays his 21 days, 5,600', data->>'last') from public.final_settlements where id = :'qf81';
+select t.mxrun81(:'q81', :'b81', false) qb81 \gset
+select t.ok(public.payroll_ready(:'qb81')->'settle_miss' = '[]', 'missing (0375): and no other payroll is held up');
+-- a settlement opened again and then cancelled: what HR had typed in both payrolls is named again, in the next settlement and on the payroll
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037510', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037510', 'r375@test');
+select public.create_company('منشأة خامسة 375', '300000000037543', '1010037505') as r81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'r81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'r81', v.n, v.f, v.id, true, 'm', '2023-01-01', 6000, 1500, 500 from (values ('1', 'عاد مرتين', '1000003751'), ('2', 'عدل عن الخروج', '1000003752'), ('3', 'زميلهم', '1000003753'), ('4', 'خرج قبل شهرين', '1000003754')) v(n, f, id);
+select max(id::text) filter (where emp_no = '1') r1, max(id::text) filter (where emp_no = '2') r2, max(id::text) filter (where emp_no = '4') r4 from public.employees where company_id = :'r81' \gset
+select t.mxrun81(:'r81', :'a81', true) ra5 \gset
+select t.mxrun81(:'r81', :'b81', false) rb5 \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) rc5 \gset
+select public.payroll_set_line(:'rb5', :'r1', 0, 300, 0), public.payroll_set_line(:'rc5', :'r1', 1, 500, 40, 10), public.payroll_set_line(:'rc5', :'r2', 0, 700, 0);
+update public.employees set end_date = :'b81'::date + 17, end_reason = 'agree' where id in (:'r1', :'r2');
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f5 \gset
+select public.settlement_later_set(:'f5', true); select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') z \gset
+select public.settlement_act(:'f5', 'approve', null, 'سلّم كل شيء'); select public.settlement_reopen(:'f5', 'اختبار الفتح');
+select t.ok((x->>'bonus')::numeric = 800 and (x->>'ot_typed')::numeric = 1 and x->'later'->>'act' = 'add', 'kept (0375): opened again: 300 and 500 once, and the decision holds', x::text) from (select public.settlement_calc(:'r1', :'b81'::date + 17, 'agree')->'last' x) z;
+select public.settlement_act(:'f5', 'cancel');
+select t.mxrun81(:'r81', :'b81', false) z \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f6 \gset
+select t.ok((data->'last'->>'bonus')::numeric = 0 and (select jsonb_object_agg(y->>'k', coalesce(y->'amt', y->'n')) @> '{"later_bonus": 800, "later_ot": 1, "later_ded": 50}' from jsonb_array_elements(data->'left') y), 'kept (0375): cancelled and made again: the 800 is named and waits for HR', data->>'left') from public.final_settlements where id = :'f6';
+select t.err($$select public.settlement_act('$$ || :'f6' || $$', 'approve', null, 'سلّم كل شيء')$$, 'قرر إضافتها', 'kept (0375): and not approved before that');
+select t.ok(x->'kept' = jsonb_build_array(jsonb_build_object('emp', :'r1', 'bonus', 300, 'ot', 0, 'ded', 0)), 'kept (0375): the payroll of his last month names what was typed in it', x::text) from (select public.payroll_check(:'rb5') x) z;
+select public.settlement_act(:'f6', 'cancel');
+-- the leaving is withdrawn
+update public.employees set end_date = null, end_reason = null where id = :'r2';
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select t.ok((select bonus = 0 from public.payroll_lines where run_id = :'rc5' and employee_id = :'r2') and x->'kept' = jsonb_build_array(jsonb_build_object('emp', :'r2', 'bonus', 700, 'ot', 0, 'ded', 0)) and public.payroll_ready(:'rc5')->'kept' = x->'kept', 'kept (0375): he stays: his 700 is named on the payroll, not added', x::text) from (select public.payroll_check(:'rc5') x) z;
+select t.err($$select public.payroll_kept_set('$$ || :'rb5' || $$', '$$ || :'r2' || $$', true)$$, 'اختيار غير صحيح', 'kept (0375): not into an earlier month');
+select public.payroll_kept_set(:'rc5', :'r2', true);
+select t.ok((select bonus = 700 from public.payroll_lines where run_id = :'rc5' and employee_id = :'r2') and public.payroll_check(:'rc5')->'kept' = '[]', 'kept (0375): added by HR to his line, once');
+-- the leaving is withdrawn, or its day changed, while the settlement is open again
+select public.payroll_kept_set(:'rb5', :'r1', true);
+select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') f7 \gset
+select public.settlement_later_set(:'f7', false); select public.settlement_save(:'r1', :'b81'::date + 17, 'agree') z \gset
+select public.settlement_act(:'f7', 'approve', null, 'سلّم كل شيء'); select public.settlement_reopen(:'f7', 'اختبار الفتح');
+update public.employees set end_date = null, end_reason = null where id = :'r1';
+select t.mxrun81(:'r81', :'b81', false) z \gset
+select t.mxrun81(:'r81', :'l81'::date + 1, false) z \gset
+select t.ok((public.payroll_check(:'rb5')->'kept'->0->>'bonus')::numeric = 300 and (public.payroll_check(:'rc5')->'kept'->0->>'bonus')::numeric = 800 and (public.payroll_check(:'rc5')->'kept'->0->>'ded')::numeric = 50, 'kept (0375): he stays while his settlement is open again: both amounts are named on the payrolls', public.payroll_check(:'rc5')::text);
+select public.payroll_kept_set(:'rb5', :'r1', false);
+select t.ok(public.payroll_check(:'rb5')->'kept' = '[]' and (select bonus = 0 from public.payroll_lines where run_id = :'rb5' and employee_id = :'r1'), 'kept (0375): or dropped');
+-- left in the month before the last one, recorded after the last one was paid
+select t.mxrun81(:'r81', :'b81', true) z \gset
+update public.employees set end_date = :'a81'::date + 28, end_reason = 'agree' where id = :'r4';
+select t.ok((select y->>'m' = to_char(:'b81'::date, 'YYYY-MM') and (y->>'amt')::numeric = 8000 and (y->>'n')::int = 30 from jsonb_array_elements(x->'left') y where y->>'k' = 'over_next') and exists(select 1 from jsonb_array_elements(x->'left') y where y->>'k' = 'over'), 'paid after he left (0375): the later month is named with its 8,000', x->>'left') from (select public.settlement_calc(:'r4', :'a81'::date + 28, 'agree') x) z;
+
+-- his last month was paid by the payroll, and the month before went, or is about to go, without him
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037511', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037511', 'w375@test');
+select public.create_company('منشأة سادسة 375', '300000000037553', '1010037506') as w81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'w81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'w81', '1', 'زميله', '1000003751', true, 'm', '2023-01-01', 6000, 1500, 500);
+select t.mxrun81(:'w81', :'a81', false) wa81 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'w81', '2', 'قديم أضيف متأخرا', '1000003752', true, 'm', '2023-01-01', 6000, 1500, 500), (:'w81', '3', 'جديد أضيف متأخرا', '1000003753', true, 'm', :'a81'::date + 9, 6000, 1500, 500);
+select max(id::text) filter (where emp_no = '2') w2, max(id::text) filter (where emp_no = '3') w3 from public.employees where company_id = :'w81' \gset
+select t.mxrun81(:'w81', :'b81', true) wb81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id in (:'w2', :'w3');
+select public.settlement_save(:'w2', :'b81'::date + 12, 'agree') wf2 \gset
+select public.settlement_save(:'w3', :'b81'::date + 12, 'agree') wf3 \gset
+select t.ok((select bool_and((data->'last'->>'covered')::boolean and exists(select 1 from jsonb_array_elements(data->'left') y where y->>'k' = 'prev_run')) from public.final_settlements where id in (:'wf2', :'wf3')) and public.payroll_check(:'wa81')->'settle_miss' = jsonb_build_array(:'w2', :'w3'), 'missing (0375): said also when the payroll had paid his last month', public.payroll_check(:'wa81')::text);
+select public.settlement_act(f, 'approve', null, 'سلّم كل شيء') from unnest(array[:'wf2', :'wf3']::uuid[]) f;
+update public.payroll_runs set hr_ok_at = now(), hr_ok_by = '00000000-0000-0000-0000-000000037511', fin_ok_at = now(), fin_ok_by = '00000000-0000-0000-0000-000000037511' where id = :'wa81';
+select public.payroll_approve(:'wa81') is not null z \gset
+select t.ok(public.settlement_stale(:'wf2') and public.settlement_stale(:'wf3'), 'missing (0375): approved without them: both settlements say so');
+select public.settlement_reopen(f, 'مسير الشهر السابق دونه') from unnest(array[:'wf2', :'wf3']::uuid[]) f;
+select t.ok((public.settlement_calc(:'w3', :'b81'::date + 12, 'agree')->'last'->>'prev')::numeric = 5600 and exists(select 1 from jsonb_array_elements(public.settlement_calc(:'w2', :'b81'::date + 12, 'agree')->'left') y where y->>'k' = 'prev_out'), 'missing (0375): opened again: the joiner''s 21 days are paid, the other''s month is named');
+
+-- the entry and the insurance list of the days of the month before: the same whoever pays them, the payroll or the settlement
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037512', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037512', 'y375@test');
+select public.create_company('منشأة سابعة 375', '300000000037563', '1010037507') as y81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'y81'; update public.companies set payroll_cutoff = 21 where id = :'y81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'y81', '1', 'زميله', '1000003751', true, 'm', '2023-01-01', 6000, 1500, 500), (:'y81', '2', 'منضم بعد القطع', '1000003752', true, 'm', :'a81'::date + 21, 6000, 1500, 500);
+select id y2 from public.employees where company_id = :'y81' and emp_no = '2' \gset
+select t.mxrun81(:'y81', :'a81', true) ya81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id = :'y2';
+select t.mxrun81(:'y81', :'b81', false) yb81 \gset
+create function t.acc81(p_lines jsonb) returns jsonb language sql as $$ select jsonb_object_agg(a, v) from (select y->>'a' a, sum(coalesce((y->>'d')::numeric, 0) - coalesce((y->>'c')::numeric, 0)) v from jsonb_array_elements(p_lines) y group by 1) z where v <> 0 $$;
+select t.acc81(public.payroll_je_lines(:'yb81')) y_with \gset
+select to_jsonb(g) - 'flag' - 'status' - 'note' y_gosi, l.arrears y_arr, l.gross y_gross, l.gosi y_ge, l.employer_gosi y_gr, l.net y_net from public.gosi_report(:'yb81') g join public.payroll_lines l on l.run_id = :'yb81' and l.employee_id = g.employee_id where g.employee_id = :'y2' \gset
+select public.settlement_save(:'y2', :'b81'::date + 12, 'agree') yf81 \gset
+select public.settlement_act(:'yf81', 'approve', null, 'سلّم كل شيء');
+select t.acc81(public.payroll_je_lines(:'yb81')) y_without \gset
+select t.ok(:y_arr = 2400 and (w->>'5200')::numeric - (o->>'5200')::numeric = 2400 + :y_gross and (w->>'2400')::numeric - (o->>'2400')::numeric = -(:y_ge + :y_gr) and (w->>'5210')::numeric - (o->>'5210')::numeric = :y_gr and (w->>'2300')::numeric - (o->>'2300')::numeric = -:y_net, 'entry (0375): the payroll has his nine days in wages, their insurance in 2400 and 5210', w::text || o::text)
+  from (select :'y_with'::jsonb w, :'y_without'::jsonb o) z;
+select t.ok((select (l->>'amount')::numeric + (l->>'prev')::numeric = :y_arr + :y_gross and (l->>'gosi')::numeric = :y_ge and (l->>'gosi_er')::numeric = :y_gr from (select data->'last' l from public.final_settlements where id = :'yf81') q)
+  and (j->>'2400')::numeric = -(:y_ge + :y_gr) and (j->>'5210')::numeric = :y_gr and (j->>'5200')::numeric >= :y_arr + :y_gross and (select sum(v::numeric) = 0 from jsonb_each_text(j) x(k, v)), 'entry (0375): and the settlement has the same, balanced', j::text) from (select t.acc81(public.settlement_je_lines(:'yf81', '1120')) j) z;
+select t.ok((select employee_share = :y_ge and employer_share = :y_gr and base = (:'y_gosi'::jsonb->>'base')::numeric and prev_base is not distinct from (:'y_gosi'::jsonb->>'prev_base')::numeric and status = 'settled' from public.gosi_report(:'yb81') where employee_id = :'y2'), 'insurance (0375): his line of the list is the same from the settlement as from the payroll', :'y_gosi');
 -- ---------- 0375 END ----------
 
 -- ===== 0374 START: second round of the 500-person trial company (F4 to F25): VAT periods, exports, refunds, cash flow, expired goods, reps, returns =====
@@ -26699,7 +27175,9 @@ select public.sales_doc_save_wh(:'c80', jsonb_build_object('kind', 'quote', 'par
 select set_config('request.jwt.claim.sub', :'b80', false);
 select public.quote_to_order(:'q80') as so80 \gset
 select set_config('request.jwt.claim.sub', :'f80', false);
+reset role; update public.sales_orders set address = coalesce(address, '{}') || '{"country": "UK"}' where id = :'so80'; set role authenticated;
 select public.order_invoice(:'so80', '{}') as oi80 \gset
+select t.ok((select status is not null and total = 230 from public.sales_invoices where id = :'oi80'), 'export (0374): an address with a code that is no country (UK) does not stop an ordinary taxed invoice');
 select t.ok((select sales_rep_id = :'er80' from public.sales_orders where id = :'q80') and (select sales_rep_id = :'er80' from public.sales_orders where id = :'so80') and (select sales_rep_id = :'er80' from public.sales_invoices where id = :'oi80'), 'representative (0374): his quote, converted by the sales manager and billed by finance, stays his');
 select public.post_debit_note(:'c80', jsonb_build_object('ref', :'oi80', 'reason', 'فرق سعر', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv80', 'qty', 1, 'price', 10, 'vat', 15)))) as od80 \gset
 select t.ok((select sales_rep_id = :'er80' from public.sales_invoices where id = :'od80'), 'representative (0374): and the debit note on it');
@@ -26820,9 +27298,10 @@ select public.claim_save(:'pj80', jsonb_build_object('kind', 'interim', 'lines',
 select public.claim_approve(:'cb80') as cbi80 \gset
 -- 30,000 of work, 6,000 of it out of the down payment
 select t.ok((select subtotal = 24000 and adv_net = 6000 and adv_vat = 900 from public.sales_invoices where id = :'cbi80') and (select sales from public.home_month(:'c80')) = :hm0 + 30000 and -(t.gl80(:'c80', '4100') + t.gl80(:'c80', '4200') - :rv0) = 30000, 'project (0374): the claim counts its 30,000 of work, as the ledger does');
-select set_config('request.jwt.claim.sub', :'r80', false);
-insert into public.project_boq(company_id, project_id, description, qty, rate) values (:'c80', :'pj80', 'بند من المحاسب', 1, 1);
-select t.ok((select count(*) = 2 from public.project_boq where project_id = :'pj80'), 'project (0374): who may save a claim may write the contract''s lines');
+reset role; insert into public.projects(company_id, no, name, billing, contract_value) values (:'c80', 'P-80B', 'مشروع بلا مستخلص 374', 'claims', 1000) returning id as pl80 \gset
+set role authenticated; select set_config('request.jwt.claim.sub', :'r80', false);   -- 0376: on a project not billed yet: an approved claim locks the lines for sales too
+insert into public.project_boq(company_id, project_id, description, qty, rate) values (:'c80', :'pl80', 'بند من المحاسب', 1, 1);
+select t.ok((select count(*) = 1 from public.project_boq where project_id = :'pl80'), 'project (0374): who may save a claim may write the contract''s lines');
 select set_config('request.jwt.claim.sub', :'e80', false);
 select t.err($$insert into public.project_boq(company_id, project_id, description, qty, rate) values ('$$ || :'c80' || $$', '$$ || :'pj80' || $$', 'x', 1, 1)$$, 'للمبيعات والمالية|row-level', 'project (0374): an employee does not');
 
@@ -26861,8 +27340,472 @@ select t.err(q, 'غير مصرح|غير موجود', 'closed (0374): another com
 select set_config('request.jwt.claim.sub', :'e80', false);
 select t.err(q, 'غير مصرح|غير موجود', 'closed (0374): a plain employee, ' || n) from (values
   ($$select public.asset_sell('$$ || :'fb80' || $$', current_date, 100, '{"amount":1,"vat":"std"}')$$, 'the sale of an asset'), ($$select public.bank_open_book('$$ || :'bg80' || $$')$$, 'the bank''s book lines'), ($$select public.exports_open('$$ || :'c80' || $$')$$, 'the exports')) v(q, n);
+-- ---------- after the independent review of 0374 (26 Dec 2026): a company of its own ----------
+reset role;
+\set o86 '00000000-0000-0000-0000-000000037411'
+\set f86 '00000000-0000-0000-0000-000000037412'
+\set r86 '00000000-0000-0000-0000-000000037413'
+\set k86 '00000000-0000-0000-0000-000000037414'
+insert into auth.users(id, email) values (:'o86', 'o374b@test'), (:'f86', 'f374b@test'), (:'r86', 'r374b@test'), (:'k86', 'k374b@test');
+select set_config('request.jwt.claim.sub', :'o86', false); select public.create_company('منشأة 374 ب', '300000000037423', '1010037403') as c86 \gset
+select public.riyadh_today() as td86, public.riyadh_today() - 1 as y86, date_trunc('month', public.riyadh_today() - 1)::date as m86, (date_trunc('month', public.riyadh_today()) - interval '2 months')::date as p86 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c86', '1', 'مندوب 374 ب', '2025-01-01', 5000) returning id as er86 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c86', :'f86', 'finance', null), (:'c86', :'r86', 'employee', :'er86'), (:'c86', :'k86', 'storekeeper', null);
+insert into public.member_perms(company_id, user_id, perm) values (:'c86', :'r86', 'sales');
+insert into public.items(company_id, code, name, type, sale_price) values (:'c86', 'SV86', 'خدمة 374 ب', 'service', 100) returning id as sv86 \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values (:'c86', 'MD86', 'دواء 374 ب', 'service', 100, 0, 'VATEX-SA-35', 'Medicines and medical equipment') returning id as md86 \gset
+insert into public.items(company_id, code, name, type, sale_price, purchase_price, track_expiry) values (:'c86', 'X86', 'غذاء 374 ب', 'stock', 20, 10, true) returning id as x86 \gset
+select public.wh_default(:'c86') as w86 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, batch, expiry) values (:'c86', :'x86', :'w86', :'td86'::date - 20, 6, 60, 'count', 'OLD', :'td86'::date - 6);
+update public.companies set pos_offline = true where id = :'c86';
+create function t.net86(p_co uuid, a date, b date) returns numeric language sql security definer set search_path = public as $$ select (public.vat_return_core(p_co, a, b, null, false)->>'net')::numeric $$;
+grant execute on function t.net86(uuid, date, date) to authenticated;
+set role authenticated;
+select public.opening_post(:'c86', (:'p86'::date - 1), '[{"t":"acc","a":"1110","d":5000},{"t":"acc","a":"1120","d":300000}]', true) \g /dev/null
+insert into public.parties(company_id, kind, name) values (:'c86', 'customer', 'عميل 374 ب') returning id as cu86 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c86', 'customer', 'عميل البحرين 374 ب', 'BH') returning id as bh86 \gset
+select set_config('request.jwt.claim.sub', :'f86', false);
+
+-- B1: notes written before the column have no code; they are append-only, so the reason is read from the invoice line, and the item card changed later moves nothing
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'md86', 'qty', 3, 'price', 100, 'vat', 0)))) as im86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'im86', 'reason', 'مرتجع دواء', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'im86'), 'qty', 1)))) as nm86 \gset
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'bh86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 2, 'price', 100, 'vat', 0)))) as ie86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'ie86', 'reason', 'مرتجع تصدير', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'ie86'), 'qty', 1)))) as ne86 \gset
+reset role;
+alter table public.credit_note_lines disable trigger cnl_immutable; update public.credit_note_lines set vat_code = null where note_id in (:'nm86', :'ne86'); alter table public.credit_note_lines enable trigger cnl_immutable;
+update public.items set vat_rate = 15, vat_exempt_code = null, vat_exempt_reason = null where id = :'md86';
+select t.ok(t.box80(:'c86', :'td86', :'td86', 's_zero') = 200 and t.box80(:'c86', :'td86', :'td86', 's_export') = 100, 'notes (0374): an older note without a code stays in the row of its invoice: 300 - 100 at zero, 200 - 100 exported', t.box80(:'c86', :'td86', :'td86', 's_zero') || ' ' || t.box80(:'c86', :'td86', :'td86', 's_export'));
+insert into public.zatca_docs(company_id, icv, kind, doc_id, inv_type, status) values (:'c86', 1, 'credit', :'ne86', 'standard', 'pending');
+select t.ok((select d->'lines'->0->>'exemptCode' = 'VATEX-SA-33' and d->>'flags' = 'E' from public.zatca_doc_data(:'ne86') d), 'notes (0374): and the Authority gets its reason');
+select t.ok((select count(*) = 2 from public.credit_note_lines where note_id in (:'nm86', :'ne86') and vat_code is null) and (select tgenabled = 'O' from pg_trigger where tgname = 'cnl_immutable'), 'notes (0374): nothing is written on them, their guard is on');
+set role authenticated;
+
+-- S2: an entry inside a split match, or a line of an entry matched by its sum, stands for one bank movement only
+select public.bank_lines_import(:'c86', '1120', jsonb_build_array(jsonb_build_object('day', :'td86', 'amount', -30, 'desc', 'a86'), jsonb_build_object('day', :'td86', 'amount', -20, 'desc', 'b86'),
+  jsonb_build_object('day', :'td86', 'amount', -70, 'desc', 'c86'), jsonb_build_object('day', :'td86', 'amount', -44, 'desc', 'd86'), jsonb_build_object('day', :'td86', 'amount', -5025, 'desc', 'e86'), jsonb_build_object('day', :'td86', 'amount', -26, 'desc', 'f86'), jsonb_build_object('day', :'td86', 'amount', -10, 'desc', 'h86'))) \g /dev/null
+select max(id::text) filter (where amount = -30) as ba86, max(id::text) filter (where amount = -20) as bb86, max(id::text) filter (where amount = -70) as bc86, max(id::text) filter (where amount = -44) as bd86, max(id::text) filter (where amount = -5025) as be86, max(id::text) filter (where amount = -26) as bf86, max(id::text) filter (where amount = -10) as bh_86 from public.bank_lines where company_id = :'c86' \gset
+select public.post_manual_journal(:'c86', :'td86', 'أول', '[{"a":"5500","d":10},{"a":"1120","c":10}]') as ja86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'ثان', '[{"a":"5500","d":20},{"a":"1120","c":20}]') as jb86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'سطران', '[{"a":"5500","d":70},{"a":"1120","c":26},{"a":"1120","c":44}]') as jc86 \gset
+select array_agg(l.id order by l.id) as js86, max(l.id) as jx86 from public.journal_lines l where l.entry_id in (:'ja86', :'jb86') and l.account_code = '1120' \gset
+select min(l.id) as jm86, max(l.id) as jn86 from public.journal_lines l where l.entry_id = :'jc86' and l.account_code = '1120' \gset
+select t.ok((select jl_id = :jx86 from public.bank_suggest(:'c86', '1120') where line_id = :'bb86'), 'bank (0374): free, the entry of 20 is proposed');
+select public.bank_match_many(:'ba86', :'js86', null, null) \g /dev/null
+select t.ok((select bool_and(jl_id is null) from public.bank_suggest(:'c86', '1120') where line_id in (:'bb86', :'bh_86')), 'bank (0374): inside a split match it is not proposed for a second movement');
+select t.err($$select public.bank_match(jsonb_build_array(jsonb_build_object('line', '$$ || :'bb86' || $$', 'jl', $$ || :jx86 || $$)))$$, 'طوبق من قبل', 'bank (0374): nor accepted');
+select public.bank_match(jsonb_build_array(jsonb_build_object('line', :'bc86', 'jl', :jm86))) as mb86 \gset
+select t.ok(:mb86 = 1 and (select jl_more = array[:jn86]::bigint[] from public.bank_lines where id = :'bc86'), 'bank (0374): an entry matched by its sum holds both its lines');
+select t.ok((select bool_and(jl_id is null) from public.bank_suggest(:'c86', '1120') where line_id in (:'bd86', :'bf86')), 'bank (0374): neither line of it is proposed again');
+select t.err($$select public.bank_match(jsonb_build_array(jsonb_build_object('line', '$$ || :'bd86' || $$', 'jl', $$ || :jn86 || $$)))$$, 'طوبق من قبل', 'bank (0374): nor matched again');
+select public.bank_unmatch(:'ba86');
+select t.ok((select jl_id = :jx86 from public.bank_suggest(:'c86', '1120') where line_id = :'bb86'), 'bank (0374): undone, both entries are free again');
+
+-- a line inside a finished reconciliation keeps its match, whichever of its entries was ticked; inside an open one it does not matter
+select public.bank_match_many(:'ba86', :'js86', null, null) \g /dev/null
+reset role;
+insert into public.bank_recons(company_id, account_code, statement_date, statement_balance, status) values (:'c86', '1120', :'td86', 0, 'done') returning id as rd86 \gset
+insert into public.bank_cleared(line_id, recon_id, company_id) values (:jx86, :'rd86', :'c86');
+set role authenticated;
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'تسوية بنكية مكتملة', 'bank (0374): a match inside a finished reconciliation is not undone');
+select t.ok((select status = 'matched' and journal_line_id is not null from public.bank_lines where id = :'ba86'), 'bank (0374): and it stays as it was');
+select set_config('request.jwt.claim.sub', :'x80', false);
+select t.err($$select public.bank_unmatch('$$ || :'ba86' || $$')$$, 'غير مصرح', 'bank (0374): another company learns nothing of it');
+select set_config('request.jwt.claim.sub', :'f86', false);
+reset role; update public.bank_recons set status = 'open' where id = :'rd86'; set role authenticated;
+select public.bank_unmatch(:'ba86');
+select t.ok((select status = 'open' from public.bank_lines where id = :'ba86'), 'bank (0374): inside an open one it is');
+reset role; delete from public.bank_cleared where recon_id = :'rd86'; delete from public.bank_recons where id = :'rd86'; set role authenticated;
+
+-- S6: the fee goes back with the match, once
+select t.gl80(:'c86', '5900') as fe86, t.gl80(:'c86', '1120') as bk86 \gset
+select public.post_manual_journal(:'c86', :'td86', 'حوالة', '[{"a":"5500","d":5000},{"a":"1120","c":5000}]') as jd86 \gset
+select l.id as jl86 from public.journal_lines l where l.entry_id = :'jd86' and l.account_code = '1120' \gset
+select public.bank_match_many(:'be86', array[:jl86]::bigint[], '5900', 'رسم') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 + 25, 'bank (0374): the fee of 25 is booked');
+select public.bank_unmatch(:'be86');
+select t.ok(t.gl80(:'c86', '5900') = :fe86 and (select status = 'open' and jl_more is null from public.bank_lines where id = :'be86'), 'bank (0374): undone, the fee is reversed');
+select public.bank_unmatch(:'be86');
+select t.ok(t.gl80(:'c86', '5900') = :fe86, 'bank (0374): undone twice, reversed once');
+select public.bank_match_many(:'be86', array[:jl86]::bigint[], '5900', 'رسم') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 + 25 and t.gl80(:'c86', '1120') = :bk86 - 5025, 'bank (0374): matched again, 25 and not 50');
+select public.reverse_journal(:'jd86', :'td86') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86 and t.gl80(:'c86', '1120') = :bk86 and (select status = 'open' from public.bank_lines where id = :'be86'), 'bank (0374): its entry reversed, the fee goes with it');
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'cu86', 'amount', 5000, 'account', '1120')) as rc86 \gset
+select public.bank_lines_import(:'c86', '1120', jsonb_build_array(jsonb_build_object('day', :'td86', 'amount', 4990, 'desc', 'g86'))) \g /dev/null
+select id as bg86 from public.bank_lines where company_id = :'c86' and amount = 4990 \gset
+select public.bank_match_many(:'bg86', (select array_agg(l.id) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'rc86' and l.account_code = '1120'), '5900', 'رسم') \g /dev/null
+select public.payment_void(:'rc86', :'td86', 'خطأ في المبلغ') as vd86 \gset
+select t.ok((:'vd86'::jsonb->>'bank_reopened')::int = 1 and t.gl80(:'c86', '5900') = :fe86 and t.gl80(:'c86', '1120') = :bk86, 'bank (0374): the voucher cancelled, the fee goes with it');
+select public.bank_match_many(:'be86', :'js86', '5900', 'رسم') \g /dev/null
+select public.reverse_journal((select e.id from public.journal_entries e where e.source = 'bank' and e.source_id = :'be86' and e.reverses is null and not exists(select 1 from public.journal_entries r where r.reverses = e.id)), :'td86') \g /dev/null
+select t.ok(t.gl80(:'c86', '5900') = :fe86, 'bank (0374): the fee entry reversed by hand is reversed once');
+
+-- an advance paid back: its credit note takes it out of 2175
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pp86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pp86', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'pp86'), 'qty', 1)))) \g /dev/null
+select t.ok(t.gl80(:'c86', '2175') = 0, 'refund (0374): a cancelled advance leaves nothing in the advances account');
+
+-- N1 of the second review: only the unused part of an advance goes back, and what went back is not used. By hand: advance 1,000 + 150; 460 used (400 + 60); 690 left (600 + 90)
+select t.gl80(:'c86', '2175') as ad86, t.net86(:'c86', :'td86', :'td86') as nt86, t.gl80(:'c86', '1120') as cb86 \gset
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pq86 \gset
+select id as pql86 from public.sales_invoice_lines where invoice_id = :'pq86' \gset
+select public.post_sales_invoice_tax(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 4, 'price', 100, 'vat', 15))), jsonb_build_object('prepays', jsonb_build_array(jsonb_build_object('id', :'pq86', 'amount', 460)))) as pu86 \gset
+select no as pun86 from public.sales_invoices where id = :'pu86' \gset
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 1))))$$, '690.00.*' || :'pun86' || '.*0.6 ', 'advance (0374): 1,150 is not cancelled when 460 is used: 690 is left, and which invoice used the rest');
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.3), jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.4))))$$, '690.00', 'advance (0374): nor in two lines of one note');
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pq86', 'reason', 'رد الباقي', 'lines', jsonb_build_array(jsonb_build_object('line', :pql86, 'qty', 0.6)))) \g /dev/null
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pq86' || $$', 'reason', 'مرة أخرى', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :pql86 || $$, 'qty', 0.001))))$$, 'لم يبق من الدفعة', 'advance (0374): nothing is left for a second note');
+select t.err($$select public.record_payment('$$ || :'c86' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'cu86' || $$', 'invoice', '$$ || :'pq86' || $$', 'amount', 690.01, 'account', '1120'))$$, 'أكبر من رصيد العميل', 'advance (0374): the voucher stops at 690');
+select public.record_payment(:'c86', jsonb_build_object('direction', 'out', 'party', :'cu86', 'invoice', :'pq86', 'amount', 690, 'account', '1120')) \g /dev/null
+select t.ok(t.gl80(:'c86', '2175') = :ad86 and t.gl80(:'c86', '1120') = :cb86 + 460 and t.net86(:'c86', :'td86', :'td86') = :nt86 + 60, 'advance (0374): 460 stays, with its 60 of VAT in the return, and nothing in the advances account', t.gl80(:'c86', '2175') || ' ' || t.net86(:'c86', :'td86', :'td86'));
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15)))) as pw86 \gset
+select t.err($$select public.prepay_apply('$$ || :'c86' || $$', '$$ || :'pw86' || $$', '$$ || :'pq86' || $$', 1)$$, 'المتبقي من الدفعة المقدمة 0', 'advance (0374): what was paid back is not used on an invoice');
+-- a rest that three decimals of a quantity cannot say: 1,150 less 500 used is 650 = 0.5652 of it; 0.566 takes exactly the 650
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as pr86 \gset
+select public.post_sales_invoice_tax(:'c86', jsonb_build_object('party', :'cu86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 5, 'price', 100, 'vat', 15))), jsonb_build_object('prepays', jsonb_build_array(jsonb_build_object('id', :'pr86', 'amount', 500)))) \g /dev/null
+select t.err($$select public.post_credit_note_cc('$$ || :'c86' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'pr86' || $$', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = '$$ || :'pr86' || $$'), 'qty', 0.6))))$$, '650.00.*0.566 ', 'advance (0374): 690 of the 650 left is refused');
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'pr86', 'reason', 'رد الباقي', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'pr86'), 'qty', 0.566)))) as cr86 \gset
+select t.ok((select total = 650 from public.credit_notes where id = :'cr86') and t.gl80(:'c86', '2175') = :ad86, 'advance (0374): the last step takes 650.00 to the halala', (select total::text from public.credit_notes where id = :'cr86'));
+-- a note from before this rule: the voucher alone holds the line
+select public.prepay_invoice_post(:'c86', jsonb_build_object('party', :'cu86', 'amount', 1000, 'account', '1120')) as ps86 \gset
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'ps86', 'reason', 'رد الدفعة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'ps86'), 'qty', 1)))) \g /dev/null
+reset role; insert into public.prepay_applications(company_id, prepay_id, invoice_id, date, amount, net, vat, rate) values (:'c86', :'ps86', :'pw86', :'td86', 460, 400, 60, 15); set role authenticated;
+select t.err($$select public.record_payment('$$ || :'c86' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'cu86' || $$', 'invoice', '$$ || :'ps86' || $$', 'amount', 1150, 'account', '1120'))$$, 'أكبر من رصيد العميل \(690', 'advance (0374): after an older note for all of it, still 690 only');
+reset role; delete from public.prepay_applications where prepay_id = :'ps86'; set role authenticated;
+
+-- N3: a country of the world, not two letters
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'export_to', 'XX', 'lines', '[{"item":"$$ || :'x86' || $$","qty":1,"price":100,"vat":0,"vx":"VATEX-SA-32"}]'::jsonb))$$, 'خارج المملكة برمزها', 'export (0374): «XX» is no country');
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'export_to', 'SA', 'lines', '[{"item":"$$ || :'sv86' || $$","qty":1,"price":100,"vat":15}]'::jsonb))$$, 'خارج المملكة برمزها', 'export (0374): the Kingdom is no destination, whatever the rate');
+insert into public.parties(company_id, kind, name, country) values (:'c86', 'customer', 'عميل بلا بلد معروف 374', 'XX') returning id as xx86 \gset
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c86' || $$', jsonb_build_object('party', '$$ || :'xx86' || $$', 'lines', '[{"item":"$$ || :'sv86' || $$","qty":1,"price":100,"vat":0,"vx":"VATEX-SA-33"}]'::jsonb))$$, 'داخل المملكة', 'export (0374): nor on the customer''s card');
+reset role; select t.ok(public.country_ok('nl') and public.country_ok('SG') and not public.country_ok('ZZ') and not public.country_ok('') and not public.country_ok(null), 'export (0374): the Netherlands and Singapore are, ZZ is not'); set role authenticated;
+
+-- N4: a closed bank module holds for the fee of a match too
+select public.bank_match_many(:'be86', :'js86', '5900', 'رسم') \g /dev/null
+select t.gl80(:'c86', '5900') as fl86 \gset
+reset role; insert into public.module_locks(company_id, module, through) values (:'c86', 'bank', :'td86'); set role authenticated;
+select t.err($$select public.bank_unmatch('$$ || :'be86' || $$')$$, 'وحدة البنك مقفلة', 'bank (0374): closed through today, the fee is not reversed');
+select t.ok(t.gl80(:'c86', '5900') = :fl86 and (select status = 'matched' from public.bank_lines where id = :'be86'), 'bank (0374): and nothing changed');
+reset role; delete from public.module_locks where company_id = :'c86'; set role authenticated;
+select public.bank_unmatch(:'be86');
+select t.ok((select status = 'open' from public.bank_lines where id = :'be86') and t.gl80(:'c86', '5900') = :fl86 - 4995, 'bank (0374): opened again, it goes back');
+
+-- S5: the sale of a truck is nobody's commission
+reset role; update public.parties set sales_rep_id = :'er86' where id = :'cu86'; insert into public.commission_plans(company_id, basis, tiers) values (:'c86', 'collected', '[{"from":0,"pct":5}]'); set role authenticated;
+select public.asset_save(:'c86', jsonb_build_object('name', 'شاحنة 374 ب', 'asset_account', '1700', 'acquire_date', :'td86', 'cost', 90000, 'salvage', 0, 'life_months', 60, 'pay_account', '1120')) as fa86 \gset
+select public.asset_sell(:'fa86', :'td86', 100, jsonb_build_object('amount', 85000, 'account', '1120', 'vat', 'std', 'party', :'cu86')) as as86 \gset
+select public.commission_calc(:'c86', extract(year from :'td86'::date)::int, extract(month from :'td86'::date)::int) \g /dev/null
+select t.ok((select sales_rep_id is null from public.sales_invoices where id = (:'as86'::jsonb->>'invoice')::uuid) and coalesce((select sum(base) from public.commissions where company_id = :'c86'), 0) = 0, 'commission (0374): 85,000 for a truck, no representative and no commission', (select sum(base)::text from public.commissions where company_id = :'c86'));
+
+-- L1, L3: a representative who sees his own customers only; what a customer still owes is said before his money goes back
+reset role; insert into public.sales_settings(company_id, rep_own) values (:'c86', true) on conflict (company_id) do update set rep_own = true; set role authenticated;
+select public.post_sales_invoice_wh(:'c86', jsonb_build_object('party', :'bh86', 'date', :'td86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 4, 'price', 100, 'vat', 15)))) as io86 \gset
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'bh86', 'invoice', :'io86', 'amount', 460, 'account', '1120')) \g /dev/null
+select public.post_credit_note_cc(:'c86', jsonb_build_object('kind', 'sales', 'doc', :'io86', 'reason', 'مرتجع', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'io86'), 'qty', 1)))) \g /dev/null
+select public.record_payment(:'c86', jsonb_build_object('direction', 'in', 'party', :'bh86', 'amount', 50, 'account', '1120')) \g /dev/null
+select t.ok((select jsonb_array_length(j->'invoices') = 1 and (j->'account'->>:'bh86')::numeric = 50 and (j->'owes'->>:'bh86')::numeric = 100 from public.customer_credits(:'c86', :'bh86') j), 'refund (0374): 115 on one invoice, 50 on account, and 100 still owed on another', public.customer_credits(:'c86', :'bh86')::text);
+select set_config('request.jwt.claim.sub', :'r86', false);
+select t.ok((select jsonb_array_length(j->'invoices') = 0 and j->'account' = '{}' and j->'owes' = '{}' and j->'refunds' = '[]' from public.customer_credits(:'c86', :'bh86') j), 'refund (0374): a representative does not see the credits of another''s customer');
+select set_config('request.jwt.claim.sub', :'f86', false);
+select t.err($$select public.export_proof_save('$$ || :'ie86' || $$', '{"to":"BH","decl_on":"32/13"}')$$, 'ليست فاتورة تصدير سلع|التاريخ غير صحيح', 'export (0374): a date that is no date is refused in Arabic');
+
+-- S4: a petty cash claim still waiting when its month is filed
+select public.petty_open(:'c86', :'er86', 1000, '1120', null, :'m86') \g /dev/null
+select id as pf86 from public.petty_funds where company_id = :'c86' \gset
+select public.petty_claim_submit(:'pf86', :'y86', '[{"a":"5500","desc":"قرطاسية","amount":100,"vat":15,"vat_no":"300000000037493"}]') as pc86 \gset
+select public.petty_claim_submit(:'pf86', :'y86', '[{"a":"5500","desc":"أجرة","amount":40}]') as pd86 \gset
+select t.net86(:'c86', :'m86', :'y86') as vn86 \gset
+select public.vat_return_file(:'c86', :'m86', :'y86', 'REF-86') as vr86 \gset
+select t.box80(:'c86', :'td86', :'td86', 'p_std') as pv86 \gset
+select public.petty_claim_decide(:'pc86', true);
+select t.ok((select status = 'approved' and date = :'y86' and vat_on = :'td86' from public.petty_claims where id = :'pc86') and (select e.date = :'td86' from public.journal_entries e join public.petty_claims c on c.entry_id = e.id where c.id = :'pc86'), 'petty (0374): approved after the return was filed: booked today, the receipts keep their date');
+select t.ok(t.box80(:'c86', :'td86', :'td86', 'p_std') = :pv86 + 100 and t.net86(:'c86', :'m86', :'y86') = :vn86, 'petty (0374): its VAT is in the present return (VAT IR 49(8)), the filed one stands');
+select t.ok((select count(*) = 1 from public.vat_docs(:'c86', :'td86', :'td86', 'purch') where kind = 'petty'), 'petty (0374): and in the list behind the figure');
+select public.petty_claim_decide(:'pd86', true);
+select t.ok((select vat_on is null from public.petty_claims where id = :'pd86') and (select e.date = :'y86' from public.journal_entries e join public.petty_claims c on c.entry_id = e.id where c.id = :'pd86'), 'petty (0374): one without VAT keeps its own day');
+
+-- S3: what was sold at the till without a connection is recorded, and somebody looks at it
+select public.pos_shift_open(:'c86', 0, :'w86') \g /dev/null
+select id as sh86 from public.pos_shifts where company_id = :'c86' \gset
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15))), 115, 0, 'off-374-vat', now() - interval '1 day') as ov86 \gset
+select t.ok((select s.date = :'td86' and s.total = 115 and o.review->'vat'->>'to' = :'y86' and (o.sold_at at time zone 'Asia/Riyadh')::date = :'y86' from public.pos_offline_sales o join public.sales_invoices s on s.id = o.invoice_id where o.client_id = 'off-374-vat' and o.company_id = :'c86')
+  and t.net86(:'c86', :'m86', :'y86') = :vn86, 'offline (0374): a sale of a day already filed is dated today and marked; the filed return stands');
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'x86', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, 'off-374-exp', now() - interval '2 minutes') as ox86 \gset
+select t.ok((select o.review->>'expired' = 'غذاء 374 ب' from public.pos_offline_sales o where o.client_id = 'off-374-exp' and o.company_id = :'c86') and (select note ~ 'دون اتصال' from public.stock_moves where source_id = (:'ox86'::jsonb->>'invoice')::uuid)
+  and (select sum(qty) = -1 from public.stock_batch_moves where source_id = (:'ox86'::jsonb->>'invoice')::uuid and batch = 'OLD'), 'offline (0374): an expired item sold is recorded out of its batch and marked');
+select public.supply_settings_set(:'c86', '{"block_expired": true}') \g /dev/null
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'x86', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, 'off-374-blk', now() - interval '1 minute') as ob86 \gset
+select t.ok((select sum(qty) = -1 from public.stock_batch_moves where source_id = (:'ob86'::jsonb->>'invoice')::uuid and batch = 'OLD'), 'offline (0374): also where the company never sells expired goods');
+select t.err($$select public.pos_sale_pts('$$ || :'c86' || $$', '$$ || :'sh86' || $$', jsonb_build_object('party', '$$ || :'cu86' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'x86' || $$', 'qty', 1, 'price', 20, 'vat', 15))), 23, 0, null)$$, 'ممنوع', 'offline (0374): with a connection the till refuses it as before');
+select public.pos_sale_offline(:'c86', :'sh86', jsonb_build_object('party', :'cu86', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv86', 'qty', 1, 'price', 100, 'vat', 15))), 115, 0, 'off-374-plain', now()) \g /dev/null
+select t.ok((select bool_and(x->>'by' = 'f374b@test' and x->>'client' like 'off-374-%') from jsonb_array_elements(public.pos_offline_review(:'c86')) x), 'offline (0374): the list names who sold it');
+select t.ok((select jsonb_array_length(j) = 3 and j->0->>'client' = 'off-374-vat' and (j->0->>'late')::numeric = 15 from public.pos_offline_review(:'c86') j), 'offline (0374): three wait for a look, an ordinary one does not; 15.00 of VAT came late', public.pos_offline_review(:'c86')::text);
+select set_config('request.jwt.claim.sub', :'k86', false);
+select t.ok((select jsonb_array_length(j) = 2 from public.pos_offline_review(:'c86') j), 'offline (0374): the stock keeper sees the expired ones');
+select t.err($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-vat', null)$$, 'صلاحية سببه', 'offline (0374): the tax is not his to settle');
+select public.pos_offline_done(:'c86', 'off-374-exp', 'أُتلف الباقي واتصلنا بالعميل');
+select t.err($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-exp', null)$$, 'روجع', 'offline (0374): looked at once');
+select t.ok((select jsonb_array_length(public.pos_offline_review(:'c86')) = 1 and (public.pos_offline_review(:'c86', (:'ox86'::jsonb->>'invoice')::uuid)->0->>'note') ~ 'أُتلف'), 'offline (0374): the note stays on the invoice');
+select t.err(q, 'غير مصرح', 'offline (0374): closed to others, ' || n) from (select set_config('request.jwt.claim.sub', :'r86', false)) x, (values ($$select public.pos_offline_review('$$ || :'c86' || $$')$$, 'the list'), ($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-blk', null)$$, 'the answer')) v(q, n);
+select set_config('request.jwt.claim.sub', :'x80', false);
+select t.err(q, 'غير مصرح', 'offline (0374): another company, ' || n) from (values ($$select public.pos_offline_review('$$ || :'c86' || $$')$$, 'the list'), ($$select public.pos_offline_done('$$ || :'c86' || $$', 'off-374-blk', null)$$, 'the answer')) v(q, n);
 reset role; select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0374 END =====
+
+-- ===== 0376 START: projects, contracts, alerts, permissions and figures of the trial company, second round (findings G; own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000376' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@376.test' from generate_series(1, 14) g on conflict do nothing;
+\set o82 '00000000-0000-0000-0000-000000037601'
+\set hr82 '00000000-0000-0000-0000-000000037602'
+\set pm82 '00000000-0000-0000-0000-000000037603'
+\set en82 '00000000-0000-0000-0000-000000037604'
+\set st82 '00000000-0000-0000-0000-000000037605'
+\set sr82 '00000000-0000-0000-0000-000000037606'
+\set e82 '00000000-0000-0000-0000-000000037607'
+\set x82 '00000000-0000-0000-0000-000000037608'
+\set hb82 '00000000-0000-0000-0000-000000037609'
+\set bm82 '00000000-0000-0000-0000-000000037610'
+create function pg_temp.as82(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+create function pg_temp.bell82(u text, c uuid) returns jsonb language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', u, false); return public.waited_bell(c); end $$;
+select pg_temp.as82(:'x82') \g /dev/null
+set role authenticated;
+select public.create_company('منشأة أخرى 376', '300000000037683', '1010037682') as x_82 \gset
+select pg_temp.as82(:'o82') \g /dev/null
+select public.create_company('منشأة التجربة 376', '300000000037603', '1010037601') as c82 \gset
+reset role;
+update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 30, modules = array['hr','finance','sales','purch','stock','proj'], max_employees = 500 where company_id = :'c82';
+insert into public.branches(company_id, code, name) values (:'c82', 'RUH', 'الرياض 376') returning id as br82 \gset
+insert into public.branches(company_id, code, name) values (:'c82', 'JED', 'جدة 376') returning id as bj82 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) select :'c82', '76' || lpad(g::text, 2, '0'), 'زميل 376 رقم ' || g, '2024-01-01', 5000, case when g = 9 then :'bj82'::uuid else :'br82'::uuid end from generate_series(1, 12) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c82', ('00000000-0000-0000-0000-0000000376' || v.u)::uuid, v.r, e.id
+  from (values ('02','hr','7602'), ('03','accountant','7603'), ('04','employee','7604'), ('05','storekeeper','7605'), ('06','accountant','7606'), ('07','employee','7607')) v(u, r, n) join public.employees e on e.company_id = :'c82' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict) select :'c82', :'hb82', 'hr', id, array[:'bj82']::uuid[], true from public.employees where company_id = :'c82' and emp_no = '7609';
+insert into public.members(company_id, user_id, role) values (:'c82', :'bm82', 'employee');
+insert into public.member_perms(company_id, user_id, perm) values (:'c82', :'pm82', 'proj'), (:'c82', :'sr82', 'sales');
+select id as ep82 from public.employees where company_id = :'c82' and emp_no = '7603' \gset
+select id as ee82 from public.employees where company_id = :'c82' and emp_no = '7604' \gset
+select id as es82 from public.employees where company_id = :'c82' and emp_no = '7606' \gset
+select id as e782 from public.employees where company_id = :'c82' and emp_no = '7607' \gset
+select id as e982 from public.employees where company_id = :'c82' and emp_no = '7609' \gset
+insert into public.cost_centers(company_id, code, name) values (:'c82', 'OPS', 'التشغيل') returning id as cc82 \gset
+update public.employees set cost_center_id = :'cc82' where company_id = :'c82' and emp_no in ('7607', '7609');
+insert into public.parties(company_id, kind, name, phone) values (:'c82', 'customer', 'عميل المشروع 376', '0551237600') returning id as cu82 \gset
+insert into public.parties(company_id, kind, name) values (:'c82', 'supplier', 'مقاول 376') returning id as su82 \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c82', 'W76', 'مستودع 376', :'br82') returning id as wh82 \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c82', 'CEM', 'إسمنت 376', 'stock', 'كيس') returning id as it82 \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c82', 'BAR', 'حديد 376', 'stock', 'طن') returning id as ib82 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) values (:'c82', :'it82', :'wh82', public.riyadh_today(), 6, 120, 'adjust');
+
+-- ---------- G3 ----------
+set role authenticated; select pg_temp.as82(:'hr82') \g /dev/null
+select t.ok((select count(*) = 0 from public.cost_centers where company_id = :'c82'), 'save (0376): HR still reads no cost centre');
+update public.employees_fp set emergency_phone = '0551112233' where id = :'e782';
+select t.ok((select emergency_phone = '0551112233' and cost_center_id = :'cc82' from public.employees_fp where id = :'e782'), 'save (0376): HR saves an employee who has a cost centre, and it stays');
+select t.err($$update public.employees set cost_center_id = '$$ || :'su82' || $$' where id = '$$ || :'e782' || $$'$$, 'مركز التكلفة غير موجود', 'save (0376): a cost centre that is not the company''s is still refused');
+reset role; update public.employees set manager_id = :'ep82' where id = :'e982'; insert into public.departments(company_id, name, head_id) values (:'c82', 'قسم 376', :'ep82') returning id as dp82 \gset
+set role authenticated; select pg_temp.as82(:'hb82') \g /dev/null
+select t.ok((select count(*) = 0 from public.employees where id = :'ep82'), 'save (0376): an officer of one branch does not read the manager in the other');
+update public.employees set emergency_phone = '0551112244', manager_id = :'ep82' where id = :'e982';
+select t.ok((select emergency_phone = '0551112244' from public.employees where id = :'e982'), 'save (0376): and saves his own person who reports to him');
+select t.err($$update public.employees set manager_id = '$$ || :'su82' || $$' where id = '$$ || :'e982' || $$'$$, 'ليس من موظفي المنشأة', 'save (0376): a manager from nowhere is still refused');
+reset role;
+select t.ok(not exists(select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid where not p.prosecdef and not t.tgisinternal and p.pronamespace = 'public'::regnamespace and p.prosrc ~* 'not exists\s*\(\s*select 1 from public\.(?!companies\M|proj_programs\M)' and p.prosrc !~ 'current_user|purging'),
+  'save (0376): no trigger says «not found» of a record by what the person saving may read', (select string_agg(distinct p.proname, ',') from pg_trigger t join pg_proc p on p.oid = t.tgfoid where not p.prosecdef and not t.tgisinternal and p.pronamespace = 'public'::regnamespace and p.prosrc ~* 'not exists\s*\(\s*select 1 from public\.(?!companies\M|proj_programs\M)' and p.prosrc !~ 'current_user|purging'));
+
+-- ---------- G17 ----------
+set role authenticated; select pg_temp.as82(:'pm82') \g /dev/null
+select t.ok((select count(*) = 0 from public.parties where company_id = :'c82') and public.proj_names(:'c82', 'customer') @> jsonb_build_array(jsonb_build_object('id', :'cu82', 'name', 'عميل المشروع 376')) and public.proj_names(:'c82', 'supplier') @> jsonb_build_array(jsonb_build_object('id', :'su82'))
+  and jsonb_array_length(public.proj_names(:'c82', 'item')) = 2 and public.proj_names(:'c82', 'customer')::text !~ '0551237600', 'project (0376): its manager picks the client, the subcontractor and the material by name, without their files');
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, manager_id, advance_recovery_pct, retention_pct, status, start_date) values (:'c82', 'P-76', 'مشروع 376', :'cu82', 'claims', 100000, :'ep82', 20, 0, 'active', public.riyadh_today() - 30) returning id as pj82 \gset
+select public.sc_save(:'pj82', jsonb_build_object('party', :'su82', 'value', 5000, 'scope', 'أعمال حفر')) as sc82 \gset
+select t.ok((select party_id = :'su82' from public.subcontracts where id = :'sc82') and (select party_id = :'cu82' from public.projects where id = :'pj82'), 'project (0376): and saves both');
+select pg_temp.as82(:'en82') \g /dev/null
+select t.err($$select public.proj_names('$$ || :'c82' || $$', 'customer')$$, '42501', 'project (0376): a plain employee does not read the names');
+select pg_temp.as82(:'x82') \g /dev/null
+select t.err($$select public.proj_names('$$ || :'c82' || $$', 'customer')$$, '42501', 'project (0376): nor another company');
+
+-- ---------- G18 ----------
+select pg_temp.as82(:'pm82') \g /dev/null
+insert into public.project_tasks(company_id, project_id, title, assignee_id, due_date) values (:'c82', :'pj82', 'صب القواعد', :'ee82', public.riyadh_today() - 2) returning id as tk82 \gset
+insert into public.project_tasks(company_id, project_id, title) values (:'c82', :'pj82', 'مهمة بلا أحد') returning id as tk82b \gset
+select pg_temp.as82(:'en82') \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(x->>'title' = 'صب القواعد' and x->>'project' = 'مشروع 376' and (x->>'late')::boolean) from jsonb_array_elements(public.my_project_tasks(:'c82')) x)
+  and (select count(*) = 0 from public.projects where id = :'pj82') and (select count(*) = 0 from public.project_tasks where project_id = :'pj82'), 'task (0376): the engineer sees his task and nothing else of the project');
+select t.ok(public.waited_bell(:'c82')->'tasks' = '{"n":1,"late":1}'::jsonb, 'task (0376): his bell says one, late');
+select public.my_task_report(:'tk82', 'doing', 'صُب النصف الأول');
+reset role; select t.ok((select status = 'doing' and report_note = 'صُب النصف الأول' and reported_at is not null from public.project_tasks where id = :'tk82'), 'task (0376): what he reports is on the task'); set role authenticated;
+select t.err($$select public.my_task_report('$$ || :'tk82b' || $$', 'done', null)$$, '42501', 'task (0376): not on a task that is not his');
+select t.err($$select public.my_task_report('$$ || :'tk82' || $$', 'gone', null)$$, 'اختر الحالة', 'task (0376): nor a status that does not exist');
+select public.my_task_report(:'tk82', 'done', null);
+select t.ok(public.waited_bell(:'c82')->'tasks' = '{"n":0,"late":0}'::jsonb, 'task (0376): done, and the bell is quiet');
+select pg_temp.as82(:'x82') \g /dev/null
+select t.err($$select public.my_project_tasks('$$ || :'c82' || $$')$$, '42501', 'task (0376): closed to another company');
+select t.err($$select public.waited_bell('$$ || :'c82' || $$')$$, '42501', 'bell (0376): closed to another company');
+
+-- ---------- G19 ----------
+select pg_temp.as82(:'pm82') \g /dev/null
+insert into public.project_material_requests(company_id, project_id, needed_by, lines) values (:'c82', :'pj82', public.riyadh_today() - 1, jsonb_build_array(jsonb_build_object('item', :'it82', 'qty', 10, 'issued', 9), jsonb_build_object('item', :'ib82', 'qty', 1))) returning id as mr82 \gset
+select t.ok((select lines->0 = jsonb_build_object('item', :'it82', 'qty', 10) from public.project_material_requests where id = :'mr82'), 'material (0376): who asks does not write what was issued');
+select t.ok(not public.waited_bell(:'c82') ? 'mr', 'material (0376): the bell of the asker is not the storekeeper''s');
+select pg_temp.as82(:'st82') \g /dev/null
+select t.ok(public.waited_bell(:'c82')->'mr' = '{"n":1,"late":1}'::jsonb, 'material (0376): the storekeeper is told');
+select t.ok((select count(*) = 1 and bool_and((x->'lines'->0->>'stock')::numeric = 6 and x->>'project' = 'مشروع 376') from jsonb_array_elements(public.site_requests(:'c82')) x), 'material (0376): and sees the request beside his stock');
+select t.err($$select public.mr_issue('$$ || :'mr82' || $$', '$$ || :'wh82' || $$', '[{"i":0,"qty":11}]')$$, 'المتبقي', 'material (0376): not more than was asked');
+select t.err($$select public.mr_issue('$$ || :'mr82' || $$', '$$ || :'wh82' || $$', '[{"i":5,"qty":1}]')$$, 'غير صحيحة', 'material (0376): nor a line that is not there');
+select t.ok(public.mr_issue(:'mr82', :'wh82', '[{"i":0,"qty":6}]') = 'partial', 'material (0376): he issues the six he has');
+reset role; select public.wh_qty(:'it82', :'wh82') as wq82, status as ws82, lines->0->>'issued' as wi82 from public.project_material_requests where id = :'mr82' \gset
+set role authenticated; select t.ok(:'ws82' = 'partial' and :'wi82' = '6' and :wq82 = 0 and public.waited_bell(:'c82')->'mr'->>'n' = '1', 'material (0376): the rest stays open');
+select t.err($$select public.mr_issue('$$ || :'mr82' || $$', '$$ || :'wh82' || $$', '[]', true)$$, 'اكتب سبب', 'material (0376): the rest is not dropped without a reason');
+select pg_temp.as82(:'pm82') \g /dev/null
+select t.err($$update public.project_material_requests set lines = '[]' where id = '$$ || :'mr82' || $$'$$, 'تم البت', 'material (0376): a request partly issued is not rewritten');
+select pg_temp.as82(:'st82') \g /dev/null
+select public.mr_issue(:'mr82', null, '[]', true, 'لا يتوفر عند المورد') as mi82 \gset
+select t.ok(:'mi82' = 'issued' and public.waited_bell(:'c82')->'mr'->>'n' = '0', 'material (0376): closed with its reason, the bell is quiet');
+select t.ok((pg_temp.bell82(:'pm82', :'c82')->'mr_done'->0->>'st') = 'issued', 'material (0376): whoever asked is told');
+select pg_temp.as82(:'en82') \g /dev/null
+select t.err($$select public.site_requests('$$ || :'c82' || $$')$$, '42501', 'material (0376): not for a plain employee');
+select t.err($$select public.mr_issue('$$ || :'mr82' || $$', null, '[{"i":0,"qty":1}]')$$, 'غير مصرح|تحتاج|42501', 'material (0376): nor does he issue');
+
+-- ---------- G26 ----------
+reset role; update public.members set branch_id = :'br82' where company_id = :'c82' and user_id = :'o82';
+insert into public.project_boq(company_id, project_id, description, qty, rate) values (:'c82', :'pj82', 'أعمال', 100, 1000) returning id as bq82 \gset
+set role authenticated; select pg_temp.as82(:'o82') \g /dev/null
+select public.claim_save(:'pj82', jsonb_build_object('kind', 'advance', 'advance', 20000)) as ca82 \gset
+select public.claim_approve(:'ca82') as cai82 \gset
+select public.claim_save(:'pj82', jsonb_build_object('kind', 'interim', 'lines', jsonb_build_array(jsonb_build_object('boq', :'bq82', 'qty', 30)))) as cb82 \gset
+select public.claim_approve(:'cb82') as cbi82 \gset
+create function pg_temp.pf82(c uuid, b uuid) returns numeric language sql as $$ select profit from public.branch_summary(c, public.riyadh_today() - 1, public.riyadh_today()) where branch_id is not distinct from b $$;
+select t.ok(pg_temp.pf82(:'c82', :'br82') = 30000 - 120 and coalesce(pg_temp.pf82(:'c82', null), 0) = 0, 'branch (0376): the 30,000 of work is its branch''s, the down payment moves nothing outside it', pg_temp.pf82(:'c82', :'br82') || ' / ' || pg_temp.pf82(:'c82', null));
+reset role;
+-- as before 0376: the two entries of the down payment without a branch, then filled as the migration does
+alter table public.journal_lines disable trigger jl_immutable; alter table public.journal_entries disable trigger je_immutable;
+create temp table was82 as select l.id, l.account_code, l.debit, l.credit, l.branch_id, e.date from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'c82';
+update public.journal_lines l set branch_id = null from public.journal_entries e where e.id = l.entry_id and e.company_id = :'c82' and e.source = 'project';
+update public.journal_entries set branch_ids = '{}' where company_id = :'c82' and source = 'project';
+alter table public.journal_lines enable trigger jl_immutable; alter table public.journal_entries enable trigger je_immutable;
+set role authenticated; select t.ok(pg_temp.pf82(:'c82', null) = -14000, 'branch (0376): without it 14,000 stood under «no branch»', pg_temp.pf82(:'c82', null)::text); reset role;
+select public.project_branch_backfill() as pb82 \gset
+select public.project_branch_backfill() as pc82 \gset
+select t.ok(:pb82 >= 4, 'branch (0376): older entries take the branch of their bill');
+select t.ok(not exists(select 1 from was82 w join public.journal_lines l using (id) join public.journal_entries e on e.id = l.entry_id where (l.account_code, l.debit, l.credit, e.date) is distinct from (w.account_code, w.debit, w.credit, w.date) or l.branch_id is distinct from w.branch_id)
+  and :pc82 = 0, 'branch (0376): no date, account or amount changed, and a second run finds nothing');
+select t.err($$update public.journal_lines set debit = debit where entry_id = (select id from public.journal_entries where company_id = '$$ || :'c82' || $$' limit 1)$$, 'append-only', 'branch (0376): posted entries are locked again');
+-- sales reads no claim of the project, and still does not rewrite the lines of a contract billed on
+set role authenticated; select pg_temp.as82(:'sr82') \g /dev/null
+select t.err($$insert into public.project_boq(company_id, project_id, description, qty, rate) values ('$$ || :'c82' || $$', '$$ || :'pj82' || $$', 'بند بعد الاعتماد', 1, 1)$$, 'مستخلص معتمد', 'contract (0376): its lines are locked for sales too once a claim is approved');
+reset role; select pg_temp.as82(:'o82') \g /dev/null
+-- a centre with a branch decides, for the bill too
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, advance_recovery_pct, retention_pct, status) values (:'c82', 'P-77', 'مشروع جدة 376', :'cu82', 'claims', 50000, 0, 0, 'active') returning id as pk82 \gset
+update public.cost_centers set branch_id = :'bj82' where id = (select cost_center_id from public.projects where id = :'pk82');
+set role authenticated;
+select public.claim_save(:'pk82', jsonb_build_object('kind', 'advance', 'advance', 1000)) as cc82a \gset
+select public.claim_approve(:'cc82a') as cci82 \gset
+select t.ok((select branch_id = :'bj82' from public.sales_invoices where id = :'cci82') and coalesce(pg_temp.pf82(:'c82', :'bj82'), 0) = 0 and coalesce(pg_temp.pf82(:'c82', null), 0) = 0, 'branch (0376): a project of another branch bills under it');
+
+-- ---------- G14 ----------
+select t.ok(public.term_months('2026-01-01', '2026-12-31') = 12 and public.term_months('2024-01-31', '2024-02-20') is null and public.term_months('2026-03-15', '2026-06-14') = 3, 'contract (0376): a term in whole months is known as such');
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'sale', :'cu82', 'service', 'عقد يتجدد 376', public.riyadh_today() - 366, public.riyadh_today() - 1, 12000, 30, true, 12) returning id as ag82 \gset
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew) values (:'c82', 'sale', :'cu82', 'service', 'عقد بلا مدة تجديد 376', public.riyadh_today() - 300, public.riyadh_today() + 1, 5000, 30, true) returning id as ah82 \gset
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'purchase', :'su82', 'service', 'عقد شراء قريب 376', public.riyadh_today() - 300, public.riyadh_today() + 40, 5000, 30, true, 6) returning id as ai82 \gset
+select t.ok((select count(*) = 1 and bool_and(id = :'ah82' and ask) from public.agreements_due(:'c82')), 'contract (0376): only the one whose term is not written needs a person');
+select t.ok((select count(*) = 1 and bool_and(x->>'last' = (public.riyadh_today() + 10)::text) from jsonb_array_elements(public.waited_bell(:'c82')->'renew') x), 'contract (0376): the last day to say no is announced before it');
+reset role; select public.agreements_renew_due() as rn82 \gset
+select public.agreements_renew_due() as ro82 \gset
+select t.ok(:rn82 = 1, 'contract (0376): one contract renews itself'); 
+select t.ok((select start_date = public.riyadh_today() and end_date = (public.riyadh_today() + interval '12 months')::date - 1 and status = 'active' and value = 12000 from public.agreements where id = :'ag82')
+  and (select count(*) = 1 and bool_and(auto and from_end = public.riyadh_today() - 1 and value = 12000) from public.agreement_renewals where agreement_id = :'ag82') and :ro82 = 0, 'contract (0376): for the agreed twelve months, with its record, once');
+select t.ok((select end_date = public.riyadh_today() + 1 from public.agreements where id = :'ah82'), 'contract (0376): the other is not renewed in silence');
+set role authenticated;
+select t.ok(jsonb_array_length(public.waited_bell(:'c82')->'renewed') = 1, 'contract (0376): and the renewal is told');
+select public.agreement_renew(:'ah82', 3) as rd82 \gset
+select t.ok(:'rd82'::date = (public.riyadh_today() + 2 + interval '3 months')::date - 1 and (select not auto and by_user = :'o82' from public.agreement_renewals where agreement_id = :'ah82'), 'contract (0376): a person renews the other for the term he gives');
+select t.err($$select public.agreement_renew('$$ || :'ah82' || $$', 0)$$, 'بين شهر', 'contract (0376): not for no time at all');
+select pg_temp.as82(:'en82') \g /dev/null
+select t.err($$select public.agreement_renew('$$ || :'ah82' || $$', 3)$$, '42501', 'contract (0376): not by a plain employee');
+select t.ok((select count(*) = 0 from public.agreement_renewals), 'contract (0376): nor does he read the record');
+
+-- ---------- G1, G21, G23, G42 ----------
+reset role; select pg_temp.as82(:'hr82') \g /dev/null
+insert into public.it_tickets(company_id, no, requester, requester_name, category, priority, subject, status, due_at) values (:'c82', 'IT-376', :'en82', 'x', 'software', 'normal', 'طلب 376', 'open', now() + interval '1 day') returning id as iw82 \gset
+insert into public.it_tickets(company_id, no, requester, requester_name, category, priority, subject, status, due_at, response_due_at, created_at) values (:'c82', 'IT-377', :'en82', 'x', 'software', 'normal', 'متأخر 376', 'open', now(), now() - interval '1 hour', now() - interval '5 hours');
+insert into public.it_tickets(company_id, no, requester, requester_name, category, priority, subject, status, due_at, response_due_at, first_response_at, esc_level, created_at) values (:'c82', 'IT-378', :'e82', 'x', 'software', 'normal', 'في موعده 376', 'in_progress', now(), now() + interval '1 hour', now() - interval '3 hours', 2, now() - interval '5 hours');
+update public.it_tickets set response_due_at = now() - interval '1 hour', first_response_at = null where no = 'IT-377' and company_id = :'c82';
+update public.it_tickets set response_due_at = now() + interval '1 hour', first_response_at = now() - interval '3 hours', esc_level = 2 where no = 'IT-378' and company_id = :'c82';
+update public.it_tickets set response_due_at = now() + interval '1 hour', first_response_at = null, status = 'waiting' where id = :'iw82';
+insert into public.legal_requests(company_id, no, requester, requester_name, kind, subject, body, status, answer, answered_at) values (:'c82', 'LR-376', :'en82', 'x', 'other', 'استشارة', 'نص الطلب القانوني', 'answered', 'الجواب', now());
+insert into public.corr_items(company_id, direction, no, date, party, subject, assignee, reply_due, status) values (:'c82', 'in', 'IN-376', public.riyadh_today(), 'أمانة', 'خطاب وارد', :'en82', public.riyadh_today() - 1, 'open');
+insert into public.risks(company_id, title, category, likelihood, impact, treatment, due, status, owner_user) values (:'c82', 'خطر حرج 376', 'operational', 4, 4, 'reduce', public.riyadh_today() - 3, 'open', :'en82');
+insert into public.cs_reg_complaints(company_id, no, authority, received_on, due_on, status, outcome, summary, owner_emp) values (:'c82', 'RC-376', 'moc', public.riyadh_today() - 5, public.riyadh_today(), 'open', 'pending', 'شكوى 376', :'ee82');
+insert into public.maint_plans(company_id, title, equipment, every_days, next_due, assignee_id) values (:'c82', 'صيانة مولد 376', 'مولد', 30, public.riyadh_today() + 3, :'ee82'), (:'c82', 'صيانة مصعد 376', 'مصعد', 30, public.riyadh_today() + 60, :'ee82');
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description, action, action_due, status, days_lost) values (:'c82', :'ee82', public.riyadh_today() - 6, 'injury', 'lost_time', 'سقوط 376', 'تركيب حاجز', public.riyadh_today() - 2, 'open', 3), (:'c82', null, public.riyadh_today() - 400, 'injury', 'medical', 'قديمة بلا إبلاغ', null, null, 'closed', 0);
+insert into public.support_tickets(company_id, user_id, kind, subject, body, status, reply, replied_at) values (:'c82', :'o82', 'question', 'سؤال 376', 'نص السؤال', 'answered', 'الجواب', now());
+create temp table b82 as select u, pg_temp.bell82(u::text, :'c82') b from (values (:'en82'::uuid), (:'hr82'::uuid), (:'o82'::uuid), (:'e82'::uuid), (:'pm82'::uuid)) v(u);
+select t.ok((select jsonb_array_length(b->'it_wait') = 1 and jsonb_array_length(b->'legal_ans') = 1 and b->'corr' = '{"n":1,"late":1}' and b->>'risks' = '1' and b->'reg' = '{"n":1,"late":1}' and b->'maint' = '{"n":1,"late":0}' and not b ? 'safety' and not b ? 'mr' from b82 where u = :'en82'), 'bell (0376): the person waited for is told, each matter once', (select b::text from b82 where u = :'en82'));
+select t.ok((select jsonb_array_length(b->'it_wait') = 0 and jsonb_array_length(b->'legal_ans') = 0 and b->'corr'->>'n' = '0' and b->>'risks' = '0' and b->'reg'->>'n' = '0' and b->'maint'->>'n' = '0' and not b ? 'safety' from b82 where u = :'e82'), 'bell (0376): nobody else', (select b::text from b82 where u = :'e82'));
+select t.ok((select b->'safety' = '{"gosi":2,"late":1}' from b82 where u = :'hr82') and (select b->'safety' = '{"gosi":2,"late":1}' and jsonb_array_length(b->'support') = 1 from b82 where u = :'o82') and (select not b ? 'safety' from b82 where u = :'pm82'), 'bell (0376): an injury without its GOSI date and a late corrective action reach HR and the owner');
+set role authenticated; select pg_temp.as82(:'hr82') \g /dev/null
+select t.ok((select (x->>'injury_gosi')::int = 2 and (x->>'safety_open')::int = 1 from public.compliance_more(:'c82') x), 'bell (0376): the compliance page counts the same');
+select t.ok(pg_temp.bell82(:'o82', :'c82')->'maint'->>'n' = '0', 'bell (0376): a plan in good time is its technician''s only');
+reset role; update public.maint_plans set next_due = public.riyadh_today() - 4 where company_id = :'c82' and title = 'صيانة مولد 376';
+set role authenticated; select t.ok(pg_temp.bell82(:'o82', :'c82')->'maint' = '{"n":1,"late":1}'::jsonb and pg_temp.bell82(:'en82', :'c82')->'maint' = '{"n":1,"late":1}'::jsonb, 'bell (0376): once late, whoever runs maintenance hears too'); reset role;
+-- the complaint given to her: she reads it and answers it, no other
+set role authenticated; select pg_temp.as82(:'en82') \g /dev/null
+select id as rc82 from public.cs_reg_complaints where company_id = :'c82' \gset
+select t.err($$select public.cs_reg_reply('$$ || :'rc82' || $$', 'رد', null)$$, 'اكتب الرد', 'complaint (0376): a reply is written');
+select public.cs_reg_reply(:'rc82', 'أجبنا الجهة بالمطلوب', null);
+select t.ok((select status = 'responded' and responded_on = public.riyadh_today() from public.cs_reg_complaints where id = :'rc82') and public.waited_bell(:'c82')->'reg'->>'n' = '0', 'complaint (0376): whoever it was given to answers it, and the bell is quiet');
+select pg_temp.as82(:'e82') \g /dev/null
+select t.ok((select count(*) = 0 from public.cs_reg_complaints), 'complaint (0376): a colleague reads none');
+select t.err($$select public.cs_reg_reply('$$ || :'rc82' || $$', 'رد من غيره', null)$$, '42501', 'complaint (0376): nor answers it');
+select pg_temp.as82(:'sr82') \g /dev/null
+select t.err($$select public.cs_reg_save('$$ || :'c82' || $$', null, '{"authority":"moc","received":"2026-12-10","due":"2026-12-01","summary":"نص الشكوى"}')$$, 'قبل تاريخ استلام', 'complaint (0376): a deadline before the day it came is said in words');
+reset role; update public.cs_reg_complaints set status = 'open' where id = :'rc82';
+-- a customer answers on his link: his representative
+insert into public.sales_orders(company_id, kind, no, date, valid_until, party_id, status, subtotal, vat, total, sales_rep_id, created_by, accept_token) values (:'c82', 'quote', 'Q-376', public.riyadh_today(), public.riyadh_today() + 10, :'cu82', 'open', 100, 15, 115, :'es82', :'o82', repeat('a', 63) || '6') returning id as q82 \gset
+select public.quote_respond(repeat('a', 63) || '6', false, 'مدير العميل', 'السعر مرتفع');
+select t.ok((select count(*) = 1 and not bool_or((x->>'ok')::boolean) from jsonb_array_elements(pg_temp.bell82(:'sr82', :'c82')->'quotes') x) and jsonb_array_length(pg_temp.bell82(:'o82', :'c82')->'quotes') = 0, 'bell (0376): the answer to a quote reaches its representative, not everybody');
+-- the phone: the same matters, once
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) select :'en82', 'https://push.example/376', 'x', 'y';
+select t.ok((select string_agg(split_part(key, ':', 1), ',' order by key) = 'cor,itw,lga,mnt,reg' from public.w76_push_due() where user_id = :'en82'), 'phone (0376): what waits for him', (select string_agg(key, ',' order by key) from public.w76_push_due()));
+insert into public.push_sent(user_id, key) select user_id, key from public.w76_push_due();
+select t.ok((select count(*) = 0 from public.w76_push_due()), 'phone (0376): each matter once');
+-- a stopped company: no alerts for doors that are shut
+update public.company_subscriptions set status = 'suspended' where company_id = :'c82';
+select t.ok(pg_temp.bell82(:'o82', :'c82') = '{}'::jsonb, 'bell (0376): a stopped company is not told of pages it cannot open');
+update public.company_subscriptions set status = 'trial' where company_id = :'c82';
+
+-- ---------- G25 ----------
+insert into public.marketing_campaigns(company_id, name, channel, status, budget, spent) values (:'c82', 'حملة 376', 'social', 'active', 1000, 400) returning id as mc82 \gset
+insert into public.parties(company_id, kind, name) values (:'c82', 'customer', 'عميل الحملة 376') returning id as cm82 \gset
+insert into public.crm_leads(company_id, title, party_id, campaign_id, stage, value) values (:'c82', 'فرصة 376', :'cm82', :'mc82', 'won', 9000);
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c82', 'SV76', 'خدمة 376', 'service', 700, 15) returning id as sv82 \gset
+set role authenticated; select pg_temp.as82(:'o82') \g /dev/null
+select public.post_sales_invoice_wh(:'c82', jsonb_build_object('party', :'cm82', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv82', 'qty', 1, 'price', 700, 'vat', 15)))) as im82 \gset
+select invoiced as mi82b from public.marketing_summary(:'c82') where campaign_id = :'mc82' \gset
+reset role;
+select t.ok((select (x->>'rev')::numeric = 9000 and (x->>'inv')::numeric = 700 and :mi82b = 700 from jsonb_array_elements(public.marketing_figs(:'c82', public.riyadh_today() - 6, public.riyadh_today() + 1, public.riyadh_today() - 13, public.riyadh_today() - 6)->'camps') x where x->>'id' = :'mc82'), 'campaign (0376): the report shows what was invoiced beside the guess, as the campaigns page does');
+reset role;
+
+-- ---------- G5, G24, G27, G34, G39, G6, G29 ----------
+set role authenticated; select pg_temp.as82(:'o82') \g /dev/null
+select t.ok((select (x->>'responded')::int = 2 and (x->>'resp_met')::int = 1 and (x->>'escalated')::int = 1 and x->>'avg_resp_hours' is not null from jsonb_array_elements(public.it_sla_report(:'c82', public.riyadh_today() - 5, public.riyadh_today())) x where x->>'priority' = 'normal')
+  and (public.it_dashboard(:'c82', public.riyadh_today() - 5, public.riyadh_today())->>'response_met')::numeric = 50, 'IT (0376): one of two first answers in time, on the table and on the dashboard');
+select t.ok((select sum((x->>'n')::int) = 2 from jsonb_array_elements(public.my_report(:'c82', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'df'->'grc'->'t') x where x->>'en' in ('Critical risks open', 'Risks whose treatment is late')), 'report (0376): a critical risk whose treatment is late needs attention');
+reset role; insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) values (:'c82', '7613', 'يباشر الشهر القادم', public.riyadh_today() + 20, 5000, :'br82'); set role authenticated;
+select t.ok((select (public.my_report(:'c82', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'hr'->>'staff')::int) = 12 and (public.it_dashboard(:'c82', public.riyadh_today() - 5, public.riyadh_today())->>'employees')::int = 12
+  and (select sum(headcount) = 12 from public.branch_summary(:'c82', public.riyadh_today() - 6, public.riyadh_today())), 'employees (0376): who starts next month is counted on no screen yet');
+reset role; insert into public.project_milestones(company_id, project_id, name, weight, progress, start_date, end_date) values (:'c82', :'pk82', 'مرحلة 376', 100, 5, public.riyadh_today() - 50, public.riyadh_today() + 50); set role authenticated;
+select t.ok((public.my_report(:'c82', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'proj'->>'behind')::int = 1, 'project (0376): behind its plan in the report as on its page');
+reset role; insert into public.gov_bodies(company_id, name, kind) values (:'c82', 'مجلس 376', 'board') returning id as gb82 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c82', :'gb82', 'عضو خارجي 376', 'member', :'bm82');
+insert into public.gov_meetings(company_id, body_id, at, status) values (:'c82', :'gb82', now(), 'planned');
+set role authenticated;
+select t.ok((select name = 'عضو خارجي 376' from public.member_names(:'c82') where user_id = :'bm82') and (select name = 'عضو خارجي 376' from public.chat_people(:'c82') where user_id = :'bm82') and public.it_waad_access(:'c82')::text ~ 'عضو خارجي 376', 'names (0376): an outside board member by his name in every list');
+select t.ok(jsonb_array_length(public.quick_find_more(:'c82', 'عقد يتجدد')->'agr') = 1 and jsonb_array_length(public.quick_find_more(:'c82', (select no from public.agreements where id = :'ag82'))->'agr') = 1 and jsonb_array_length(public.quick_find_more(:'c82', 'مجلس 376')->'meet') = 1, 'search (0376): contracts and board meetings are found');
+select pg_temp.as82(:'en82') \g /dev/null
+select t.ok(public.quick_find_more(:'c82', 'عقد يتجدد')->'agr' = '[]'::jsonb, 'search (0376): not by who may not read them');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0376 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

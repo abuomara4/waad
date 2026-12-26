@@ -142,10 +142,10 @@ function rpSection(k, r, st) {
   if (RP_DF.includes(k) || k.startsWith('d:')) { const z = (r.df || {})[k] || {}, lb = x => (LANG === 'en' ? x.en : tr(x.ar));
     return `<div class="grid">${(z.k || []).map(x => kpi(lb(x), x.m ? money(x.v) : nums(x.v), x.v, x.p == null || st.cmp === 'ly' ? null : x.p, { good: x.g !== false, href: x.url, f: x.m ? money : nums })).join('')}</div>
       ${att((z.t || []).map(x => [lb(x), nums(x.n) + (x.old ? ' · ' + tr('أقدمها منذ') + ' ' + arCount(x.old, 'يوم') : ''), x.url, x.lv === 2]))}${z.camps && z.camps.length ? rpTable('الحملات والإعلانات', [['الحملة أو الإعلان', x => `<span data-nt>${esc(x.name)}</span>`], ['القناة', x => esc(LANG === 'en' ? x.en : tr(x.ar))], ['الميزانية', x => x.budget == null ? esc(tr('لم يُحدد')) : money(x.budget), 1], ['صُرف', x => `<span class="${x.budget && n0(x.spent) > n0(x.budget) ? 'bad' : ''}">${money(x.spent)}</span>`, 1],
-      ['عملاء محتملون', x => nums(x.leads), 1], ['صاروا عملاء', x => nums(x.won), 1], ['تكلفة العميل المحتمل', x => x.cpl == null ? esc(tr('لا يوجد بعد')) : money(x.cpl), 1], ['القيمة المتوقعة', x => money(x.rev), 1]], z.camps, x => '#/marketing/' + x.id) : ''}${k.startsWith('d:') && !z.camps ? absCard() : ''}`; }
+      ['عملاء محتملون', x => nums(x.leads), 1], ['صاروا عملاء', x => nums(x.won), 1], ['تكلفة العميل المحتمل', x => x.cpl == null ? esc(tr('لا يوجد بعد')) : money(x.cpl), 1], ['القيمة المتوقعة', x => money(x.rev), 1], ['المفوتر قبل الضريبة', x => money(x.inv), 1]], z.camps, x => '#/marketing/' + x.id) : ''}${k.startsWith('d:') && !z.camps ? absCard() : ''}`; }
   if (k === 'exec') {
     const f = r.fin || {}, pr = g(f, 'rev') - g(f, 'exp'), pp = st.cmp === 'ly' ? (f.rev_ly == null ? null : g(f, 'rev_ly') - g(f, 'exp_ly')) : g(f, 'rev_prev') - g(f, 'exp_prev');
-    return `<div class="grid">${kpi('المبيعات (شامل الضريبة)', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('المحصّل', money(c.collected), c.collected, pv('collected'), { href: '#/payments' })}
+    return `<div class="grid">${kpi('المبيعات شاملة الضريبة', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('المحصّل', money(c.collected), c.collected, pv('collected'), { href: '#/payments' })}
       ${kpi('المدفوع', money(c.paid_out), c.paid_out, pv('paid_out'), { good: false, href: '#/payments' })}${r.fin ? kpi('صافي الربح', money(pr), pr, pp, { href: '#/reports?r=is&from=' + c.from + '&to=' + c.to }) : ''}
       ${kpi('رصيد الصندوق والبنك', money(c.cash), c.cash, null, { href: '#/bankmatch' })}${kpi('متأخر على العملاء', money(c.overdue), c.overdue, null, { href: '#/dunning' })}${r.hr ? kpi('الموظفون', nums(r.hr.staff), 0, null, { href: '#/employees' }) : ''}</div>
       ${grid(card('المبيعات والتحصيل والمدفوعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]], ['collected', 'المحصّل', RP_C[1]], ['paid_out', 'المدفوع', RP_C[2]]], step, { type: 'line' })),
@@ -153,7 +153,7 @@ function rpSection(k, r, st) {
       ${att([X.hr && (X.hr.absent || []).length && ['منقطعون عن الحضور', X.hr.absent.length, '#/att', 1], g(c, 'overdue_n') && ['فواتير عملاء متأخرة', nums(c.overdue_n), '#/dunning', 1],
         g(c, 'pending') && ['طلبات بانتظار الاعتماد', nums(c.pending), '#/approvals'], g(c, 'expiring') && ['مستندات موظفين تنتهي خلال 30 يوما', nums(c.expiring), '#/docs'],
         g(c, 'contracts_due') && ['عقود عملاء تنتهي', nums(c.contracts_due), '#/agreements'], r.stock && g(r.stock, 'running_out_n') && ['أصناف تنفد خلال أسبوعين', nums(r.stock.running_out_n), '#/demand', 1],
-        r.proj && g(r.proj, 'late') && ['مشاريع متوقع تأخرها', nums(r.proj.late), '#/predict/projects']])}${absCard()}`;
+        r.proj && g(r.proj, 'late') && ['مشاريع متوقع تأخرها', nums(r.proj.late), '#/predict/projects'], r.proj && g(r.proj, 'behind') && ['مشاريع متأخرة عن خطتها', nums(r.proj.behind), '#/projects', 1]])}${absCard()}`;
   }
   if (k === 'hr') {
     const h = r.hr || {}, xx = X.hr || {}, dd = D.hr || {}, sa = g(h, 'saudi'), tot = g(h, 'staff'), pk = xx.pending_by_kind || {};
@@ -192,7 +192,7 @@ function rpSection(k, r, st) {
   }
   if (k === 'sales') {
     const s = r.sales || {}, xx = X.sales || {}, dd = D.sales || {}, avg = g(c, 'sales_n') ? g(c, 'sales') / g(c, 'sales_n') : 0, avp = g(p, 'sales_n') ? g(p, 'sales') / g(p, 'sales_n') : 0;
-    return `<div class="grid">${kpi('المبيعات (شامل الضريبة)', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('عدد الفواتير', nums(c.sales_n), c.sales_n, pv('sales_n'), { href: '#/sales', f: nums })}
+    return `<div class="grid">${kpi('المبيعات شاملة الضريبة', money(c.sales), c.sales, pv('sales'), { href: '#/sales' })}${kpi('عدد الفواتير', nums(c.sales_n), c.sales_n, pv('sales_n'), { href: '#/sales', f: nums })}
       ${kpi('متوسط الفاتورة', money(avg), avg, pv('sales_n') == null ? null : avp)}${kpi('عملاء جدد', nums(s.new_customers), 0, null, { href: '#/parties/customer' })}
       ${kpi('عروض الأسعار (المقبول)', nums(s.quotes) + ' (' + nums(s.quotes_won) + ')', 0, null, { href: '#/quotes' })}${kpi('قيمة الفرص المفتوحة', money(s.pipeline), 0, null, { href: '#/crm' })}</div>
       ${grid(card('المبيعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]]], step)), card('أكبر العملاء', rpBars((r.top_customers || []).map(x => ({ label: x.name, v: x.amount })))),
@@ -226,7 +226,7 @@ function rpSection(k, r, st) {
     return `<div class="grid">${kpi('مشاريع نشطة', nums(s.active), 0, null, { href: '#/projects' })}${kpi('ساعات العمل المسجلة', nums(s.hours), s.hours, st.cmp === 'ly' ? s.hours_ly : s.hours_prev, { href: '#/projects', f: nums })}
       ${kpi('متوقع تأخرها', nums(s.late), 0, null, { href: '#/predict/projects' })}${kpi('متوقع تجاوز ميزانيتها', nums(s.over), 0, null, { href: '#/predict/projects' })}</div>
       ${grid(card('ساعات العمل', rpChart(ser, [['hours', 'الساعات', RP_C[4]]], step, { fmt: nums })), card('الإنجاز الفعلي والمخطط', rpBars((r.projects || []).map(x => ({ label: x.name, v: x.actual })), v => nums(v) + '%')))}
-      ${att([s.late && ['تأخر متوقع', s.late, '#/predict/projects', 1], s.over && ['تجاوز متوقع للميزانية', s.over, '#/predict/projects', 1], xx.timesheets && ['ساعات بانتظار الاعتماد', xx.timesheets, '#/projects'], xx.milestones_7 && ['مراحل تنتهي هذا الأسبوع', xx.milestones_7, '#/projects']])}
+      ${att([s.behind && ['مشاريع متأخرة عن خطتها', s.behind, '#/projects', 1], s.late && ['تأخر متوقع', s.late, '#/predict/projects', 1], s.over && ['تجاوز متوقع للميزانية', s.over, '#/predict/projects', 1], xx.timesheets && ['ساعات بانتظار الاعتماد', xx.timesheets, '#/projects'], xx.milestones_7 && ['مراحل تنتهي هذا الأسبوع', xx.milestones_7, '#/projects']])}
       ${rpTable('المشاريع النشطة', [['المشروع', x => esc(uN(x.name))], ['الإنجاز', x => x.actual == null ? '—' : nums(x.actual) + '%', 1], ['الموعد', x => esc(x.due || '—')], ['الانتهاء المتوقع', x => `<span class="${x.late > 0 ? 'bad' : ''}">${esc(x.finish || '—')}</span>`],
         ['الميزانية', x => x.budget == null ? '—' : money(x.budget), 1], ['التكلفة المتوقعة', x => x.eac == null ? '—' : money(x.eac), 1]], dd.list, x => x.id ? '#/projects/' + x.id : '')}`;
   }

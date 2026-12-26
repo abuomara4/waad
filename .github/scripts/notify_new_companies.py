@@ -381,7 +381,7 @@ def push_notices():
     vapid = Vapid01.from_pem(k['pem'].encode())
     try: psql('select public.metric_alert_scan()')   # 0347: the limits the owners set are read again before the alerts leave
     except Exception as e: print('::warning::limits not read:', type(e).__name__)
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.absence_push_due() union all select * from public.report_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due() union all select * from public.adm24_push_due() union all select * from public.f2_push_due() union all select * from public.b75_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held; 0324: mail and parcels
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.absence_push_due() union all select * from public.report_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due() union all select * from public.adm24_push_due() union all select * from public.f2_push_due() union all select * from public.b75_push_due() union all select * from public.w76_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held; 0324: mail and parcels
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -1657,6 +1657,8 @@ def purges():
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
     psql("select public.login_events_purge()")   # 0332: the sign-in log keeps 400 days
     psql("select public.driver_pings_purge()")   # 0331: drivers' positions kept the company's days (30 by default)
+    try: print('contracts renewed for their agreed term: %d' % int(psql("select public.agreements_renew_due()") or 0))   # 0376
+    except Exception as e: print('::warning::contracts not renewed:', type(e).__name__)
     psql("select public.field_sweep()")   # 0356: today's planned visits, and the sales representatives' positions past the company's days
     print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
 

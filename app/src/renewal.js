@@ -21,9 +21,15 @@ const rnPlus = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864
 function renewNav(it) { return it; }
 // the tabs above «دعم وعد» and «اقترح ميزة»
 const supTabs = cur => (has('owner', 'admin', 'hr', 'finance') && supportOk()) ? `<nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${[['#/support', 'دعم وعد'], ['#/ideas', 'اقترح ميزة']].map(([h, t]) => `<a href="${h}" class="${h === cur ? 'on' : ''}"${h === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>` : '';
+// 0376: why the sections are shut, as far as the company may know: Waad's note about it stays with Waad
+const stoppedText = () => { const s = S.sub || {}, end = s.sub_ends || s.trial_ends;
+  return `${esc(tr('حساب المنشأة موقوف من إدارة وعد، فالأقسام مغلقة'))}${end && end < today() ? ` · ${esc(tr('انتهت مدته في'))} <span class="num">${esc(end)}</span>` : ''} · ${esc(tr('بياناتك محفوظة كاملة'))} · ${esc(tr(has('owner', 'admin') ? 'تواصل مع فريق وعد لمعرفة السبب وإعادة التفعيل' : 'تواصل مع مالك المنشأة'))}`; };
 // R2: the strip above every screen once the subscription or trial has ended (true = drawn, drawSubBar stops)
 function renewBar(box) {
-  const r = S.renew; if (!r || !['grace', 'readonly', 'closed'].includes(r.phase)) return false;
+  const r = S.renew; if (!r || !['grace', 'readonly', 'closed', 'locked'].includes(r.phase)) return false;
+  if (r.phase === 'locked') {   // 0376: stopped by Waad: said once on top of every screen, with what to do
+    box.innerHTML = `<div class="subbar bad" role="status" data-stopped><span>${stoppedText()}</span>${has('owner', 'admin') ? `<a class="btn sm" href="#/settings?tab=sub">${esc(tr('الاشتراك'))}</a>${IN_APP ? '' : `<a class="btn sm pri" href="${SITE_URL}contact.html#contact" target="_blank" rel="noopener">${esc(tr('تواصل معنا'))}</a>`}` : ''}</div>`;
+    return true; }
   const own = has('owner', 'admin'), trial = S.sub && S.sub.status === 'trial';
   const msg = r.phase === 'grace'
     ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : S.sub && S.sub.bill_mode === 'instalments' ? 'قسط الاشتراك الشهري متأخر' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`

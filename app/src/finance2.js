@@ -23,6 +23,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
   $('#bma', page).onchange = e => location.hash = '#/bankmatch?a=' + e.target.value;
   if ($('#bmok', page)) $('#bmok', page).onclick = () => busy($('#bmok', page), async () => { const ls = $$('[data-bm]:checked', page).map(c => ({ line: c.dataset.bm, jl: +c.dataset.jl }));
     const n = await db.rpc('bank_match', { p_lines: ls }); toast(tr('طوبقت') + ' ' + n); route(); });
+  if (typeof f74Matched === 'function') f74Matched(page, code, q.get('m')).catch(e => toast(e.message));   // 0374: a wrong match can be undone
   $$('[data-bmm]', page).forEach(b => b.onclick = () => busy(b, () => f74Many(rest.find(x => x.line_id === b.dataset.bmm), acc).catch(e => toast(e.message))));   // 0374
   $$('[data-bq]', page).forEach(b => b.onclick = () => { const r = rest.find(x => x.line_id === b.dataset.bq);
     modal(tr('قيد سريع للحركة البنكية'), `<p>${fdate(r.day)} · ${esc(uT(r.description) || '')} · <b class="num">${money(r.amount)}</b></p><div class="fg">${field(n0(r.amount) < 0 ? 'حساب المصروف' : 'الحساب المقابل', `<select name="a">${accOpts(acc, a => a.code !== code && !['1200', '2100'].includes(a.code) && !a.control && (n0(r.amount) < 0 ? a.type === 'exp' || a.type === 'liab' : true), n0(r.amount) < 0 ? '5900' : '')}</select>`)}${field('البيان', inp('m', r.description || '', 'maxlength="200"'))}</div>`,
