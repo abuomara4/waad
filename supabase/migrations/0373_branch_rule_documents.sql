@@ -25,6 +25,11 @@ $$;
 create or replace function public.my_ship_whs() returns setof uuid language sql stable security definer set search_path = public as $$
   select w.id from public.members m join public.warehouses w on w.company_id = m.company_id and w.branch_id = any(m.branches) where m.user_id = (select auth.uid()) and coalesce(public.fin_can(m.company_id, 'stock'), false)
 $$;
+-- his tasks and risks as they stood before the statement that is changing them (a stable function does not see its changes)
+create or replace function public.my_named_rows(p_table text) returns table(id uuid, project_id uuid) language sql stable security definer set search_path = public as $$
+  select t.id, t.project_id from public.project_tasks t where p_table = 'project_tasks' and t.assignee_id in (select public.my_emp_ids())
+  union all select t.id, t.project_id from public.project_risks t where p_table = 'project_risks' and t.owner_id in (select public.my_emp_ids())
+$$;
 -- the documents of a table that are his to see, whatever his permissions there: asked once per statement by the rules of the lines, with an id by
 -- the functions below. The same conditions as the rules of these tables
 create or replace function public.scoped_docs(p_table text, p_id uuid default null) returns setof uuid language plpgsql stable security definer set search_path = public as $$
@@ -292,8 +297,8 @@ begin
     else return query select x.id from public.work_permits x where x.company_id = any(c) and x.id = p_id and ((project_id is null or (x.project_id is not null and exists(select 1 from public.scoped_docs('projects', x.project_id)))) or requested_by in (select public.my_emp_ids()) or approved_by in (select public.my_emp_ids()) or created_by = (select auth.uid())); end if;
   else raise exception 'scoped_docs: %', p_table; end if;
 end $$;
-revoke all on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.scoped_docs(text, uuid) from public, anon;
-grant execute on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.scoped_docs(text, uuid) to authenticated;
+revoke all on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.my_named_rows(text), public.scoped_docs(text, uuid) from public, anon;
+grant execute on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.my_named_rows(text), public.scoped_docs(text, uuid) to authenticated;
 
 /* ================= 2. the rules ================= */
 do $$
@@ -301,7 +306,7 @@ declare r record; x text; c text;
 begin
   for r in select * from (values
     -- by its cost centre; one without a branch, or none, is the company's
-    ('fixed_assets', '(cost_center_id is null and (custodian_id is null or custodian_id in (select public.scoped_people()))) or cost_center_id in (select public.scoped_cc_ids()) or custodian_id in (select public.my_emp_ids())'),
+    ('fixed_assets', '(cost_center_id is null and (custodian_id is null or custodian_id in (select public.scoped_people()))) or cost_center_id in (select public.scoped_cc_ids())'),
     ('asset_counts', '(cost_center_id is null or cost_center_id in (select public.scoped_cc_ids()))'),
     ('budgets', '(cost_center_id is null or cost_center_id in (select public.scoped_cc_ids()))'),
     ('capex_budgets', '(cost_center_id is null or cost_center_id in (select public.scoped_cc_ids()))'),
@@ -339,14 +344,14 @@ begin
     ('vat_bad_debts', '(invoice_id is null or invoice_id in (select public.scoped_docs(''sales_invoices'')))'),
     ('wht_records', '(bill_id is null or bill_id in (select public.scoped_docs(''purchase_bills''))) and (payment_id is null or payment_id in (select public.scoped_docs(''payments'')))'),
     ('tax_assessments', '(entry_id is null or entry_id in (select public.scoped_docs(''journal_entries'')))'),
-    ('credit_notes', 'doc_id in (select public.scoped_docs(''sales_invoices'')) or doc_id in (select public.scoped_docs(''purchase_bills'')) or id in (select public.my_till_notes())'),
+    ('credit_notes', 'doc_id in (select public.scoped_docs(''sales_invoices'')) or doc_id in (select public.scoped_docs(''purchase_bills''))'),
     ('zatca_docs', 'doc_id in (select public.scoped_docs(''sales_invoices'')) or doc_id in (select public.scoped_docs(''credit_notes'')) or unit in (select public.scoped_branch_ids())'),
     ('shop_orders', '(order_id is null or order_id in (select public.scoped_docs(''sales_orders'')))'),
     ('store_orders', '(shop_order_id is null or shop_order_id in (select public.scoped_docs(''shop_orders'')))'),
     ('payment_batches', 'created_by = (select auth.uid()) or not exists(select 1 from jsonb_array_elements(case when jsonb_typeof(items) = ''array'' then items else ''[]'' end) i where nullif(i->>''bill'', '''')::uuid not in (select public.scoped_docs(''purchase_bills'')))'),
     ('credit_overrides', 'doc_id is null or doc_id in (select public.scoped_docs(''sales_invoices'')) or doc_id in (select public.scoped_docs(''sales_orders''))'),
     ('price_overrides', 'doc_id is null or doc_id in (select public.scoped_docs(''sales_invoices'')) or doc_id in (select public.scoped_docs(''sales_orders''))'),
-    ('qc_inspections', 'ref_id is null or ref_kind = ''other'' or ref_id in (select public.scoped_docs(''goods_receipts'')) or ref_id in (select public.scoped_docs(''delivery_notes'')) or ref_id in (select public.scoped_docs(''production_orders'')) or inspector = (select auth.uid())'),
+    ('qc_inspections', 'ref_id is null or ref_kind = ''other'' or ref_id in (select public.scoped_docs(''goods_receipts'')) or ref_id in (select public.scoped_docs(''delivery_notes'')) or ref_id in (select public.scoped_docs(''production_orders''))'),
     ('csat_requests', 'ref_id is null or ref_kind in (''visit'', ''other'') or ref_id in (select public.scoped_docs(''sales_invoices'')) or ref_id in (select public.scoped_docs(''service_tickets'')) or ref_id in (select public.scoped_docs(''delivery_notes''))'),
     ('bank_facilities', '(project_id is null or project_id in (select public.scoped_docs(''projects'')))'),
     -- by the person, the ticket, the position or the course
@@ -361,7 +366,7 @@ begin
     ('capa', '(ticket_id is null or ticket_id in (select public.scoped_docs(''service_tickets''))) or owner_emp in (select public.my_emp_ids()) or created_by = (select auth.uid())'),
     ('cs_contract_usage', '(ticket_id is null or ticket_id in (select public.scoped_docs(''service_tickets'')))'),
     ('cs_reg_complaints', '(ticket_id is null or ticket_id in (select public.scoped_docs(''service_tickets''))) or owner_emp in (select public.my_emp_ids())'),
-    ('field_jobs', '((assigned_to is null or assigned_to in (select public.scoped_people())) and (ticket_id is null or ticket_id in (select public.scoped_docs(''service_tickets'')))) or created_by = (select auth.uid()) or assigned_to in (select public.my_emp_ids())'),
+    ('field_jobs', '((assigned_to is null or assigned_to in (select public.scoped_people())) and (ticket_id is null or ticket_id in (select public.scoped_docs(''service_tickets''))))'),
     ('job_openings', '(position_id is null or position_id in (select public.scoped_docs(''positions'')))'),
     ('oee_stops', '(maint_id is null or maint_id in (select public.scoped_docs(''maint_orders'')))'),
     ('svc_jobs', 'request_id is null or request_id in (select public.scoped_docs(''requests'')) or (select auth.uid()) = any(team) or taken_by = (select auth.uid())'),
@@ -373,7 +378,7 @@ begin
     ('rd_grant_items', 'grant_id is null or grant_id in (select public.scoped_docs(''rd_grants''))'),
     ('facility_instalments', 'facility_id is null or facility_id in (select public.scoped_docs(''bank_facilities''))'),
     ('asset_depreciation', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets''))'),
-    ('maint_plans', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets'')) or assignee_id in (select public.my_emp_ids())'),
+    ('maint_plans', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets''))'),
     ('asset_units', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets''))'),
     ('asset_events', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets''))'),
     ('asset_count_lines', 'asset_id is null or asset_id in (select public.scoped_docs(''fixed_assets''))'),
@@ -405,23 +410,23 @@ begin
     ('mo_issue_lines', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
     ('mo_receipts', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
     ('mo_receipt_lines', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
-    ('floor_sessions', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders'')) or employee_id in (select public.my_emp_ids())'),
+    ('floor_sessions', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
     ('batch_certs', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
     ('mo_serials', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
     ('oee_shifts', 'mo_id is null or mo_id in (select public.scoped_docs(''production_orders''))'),
-    ('project_tasks', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or assignee_id in (select public.my_emp_ids())'),
-    ('project_members', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or employee_id in (select public.my_emp_ids())'),
+    ('project_tasks', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_members', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_milestones', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_boq', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_claims', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_change_orders', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_versions', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
-    ('project_risks', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or owner_id in (select public.my_emp_ids())'),
+    ('project_risks', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('subcontracts', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_daily_reports', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_docs', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
-    ('project_rfis', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or created_by = (select auth.uid())'),
-    ('project_material_requests', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or created_by = (select auth.uid())'),
+    ('project_rfis', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_material_requests', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_equipment_logs', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_snags', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_meetings', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
@@ -430,17 +435,17 @@ begin
     ('rd_caps', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('rd_cap_assess', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('rd_grants', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
-    ('work_permits', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or requested_by in (select public.my_emp_ids()) or approved_by in (select public.my_emp_ids()) or created_by = (select auth.uid())'),
-    ('project_requests', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or requested_by = (select auth.uid()) or sponsor_emp in (select public.my_emp_ids())'),
-    ('project_issues', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or owner_emp in (select public.my_emp_ids())'),
+    ('work_permits', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_requests', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_issues', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_status_reports', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
-    ('project_charters', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or sponsor_emp in (select public.my_emp_ids())'),
-    ('project_stakeholders', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or employee_id in (select public.my_emp_ids())'),
-    ('project_comms', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or owner_emp in (select public.my_emp_ids())'),
+    ('project_charters', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_stakeholders', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
+    ('project_comms', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_baselines', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_cal_days', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_shifts', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
-    ('resource_bookings', 'project_id is null or project_id in (select public.scoped_docs(''projects'')) or employee_id in (select public.my_emp_ids()) or requested_by = (select auth.uid())'),
+    ('resource_bookings', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_budget_versions', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_eot_claims', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
     ('project_submittals', 'project_id is null or project_id in (select public.scoped_docs(''projects''))'),
@@ -451,10 +456,33 @@ begin
     execute format('drop policy if exists branch_scope on public.%I', r.t);
     execute format('create policy branch_scope on public.%I as restrictive for all to authenticated using (%s) with check (%s)', r.t, x, x);
   end loop;
-  -- naming oneself keeps a record, it does not add one to another branch: a new row belongs to a project of his own
-  foreach c in array array['project_requests','project_issues','project_charters','project_tasks','project_risks','project_stakeholders','project_comms','project_members','resource_bookings','work_permits','project_material_requests','project_rfis'] loop
-    execute format('drop policy if exists branch_scope_new on public.%I', c);
-    execute format('create policy branch_scope_new on public.%I as restrictive for insert to authenticated with check (company_id in (select public.unscoped_cos()) or project_id is null or project_id in (select public.scoped_docs(''projects'')))', c);
+  -- whoever is named on a record of another branch reads it and does what he did on it, and that one only. The name is asked of the row as it
+  -- is, never of the row he writes: naming oneself, or moving a row of one's own to a record of another branch, opens nothing
+  for r in select * from (values
+    ('field_jobs', 'assigned_to in (select public.my_emp_ids()) or created_by = (select auth.uid())'),
+    ('fixed_assets', 'custodian_id in (select public.my_emp_ids())'),
+    ('maint_plans', 'assignee_id in (select public.my_emp_ids())'),
+    ('floor_sessions', 'employee_id in (select public.my_emp_ids())'),
+    ('project_requests', 'requested_by = (select auth.uid()) or sponsor_emp in (select public.my_emp_ids())'),
+    ('project_issues', 'owner_emp in (select public.my_emp_ids())'),
+    ('project_charters', 'sponsor_emp in (select public.my_emp_ids())'),
+    ('project_tasks', 'assignee_id in (select public.my_emp_ids())'),
+    ('project_risks', 'owner_id in (select public.my_emp_ids())'),
+    ('project_stakeholders', 'employee_id in (select public.my_emp_ids())'),
+    ('project_comms', 'owner_emp in (select public.my_emp_ids())'),
+    ('project_members', 'employee_id in (select public.my_emp_ids())'),
+    ('resource_bookings', 'employee_id in (select public.my_emp_ids()) or requested_by = (select auth.uid())'),
+    ('work_permits', 'requested_by in (select public.my_emp_ids()) or approved_by in (select public.my_emp_ids()) or created_by = (select auth.uid())'),
+    ('project_material_requests', 'created_by = (select auth.uid())'),
+    ('project_rfis', 'created_by = (select auth.uid())'),
+    ('qc_inspections', 'inspector = (select auth.uid())'),
+    ('credit_notes', 'id in (select public.my_till_notes())')
+  ) v(t, who) loop
+    select replace(replace(p.with_check, chr(10), ' '), '  ', ' ') into strict x from pg_policies p where p.schemaname = 'public' and p.tablename = r.t and p.policyname = 'branch_scope';
+    execute format('drop policy branch_scope on public.%I', r.t);
+    execute format('create policy branch_scope on public.%I as restrictive for all to authenticated using (%s or %s) with check (%s%s)', r.t, x, r.who, x,
+      -- these two are saved straight from the screen: he keeps his task or risk up to date as long as it stays in its project
+      case when r.t in ('project_tasks', 'project_risks') then format(' or (id, project_id) in (select z.id, z.project_id from public.my_named_rows(%L) z)', r.t) else '' end);
   end loop;
   -- an order of any branch is seen by who works with stock in the store it is delivered from
   alter policy branch_scope on public.sales_orders using (company_id in (select public.unscoped_cos()) or branch_id in (select public.scoped_branch_ids())
@@ -545,11 +573,16 @@ begin
   return false;
 end $$;
 -- who decides a step. When nobody suitable does (none holds it, none sees the requester's branch, or the only one is the requester himself), it
--- goes to the owner; to the admin when the only owner is the requester. Nobody decides his own request
+-- goes to the owner; to the admin when the only owner is the requester. Nobody decides his own request, but the owner nobody else can decide
+-- for: no other owner or admin, nobody who holds the step, no deputy of his (who decides then in his place). The record says so (req_own_note)
 create or replace function public.can_act_self(r public.requests, p text) returns boolean language plpgsql stable security definer set search_path = public as $$
 declare me uuid := public.my_employee(r.company_id);
 begin
-  if me is not null and me = r.employee_id then return false; end if;
+  if me is not null and me = r.employee_id then
+    return coalesce(public.sole_owner_ok(r.company_id, array['owner','admin']), false) and p in ('m','n','u','h','b','p','f','g') and not public.req_step_held(r, p)
+      and (coalesce(current_setting('waad.deputy', true), '') = txid_current()::text or not exists(select 1 from public.approval_delegations g join public.members m on m.company_id = g.company_id and m.user_id = g.to_user
+        where g.company_id = r.company_id and g.from_user = (select auth.uid()) and g.to_user <> g.from_user and public.riyadh_today() between g.from_date and g.to_date and public.member_live(m.employee_id, m.role)));
+  end if;
   if (case p
     when 'm' then me is not null and exists(select 1 from public.employees e where e.id = r.employee_id and e.manager_id = me)
     when 'n' then me is not null and exists(select 1 from public.employees e join public.employees b on b.id = e.manager_id where e.id = r.employee_id and b.manager_id = me)
@@ -564,6 +597,16 @@ begin
   if not public.has_role(r.company_id, array['owner']) and not (public.has_role(r.company_id, array['admin']) and (p = 'b' or not public.req_step_held(r, 'g'))) then return false; end if;
   return not public.req_step_held(r, p);
 end $$;
+-- the owner who decided for himself: written on the action whatever the way it came
+create or replace function public.req_own_note() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.action in ('approved','rejected') and exists(select 1 from public.requests r join public.members m on m.company_id = r.company_id and m.user_id = new.actor and m.employee_id = r.employee_id where r.id = new.request_id) then
+    new.note := 'قرر المالك في طلبه بنفسه، ولا يوجد غيره من يبت فيه' || coalesce(' · ' || new.note, ''); end if;
+  return new;
+end $$;
+revoke all on function public.req_own_note() from public, anon, authenticated;
+drop trigger if exists req_own_note on public.request_actions;
+create trigger req_own_note before insert on public.request_actions for each row execute function public.req_own_note();
 create or replace function public.request_waiting_on(p_id uuid) returns table(employee_id uuid, full_name text, phone text, step text) language plpgsql stable security definer set search_path = public as $$
 declare r public.requests; st text; roles text[];
 begin
@@ -587,6 +630,7 @@ begin
   return query select distinct x.id, x.full_name, x.phone, st from public.members mb join public.employees x on x.id = mb.employee_id
     where mb.company_id = r.company_id and (mb.role = any(roles) or mb.extra_roles && roles) and x.id <> r.employee_id and public.member_sees(mb, r.employee_id) and (x.end_date is null or x.end_date >= public.riyadh_today())
     order by x.full_name;
+  if not found and public.can_act_self(r, st) then return query select x.id, x.full_name, x.phone, st from public.employees x where x.id = r.employee_id; end if;   -- the only owner, himself
 end $$;
 revoke all on function public.ship_scope_need(uuid, uuid), public.my_doc_branch(uuid), public.req_step_held(public.requests, text) from public, anon, authenticated;
 do $$
@@ -978,6 +1022,58 @@ begin
   end loop;
 end $$;
 
+-- what is typed from a paper: Arabic or Latin digits, a thousands mark, the riyal sign. Anything else is no amount
+create or replace function public.typed_amount(p text) returns numeric language sql immutable set search_path = public as $$
+  select case when x.t ~ '^[0-9]{1,12}([.][0-9]{1,2})?$' then x.t::numeric end from (select case when z.t ~ '^[0-9]+,[0-9]{2}$' then replace(z.t, ',', '.') else replace(z.t, ',', '') end t
+    from (select btrim(regexp_replace(translate(public.lat_digits(coalesce(p, '')), '٫٬،', '.,,'), '[^0-9.,]', '', 'g'), '.,') t) z) x
+$$;
+alter table public.pos_sup_log drop constraint if exists pos_sup_log_action_check;
+alter table public.pos_sup_log add constraint pos_sup_log_action_check check (action in ('return','cancel','drawer','fail','find','find_no'));
+-- a sale of a branch the cashier does not see, asked for with two things printed on its receipt: the number and the total. Only a sale that
+-- passed a till; whatever does not match gives the same nothing. Ten wrong pairs in an hour stop him: the caller answers without raising,
+-- so the try stays written, and one user's tries are taken one after another
+create or replace function public.pos_other_sale(p_company uuid, p_no text, p_total text, p_invoice uuid default null) returns uuid language plpgsql security definer set search_path = public as $$
+declare n text := upper(btrim(public.lat_digits(coalesce(p_no, '')))); a numeric := public.typed_amount(p_total); me uuid := (select auth.uid()); v uuid;
+begin
+  if me is null or n = '' or a is null then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('pos_find:' || p_company::text || me::text));
+  if (select count(*) from public.pos_sup_log l where l.company_id = p_company and l.cashier = me and l.action = 'find_no' and l.at > now() - interval '1 hour') >= 10 then
+    raise exception 'محاولات كثيرة لإيصال من فرع آخر: يسجل المرتجع مستخدم يرى كل الفروع، أو حاول بعد ساعة'; end if;
+  select s.id into v from public.sales_invoices s where s.company_id = p_company and upper(s.no) = n and s.status = 'posted' and s.pos_shift_id is not null and s.total = a and (p_invoice is null or s.id = p_invoice);
+  if v is null or p_invoice is null then
+    insert into public.pos_sup_log(company_id, action, ref_id, cashier, reason) values (p_company, case when v is null then 'find_no' else 'find' end, v, me, left(n, 60)); end if;
+  return v;
+end $$;
+revoke all on function public.typed_amount(text), public.pos_other_sale(uuid, text, text, uuid) from public, anon, authenticated;
+drop function if exists public.pos_receipt_find(uuid, text);
+create or replace function public.pos_receipt_find(p_company uuid, p_no text, p_total text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare iv public.sales_invoices; own boolean; v uuid;
+begin
+  perform public.require_fin(p_company, 'sales');
+  select * into iv from public.sales_invoices where company_id = p_company and upper(no) = upper(btrim(coalesce(p_no, ''))) and status = 'posted';
+  own := found and coalesce(p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, iv.branch_id), false);
+  if not own then   -- nothing says whether it is there
+    if p_company in (select public.unscoped_cos()) or not exists(select 1 from public.pos_shifts s where s.company_id = p_company and s.opened_by = (select auth.uid()) and s.status = 'open') then return null; end if;
+    v := public.pos_other_sale(p_company, p_no, p_total);
+    if v is null then return null; end if;
+    select * into iv from public.sales_invoices where id = v;
+  end if;
+  return jsonb_build_object('id', iv.id, 'no', iv.no, 'date', iv.date, 'total', iv.total, 'paid', public.paid_on(iv.id), 'other', not own, 'party', case when own then (select name from public.parties where id = iv.party_id) end,
+    'lines', (select jsonb_agg(jsonb_build_object('line', l.id, 'item', i.name, 'code', i.code, 'qty', l.qty, 'price', l.unit_price, 'rate', l.vat_rate, 'amount', l.amount, 'vat', l.vat,
+       'left', l.qty - coalesce((select sum(cl.qty) from public.credit_note_lines cl where cl.src_line = l.id), 0)) order by l.id)
+      from public.sales_invoice_lines l left join public.items i on i.id = l.item_id where l.invoice_id = iv.id));
+end $$;
+revoke all on function public.pos_receipt_find(uuid, text, text) from public, anon; grant execute on function public.pos_receipt_find(uuid, text, text) to authenticated;
+do $$
+declare d text; a text := 'p_exchange boolean DEFAULT false)';
+begin
+  if to_regprocedure('public.pos_return(uuid, uuid, uuid, jsonb, text, text, text, boolean, text, text)') is not null then return; end if;
+  d := pg_get_functiondef('public.pos_return(uuid, uuid, uuid, jsonb, text, text, text, boolean)'::regprocedure);
+  if position(a in d) = 0 then raise exception '0373: pos_return is not as expected'; end if;
+  drop function public.pos_return(uuid, uuid, uuid, jsonb, text, text, text, boolean);
+  execute replace(d, a, 'p_exchange boolean DEFAULT false, p_no text DEFAULT NULL::text, p_total text DEFAULT NULL::text)');
+end $$;
+revoke all on function public.pos_return(uuid, uuid, uuid, jsonb, text, text, text, boolean, text, text) from public, anon; grant execute on function public.pos_return(uuid, uuid, uuid, jsonb, text, text, text, boolean, text, text) to authenticated;
 -- lists that answered for every branch; the open invoices a receipt is spread over; the steps of an approval that a role decides
 -- (a named person and a deputy keep theirs). A list asked by a job (reports, alerts) has no user and is the whole company's
 do $$
@@ -1022,10 +1118,14 @@ begin
     ('lessor_lease_save', '(select m.branch_id from public.members m where m.company_id = p_company and m.user_id = (select auth.uid()))', 'public.my_doc_branch(p_company)'),
     -- shipping an order of another branch from a store of his own
     ('delivery_post', 'perform public.rec_scope_need(''sales_orders'', p_order);', 'perform public.ship_scope_need(p_order);'),
-    -- a sale of another branch comes back at this till: found by the number on its receipt while his shift is open, the goods enter this
+    -- a sale of another branch comes back at this till: known by the number and the total on its receipt (pos_other_sale), the goods enter this
     -- till's store and the money leaves this branch's drawer
-    ('pos_receipt_find', 'public.branch_ok(p_company, iv.branch_id)) then return null;', 'public.branch_ok(p_company, iv.branch_id) or exists(select 1 from public.pos_shifts zs where zs.company_id = p_company and zs.opened_by = (select auth.uid()) and zs.status = ''open'')) then return null;'),
     ('pos_return', 'exp numeric;', 'exp numeric; rb uuid;'),
+    ('pos_return', 'select * into iv from public.sales_invoices where id = p_invoice and company_id = p_company;', 'if not coalesce(p_company in (select public.unscoped_cos()) or exists(select 1 from public.sales_invoices zi where zi.id = p_invoice and zi.company_id = p_company and public.branch_ok(p_company, zi.branch_id)), false)
+     and public.pos_other_sale(p_company, p_no, p_total, p_invoice) is null then return jsonb_build_object(''error'', ''لا يوجد إيصال بهذا الرقم وهذا الإجمالي''); end if;
+  select * into iv from public.sales_invoices where id = p_invoice and company_id = p_company;'),
+    -- the customer's account stays whole in the branch that sold: its sale, its credit note and what was given back
+    ('pos_return', 'jsonb_build_array(jsonb_build_object(''a'', ''1200'', ''d'', amt),', 'jsonb_build_array(jsonb_build_object(''a'', ''1200'', ''d'', amt) || case when rb is not null then jsonb_build_object(''br'', iv.branch_id) else ''{}'' end,'),
     ('pos_return', 'perform set_config(''waad.pos_ret'', txid_current()::text, true);', 'select coalesce(w.branch_id, m.branch_id) into rb from (select 1) o left join public.warehouses w on w.id = s.warehouse_id left join public.members m on m.company_id = p_company and m.user_id = s.opened_by;
   if iv.branch_id is null or rb is not distinct from iv.branch_id then rb := null; end if;
   perform set_config(''waad.pos_ret'', txid_current()::text, true); perform set_config(''waad.pos_ret_wh'', case when rb is not null and exists(select 1 from public.warehouses w where w.id = s.warehouse_id and w.branch_id = rb) then s.warehouse_id::text else '''' end, true);'),
@@ -1034,6 +1134,8 @@ begin
     ('pos_return', '''رد مرتجع '' || iv.no) returning', '''رد مرتجع '' || iv.no, rb) returning'),
     ('post_credit_note', 'insert into public.stock_moves(company_id, item_id, date, qty, value, source, source_id, note) values (p_company, it.id, d, q, cst, ''return'', nid, rsn);', 'insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, source_id, note) values (p_company, it.id, nullif(current_setting(''waad.pos_ret_wh'', true), '''')::uuid, d, q, cst, ''return'', nid, rsn);'),
     ('post_credit_note', 'jsonb_build_object(''a'',''1300'',''d'',cogs),', 'jsonb_build_object(''a'',''1300'',''d'',cogs) || coalesce((select jsonb_build_object(''br'', w.branch_id) from public.warehouses w where w.id = nullif(current_setting(''waad.pos_ret_wh'', true), '''')::uuid), ''{}''),'),
+    -- whoever covers for the owner decides the owner's own request in his place
+    ('can_act', 'ok := public.can_act_self(r, p);', 'perform set_config(''waad.deputy'', txid_current()::text, true); ok := public.can_act_self(r, p); perform set_config(''waad.deputy'', '''', true);'),
     ('appr_acts_for', 'if public.has_role(p.company_id, array[r]) then', 'if public.has_role(p.company_id, array[r]) and public.branches_scope_ok(array_remove(array[p.branch_id], null)) then'),
     ('appr_acts_for', 'if public.appr_user_has_role(p.company_id, u::uuid, r) then', 'if public.appr_user_has_role(p.company_id, u::uuid, r) and (select public.member_sees_branch(zm, p.branch_id) from public.members zm where zm.company_id = p.company_id and zm.user_id = u::uuid) then'),
     ('wht_month', 'from public.wht_records where company_id = p_company and', 'from public.wht_records where company_id = p_company and ((select auth.uid()) is null or p_company in (select public.unscoped_cos()) or id in (select public.scoped_docs(''wht_records''))) and'),

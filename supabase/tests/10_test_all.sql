@@ -26347,18 +26347,34 @@ insert into pg_temp.s86 select 'sh_r', public.pos_shift_open(t.k86('co'), 500, t
 insert into pg_temp.s86 select 'sale_r', pg_temp.sell86('sh_r', 'it');
 insert into pg_temp.s86n select s.no, (select l.id from public.sales_invoice_lines l where l.invoice_id = s.id) from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r';
 select t.as86('cj') \g /dev/null
-select t.ok((select count(*) = 0 from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r') and (public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n))->>'id')::uuid = (select id from pg_temp.s86 where k = 'sale_r'), 'till (0373 E): a sale of another branch is not in his lists, and is found by the number on the receipt');
-select t.ok(public.pos_receipt_find(t.k86('co'), 'INV-NOPE') is null, 'till (0373 E): ... by nothing else');
-insert into pg_temp.s86 select 'note', (public.pos_return(t.k86('co'), (select id from pg_temp.s86 where k = 'sh_j'), (select id from pg_temp.s86 where k = 'sale_r'), jsonb_build_array(jsonb_build_object('line', (select line from pg_temp.s86n), 'qty', 1)), 'cash', 'تالف')->>'note')::uuid;
+select t.ok((select count(*) = 0 from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r') and public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n)) is null, 'till (0373 E): a sale of another branch is not in his lists, and its number alone finds nothing');
+select t.ok(x.j->>'id' = (select id::text from pg_temp.s86 where k = 'sale_r') and x.j->>'party' is null and (x.j->>'other')::boolean, 'till (0373 E): the number and the total printed on it do, without the customer', x.j::text) from (select public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '٢٣٠٫٠٠') j) x;
+
+select t.ok(public.pos_receipt_find(t.k86('co'), 'INV-NOPE', '230') is null and public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230.01') is null and public.pos_receipt_find(t.k86('co'), 'I86', '100') is null, 'till (0373 E): a missing sale, a wrong total and an invoice that passed no till: the same nothing');
+create function pg_temp.ret86(inv uuid, n text, a text) returns jsonb language sql as $$ select public.pos_return(t.k86('co'), (select id from pg_temp.s86 where k = 'sh_j'), inv, jsonb_build_array(jsonb_build_object('line', (select line from pg_temp.s86n), 'qty', 1)), 'cash', 'تالف', null, false, n, a) $$;
+select t.ok((select count(distinct x.j) = 1 and min(x.j->>'error') is not null from (select pg_temp.ret86(i, n, a) j from (values ((select id from pg_temp.s86 where k = 'sale_r'), null, null), ((select id from pg_temp.s86 where k = 'sale_r'), (select no from pg_temp.s86n), '229'), (t.k86('inv'), 'I86', '100'), (gen_random_uuid(), 'INV-NOPE', '1')) v(i, n, a)) x), 'till (0373 E): the return itself asks for the pair again, and answers one thing to all the rest');
+select t.ok(public.pos_receipt_find(t.k86('co'), (select s.no from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j'))->>'party' = 'عميل 86', 'till (0373 E): his own branch by the number, as before');
+insert into pg_temp.s86 select 'note', (public.pos_return(t.k86('co'), (select id from pg_temp.s86 where k = 'sh_j'), (select id from pg_temp.s86 where k = 'sale_r'), jsonb_build_array(jsonb_build_object('line', (select line from pg_temp.s86n), 'qty', 1)), 'cash', 'تالف', null, false, (select no from pg_temp.s86n), '230')->>'note')::uuid;
 select t.ok((select count(*) = 1 from public.credit_notes n join pg_temp.s86 x on x.id = n.id where x.k = 'note') and (select count(*) = 0 from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_r'), 'till (0373 E): he reads the note he made, and still not the sale');
 select t.err($$select public.post_credit_note('$$ || t.k86('co') || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || (select id from pg_temp.s86 where k = 'sale_r') || $$', 'reason', 'سبب', 'lines', '[]'::jsonb))$$, 'فروعك', 'till (0373 E): a credit note on it outside the till stays refused');
 select t.ok((public.pos_shift_summary((select id from pg_temp.s86 where k = 'sh_j'))->>'refunds_cash')::numeric = 115, 'till (0373 E): the cash leaves his drawer');
 reset role;
 select t.ok((select m.warehouse_id = t.k86('w_j') from public.stock_moves m join pg_temp.s86 x on x.id = m.source_id where x.k = 'note') and (select p.branch_id = t.k86('bj') from public.payments p join public.pos_returns r on r.payment_id = p.id join pg_temp.s86 x on x.id = r.note_id where x.k = 'note'), 'till (0373 E): the goods enter the store and the refund the books of the branch that took them back');
 select t.ok((select bool_and(l.branch_id = case when l.account_code = '1300' then t.k86('bj') else t.k86('br') end) and sum(l.debit) = sum(l.credit) from public.journal_entries e join public.journal_lines l on l.entry_id = e.id join pg_temp.s86 x on x.id = e.source_id where x.k = 'note'), 'till (0373 E): the sale is taken off the branch that made it');
+select t.ok((select sum(l.debit - l.credit) filter (where l.branch_id = t.k86('br')) = 0 and coalesce(sum(l.debit - l.credit) filter (where l.branch_id = t.k86('bj')), 0) = 0 from public.journal_entries e join public.journal_lines l on l.entry_id = e.id
+  where l.account_code = '1200' and e.source_id in (select x.id from pg_temp.s86 x where x.k in ('sale_r','note') union select p.id from public.payments p join pg_temp.s86 x on x.id = p.invoice_id where x.k = 'sale_r')), 'till (0373 E): the customer''s account comes to nothing in the branch that sold and is untouched in the other');
+select t.ok(public.typed_amount('١٬٢٣٤٫٥٠') = 1234.5 and public.typed_amount('1,234.50 ر.س') = 1234.5 and public.typed_amount('۲۳۰') = 230 and public.typed_amount('230,00') = 230 and public.typed_amount('') is null and public.typed_amount('12.345') is null, 'till (0373 E): the total in Arabic or Latin digits');
+select t.ok((select count(*) = 6 from public.pos_sup_log where company_id = t.k86('co') and action = 'find_no' and cashier = t.k86('cj')) and (select count(*) = 1 from public.pos_sup_log where company_id = t.k86('co') and action = 'find' and cashier = t.k86('cj')), 'till (0373 E): each search is in the supervisor''s log, wrong and right', (select string_agg(action, ',') from public.pos_sup_log where company_id = t.k86('co')));
+set role authenticated;
+select count(public.pos_receipt_find(t.k86('co'), 'INV-9' || g, '230')) from generate_series(1, 4) g \g /dev/null
+select t.err($$select public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230')$$, 'محاولات كثيرة', 'till (0373 E): after ten wrong pairs in an hour even the right one waits for who sees every branch');
+select t.err($$select pg_temp.ret86((select id from pg_temp.s86 where k = 'sale_r'), (select no from pg_temp.s86n), '230')$$, 'محاولات كثيرة', 'till (0373 E): ... in the return too');
+select t.ok(public.pos_receipt_find(t.k86('co'), (select s.no from public.sales_invoices s join pg_temp.s86 x on x.id = s.id where x.k = 'sale_j')) is not null, 'till (0373 E): ... and his own branch goes on');
+reset role; update public.pos_sup_log set at = at - interval '2 hours' where company_id = t.k86('co'); set role authenticated;
+select t.ok(public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230') is not null, 'till (0373 E): ... until the hour is over'); reset role;
 select t.ok(coalesce(current_setting('waad.pos_ret_wh', true), '') = '', 'till (0373 E): the mark does not outlive the return');
 set role authenticated; reset role; update public.pos_shifts set status = 'closed' where id = (select id from pg_temp.s86 where k = 'sh_j'); set role authenticated;
-select t.ok(public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n)) is null, 'till (0373 E): without an open shift of his own he finds no sale of another branch');
+select t.ok(public.pos_receipt_find(t.k86('co'), (select no from pg_temp.s86n), '230') is null, 'till (0373 E): without an open shift of his own he finds no sale of another branch');
 
 -- E2: the store of his branch ships an order of the other
 select t.as86('sj') \g /dev/null
@@ -26385,8 +26401,60 @@ select public.cancel_request(t.k86('rq_mv')) \g /dev/null
 select t.ok((select status = 'doing' from public.project_issues where id = t.k86('iss')) and (select status = 'submitted' from public.project_requests where id = t.k86('prq')) and (select status = 'approved' from public.project_charters where project_id = t.k86('prj')), 'named (0373 D): and he does what he did on them');
 select t.err(q, 'فروعك|مصرح', 'named (0373 D): the others are refused: ' || n) from (values ('a visit of someone else', $$select public.field_job_checkin(t.k86('job2'), 24.7, 46.6)$$), ('a charter he does not sponsor', $$select public.charter_approve(t.k86('prj2'))$$)) v(n, q);
 reset role; select t.ok((select status = 'cancelled' from public.requests where id = t.k86('rq_mv')), 'named (0373 D): the move he filed is his to cancel');
-insert into public.member_perms(company_id, user_id, perm) values (t.k86('co'), t.k86('cj'), 'proj'); set role authenticated; select t.as86('cj') \g /dev/null
-select t.err($$insert into public.project_material_requests select (jsonb_populate_record(null::public.project_material_requests, jsonb_build_object('id', gen_random_uuid(), 'company_id', t.k86('co'), 'project_id', t.k86('prj'), 'created_by', t.k86('cj')))).*$$, 'row-level|null value|check', 'named (0373 D): naming oneself adds no row to a project of another branch');
+-- the name keeps a record, it never opens one: a row of one's own moved to a record of another branch, or a new one there, with oneself on it
+insert into public.projects(id, company_id, no, name, cost_center_id, status) select gen_random_uuid(), t.k86('co'), 'P86j', 'مشروع ج', t.k86('ccj'), 'active';
+insert into k86 select 'prjj', id from public.projects where company_id = t.k86('co') and name = 'مشروع ج';
+create function pg_temp.in86() returns text language plpgsql as $$
+declare r record; own text; row0 jsonb; me jsonb; out text[] := '{}'; kc text; cols text; idv jsonb; co uuid := t.k86('co'); pj uuid := t.k86('prjj'); pr uuid := t.k86('prj'); em uuid := t.k86('e_fl'); us uuid := t.k86('fl'); n int := 0; c int;
+begin
+  set local session_replication_role = replica; set local client_min_messages = error;
+  insert into public.fixed_assets(id, company_id, code, name, acquire_date, cost, life_months, cost_center_id) values (t.k86('slot'), co, 'FA86j', 'مكيف ج', '2026-01-01', 1, 12, t.k86('ccj'));
+  insert into public.production_orders(id, company_id, no, item_id, qty, warehouse_id) values (t.k86('mo'), co, 'MO86', t.k86('it'), 1, t.k86('w_j'));
+  for r in select * from (values
+    ('field_jobs', 'ticket_id', null::uuid, t.k86('tick'), '{"no":"X1","title":"زيارة","scheduled_at":"2026-12-01"}'::jsonb, 'assigned_to', em), ('fixed_assets', 'cost_center_id', t.k86('ccj'), t.k86('cc'), '{"code":"X1","name":"أصل","acquire_date":"2026-01-01","cost":1,"life_months":12}', 'custodian_id', em),
+    ('maint_plans', 'asset_id', t.k86('slot'), t.k86('ast'), '{"title":"صيانة","every_days":30,"next_due":"2026-12-01"}', 'assignee_id', em), ('floor_sessions', 'mo_id', t.k86('mo'), t.k86('flo'), jsonb_build_object('step_id', gen_random_uuid(), 'work_center_id', gen_random_uuid(), 'status', 'running'), 'employee_id', em),
+    ('project_requests', 'project_id', pj, pr, '{"no":"X1","title":"طلب"}', 'requested_by', us), ('project_requests', 'project_id', pj, pr, '{"no":"X2","title":"طلب"}', 'sponsor_emp', em), ('project_issues', 'project_id', pj, pr, '{"no":"X1","title":"قضية"}', 'owner_emp', em),
+    ('project_charters', 'project_id', pj, pr, '{}', 'sponsor_emp', em), ('project_tasks', 'project_id', pj, pr, '{"title":"مهمة"}', 'assignee_id', em), ('project_risks', 'project_id', pj, pr, '{"title":"خطر","probability":1,"impact":1}', 'owner_id', em), ('project_stakeholders', 'project_id', pj, pr, '{"name":"جهة"}', 'employee_id', em),
+    ('project_comms', 'project_id', pj, pr, '{"what":"تقرير","audience":"المالك"}', 'owner_emp', em), ('project_members', 'project_id', pj, pr, '{}', 'employee_id', em), ('resource_bookings', 'project_id', pj, pr, '{"from_date":"2026-12-01","to_date":"2026-12-02","role":"فني"}', 'employee_id', em), ('resource_bookings', 'project_id', pj, pr, '{"from_date":"2026-12-03","to_date":"2026-12-04","role":"فني"}', 'requested_by', us),
+    ('work_permits', 'project_id', pj, pr, '{"no":"X1","area":"سطح","type_name":"عمل","valid_from":"2026-12-01","valid_to":"2026-12-02"}', 'requested_by', em), ('work_permits', 'project_id', pj, pr, '{"no":"X2","area":"سطح","type_name":"عمل","valid_from":"2026-12-01","valid_to":"2026-12-02"}', 'created_by', us),
+    ('project_material_requests', 'project_id', pj, pr, '{}', 'created_by', us), ('project_rfis', 'project_id', pj, pr, '{"subject":"سؤال","question":"ما هو"}', 'created_by', us), ('qc_inspections', 'ref_id', null, t.k86('insp'), '{"no":"X1","ref_kind":"receipt","results":[],"status":"pass"}', 'inspector', us),
+    ('credit_notes', 'doc_id', (select id from pg_temp.s86 where k = 'sale_j'), t.k86('inv'), '{"no":"X1","kind":"sales","date":"2026-12-01","reason":"سبب","subtotal":1,"vat":0,"total":1}', 'created_by', us)) v(tb, link, own, other, base, who, me) loop
+    execute format('drop policy if exists t86 on public.%I', r.tb); execute format('create policy t86 on public.%I for all to authenticated using (company_id = %L) with check (true)', r.tb, co); execute format('grant select, insert, update on public.%I to authenticated', r.tb);
+    n := n + 1; kc := case when r.tb = 'project_charters' then 'project_id' else 'id' end; idv := case when r.tb = 'project_charters' then '{}'::jsonb when r.tb = 'floor_sessions' then '{}'::jsonb else jsonb_build_object('id', gen_random_uuid()) end;
+    row0 := r.base || idv || jsonb_build_object('company_id', co, r.link, r.own) || case r.tb when 'credit_notes' then jsonb_build_object('party_id', t.k86('cust')) when 'project_members' then jsonb_build_object('employee_id', r.me) else '{}' end;
+    select string_agg(quote_ident(key), ',') into cols from jsonb_object_keys(row0) key;
+    execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I, $1) returning %I::text', r.tb, cols, cols, r.tb, kc) into own using row0;
+    set local role authenticated;
+    -- moved to the other branch with oneself on it
+    begin execute format('update public.%I set %I = %L, %I = %L where %I::text = %L', r.tb, r.link, r.other, r.who, r.me, kc, own); out := out || (r.tb || ' moved');
+    exception when insufficient_privilege then null; when others then out := out || (r.tb || ' move: ' || sqlerrm); end;
+    -- a new one there
+    row0 := row0 || case when r.tb = 'project_charters' then '{}'::jsonb when r.tb = 'floor_sessions' then '{}'::jsonb else jsonb_build_object('id', gen_random_uuid()) end || jsonb_build_object(r.link, r.other, r.who, r.me);
+    select string_agg(quote_ident(key), ',') into cols from jsonb_object_keys(row0) key;
+    begin execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I, $1)', r.tb, cols, cols, r.tb) using row0; out := out || (r.tb || ' added');
+    exception when insufficient_privilege then null; when others then out := out || (r.tb || ' add: ' || sqlerrm); end;
+    -- and where it was, he names himself freely (the refusals above are the rule's)
+    begin execute format('update public.%I set %I = %L where %I::text = %L', r.tb, r.who, r.me, kc, own); get diagnostics c = row_count; if c <> 1 then out := out || (r.tb || ' own row not saved'); end if;
+    exception when others then out := out || (r.tb || ' own: ' || sqlerrm); end;
+    reset role;
+  end loop;
+  return n || ':' || array_to_string(out, ', ');
+end $$;
+select t.as86('fl') \g /dev/null
+begin; select pg_temp.in86() as in86 \gset
+rollback;
+select t.ok(:'in86' = '21:', 'named (0373 D): on each of the 18 tables, neither moving a row of his own to a record of another branch nor adding one with his name on it', :'in86');
+-- as it happens on the screens: a member of his own project moves himself into the other one
+insert into public.member_perms(company_id, user_id, perm) values (t.k86('co'), t.k86('nm'), 'proj'); insert into public.project_members(company_id, project_id, employee_id) values (t.k86('co'), t.k86('prjj'), t.k86('e_nm'));
+insert into public.project_tasks(id, company_id, project_id, title, assignee_id) values (t.k86('flo'), t.k86('co'), t.k86('prj'), 'مهمته هناك', t.k86('e_nm')), (t.k86('mo'), t.k86('co'), t.k86('prjj'), 'مهمته هنا', t.k86('e_nm'));
+set role authenticated; select t.as86('nm') \g /dev/null
+select t.err($$update public.project_members set project_id = t.k86('prj') where project_id = t.k86('prjj')$$, 'row-level', 'named (0373 D): a member does not move himself into a project of another branch');
+select t.err($$update public.project_tasks set project_id = t.k86('prj') where id = t.k86('mo')$$, 'row-level', 'named (0373 D): nor his task');
+select t.err($$insert into public.project_members(company_id, project_id, employee_id) values (t.k86('co'), t.k86('prj'), t.k86('e_nm'))$$, 'row-level', 'named (0373 D): nor adds himself');
+update public.project_tasks set status = 'done' where id = t.k86('flo');
+select t.ok((select status = 'done' from public.project_tasks where id = t.k86('flo')) and (select count(*) = 1 from public.projects where company_id = t.k86('co') ), 'named (0373 D): he closes the task he has there, and its project stays closed to him');
+select t.err($$update public.project_tasks set project_id = t.k86('prj2') where id = t.k86('flo')$$, 'row-level', 'named (0373 D): ... which stays in its project');
+reset role;
 
 -- C: every step has someone, and nobody decides his own
 reset role;
@@ -26409,10 +26477,26 @@ reset role; begin; set local session_replication_role = replica;
 insert into public.members(company_id, user_id, role) values (t.k86('co'), t.k86('fx'), 'admin'); update public.requests set employee_id = t.k86('e_o') where id = t.k86('rq_f'); commit;
 select t.ok(pg_temp.who86('rq_f', 'f') = 'fx', 'steps (0373 C): the owner asks and nobody of finance sees him: the admin', pg_temp.who86('rq_f', 'f'));
 
+-- the only owner asks: his to decide only while nobody else can, and the record says it was he
+reset role; delete from public.members where company_id = t.k86('co') and user_id = t.k86('fx'); update public.requests set employee_id = t.k86('e_o'), route = array['p','f'], step = 0 where id = t.k86('rq_f');
+select t.ok(pg_temp.who86('rq_f', 'p') = 'hx' and pg_temp.who86('rq_f', 'f') = 'o', 'the only owner (0373 C): HR decides its step of his request, and finance''s, which nobody else holds, is his', pg_temp.who86('rq_f', 'p') || ' / ' || pg_temp.who86('rq_f', 'f'));
+begin; set local session_replication_role = replica; insert into public.members(company_id, user_id, role) values (t.k86('co'), t.k86('out'), 'admin'); commit;
+select t.ok(pg_temp.who86('rq_f', 'f') !~ 'o', 'the only owner (0373 C): with an admin in the company it is not', pg_temp.who86('rq_f', 'f'));
+delete from public.members where company_id = t.k86('co') and user_id = t.k86('out');
+insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (t.k86('co'), t.k86('o'), t.k86('buy'), public.riyadh_today() - 1, public.riyadh_today() + 1);
+select t.ok(pg_temp.who86('rq_f', 'f') = 'buy', 'the only owner (0373 C): his deputy decides in his place', pg_temp.who86('rq_f', 'f'));
+delete from public.approval_delegations where company_id = t.k86('co') and to_user = t.k86('buy');
+set role authenticated; select t.as86('hx') \g /dev/null
+select public.decide_request(t.k86('rq_f'), true, null) \g /dev/null
+select t.as86('o') \g /dev/null
+select t.ok((select string_agg(full_name, ',') = 'المالك' from public.request_waiting_on(t.k86('rq_f'))) and t.k86('rq_f') = any(public.my_actionable_requests(t.k86('co'))), 'the only owner (0373 C): it is in his list');
+select public.decide_request(t.k86('rq_f'), false, 'لم أعد أحتاجها') \g /dev/null
+reset role; select t.ok((select string_agg(coalesce(note, '-'), ' | ' order by id) = '- | قرر المالك في طلبه بنفسه، ولا يوجد غيره من يبت فيه · لم أعد أحتاجها' from public.request_actions where request_id = t.k86('rq_f')), 'the only owner (0373 C): the record says he decided himself', (select string_agg(coalesce(note, '-'), ' | ' order by id) from public.request_actions where request_id = t.k86('rq_f')));
+
 -- B: a job has no user and sees the whole company; a visitor and an outsider see nothing
 reset role; select t.as86('') \g /dev/null
 begin; select set_config('waad.pr_sys', 'on', true) \g /dev/null
-select t.ok((select count(*) = 2 from public.pr_projects(t.k86('co'))) and (select count(*) > 0 from public.pr_attrition(t.k86('co'))) and (select count(*) > 0 from public.pr_customers_pay(t.k86('co'))) and (select count(*) > 0 from public.pr_buying(t.k86('co'))), 'jobs (0373 B): the reports see the projects, the people and the customers of the company',
+select t.ok((select count(*) = 3 from public.pr_projects(t.k86('co'))) and (select count(*) > 0 from public.pr_attrition(t.k86('co'))) and (select count(*) > 0 from public.pr_customers_pay(t.k86('co'))) and (select count(*) > 0 from public.pr_buying(t.k86('co'))), 'jobs (0373 B): the reports see the projects, the people and the customers of the company',
   (select count(*) from public.pr_projects(t.k86('co'))) || ' / ' || (select count(*) from public.pr_attrition(t.k86('co'))) || ' / ' || (select count(*) from public.pr_customers_pay(t.k86('co'))) || ' / ' || (select count(*) from public.pr_buying(t.k86('co'))));
 commit;
 select t.ok(jsonb_array_length(public.owner_report_x(t.k86('co'), public.riyadh_today() - 30, public.riyadh_today())->'proj'->'late') = 1, 'jobs (0373 B): the e-mailed report names the late project');

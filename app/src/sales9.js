@@ -74,26 +74,28 @@ function posRetBind(page, shift) {
 }
 async function posReturnDlg(shift) {
   const s = await salesSet(), need = (s.sup_actions || []).includes('return') || !can('void');
-  const d = modal(tr('مرتجع أو استبدال'), `<div class="row" style="gap:6px"><input id="prn" dir="ltr" placeholder="${esc(tr('رقم الإيصال أو الفاتورة'))}" aria-label="${esc(tr('رقم الإيصال أو الفاتورة'))}" style="flex:1"><button type="button" class="btn" id="prf">${esc(tr('بحث'))}</button></div><div id="prb" style="margin-top:10px"></div>`, { ok: null });
+  const d = modal(tr('مرتجع أو استبدال'), `<div class="row" style="gap:6px"><input id="prn" dir="ltr" placeholder="${esc(tr('رقم الإيصال أو الفاتورة'))}" aria-label="${esc(tr('رقم الإيصال أو الفاتورة'))}" style="flex:1;min-width:0"><button type="button" class="btn" id="prf">${esc(tr('بحث'))}</button></div><div id="prt" hidden style="margin-top:8px"><label class="small" for="prtot">${esc(tr('إجمالي الإيصال كما هو مطبوع، لبيع من فرع آخر'))}</label><input id="prtot" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="20" style="width:100%"></div><div id="prb" style="margin-top:10px"></div>`, { ok: null });
   const find = async () => {
     const no = $('#prn', d).value.trim(); if (!no) return;
-    const v = await db.rpc('pos_receipt_find', { p_company: S.cid, p_no: no }).catch(e => { toast(e.message); return null; });
-    const box = $('#prb', d); if (!v) { box.innerHTML = `<div class="note">${esc(tr('لا توجد فاتورة بهذا الرقم'))}</div>`; return; }
-    box.innerHTML = `<div class="small muted">${esc(v.party || '')} · ${fdate(v.date)} · ${money(v.total)}</div><fieldset id="prfm" style="border:0;padding:0;margin:0"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('المتاح للإرجاع'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>
+    const box = $('#prb', d), tot = $('#prt', d).hidden ? '' : $('#prtot', d).value.trim(); let err = '';
+    const v = await db.rpc('pos_receipt_find', { p_company: S.cid, p_no: no, p_total: tot || null }).catch(e => { err = e.message; return null; });
+    if (!v) { box.innerHTML = `<div class="note">${esc(err || tr(tot ? 'لا يوجد إيصال بهذا الرقم وهذا الإجمالي' : 'لا توجد فاتورة بهذا الرقم في فروعك. إن كان البيع من فرع آخر فاكتب إجمالي الإيصال ثم ابحث'))}</div>`;
+      if (!tot && !err) { $('#prt', d).hidden = false; $('#prtot', d).focus(); } return; }
+    box.innerHTML = `<div class="small muted">${esc(v.other ? tr('بيع من فرع آخر') : v.party || '')} · ${fdate(v.date)} · ${money(v.total)}</div><fieldset id="prfm" style="border:0;padding:0;margin:0"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('المتاح للإرجاع'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>
       ${(v.lines || []).filter(l => n0(l.left) > 0).map(l => `<tr><td>${esc(l.item || '')}<div class="small muted num">${moneyP(l.price)}</div></td><td class="num">${qtyTxt(l.left)}</td><td><input name="q_${l.line}" type="number" min="0" step="0.001" max="${l.left}" value="0" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
       <div class="fg">${field('السبب', inp('r', '', 'required minlength="3"'), 'wide')}${field('الرد للعميل', `<select name="m">${opt('cash', tr('نقدا من الدرج'))}${opt('card', tr('إلى البطاقة'))}${opt('none', tr('بلا رد (يبقى رصيدا للعميل)'))}</select>`)}
       <label class="row" style="gap:6px"><input type="checkbox" name="x"> ${esc(tr('استبدال: أبيعه صنفا آخر بعد الرد'))}</label>${need ? field('رمز المشرف', '<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>') : ''}</div>
       <div id="pre"></div><button type="button" class="btn pri" id="prgo">${esc(tr('تسجيل المرتجع'))}</button></fieldset>`;
     $('#prgo', d).onclick = async () => { const f = formData($('#prfm', d)), ls = (v.lines || []).map(l => ({ line: l.line, qty: +(f['q_' + l.line] || 0) })).filter(x => x.qty > 0);
       if (!ls.length) return showErr($('#pre', d), tr('أدخل كمية لبند واحد على الأقل'));
-      try { await busy($('#prgo', d), async () => { const x = await db.rpc('pos_return', { p_company: S.cid, p_shift: shift.id, p_invoice: v.id, p_lines: ls, p_refund: f.m, p_reason: f.r, p_pin: f.pin || null, p_exchange: !!f.x });
+      try { await busy($('#prgo', d), async () => { const x = await db.rpc('pos_return', { p_company: S.cid, p_shift: shift.id, p_invoice: v.id, p_lines: ls, p_refund: f.m, p_reason: f.r, p_pin: f.pin || null, p_exchange: !!f.x, p_no: v.no, p_total: v.other ? tot : null });
         if (x && x.error) throw new Error(x.error);
         d.close(); toast(tr('سُجّل المرتجع') + ' ' + (x.no || '') + (n0(x.refund) ? ' · ' + tr('الرد') + ' ' + money(x.refund) : ''));
         if (f.x && n0(x.refund)) toast(tr('اقبض المبلغ في البيع الجديد'));
         await posReturnSlip(x.note, n0(x.refund), f.m, v.no).catch(e => toast(e.message));   // 0368
         route(); }); } catch (er) { showErr($('#pre', d), er); } };
   };
-  $('#prf', d).onclick = find; $('#prn', d).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } }; $('#prn', d).focus();
+  $('#prf', d).onclick = find; [$('#prn', d), $('#prtot', d)].forEach(x => x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); find(); } }); $('#prn', d).focus();
 }
 
 /* ---------- ODS (OpenDocument spreadsheet) from the tables of a block ---------- */

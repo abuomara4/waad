@@ -1672,6 +1672,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو تُسجَّل موافقته الورقية	or their paper consent is recorded
 أو جزء بجانب جدول البنود	or a part beside the items table
 أو حافز سنوي يُصرف بإشعار دائن بعد انتهائها	or a yearly rebate paid by a credit note after it ends
+أو حاول بعد ساعة	or try again in an hour
 أو حدد أنه لا يخضع لقرار	or mark it as under no decision
 أو حدّدها مشتريات شخصية تُسترد منك	or mark it as a personal purchase to be paid back by you
 أو حساب المصروف	or an expense account
@@ -2370,6 +2371,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إجمالي الأصول	Total assets
 إجمالي الأمر بعملته	Order total in its currency
 إجمالي الإنفاق	Total spend
+إجمالي الإيصال كما هو مطبوع	Receipt total as printed
 إجمالي الالتزامات	Total liabilities
 إجمالي الحجز	Total attached
 إجمالي الحجز يتجاوز نصف الأجر	The total attached is over half the wage
@@ -3205,6 +3207,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن سقط حق العميل في الخصم فأصدر عليها إشعارا مدينا بقيمته	if the customer is no longer entitled to the discount, issue a debit note on it for that amount
 إن فقدت الجوال تدخل بأحدها مرة واحدة ثم تضيف تطبيقا جديدا	If you lose your phone, sign in once with one of them, then add a new app
 إن كان البريد خطأ فصححه في ملف الموظف	If the address is wrong, correct it in the employee file
+إن كان البيع من فرع آخر فاكتب إجمالي الإيصال ثم ابحث	If the sale is from another branch, enter the receipt total and search again
 إن كان العقد مجددا من قبل فاكتب	If the contract was renewed before, fill in
 إن كان العقد مجدداً من قبل فاكتب	If the contract was renewed before, fill in
 إن كان المستند عقدا	if the document is a contract
@@ -12021,6 +12024,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بحث بالرمز أو الاسم أو الباركود أو التصنيف	Search by code, name, barcode or category
 بحث برقم الأمر أو المورد	Search by order number or supplier
 بحث برقم العقد أو العنوان أو الطرف	Search by contract number, title or party
+بحث عن إيصال فرع آخر	Search for another branch's receipt
 بحث عن صنف	Search items
 بحث في الأرشيف	Search the archive
 بحث في الدليل	Search the guide
@@ -12029,6 +12033,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بحث في القائمة	Search the list
 بحث في الموظفين	Search employees
 بحث في كل الصفوف	Search all rows
+بحث لم يطابق إيصالا	Search that matched no receipt
 بحث متقدم	Advanced search
 بحث وتطوير	Research and development
 بحد أعلى	up to
@@ -12777,6 +12782,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بيع في مزاد علني	Sold by public auction
 بيع للعملاء	Sold to customers
 بيع مباشر	direct sale
+بيع من فرع آخر	Sale from another branch
 بيع منتهي الصلاحية	Sale of expired goods
 بيع منتهي الصلاحية باعتماد	sale of expired goods approved by
 بيعت أرقام تسلسلية من هذا الاستلام	Serial numbers from this receipt were already sold
@@ -22516,6 +22522,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرارات مطلوب منك تنفيذها	resolutions you are asked to carry out
 قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك	Decisions for one activity need you to link their titles yourself
 قرارك	Your decision
+قرر المالك في طلبه بنفسه	The owner decided his own request
 قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
 قرض	Loan
@@ -23853,6 +23860,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا توجد فئات	There are no categories
 لا توجد فئات بعد	No categories yet
 لا توجد فاتورة بهذا الرقم	No invoice with this number
+لا توجد فاتورة بهذا الرقم في فروعك	No invoice with this number in your branches
 لا توجد فاتورة للعميل في فترة البرنامج	The customer has no invoice in the program's period
 لا توجد فاتورة مرفقة	No invoice attached
 لا توجد فترات حظر	No blackout periods
@@ -24531,6 +24539,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يوجد أي تصدير	No exports
 لا يوجد أي تغيير	No changes
 لا يوجد إهلاك	No depreciation
+لا يوجد إيصال بهذا الرقم وهذا الإجمالي	No receipt with this number and this total
 لا يوجد إيصال مرفق بالمطالبة	No receipt is attached to the claim
 لا يوجد اتصال	No connection
 لا يوجد اتصال بالإنترنت	No internet connection
@@ -24863,6 +24872,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لبريدي	to my e-mail
 لبناني	Lebanese
 لبند يُستبعد	for a line that is excluded
+لبيع من فرع آخر	for a sale from another branch
 لتحدد أدوار الشخص	to set the person's roles
 لتحديث السعر	to update the price
 لتحقيق رسمي	For an official investigation
@@ -26429,6 +26439,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 محاولات فاشلة لمدة	failed attempts for
 محاولات كثيرة	Too many attempts
 محاولات كثيرة اليوم	Too many attempts today
+محاولات كثيرة لإيصال من فرع آخر	Too many tries for a receipt of another branch
 محاولات كثيرة لرمز منشأة غير صحيح	Too many attempts with a wrong company code
 محاولات كثيرة لهذا الرقم	Too many tries for this number
 محاولات لمدة	attempts, for
@@ -31370,6 +31381,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا يمكن حذفه أو تعديله	and it cannot be deleted or changed
 ولا يمكن ربطه بهذه الطريقة	and cannot be connected this way
 ولا يمكن قراءته	and cannot be read
+ولا يوجد غيره من يبت فيه	and there is nobody else to decide it
 ولا يوقَّع جزاء إلا بعد إبلاغ الموظف كتابة والتحقيق معه	and no penalty may be imposed before notifying the employee in writing and investigating
 ولا يُبنى عليه قرار بحقه	and no decision about them is based on it
 ولا يُتابع بينهما ولا خارج العمل	and is not followed between them or outside work
@@ -32293,6 +32305,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يستلم كشوف الحساب	Receives statements of account
 يستلمه شخص ثانٍ	another person takes it back
 يستلمه من يعمل على المستودع المستقبِل	It is received by someone who works on the receiving warehouse
+يسجل المرتجع مستخدم يرى كل الفروع	a user who sees all branches records the return
 يسجل الموظفون بأنفسهم	Employees enrol themselves
 يسجل الموعد فقط	This records the date only
 يسجل ما يُفتح من شاشات النظام وعمليات التصدير	Records what is opened from system screens and data exports
