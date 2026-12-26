@@ -153,7 +153,10 @@ const AE = (() => {
    visitor opens it). Answers from the site's own texts (window.AKB: FAQ, pages, knowledge centre); prices are the published
    ones on pricing.html (keep in sync with migration 0242 and the pricing page). Nothing is sent anywhere. ===== */
 (function () {
-  var en = function () { return document.documentElement.lang === 'en'; };
+  var en = function () { return document.documentElement.lang !== 'ar'; };   // the five more languages have no texts here: English, not Arabic
+  // the page may sit one folder down (/en/, /ur/ …): the system and the knowledge articles (Arabic + English only) are not beside it
+  var ROOT = window.WAAD_ROOT || '', APP = window.WAAD_APP || 'app/', XL = !/^(ar|en)$/.test(document.documentElement.lang);
+  var url = function (u) { return u.indexOf('app/') === 0 ? APP + u.slice(4) : XL && /^[a-z0-9-]+\.html/.test(u) && !/^(index|contact|pricing)\.html/.test(u) ? ROOT + 'en/' + u : /^[a-z]+\//.test(u) ? ROOT + u : u; };
   var W = function (ar, e) { return en() ? e : ar; };
   var T = function (p) { return Array.isArray(p) ? (en() ? p[1] || p[0] : p[0] || p[1]) : (p || ''); };
   // the official Saudi riyal sign left of the number, as on the pricing page
@@ -202,7 +205,7 @@ const AE = (() => {
       (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
       (a.lawx ? '<details class="aslawx"><summary>' + esc(W('نص ' + a.lawx.tt[0] + ' من نظام العمل', 'Labor Law, Article ' + a.lawx.n + ' (official text, Arabic)')) + '</summary><p class="aslaw" dir="rtl" lang="ar">' + esc(a.lawx.tx) + '</p></details>' : '') +
-      (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(a.link) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
+      (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(url(a.link)) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
       (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
   }
   window.waadAssistant = function () {

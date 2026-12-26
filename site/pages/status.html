@@ -4,7 +4,7 @@
   <div class="wrap">
     <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جاري الفحص…</span><span class="en">Checking…</span></b></div>
     <div class="card"><table style="width:100%;border-collapse:collapse" id="sttab">
-      <thead><tr><th style="text-align:start"><span class="ar">الخدمة</span><span class="en">Service</span></th><th style="text-align:start"><span class="ar">الحالة</span><span class="en">Status</span></th><th style="text-align:end"><span class="ar">زمن الاستجابة</span><span class="en">Response</span></th></tr></thead>
+      <thead><tr><th style="text-align:start;white-space:nowrap"><span class="ar">الخدمة</span><span class="en">Service</span></th><th style="text-align:start;white-space:nowrap"><span class="ar">الحالة</span><span class="en">Status</span></th><th style="text-align:end;white-space:nowrap"><span class="ar">زمن الاستجابة</span><span class="en">Response</span></th></tr></thead>
       <tbody>
         <tr data-svc="site"><td><span class="ar">الموقع</span><span class="en">Website</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
         <tr data-svc="app"><td><span class="ar">النظام (التطبيق)</span><span class="en">The system (app)</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
@@ -24,7 +24,7 @@
 <script>
 (function () {
   var DB = '__WAAD_SUPABASE_URL__', KEY = '__WAAD_SUPABASE_KEY__';
-  var L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>'; };
+  var X = window.WAAD_SITE_XL||{}, L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + (X[ar] || en) + '</span>'; };
   function check(url, opt) {
     var t0 = performance.now(), ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
     opt = opt || {}; if (ctl) opt.signal = ctl.signal; opt.cache = 'no-store';
@@ -34,7 +34,7 @@
     document.getElementById('stall').innerHTML = '<b>' + L('جاري الفحص…', 'Checking…') + '</b>';
     var jobs = {
       site: check('index.html', { method: 'HEAD' }),
-      app: check('app/index.html', { method: 'HEAD' }),
+      app: check('__ROOT__app/index.html', { method: 'HEAD' }),
       db: check(DB + '/rest/v1/rpc/ping', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' })
     };
     var keys = Object.keys(jobs), bad = 0, done = 0;
@@ -46,7 +46,7 @@
         if (!r.ok) bad++;
         if (++done === keys.length) {
           document.getElementById('stall').innerHTML = bad ? '<b style="color:#b3261e">' + L('بعض الخدمات لا تستجيب الآن', 'Some services are not responding now') + '</b>' : '<b style="color:#1f7a4d">' + L('كل الخدمات تعمل', 'All services are operational') + '</b>';
-          document.getElementById('stat').textContent = new Date().toLocaleTimeString();
+          document.getElementById('stat').textContent = new Date().toLocaleTimeString('en-GB');
         }
       });
     });
