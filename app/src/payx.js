@@ -509,7 +509,7 @@ VIEWS['#/leavepol'] = async page => {
   if (!isHR()) return pxNo(page);
   const [pols, types, grades, em] = await Promise.all([db.get('leave_policies', { company_id: 'eq.' + S.cid, order: 'name' }),
     db.get('leave_types', { company_id: 'eq.' + S.cid, order: 'name_ar' }), db.get('job_grades', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name' }).catch(() => []), employeesMap()]);
-  const gm = Object.fromEntries(grades.map(g => [g.id, g.name])), cnt = id => Object.values(em).filter(e => !e.end_date && e.leave_policy_id === id).length;
+  const gm = Object.fromEntries(grades.map(g => [g.id, g.name])), cnt = id => Object.values(em).filter(e => atWork(e) && e.leave_policy_id === id).length;
   page.innerHTML = pxHead('سياسات الإجازات', 'النظام حد أدنى: 21 يوما في السنة، و30 يوما بعد خمس سنوات متصلة (م109). تستطيع المنشأة منح أكثر حسب الدرجة أو لموظفين محددين، وإضافة أنواع إجازات خاصة بها. يدخل الرصيد الإضافي في الطلب والرصيد والمخصص والمخالصة.',
       pxBtn('lpn', 'سياسة جديدة', 'pri') + pxBtn('ltn', 'نوع إجازة خاص بالمنشأة') + pxBtn('lpa', 'ربط موظفين بسياسة')) +
     `<div class="card"><h2>${esc(tr('احتساب أيام الإجازة السنوية'))}</h2><div class="row" style="gap:16px;flex-wrap:wrap">${[[false, 'بأيام التقويم (تُحسب أيام الراحة الأسبوعية)'], [true, 'بأيام العمل فقط (لا تُحسب أيام الراحة)']].map(([v, t]) => `<label class="row small" style="gap:6px"><input type="radio" name="awd" value="${v}" style="width:auto"${!!(S.company || {}).annual_workdays === v ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>

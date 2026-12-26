@@ -2936,8 +2936,7 @@ reset role;
 select t.ok((:'mr'::jsonb->>'month') = to_char(current_date, 'YYYY-MM')
   and (:'mr'::jsonb->>'sales')::numeric = (select coalesce(sum(total), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not is_opening and date >= date_trunc('month', current_date) and date < date_trunc('month', current_date) + interval '1 month')
   and (:'mr'::jsonb->>'sales_n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not is_opening and date >= date_trunc('month', current_date) and date < date_trunc('month', current_date) + interval '1 month')
-  and (:'mr'::jsonb->>'staff')::int = (select count(*) from public.employees where company_id = :'cid' and hire_date < date_trunc('month', current_date) + interval '1 month'
-        and (end_date is null or end_date >= date_trunc('month', current_date) + interval '1 month')),
+  and (:'mr'::jsonb->>'staff')::int = (select count(*) from public.employees where company_id = :'cid' and hire_date <= public.riyadh_today() and (end_date is null or end_date >= public.riyadh_today())),   -- 0379: a month still running is counted as of today
   'monthly report: sales, invoice count and staff match the books');
 select t.ok((:'mr'::jsonb->>'overdue')::numeric >= 0 and (:'mr'::jsonb->>'pending')::int >= 0 and (:'mr'::jsonb ? 'payroll'), 'monthly report: overdue, pending requests and payroll are included');
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -10177,7 +10176,8 @@ update public.risks set review_on = current_date + 60 where id = :'rk278';
 select public.kri_refresh(:'c278') \g /dev/null
 select t.ok((select last_value = 50 and last_level = 'breach' from public.grc_kris where id = :'kri278') and (select review_on = public.riyadh_today() from public.risks where id = :'rk278'),
   'risks (0287): KRI from live data (1 of 2 staff Saudi = 50%) breaches and brings the risk''s review to today');
-select t.ok((select last_value = 50 from public.grc_kris where id = :'kri278t'), 'risks (0287): turnover = 1 leaver in 12 months / 2 staff = 50%');
+-- 0379: the one definition of every HR page (leavers over the average headcount of the year), not leavers over today's staff
+select t.ok((select last_value > 0 and last_value = (public.hr_kpi_ref(:'c278')->>'turnover')::numeric from public.grc_kris where id = :'kri278t'), 'risks (0287): the turnover is the one every HR page shows', (select last_value::text from public.grc_kris where id = :'kri278t'));
 reset role;
 select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
 select t.ok((select count(*) from public.risks where company_id = :'c278') = 0 and (select count(*) from public.grc_kris where company_id = :'c278') = 0, 'risks (0287): an employee reads no risk or KRI');
@@ -25085,7 +25085,8 @@ select public.ic_bill_make(:'ic9', jsonb_build_object('map', jsonb_build_object(
 reset role;
 select t.ok((select subtotal = 1875 and vat = 281.25 and total = 2156.25 from public.purchase_bills where id = :'ib9'), 'sister company (0368): her bill = the seller''s invoice, 2,156.25', (select subtotal || ' ' || vat from public.purchase_bills where id = :'ib9'));
 select t.ok((select string_agg(p.proname, ',') is null from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'
-     and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill')), 'advance (0368): no function adds up sales with the advances in',
+     and p.proname not in ('group_ic_match', 'pr_customers_pay', 'journal_branch_backfill', 'owner_report_x'))   -- owner_report_x: its sums are till sales, quotes and suppliers' bills
+    , 'advance (0368): no function adds up sales with the advances in',
   (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sales_invoices' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\M' and p.prosrc ~ 'is_opening and' and p.prosrc !~ 'no_rev|prepay|doc_type in'));
 select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c69'), 'finance (0368): the second company''s books balance');
 -- ===== 0368 END =====
@@ -28004,6 +28005,22 @@ set role authenticated; select pg_temp.as90(:'f90') \g /dev/null
 select public.post_sales_invoice_wh(:'c90', jsonb_build_object('party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 100, 'vat', 15)))) as i3_90 \gset
 select t.ok((select branch_id = :'br90' from public.sales_invoices where id = :'i3_90'), 'branch (0379): a seller with a branch of his own sells for it, from any warehouse');
 select t.ok((select count(*) = 0 from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): nothing is left without one');
+-- the order, its quote and a debit note say whose sale it is, whoever writes the invoice (the review: an order of Riyadh went to Jeddah)
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'order', 'party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as so1_90 \gset
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'quote', 'party', :'cu90', 'warehouse', :'wj90', 'valid_until', :'td90'::date + 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as sq_90 \gset
+select pg_temp.as90(:'o90') \g /dev/null
+select public.sales_doc_save_wh(:'c90', jsonb_build_object('kind', 'order', 'party', :'cu90', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as so2_90 \gset
+select public.quote_to_order(:'sq_90') as so3_90 \gset
+select public.order_invoice(:'so1_90', '{}') as i5_90 \gset
+select public.order_invoice(:'so2_90', '{}') as i6_90 \gset
+select public.order_invoice(:'so3_90', '{}') as i7_90 \gset
+select t.ok((select branch_id = :'br90' and warehouse_id = :'wj90' from public.sales_invoices where id = :'i5_90') and (select bool_and(l.branch_id = :'br90') from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where j.source = 'sales' and j.source_id = :'i5_90'), 'order (0379): the invoice keeps the branch of its order, in the books too');
+select t.ok((select branch_id = :'bj90' from public.sales_invoices where id = :'i6_90'), 'order (0379): an order of no branch follows the warehouse, and nothing is left over from the one before');
+select t.ok((select branch_id = :'br90' from public.sales_orders where id = :'so3_90') and (select branch_id = :'br90' from public.sales_invoices where id = :'i7_90'), 'quote (0379): its order and invoice keep the seller''s branch');
+select public.post_debit_note(:'c90', jsonb_build_object('ref', :'i3_90', 'reason', 'فرق كمية', 'warehouse', :'wj90', 'lines', jsonb_build_array(jsonb_build_object('item', :'it90', 'qty', 1, 'price', 10, 'vat', 15)))) as i8_90 \gset
+select t.ok((select branch_id = :'br90' and doc_type = 'debit' from public.sales_invoices where id = :'i8_90'), 'debit note (0379): with the branch of its invoice');
+select public.post_credit_note(:'c90', jsonb_build_object('kind', 'sales', 'doc', :'i5_90', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'i5_90'))) as cn_90 \gset
+select t.ok((select bool_and(l.branch_id = :'br90') from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where j.source_id = :'cn_90'), 'credit note (0379): with the branch of its invoice');
 reset role; alter table public.sales_invoices disable trigger user; update public.sales_invoices set branch_id = null where id = :'i1_90'; alter table public.sales_invoices enable trigger user; set role authenticated;
 select t.ok((select n = 1 and total = 115 and branch_id = :'bj90' from public.branch_goods_unassigned(:'c90', :'td90', :'td90')), 'branch (0379): an older bill is pointed at, not rewritten');
 select pg_temp.as90(:'e90') \g /dev/null
@@ -28017,6 +28034,29 @@ select public.my_report(:'c90', 'custom', :'td90'::date - 6, :'td90') as rp90 \g
 select t.ok((:'an90'::jsonb->'hr'->>'headcount')::int = 8 and (:'rp90'::jsonb->'hr'->>'staff')::int = 8 and (select sum(headcount) = 8 from public.branch_summary(:'c90', :'td90'::date - 20, :'td90'::date + 10)), 'staff (0379): whoever leaves tomorrow still works today, on every page', :'an90'::jsonb->'hr'->>'headcount');
 select t.ok((:'an90'::jsonb->'hr'->>'leavers')::int = 1 and (:'rp90'::jsonb->'cur'->>'left')::int = 1 and jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left') @> '[{"name":"زميل 379 رقم 9"}]' and jsonb_array_length(jsonb_path_query_first(:'rp90'::jsonb->'d', '$.**.left')) = 1, 'staff (0379): and only whoever is gone has left');
 select t.ok((select (a->>'over')::numeric = 0 and (a->>'d90')::numeric = 70 from (select jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging') a) z), 'debts (0379): 88 days late today is not over 90 in a month that has not ended', jsonb_path_query_first(:'an90'::jsonb, '$.**.ar_aging')::text);
+
+-- one figure for the staff, for who left and for the papers about to end, wherever it is asked (one left yesterday, one leaves today, one tomorrow, one starts tomorrow)
+reset role; update public.employees set end_date = :'td90' where company_id = :'c90' and emp_no = '7906';
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, is_saudi) values (:'c90', '7910', 'يبدأ غدا 379', :'td90'::date + 1, 5000, :'br90', true);
+update public.employees set hire_date = :'td90'::date - 60, probation_end = :'td90'::date + 5 where company_id = :'c90' and emp_no = '7905';
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) select :'c90', e.id, v.t, v.no, :'td90'::date + v.d from (values ('7904','passport','a1',-3), ('7904','passport','a2',300), ('7908','iqama','a3',10), ('7905','iqama','a4',-2), ('7909','iqama','a5',5), ('7907','passport','a6',45)) v(no_, t, no, d) join public.employees e on e.company_id = :'c90' and e.emp_no = v.no_;
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, end_date, status) select :'c90', e.id, 'fixed', :'td90'::date - 300, :'td90'::date - 300, :'td90'::date + 12, 'active' from public.employees e where e.company_id = :'c90' and e.emp_no = '7905';
+set role authenticated; select pg_temp.as90(:'o90') \g /dev/null
+create temp table one90 as with a as materialized (select public.company_analytics(:'c90', :'td90'::date - 20, :'td90'::date + 10) an, public.my_report(:'c90', 'custom', :'td90'::date - 20, :'td90') rp, public.hr_kpi_ref(:'c90', :'td90'::date - 20, :'td90'::date + 10) k, public.hr_kpi_ref(:'c90') y, public.hr_dashboard(:'c90') hd, public.hr_start(:'c90') st)
+  select z.* from a, lateral (values ('staff', 'analytics', (an->'hr'->>'headcount')::numeric), ('staff', 'analytics by department', (select sum((d->>'headcount')::numeric) from jsonb_array_elements(an->'departments') d)), ('staff', 'reference', (k->>'headcount')::numeric), ('staff', 'reference, a year', (y->>'headcount')::numeric),
+    ('staff', 'HR dashboard', (hd->>'active')::numeric), ('staff', 'HR dashboard, this month', (hd->'months'->11->>'hc')::numeric), ('staff', 'home', (select emps from public.home_figures(:'c90'))), ('staff', 'report', (rp->'hr'->>'staff')::numeric), ('staff', 'HR start', (st->>'employees')::numeric),
+    ('staff', 'my dashboards', (public.dash_metric(:'c90', 'headcount', :'td90'::date - 20, :'td90'::date + 10)->>'value')::numeric), ('staff', 'branches', (select sum(headcount) from public.branch_summary(:'c90', :'td90'::date - 20, :'td90'::date + 10))),
+    ('staff', 'group', (select (g->>'head')::numeric from jsonb_array_elements(public.group_hr_report(:'c90')) g where g->>'id' = :'c90')),
+    ('left', 'analytics', (an->'hr'->>'leavers')::numeric), ('left', 'reference', (k->>'leavers')::numeric), ('left', 'report', (rp->'cur'->>'left')::numeric), ('left', 'HR dashboard, a year', (select sum((m->>'leaves')::numeric) from jsonb_array_elements(hd->'months') m)),
+    ('turnover', 'reference', (y->>'turnover')::numeric), ('turnover', 'HR dashboard', (hd->>'turnover')::numeric), ('turnover', 'report', (rp->'x'->'hr'->>'turnover_12m')::numeric),
+    ('papers', 'documents page', (select count(*) from public.doc_alerts(:'c90', 30) d where d.kind in ('doc','contract') and d.level in ('expired','d30'))), ('papers', 'HR dashboard', (hd->>'docs30')::numeric), ('papers', 'report', (rp->'cur'->>'expiring')::numeric), ('papers', 'HR start', (st->>'docs_due')::numeric)) z(what, page, n);
+reset role; insert into one90 values ('staff', 'monthly report', (public.monthly_report(:'c90', :'td90')->>'staff')::numeric), ('left', 'day report''s month', (public.period_stats(:'c90', :'td90'::date - 20, :'td90'::date + 11)->>'left')::numeric), ('papers', 'monthly report', (public.monthly_report(:'c90', :'td90')->>'expiring')::numeric),
+  ('papers', 'weekly report', (public.weekly_report(:'c90', :'td90'::date - 6)->>'expiring')::numeric), ('papers', 'day brief', (select (n->>'docs')::numeric + (n->>'docs_expired')::numeric from (select public.day_brief(:'c90', :'td90')->'next' n) q)), ('turnover', 'watch list', public.kri_metric(:'c90', 'turnover'));
+select t.ok((select count(*) = 13 and bool_and(coalesce(n = 8, false)) from one90 where what = 'staff'), 'one figure (0379): the staff at work, on every page', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'staff'));
+select t.ok((select count(*) = 5 and bool_and(coalesce(n = 1, false)) from one90 where what = 'left'), 'one figure (0379): who has left', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'left'));
+select t.ok((select count(*) = 4 and count(distinct n) = 1 and min(n) > 0 from one90 where what = 'turnover'), 'one figure (0379): the turnover of a year', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'turnover'));
+select t.ok((select count(*) = 7 and bool_and(coalesce(n = 3, false)) from one90 where what = 'papers'), 'one figure (0379): papers ended or ending within 30 days', (select string_agg(page || ' ' || coalesce(n::text, '-'), ', ') from one90 where what = 'papers'));
+drop table one90;
 
 -- ---------- I13 ----------
 reset role; insert into public.corr_items(company_id, direction, no, date, party, subject, status, conf) values (:'c90', 'out', 'OUT-2026-0379', :'td90', 'أمانة', 'خطاب 379', 'issued', 'normal');

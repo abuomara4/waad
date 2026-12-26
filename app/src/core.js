@@ -437,6 +437,7 @@ const saT = v => { const s = v == null ? '' : v instanceof Date ? v.toISOString(
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh (UTC+3, no DST), like the database
 // somebody whose last day is still to come is at work like the others, and can be chosen (0369)
 const onJob = e => !e.end_date || e.end_date >= today();
+const atWork = e => onJob(e) && !(e.hire_date > today());   // 0379: the database's at_work: whoever starts later is on file, not counted
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
 const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوما', 'day', 'days'], 'ساعة': ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'hour', 'hours'],

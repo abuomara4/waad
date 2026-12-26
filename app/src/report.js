@@ -151,7 +151,7 @@ function rpSection(k, r, st) {
       ${grid(card('المبيعات والتحصيل والمدفوعات', rpChart(ser, [['sales', 'المبيعات', RP_C[0]], ['collected', 'المحصّل', RP_C[1]], ['paid_out', 'المدفوع', RP_C[2]]], step, { type: 'line' })),
         r.fin ? card('الإيرادات والمصروفات', rpChart(ser, [['rev', 'الإيرادات', RP_C[0]], ['exp', 'المصروفات', RP_C[3]]], step)) : '')}
       ${att([X.hr && (X.hr.absent || []).length && ['منقطعون عن الحضور', X.hr.absent.length, '#/att', 1], g(c, 'overdue_n') && ['فواتير عملاء متأخرة', nums(c.overdue_n), '#/dunning', 1],
-        g(c, 'pending') && ['طلبات بانتظار الاعتماد', nums(c.pending), '#/approvals'], g(c, 'expiring') && ['مستندات موظفين تنتهي خلال 30 يوما', nums(c.expiring), '#/docs'],
+        g(c, 'pending') && ['طلبات بانتظار الاعتماد', nums(c.pending), '#/approvals'], g(c, 'expiring') && ['مستندات وعقود تنتهي خلال 30 يوما', nums(c.expiring), '#/docs'],
         g(c, 'contracts_due') && ['عقود عملاء تنتهي', nums(c.contracts_due), '#/agreements'], r.stock && g(r.stock, 'running_out_n') && ['أصناف تنفد خلال أسبوعين', nums(r.stock.running_out_n), '#/demand', 1],
         r.proj && g(r.proj, 'late') && ['مشاريع متوقع تأخرها', nums(r.proj.late), '#/predict/projects'], r.proj && g(r.proj, 'behind') && ['مشاريع متأخرة عن خطتها', nums(r.proj.behind), '#/projects', 1]])}${absCard()}`;
   }
