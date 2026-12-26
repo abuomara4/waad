@@ -13,10 +13,26 @@ async function s81Post(fs, done) {
     $('#s81e', d).innerHTML = `<div class="tw"><table><thead><tr><th>${esc(tr('الحساب'))}</th><th class="r">${esc(tr('مدين'))}</th><th class="r">${esc(tr('دائن'))}</th></tr></thead><tbody>${L.map(l => `<tr><td><span class="num">${esc(l.a)}</span> ${esc(tr(l.name || ''))}</td><td class="r num">${n0(l.d) ? money(l.d) : ''}</td><td class="r num">${n0(l.c) ? money(l.c) : ''}</td></tr>`).join('')}</tbody></table></div>`; } catch (e) { $('#s81e', d).innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
   sel.onchange = draw; draw();
 }
+// the first names of a list, and how many more
+const s81Who = (ids, em) => ids.slice(0, 8).map(i => `<span data-nt>${esc((em[i] || {}).full_name || '')}</span>`).join('، ') + (ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : '');
+// a settlement opened again keeps the hours and the bonus typed in his payroll line, which is gone: they are corrected here
+function s81Typed(box, fs, x, done) {
+  const T = fs.typed, L = x.last || {}; if (!T || fs.status !== 'draft' || !isHR() || !(n0(T.ot) || n0(T.bonus)) || n0(T.ot) !== n0(L.ot_typed) || n0(T.bonus) !== n0(L.bonus)) return;
+  const b = document.createElement('div'); b.className = 'note info'; b.style.marginTop = '10px'; b.id = 's81t';
+  b.innerHTML = `${esc(tr('ساعات ومكافأة كُتبت في بند مسيره قبل إعادة فتح المخالصة، وهي داخلة فيها'))}: <span class="num">${n0(T.ot)}</span> ${esc(tr('ساعة'))} · <span class="num">${money(T.bonus)}</span> <button type="button" class="btn sm">${esc(tr('تعديل'))}</button>`;
+  $('.tw', box).insertAdjacentElement('afterend', b);
+  $('button', b).onclick = () => modal(tr('الساعات والمكافأة في المخالصة'), `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', n0(T.ot), 'type="number" step="0.5" min="0" required'))}${field('مكافأة', inp('b', n0(T.bonus), 'type="number" step="0.01" min="0" required'))}</div><p class="small muted">${esc(tr('بعد الحفظ حدّث المخالصة المحفوظة ليدخل التعديل فيها.'))}</p>`,
+    { onOk: async g => { await db.rpc('settlement_typed_set', { p_id: fs.id, p_ot: +g.ot || 0, p_bonus: +g.b || 0 }); toast(tr('تم الحفظ')); done(); } });
+}
+// a fine cancelled after he left: there is no next payroll to bring it back
+async function s81FineBack(emp, amt) {
+  const [fs] = await db.get('final_settlements', { employee_id: 'eq.' + emp, status: 'in.(approved,paid)', select: 'id' }).catch(() => []);
+  modal(tr('أُلغي الجزاء'), `<p>${esc(tr('المبلغ الذي يعود للموظف'))}: <b class="num">${money(amt)}</b></p><p>${esc(tr(fs ? 'انتهت خدمته واعتُمدت مخالصته، فلا مسير قادم له: اصرف المبلغ بمسير فروقات من «مسيرات خارج الدورة».' : 'انتهت خدمته: يدخل المبلغ في مخالصته عند حسابها أو تحديثها.'))}</p><a class="btn" href="${fs ? '#/offcycle' : '#/eos?e=' + esc(emp)}">${esc(tr(fs ? 'مسيرات خارج الدورة' : 'افتح المخالصة'))}</a>`, { ok: 'إغلاق' });
+}
 // under the steps of a payroll: whose part this is, until when attendance was counted, who has no IBAN, whose raise reaches back
 async function s81Ready(page, run, em) {
   const x = await db.rpc('payroll_ready', { p_run: run.id }).catch(() => null); if (!x || !page.isConnected) return;
-  const who = ids => ids.slice(0, 8).map(i => `<span data-nt>${esc((em[i] || {}).full_name || '')}</span>`).join('، ') + (ids.length > 8 ? ` ${esc(tr('و'))} <span class="num">${ids.length - 8}</span> ${esc(tr('غيرهم'))}` : ''), li = [];
+  const who = ids => s81Who(ids, em), li = [];
   if (x.limited) { li.push(`${esc(tr('ترى موظفي فروعك فقط'))}: <b class="num">${x.mine}</b> ${esc(tr('من'))} <b class="num">${x.all}</b>. ${esc(tr('المجاميع هنا لهم وحدهم، وإعداد المسير واعتماده لمن يرى كل الفروع.'))}`); ['re', 'otf', 'sg', 'ap', 'rt', 'pd'].forEach(k => { const b = $('#' + k, page); if (b) b.remove(); }); }
   if (x.att_through && x.att_to && x.att_through < x.att_to) li.push(`${esc(tr('حُسب الحضور حتى'))} <b class="num">${fdate(x.att_through)}</b>. ${esc(tr('ما بعده من غياب وتأخير وإضافي يدخل في المسير التالي.'))}`);
   if (x.no_iban.length) li.push(`${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${x.no_iban.length}</b>): ${who(x.no_iban)}`);
@@ -25,10 +41,12 @@ async function s81Ready(page, run, em) {
     const at = $('.paysteps', page); (at || $('.head', page)).insertAdjacentElement('afterend', n); }
 }
 // a payment larger than what is in the account: said, never refused (the books may be behind the bank)
-async function s81Cash(d, need, date) {
+async function s81Cash(d, need, nib = [], em = {}) {
   const sel = $('[name=acc]', d); if (!sel) return;
   const box = document.createElement('p'); box.className = 'small'; box.setAttribute('aria-live', 'polite'); (sel.closest('label') || sel).insertAdjacentElement('afterend', box);
-  const draw = async () => { const b = await db.rpc('pay_account_left', { p_company: S.cid, p_code: sel.value }).catch(() => null); box.className = 'small'; box.innerHTML = '';
+  // the whole net leaves the bank in the books and every payslip turns to paid: whoever has no IBAN is not in the bank file
+  const nb = document.createElement('p'); nb.className = 'note small'; nb.dataset.nib = ''; if (nib.length) { nb.innerHTML = `${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${nib.length}</b> · <b class="num">${money(nib.reduce((a, l) => a + n0(l.net), 0))}</b>): ${s81Who(nib.map(l => l.employee_id), em)}. ${esc(tr('التسجيل يشملهم وتظهر قسائمهم مصروفة: تأكد أن أجرهم وصلهم بطريق آخر.'))}`; box.insertAdjacentElement('afterend', nb); }
+  const draw = async () => { nb.hidden = sel.value !== '1120'; const b = await db.rpc('pay_account_left', { p_company: S.cid, p_code: sel.value }).catch(() => null); box.className = 'small'; box.innerHTML = '';
     if (b != null && n0(b) < need) { box.className = 'note small'; box.innerHTML = `${esc(tr('رصيد الحساب في الدفاتر'))} <b class="num">${money(b)}</b>، ${esc(tr('أقل من مبلغ الصرف'))} <b class="num">${money(need)}</b>. ${esc(tr('تأكد أن الحساب صحيح وأن الإيداعات مسجلة.'))}`; } };
   sel.addEventListener('change', draw); draw();
 }

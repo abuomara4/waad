@@ -26403,6 +26403,12 @@ reset role;
 select t.ok((select status = 'approved' and settled_fs is null from public.commissions where employee_id = :'e2' and amount = 400) and not exists(select 1 from public.settlement_takes where settlement_id = :'fs2'), 'settlement (0375): reopened: the commission is free, nothing taken back');
 set role authenticated;
 select t.ok((x->'last'->>'bonus')::numeric = 250 and (x->'last'->>'ot_typed')::numeric = 2 and (x->>'grand')::numeric = (:'a1'::jsonb->>'grand')::numeric, 'settlement (0375): and what HR had typed in the payroll line is not lost', x->>'last') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+-- and what was typed by mistake can be taken out: his line is gone, so it is corrected in the settlement opened again
+select t.err($$select public.settlement_typed_set('$$ || :'fs1' || $$', 0, 0)$$, 'أُعيد فتحها', 'settlement (0375): an approved one is not touched');
+select t.err($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, -1)$$, 'سالبة', 'settlement (0375): never a negative bonus'); select t.err($$select public.settlement_typed_set('$$ || :'fs2' || $$', null, 0)$$, 'سالبة', 'settlement (0375): nor nothing');
+select public.settlement_typed_set(:'fs2', 2, 0);
+select t.ok((x->'last'->>'bonus')::numeric = 0 and (x->'last'->>'ot_typed')::numeric = 2 and (x->>'grand')::numeric = (:'a1'::jsonb->>'grand')::numeric - 250, 'settlement (0375): a bonus typed by mistake is taken out after reopening, 250 less', x->>'last') from (select public.settlement_calc(:'e2', :'z81', 'expiry') x) z;
+select public.settlement_typed_set(:'fs2', 2, 250);
 -- a loan larger than his dues: they pay what they reach, the rest stays open
 reset role;
 insert into public.requests(company_id, employee_id, kind, status, amount, payload) values (:'c81', :'e2', 'advance', 'approved', 500000, '{}') returning id as big81 \gset
@@ -26535,16 +26541,125 @@ select t.ok((x->>'limited')::boolean and (x->>'mine')::int = 1 and (x->>'all')::
 reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.employees set branch_id = null where id = :'e5'; select set_config('request.jwt.claim.sub', :'j81', false); set role authenticated;
 select t.err($$select public.payroll_ready('$$ || :'rb81' || $$')$$, '42501', 'payroll (0375): with nobody of his in it, not even its size is told');
 select t.ok((select count(*) = 0 from public.gosi_report(:'rb81') where employee_id = :'e1'), 'insurance (0375): and the settlements of the others are not his to see');
+-- the bank's balance in the books: the whole company's, so not told to a finance member limited to a branch
+reset role; select set_config('request.jwt.claim.sub', :'f81', false); set role authenticated;
+select t.ok(public.pay_account_left(:'c81', '1120') is not null, 'payment (0375): the finance member of all branches sees what is left in the bank');
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.members set branches = array[:'bj81']::uuid[], branch_strict = true where company_id = :'c81' and user_id = :'f81';
+select set_config('request.jwt.claim.sub', :'f81', false); set role authenticated;
+select t.ok(public.pay_account_left(:'c81', '1120') is null, 'payment (0375): and one limited to a branch does not');
+reset role; select set_config('request.jwt.claim.sub', :'o81', false); update public.members set branches = null, branch_strict = false where company_id = :'c81' and user_id = :'f81';
 -- closed to everybody else
 reset role; select set_config('request.jwt.claim.sub', :'u81', false); set role authenticated;
+select t.err($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, '42501|مصرح', 'closed (0375): a plain employee, the typed hours');
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): a plain employee, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
   ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'the hour')) v(q, n);
 reset role; select set_config('request.jwt.claim.sub', :'x81', false); set role authenticated;
 select t.err(q, '42501|مصرح|صلاحية', 'closed (0375): another company, ' || n) from (values ($$select public.payroll_ready('$$ || :'rb81' || $$')$$, 'the payroll notes'), ($$select public.settlement_entry('$$ || :'fs1' || $$')$$, 'the entry'), ($$select * from public.loans_settled('$$ || :'c81' || $$')$$, 'the loans'),
-  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement')) v(q, n);
+  ($$select public.pay_account_left('$$ || :'c81' || $$', '1120')$$, 'the bank'), ($$select public.settlement_calc('$$ || :'e1' || $$', '$$ || :'z81' || $$', 'expiry')$$, 'the settlement'), ($$select public.settlement_typed_set('$$ || :'fs2' || $$', 0, 0)$$, 'the typed hours')) v(q, n);
 reset role;
-select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
+select t.ok(not exists(select 1 from unnest(array['emp_day_hours','ot_by_day','settled_back','settle_debts','settle_month','raise_unpaid','settlement_parts','settlement_je_lines','fines_back','gosi_line_base','pen_griev_until','wage_month','prev_days_due','fs_day_settled','fs_ot_check']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
   and not has_table_privilege('authenticated', 'public.settlement_takes', 'select'), 'closed (0375): the helpers and the table to everybody');
+-- the last month of whoever leaves, against the payroll's own line for the same days: joined before or after the cutoff day, left in the same month or the next, a raise or an
+-- allowance inside it, the payroll of the month before approved, a draft or never made. Afterwards every payroll is prepared again and approved, and nothing is paid twice.
+-- Each case is undone (it answers through an exception): [wage and share by the payroll, by the settlement, what was paid more than his days, the notes, the days of the month before]
+create function t.mx81(p_cut int, p_hire text, p_same boolean, p_chg text, p_prev text) returns jsonb language plpgsql as $f$
+declare u uuid := gen_random_uuid(); c uuid; e uuid; e2 uuid; a date := (date_trunc('month', public.riyadh_today()) - interval '2 months')::date; b date := (date_trunc('month', public.riyadh_today()) - interval '1 month')::date;
+  h date := case p_hire when 'before' then a + 9 when 'after' then a + 21 else '2024-01-01' end; z date := case when p_same then a + 27 else b + 12 end; m date := case when p_same then a else b end; ref jsonb; x jsonb; fs uuid; paid numeric; d text;
+begin
+  insert into auth.users(id, email) values (u, u || '@test'); perform set_config('request.jwt.claim.sub', u::text, true);
+  c := public.create_company('منشأة ' || left(u::text, 8), '3' || lpad((abs(hashtext(u::text)))::text, 13, '0') || '3', '1' || lpad((abs(hashtext(u::text)) % 1000000000)::text, 9, '0'));
+  update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = c; update public.companies set payroll_cutoff = p_cut where id = c;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (c, '1', 'المغادر', '1000003751', true, 'm', h, 7001, 1503, 507) returning id into e;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (c, '2', 'زميله', '1000003752', true, 'm', '2024-01-01', 5000, 1000, 500) returning id into e2;
+  if p_chg = 'raise' then insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, wage_change, reason) values (c, e, z - 4, 10007, 1503, 507, 12017, true, 'زيادة');
+  elsif p_chg like 'allow%' then insert into public.employee_allowances(company_id, employee_id, name, amount, start_on, end_on) values (c, e, 'بدل', 311, case p_chg when 'allow' then z - 3 else h end, case p_chg when 'allowend' then z - 3 end); end if;
+  begin   -- by the payroll: the month before closed first
+    update public.employees set end_date = z, end_reason = 'agree' where id = e;
+    if p_same then update public.companies set payroll_cutoff = null where id = c; else perform t.mxrun81(c, a, true); end if;
+    perform t.mxrun81(c, m, false);
+    select jsonb_build_array(l.gross + l.arrears - l.gosi, l.employer_gosi) into ref from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e and make_date(r.year, r.month, 1) = m;
+    raise exception 'back' using errcode = 'P0099', detail = ref::text;
+  exception when sqlstate 'P0099' then get stacked diagnostics d = pg_exception_detail; ref := d::jsonb; end;
+  if p_prev <> 'absent' then perform t.mxrun81(c, a, p_prev = 'approved'); end if;
+  x := public.settlement_calc(e, z, 'agree'); update public.employees set end_date = z, end_reason = 'agree' where id = e;   -- the same before and after the day is in his file
+  if not p_same then perform t.mxrun81(c, b, false); end if;
+  if x->'last' is distinct from public.settlement_calc(e, z, 'agree')->'last' then raise exception 'mx81: not the same once the last day is recorded'; end if;
+  fs := public.settlement_save(e, z, 'agree'); perform public.settlement_act(fs, 'approve', null, 'سلّم كل شيء');
+  if p_prev = 'absent' then update public.companies set payroll_cutoff = null where id = c; end if;   -- the cutoff dropped later does not bring him back into that month
+  if not exists(select 1 from public.payroll_runs r where r.company_id = c and make_date(r.year, r.month, 1) = a and r.status <> 'draft') then perform t.mxrun81(c, a, true); end if;
+  if not p_same then perform t.mxrun81(c, b, true); end if;
+  select coalesce(sum(l.gross + l.arrears), 0) + (x->'last'->>'amount')::numeric + coalesce((x->'last'->>'prev')::numeric, 0) - (select sum(w.basic + w.housing + w.transport + w.allowances) from (values (a), (b)) k(ms)
+      cross join lateral public.wage_month(e, k.ms, (k.ms + interval '1 month - 1 day')::date) w where k.ms <= m) into paid from public.payroll_lines l where l.employee_id = e;
+  raise exception 'undo' using errcode = 'P0098', detail = jsonb_build_object('ref', ref, 'got', jsonb_build_array(x->'last'->'net', x->'last'->'gosi_er'), 'twice', paid, 'left', (select coalesce(string_agg(y->>'k', ','), '') from jsonb_array_elements(x->'left') y), 'prev', coalesce((x->'last'->>'prev_days')::int, 0))::text;
+exception when sqlstate 'P0098' then get stacked diagnostics d = pg_exception_detail; return d::jsonb;
+end $f$;
+create function t.mxrun81(p_co uuid, p_m date, p_ok boolean) returns uuid language plpgsql as $f$
+declare r uuid := public.payroll_prepare(p_co, extract(year from p_m)::int, extract(month from p_m)::int);
+begin
+  if p_ok and exists(select 1 from public.payroll_lines where run_id = r) then update public.payroll_runs set hr_ok_at = now(), hr_ok_by = (select auth.uid()), fin_ok_at = now(), fin_ok_by = (select auth.uid()) where id = r; perform public.payroll_approve(r); end if;
+  return r;
+end $f$;
+create table t.mxr81 as select v.*, t.mx81(cut, hire, same, chg, prv) x from (
+  select k.cut, k.hire, false same, g.chg, p.prv from (values (21, 'before'), (21, 'after'), (null, 'after')) k(cut, hire) cross join unnest(array['approved', 'draft', 'absent']) p(prv) cross join unnest(array['none', 'raise']) g(chg)
+  union all select 21, 'after', false, g, 'approved' from unnest(array['allow', 'allowend']) g
+  union all select k.cut, k.hire, true, g.chg, 'draft' from (values (21, 'before'), (21, 'after'), (null, 'before')) k(cut, hire) cross join unnest(array['raise', 'allowend']) g(chg)
+  union all select null, 'old', false, g, 'approved' from unnest(array['raise', 'allow', 'allowend']) g) v;
+select t.ok(count(*) = 29 and bool_and(x->'ref' = x->'got'), 'settlement (0375): the wage of the last days = the payroll line of the same days, to the halala, in 29 cases', string_agg(cut || hire || same || chg || prv || x::text, ' ') filter (where x->'ref' <> x->'got')) from t.mxr81;
+select t.ok(bool_and((x->>'twice')::numeric = 0), 'settlement (0375): every day paid once and only once, whatever was approved before and after it', string_agg(cut || hire || same || chg || prv || x::text, ' ') filter (where (x->>'twice')::numeric <> 0)) from t.mxr81;
+select t.ok(bool_and((x->>'prev')::int = case when not same and hire = 'after' and cut = 21 then 9 else 0 end), 'settlement (0375): nine days of the month before, only when no payroll of it will ever have them', string_agg(x::text, ' ')) from t.mxr81;
+select t.ok(bool_and(x->>'left' = case when same or prv = 'approved' or (x->>'prev')::int > 0 then '' when prv = 'draft' then 'prev_run' else 'prev_none' end), 'settlement (0375): and the note about that month says what is true', string_agg(x::text, ' ')) from t.mxr81;
+
+-- by hand, in one company: 8,000 a month
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037508', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037508', 'k375@test');
+select public.create_company('منشأة ثالثة 375', '300000000037523', '1010037503') as k81 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'k81'; update public.companies set payroll_cutoff = 21 where id = :'k81';
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'k81', v.n, v.f, v.id, true, 'm', v.h, 6000, 1500, 500 from (values ('1', 'منضم بعد القطع', '1000003751', :'a81'::date + 21), ('2', 'صاحب زيادة', '1000003752', '2023-01-01'), ('3', 'سُجل متأخرا', '1000003753', '2023-01-01'), ('4', 'اعتمد قبل يومه', '1000003754', '2023-01-01')) v(n, f, id, h);
+select max(id::text) filter (where emp_no = '1') k1, max(id::text) filter (where emp_no = '2') k2, max(id::text) filter (where emp_no = '3') k3, max(id::text) filter (where emp_no = '4') k4 from public.employees where company_id = :'k81' \gset
+insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, wage_change, reason) values (:'k81', :'k2', :'b81'::date + 15, 9000, 1500, 500, 11000, true, 'زيادة');
+select t.ok((x->>'days')::int = 25 and (x->>'amount')::numeric = 7666.67, 'settlement (0375): 15 days of 8,000 and 10 of 11,000 = 7,666.67, not 25 of the last wage', x::text) from (select public.settlement_calc(:'k2', :'b81'::date + 24, 'agree')->'last' x) z;
+-- the month after it was closed without his first days (the month before was never made): they are paid in his settlement, with their insurance, in the entry too
+select t.mxrun81(:'k81', :'b81', true) kb81 \gset
+update public.employees set end_date = :'b81'::date + 12, end_reason = 'agree' where id = :'k1';
+select public.settlement_save(:'k1', :'b81'::date + 12, 'agree') kf81 \gset
+select t.ok((x->>'covered')::boolean and (x->>'amount')::numeric = 0 and (x->>'prev_days')::int = 9 and (x->>'prev')::numeric = 2400 and (x->>'net')::numeric = 2400 - (x->>'gosi')::numeric and (x->>'gosi')::numeric = (x->>'prev_gosi')::numeric and (x->>'gosi')::numeric > 0, 'settlement (0375): nine days before the first payroll that had him: 2,400', x::text)
+  from (select data->'last' x from public.final_settlements where id = :'kf81') z;
+select public.settlement_act(:'kf81', 'approve', null, 'سلّم كل شيء'); select public.settlement_post(:'kf81', public.riyadh_today(), null, '1120', false) kj81 \gset
+select t.ok(public.fs_covers(:'k1', :'a81') and not public.fs_covers(:'k1', :'b81') and (select sum(debit) = sum(credit) from public.journal_lines where entry_id = :'kj81') and -(t.je81(:'kj81')->>'1120')::numeric = (select total from public.final_settlements where id = :'kf81')
+  and (t.je81(:'kj81')->>'5200')::numeric >= 2400, 'entry (0375): those days are in it and it balances; that month''s payroll can not take him any more', t.je81(:'kj81')::text);
+
+select t.ok((select g.employee_share = l.gosi + (f.data->'last'->>'gosi')::numeric and g.employer_share = l.employer_gosi + (f.data->'last'->>'gosi_er')::numeric from public.gosi_report(:'kb81') g join public.payroll_lines l on l.run_id = :'kb81' and l.employee_id = g.employee_id
+  join public.final_settlements f on f.id = :'kf81' where g.employee_id = :'k1'), 'insurance (0375): and their insurance is in the list of the month');
+
+-- a leaver of the last month recorded after this month's payroll was prepared: his commission and his instalment sit in the later draft
+insert into public.requests(company_id, employee_id, kind, status, amount, payload, created_at) values (:'k81', :'k3', 'advance', 'approved', 900, '{"inst":3}', now() - interval '20 days') returning id as kl81 \gset
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount, status) values (:'k81', :'k3', extract(year from :'b81'::date)::int, extract(month from :'b81'::date)::int, 'invoiced', 8000, 5, 400, 'approved');
+select t.mxrun81(:'k81', :'l81'::date + 1, false) kc81 \gset
+select public.commission_to_payroll(:'kc81') is not null z \gset
+select t.ok((select bonus = 400 from public.payroll_lines where run_id = :'kc81' and employee_id = :'k3') and public.advance_remaining(:'kl81') = 600, 'later draft (0375): the commission and an instalment of 300 are in it');
+update public.employees set end_date = :'l81', end_reason = 'agree' where id = :'k3';
+select t.ok((x->'last'->>'commission')::numeric = 400 and (x->>'advance')::numeric = 900, 'later draft (0375): the settlement pays the commission and takes the whole loan', x::text) from (select public.settlement_calc(:'k3', :'l81', 'agree') x) z;
+select public.settlement_save(:'k3', :'l81', 'agree') kg81 \gset
+select public.settlement_act(:'kg81', 'approve', null, 'سلّم كل شيء');
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'kc81' and employee_id = :'k3') and not exists(select 1 from public.advance_deductions where request_id = :'kl81') and (select settled_fs = :'kg81' and payroll_run_id is null from public.commissions where employee_id = :'k3') and public.advance_remaining(:'kl81') = 900, 'later draft (0375): both left it at the approval');
+select public.settlement_post(:'kg81', public.riyadh_today(), null, '1120', false) z \gset
+select t.mxrun81(:'k81', :'l81'::date + 1, false) z \gset
+select t.eq(public.advance_remaining(:'kl81'), 0, 'later draft (0375): posted, and that payroll prepared again: the loan is closed, not below nil');
+
+-- approved before the last day: he works on, so the days to come stay open for punches, not for overtime this settlement does not pay
+select least(public.riyadh_today() + 5, (:'l81'::date + 1 + interval '1 month - 1 day')::date) y81 \gset
+update public.companies set payroll_cutoff = null, att_enabled = true, att_start = public.riyadh_today() where id = :'k81';
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (:'k81', 'مكتب', '08:00', '17:00', '{0,1,2,3,4,5,6}', 10, 60, true);
+update public.employees set end_date = :'y81', end_reason = 'agree' where id = :'k4';
+select public.settlement_save(:'k4', :'y81', 'agree') kh81 \gset
+select public.settlement_act(:'kh81', 'approve', null, 'سلّم كل شيء');
+select t.ok(not public.att_day_locked(:'k4', public.riyadh_today()) and not public.att_day_locked(:'k4', :'y81') and public.att_day_locked(:'k4', public.riyadh_today() - 1) = (public.riyadh_today() - 1 >= (data->'last'->>'from')::date), 'last days (0375): approved early, the days until the last one stay open, what is behind is closed')
+  from public.final_settlements where id = :'kh81';
+insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source, extra_min) select :'k81', :'k4', public.riyadh_today(), s.id, public.riyadh_ts(public.riyadh_today(), '08:00'), public.riyadh_ts(public.riyadh_today(), '19:00'), 'hr', 120 from public.shifts s where s.company_id = :'k81' returning id as kt81 \gset
+select t.err($$select public.att_approve_ot('$$ || :'kt81' || $$', 60)$$, 'مخالصة', 'last days (0375): the overtime of an open day is approved after opening the settlement again, for it would not be paid');
+update public.final_settlements set end_date = public.riyadh_today() - 1 where id = :'kh81';
+select t.ok(public.att_day_locked(:'k4', public.riyadh_today()), 'last days (0375): after the last day they are closed'); update public.final_settlements set end_date = :'y81' where id = :'kh81';
 -- ---------- 0375 END ----------
 
 -- ===== 0374 START: second round of the 500-person trial company (F4 to F25): VAT periods, exports, refunds, cash flow, expired goods, reps, returns =====
