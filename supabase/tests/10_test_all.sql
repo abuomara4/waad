@@ -25150,7 +25150,7 @@ select t.ok(public.clock_offline(:'c69', t.at69(public.riyadh_today() - 1, '05:5
 select t.ok(t.row69('G1', 2) like '% 419' and t.row69('G1', 1) is null, 'phone (0369): on the night''s own day', t.row69('G1', 2));
 select t.ok((public.my_clock_state(:'c69')->>'shift') = 'ليلية' and (public.my_clock_state(:'c69')->>'cross')::boolean, 'phone (0369): the card knows the shift');
 -- a time still to come is not a forgotten punch
-select t.err($$select public.submit_request('$$ || :'c69' || $$', 'punch', null, public.riyadh_today(), null, null, jsonb_build_object('in', to_char((now() + interval '2 hours') at time zone 'Asia/Riyadh', 'HH24:MI'), 'out', to_char((now() + interval '3 hours') at time zone 'Asia/Riyadh', 'HH24:MI')), null)$$, 'لم يأت بعد', 'forgotten punch (0369): not for an hour that has not come');
+select t.err($$select public.submit_request('$$ || :'c69' || $$', 'punch', null, public.riyadh_today(), null, null, jsonb_build_object('in', '23:58', 'out', '23:59'), null)$$, 'لم يأت بعد', 'forgotten punch (0369): not for an hour that has not come');
 select t.err($$select public.punch_day('$$ || :'d69' || $$', now())$$, '42501|permission', 'shift day (0369): closed to the browser');
 select t.err($$select public.att_import_punches('$$ || :'c69' || $$', '[]')$$, 'مصرح|42501', 'device file (0369): HR only');
 reset role; select set_config('request.jwt.claim.sub', :'x69', false); set role authenticated;
