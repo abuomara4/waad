@@ -96,6 +96,37 @@ async function f74AssetBox() {
       if (f.vk === 'export' && blank(f.vc) && !F74.abroad(f.vc)) throw new Error('بلد وصول التصدير حرفان لدولة خارج المملكة مثل AE');
       return db.rpc('asset_sell', { p_id: id, p_date: date, p_pct: pct, p: { amount, account: acc, vat: f.vk || null, party: f.vp || null, export_to: blank(f.vc), reason: blank(f.vr) } }); } };
 }
+/* ---------- the matched bank lines, and the way back from a wrong match ---------- */
+async function f74Matched(page, code, m) {
+  const mon = /^\d{4}-\d{2}$/.test(m || '') ? m : '', flt = Object.assign(C(), { account_code: 'eq.' + code, status: 'eq.matched', order: 'day.desc,id', limit: 50 });
+  if (mon) { const n = new Date(Date.UTC(+mon.slice(0, 4), +mon.slice(5, 7), 0)).toISOString().slice(0, 10); flt.and = `(day.gte.${mon}-01,day.lte.${n})`; }
+  const xs = await db.get('bank_lines', flt); if (!page.isConnected || (!xs.length && !mon)) return;
+  const jl = x => [x.journal_line_id].concat(x.jl_more || []).filter(Boolean), ids = xs.flatMap(jl);
+  const ls = ids.length ? await db.get('journal_lines', { id: 'in.(' + ids.join(',') + ')', select: 'id,entry_id,debit,credit' }) : [], lm = {}; ls.forEach(l => lm[l.id] = l);
+  const eids = [...new Set(ls.map(l => l.entry_id))], es = eids.length ? await db.get('journal_entries', { id: 'in.(' + eids.join(',') + ')', select: 'id,no,date,memo,source,source_id' }) : [], em = {}; es.forEach(e => em[e.id] = e);
+  const ent = x => [...new Set(jl(x).map(i => (lm[i] || {}).entry_id))].map(i => em[i]).filter(Boolean);
+  if (!page.isConnected) return;
+  page.insertAdjacentHTML('beforeend', `<div class="card" id="bmd"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('حركات مطابقة'))} <span class="num">${xs.length}</span></h2><label class="row small" style="gap:6px;margin:0">${esc(tr('الشهر'))} <input type="month" id="bmo" value="${esc(mon)}" style="width:auto"></label></div>
+      ${tbl([{ t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
+        { t: 'القيد في الدفاتر', h: r => ent(r).map(e => `<div><span class="num">${esc(e.no)}</span> · ${esc(e.memo || '')}</div>`).join('') }, { t: '', h: r => `<button type="button" class="btn sm" data-bun="${r.id}">${esc(tr('التراجع عن المطابقة'))}</button>` }], xs, { empty: 'لا حركات مطابقة في هذا الشهر' })}
+      ${xs.length === 50 ? `<p class="small muted">${esc(tr('تظهر أحدث 50 حركة: اختر الشهر لترى غيرها.'))}</p>` : ''}</div>`);
+  $('#bmo', page).onchange = e => location.hash = '#/bankmatch?a=' + code + (e.target.value ? '&m=' + e.target.value : '');
+  $$('[data-bun]', page).forEach(b => b.onclick = () => busy(b, async () => { try {
+    const x = xs.find(r => r.id === b.dataset.bun), stop = t => { modal(tr('لا يمكن التراجع عن المطابقة'), `<p>${esc(tr(t))}</p>`); };
+    // inside a finished reconciliation the bank's balance was agreed with these entries
+    const cl = await db.get('bank_cleared', { company_id: 'eq.' + S.cid, line_id: 'in.(' + jl(x).join(',') + ')', select: 'recon_id' });
+    if (cl.length && (await db.get('bank_recons', { id: 'in.(' + [...new Set(cl.map(c => c.recon_id))].join(',') + ')', status: 'eq.done', select: 'id', limit: 1 })).length)
+      return stop('هذه الحركة داخل تسوية بنكية مكتملة. إن كان القيد نفسه خطأ فاعكسه من القيود اليومية، ويظهر القيد وعكسه في التسوية التالية.');
+    const fee = ent(x).find(e => e.source === 'bank' && e.source_id === x.id), fl = fee && ls.find(l => l.entry_id === fee.id && jl(x).includes(l.id));
+    if (fee && !can('jepost')) return stop('سُجّل مع هذه المطابقة قيد للفرق، ويعكسه من يملك صلاحية ترحيل القيود.');
+    const bk = (S.company || {}).books_closed_through, lk = fee ? await db.get('module_locks', { company_id: 'eq.' + S.cid, module: 'eq.bank', through: 'gte.' + x.day, select: 'module', limit: 1 }).catch(() => []) : [];
+    const shut = (bk && x.day <= bk) || lk.length;
+    modal(tr('التراجع عن المطابقة'), `<p>${fdate(x.day)} · ${esc(x.description || x.ref || '')} · <b class="num">${money(x.amount)}</b></p><p>${esc(tr('تعود الحركة مفتوحة لتطابقها بالقيد الصحيح، ولا تتغير القيود التي طوبقت بها.'))}</p>
+        ${fee ? `<p>${esc(tr('ويُعكس قيد الفرق الذي سُجّل مع المطابقة'))} <span class="num">${esc(fee.no)}</span>${fl ? ` (<b class="num">${money(Math.abs(n0(fl.debit) - n0(fl.credit)))}</b>)` : ''} ${esc(tr('مرة واحدة.'))}</p>` : ''}
+        ${fee && shut ? `<p class="note small" id="bus">${esc(tr('فترة هذه الحركة مقفلة، فيُسجّل قيد العكس بتاريخ اليوم.'))}</p>` : ''}`,
+      { ok: 'التراجع عن المطابقة', onOk: async () => { await db.rpc('bank_unmatch', { p_line: x.id }); toast(tr('عادت الحركة مفتوحة')); route(); } });
+  } catch (e) { toast(e.message); } }));
+}
 /* ---------- a bank line that stands for several entries, or carries the bank's fee ---------- */
 async function f74Many(r, acc) {
   const bk = await db.rpc('bank_open_book', { p_line: r.line_id });

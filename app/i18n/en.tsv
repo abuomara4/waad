@@ -3204,6 +3204,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن كان البريد خطأ فصححه في ملف الموظف	If the address is wrong, correct it in the employee file
 إن كان العقد مجددا من قبل فاكتب	If the contract was renewed before, fill in
 إن كان العقد مجدداً من قبل فاكتب	If the contract was renewed before, fill in
+إن كان القيد نفسه خطأ فاعكسه من القيود اليومية	If the entry itself is wrong, reverse it from the journal
 إن كان المستند عقدا	if the document is a contract
 إن كان الموظف يختار وقته ضمن هذه النافذة فاختر	If the employee chooses his hours within this window, choose
 إن كان خطأ فصححه في ملف الموظف أو المرشح	If it is wrong, correct it in the employee's or candidate's file
@@ -3744,6 +3745,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر الشخص المعتمد من مستخدمي منشأتك	Choose the approver from your company's users
 اختر الشهر	Choose the month
 اختر الشهر الأول	Choose the first month
+اختر الشهر لترى غيرها	choose the month to see others
 اختر الصندوق	Choose the cash box
 اختر الصندوق أو البنك	Choose cash or bank
 اختر الصندوق أو البنك أو الرواتب المستحقة	Choose the cash box, the bank or accrued salaries
@@ -6690,6 +6692,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 التذكيرات	Reminders
 التذييل	Footer
 التراجع عن الطلب	Withdraw the request
+التراجع عن المطابقة	Undo the match
 التراخيص	Licences
 التراخيص المسندة لموظفي كل إدارة بتكلفتها السنوية	Licences assigned to each department's employees with their annual cost
 التراكمي	Cumulative
@@ -14070,6 +14073,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تظلمات بانتظار البت	Grievances awaiting decision
 تظلمات تجاوزت	Grievances past
 تظلمات من جزاءات بانتظار البت خلال	penalty grievances awaiting a decision within
+تظهر أحدث	Showing the latest
 تظهر أرقام فروعك فقط	Only your branches' figures are shown
 تظهر الإضافات على فاتورتك عند طباعتها من شاشتها	The additions show on your invoice when printed from its screen.
 تظهر الرسائل كما كُتبت حتى بداية الشهر القادم أو ترقية الخطة في	messages show as written until next month or a plan upgrade in
@@ -14369,6 +14373,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تعني التقرير كاملا بكل الأقسام	means the full report with every section
 تعهد	Undertaking
 تعود التذكرة إلى رصيد الموظف	The ticket returns to the employee's balance
+تعود الحركة مفتوحة لتطابقها بالقيد الصحيح	The line opens again so that you can match it with the right entry
 تعود الخطة مسودة لتعديل بنودها	The plan goes back to draft so its items can be changed
 تعود الرسائل لتخرج من بريد وعد	E-mails go back to leaving from Waad's address
 تعود الكميات إلى المتبقي للتسليم في أمر البيع	Quantities return to the order's remaining-to-deliver
@@ -16367,6 +16372,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حركات بنكية غير موجودة في الدفاتر	Bank lines not in the books
 حركات بنكية لم تُطابق	Unmatched bank lines
 حركات بنكية لم تُطابق منذ أكثر من شهر	Bank lines not matched for over a month
+حركات مطابقة	Matched lines
 حركة	Transaction
 حركة أسهم	Share movement
 حركة البنك مفتوحة للمطابقة	the bank line is open for matching
@@ -19344,6 +19350,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سُجّل قيد البضاعة في الطريق لهذا التاريخ	The goods-in-transit entry for this date has been recorded
 سُجّل لهذه الحركة قيد	An entry was posted for this line
 سُجّل مرتجع المشتريات	The purchase return was recorded
+سُجّل مع هذه المطابقة قيد للفرق	An entry for the difference was booked with this match
 سُجّل ووصل التنبيه للموظف	Registered; the employee has been notified
 سُجّلت البصمة على جهازك بوقتها الحالي	the punch is saved on your device with the current time
 سُجّلت الحركة	Movement recorded
@@ -20566,6 +20573,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عادة نهاية الشهر أو الربع بعد تقديم إقرار ضريبة القيمة المضافة	Usually the end of the month or quarter after filing the VAT return
 عادةً نهاية الشهر أو الربع بعد تقديم إقرار ضريبة القيمة المضافة	Usually the end of the month or quarter after filing the VAT return
 عادت الأيام الباقية إلى رصيدك	the remaining days went back to your balance
+عادت الحركة مفتوحة	The line is open again
 عادت للعمل	Back in service
 عادت مسودة	It is a draft again
 عادي	Normal
@@ -21673,6 +21681,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فترة مقياس اللوحات	Dashboard measure period
 فترة منع	Blackout period
 فترة هادئة	A quiet period
+فترة هذه الحركة مقفلة	The period of this line is closed
 فترتان مع راحة	Two periods with a break of
 فترتين	Split
 فترى موقع أجوركم من السوق	to see where your pay stands in the market
@@ -22233,6 +22242,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فيُستبعد من تكلفة المبيعات والمخزون في القوائم الموحدة حتى تُباع خارج المجموعة	so it is eliminated from cost of sales and inventory in the consolidated statements until they are sold outside the group
 فيُسجل القيد في تاريخ مفتوح بعده	so the entry goes on an open date after it
 فيُسجَّل حضوره أو انصرافه	and their check-in or check-out is recorded
+فيُسجّل قيد العكس بتاريخ اليوم	so the reversal is dated today
 فيُطابق بندا بندا مع فواتيره ومدفوعاتنا	It is matched item by item against its invoices and our payments
 فيُعالج طلبه مع وعد	so Waad handles this request
 فيُعدّل الحساب إلى قيمته بالريال والفرق ربح	The account is adjusted to its riyal value and the difference is a gain
@@ -24187,6 +24197,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا حاجة لتسجيل شيء هنا	nothing needs recording here
 لا حاجة هذه المرة	Not needed this time
 لا حركات بعد	No movements yet
+لا حركات مطابقة في هذا الشهر	No matched lines in this month
 لا حركة في هذه الفترة	No movement in this period
 لا حسابات الإيرادات والمصروفات	not income and expense accounts
 لا خطأ على أحد	No one at fault
@@ -24501,6 +24512,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يمكن الإلغاء	cannot be voided
 لا يمكن التراجع	This cannot be undone
 لا يمكن التراجع عن الإخفاء	Anonymising cannot be undone
+لا يمكن التراجع عن المطابقة	The match cannot be undone
 لا يمكن التراجع عن هذا الحذف	This deletion cannot be undone
 لا يمكن التراجع عن هذا الحذف. تأكد أن المالك نزّل نسخة من بياناته قبل الحذف.	This deletion cannot be undone. Make sure the owner downloaded a copy of their data before deleting.
 لا يمكن التصدير قبل موافقته	No export is possible before they approve
@@ -29777,6 +29789,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هذه الإدارة في باقة	This department is in the plan
 هذه البيانات لغير السعوديين	These details are for non-Saudis
 هذه التذكرة مدموجة في تذكرة أخرى	This ticket is merged into another ticket
+هذه الحركة داخل تسوية بنكية مكتملة	This line is inside a finished bank reconciliation
 هذه الخطوة للمالك أو لمن يرى كل البيانات	This step is for the owner or someone who sees all the data
 هذه الدعوة تفتح بيانات أخفاها المالك عمن أرسلها	This invitation opens data the owner hid from its sender
 هذه الساعة من وردية الليلة التي بدأت في	This hour belongs to the night shift that began on
@@ -31301,6 +31314,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا تتأثر الفواتير الصادرة	and issued invoices are not affected
 ولا تتضمن أي بيانات من داخل المنشآت	with no data from inside the companies
 ولا تتغير الأشهر المقفلة	and the closed months do not change
+ولا تتغير القيود التي طوبقت بها	and the entries it was matched with do not change
 ولا تخرج من بريد وعد أبدا	and never from Waad's mailbox
 ولا تذاكر مفتوحة	and no open tickets
 ولا تربطني بالجهات التي أدققها علاقة أو مصلحة تمس حيادي	and I have no relationship or interest with the areas I audit that affects my impartiality
@@ -31800,6 +31814,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويظهر إشعاره لكل الموظفين قبل النافذة بثلاثة أيام	and its notice shows to all staff three days before the window
 ويظهر إن كان المنتج في الضمان	and it shows whether the product is under warranty
 ويظهر التحليل في التقارير الشهرية وما فوقها	and the analysis appears in the monthly and longer reports
+ويظهر القيد وعكسه في التسوية التالية	and the entry and its reversal appear in the next reconciliation
 ويظهر توزيعها في لوحة خدمة العملاء	and their breakdown shows on the customer service dashboard
 ويظهر ذلك في الرحلة	and the trip shows it
 ويظهر ذلك في حساب نهاية الخدمة	and this shows in the end-of-service calculation
@@ -31818,6 +31833,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويعتمدها رئيس الاجتماع فتُرقّم وتُختم	the chair approves them and they are numbered and sealed
 ويعتمدها مدير المشروع	and the project manager approves them
 ويعطي كل موظف يوم راحة في الأسبوع على الأقل	and gives each employee at least one rest day a week
+ويعكسه من يملك صلاحية ترحيل القيود	and it is reversed by whoever may post entries
 ويعود المبلغ متبقيا على الفاتورة	the amount is due on the invoice again
 ويعود للبنك عند الإفراج	and returns to the bank on release
 ويعود للموظف في المسير القادم	and it comes back to the employee in the next payroll:
@@ -31956,6 +31972,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويُعطى المستفيد شهادة بها	and the beneficiary gets a certificate of it
 ويُعكس تلقائيا في اليوم التالي	and is reversed automatically the next day
 ويُعكس في اليوم التالي ويُعاد حسابه كل شهر	reversed the next day and recalculated each month
+ويُعكس قيد الفرق الذي سُجّل مع المطابقة	The entry for the difference booked with the match is reversed
 ويُغلق الالتزام بدليل الإنجاز	and an obligation is closed with proof of completion
 ويُغلق الباقي	and the rest is closed
 ويُفتح إصدار جديد يمر بالعرض والتوقيع والاعتماد من جديد	A new version opens and goes through review, signing and approval again
