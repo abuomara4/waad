@@ -15,7 +15,7 @@ const posUid = () => ((S.session || {}).user || {}).id;
 VIEWS['#/pos'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<div class="note">${esc(tr('نقطة البيع لمن لديه صلاحية المبيعات.'))}</div>`; return; }
   const [shifts, items, units, custs, promos] = await Promise.all([db.get('pos_shifts', { company_id: 'eq.' + S.cid, opened_by: 'eq.' + posUid(), status: 'eq.open', select: 'id,no,opened_at,opening_float' }).catch(() => []),
-    db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,plu,sale_price,vat_rate,type,track_serial,unit,category' }),
+    db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,plu,sale_price,vat_rate,type,track_serial,unit,category' }).then(r => r.filter(i => !F74.sys(i.code))),
     db.get('item_units', { company_id: 'eq.' + S.cid, select: 'item_id,name,factor,barcode' }).catch(() => []),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name,vat_no' }),
     db.rpc('pos_promos_active', { p_company: S.cid }).catch(() => []), scaleLoad()]);   // 0357: the shop scale's barcodes, kept for selling offline

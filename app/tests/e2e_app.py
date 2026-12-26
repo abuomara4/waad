@@ -1200,7 +1200,7 @@ with sync_playwright() as pw:
     o.click('#drun'); o.click('#mok'); o.wait_for_timeout(1200)
     ok(sql(f"select sum(amount)::text from asset_depreciation where company_id={CO}") == '1000.00', 'monthly depreciation run: 12000 / 12 = 1000')
     o.locator('#page tbody tr', has_text='FA-0001').click(); o.wait_for_selector('#adp'); o.click('#adp'); o.wait_for_selector('#dlg input[name=amount]')
-    o.fill('#dlg input[name=amount]', '11500'); modal_ok(o); o.wait_for_timeout(800)
+    o.fill('#dlg input[name=amount]', '11500'); o.select_option('#avk', 'restricted'); o.fill('#dlg input[name=vr]', 'متاحة للاستخدام الشخصي'); modal_ok(o); o.wait_for_timeout(800)   # 0374: taxed or not is asked
     ok(sql("select status from fixed_assets where code='FA-0001'") == 'disposed' and sql("select (sum(credit)-sum(debit))::text from journal_lines where account_code='4900'") == '500.00', 'asset sold: gain 500 recorded to 4900')
     bal = sql(f"select coalesce(sum(debit-credit),0)::text from journal_lines l join journal_entries e on e.id=l.entry_id where l.company_id={CO} and l.account_code='1120' and e.date<=current_date")
     go(o, '#/bankrec'); o.wait_for_selector('#nr'); o.click('#nr'); o.fill('#dlg input[name=bal]', bal); modal_ok(o); o.wait_for_selector('#rfin')
@@ -4739,7 +4739,8 @@ with sync_playwright() as pw:
     sqlx("select set_config('request.jwt.claim.sub', (select user_id::text from public.members where company_id = '%s' and role = 'owner'), true); update public.shop_orders set delivered_at = now(), return_until = public.riyadh_today() + 7 where company_id = '%s'" % (c60, c60)); so60 = sql("select id from public.shop_orders where company_id = '%s'" % c60)
     go(g60, '#/consumer?t=rsc&so=' + so60); g60.wait_for_selector('#dlg select[name=notice_how]'); g60.select_option('#dlg select[name=notice_how]', 'whatsapp'); g60.select_option('#dlg select[name=paid_method]', 'card'); shot60('rsc_new'); modal_ok(g60); wf60("document.querySelectorAll('#cnrl tr[data-row]').length === 1")
     ok('بانتظار المنتج' in g60.inner_text('#cnrl'), 'rescission (0360): waits for the goods first'); g60.click('#cnrl tr[data-row]'); g60.wait_for_selector('#cng'); shot60('rsc'); g60.click('#cng'); g60.fill('#dlg input[name=b]', ksa_today().isoformat()); modal_ok(g60); wf60("document.querySelector('#cnrl').innerText.includes('بانتظار رد المبلغ')")
-    g60.click('#cnrl tr[data-row]'); g60.click('#cnp'); g60.fill('#dlg input[name=amount]', '115'); g60.select_option('#dlg select[name=method]', 'cash'); g60.click('#mok'); wf60("document.querySelector('#merr').innerText.includes('بالطريقة التي دفع')"); g60.select_option('#dlg select[name=method]', 'card'); modal_ok(g60); wf60("document.querySelector('#cnrl').innerText.includes('رُد المبلغ')"); ok(True, 'rescission (0360): refunded, by the way the customer paid')
+    g60.evaluate("""async c => { const [r] = await db.get('rescissions', { company_id: 'eq.' + c, status: 'eq.open' }), d = { party: r.party_id, amount: 115, account: '1120' };   // 0374: closed by the voucher that paid the money
+      for (const direction of ['in', 'out']) await db.rpc('record_payment', { p_company: c, p_doc: { direction, ...d } }); }""", c60); g60.click('#cnrl tr[data-row]'); g60.click('#cnp'); g60.wait_for_selector('#dlg select[name=payment]'); g60.select_option('#dlg select[name=method]', 'cash'); g60.click('#mok'); wf60("document.querySelector('#merr').innerText.includes('بالطريقة التي دفع')"); g60.select_option('#dlg select[name=method]', 'card'); modal_ok(g60); wf60("document.querySelector('#cnrl').innerText.includes('رُد المبلغ')"); ok(True, 'rescission (0360): refunded, by the way the customer paid')
     # repair: the statutory warranty, the estimate, the customer's own answer
     r60 = g60.evaluate("([c, d]) => db.rpc('cs_rma_save', { p_company: c, p_id: null, p_doc: { party: d.sara, item: d.fan, fault: 'لا تدور' } })", [c60, d60]); go(g60, '#/rma?id=' + r60); g60.wait_for_selector('#cps'); g60.click('#cps'); g60.wait_for_selector('#dlg select[name=invoice] option:nth-child(2)', state='attached'); g60.select_option('#dlg select[name=invoice]', d60['inv']); modal_ok(g60)
     wf60("document.querySelector('#rmcp').innerText.includes('ضمن الضمان النظامي')"); shot60('rma_free'); ok(True, 'repair (0360): inside the statutory warranty, free for the consumer')
@@ -5633,6 +5634,90 @@ with sync_playwright() as pw:
     h81.reload(); h81.wait_for_selector('#nav', state='attached', timeout=25000); go(h81, '#/payslips'); h81.wait_for_selector('#page tbody tr'); r81 = [num81(x) for x in h81.locator('#page tbody tr').first.locator('td.r').all_inner_texts()]; ok(len(r81) == 3 and abs(r81[0] - r81[1] - r81[2]) < 0.005 and r81[0] > 8062, 'payslips (0375): total less deductions is the net, overtime included ' + str(r81))
     ok(not (o81.errors + h81.errors), 'HR (0375): no page errors ' + '; '.join(o81.errors + h81.errors)[:400]); [x.context.close() for x in (o81, h81)]
     # ---------- 0375 END ----------
+    # ---------- 0374 START: finance findings, second round (own company, own helpers) ----------
+    shots74 = os.environ.get('SHOTS74')
+    def shot74(p, n):
+        if shots74: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots74, n + '.png'), full_page=False)
+    def go74(p, h, sel): p.evaluate("location.hash='#/home'"); p.wait_for_timeout(250); p.evaluate(f"location.hash='{h}'"); p.wait_for_selector(sel, timeout=15000); p.wait_for_timeout(200)
+    def ok74(p):   # the dialog's button, and it closed (or another took its place)
+        p.evaluate("document.querySelector('#dlg #mform').dataset.f74 = '1'"); p.click('#mok')
+        try: p.wait_for_function("!document.querySelector('#dlg[open] #mform[data-f74]')", timeout=15000)
+        except Exception: raise AssertionError('dialog stayed open: ' + p.inner_text('#merr'))
+    def rej74(p):   # refused: the dialog says why and stays
+        p.click('#mok'); p.wait_for_function("(document.querySelector('#merr') || {}).innerText", timeout=10000); return p.inner_text('#merr')
+    def item74(p, n, it): p.select_option(f'#lb tr:nth-child({n}) select[data-f=what]', 'i:' + it); p.wait_for_timeout(100)
+    def num74(t): return float(re.sub(r'[^0-9.\-]', '', t.replace('\u2212', '-')) or 0)
+    g74 = new_page(b); g74.click('[data-go=up]'); g74.fill('input[name=email]', 'fin374@test.sa'); g74.fill('input[name=password]', PW); g74.fill('input[name=password2]', PW); g74.check('input[name=agree]'); g74.click('#ab'); g74.wait_for_selector('#cf', timeout=45000)
+    c74 = g74.evaluate("db.rpc('create_company', { p_name: 'منشأة المالية 374', p_vat: '300000000037403', p_cr: '1010037401' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c74}'")
+    g74.evaluate("LS.set('waad.cid', '%s')" % c74); g74.goto(BASE + '/waad-app.html'); g74.wait_for_selector('#nav', state='attached', timeout=25000)
+    d74 = g74.evaluate("""async () => { const c = S.cid, now = new Date(Date.now() + 3 * 3600e3), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), y = now.getUTCFullYear(), m = now.getUTCMonth(), iso = d => new Date(d).toISOString().slice(0, 10);
+      const r = { from: iso(Date.UTC(y, m - 1, 1)), to: iso(Date.UTC(y, m, 0)), today: day(0) };
+      await db.rpc('opening_post', { p_company: c, p_date: iso(Date.UTC(y, m - 1, 1) - 864e5), p_rows: [{ t: 'acc', a: '1110', d: 5000 }, { t: 'acc', a: '1120', d: 200000 }], p_to_equity: true });
+      const p = async (kind, name, x) => (await db.ins('parties', Object.assign({ company_id: c, kind, name }, x)))[0].id, it = async (code, name, type, x) => (await db.ins('items', { company_id: c, code, name, type, sale_price: 100, ...x }))[0].id;
+      r.cu = await p('customer', 'نورة 374'); r.ae = await p('customer', 'تاجر دبي 374', { country: 'AE' }); r.srv = await it('S374', 'خدمة 374', 'service'); r.g = await it('G374', 'بضاعة 374', 'stock'); r.x = await it('X374', 'غذاء 374', 'stock', { track_expiry: true });
+      await db.rpc('stock_adjust', { p_company: c, p_item: r.g, p_date: day(0), p_qty: 50, p_unit_cost: 60, p_reason: 'رصيد أول', p_opening: true });
+      r.old = await db.rpc('post_sales_invoice_wh', { p_company: c, p_doc: { party: r.cu, date: r.from, lines: [{ item: r.srv, qty: 1, price: 40, vat: 15 }] } });
+      r.inv = await db.rpc('post_sales_invoice_wh', { p_company: c, p_doc: { party: r.cu, date: day(0), lines: [{ item: r.srv, qty: 10, price: 100, vat: 15 }] } });
+      await db.rpc('record_payment', { p_company: c, p_doc: { direction: 'in', party: r.cu, invoice: r.inv, amount: 1150, date: day(0), account: '1110' } });
+      const [l] = await db.get('sales_invoice_lines', { invoice_id: 'eq.' + r.inv }); r.cn = await db.rpc('post_credit_note_cc', { p_company: c, p_doc: { kind: 'sales', doc: r.inv, reason: 'فسخ العقد', lines: [{ line: l.id, qty: 3 }] } });
+      r.fa = await db.rpc('asset_save', { p_company: c, p_doc: { name: 'شاحنة 374', asset_account: '1700', acquire_date: day(0), cost: 90000, salvage: 0, life_months: 60, pay_account: '1120' } });
+      await db.rpc('bank_lines_import', { p_company: c, p_account: '1120', p_rows: [{ day: day(0), amount: -703, desc: 'حوالة 374 مع رسمها' }] });
+      await db.rpc('post_manual_journal', { p_company: c, p_date: day(0), p_memo: 'حوالة سبعمئة 374', p_lines: [{ a: '5500', d: 700 }, { a: '1120', c: 700 }] }); return r; }""")
+    sqlx(f"insert into stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, batch, expiry) select '{c74}', '{d74['x']}', wh_default('{c74}'), current_date - 20, 5, 50, 'count', b, e from (values ('OLD', current_date - 6), ('NEW', current_date + 60)) v(b, e)")
+    # F5: an export from the invoice form
+    go74(g74, '#/sales/new', '#dpt'); g74.select_option('#dpt', d74['ae']); item74(g74, 1, d74['g']); g74.wait_for_timeout(150)
+    ok(g74.is_hidden('#xpf'), 'export (0374): nothing asked while the line is at 15%')
+    g74.select_option('#lb tr:nth-child(1) select[data-f=vat]', '0'); g74.wait_for_selector('#xpf', state='visible')
+    ok('90' in g74.inner_text('#xpt') and g74.get_attribute('#xpc', 'placeholder') == 'AE' and g74.is_hidden('#xps'), 'export (0374): at 0% the form says what papers are needed, with the customer\'s country'); shot74(g74, 'export_form')
+    g74.click('#ds'); g74.wait_for_selector('#xpp'); ok('ناقصة' in g74.inner_text('#xpp') and '90' in g74.inner_text('#xpp'), 'export (0374): posted at 0%, its papers are missing, ninety days left')
+    ok(sql(f"select l.vat_code from sales_invoice_lines l join sales_invoices s on s.id=l.invoice_id where s.company_id='{c74}' and s.party_id='{d74['ae']}'") == 'VATEX-SA-32', 'export (0374): the reason is on the line')
+    g74.click('#xpe'); [g74.fill(f'#dlg [name={k}]', v) for k, v in [('to', 'AE'), ('place', 'دبي'), ('decl_no', 'D-374'), ('decl_on', d74['today']), ('ship_no', 'BL-374'), ('ship_on', d74['today'])]]; shot74(g74, 'export_papers'); ok74(g74)
+    g74.wait_for_function("/مكتملة/.test((document.querySelector('#xpp') || {}).innerText || '')", timeout=15000); ok('D-374' in g74.inner_text('#xpp'), 'export (0374): the papers complete it'); shot74(g74, 'export_done')
+    ok('مبسطة' not in g74.inner_text('#dcard') and 'تصدير سلع' in g74.inner_text('#dcard') and 'فاتورة ضريبية مبسطة' not in g74.evaluate("""async i => { const [doc] = await db.get('sales_invoices', { id: 'eq.' + i }), lines = await db.get('sales_invoice_lines', { invoice_id: 'eq.' + i }); const h = invoiceSheet({ key: 'sales', doc, lines, party: { name: 'x', country: 'AE' }, im: {}, am: {}, paid: 0 }); return h.includes('Export of goods') ? h : 'فاتورة ضريبية مبسطة'; }""", g74.evaluate("location.hash.split('/')[2]")), 'export (0374): a tax invoice that says why it has no VAT, on the page and on paper')
+    go74(g74, '#/sales/new', '#dpt'); g74.select_option('#dpt', d74['cu']); item74(g74, 1, d74['g']); g74.select_option('#lb tr:nth-child(1) select[data-f=vat]', '0'); g74.click('#ds'); g74.wait_for_selector('#derr .err')
+    ok('خارج المملكة' in g74.inner_text('#derr'), 'export (0374): a Saudi customer at 0% is refused, with the way out')
+    # F8: expired goods with a reason
+    go74(g74, '#/sales/new', '#dpt'); g74.select_option('#dpt', d74['cu']); item74(g74, 1, d74['x']); g74.fill('#lb tr:nth-child(1) input[data-f=qty]', '6'); g74.click('#ds'); g74.wait_for_selector('#dlg[open] textarea[name=r]')
+    ok('5' in g74.inner_text('#dlg') and 'منتهي' in g74.inner_text('#dlg'), 'expired (0374): five valid ones, the sixth asks for approval and a reason'); shot74(g74, 'expired')
+    g74.fill('#dlg textarea[name=r]', 'للتجارب المخبرية لا للاستهلاك'); ok74(g74); g74.wait_for_selector('#dprint', timeout=15000)
+    ok(sql(f"select note from stock_moves where company_id='{c74}' and source='sale' and item_id='{d74['x']}'").find('المخبرية') > 0, 'expired (0374): the reason stays on the stock movement')
+    # F6: the money back, from the invoice and in the consumer list
+    go74(g74, '#/sales/' + d74['inv'], '#xcr'); ok(amt(g74.inner_text('#xcr b')) == '345.00', 'refund (0374): the invoice says what the customer is owed: 345.00'); shot74(g74, 'credit')
+    sqlx(f"insert into rescissions(company_id, no, party_id, invoice_id, basis, kind, contract_on, due_on, notice_on, notice_how, cpl, paid_method, refund_due) values ('{c74}', 'RSC-374', '{d74['cu']}', '{d74['inv']}', 'remote', 'service', riyadh_today(), riyadh_today(), riyadh_today(), 'email', true, 'cash', riyadh_today() + 14)")
+    go74(g74, '#/consumer?t=rsc', '#page table'); g74.click('#page tbody tr:has-text("RSC-374")'); g74.wait_for_selector('#cnp'); g74.click('#cnp'); g74.wait_for_selector('#dlg select[name=payment]')
+    ok('345.00' in amt(g74.inner_text('#dlg .note')) and 'لم يدفع' in g74.inner_text('#dlg select[name=payment]'), 'refund (0374): no voucher yet, and the list says so'); ok('بسند صرف' in rej74(g74), 'refund (0374): it does not close without one'); shot74(g74, 'rsc_open')
+    g74.click('#cnv'); g74.wait_for_selector('#pdoc'); ok(g74.input_value('#pdoc') == d74['inv'] and float(g74.input_value('#pam')) == 345, 'refund (0374): the payment voucher opens on the customer, his invoice and 345.00'); g74.select_option('#dlg select[name=acc]', '1110'); shot74(g74, 'refund_voucher'); ok74(g74)
+    ok(sql(f"select direction||' '||amount from payments where company_id='{c74}' and invoice_id='{d74['inv']}' and direction='out'") == 'out 345.00', 'refund (0374): 345.00 out of the cash box')
+    go74(g74, '#/consumer?t=rsc', '#page table'); g74.click('#page tbody tr:has-text("RSC-374")'); g74.wait_for_selector('#cnp'); g74.click('#cnp'); g74.wait_for_selector('#dlg select[name=payment]'); ok(g74.input_value('#dlg select[name=payment]') != '' and g74.input_value('#dlg select[name=credit_note]') == d74['cn'], 'refund (0374): the voucher and the credit note are chosen'); ok74(g74)
+    seen(g74, "/رُد المبلغ/.test(document.querySelector('#page').innerText)"); ok(sql(f"select status||' '||refund_amount from rescissions where company_id='{c74}'") == 'refunded 345.00', 'refund (0374): the consumer list closes with it')
+    # F13: the sale of an asset
+    go74(g74, '#/assets', '#page tbody tr'); g74.click('#page tbody tr:has-text("شاحنة 374")'); g74.wait_for_selector('#adp'); g74.click('#adp'); g74.wait_for_selector('#avk', state='attached')
+    ok(g74.is_hidden('#avx'), 'asset (0374): scrapped for nothing, no question'); g74.fill('#dlg [name=amount]', '85000'); g74.wait_for_selector('#avx', state='visible'); ok('خاضع' in rej74(g74), 'asset (0374): sold, the question must be answered')
+    g74.select_option('#avk', 'std'); g74.select_option('#dlg select[name=vp]', d74['cu']); t74 = amt(g74.inner_text('#avt')); ok('12,750.00' in t74 and '97,750.00' in t74 and '5,000.00' in t74, 'asset (0374): VAT 12,750, the buyer pays 97,750, a loss of 5,000: ' + t74); shot74(g74, 'asset_sale'); ok74(g74)
+    ok(sql(f"select vat||' '||no_rev from sales_invoices where company_id='{c74}' and asset_id='{d74['fa']}'") in ('12750.00 true', '12750.00 t'), 'asset (0374): its tax invoice, outside the sales')
+    # F16, F17: the bank line with its fee
+    go74(g74, '#/bankmatch?a=1120', '[data-bmm]'); g74.click('[data-bmm]'); g74.wait_for_selector('#dlg [data-bk]'); g74.fill('#bqs', 'سبعمئة'); g74.check('#dlg tr[data-t]:not([hidden]) [data-bk]'); ok(num74(amt(g74.inner_text('#bqd'))) == -3 and g74.is_visible('#bqr'), 'bank (0374): 703 against 700, three left for the fee'); g74.select_option('#bqr select[name=a]', '5900'); shot74(g74, 'bank_many'); ok74(g74)
+    ok(sql(f"select status||' '||coalesce(cardinality(jl_more), 0) from bank_lines where company_id='{c74}'") == 'matched 1', 'bank (0374): one line, two entries')
+    # F7: one operating figure, both statements
+    go74(g74, f"#/reports?r=cf&from={d74['from']}&to={d74['today']}", '#page tfoot'); dx74 = [num74(amt(x)) for x in g74.locator('#page tr:has(i) td:last-child').all_inner_texts()]
+    go74(g74, f"#/fs?t=cf&from={d74['from']}&to={d74['today']}", '#fsb table'); ix74 = [num74(amt(x)) for x in g74.locator('#fsb tr.tot td:nth-child(2)').all_inner_texts()][:3]
+    # by hand: truck -90,000 + 85,000; no loans; customers 1,150 - 345, VAT of the truck 12,750, transfer -700, fee -3
+    ok(dx74 == [12852.0, -5000.0, 0.0] and ix74 == dx74, f'cash flow (0374): operating 12,852, investing -5,000 in both: {dx74} {ix74}'); ok('خسارة (ربح) بيع أصول' in g74.inner_text('#fsb'), 'cash flow (0374): the loss on the truck by its name'); shot74(g74, 'cf_indirect')
+    # F4: the month is closed by its return
+    g74.evaluate(f"db.rpc('vat_return_file', {{ p_company: S.cid, p_from: '{d74['from']}', p_to: '{d74['to']}', p_ref: 'R-374', p_credit_bf: 0 }})")
+    go74(g74, '#/sales/new', '#dpt'); g74.select_option('#dpt', d74['cu']); g74.fill('#ddt', d74['to']); item74(g74, 1, d74['srv']); g74.click('#ds'); g74.wait_for_selector('#derr .err'); ok('م63' in g74.inner_text('#derr'), 'VAT (0374): no invoice in a filed month: ' + g74.inner_text('#derr')[:60]); shot74(g74, 'vat_closed')
+    go74(g74, f"#/tax?t=vat&from={d74['from']}&to={d74['to']}", '#vrb'); ok(g74.locator('#vrd').count() == 0, 'VAT (0374): the filed return equals its documents')
+    sqlx(f"alter table sales_invoices disable trigger vat_filed_guard; update sales_invoices set status='void' where id='{d74['old']}'; alter table sales_invoices enable trigger vat_filed_guard")
+    go74(g74, f"#/tax?t=vat&from={d74['from']}&to={d74['to']}", '#vrd'); ok('6.00' in amt(g74.inner_text('#vrd')) and '20' in g74.inner_text('#vrd'), 'VAT (0374): changed behind it, the page says by how much and what to do'); shot74(g74, 'vat_changed')
+    # F21: the till shows goods, not the system's own items; phone width
+    m74 = new_page(b, mobile=True); m74.click('[data-go=in]'); m74.fill('input[name=email]', 'fin374@test.sa'); m74.fill('input[name=password]', PW); m74.click('#ab'); m74.wait_for_selector('#nav', state='attached', timeout=25000)
+    ok('بيع أصل ثابت' not in m74.evaluate("(async () => { location.hash = '#/pos'; await new Promise(r => setTimeout(r, 1500)); return document.querySelector('#page').innerText; })()"), 'till (0374): the sale of an asset is not a product')
+    for h74, s74 in [('#/sales/new', '#dpt'), ('#/bankmatch?a=1120', '#bma'), ('#/payments', '#pout'), (f"#/fs?t=cf&from={d74['from']}&to={d74['today']}", '#fsb table')]:
+        go74(m74, h74, s74); ok(m74.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'phone (0374): no sideways scroll on ' + h74.split('?')[0])
+    go74(m74, '#/sales/new', '#dpt'); m74.select_option('#dpt', d74['ae']); item74(m74, 1, d74['srv']); m74.select_option('#lb tr:nth-child(1) select[data-f=vat]', '0'); m74.wait_for_selector('#xps', state='visible'); m74.click('#ds'); m74.wait_for_selector('#derr .err'); ok('غير المقيم' in m74.inner_text('#derr'), 'export (0374): a service at 0% needs its conditions confirmed'); shot74(m74, 'm_service'); m74.context.close()
+    ok(not g74.errors, 'finance (0374): no page errors ' + '; '.join(g74.errors)[:200]); g74.context.close()
+    # ---------- 0374 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

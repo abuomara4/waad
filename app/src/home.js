@@ -17,8 +17,8 @@ async function docAlertCount0() { try { return (await db.rpc('doc_alerts', { p_c
 // 0304: sales and purchases of this month so far before VAT, against last month up to the same day (home_month); it showed every
 // posted invoice since the company started, VAT included
 const homeMonthDemo = () => { const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), t = today(), a = t.slice(0, 8) + '01', pa0 = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 2, 1)).toISOString().slice(0, 10), pb = addDays(pa0, Math.round((Date.parse(t) - Date.parse(a)) / 864e5));
-  const sum = (rows, f, g) => rows.filter(x => x.date >= f && x.date <= g).reduce((s_, x) => s_ + n0(x.subtotal), 0);
-  return Promise.all([can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', is_opening: 'is.false', doc_type: 'neq.prepay', select: 'subtotal,date' }) : [], can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', is_opening: 'is.false', select: 'subtotal,date' }) : []])
+  const sum = (rows, f, g) => rows.filter(x => x.date >= f && x.date <= g).reduce((s_, x) => s_ + n0(x.subtotal) + n0(x.adv_net), 0);
+  return Promise.all([can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', is_opening: 'is.false', no_rev: 'is.false', select: 'subtotal,adv_net,date' }) : [], can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', is_opening: 'is.false', select: 'subtotal,date' }) : []])
     .then(([i, b]) => ({ sales: sum(i, a, t), sales_prev: sum(i, pa0, pb < a ? pb : addDays(a, -1)), purch: sum(b, a, t), purch_prev: sum(b, pa0, pb < a ? pb : addDays(a, -1)) })); };
 const homeFigures = hr => DEMO ? Promise.all([hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : [], can('sales') || can('purch') ? homeMonthDemo() : {}])
     .then(([e, mth]) => Object.assign({ emps: e.length }, mth))

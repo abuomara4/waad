@@ -132,7 +132,8 @@ async function imgToLogo(file) {
 /* bilingual tax invoice / purchase bill printout: Arabic and English side by side whatever the interface language
    (a tax invoice must be in Arabic; the English is alongside) */
 function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
-  const c = S.company || {}, sale = key === 'sales', b2b = !!(party && party.vat_no), src = doc;
+  const c = S.company || {}, sale = key === 'sales', b2b = !!(party && party.vat_no) || (sale && F74.std(lines)), src = doc;   // 0374: an export is a tax invoice, never a simplified one
+ 
   const ct = sale && typeof cpContact === 'function' ? cpContact() : {}, wn = sale && !cn && typeof cpWarrantyNote === 'function' ? cpWarrantyNote(party, doc.date) : '';   // 0360: the seller's contact and what was paid
   if (cn) { doc = Object.assign({}, cn, { due_date: null, status: 'posted' }); paid = 0; }
   const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
@@ -159,7 +160,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
       ${doc.supplier_ref ? `<tr><td>${L('رقم فاتورة المورد', "Supplier's ref.")}</td><td class="num" colspan="3">${esc(doc.supplier_ref)}</td></tr>` : ''}
       ${doc.status === 'void' ? `<tr><td colspan="4"><b>${L('ملغاة', 'VOID')}</b></td></tr>` : ''}</tbody></table>
     <table class="iv-lines"><thead><tr><th>${L('البند', 'Item')}</th><th class="r">${L('الكمية', 'Qty')}</th><th class="r">${L('سعر الوحدة', 'Unit price')}</th><th class="r">${L('المبلغ قبل الضريبة', 'Taxable amount')}</th><th class="r">${L('نسبة الضريبة', 'VAT rate')}</th><th class="r">${L('مبلغ الضريبة', 'VAT amount')}</th><th class="r">${L('الإجمالي شامل الضريبة', 'Total incl. VAT')}</th></tr></thead>
-      <tbody>${lines.map(l => { const [a, e] = nm(l); return `<tr data-code="${esc((im[l.item_id] || {}).code || '')}"><td>${two(a, e)}</td><td class="num r">${+l.qty}</td><td class="num r">${unitPx(l, src, sale)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
+      <tbody>${lines.map(l => { const [a, e] = nm(l); const w = f74Why(l); return `<tr data-code="${esc((im[l.item_id] || {}).code || '')}"><td>${two(a, e)}${w ? `<div class="iv-en">ضريبة 0%: ${esc(w[1])} <bdi dir="ltr">${esc(w[2])}</bdi></div>` : ''}</td><td class="num r">${+l.qty}</td><td class="num r">${unitPx(l, src, sale)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
     <div class="iv-bot">${qr ? `<div class="iv-qr">${qr}<div class="small">${L('رمز الفاتورة الإلكترونية', 'E-invoice QR')}</div></div>` : ''}<table class="iv-tot"><tbody>${row('الإجمالي قبل الضريبة', 'Total excl. VAT', money(doc.subtotal))}${row('ضريبة القيمة المضافة', 'VAT', money(doc.vat))}
       <tr class="iv-grand"><td>${cn ? L('إجمالي الإشعار', 'Credit total') : L('الإجمالي المستحق', 'Total due')}</td><td class="num r">${money(doc.total)}</td></tr>
       ${doc.currency && !cn ? row('الإجمالي بالعملة', 'Total in currency', moneyN(doc.fx_total) + ' ' + esc(doc.currency)) + row('سعر الصرف', 'Exchange rate', String(+doc.fx_rate)) : ''}

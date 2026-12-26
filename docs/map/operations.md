@@ -165,3 +165,11 @@ Files: `app/src/field56.js` (lazy: `#/myvisits #/fieldreps #/techboard #/trips #
 - An IT ticket that waits for its requester goes back to work when he answers (`it_ticket_note`), and `it_replies` rings for IT.
 - `#/resbook` = booking people on projects (was `#/bookings`, the address of the customers' appointments, so it never opened).
 - Search (Ctrl+K): `quick_find_more` (security invoker: each table's own rules decide) adds tickets, repairs, IT tickets, devices, legal cases and projects; a hit opens its record through `?id=` (`openById`).
+
+## Sales, stock and purchasing after the second round of the trial (0374)
+- **Expired goods**: a sale takes valid batches first, earliest expiry first; an expired one leaves only with `expired_reason` from somebody who holds «stockadj» (kept on `stock_moves.note`); `supply_settings.block_expired` = never. Legal side: Waad states no rule about which goods may be sold expired.
+- **Representative**: an order takes its quote's, an invoice its order's (`si_rep_follow`), a debit note its invoice's, before the customer's own or the maker.
+- **Return to a supplier** leaves the named warehouse, else the one that received that line and still holds it (`cn_out_wh`); the bill of an order stands in the receiving warehouse. `po_bill` converts riyals cumulatively (`fx_sar` rule).
+- A two-step transfer is written off by somebody other than who shipped it. RFQ lines keep their order (`rfq_lines.ord`). `project_boq` may be written by «sales» too. The till hides the system's own items (`F74.sys`).
+- **Consumer refunds** close with the payment voucher (`rescissions.payment_id`), or at zero when nothing was paid; cancelling the voucher opens the refund again.
+- **Repairs**: with an estimate sent, «in repair» waits for an approved one, for traders too; closing without an invoice after an approved cost needs a written reason.
