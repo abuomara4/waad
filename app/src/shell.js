@@ -66,7 +66,8 @@ function shellStart() {
     const raw = a.getAttribute('href'); if (!raw || raw === '#') return false;
     const plan = shellPlan(a.href, { page: page(), download: a.hasAttribute('download') });
     if (plan === 'file' || plan === 'show') { take(a.href, a.getAttribute('download'), plan === 'show'); return true; }
-    if (plan === 'outside') { outside(a.href); return true; }
+    // a new tab on another site: sent straight to the phone, since a web view drops one that no finger has just pressed for (after a save, say)
+    if (plan === 'outside' || (!plan && a.target === '_blank' && /^https:/i.test(a.href))) { outside(a.href); return true; }
     if (plan === 'in' && a.target === '_blank') { location.hash = new URL(a.href).hash; return true; }
     return false;
   };
@@ -77,15 +78,18 @@ function shellStart() {
   // window.open: a file is shown, a screen opens here, the rest goes out; window.open('') gets a stand-in that takes the address later
   const realOpen = window.open.bind(window);
   const go = url => { const plan = shellPlan(url, { page: page() });
-    if (plan === 'show') take(url, '', true); else if (plan === 'in') location.hash = new URL(url, page()).hash; else if (plan === 'outside') outside(new URL(url, page()).href); else realOpen(url, '_blank'); };
+    if (plan === 'show') take(url, '', true); else if (plan === 'in') location.hash = new URL(url, page()).hash; else if (plan === 'outside' || /^https:/i.test(url)) outside(new URL(url, page()).href); else realOpen(url, '_blank'); };
   window.open = url => { const w = { closed: false, opener: null, focus() {}, close() { this.closed = true; } };
     Object.defineProperty(w, 'location', { get: () => ({ get href() { return ''; }, set href(u) { go(String(u)); }, replace: u => go(String(u)), assign: u => go(String(u)) }), set: u => go(String(u)) });
     if (url && String(url) !== 'about:blank') go(String(url)); return w; };
   // window.print: the phone's print sheet (also «save as PDF»); the page keeps its print layout until the sheet closes
+  // the web view says «afterprint» as soon as it has drawn the first preview; changing the paper size or direction in the sheet draws
+  // again, and by then the page would have been back to the screen: only our own end counts
+  let job = false; for (const n of ['beforeprint', 'afterprint']) window.addEventListener(n, e => { if (job && e.isTrusted) e.stopImmediatePropagation(); }, true);
   window.print = () => {
-    const css = [...document.querySelectorAll('style')].map(s => /@page[^{]*\{[^}]*\}/.exec(s.textContent)).filter(Boolean).pop(), end = () => window.dispatchEvent(new Event('afterprint'));
+    const css = [...document.querySelectorAll('style')].map(s => /@page[^{]*\{[^}]*\}/.exec(s.textContent)).filter(Boolean).pop(), end = () => { job = false; window.dispatchEvent(new Event('afterprint')); };
     if (!sp) { end(); return toast(tr('حدّث تطبيق وعد من المتجر للطباعة من جوالك')); }
-    window.dispatchEvent(new Event('beforeprint'));
+    window.dispatchEvent(new Event('beforeprint')); job = true;
     sp.print({ name: document.title || 'وعد', landscape: !!css && /landscape/.test(css[0]) }).catch(() => toast(tr('الطباعة غير متاحة على هذا الجوال'))).then(end);
   };
   // the clock and battery stay readable on both themes

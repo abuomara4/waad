@@ -4935,13 +4935,16 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport={'width': w, 'height': 844}, locale='ar-SA'); ctx.add_init_script(INIT); ctx.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
         p = ctx.new_page(); p.errors = []; p.on('pageerror', lambda x: p.errors.append(str(x))); p.on('console', lambda m: m.type == 'error' and 'ERR_FAILED' not in m.text and 'Failed to load resource' not in m.text and p.errors.append(m.text))
         p.goto(BASE + '/waad-app.html'); signup(p, mail)
-        for _ in range(60):
-            if p.evaluate("!!(S.session && S.session.access_token)"): break
-            p.wait_for_timeout(250)
+        p.wait_for_selector('#cf', timeout=45000)   # signed in, no company yet
         if app: ctx.add_init_script(CAP63)
         return p
     def in63(p, h): p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
-    def cap63(p, n): p.wait_for_function("n => window.__cap.some(c => c[0] === n)", arg=n, timeout=8000); r = p.evaluate("n => { const i = window.__cap.findIndex(c => c[0] === n); return window.__cap.splice(i, 1)[0]; }", n); return r
+    def till63(p, js, arg=None):   # wait_for_function needs eval, which the page's own content rules refuse
+        for _ in range(60):
+            if p.evaluate(js, arg): return True
+            p.wait_for_timeout(150)
+        raise AssertionError('0363: waited for ' + js)
+    def cap63(p, n): till63(p, "n => window.__cap.some(c => c[0] === n)", n); r = p.evaluate("n => { const i = window.__cap.findIndex(c => c[0] === n); return window.__cap.splice(i, 1)[0]; }", n); return r
     wide63 = lambda p: p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     o63 = page63('shell.owner@test.sa', 1280); c63 = o63.evaluate("db.rpc('create_company', { p_name: 'منشأة الجوال' })"); e63 = page63('shell.emp@test.sa', 360, True); g63 = page63('shell.other@test.sa')
     sqlx(f"update company_subscriptions set status='active', modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c63}'")
@@ -4952,10 +4955,13 @@ with sync_playwright() as pw:
     e63.evaluate("(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['x'], { type: 'application/pdf' })); a.download = 'قسيمة'; a.click(); URL.revokeObjectURL(a.href); })()"); ok(cap63(e63, 'file')[1]['name'] == 'قسيمة.pdf', 'app shell (0363): also a link never put in the page, let go at once')
     e63.evaluate("(() => { const w = window.open('', '_blank'); setTimeout(() => { w.location = URL.createObjectURL(new Blob(['y'], { type: 'image/png' })); }, 50); })()"); f63 = cap63(e63, 'file'); ok(f63[1]['show'] and f63[1]['name'] == 'waad.png', 'app shell (0363): an attachment opens on the screen')
     e63.evaluate("(() => { const d = document.createElement('div'); d.className = 'pdoc'; d.textContent = 'ورقة'; printWith(d, '@page{size:A4 landscape;margin:10mm}'); })()"); f63 = cap63(e63, 'print'); ok(f63[1]['landscape'] and f63[2], 'app shell (0363): a printout reaches the print sheet with its layout and direction')
-    e63.wait_for_function("!document.body.classList.contains('printing')"); ok(e63.evaluate("document.getElementById('printarea').childElementCount") == 0, 'app shell (0363): and the screen comes back after it')
+    till63(e63, "() => !document.body.classList.contains('printing')"); ok(e63.evaluate("document.getElementById('printarea').childElementCount") == 0, 'app shell (0363): and the screen comes back after it')
     e63.evaluate("(() => { const a = document.createElement('a'); a.href = '/other/page.html'; a.id = 'tst63'; a.textContent = 'x'; document.getElementById('page').append(a); a.click(); })()"); ok(cap63(e63, 'openOutside')[1]['url'].endswith('/other/page.html') and '/waad-app.html' in e63.url, 'app shell (0363): the website opens in the phone\'s browser')
-    e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#access_token=x' })"); e63.wait_for_timeout(200); ok('access_token' not in e63.url, 'app shell (0363): a link with a token is ignored'); e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#/requests' })"); e63.wait_for_function("location.hash === '#/requests'")
+    e63.evaluate("window.open('https://wa.me/966500000000?text=x', '_blank', 'noopener')"); ok(cap63(e63, 'openOutside')[1]['url'].startswith('https://wa.me/'), 'app shell (0363): WhatsApp opens even after a save')
+    e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#access_token=x' })"); e63.wait_for_timeout(200); ok('access_token' not in e63.url, 'app shell (0363): a link with a token is ignored'); e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#/requests' })"); till63(e63, "() => location.hash === '#/requests'")
     e63.evaluate("toggleTheme()"); ok('dark' in cap63(e63, 'bar')[1], 'app shell (0363): the clock follows the theme'); ok(e63.locator('#inst').count() == 0, 'app shell (0363): no «install Waad» inside the app')
+    l63 = b.new_context(viewport={'width': 874, 'height': 402}, is_mobile=True, has_touch=True, locale='ar-SA', storage_state=e63.context.storage_state()); l63.add_init_script(INIT); q63 = l63.new_page(); q63.goto(BASE + '/waad-app.html'); q63.wait_for_selector('#nav', state='attached', timeout=25000)
+    ok(q63.evaluate("getComputedStyle(document.querySelector('.shell')).gridTemplateColumns") == '874px' and wide63(q63), 'phones (0363): a big phone on its side keeps the phone layout, the page takes the whole width'); shot63(q63, 'side_874'); l63.close()
     # the account
     um(e63, '#umenu a[href="#/deleteaccount"]'); e63.wait_for_selector('#adf'); t63 = e63.inner_text('#page'); ok('المادة الثامنة عشرة' in t63 and 'لا ينهي خدمتك' in t63 and wide63(e63), 'account deletion (0363): in «حسابي», says what goes, what stays and why, at 360 px'); shot63(e63, 'ask_360')
     e63.fill('#adf textarea', 'انتهى عملي'); e63.check('#adf input[name=ok]'); e63.click('#adf button'); e63.wait_for_selector('#adx'); ok('قيد المعالجة' in e63.inner_text('#adme'), 'account deletion (0363): the employee asks and sees it'); e63.click('#adx'); e63.wait_for_selector('#adf'); e63.check('#adf input[name=ok]'); e63.click('#adf button'); e63.wait_for_selector('#adx')

@@ -40,6 +40,7 @@ with sync_playwright() as p:
       for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: td, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' }), all = await db.get('items', { company_id: 'eq.' + c }), by = Object.fromEntries(all.map(i => [i.code, i]));
       for (const [ci, lines] of [[0, [['PRD-01', 6], ['SRV-01', 2]]], [1, [['SRV-02', 3], ['PRD-02', 10]]], [0, [['PRD-01', 4]]]]) { try { await db.rpc('post_sales_invoice', { p_company: c, p_doc: { party: cust[ci % cust.length].id, lines: lines.map(([k, q]) => ({ item: by[k].id, qty: q, price: by[k].sale_price })) } }); } catch (e) {} }
+      try { await db.upd('companies', { id: 'eq.' + c }, { att_enabled: true, att_start: td.slice(0, 8) + '01' }); } catch (e) {}
       return db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); }""")
     state = ctx.storage_state(); ctx.close()
     def shots(w, h, dpr, out, caps, caption=True):

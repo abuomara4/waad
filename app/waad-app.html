@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="3c4223a2217c">
+<meta name="waad-build" content="157f1b26bf71">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-C2ORpq6/gtj4Q1o5n6oO5BnvEiXEcnEEImPCMUVO25U=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-kgyJhrMa0WtLmOuNgyUYIMz9N3i9Mw/43GKJ9YDGr8I=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47rAqsNUG/VIzr4/cLtA8Pwtmhtv/zEow6V/nXDM15o=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-kgyJhrMa0WtLmOuNgyUYIMz9N3i9Mw/43GKJ9YDGr8I=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -310,7 +310,7 @@ html[dir=rtl] .onode{direction:rtl}
 #lg .bs{display:none}
 .scrim{display:none}
 /* tablets */
-@media(max-width:1100px) and (min-width:861px){.shell{grid-template-columns:212px 1fr}.page{padding:18px}.top{padding:10px 18px}}
+@media(max-width:1100px) and (min-width:861px) and (min-height:501px),(max-width:1100px) and (min-width:861px) and (pointer:fine){.shell{grid-template-columns:212px 1fr}.page{padding:18px}.top{padding:10px 18px}}
 /* phones */
 @media(max-width:860px),(max-height:500px) and (pointer:coarse){.side.open~.main .scrim,.side.open+.main .scrim{display:block}.scrim{position:fixed;inset:0;background:rgba(5,10,20,.5);z-index:15}}
 @media(max-width:600px){.btn .bi{display:block}.btn .bt{display:none}.top #lg .bs{display:inline}.top .btn.sm{padding:6px 9px}.top .cname b{font-size:14px}
@@ -584,6 +584,8 @@ h1,h2,h3,.ph-co{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM 
 .top{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px))}
 @media(max-width:860px),(max-height:500px) and (pointer:coarse){.top{padding-top:max(10px,calc(env(safe-area-inset-top) + 6px))}
  .side{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+/* a phone on its side: nothing under the camera or the round corners */
+@media(max-height:500px) and (pointer:coarse){.top,.page,.auth{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.side{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
 .auth{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -3085,7 +3087,8 @@ function shellStart() {
     const raw = a.getAttribute('href'); if (!raw || raw === '#') return false;
     const plan = shellPlan(a.href, { page: page(), download: a.hasAttribute('download') });
     if (plan === 'file' || plan === 'show') { take(a.href, a.getAttribute('download'), plan === 'show'); return true; }
-    if (plan === 'outside') { outside(a.href); return true; }
+    // a new tab on another site: sent straight to the phone, since a web view drops one that no finger has just pressed for (after a save, say)
+    if (plan === 'outside' || (!plan && a.target === '_blank' && /^https:/i.test(a.href))) { outside(a.href); return true; }
     if (plan === 'in' && a.target === '_blank') { location.hash = new URL(a.href).hash; return true; }
     return false;
   };
@@ -3096,15 +3099,18 @@ function shellStart() {
   // window.open: a file is shown, a screen opens here, the rest goes out; window.open('') gets a stand-in that takes the address later
   const realOpen = window.open.bind(window);
   const go = url => { const plan = shellPlan(url, { page: page() });
-    if (plan === 'show') take(url, '', true); else if (plan === 'in') location.hash = new URL(url, page()).hash; else if (plan === 'outside') outside(new URL(url, page()).href); else realOpen(url, '_blank'); };
+    if (plan === 'show') take(url, '', true); else if (plan === 'in') location.hash = new URL(url, page()).hash; else if (plan === 'outside' || /^https:/i.test(url)) outside(new URL(url, page()).href); else realOpen(url, '_blank'); };
   window.open = url => { const w = { closed: false, opener: null, focus() {}, close() { this.closed = true; } };
     Object.defineProperty(w, 'location', { get: () => ({ get href() { return ''; }, set href(u) { go(String(u)); }, replace: u => go(String(u)), assign: u => go(String(u)) }), set: u => go(String(u)) });
     if (url && String(url) !== 'about:blank') go(String(url)); return w; };
   // window.print: the phone's print sheet (also «save as PDF»); the page keeps its print layout until the sheet closes
+  // the web view says «afterprint» as soon as it has drawn the first preview; changing the paper size or direction in the sheet draws
+  // again, and by then the page would have been back to the screen: only our own end counts
+  let job = false; for (const n of ['beforeprint', 'afterprint']) window.addEventListener(n, e => { if (job && e.isTrusted) e.stopImmediatePropagation(); }, true);
   window.print = () => {
-    const css = [...document.querySelectorAll('style')].map(s => /@page[^{]*\{[^}]*\}/.exec(s.textContent)).filter(Boolean).pop(), end = () => window.dispatchEvent(new Event('afterprint'));
+    const css = [...document.querySelectorAll('style')].map(s => /@page[^{]*\{[^}]*\}/.exec(s.textContent)).filter(Boolean).pop(), end = () => { job = false; window.dispatchEvent(new Event('afterprint')); };
     if (!sp) { end(); return toast(tr('حدّث تطبيق وعد من المتجر للطباعة من جوالك')); }
-    window.dispatchEvent(new Event('beforeprint'));
+    window.dispatchEvent(new Event('beforeprint')); job = true;
     sp.print({ name: document.title || 'وعد', landscape: !!css && /landscape/.test(css[0]) }).catch(() => toast(tr('الطباعة غير متاحة على هذا الجوال'))).then(end);
   };
   // the clock and battery stay readable on both themes
