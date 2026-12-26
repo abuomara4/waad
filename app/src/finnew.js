@@ -23,7 +23,7 @@ async function cardExplainForm(t, fin) {
   const d = modal(tr('بيان حركة البطاقة'), `<p class="small">${fdate(t.day)} · <b data-nt>${esc(t.merchant || '')}</b> · <b class="num">${money(t.amount)}</b></p><div class="fg">
       ${field('الغرض', inp('purpose', t.purpose || '', 'required maxlength="300"'), 'wide')}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="personal" style="width:auto"${t.personal ? ' checked' : ''}> ${esc(tr('مشتريات شخصية: تُسترد مني'))}</label>
-      ${field('حساب المصروف', `<select name="account"><option value="">—</option>${acc.filter(a => !a.inactive).map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), t.exp_account)).join('')}</select>`)}
+      ${field('حساب المصروف', `<select name="account"><option value="">—</option>${acc.filter(a => !a.inactive).map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || uN(a.name)), t.exp_account)).join('')}</select>`)}
       ${field('ضريبة القيمة المضافة في الفاتورة', inp('vat', t.vat || 0, 'type="number" min="0" step="0.01"'))}
       ${field('الرقم الضريبي للبائع (من الفاتورة)', inp('vat_no', t.vat_no || '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}
       ${field('مركز التكلفة', `<select name="cc">${none(t.cost_center_id)}${ccs.filter(c => c.active !== false).map(c => opt(c.id, ccName(c), t.cost_center_id)).join('')}</select>`)}
@@ -59,21 +59,21 @@ VIEWS['#/cards'] = async page => {
       cards, { empty: 'لا توجد بطاقات' })}</div>
     <div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(tr('الحركات'))}</h2>
       <div class="row" style="gap:6px"><select id="ccs" style="width:auto" aria-label="${esc(tr('الحالة'))}">${[['open', 'المفتوحة'], ['new', 'بانتظار الموظف'], ['explained', 'بانتظار المالية'], ['posted', 'مرحّلة'], ['excluded', 'مستبعدة'], ['all', 'الكل']].map(([v, t]) => opt(v, tr(t), st)).join('')}</select>
-        <select id="ccf" style="width:auto" aria-label="${esc(tr('البطاقة'))}"><option value="">${esc(tr('كل البطاقات'))}</option>${cards.map(c => opt(c.id, c.name + ' ••' + c.last4, cf)).join('')}</select>
+        <select id="ccf" style="width:auto" aria-label="${esc(tr('البطاقة'))}"><option value="">${esc(tr('كل البطاقات'))}</option>${cards.map(c => opt(c.id, uN(c.name) + ' ••' + c.last4, cf)).join('')}</select>
         ${can('jepost') ? `<button type="button" class="btn pri sm" id="ccpost">${esc(tr('ترحيل المحدد'))}</button>` : ''}</div></div>
       ${tbl([{ t: '', h: t => t.status === 'explained' && can('jepost') ? `<input type="checkbox" data-cck="${t.id}" ${t.explained_by === (S.session && S.session.user && S.session.user.id) ? '' : 'checked'} aria-label="${esc(tr('ترحيل'))}" style="width:auto">` : '' },
         { t: 'التاريخ', h: t => fdate(t.day) }, { t: 'البطاقة', h: t => `<span data-nt>${esc(cn[t.card_id] || '')}</span>` }, { t: 'التاجر', h: t => `<span data-nt>${esc(t.merchant || '')}</span>` },
         { t: 'المبلغ', r: 1, h: t => `<span class="${n0(t.amount) < 0 ? 'ok' : ''}">${money(t.amount)}</span>` }, { t: 'الموظف', h: t => `<span data-nt>${esc(em[t.employee_id] || '—')}</span>` },
-        { t: 'الغرض', h: t => t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` + esc(t.purpose || '') : esc(t.purpose || '') + (t.exp_account ? ` <span class="small muted num">${esc(t.exp_account)}</span>` : '') + (n0(t.vat) ? ` <span class="small muted">${esc(tr('ضريبة'))} ${money(t.vat)}</span>` : '') },
-        { t: 'الحالة', h: t => ccBadge(t.status) + (t.note ? `<div class="small muted">${esc(t.note)}</div>` : '') },
+        { t: 'الغرض', h: t => t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` + esc(uT(t.purpose) || '') : esc(uT(t.purpose) || '') + (t.exp_account ? ` <span class="small muted num">${esc(t.exp_account)}</span>` : '') + (n0(t.vat) ? ` <span class="small muted">${esc(tr('ضريبة'))} ${money(t.vat)}</span>` : '') },
+        { t: 'الحالة', h: t => ccBadge(t.status) + (t.note ? `<div class="small muted">${esc(uN(t.note))}</div>` : '') },
         { t: '', h: t => ['new', 'explained'].includes(t.status) ? `<button type="button" class="btn sm" data-ccx="${t.id}">${esc(tr('بيان'))}</button> <button type="button" class="btn sm" data-cca="${t.id}">${esc(tr('إسناد'))}</button> <button type="button" class="btn sm" data-ccd="${t.id}">${esc(tr('استبعاد'))}</button> <button type="button" class="btn sm" data-ccr="${t.id}">${esc(tr('الفاتورة'))}</button>` : `<button type="button" class="btn sm" data-ccr="${t.id}">${esc(tr('الفاتورة'))}</button>` }],
         txs, { empty: 'لا توجد حركات' })}</div>
     ${sets.length ? `<div class="card"><h2>${esc(tr('سداد البطاقات'))}</h2>${tbl([{ t: 'التاريخ', h: s => fdate(s.date) }, { t: 'البطاقة', h: s => `<span data-nt>${esc(cn[s.card_id] || '')}</span>` }, { t: 'من حساب', h: s => `<span class="num">${esc(s.bank_account)}</span>` }, { t: 'المبلغ', r: 1, h: s => money(s.amount) }], sets)}</div>` : ''}`;
   const go = () => { const p = new URLSearchParams(); p.set('s', $('#ccs', page).value); if ($('#ccf', page).value) p.set('c', $('#ccf', page).value); location.hash = '#/cards?' + p; };
   $('#ccs', page).onchange = go; $('#ccf', page).onchange = go;
-  const cardForm = c => modal(c ? c.name : tr('بطاقة جديدة'), `<div class="fg">${field('اسم البطاقة', inp('name', c ? c.name : '', 'required maxlength="80" placeholder="' + esc(tr('بطاقة المشتريات')) + '"'))}
+  const cardForm = c => modal(c ? uN(c.name) : tr('بطاقة جديدة'), `<div class="fg">${field('اسم البطاقة', inp('name', c ? c.name : '', 'required maxlength="80" placeholder="' + esc(tr('بطاقة المشتريات')) + '"'))}
       ${field('آخر 4 أرقام', inp('last4', c ? c.last4 : '', 'required dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}
-      ${field('حامل البطاقة', `<select name="holder">${none(c && c.holder)}${emps.map(e => opt(e.id, e.full_name + (e.emp_no ? ' · ' + e.emp_no : ''), c && c.holder)).join('')}</select>`)}
+      ${field('حامل البطاقة', `<select name="holder">${none(c && c.holder)}${emps.map(e => opt(e.id, uT(e.full_name) + (e.emp_no ? ' · ' + e.emp_no : ''), c && c.holder)).join('')}</select>`)}
       ${field('حد البطاقة (اختياري)', inp('limit', c && c.limit ? c.limit : '', 'type="number" min="1" step="0.01"'))}
       ${c ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${c.active ? ' checked' : ''}> ${esc(tr('فعّالة'))}</label>` : ''}</div>
       <p class="muted small">${esc(tr('لا يُحفظ رقم البطاقة كاملا: آخر 4 أرقام فقط.'))}</p>`, {
@@ -85,13 +85,13 @@ VIEWS['#/cards'] = async page => {
     try { const rows = await cardRowsFromFile(file), r = await db.rpc('corp_card_import', { p_card: inpEl.dataset.cci, p_rows: rows });
       toast(tr('أُضيفت') + ' ' + r.added + (r.duplicates ? ' · ' + tr('مكررة') + ' ' + r.duplicates : '')); route(); } catch (e) { toast(e.message); } });
   $$('[data-ccp]', page).forEach(b => b.onclick = async () => { const c = cards.find(x => x.id === b.dataset.ccp), banks = (await accounts()).filter(a => a.parent_code === '1100' && !a.is_header);
-    modal(tr('سداد البطاقة') + ' ' + c.name, `<div class="fg">${field('المبلغ', inp('amount', Math.max(0, r2(n0(c.posted) - n0(c.paid))) || '', 'type="number" min="0.01" step="0.01" required'))}${field('التاريخ', inp('date', today(), 'type="date" required'))}
-        ${field('من حساب', `<select name="bank">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), '1120')).join('')}</select>`)}</div>`,
+    modal(tr('سداد البطاقة') + ' ' + uN(c.name), `<div class="fg">${field('المبلغ', inp('amount', Math.max(0, r2(n0(c.posted) - n0(c.paid))) || '', 'type="number" min="0.01" step="0.01" required'))}${field('التاريخ', inp('date', today(), 'type="date" required'))}
+        ${field('من حساب', `<select name="bank">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || uN(a.name)), '1120')).join('')}</select>`)}</div>`,
       { ok: 'ترحيل', onOk: async f => { await db.rpc('corp_card_settle', { p_card: c.id, p: { amount: +f.amount, date: f.date, bank: f.bank } }); toast(tr('تم الترحيل')); route(); } }); });
   $$('[data-ccx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.ccx), true));
   $$('[data-ccr]', page).forEach(b => b.onclick = () => cardReceiptOpen(b.dataset.ccr).catch(e => toast(e.message)));
   $$('[data-cca]', page).forEach(b => b.onclick = () => { const t = txs.find(x => x.id === b.dataset.cca);
-    modal(tr('إسناد الحركة لموظف'), `<div class="fg">${field('الموظف', `<select name="e">${none(t.employee_id)}${emps.map(e => opt(e.id, e.full_name, t.employee_id)).join('')}</select>`)}</div>`,
+    modal(tr('إسناد الحركة لموظف'), `<div class="fg">${field('الموظف', `<select name="e">${none(t.employee_id)}${emps.map(e => opt(e.id, uT(e.full_name), t.employee_id)).join('')}</select>`)}</div>`,
       { onOk: async f => { await db.rpc('corp_card_assign', { p_txn: t.id, p_emp: blank(f.e) }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-ccd]', page).forEach(b => b.onclick = () => modal(tr('استبعاد الحركة'), `<p class="muted small">${esc(tr('مثل سداد البطاقة نفسه أو حركة مكررة: لا تُرحّل.'))}</p><div class="fg">${field('السبب', inp('r', '', 'required maxlength="300"'), 'wide')}</div>`,
     { ok: 'استبعاد', onOk: async f => { await db.rpc('corp_card_exclude', { p_txn: b.dataset.ccd, p_reason: f.r }); toast(tr('تم')); route(); } }));
@@ -106,7 +106,7 @@ VIEWS['#/mycards'] = async page => {
   const cn = {}; cards.forEach(c => cn[c.id] = c.name + ' ••' + c.last4);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('حركات بطاقة الشركة'))}</h1><div class="muted">${esc(tr('لكل حركة: اكتب غرضها وارفع صورة فاتورتها، أو حدّدها مشتريات شخصية تُسترد منك.'))}</div></div></div>
     <div class="card">${tbl([{ t: 'التاريخ', h: t => fdate(t.day) }, { t: 'البطاقة', h: t => `<span data-nt>${esc(cn[t.card_id] || '••')}</span>` }, { t: 'التاجر', h: t => `<span data-nt>${esc(t.merchant || '')}</span>` },
-      { t: 'المبلغ', r: 1, h: t => money(t.amount) }, { t: 'الغرض', h: t => (t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` : '') + esc(t.purpose || '') }, { t: 'الحالة', h: t => ccBadge(t.status) },
+      { t: 'المبلغ', r: 1, h: t => money(t.amount) }, { t: 'الغرض', h: t => (t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` : '') + esc(uT(t.purpose) || '') }, { t: 'الحالة', h: t => ccBadge(t.status) },
       { t: '', h: t => ['new', 'explained'].includes(t.status) ? `<button type="button" class="btn sm ${t.status === 'new' ? 'pri' : ''}" data-mcx="${t.id}">${esc(tr(t.status === 'new' ? 'بيان' : 'تعديل'))}</button>` : '' }], txs, { empty: 'لا توجد حركات' })}</div>`;
   $$('[data-mcx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.mcx), false));
 };
@@ -128,20 +128,20 @@ VIEWS['#/lessor'] = async page => {
     <div class="card"><h2>${esc(tr('الدفعات المتبقية حسب السنة (غير مخصومة)'))}</h2>${mat.length ? tbl([{ t: 'الفترة', h: m => esc(yl(+m.year)) }, { t: 'المبلغ قبل الضريبة', r: 1, h: m => money(m.amount) }], mat,
       { foot: `<td><b>${esc(tr('الإجمالي'))}</b></td><td class="r"><b>${money(mat.reduce((a, m) => a + n0(m.amount), 0))}</b></td>`, search: false }) : `<p class="muted small">${esc(tr('لا دفعات متبقية'))}</p>`}
       <p class="muted small">${esc(tr('إفصاح تحليل الاستحقاق للمؤجر: دفعات الإيجار غير المخصومة لكل سنة من السنوات الخمس القادمة ثم ما بعدها (المعيار الدولي 16، الفقرة 97).'))}</p></div>
-    <div class="card">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العقار أو المعدة', h: r => esc(r.subject) + `<div class="small muted" data-nt>${esc(pm[r.party_id] || '')}</div>` },
+    <div class="card">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العقار أو المعدة', h: r => esc(uT(r.subject)) + `<div class="small muted" data-nt>${esc(pm[r.party_id] || '')}</div>` },
       { t: 'من', h: r => fdate(r.start_date) }, { t: 'إلى', h: r => fdate(r.ended_on || r.end_date) }, { t: 'الإيجار', r: 1, h: r => money(r.rent) + `<div class="small muted">${esc(tr(EV[r.every]))}</div>` },
       { t: 'التأمين', r: 1, h: r => n0(r.deposit) ? money(r.deposit) + `<div class="small muted">${esc(tr({ none: 'لم يُستلم', held: 'محتفظ به', returned: 'رُدّ' }[r.deposit_status]))}</div>` : '—' },
       { t: 'الحالة', h: r => `<span class="badge ${LSR_ST[r.status][1]}">${esc(tr(LSR_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد عقود', onRow: true })}</div></div>`;
   $('#lsrp', page).onclick = () => printBlock($('#lsrr', page), tr('عقود التأجير (المؤجر)'));
   const form = r => modal(r ? r.no : tr('عقد تأجير'), `<div class="fg">${field('العقار أو المعدة المؤجرة', inp('subject', r ? r.subject : '', 'required maxlength="200"'), 'wide')}
-      ${field('المستأجر (عميل)', `<select name="party" required>${none(r && r.party_id)}${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}
+      ${field('المستأجر (عميل)', `<select name="party" required>${none(r && r.party_id)}${parties.map(p => opt(p.id, uN(p.name), r && r.party_id)).join('')}</select>`)}
       ${field('من', inp('start', r ? r.start_date : today(), 'type="date" required'))}${field('إلى', inp('end', r ? r.end_date : '', 'type="date" required'))}
       ${field('الإيجار لكل فترة (قبل الضريبة)', inp('rent', r ? r.rent : '', 'type="number" min="0.01" step="0.01" required'))}
       ${field('الدورية', `<select name="every">${[1, 3, 6, 12].map(v => opt(v, tr(EV[v]), r ? r.every : 1)).join('')}</select>`)}
       ${field('الفوترة', `<select name="advance">${opt('true', tr('مقدما (أول الفترة)'), String(r ? r.advance : true))}${opt('false', tr('مؤخرا (آخر الفترة)'), String(r ? r.advance : true))}</select>`)}
       ${field('نسبة ضريبة القيمة المضافة %', inp('vat', r ? r.vat_rate : 15, 'type="number" min="0" max="100" step="0.01"'))}
       ${field('تأمين مسترد', inp('deposit', r ? r.deposit : 0, 'type="number" min="0" step="0.01"'))}
-      ${brs.length ? field('الفرع', `<select name="branch">${none(r && r.branch_id, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>
+      ${brs.length ? field('الفرع', `<select name="branch">${none(r && r.branch_id, tr('المنشأة كلها'))}${brs.map(b => opt(b.id, uN(b.name), r && r.branch_id)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>
       <p class="muted small">${esc(tr('نسبة الضريبة يحددها محاسب المنشأة حسب نوع العقار (السكني يختلف عن التجاري)، وتُطبق فقط إذا كانت المنشأة مسجلة في ضريبة القيمة المضافة.'))}</p>`, {
     onOk: async f => { await db.rpc('lessor_lease_save', { p_company: S.cid, p: { id: r ? r.id : null, party: f.party, subject: f.subject, start: f.start, end: f.end, rent: +f.rent, every: +f.every, advance: f.advance === 'true', vat: +f.vat, deposit: +f.deposit || 0, note: f.note, ...(brs.length ? { branch: f.branch || '' } : {}) } });
       toast(tr('تم الحفظ')); route(); } });
@@ -150,7 +150,7 @@ VIEWS['#/lessor'] = async page => {
   bindRows(page, rows, async r => {
     const [bills, deps, banks] = await Promise.all([db.get('lessor_lease_bills', { lease_id: 'eq.' + r.id, order: 'period_start' }), db.get('lessor_lease_deposits', { lease_id: 'eq.' + r.id, order: 'created_at' }),
       accounts().then(a => a.filter(x => x.parent_code === '1100' && !x.is_header)).catch(() => [])]);
-    const d = modal(r.no + ' · ' + r.subject, `<p class="small"><span data-nt>${esc(pm[r.party_id] || '')}</span> · ${fdate(r.start_date)} – ${fdate(r.ended_on || r.end_date)} · ${money(r.rent)} ${esc(tr(EV[r.every]))} · ${esc(tr(r.advance ? 'مقدما' : 'مؤخرا'))}${r.end_reason ? ' · ' + esc(r.end_reason) : ''}</p>
+    const d = modal(r.no + ' · ' + uT(r.subject), `<p class="small"><span data-nt>${esc(pm[r.party_id] || '')}</span> · ${fdate(r.start_date)} – ${fdate(r.ended_on || r.end_date)} · ${money(r.rent)} ${esc(tr(EV[r.every]))} · ${esc(tr(r.advance ? 'مقدما' : 'مؤخرا'))}${r.end_reason ? ' · ' + esc(r.end_reason) : ''}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap">${r.status === 'draft' && can('sales') ? `<button type="button" class="btn sm pri" id="lsa">${esc(tr('تفعيل العقد'))}</button><button type="button" class="btn sm" id="lse">${esc(tr('تعديل'))}</button><button type="button" class="btn sm danger" id="lsc">${esc(tr('إلغاء'))}</button>` : ''}
         ${r.status === 'active' && can('sales') ? `<button type="button" class="btn sm" id="lsend">${esc(tr('إنهاء العقد'))}</button>` : ''}
         ${can('jepost') && n0(r.deposit) && r.deposit_status === 'none' ? `<button type="button" class="btn sm" id="lsdi">${esc(tr('استلام التأمين'))}</button>` : ''}${can('jepost') && r.deposit_status === 'held' ? `<button type="button" class="btn sm" id="lsdo">${esc(tr('رد التأمين'))}</button>` : ''}</div>
@@ -164,7 +164,7 @@ VIEWS['#/lessor'] = async page => {
     if ($('#lsend', d)) $('#lsend', d).onclick = () => act('ended', tr('إنهاء العقد'), field('تاريخ الإنهاء', inp('d', today(), 'type="date" required'))
       + `<p class="muted small wide">${esc(tr('ما فُوتر مقدما بعد تاريخ الإنهاء يُعاد للمستأجر بإشعار دائن على فاتورته (الأيام غير المستخدمة)، ويحتاج ذلك صلاحية الإشعارات الدائنة.'))}</p>`);
     const dep = kind => modal(tr(kind === 'receive' ? 'استلام التأمين' : 'رد التأمين') + ' · ' + money(r.deposit), `<div class="fg">${field('التاريخ', inp('date', today(), 'type="date" required'))}
-        ${field(kind === 'receive' ? 'إلى حساب' : 'من حساب', `<select name="account">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), '1120')).join('')}</select>`)}
+        ${field(kind === 'receive' ? 'إلى حساب' : 'من حساب', `<select name="account">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || uN(a.name)), '1120')).join('')}</select>`)}
         ${kind === 'return' ? field('المحتجز (تلفيات أو إيجار غير مدفوع)', inp('kept', 0, 'type="number" min="0" step="0.01"')) + field('سبب الاحتجاز', inp('reason', '', 'maxlength="200"'), 'wide') : ''}</div>`,
       { ok: 'ترحيل', onOk: async f => { await db.rpc('lessor_deposit', { p_id: r.id, p: { kind, date: f.date, account: f.account, kept: +f.kept || 0, reason: f.reason || '' } }); toast(tr('تم الترحيل')); route(); } });
     if ($('#lsdi', d)) $('#lsdi', d).onclick = () => dep('receive');
@@ -182,7 +182,7 @@ VIEWS['#/segments'] = async page => {
     can('reports') ? db.rpc('segment_report', { p_company: S.cid, p_from: from, p_to: to }).catch(e => ({ err: e.message })) : null]);
   const BAS = { branch: 'الفروع', cc: 'مراكز التكلفة', dim: 'بُعد تحليلي' };
   const memName = (b, id) => { const x = b === 'branch' ? brs.find(v => v.id === id) : b === 'cc' ? ccs.find(v => v.id === id) : vals.find(v => v.id === id); return x ? x.code + ' · ' + x.name : '—'; };
-  const rows = rep && rep.rows ? rep.rows : [], tot = rep && rep.total ? rep.total : {}, nm = r => r.unallocated ? tr('غير موزع') : (LANG === 'en' && r.name_en) || r.name;
+  const rows = rep && rep.rows ? rep.rows : [], tot = rep && rep.total ? rep.total : {}, nm = r => r.unallocated ? tr('غير موزع') : (LANG === 'en' && r.name_en) || uN(r.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التقارير القطاعية (المعيار الدولي 8)'))}</h1><div class="muted">${esc(tr('القطاع جزء من المنشأة تراجع الإدارة نتائجه منفصلة. حدّد القطاعات على أساس واحد (الفروع أو مراكز التكلفة أو قيم بُعد تحليلي)، ويجمع وعد إيرادات كل قطاع ومصروفاته وأصوله والتزاماته من القيود، مع مطابقة المجموع لأرقام المنشأة.'))}</div></div>
       <div class="row" style="gap:6px;align-items:end;flex-wrap:wrap">${field('من', `<input type="date" id="sgf" value="${esc(from)}">`)}${field('إلى', `<input type="date" id="sgt" value="${esc(to)}">`)}
         <button type="button" class="btn" id="sgx">Excel</button><button type="button" class="btn" id="sgp">${esc(tr('طباعة'))}</button>${can('coa') ? `<button type="button" class="btn pri" id="sgn">+ ${esc(tr('قطاع'))}</button>` : ''}</div></div>
@@ -202,7 +202,7 @@ VIEWS['#/segments'] = async page => {
     ...rows.map(r => [nm(r), n0(r.revenue), n0(r.expense), n0(r.profit), n0(r.assets), n0(r.liabilities)]), [tr('إجمالي المنشأة'), n0(tot.revenue), n0(tot.expense), n0(tot.profit), n0(tot.assets), n0(tot.liabilities)]] }]), 'segments-' + to + '.xlsx');
   const form = s => { const b0 = s ? s.basis : (segs.find(x => x.active) || {}).basis || 'branch';
     const opts = b => b === 'branch' ? brs.map(x => [x.id, x.code + ' · ' + x.name]) : b === 'cc' ? ccs.map(x => [x.id, ccName(x)]) : vals.map(x => [x.id, ((dims.find(d0 => d0.slot === x.slot) || {}).name || '') + ' · ' + x.code + ' · ' + x.name]);
-    const d = modal(s ? s.name : tr('قطاع جديد'), `<div class="fg">${field('الرمز', inp('code', s ? s.code : '', 'required maxlength="20"'))}${field('الاسم', inp('name', s ? s.name : '', 'required maxlength="80"'))}${enF('name_en', s ? s.name_en || '' : '')}
+    const d = modal(s ? uN(s.name) : tr('قطاع جديد'), `<div class="fg">${field('الرمز', inp('code', s ? s.code : '', 'required maxlength="20"'))}${field('الاسم', inp('name', s ? s.name : '', 'required maxlength="80"'))}${enF('name_en', s ? s.name_en || '' : '')}
         ${field('الأساس', `<select name="basis" id="sgb">${Object.keys(BAS).map(k => opt(k, tr(BAS[k]), b0)).join('')}</select>`)}
         ${field('يشمل', `<div id="sgm" class="small" style="max-height:220px;overflow:auto"></div>`, 'wide')}
         ${s ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${s.active ? ' checked' : ''}> ${esc(tr('فعّال'))}</label>` : ''}</div>`, {
@@ -238,7 +238,7 @@ VIEWS['#/eps'] = async page => {
       <tr><td><b>${esc(tr('ربحية السهم المخفضة'))}</b>${x.antidilutive ? ` <span class="badge">${esc(tr('الأسهم المحتملة مستبعدة لأنها ترفع الربحية'))}</span>` : ''}</td><td class="r num"><b>${f4(x.diluted)}</b></td></tr></tbody></table></div>
       ${n0(x.wavg) ? '' : `<p class="note small">${esc(tr('سجّل الرصيد الافتتاحي للأسهم أولا.'))}</p>`}</div>` : ''}</div>
     <div class="card"><h2>${esc(tr('سجل الأسهم العادية'))}</h2>${tbl([{ t: 'التاريخ', h: e => fdate(e.date) }, { t: 'الحركة', h: e => esc(tr(K[e.kind])) }, { t: 'العدد أو المعامل', r: 1, h: e => `<span class="num">${e.kind === 'split' ? '× ' + nf(e.shares) : nf(e.shares)}</span>` },
-      { t: 'ملاحظة', h: e => esc(e.note || '') }, { t: '', h: e => can('coa') ? `<button type="button" class="btn sm" data-epv="${e.id}">${esc(tr('إلغاء'))}</button>` : '' }], evs, { empty: 'لا توجد حركات', search: false })}</div>`;
+      { t: 'ملاحظة', h: e => esc(uN(e.note) || '') }, { t: '', h: e => can('coa') ? `<button type="button" class="btn sm" data-epv="${e.id}">${esc(tr('إلغاء'))}</button>` : '' }], evs, { empty: 'لا توجد حركات', search: false })}</div>`;
   const go = () => { const p = new URLSearchParams({ from: $('#epf', page).value, to: $('#ept', page).value }); if ($('#eppr', page).value) p.set('pref', $('#eppr', page).value);
     if ($('#epds', page).value) p.set('ds', $('#epds', page).value); if ($('#epdp', page).value) p.set('dp', $('#epdp', page).value); location.hash = '#/eps?' + p; };
   $('#epgo', page).onclick = go;

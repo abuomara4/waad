@@ -228,6 +228,34 @@ with sync_playwright() as pw:
             gone.clear(); h.goto('https://site.test/%s/%s' % (l, os.path.basename(p)), wait_until='domcontentloaded'); h.wait_for_timeout(40)
             for x in gone: miss.setdefault(x, l + '/' + os.path.basename(p))
     ok(not miss, 'website: no page of the language folders asks for a file that does not exist %s' % sorted(miss.items())[:4])
+    # G36: the bar at the top fits in every language and width (the Filipino one was wider than a laptop); G43, G44: the partner form
+    wide = []; g2 = c2.new_page()
+    for w in (360, 390, 1001, 1100, 1280, 1366, 1440):
+        g2.set_viewport_size({'width': w, 'height': 800})
+        for l in LANGS:
+            for p in ('index.html', 'partners.html', 'pricing.html'):
+                g2.goto('https://site.test/' + (l + '/' if l else '') + p, wait_until='load'); g2.evaluate('document.fonts.ready')
+                o = g2.evaluate("""() => { const W = document.documentElement.clientWidth, b = [...document.querySelectorAll('header .bar > *, header nav a')].filter(x => x.offsetWidth).map(x => x.getBoundingClientRect());
+                  return Math.round(Math.max(document.documentElement.scrollWidth - W, Math.max(...b.map(r => r.right)) - W, -Math.min(...b.map(r => r.left)))); }""")
+                if o > 0: wide.append((w, l or 'ar', p, o))
+    ok(not wide, 'website: no page is wider than the screen and every button of the bar is on it, seven languages, 360 to 1440 %s' % wide[:4])
+    g2.set_viewport_size({'width': 1280, 'height': 800}); g2.goto('https://site.test/tl/index.html', wait_until='load')
+    if g2.locator('#mn').is_visible(): g2.click('#mn')
+    ok(g2.locator('#nl a[data-page=pricing]').is_visible() and g2.evaluate("document.querySelector('#nl a[data-page=pricing]').getBoundingClientRect().right <= innerWidth"), 'website: the menu of the Filipino page opens on a laptop')
+    vis = lambda: [i for i in ('lfback', 'lfnext', 'lfsend') if g2.locator('#' + i).is_visible()]
+    arab = []
+    for l in LANGS:
+        g2.goto('https://site.test/' + (l + '/' if l else '') + 'partners.html', wait_until='load')
+        t = ' '.join(g2.locator('#lfap option').all_inner_texts())
+        if l not in ('', 'ur') and re.search('[\u0621-\u064a]', t): arab.append(l)
+        if l == 'ur' and 'مكتب محاماة' in t: arab.append(l)
+    ok(not arab, 'partners (G37): office types and cities in the language of the page %s' % arab)
+    g2.goto('https://site.test/partners.html', wait_until='load'); s1 = vis()
+    g2.fill('#lfap [name=name]', 'مكتب'); g2.select_option('#lfap [name=ft]', 'individual'); g2.fill('#lfap [name=lic]', 'L-1'); g2.select_option('#lfap [name=city]', 'الرياض'); g2.fill('#lfap [name=addr]', 'حي العليا'); g2.fill('#lfap [name=cnt]', '2'); g2.check('#lfap [name=sp] >> nth=0'); g2.click('#lfnext'); s2 = vis()
+    g2.fill('#lfap [name=contact]', 'محام'); g2.select_option('#lfap [name=role]', 'owner'); g2.fill('#lfap [name=plic]', '٤٤١'); g2.fill('#lfap [name=email]', 'f@example.com')
+    g2.evaluate("document.querySelector('#lfap [name=phone]').value = '٠٥٥١١١٠٠٠٠'"); g2.click('#lfnext'); s3 = vis()   # set without typing, as an autofill does
+    ok(s1 == ['lfnext'] and s2 == ['lfback', 'lfnext'], 'partners (G43): «next» alone on the first step, «back» and «next» on the second %s' % [s1, s2])
+    ok(s3 == ['lfback', 'lfsend'], 'partners (G44): a mobile in Arabic digits passes, and «send» shows on the last step only %s %s' % (s3, g2.inner_text('#lfmsg')))
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)

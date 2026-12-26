@@ -12,7 +12,7 @@ VIEWS['#/reviews'] = async (page, arg) => {
   const cyc = {}; cycles.forEach(c => cyc[c.id] = c);
   const mine = revs.filter(r => r.employee_id === S.emp && r.status === 'approved');
   const team = revs.filter(r => S.emp && r.reviewer_id === S.emp && r.employee_id !== S.emp && cyc[r.cycle_id] && cyc[r.cycle_id].status === 'open');
-  const nm = id => esc((em[id] || {}).full_name || '—');
+  const nm = id => esc(uT((em[id] || {}).full_name) || '—');
   // #17 performance indicators and a ratings chart, shown to HR and the owner
   let perfCard = '';
   if (hr) {
@@ -21,7 +21,7 @@ VIEWS['#/reviews'] = async (page, arg) => {
       const rs = revs.filter(r => r.cycle_id === lastCyc.id), done = rs.filter(r => r.status === 'approved');
       const avg = done.length ? done.reduce((a, r) => a + n0(r.overall), 0) / done.length : 0;
       const bars = [1, 2, 3, 4, 5].map(k => ({ label: String(k), values: [done.filter(r => Math.round(n0(r.overall)) === k).length] }));
-      perfCard = `<div class="card"><h2 style="margin-top:0">مؤشرات الأداء: ${esc(lastCyc.name)}</h2>
+      perfCard = `<div class="card"><h2 style="margin-top:0">مؤشرات الأداء: ${esc(uN(lastCyc.name))}</h2>
         <div class="grid" style="margin:12px 0 4px">
           <div class="card kpi"><div class="muted small">نسبة الإنجاز</div><div class="v num">${rs.length ? Math.round(done.length / rs.length * 100) : 0}%</div><div class="muted small"><span class="num">${done.length}/${rs.length}</span> معتمد</div></div>
           <div class="card kpi"><div class="muted small">متوسط التقييم</div><div class="v num">${avg ? avg.toFixed(2) : '—'}</div><div class="muted small">من 5</div></div>
@@ -33,8 +33,8 @@ VIEWS['#/reviews'] = async (page, arg) => {
   }
   page.innerHTML = `<div class="head"><div><h1>تقييم الأداء</h1><div class="muted">أهداف بأوزان ودرجات من 1 إلى 5، يقيّم المدير المباشر وتعتمد الموارد البشرية ثم يطّلع الموظف</div></div>${hr ? '<button class="btn pri" id="nc">دورة تقييم جديدة</button>' : ''}</div>
     ${perfCard}
-    ${team.length ? `<h2>تقييم فريقي</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'الدورة', h: r => esc(cyc[r.cycle_id].name) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], team, { onRow: true })}<div style="height:18px"></div>` : ''}
-    ${S.emp ? `<h2>تقييماتي</h2>${tbl([{ t: 'الدورة', h: r => esc((cyc[r.cycle_id] || {}).name || '') }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }, { t: 'الاطلاع', h: r => r.ack_at ? '<span class="badge ok">اطّلعت</span>' : '<span class="badge wait">بانتظار اطلاعك</span>' }], mine, { empty: 'لا توجد تقييمات معتمدة لك بعد', onRow: true })}<div style="height:18px"></div>` : ''}
+    ${team.length ? `<h2>تقييم فريقي</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'الدورة', h: r => esc(uN(cyc[r.cycle_id].name)) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], team, { onRow: true })}<div style="height:18px"></div>` : ''}
+    ${S.emp ? `<h2>تقييماتي</h2>${tbl([{ t: 'الدورة', h: r => esc(uN((cyc[r.cycle_id] || {}).name) || '') }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }, { t: 'الاطلاع', h: r => r.ack_at ? '<span class="badge ok">اطّلعت</span>' : '<span class="badge wait">بانتظار اطلاعك</span>' }], mine, { empty: 'لا توجد تقييمات معتمدة لك بعد', onRow: true })}<div style="height:18px"></div>` : ''}
     ${hr ? `<h2>دورات التقييم</h2>${tbl([{ t: 'الدورة', k: 'name' }, { t: 'الفترة', h: c => fdate(c.period_start) + ' → ' + fdate(c.period_end) }, { t: 'الإنجاز', h: c => { const rs = revs.filter(r => r.cycle_id === c.id); return `<span class="num">${rs.filter(r => r.status === 'approved').length}/${rs.length}</span>`; } }, { t: 'الحالة', h: c => c.status === 'open' ? '<span class="badge info">مفتوحة</span>' : '<span class="badge">مغلقة</span>' }], cycles, { empty: 'لم تبدأ أي دورة تقييم', onRow: true })}` : ''}`;
   const tbls = $$('.tw', page); let i = 0;
   if (typeof feedbackMine === 'function') feedbackMine(page, em).catch(() => {});
@@ -44,7 +44,7 @@ VIEWS['#/reviews'] = async (page, arg) => {
   // 0337: an upper manager reads the submitted and approved reviews of his whole tree (the reviewer is the direct manager)
   const wider = !hr && S.emp ? revs.filter(r => r.reviewer_id !== S.emp && r.employee_id !== S.emp && r.status !== 'draft' && cyc[r.cycle_id]) : [];
   if (wider.length) { const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = `<h2 style="margin-top:0">${esc(tr('تقييمات الفرق تحت مشرفيك'))}</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'المقيّم', h: r => nm(r.reviewer_id) }, { t: 'الدورة', h: r => esc(cyc[r.cycle_id].name) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], wider, { onRow: true })}<p class="muted small">${esc(tr('للاطلاع فقط: يقيّم المدير المباشر وتعتمد الموارد البشرية.'))}</p>`;
+    c.innerHTML = `<h2 style="margin-top:0">${esc(tr('تقييمات الفرق تحت مشرفيك'))}</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'المقيّم', h: r => nm(r.reviewer_id) }, { t: 'الدورة', h: r => esc(uN(cyc[r.cycle_id].name)) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], wider, { onRow: true })}<p class="muted small">${esc(tr('للاطلاع فقط: يقيّم المدير المباشر وتعتمد الموارد البشرية.'))}</p>`;
     page.appendChild(c); bindRows(c, wider, r => reviewView(r, em, cyc[r.cycle_id], {})); }
   if ($('#nc', page)) $('#nc', page).onclick = () => { const y = new Date().getFullYear();
     modal('دورة تقييم جديدة', `<div class="fg">${field('اسم الدورة', inp('n', 'تقييم الأداء ' + y))}${enF('ne', 'Performance review ' + y)}${field('من', `<input type="date" name="s" value="${y}-01-01">`)}${field('إلى', `<input type="date" name="e" value="${y}-12-31">`)}</div><p class="muted small">يُنشأ تقييم لكل موظف على رأس العمل، ويكون المقيّم مديره المباشر. من ليس له مدير مباشر تقيّمه الموارد البشرية.</p>`, {
@@ -54,9 +54,9 @@ async function reviewCycle(page, id) {
   const [[c], revs, em] = await Promise.all([db.get('review_cycles', { id: 'eq.' + id }), db.get('reviews', { cycle_id: 'eq.' + id }), employeesMap()]);
   if (!c) throw new Error('الدورة غير موجودة');
   revs.sort((a, b) => String((em[a.employee_id] || {}).emp_no).localeCompare(String((em[b.employee_id] || {}).emp_no)));
-  const nm = i => esc((em[i] || {}).full_name || '—');
+  const nm = i => esc(uT((em[i] || {}).full_name) || '—');
   const dist = [1, 2, 3, 4, 5].map(k => revs.filter(r => r.status === 'approved' && Math.round(+r.overall) === k).length);
-  page.innerHTML = `<div class="head"><div><a href="#/reviews" class="small back">تقييم الأداء</a><h1>${esc(c.name)} ${c.status === 'open' ? '<span class="badge info">مفتوحة</span>' : '<span class="badge">مغلقة</span>'}</h1><div class="muted">${fdate(c.period_start)} → ${fdate(c.period_end)}</div></div>${c.status === 'open' ? `<button class="btn" id="cadd">${esc(tr('إضافة الموظفين الجدد'))}</button><button class="btn" id="cl">إغلاق الدورة</button>` : ''}</div>
+  page.innerHTML = `<div class="head"><div><a href="#/reviews" class="small back">تقييم الأداء</a><h1>${esc(uN(c.name))} ${c.status === 'open' ? '<span class="badge info">مفتوحة</span>' : '<span class="badge">مغلقة</span>'}</h1><div class="muted">${fdate(c.period_start)} → ${fdate(c.period_end)}</div></div>${c.status === 'open' ? `<button class="btn" id="cadd">${esc(tr('إضافة الموظفين الجدد'))}</button><button class="btn" id="cl">إغلاق الدورة</button>` : ''}</div>
     <div class="grid" style="margin-bottom:16px">${[5, 4, 3, 2, 1].map(k => `<div class="card kpi"><div class="muted small">${esc(RATING[k])}</div><div class="v num">${dist[k - 1]}</div></div>`).join('')}</div>
     ${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'المقيّم', h: r => r.reviewer_id ? nm(r.reviewer_id) : '<span class="muted">الموارد البشرية</span>' }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }, { t: 'اطلاع الموظف', h: r => r.ack_at ? '<span class="badge ok">اطّلع</span>' : '—' }], revs, { onRow: true })}`;
   bindRows(page, revs, r => r.status === 'submitted' ? reviewView(r, em, c, { decide: true }) : r.status === 'draft' && c.status === 'open' ? reviewForm(r, em, c) : reviewView(r, em, c));
@@ -66,7 +66,7 @@ async function reviewCycle(page, id) {
 function reviewForm(r, em, c) {
   const goals = (r.goals && r.goals.length ? r.goals : [{ t: '', w: 100, s: null, c: '' }]).map(g => Object.assign({}, g));
   const e = em[r.employee_id] || {};
-  const d = modal('تقييم ' + (e.full_name || ''), `<p class="muted small">${esc(c.name)} · ${esc(e.job_title || '')}${r.hr_comment ? ` · <span class="bad">ملاحظة الموارد البشرية: ${esc(r.hr_comment)}</span>` : ''}</p>
+  const d = modal('تقييم ' + (uT(e.full_name) || ''), `<p class="muted small">${esc(uN(c.name))} · ${esc(uN(e.job_title) || '')}${r.hr_comment ? ` · <span class="bad">ملاحظة الموارد البشرية: ${esc(r.hr_comment)}</span>` : ''}</p>
     <div class="tw"><table><thead><tr><th>الهدف</th><th>الوزن %</th><th>الدرجة</th><th>تعليق</th><th></th></tr></thead><tbody id="gl"></tbody></table></div>
     <div class="row" style="margin:8px 0 14px"><button type="button" class="btn sm" id="ga">+ هدف</button><span class="sp" style="flex:1"></span><span class="small">مجموع الأوزان: <b class="num" id="gw"></b>% · النتيجة: <b id="go"></b></span></div>
     <div class="fg">${field('نقاط القوة', `<textarea name="st" rows="2">${esc(r.strengths || '')}</textarea>`, 'wide')}${field('مجالات التطوير', `<textarea name="im" rows="2">${esc(r.improvements || '')}</textarea>`, 'wide')}${field('تعليق المقيّم', `<textarea name="cm" rows="2">${esc(r.manager_comment || '')}</textarea>`, 'wide')}</div>
@@ -95,7 +95,7 @@ function reviewForm(r, em, c) {
 }
 function reviewView(r, em, c, { decide, ack } = {}) {
   const e = em[r.employee_id] || S.myEmp || {};
-  const body = `<p><b>${esc(e.full_name || '')}</b> <span class="muted">${esc(c ? c.name : '')}</span> ${rvBadge(r.status)}</p>
+  const body = `<p><b>${esc(uT(e.full_name) || '')}</b> <span class="muted">${esc(c ? uN(c.name) : '')}</span> ${rvBadge(r.status)}</p>
     <div class="tw"><table><thead><tr><th>الهدف</th><th class="r">الوزن</th><th class="r">الدرجة</th><th>تعليق</th></tr></thead><tbody>${(r.goals || []).map(g => `<tr><td>${esc(g.t)}</td><td class="r num">${esc(g.w)}%</td><td class="r num">${g.s ? esc(g.s) : '—'}</td><td>${esc(g.c || '')}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>النتيجة</td><td></td><td class="r" colspan="2">${ratingTxt(r.overall)}</td></tr></tfoot></table></div>
     ${r.strengths ? `<p><b>نقاط القوة:</b> ${esc(r.strengths)}</p>` : ''}${r.improvements ? `<p><b>مجالات التطوير:</b> ${esc(r.improvements)}</p>` : ''}${r.manager_comment ? `<p><b>تعليق المقيّم:</b> ${esc(r.manager_comment)}</p>` : ''}
@@ -137,8 +137,8 @@ VIEWS['#/recruit'] = async (page, arg) => {
 let JDS = [], CV_SORT = false;
 function openingForm(o, deps) {
   const v = o || { positions: 1, status: 'open' };
-  modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, v.department_id)).join('')}</select>`)}
-    ${(JDS || []).length ? field('الوصف الوظيفي', `<select name="jd"><option value="">—</option>${JDS.map(j => opt(j.id, j.title, v.jd_id || '')).join('')}</select>`) : ''}${field('عدد الشواغر', inp('pos', v.positions, 'type="number" min="1" max="100"'))}${field('الحالة', `<select name="st">${Object.entries(OPEN_ST).map(([k, [t]]) => opt(k, t, v.status)).join('')}</select>`)}
+  modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
+    ${(JDS || []).length ? field('الوصف الوظيفي', `<select name="jd"><option value="">—</option>${JDS.map(j => opt(j.id, uT(j.title), v.jd_id || '')).join('')}</select>`) : ''}${field('عدد الشواغر', inp('pos', v.positions, 'type="number" min="1" max="100"'))}${field('الحالة', `<select name="st">${Object.entries(OPEN_ST).map(([k, [t]]) => opt(k, t, v.status)).join('')}</select>`)}
     ${field('الوصف', `<textarea name="desc" rows="4">${esc(v.description || '')}</textarea>`, 'wide')}${field('المتطلبات', `<textarea name="req" rows="3" maxlength="3000">${esc(v.requirements || '')}</textarea>`, 'wide')}
     <label class="row wide" style="gap:8px"><input type="checkbox" name="pub"${v.public ? ' checked' : ''}> ${esc(tr('تظهر في صفحة الوظائف العامة ويمكن التقديم عليها'))}</label></div>`, {
     onOk: async f => { if (f.title.length < 2) throw new Error('أدخل المسمى الوظيفي');
@@ -151,9 +151,9 @@ async function opening(page, id) {
   if (!o) throw new Error('الوظيفة غير موجودة');
   if (CV_SORT) cands.sort((a, b) => (b.cv_score == null ? -1 : b.cv_score) - (a.cv_score == null ? -1 : a.cv_score));   // «رتّب حسب المطابقة»
   const by = s => cands.filter(c => c.stage === s).length;
-  page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(o.title)} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span></h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
+  page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(uT(o.title))} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span></h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
     <div class="row"><button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
-    ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(o.description)}</div>` : ''}
+    ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(uT(o.description))}</div>` : ''}
     <div class="grid" style="margin-bottom:16px">${Object.keys(STAGES).map(s => `<div class="card kpi"><div class="muted small">${esc(STAGES[s])}</div><div class="v num">${by(s)}</div></div>`).join('')}</div>
     ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
   bindRows(page, cands, c => candidateForm(c, o, deps));
@@ -172,7 +172,7 @@ function candidateForm(c, o, deps) {
   const locked = v.stage === 'hired';
   const stages = Object.entries(STAGES).filter(([k]) => k !== 'hired' || locked);
   const local = v.interview_at ? new Date(new Date(v.interview_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-  const d = modal(c ? 'المرشح: ' + c.full_name : 'مرشح جديد: ' + o.title, `<div class="fg">
+  const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' + uT(o.title), `<div class="fg">
     ${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${enF('full_name_en', v.full_name_en)}${field('الجوال', inp('phone', v.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', v.email, 'dir="ltr" type="email"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
     ${field('الجنسية', `<select name="is_saudi">${opt('', tr('لم تُحدد'), v.is_saudi == null ? '' : '-')}${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
@@ -243,9 +243,9 @@ async function hireForm(c, o, deps) {
   const nums = Object.values(em).map(e => +e.emp_no).filter(n => n > 0);
   const next = String(nums.length ? Math.max(...nums) + 1 : 1000);
   const basic = c.expected_salary ? r2(c.expected_salary / 1.35) : '';
-  modal('تعيين ' + c.full_name, `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}${hireAsk(c)}
-    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, o.department_id)).join('')}</select>`)}${brF.html}
-    ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
+  modal('تعيين ' + uT(c.full_name), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}${hireAsk(c)}
+    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), o.department_id)).join('')}</select>`)}${brF.html}
+    ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')')).join('')}</select>`)}
     ${field('تاريخ المباشرة', `<input type="date" name="hd" value="${today()}">`)}${field('نهاية فترة التجربة (حد أقصى 180 يوما، م53)', '<input type="date" name="pe">')}
     ${field('الراتب الأساسي', inp('basic', basic, 'type="number" step="0.01" min="0" required'))}${field('بدل السكن', inp('housing', basic ? r2(basic * 0.25) : '', 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('transport', basic ? r2(basic * 0.10) : '', 'type="number" step="0.01" min="0"'))}</div>
     <p class="muted small">يُنشأ سجل الموظف ببيانات المرشح (الاسم والهوية والجوال والبريد). إذا اكتمل عدد الشواغر تُغلق الوظيفة تلقائيا.</p>`, {
@@ -291,11 +291,11 @@ async function training(page, id) {
   if (!t) throw new Error('الدورة غير موجودة');
   const inIt = new Set(att.map(a => a.employee_id));
   att.sort((a, b) => String((em[a.employee_id] || {}).emp_no).localeCompare(String((em[b.employee_id] || {}).emp_no)));
-  page.innerHTML = `<div class="head"><div><a href="#/training" class="small back">التدريب</a><h1>${esc(t.title)}</h1><div class="muted">${esc(t.provider || '')} · ${fdate(t.start_date)}${t.end_date ? ' → ' + fdate(t.end_date) : ''} · ${t.hours == null ? '' : t.hours + ' ساعة · '}<span class="num">${money(t.cost)}</span></div></div>
+  page.innerHTML = `<div class="head"><div><a href="#/training" class="small back">التدريب</a><h1>${esc(uT(t.title))}</h1><div class="muted">${esc(t.provider || '')} · ${fdate(t.start_date)}${t.end_date ? ' → ' + fdate(t.end_date) : ''} · ${t.hours == null ? '' : t.hours + ' ساعة · '}<span class="num">${money(t.cost)}</span></div></div>
     <div class="row"><button class="btn" id="et">تعديل الدورة</button><button class="btn pri" id="ad">إضافة متدربين</button></div></div>
-    ${tbl([{ t: 'الموظف', h: a => esc((em[a.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: a => `<span class="badge ${TA_ST[a.status][1]}">${esc(TA_ST[a.status][0])}</span>` }, { t: 'رقم الشهادة', h: a => `<span class="num">${esc(a.certificate_no || '—')}</span>` }, { t: 'انتهاء الشهادة', h: a => a.cert_expiry ? (a.cert_expiry < today() ? `<span class="badge bad">${fdate(a.cert_expiry)}</span>` : fdate(a.cert_expiry)) : '—' }], att, { empty: 'لم يُسجَّل متدربون', onRow: true })}`;
+    ${tbl([{ t: 'الموظف', h: a => esc(uT((em[a.employee_id] || {}).full_name) || '') }, { t: 'الحالة', h: a => `<span class="badge ${TA_ST[a.status][1]}">${esc(TA_ST[a.status][0])}</span>` }, { t: 'رقم الشهادة', h: a => `<span class="num">${esc(a.certificate_no || '—')}</span>` }, { t: 'انتهاء الشهادة', h: a => a.cert_expiry ? (a.cert_expiry < today() ? `<span class="badge bad">${fdate(a.cert_expiry)}</span>` : fdate(a.cert_expiry)) : '—' }], att, { empty: 'لم يُسجَّل متدربون', onRow: true })}`;
   bindRows(page, att, a => { const e = em[a.employee_id] || {};
-    const d = modal(e.full_name || '', `<div class="fg">${field('الحالة', `<select name="st">${Object.entries(TA_ST).map(([k, [x]]) => opt(k, x, a.status)).join('')}</select>`)}${field('رقم الشهادة', inp('cn', a.certificate_no, 'dir="ltr"'))}${field('تاريخ انتهاء الشهادة', `<input type="date" name="ce" value="${esc(a.cert_expiry || '')}">`)}</div>
+    const d = modal(uT(e.full_name) || '', `<div class="fg">${field('الحالة', `<select name="st">${Object.entries(TA_ST).map(([k, [x]]) => opt(k, x, a.status)).join('')}</select>`)}${field('رقم الشهادة', inp('cn', a.certificate_no, 'dir="ltr"'))}${field('تاريخ انتهاء الشهادة', `<input type="date" name="ce" value="${esc(a.cert_expiry || '')}">`)}</div>
       <button type="button" class="btn sm danger" id="rm" style="margin-top:12px">إزالة من الدورة</button>`, {
       onOk: async f => { await db.upd('training_attendees', { training_id: 'eq.' + id, employee_id: 'eq.' + a.employee_id }, { status: f.st, certificate_no: blank(f.cn), cert_expiry: blank(f.ce) }); route(); } });
     sureBtn($('#rm', d), async () => { try { await db.del('training_attendees', { training_id: 'eq.' + id, employee_id: 'eq.' + a.employee_id }); d.close(); route(); } catch (er) { showErr($('#merr', d), er); } }, tr('متأكد؟ اضغط مرة أخرى للإزالة')); });
@@ -361,8 +361,8 @@ VIEWS['#/hrreports'] = async page => {
     <div class="card"><h2>الإجازات المعتمدة في ${y}</h2>${tbl([{ t: 'النوع', h: k => esc(ltn[k] || k) }, { t: 'الأيام', r: 1, h: k => leaveBy[k] }], Object.keys(leaveBy), { empty: 'لا توجد إجازات معتمدة هذه السنة' })}</div>
     <div class="card"><h2>تنبيهات خلال 60 يوما</h2>${tbl([{ t: 'التاريخ', h: a => fdate(a.d) }, { t: 'التنبيه', h: a => esc(a.t) }, { t: 'الموظف', h: a => esc(a.n) }], alerts, { empty: 'لا توجد تنبيهات' })}</div>
     ${isHR() ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">العهد المسلّمة للموظفين</h2><span class="muted small">إجمالي القيمة: <b class="num">${money(custTotal)}</b></span></div>
-      ${tbl([{ t: 'الموظف', h: c => esc((em[c.employee_id] || {}).full_name || '—') }, { t: 'العهدة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'الرقم التسلسلي', h: c => esc(c.serial || '—') }, { t: 'القيمة', r: 1, h: c => c.value == null ? '—' : money(c.value) }, { t: 'تاريخ التسليم', h: c => fdate(c.issued_on) }], custody, { empty: 'لا توجد عهد مسلّمة حاليا' })}</div>` : ''}
-    ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(lastCyc.name)}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' · ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
+      ${tbl([{ t: 'الموظف', h: c => esc(uT((em[c.employee_id] || {}).full_name) || '—') }, { t: 'العهدة', h: c => esc((LANG === 'en' && c.name_en) || uN(c.name)) }, { t: 'الرقم التسلسلي', h: c => esc(c.serial || '—') }, { t: 'القيمة', r: 1, h: c => c.value == null ? '—' : money(c.value) }, { t: 'تاريخ التسليم', h: c => fdate(c.issued_on) }], custody, { empty: 'لا توجد عهد مسلّمة حاليا' })}</div>` : ''}
+    ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(uN(lastCyc.name))}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' · ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
   const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => (v = String(csvSafe(v)), /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v)).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
   $('#xd', page).onclick = () => dl('departments-' + today() + '.csv', [['القسم', 'العدد', 'سعودي', 'غير سعودي', 'الرواتب الشهرية'], ...groups.map(g => [g.n, g.l.length, g.l.filter(e => e.is_saudi).length, g.l.filter(e => !e.is_saudi).length, r2(g.l.reduce((a, e) => a + gross(e), 0))])]);
@@ -629,7 +629,7 @@ function importDialog() {
     const draw = wait => {
       const bad = items.filter(x => x.errs.length), warn = items.filter(x => !x.errs.length && x.warns.length), stop = bad.length || over || wait;
       box.innerHTML = `<div class="${bad.length || over ? 'err' : wait ? 'muted' : 'note'}" id="impst">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${over ? ` · ${esc(tr('عددهم مع الموظفين الحاليين أكثر من حد باقتك'))} (<span class="num">${cap}</span>)` : ''}${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : ''}${wait ? ` · <span class="num">${esc(wait)}</span> ${esc(tr('تجري مراجعة الأسطر'))}` : stop ? '' : '، جاهز للاستيراد'}${warn.length ? ` · ${warn.length} ${esc(tr('سطر عليه تنبيه، راجعه قبل الاستيراد'))}` : ''}</div>
-        ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => /^\d+(\.\d+)?$/.test(x.r.basic) ? money(x.r.basic) : `<span class="bad">${esc(x.r.basic || '—')}</span>` },
+        ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(uT(x.r.full_name)) }, { t: 'القسم', h: x => esc(uN(x.r.department) || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => /^\d+(\.\d+)?$/.test(x.r.basic) ? money(x.r.basic) : `<span class="bad">${esc(x.r.basic || '—')}</span>` },
           { t: 'الملاحظات', h: x => (x.errs.length ? `<span class="bad">${esc(x.errs.map(e => tr(e)).join('، '))}</span>` : wait ? '<span class="muted">…</span>' : '<span class="ok">✓</span>') + (x.warns.length ? ` <span class="small muted">⚠ ${esc(x.warns.map(e => tr(e)).join('، '))}</span>` : '') }], bad.concat(warn, items.filter(x => !x.errs.length && !x.warns.length)).slice(0, 300))}
         ${stop ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
       if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await importEmployees(items.map(x => x.r), k => { $('#go', d).textContent = tr('استيراد') + ' ' + k + ' / ' + items.length; }).finally(() => { cache.emps = null; }); cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };
@@ -680,5 +680,5 @@ async function myTrainingHtml() {
   const att = await db.get('training_attendees', { employee_id: 'eq.' + S.emp }).catch(() => []);
   if (!att.length) return '';
   const trs = await db.get('trainings', { id: 'in.(' + att.map(a => a.training_id).join(',') + ')' }); const tm = {}; trs.forEach(t => tm[t.id] = t);
-  return `<div class="card"><h2>تدريبي</h2>${tbl([{ t: 'الدورة', h: a => esc((tm[a.training_id] || {}).title || '') }, { t: 'التاريخ', h: a => fdate((tm[a.training_id] || {}).start_date) }, { t: 'الحالة', h: a => `<span class="badge ${TA_ST[a.status][1]}">${esc(TA_ST[a.status][0])}</span>` }, { t: 'انتهاء الشهادة', h: a => fdate(a.cert_expiry) }], att)}</div>`;
+  return `<div class="card"><h2>تدريبي</h2>${tbl([{ t: 'الدورة', h: a => esc(uT((tm[a.training_id] || {}).title) || '') }, { t: 'التاريخ', h: a => fdate((tm[a.training_id] || {}).start_date) }, { t: 'الحالة', h: a => `<span class="badge ${TA_ST[a.status][1]}">${esc(TA_ST[a.status][0])}</span>` }, { t: 'انتهاء الشهادة', h: a => fdate(a.cert_expiry) }], att)}</div>`;
 }

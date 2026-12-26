@@ -24,7 +24,7 @@ VIEWS['#/announcements'] = async (page, arg, q) => {
   $$('[data-ast]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); const s = await db.rpc('ann_status', { p_id: b.dataset.ast });
     modal(tr('من اطّلع'), `<p class="small"><span class="num">${s.read}</span> / <span class="num">${s.audience}</span> ${esc(tr('اطّلع'))} · <span class="num">${s.acked}</span> ${esc(tr('أقر'))}</p>
       <div id="anst">${tbl([{ t: 'الاسم', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'اطّلع', h: x => x.read_at ? `<span class="num">${esc(saT(x.read_at))}</span>` : `<span class="badge wait">${esc(tr('لم يطّلع'))}</span>` }, { t: 'أقر', h: x => x.acked_at ? `<span class="num">${esc(saT(x.acked_at))}</span>` : '' }], s.people)}</div>
-      ${(s.versions || []).length ? `<h3>${esc(tr('النصوص السابقة'))}</h3>` + s.versions.map(v => `<div class="card small"><b>${esc(tr(v.what === 'archive' ? 'عند الإيقاف' : 'الإصدار'))} <span class="num">${v.version}</span></b> · <span class="num">${esc(saT(v.at))}</span><div data-nt><b>${esc(v.title)}</b></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('') : ''}
+      ${(s.versions || []).length ? `<h3>${esc(tr('النصوص السابقة'))}</h3>` + s.versions.map(v => `<div class="card small"><b>${esc(tr(v.what === 'archive' ? 'عند الإيقاف' : 'الإصدار'))} <span class="num">${v.version}</span></b> · <span class="num">${esc(saT(v.at))}</span><div data-nt><b>${esc(uT(v.title))}</b></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('') : ''}
       <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="anstx">${esc(tr('تصدير'))}</button></div>`, {});
     $('#anstx').onclick = () => exportMenu($('#anst'), 'announcement-reads', tr('من اطّلع')); });
   const ticks = (k, rowsX, on) => `<div class="card" style="max-height:120px;overflow:auto;margin:4px 0 0">${rowsX.map(([id, n]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-${k}="${esc(id)}" style="width:auto"${(on || []).includes(id) ? ' checked' : ''}> <span data-nt>${esc(n)}</span></label>`).join('')}</div>`;
@@ -69,7 +69,7 @@ async function annHome(page) {
       <b data-nt>📢 ${esc(a.title)}</b><span class="small muted">${fdate(a.created_at)}</span></div><div data-nt style="white-space:pre-wrap;margin:6px 0">${esc(a.body)}</div>
       ${a.no ? `<div class="small muted"><span class="num">${esc(a.no)}</span>${a.effective_on ? ' · ' + esc(tr('يسري من')) + ' ' + fdate(a.effective_on) : ''}</div>` : ''}<a href="#" class="small" data-anv="${a.id}">${esc(tr('المرفقات والطباعة'))}</a>
       ${a.requires_ack ? (reads.some(r => r.announcement_id === a.id && r.acked_at) ? '' : ` <button class="btn sm pri" data-annk="${a.id}">${esc(tr('أقر بالاطلاع'))}</button>`) : reads.some(r => r.announcement_id === a.id) ? '' : ` <button class="btn sm" data-annr="${a.id}">${esc(tr('تم الاطلاع'))}</button>`}</div>`).join('')
-    + (waiting.length ? `<a class="note" href="#/surveys" style="display:block;margin-bottom:12px">📝 ${esc(tr('استبيان بانتظار رأيك'))}: <b>${esc(waiting[0].title)}</b>${waiting.length > 1 ? ' +' + (waiting.length - 1) : ''}</a>` : '');
+    + (waiting.length ? `<a class="note" href="#/surveys" style="display:block;margin-bottom:12px">📝 ${esc(tr('استبيان بانتظار رأيك'))}: <b>${esc(uT(waiting[0].title))}</b>${waiting.length > 1 ? ' +' + (waiting.length - 1) : ''}</a>` : '');
   const head = $('.head', page); if (head) head.after(box); else page.prepend(box);
   $$('[data-annr]', box).forEach(b => b.onclick = async () => { await db.rpc('ann_ack', { p_id: b.dataset.annr, p_ack: false }).catch(() => {}); b.closest('.annc').remove(); });
   $$('[data-annk]', box).forEach(b => b.onclick = async () => { try { await db.rpc('ann_ack', { p_id: b.dataset.annk, p_ack: true }); toast(tr('تم الإقرار')); b.closest('.annc').remove(); } catch (e) { toast(e.message); } });
@@ -89,15 +89,15 @@ VIEWS['#/surveys'] = async page => {
   const td = today(), open = s => s.status === 'open' && (!s.closes_on || s.closes_on >= td), done = s => took.some(t => t.survey_id === s.id);
   const mine = svs.filter(s => open(s) && !done(s));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الاستبيانات'))}</h1><div class="muted">${esc(tr('رأيك يهم. الاستبيانات مجهولة الهوية ما لم يُذكر غير ذلك.'))}</div></div>${hr ? `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn pri" id="svn">${esc(tr('+ استبيان'))}</button><a class="btn" href="#/pulse">${esc(tr('+ استبيان متكرر (النبض)'))}</a></div>` : ''}</div>
-    <h2>${esc(tr('بانتظار رأيك'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(s.title)}</b>${s.anonymous ? ` <span class="badge">${esc(tr('مجهول الهوية'))}</span>` : ''}` }, { t: 'ينتهي', h: s => s.closes_on ? fdate(s.closes_on) : '—' }], mine, { empty: 'لا توجد استبيانات بانتظارك', onRow: true })}
-    ${hr ? `<h2>${esc(tr('كل الاستبيانات'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(s.title)}</b> <span class="small muted">${esc(tr(SV_KIND[s.kind]))}</span>` }, { t: 'الحالة', h: s => `<span class="badge ${open(s) ? 'ok' : ''}">${esc(tr(open(s) ? 'مفتوح' : 'مغلق'))}</span>` },
+    <h2>${esc(tr('بانتظار رأيك'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(uT(s.title))}</b>${s.anonymous ? ` <span class="badge">${esc(tr('مجهول الهوية'))}</span>` : ''}` }, { t: 'ينتهي', h: s => s.closes_on ? fdate(s.closes_on) : '—' }], mine, { empty: 'لا توجد استبيانات بانتظارك', onRow: true })}
+    ${hr ? `<h2>${esc(tr('كل الاستبيانات'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(uT(s.title))}</b> <span class="small muted">${esc(tr(SV_KIND[s.kind]))}</span>` }, { t: 'الحالة', h: s => `<span class="badge ${open(s) ? 'ok' : ''}">${esc(tr(open(s) ? 'مفتوح' : 'مغلق'))}</span>` },
       { t: 'التاريخ', h: s => fdate(s.created_at) }], svs, { empty: 'لا توجد استبيانات بعد', onRow: true })}` : ''}`;
   const tbls = $$('.tw', page);
   bindRows(tbls[0], mine, s => answer(s));
   if (hr) { bindRows(tbls[1], svs, s => results(s)); $('#svn', page).onclick = () => create(); }
   function answer(s) {
     const q = s.questions;
-    const m = modal(s.title, `${s.anonymous ? `<p class="muted small" style="margin-top:0">${esc(tr('إجاباتك مجهولة الهوية: لا تظهر باسمك، ولا تُعرض النتائج إلا بعد 3 إجابات على الأقل.'))}</p>` : ''}
+    const m = modal(uT(s.title), `${s.anonymous ? `<p class="muted small" style="margin-top:0">${esc(tr('إجاباتك مجهولة الهوية: لا تظهر باسمك، ولا تُعرض النتائج إلا بعد 3 إجابات على الأقل.'))}</p>` : ''}
       <div style="display:grid;gap:14px">${q.map((x, i) => `<div><label><b>${i + 1}.</b> ${esc(x.t)}</label>${x.type === 'text' ? `<textarea name="q${i}" rows="2" maxlength="1000"></textarea>`
         : `<div class="row svsc" style="gap:4px;flex-wrap:wrap">${(x.type === 'enps' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5]).map(n => `<label class="svb"><input type="radio" name="q${i}" value="${n}"><span class="num">${n}</span></label>`).join('')}</div>
           <div class="small muted">${esc(tr(x.type === 'enps' ? '0 = لا أوصي أبدا · 10 = أوصي بشدة' : '1 = لا أوافق أبدا · 5 = أوافق تماما'))}</div>`}</div>`).join('')}</div>`, {
@@ -130,7 +130,7 @@ VIEWS['#/surveys'] = async page => {
           <div class="card kpi"><div class="muted small">${esc(tr('مروّجون (9–10)'))}</div><div class="v num">${n ? Math.round(p / n * 100) : 0}%</div></div><div class="card kpi"><div class="muted small">${esc(tr('منتقدون (0–6)'))}</div><div class="v num">${n ? Math.round(d / n * 100) : 0}%</div></div></div></div>`; }
       const avg = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0;
       return `<div class="card"><b>${esc(x.t)}</b><div class="row" style="gap:8px;align-items:center;margin-top:6px"><div style="flex:1;height:10px;background:var(--line);border-radius:5px"><div style="width:${avg / 5 * 100}%;height:10px;border-radius:5px;background:#217FE1"></div></div><span class="num">${avg.toFixed(2)} / 5</span></div></div>`; };
-    const m = modal(s.title, `<p class="muted small" style="margin-top:0">${esc(tr('عدد الإجابات'))}: <b class="num">${r.n}</b>${s.anonymous ? ' · ' + esc(tr('مجهول الهوية')) : ''}</p>
+    const m = modal(uT(s.title), `<p class="muted small" style="margin-top:0">${esc(tr('عدد الإجابات'))}: <b class="num">${r.n}</b>${s.anonymous ? ' · ' + esc(tr('مجهول الهوية')) : ''}</p>
       ${r.hidden ? `<div class="note">${esc(tr('تظهر النتائج بعد 3 إجابات على الأقل حفاظا على سرية المشاركين.'))}</div>` : s.questions.map(block).join('')}
       ${s.status === 'open' ? `<button type="button" class="btn sm" id="svc">${esc(tr('إغلاق الاستبيان'))}</button>` : ''}`, { wide: true });
     if ($('#svc', m)) $('#svc', m).onclick = async () => { await db.upd('surveys', { id: 'eq.' + s.id }, { status: 'closed' }); $('#dlg').close(); route(); };
@@ -143,7 +143,7 @@ const FB_KIND = { self: 'التقييم الذاتي', peer: 'الزملاء', r
 async function feedbackAsk(cycleId, emp, em) {
   await whoDeps();
   const others = Object.values(em).filter(e => e.id !== emp.id && (!e.end_date || e.end_date >= today())).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)));
-  const wd = modal(tr('تقييم 360') + ' · ' + emp.full_name, `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
+  const wd = modal(tr('تقييم 360') + ' · ' + uT(emp.full_name), `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
     ${whoChecks(others, e => `data-fr="${e.id}"`)}`, {
     ok: 'إرسال الطلب', onOk: async () => { const ids = $$('[data-fr]').filter(x => x.checked).map(x => x.dataset.fr);
       const n = await db.rpc('feedback_request', { p_cycle: cycleId, p_employee: emp.id, p_raters: ids }); toast(tr('أُرسلت طلبات التقييم') + ': ' + n); } }); whoBind(wd);
@@ -153,7 +153,7 @@ async function feedbackMine(page, em) {
   const rows = await db.get('review_feedback', { rater_id: 'eq.' + S.emp, submitted_at: 'is.null' }).catch(() => []);
   if (!rows.length) return;
   const box = document.createElement('div');
-  box.innerHTML = `<h2>${esc(tr('مطلوب رأيك (تقييم 360)'))}</h2>${tbl([{ t: 'الموظف', h: f => f.kind === 'self' ? esc(tr('أنت (التقييم الذاتي)')) : esc((em[f.employee_id] || {}).full_name || '—') }, { t: 'النوع', h: f => esc(tr(FB_KIND[f.kind])) }], rows, { onRow: true })}`;
+  box.innerHTML = `<h2>${esc(tr('مطلوب رأيك (تقييم 360)'))}</h2>${tbl([{ t: 'الموظف', h: f => f.kind === 'self' ? esc(tr('أنت (التقييم الذاتي)')) : esc(uT((em[f.employee_id] || {}).full_name) || '—') }, { t: 'النوع', h: f => esc(tr(FB_KIND[f.kind])) }], rows, { onRow: true })}`;
   const head = $('.head', page); if (head) head.after(box); else page.prepend(box);
   bindRows(box, rows, f => modal(tr('تقييم 360'), `<p class="muted small" style="margin-top:0">${esc(f.kind === 'self' ? tr('قيّم نفسك بصدق.') : tr('رأيك لا يظهر باسمك.'))}</p>
     <div style="display:grid;gap:10px">${FB_C.map(([k, t]) => `<div><label>${esc(tr(t))}</label><div class="row" style="gap:4px">${[1, 2, 3, 4, 5].map(n => `<label class="svb"><input type="radio" name="${k}" value="${n}"><span class="num">${n}</span></label>`).join('')}</div></div>`).join('')}
@@ -179,15 +179,15 @@ async function careersView(token) {
   let d = null; try { d = await db.rpc('careers_view', { p_token: token }); } catch (e) { d = null; }
   const box = $('.portal');
   if (!d) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
-  const co = (LANG === 'en' && d.company_en) || d.company, title = j => (LANG === 'en' && j.title_en) || j.title, cf = d.cfg || {};
-  const about = (LANG === 'en' && cf.about_en) || cf.about, perks = (LANG === 'en' && cf.benefits_en) || cf.benefits;
+  const co = (LANG === 'en' && d.company_en) || d.company, title = j => (LANG === 'en' && j.title_en) || uT(j.title), cf = d.cfg || {};
+  const about = (LANG === 'en' && cf.about_en) || uT(cf.about), perks = (LANG === 'en' && cf.benefits_en) || cf.benefits;
   document.title = tr('الوظائف') + ' · ' + co;
   if (/^#[0-9a-fA-F]{6}$/.test(cf.color || '')) box.style.setProperty('--accent', cf.color);   // the company's own colour on its page
   box.innerHTML = `<div class="phead"${cf.color ? ` style="border-bottom:4px solid ${esc(cf.color)}"` : ''}>${d.logo ? `<img src="${esc(d.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(co)}</h1><div class="small muted">${esc(tr('الوظائف المتاحة'))}${d.city ? ' · ' + esc(d.city) : ''}${cf.website ? ` · <a href="${esc(cf.website)}" target="_blank" rel="noopener" dir="ltr">${esc(cf.website.replace(/^https:\/\//, ''))}</a>` : ''}</div></div>
       <div class="sp"></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     ${about ? `<div class="card"><h2 style="margin-top:0">${esc(tr('عن المنشأة'))}</h2><p style="white-space:pre-wrap;margin:0">${esc(about)}</p></div>` : ''}${perks ? `<div class="card"><h2 style="margin-top:0">${esc(tr('لماذا تعمل معنا'))}</h2><p style="white-space:pre-wrap;margin:0">${esc(perks)}</p></div>` : ''}
     ${d.jobs.length ? d.jobs.map(j => `<div class="card" id="job-${j.id}"><h2 style="margin:0 0 4px">${esc(title(j))}</h2><div class="small muted">${[j.dept, j.positions > 1 ? j.positions + ' ' + tr('شواغر') : ''].filter(Boolean).map(esc).join(' · ')}</div>
-      ${j.description ? `<p style="white-space:pre-wrap">${esc(j.description)}</p>` : ''}${j.requirements ? `<p style="white-space:pre-wrap"><b>${esc(tr('المتطلبات'))}:</b> ${esc(j.requirements)}</p>` : ''}
+      ${j.description ? `<p style="white-space:pre-wrap">${esc(uT(j.description))}</p>` : ''}${j.requirements ? `<p style="white-space:pre-wrap"><b>${esc(tr('المتطلبات'))}:</b> ${esc(j.requirements)}</p>` : ''}
       <button class="btn pri" data-apply="${j.id}"${cf.color ? ` style="background:${esc(cf.color)};border-color:${esc(cf.color)}"` : ''}>${esc(tr('قدّم الآن'))}</button></div>`).join('') : `<div class="card"><p>${esc(tr('لا توجد وظائف متاحة حاليا.'))}</p></div>`}
     <p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); careersView(token); };
@@ -243,7 +243,7 @@ function candidateText(c, o, k, lang, x) {
 }
 function candidateMessage(c, o) {
   const def = c.stage === 'offer' ? 'offer' : c.stage === 'rejected' ? 'regret' : c.stage === 'interview' || c.interview_at ? 'interview' : c.stage === 'screening' ? 'docs' : 'general', wa = waPhone(c.phone);
-  const m = modal(tr('مراسلة المرشح') + ' · ' + c.full_name, `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
+  const m = modal(tr('مراسلة المرشح') + ' · ' + uT(c.full_name), `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
     <div class="fg">${field('نوع الرسالة', `<select id="cmk">${Object.keys(CAND_MSG).map(k => opt(k, tr(CAND_MSG[k]), def)).join('')}</select>`)}${field('لغة الرسالة', `<select id="cml">${opt('ar', 'العربية', LANG)}${opt('en', 'English', LANG)}</select>`)}
       <div class="wide fg" id="cmo" style="margin:0">${field('الراتب المعروض', '<input id="cms" type="number" min="0" step="0.01">')}${field('تاريخ المباشرة', '<input id="cmd" type="date">')}${field('آخر موعد للرد', '<input id="cmu" type="date">')}</div>
       ${field('عنوان البريد', '<input id="cmt" maxlength="200">', 'wide')}${field('نص الرسالة', '<textarea id="ivm" rows="9"></textarea>', 'wide')}</div><div id="cmn"></div>
@@ -288,15 +288,15 @@ async function annSend(a) {
   const key = 'waad.anns.' + a.id; let sent = []; try { sent = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
   const keep = () => { try { localStorage.setItem(key, JSON.stringify(sent)); } catch (e) {} };
   let from = ''; try { from = localStorage.getItem('waad.annfrom') || ''; } catch (e) {}
-  const names = l => l.map(e => esc(e.full_name)).join('، ');
-  const m = modal(tr('إرسال الإعلان') + ' · ' + a.title, `<div class="note small" style="margin-top:0">${esc(tr('تُفتح الرسالة جاهزة من بريدك وواتساب جهازك، وتضغط أنت «إرسال». وعد لا يرسل باسمك.'))}</div>
+  const names = l => l.map(e => esc(uT(e.full_name))).join('، ');
+  const m = modal(tr('إرسال الإعلان') + ' · ' + uT(a.title), `<div class="note small" style="margin-top:0">${esc(tr('تُفتح الرسالة جاهزة من بريدك وواتساب جهازك، وتضغط أنت «إرسال». وعد لا يرسل باسمك.'))}</div>
     <p class="small"><b class="num">${staff.length}</b> ${esc(tr('موظف'))} · <b class="num">${mails.length}</b> ${esc(tr('لهم بريد'))} · <b class="num">${wa.length}</b> ${esc(tr('لهم جوال صالح'))}</p>
     <h3 style="margin:14px 0 6px">${esc(tr('البريد الإلكتروني'))}</h3>
     <div class="fg">${field('بريد المنشأة أو الموارد البشرية', `<input id="asf" type="email" dir="ltr" maxlength="150" value="${esc(from)}">`)}${field('الإرسال عبر', `<select id="asp"><option value="gmail">Gmail</option><option value="outlook">Outlook</option><option value="mail">${esc(tr('تطبيق البريد'))}</option></select>`)}</div>
     <div class="small muted" style="margin:6px 0">${esc(tr('عناوين الموظفين في «نسخة مخفية» فلا يرى أحد بريد غيره.'))}</div><div id="asn"></div><div class="row" id="asb" style="gap:8px;flex-wrap:wrap"></div>
     ${noMail.length ? `<div class="small muted" style="margin-top:6px">${esc(tr('بدون بريد صالح'))}: ${names(noMail)}</div>` : ''}
     <h3 style="margin:18px 0 6px">${esc(tr('واتساب'))}</h3><div class="small muted" style="margin-bottom:6px">${esc(tr('يُرسل من الرقم المفتوح في واتساب على هذا الجهاز؛ افتح فيه رقم المنشأة. كل موظف برسالة مستقلة.'))}</div>
-    ${wa.length ? `<a class="btn wa" id="awn" target="_blank" rel="noopener"></a><div class="tw" style="max-height:240px;overflow:auto;margin-top:8px"><table><tbody>${wa.map(e => `<tr data-w="${esc(e.id)}"><td>${esc(e.full_name)}</td><td class="num" dir="ltr">${esc(e.phone)}</td><td><a class="btn sm" target="_blank" rel="noopener" data-wa="${esc(e.id)}" href="${esc(waUrl(e.phone, waText))}"></a></td></tr>`).join('')}</tbody></table></div>` : `<div class="note warn small">${esc(tr('لا يوجد موظف له جوال صالح'))}</div>`}
+    ${wa.length ? `<a class="btn wa" id="awn" target="_blank" rel="noopener"></a><div class="tw" style="max-height:240px;overflow:auto;margin-top:8px"><table><tbody>${wa.map(e => `<tr data-w="${esc(e.id)}"><td>${esc(uT(e.full_name))}</td><td class="num" dir="ltr">${esc(e.phone)}</td><td><a class="btn sm" target="_blank" rel="noopener" data-wa="${esc(e.id)}" href="${esc(waUrl(e.phone, waText))}"></a></td></tr>`).join('')}</tbody></table></div>` : `<div class="note warn small">${esc(tr('لا يوجد موظف له جوال صالح'))}</div>`}
     ${noWa.length ? `<div class="small muted" style="margin-top:6px">${esc(tr('بدون جوال صالح'))}: ${names(noWa)}</div>` : ''}`);
   const copy = () => { try { navigator.clipboard && navigator.clipboard.writeText(body).catch(() => {}); } catch (e) {} };
   const drawMail = () => { const f = $('#asf', m).value.trim(), valid = !f || okMail({ email: f }), r = annMailBatches($('#asp', m).value, valid ? f : '', mails, subject, body);
@@ -317,7 +317,7 @@ VIEWS['#/expensepolicy'] = async page => {
   const rows = await db.get('expense_policies', { company_id: 'eq.' + S.cid, order: 'category' });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سياسات المصروفات'))}</h1><div class="muted">${esc(tr('حد لكل فئة مطالبة: حد للمطالبة الواحدة وحد شهري. المعتمد يرى تنبيها عند التجاوز أو تكرار المطالبة أو الإيصال.'))}</div></div>
       <button class="btn pri" id="epn">${esc(tr('+ فئة'))}</button></div>
-    ${tbl([{ t: 'الفئة', h: p => `<b>${esc(p.category)}</b>` }, { t: 'حد المطالبة', r: 1, h: p => p.per_claim == null ? '—' : money(p.per_claim) }, { t: 'الحد الشهري', r: 1, h: p => p.monthly == null ? '—' : money(p.monthly) },
+    ${tbl([{ t: 'الفئة', h: p => `<b>${esc(uN(p.category))}</b>` }, { t: 'حد المطالبة', r: 1, h: p => p.per_claim == null ? '—' : money(p.per_claim) }, { t: 'الحد الشهري', r: 1, h: p => p.monthly == null ? '—' : money(p.monthly) },
       { t: 'عند التجاوز', h: p => `<span class="badge ${p.hard ? 'bad' : 'wait'}">${esc(tr(p.hard ? 'تُمنع المطالبة' : 'تنبيه للمعتمد'))}</span>` }], rows, { empty: 'لا توجد فئات بعد', onRow: true })}`;
   bindRows(page, rows, p => form(p)); $('#epn', page).onclick = () => form(null);
   function form(p) {
@@ -352,18 +352,18 @@ VIEWS['#/workforce'] = async page => {
       <div class="card kpi"><div class="muted small">${esc(tr('المعتمدة'))}</div><div class="v num">${ok.reduce((a, h) => a + h.positions, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة المعتمد في السنة'))}</div><div class="v num">${money(ok.reduce((a, h) => a + annual(h), 0))}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة كل المطلوب'))}</div><div class="v num">${money(live.reduce((a, h) => a + annual(h), 0))}</div></div></div>
-    ${tbl([{ t: 'الوظيفة', h: h => `<b>${esc(h.title)}</b> <span class="small muted">× <span class="num">${h.positions}</span></span><div class="small muted">${esc(dn[h.department_id] || '')}</div>` },
+    ${tbl([{ t: 'الوظيفة', h: h => `<b>${esc(uT(h.title))}</b> <span class="small muted">× <span class="num">${h.positions}</span></span><div class="small muted">${esc(dn[h.department_id] || '')}</div>` },
       { t: 'من شهر', h: h => `<span class="num">${h.start_month || 1}</span>` }, { t: 'التكلفة الشهرية للفرد', r: 1, h: h => money(h.monthly_cost) }, { t: 'تكلفة السنة', r: 1, h: h => money(annual(h)) },
       { t: 'الحالة', h: h => `<span class="badge ${HC_ST[h.status][1]}">${esc(tr(HC_ST[h.status][0]))}</span>` }], rows, { empty: 'لا توجد طلبات لهذه السنة', onRow: true })}`;
   $('#hcy', page).onchange = e => { LS.set('waad.hcy', e.target.value); route(); };
   if ($('#hcn', page)) $('#hcn', page).onclick = () => modal(tr('طلب وظيفة'), `<div class="fg">${field('المسمى الوظيفي', inp('title', '', 'required maxlength="120"'))}${field('العدد', inp('pos', 1, 'type="number" min="1" max="500"'))}
-    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, (S.myEmp || {}).department_id)).join('')}</select>`)}${field('من شهر', `<select name="sm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => opt(n, n, 1)).join('')}</select>`)}
+    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), (S.myEmp || {}).department_id)).join('')}</select>`)}${field('من شهر', `<select name="sm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => opt(n, n, 1)).join('')}</select>`)}
     ${field('التكلفة الشهرية للفرد (الراتب والبدلات والتأمينات)', inp('cost', '', 'type="number" min="0" step="0.01" required'), 'wide')}${field('السبب', '<textarea name="reason" rows="2" maxlength="1000"></textarea>', 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => { if (!(+f.cost >= 0) || f.cost === '') throw new Error('أدخل التكلفة الشهرية');
       await db.rpc('headcount_submit', { p_company: S.cid, p_year: y0, p_dept: blank(f.dep), p_title: f.title, p_positions: +f.pos || 1, p_cost: +f.cost, p_start: +f.sm, p_reason: blank(f.reason) }); toast(tr('أُرسل الطلب')); route(); } });
   bindRows(page, rows, h => {
-    const m = modal(h.title, `<p><span class="badge ${HC_ST[h.status][1]}">${esc(tr(HC_ST[h.status][0]))}</span> · <span class="num">${h.positions}</span> × ${money(h.monthly_cost)} · ${esc(tr('تكلفة السنة'))} <b>${money(annual(h))}</b></p>
-      ${h.reason ? `<p>${esc(h.reason)}</p>` : ''}${h.note ? `<p class="small muted">${esc(tr('ملاحظة'))}: ${esc(h.note)}</p>` : ''}
+    const m = modal(uT(h.title), `<p><span class="badge ${HC_ST[h.status][1]}">${esc(tr(HC_ST[h.status][0]))}</span> · <span class="num">${h.positions}</span> × ${money(h.monthly_cost)} · ${esc(tr('تكلفة السنة'))} <b>${money(annual(h))}</b></p>
+      ${h.reason ? `<p>${esc(uN(h.reason))}</p>` : ''}${h.note ? `<p class="small muted">${esc(tr('ملاحظة'))}: ${esc(uN(h.note))}</p>` : ''}
       ${['submitted', 'hr_ok'].includes(h.status) ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="note" rows="2"></textarea>') : ''}
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${['submitted', 'hr_ok'].includes(h.status) ? `<button type="button" class="btn pri" id="hca">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="hcr">${esc(tr('رفض'))}</button>` : ''}
       ${h.status === 'approved' && isHR() ? `<button type="button" class="btn pri" id="hco">${esc(tr('فتح وظيفة شاغرة'))}</button>` : ''}${h.opening_id ? `<a class="btn" href="#/recruit/${h.opening_id}">${esc(tr('الوظيفة الشاغرة'))}</a>` : ''}</div>`, {});

@@ -19,6 +19,8 @@ ok(PP.msgFill('{remaining}', v) === '', 'template: a missing value becomes empty
   ok(t.startsWith('%PDF-1.4') && t.trimEnd().endsWith('%%EOF'), 'pdf: header and end marker');
   ok(/\/Count 2/.test(t) && (t.match(/\/Type \/Page /g) || []).length === 2, 'pdf: two pages for two pictures');
   ok(/\/Width 2 \/Height 3/.test(t) && /\/Width 4 \/Height 5/.test(t) && /\/Filter \/DCTDecode/.test(t), 'pdf: each picture keeps its size and is a JPEG');
+  const mb = Buffer.from(await PP.pdfFromJpegs([{ w: 1588, h: 2246, data: jpg }, { w: 2246, h: 1588, data: jpg }, { w: 1240, h: 1754, data: jpg }]).arrayBuffer()).toString('latin1'), boxes = [...mb.matchAll(/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(x => x[1] + 'x' + x[2]), cms = [...mb.matchAll(/q ([\d.]+) 0 0 ([\d.]+) 0 0 cm/g)].map(x => x[1] + 'x' + x[2]);
+  ok(boxes.join() === '595.28x841.89,841.89x595.28,595.28x841.89' && cms.join() === boxes.join(), 'pdf: mixed pages: upright, landscape, upright, each picture fills its own page ' + boxes);
   ok(/\/Title \(Statement Q4\)/.test(t), 'pdf: the title loses brackets that would break the PDF string');
   // every offset in the cross-reference table points at «N 0 obj»
   const sx = +t.match(/startxref\n(\d+)/)[1], xr = t.slice(sx).split('\n').slice(3).filter(l => /^\d{10} 00000 n/.test(l)).map(l => +l.slice(0, 10));

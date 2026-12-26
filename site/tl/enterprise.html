@@ -83,6 +83,7 @@ nav.links{display:flex;align-items:center;gap:26px;margin-inline-start:28px}
 nav.links a{color:#cbd5e1;text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap;padding:6px 0;transition:color .15s}
 nav.links a:hover{color:#fff}
 .sp{flex:1}
+[hidden]{display:none!important}   /* a class with its own display never beats hidden (G43) */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:11px 20px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .15s,background .15s}
 .btn:active{transform:scale(.98)}
 .btn.gold{background:#C9B27B;color:#142039}.btn.gold:hover{background:#b89f63}
@@ -278,6 +279,9 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:28px}.fbrand{grid-column:1/-1}}
 @media(max-width:700px){footer{padding-top:40px}.fcol a{min-height:40px;display:flex;align-items:center;padding:0}.fbot{flex-direction:column;padding-bottom:88px;padding-inline-start:0}}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
+/* G36: a language whose menu words are longer than the bar (Filipino on a laptop) gets the menu button, decided by the script after the header */
+.bar.nfit nav.links:not(.open){display:none}.bar.nfit .menu{display:block}
+.bar.nfit nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;margin:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}
 @media(max-width:1000px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
   nav.links.open .mlogin{display:inline-flex!important;color:#fff;padding:12px 24px;margin-top:8px;min-width:220px}nav.links.open .mlogin.gold{color:#142039}
   nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;margin:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}}
@@ -308,8 +312,8 @@ video{-webkit-touch-callout:none}
     <nav class="links" id="nl">
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="tl">Mga module</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="tl">Mga presyo</span></a>
-      <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="tl">Enterprise</span></a>
-      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="tl">Security</span></a>
+      <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="tl">Malalaking kompanya</span></a>
+      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="tl">Seguridad</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="tl">Kaalaman</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a>
       <a class="btn gold mlogin" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="tl">Humiling ng trial</span></a>
@@ -322,6 +326,9 @@ video{-webkit-touch-callout:none}
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
 </header>
+<script>(function(){var b=document.querySelector('header .bar'),n=document.getElementById('nl');
+  function fit(){if(n.classList.contains('open'))return;b.classList.remove('nfit');if(getComputedStyle(n).display!=='none'&&b.scrollWidth>b.clientWidth)b.classList.add('nfit')}
+  fit();addEventListener('resize',fit);addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})()</script>
 
 <div class="pbrand" aria-hidden="true"><img src="../img/logo-l.webp" alt="" width="280" height="113" loading="lazy"><b class="ptitle"></b></div>
 <div class="pfoot" aria-hidden="true"><span class="ar">الرياض، المملكة العربية السعودية</span><span class="en" lang="tl">Riyadh, Saudi Arabia</span> | waad.erp@gmail.com | <span dir="ltr">+966 55 400 3226</span></div>
@@ -418,7 +425,7 @@ video{-webkit-touch-callout:none}
         <a href="../en/knowledge.html"><span class="ar">المعرفة</span><span class="en" lang="tl">Kaalaman</span></a><a href="contact.html#faq"><span class="ar">الأسئلة الشائعة</span><span class="en" lang="tl">Mga madalas itanong</span></a><a href="../en/news.html"><span class="ar">أخبار الأنظمة</span><span class="en" lang="tl">Balita sa mga regulasyon</span></a><a href="../en/blog.html"><span class="ar">المدونة</span><span class="en" lang="tl">Blog</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en" lang="tl">Mga libreng tool</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en" lang="tl">User guide</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en" lang="tl">Status ng mga serbisyo</span></a>
       </div>
       <div class="fcol"><h2><span class="ar">وعد</span><span class="en" lang="tl">Waad</span></h2>
-        <a href="../en/about.html"><span class="ar">من وراء وعد</span><span class="en" lang="tl">Who is behind Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en" lang="tl">Mga reklamo</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en" lang="tl">Mga partner law firm</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en" lang="tl">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en" lang="tl">Terms and conditions</span></a>
+        <a href="../en/about.html"><span class="ar">من وراء وعد</span><span class="en" lang="tl">Sino ang nasa likod ng Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en" lang="tl">Mga reklamo</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en" lang="tl">Mga partner law firm</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en" lang="tl">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en" lang="tl">Terms and conditions</span></a>
       </div>
     </div>
     <div class="fbot"><div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات</span><span class="en" lang="tl">Waad Information Technology Company</span></div><div class="ftag"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en" lang="tl">Tumpak na solusyon, pangakong maaasahan</span></div></div>

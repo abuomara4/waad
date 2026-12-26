@@ -107,8 +107,8 @@ async function f74Matched(page, code, m) {
   const ent = x => [...new Set(jl(x).map(i => (lm[i] || {}).entry_id))].map(i => em[i]).filter(Boolean);
   if (!page.isConnected) return;
   page.insertAdjacentHTML('beforeend', `<div class="card" id="bmd"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('حركات مطابقة'))} <span class="num">${xs.length}</span></h2><label class="row small" style="gap:6px;margin:0">${esc(tr('الشهر'))} <input type="month" id="bmo" value="${esc(mon)}" style="width:auto"></label></div>
-      ${tbl([{ t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
-        { t: 'القيد في الدفاتر', h: r => ent(r).map(e => `<div><span class="num">${esc(e.no)}</span> · ${esc(e.memo || '')}</div>`).join('') }, { t: '', h: r => `<button type="button" class="btn sm" data-bun="${r.id}">${esc(tr('التراجع عن المطابقة'))}</button>` }], xs, { empty: 'لا حركات مطابقة في هذا الشهر' })}
+      ${tbl([{ t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(uT(r.description) || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
+        { t: 'القيد في الدفاتر', h: r => ent(r).map(e => `<div><span class="num">${esc(e.no)}</span> · ${esc(uN(e.memo) || '')}</div>`).join('') }, { t: '', h: r => `<button type="button" class="btn sm" data-bun="${r.id}">${esc(tr('التراجع عن المطابقة'))}</button>` }], xs, { empty: 'لا حركات مطابقة في هذا الشهر' })}
       ${xs.length === 50 ? `<p class="small muted">${esc(tr('تظهر أحدث 50 حركة: اختر الشهر لترى غيرها.'))}</p>` : ''}</div>`);
   $('#bmo', page).onchange = e => location.hash = '#/bankmatch?a=' + code + (e.target.value ? '&m=' + e.target.value : '');
   $$('[data-bun]', page).forEach(b => b.onclick = () => busy(b, async () => { try {
@@ -121,7 +121,7 @@ async function f74Matched(page, code, m) {
     if (fee && !can('jepost')) return stop('سُجّل مع هذه المطابقة قيد للفرق، ويعكسه من يملك صلاحية ترحيل القيود.');
     const bk = (S.company || {}).books_closed_through, lk = fee ? await db.get('module_locks', { company_id: 'eq.' + S.cid, module: 'eq.bank', through: 'gte.' + x.day, select: 'module', limit: 1 }).catch(() => []) : [];
     const shut = (bk && x.day <= bk) || lk.length;
-    modal(tr('التراجع عن المطابقة'), `<p>${fdate(x.day)} · ${esc(x.description || x.ref || '')} · <b class="num">${money(x.amount)}</b></p><p>${esc(tr('تعود الحركة مفتوحة لتطابقها بالقيد الصحيح، ولا تتغير القيود التي طوبقت بها.'))}</p>
+    modal(tr('التراجع عن المطابقة'), `<p>${fdate(x.day)} · ${esc(uT(x.description) || x.ref || '')} · <b class="num">${money(x.amount)}</b></p><p>${esc(tr('تعود الحركة مفتوحة لتطابقها بالقيد الصحيح، ولا تتغير القيود التي طوبقت بها.'))}</p>
         ${fee ? `<p>${esc(tr('ويُعكس قيد الفرق الذي سُجّل مع المطابقة'))} <span class="num">${esc(fee.no)}</span>${fl ? ` (<b class="num">${money(Math.abs(n0(fl.debit) - n0(fl.credit)))}</b>)` : ''} ${esc(tr('مرة واحدة.'))}</p>` : ''}
         ${fee && shut ? `<p class="note small" id="bus">${esc(tr('فترة هذه الحركة مقفلة، فيُسجّل قيد العكس بتاريخ اليوم.'))}</p>` : ''}`,
       { ok: 'التراجع عن المطابقة', onOk: async () => { await db.rpc('bank_unmatch', { p_line: x.id }); toast(tr('عادت الحركة مفتوحة')); route(); } });
@@ -131,7 +131,7 @@ async function f74Matched(page, code, m) {
 async function f74Many(r, acc) {
   const bk = await db.rpc('bank_open_book', { p_line: r.line_id });
   if (!bk.length) return toast(tr('لا قيود غير مطابقة على هذا الحساب خلال 30 يوما'));
-  const d = modal(tr('مطابقة بأكثر من قيد'), `<p>${fdate(r.day)} · ${esc(r.description || '')} · <b class="num">${money(r.amount)}</b></p><input type="search" id="bqs" placeholder="${esc(tr('ابحث برقم القيد أو البيان أو المبلغ'))}" aria-label="${esc(tr('بحث'))}">
+  const d = modal(tr('مطابقة بأكثر من قيد'), `<p>${fdate(r.day)} · ${esc(uT(r.description) || '')} · <b class="num">${money(r.amount)}</b></p><input type="search" id="bqs" placeholder="${esc(tr('ابحث برقم القيد أو البيان أو المبلغ'))}" aria-label="${esc(tr('بحث'))}">
       <div class="tw" style="max-height:300px;overflow:auto;margin-top:8px"><table><thead><tr><th></th><th>${esc(tr('التاريخ'))}</th><th>${esc(tr('القيد'))}</th><th class="r">${esc(tr('المبلغ'))}</th></tr></thead><tbody>${bk.map(b => `<tr data-t="${esc((b.no + ' ' + (b.memo || '') + ' ' + b.amount).toLowerCase())}"><td><input type="checkbox" data-bk="${b.jl}" data-v="${b.amount}" style="width:auto" aria-label="${esc(b.no)}"></td><td>${fdate(b.date)}</td><td><span class="num">${esc(b.no)}</span><div class="small muted" data-nt>${esc(b.memo || '')}</div></td><td class="r num">${money(b.amount)}</td></tr>`).join('')}</tbody></table></div>
       <p>${esc(tr('الفرق'))}: <b class="num" id="bqd"></b></p><div class="fg" id="bqr">${field('حساب الفرق (مثل عمولة البنك)', `<select name="a"><option value="">${esc(tr('اختر'))}</option>${accOpts(acc, a => a.type === 'exp' || a.type === 'rev')}</select>`)}${field('البيان', inp('m', tr('عمولة بنكية'), 'maxlength="200"'))}</div>`,
     { wide: true, ok: 'مطابقة', onOk: async f => { const ids = $$('[data-bk]:checked', d).map(c => +c.dataset.bk); if (!ids.length) throw new Error('اختر قيدا واحدا على الأقل');

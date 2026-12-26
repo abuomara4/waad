@@ -3,8 +3,8 @@
    rebates (#/rebates), sales territories (#/territories), recipes (#/recipes), store channels (#/channels), audience segments
    (#/audience), marketing consent (#/consents), events and exhibitions (#/events). The parts used inside other pages are in
    salesb.js; the figures in salesbpure.js (SXB). ===== */
-const sxSel = (name, rows, sel, extra = '', blankTxt = '—') => `<select name="${name}" ${extra}>${blankTxt != null ? none(sel, tr(blankTxt)) : ''}${rows.map(r => opt(r.id, r.name || r.code, sel).replace('<option ', '<option data-nt ')).join('')}</select>`;   // data-nt: the company's own names are never translated
-const sxMulti = (name, rows, sel = []) => `<select name="${name}" multiple size="6" style="min-height:120px">${rows.map(r => `<option value="${esc(r.id)}"${sel.includes(r.id) ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
+const sxSel = (name, rows, sel, extra = '', blankTxt = '—') => `<select name="${name}" ${extra}>${blankTxt != null ? none(sel, tr(blankTxt)) : ''}${rows.map(r => opt(r.id, uN(r.name) || r.code, sel).replace('<option ', '<option data-nt ')).join('')}</select>`;   // data-nt: the company's own names are never translated
+const sxMulti = (name, rows, sel = []) => `<select name="${name}" multiple size="6" style="min-height:120px">${rows.map(r => `<option value="${esc(r.id)}"${sel.includes(r.id) ? ' selected' : ''}>${esc(uN(r.name))}</option>`).join('')}</select>`;
 const sxPicked = (d, name) => [...$(`[name=${name}]`, d).selectedOptions].map(o => o.value);
 const sxPrintBtn = id => `<button type="button" class="btn" id="${id}">${esc(tr('طباعة'))}</button>`;
 const sxNoPerm = page => { page.innerHTML = `<div class="note">${esc(tr('غير مصرح'))}</div>`; };
@@ -56,7 +56,7 @@ async function rbView(page, id) {
   const g = p.program, mgr = has('owner', 'admin', 'finance'), reb = g.kind === 'rebate' && g.basis === 'value';
   const sets = reb ? await db.get('rebate_settlements', { program_id: 'eq.' + id, select: 'id,party_id,status,proposed_by,amount,note_id' }).catch(() => []) : [];
   const me = posUid();
-  page.innerHTML = `<div class="head"><div><h1>${esc(g.name)} <span class="muted num small">${esc(g.no)}</span></h1><div class="muted small">${bdg(RB_KIND[g.kind], 'info')} · ${sxDate(g.starts)} – ${sxDate(g.ends)} · ${rbTiers(g.tiers)}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(uN(g.name))} <span class="muted num small">${esc(g.no)}</span></h1><div class="muted small">${bdg(RB_KIND[g.kind], 'info')} · ${sxDate(g.starts)} – ${sxDate(g.ends)} · ${rbTiers(g.tiers)}</div></div>
       <div class="row"><a class="btn" href="#/rebates">${esc(tr('رجوع'))}</a>${mgr ? `<button class="btn" id="rbe">${esc(tr('تعديل'))}</button>${g.status === 'active' ? `<button class="btn" id="rbc">${esc(tr('إغلاق البرنامج'))}</button>` : ''}` : ''}${sxPrintBtn('rbp')}<button class="btn" id="rbx">Excel</button></div></div>
     ${reb && !p.ended ? `<div class="note small">${esc(tr('تُقترح التسوية بعد انتهاء الفترة. المبالغ الآن تقديرية حتى اليوم.'))}</div>` : ''}
     <div id="rbt">${tbl([{ t: 'العميل', h: r => `<span data-nt>${esc(r.name)}</span>` }, { t: g.basis === 'qty' ? 'الكمية' : 'المشتريات قبل الضريبة', r: 1, h: r => g.basis === 'qty' ? `<span class="num">${+r.base}</span>` : money(r.base) },
@@ -131,7 +131,7 @@ VIEWS['#/recipes'] = async (page, arg, q) => {
   if (tab === 'use') {
     const rows = await db.rpc('recipe_usage', { p_company: S.cid, p_from: from, p_to: to }).catch(e => { toast(e.message); return []; });
     box.innerHTML = `<form class="row" id="rcf" style="gap:6px;align-items:end">${field('من', inp('from', from, 'type="date"'))}${field('إلى', inp('to', to, 'type="date"'))}<button class="btn">${esc(tr('عرض'))}</button></form>
-      ${tbl([{ t: 'المكوّن', h: r => `<span class="num">${esc(r.code)}</span> ${esc(r.name)}` }, { t: 'الاستهلاك النظري', r: 1, h: r => `<span class="num">${+r.theory}</span> ${esc(r.unit || '')}` },
+      ${tbl([{ t: 'المكوّن', h: r => `<span class="num">${esc(r.code)}</span> ${esc(uN(r.name))}` }, { t: 'الاستهلاك النظري', r: 1, h: r => `<span class="num">${+r.theory}</span> ${esc(uN(r.unit) || '')}` },
         { t: 'فروقات الجرد', r: 1, h: r => `<span class="num ${n0(r.counted) < 0 ? 'bad' : ''}">${+r.counted}</span>` }, { t: 'التسويات', r: 1, h: r => `<span class="num">${+r.adjusted}</span>` },
         { t: 'قيمة الفرق', r: 1, h: r => `<span class="${n0(r.var_value) < 0 ? 'bad' : ''}">${money(r.var_value)}</span>` }, { t: 'الفرق من النظري', r: 1, h: r => r.var_pct == null ? '—' : `<span class="num">${r.var_pct}%</span>` }], rows, { empty: 'لا استهلاك في الفترة' })}
       <p class="small muted">${esc(tr('النظري = ما أخذته الأطباق المبيعة حسب وصفاتها. الفرق السالب في الجرد يعني استهلاكا أكثر من الوصفات (هدر أو حصص أكبر).'))}</p>`;
@@ -140,7 +140,7 @@ VIEWS['#/recipes'] = async (page, arg, q) => {
   }
   const r = await db.rpc('recipe_costing', { p_company: S.cid }).catch(e => { toast(e.message); return { rows: [] }; });
   box.innerHTML = `${r.target ? `<div class="note small">${esc(tr('هدف نسبة تكلفة الطعام'))} <b class="num">${+r.target}%</b></div>` : ''}
-    ${tbl([{ t: 'الطبق', h: x => `<span class="num">${esc(x.code)}</span> ${esc(x.name)}` }, { t: 'المكونات', r: 1, h: x => `<span class="num">${x.lines}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) },
+    ${tbl([{ t: 'الطبق', h: x => `<span class="num">${esc(x.code)}</span> ${esc(uN(x.name))}` }, { t: 'المكونات', r: 1, h: x => `<span class="num">${x.lines}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) },
       { t: 'التكلفة', r: 1, h: x => money(x.cost) + (x.missing ? ` <span class="badge warn">${esc(tr('بلا تكلفة'))}</span>` : '') }, { t: 'تكلفة الطعام', r: 1, h: x => x.food_pct == null ? '—' : `<span class="num ${x.over ? 'bad' : ''}">${x.food_pct}%</span>` },
       { t: 'الهامش', r: 1, h: x => money(x.margin) }, { t: 'الخصم مع البيع', h: x => bdg(x.auto ? 'يعمل' : 'متوقف', x.auto ? 'ok' : '') }], r.rows, { empty: 'لا توجد وصفات بعد', onRow: ed })}
     <p class="small muted">${esc(tr('التكلفة بمتوسط تكلفة المكونات، وإن لم يوجد فبآخر سعر شراء. البيع يتوقف إن لم تكفِ المكونات في المستودع.'))}</p>`;
@@ -151,8 +151,8 @@ async function rcpForm(x) {
   let lines = [{ item: '', qty: '', scrap: 0 }], outQ = 1;
   if (x) { const [b] = await db.get('boms', { company_id: 'eq.' + S.cid, item_id: 'eq.' + x.item, select: 'id,output_qty' }); if (b) { outQ = +b.output_qty;
     lines = (await db.get('bom_lines', { bom_id: 'eq.' + b.id, select: 'item_id,qty,scrap_pct', order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, scrap: +l.scrap_pct })); } }
-  const ing = items.filter(i => !i.track_serial && !i.track_expiry), iopt = sel => `${none(sel)}${ing.map(i => opt(i.id, i.code + ' · ' + i.name + (i.unit ? ' (' + i.unit + ')' : ''), sel)).join('')}`;
-  const d = modal(x ? tr('وصفة') + ' ' + x.name : tr('وصفة جديدة'), `<div class="fg">${field('الطبق', `<select name="dish" ${x ? 'disabled' : 'required'}>${iopt(x ? x.item : '')}</select>`, 'wide')}${field('عدد الحصص من هذه المقادير', inp('out', outQ, 'type="number" min="0.001" step="0.001" required'))}</div>
+  const ing = items.filter(i => !i.track_serial && !i.track_expiry), iopt = sel => `${none(sel)}${ing.map(i => opt(i.id, i.code + ' · ' + uN(i.name) + (i.unit ? ' (' + uN(i.unit) + ')' : ''), sel)).join('')}`;
+  const d = modal(x ? tr('وصفة') + ' ' + uN(x.name) : tr('وصفة جديدة'), `<div class="fg">${field('الطبق', `<select name="dish" ${x ? 'disabled' : 'required'}>${iopt(x ? x.item : '')}</select>`, 'wide')}${field('عدد الحصص من هذه المقادير', inp('out', outQ, 'type="number" min="0.001" step="0.001" required'))}</div>
     <div class="tw"><table><thead><tr><th>${esc(tr('المكوّن'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('الهدر %'))}</th><th></th></tr></thead><tbody id="rcl"></tbody></table></div>
     <button type="button" class="btn sm" id="rca">+ ${esc(tr('مكوّن'))}</button>${x ? ` <button type="button" class="btn sm" id="rco">${esc(tr(x.auto ? 'إيقاف الخصم مع البيع' : 'تشغيل الخصم مع البيع'))}</button>` : ''}
     <p class="small muted">${esc(tr('الطبق صنف مخزني. لا يُحفظ منه رصيد: يُجمّع من مكوناته لحظة البيع. المكونات بتواريخ صلاحية أو أرقام تسلسلية لا تدخل هنا بعد.'))}</p>`, {
@@ -182,7 +182,7 @@ VIEWS['#/channels'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('قنوات البيع الإلكترونية'))}</h1><div class="muted small">${esc(tr('ملف المخزون والأسعار ترفعه لمتجرك، وملف الطلبات تنزّله من متجرك فتصبح طلبات في وعد.'))}</div></div>
       <div class="row"><a class="btn" href="#/storelinks">${esc(tr('ربط المتاجر'))}</a><a class="btn" href="#/shoporders">${esc(tr('الطلبات المستوردة'))}</a>${mgr ? `<button class="btn pri" id="chn">${esc(tr('قناة جديدة'))}</button>` : ''}</div></div>
     <div class="note small">${esc(tr('هذه الملفات لا تتصل بالمتجر ولا ترسل له بيانات: أنت تنزّل الملف من هنا وترفعه في لوحة متجرك، وتنزّل ملف الطلبات من متجرك وترفعه هنا. أسماء الأعمدة تكتبها كما في قالب متجرك (للتحقق من قالب المنصة).'))}</div>
-    <div class="grid">${chs.map(c => `<div class="card"><h2>${esc(c.name)} <span class="small muted">${esc(tr(CHN_KIND[c.kind]))}</span> ${c.active ? '' : bdg('موقوفة')}</h2>
+    <div class="grid">${chs.map(c => `<div class="card"><h2>${esc(uN(c.name))} <span class="small muted">${esc(tr(CHN_KIND[c.kind]))}</span> ${c.active ? '' : bdg('موقوفة')}</h2>
       <p class="small muted">${esc(tr('المستودع'))}: ${esc(c.warehouse_id ? wm[c.warehouse_id] || '' : tr('كل المستودعات'))} · ${esc(tr(c.price_incl_vat ? 'الأسعار شاملة الضريبة' : 'الأسعار قبل الضريبة'))}${n0(c.markup_pct) ? ' · ' + esc(tr('زيادة')) + ' <span class="num">' + +c.markup_pct + '%</span>' : ''}<br>${esc(tr('آخر ملف رُفع'))}: ${c.last_export_at ? x5Time(c.last_export_at) : '—'}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-cf="${c.id}">${esc(tr('ملف المخزون والأسعار'))}</button><button class="btn sm" data-ci="${c.id}">${esc(tr('استيراد ملف الطلبات'))}</button>${mgr ? `<button class="btn sm" data-ce="${c.id}">${esc(tr('إعداد'))}</button>` : ''}</div></div>`).join('') || `<p class="muted">${esc(tr('لا توجد قنوات بعد'))}</p>`}</div>`;
   const byId = id => chs.find(c => c.id === id);
@@ -207,7 +207,7 @@ function chForm(c, whs, pls) {
   $('#chps', d).onclick = () => { const p = SXB.PRESETS.shopify; $$('[data-m]', d).forEach(i => { const [g, k] = i.dataset.m.split('.'); if (p[g] && p[g][k]) i.value = p[g][k]; }); $$('details', d).forEach(x => x.open = true); };
 }
 async function chExport(c) {
-  const d = modal(tr('ملف المخزون والأسعار') + ' · ' + c.name, `<label class="row small" style="gap:6px"><input type="checkbox" id="chco" style="width:auto" ${c.last_export_at ? 'checked' : ''}> ${esc(tr('ما تغيّر فقط منذ آخر ملف رُفع'))}</label><div id="chcx" style="margin-top:8px"></div>`, { ok: null });
+  const d = modal(tr('ملف المخزون والأسعار') + ' · ' + uN(c.name), `<label class="row small" style="gap:6px"><input type="checkbox" id="chco" style="width:auto" ${c.last_export_at ? 'checked' : ''}> ${esc(tr('ما تغيّر فقط منذ آخر ملف رُفع'))}</label><div id="chcx" style="margin-top:8px"></div>`, { ok: null });
   const load = async () => { const box = $('#chcx', d); box.innerHTML = `<p class="muted">${esc(tr('جاري التحميل…'))}</p>`;
     try { const r = await db.rpc('chan_stock_file', { p_channel: c.id, p_changed_only: $('#chco', d).checked, p_mark: false });
       box.innerHTML = `<p><b class="num">${r.count}</b> ${esc(tr('صنف'))}${r.since ? ' · ' + esc(tr('منذ')) + ' ' + x5Time(r.since) : ''}</p>${tbl([{ t: 'الرمز', h: x => `<span class="num">${esc(x.sku)}</span>` }, { t: 'الصنف', k: 'name' }, { t: 'الكمية', r: 1, h: x => `<span class="num">${x.qty}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) }], r.rows.slice(0, 50), { search: false, page: false })}
@@ -221,7 +221,7 @@ async function chExport(c) {
   $('#chco', d).onchange = load; load();
 }
 function chImport(c) {
-  const d = modal(tr('استيراد ملف الطلبات') + ' · ' + c.name, `<p class="small muted" style="margin-top:0">${esc(tr('نزّل ملف الطلبات من لوحة متجرك (Excel أو CSV)، سطر لكل بند. يُقرأ بأسماء الأعمدة في إعداد القناة. الطلب المستورد من قبل لا يتكرر.'))}</p>
+  const d = modal(tr('استيراد ملف الطلبات') + ' · ' + uN(c.name), `<p class="small muted" style="margin-top:0">${esc(tr('نزّل ملف الطلبات من لوحة متجرك (Excel أو CSV)، سطر لكل بند. يُقرأ بأسماء الأعمدة في إعداد القناة. الطلب المستورد من قبل لا يتكرر.'))}</p>
     <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="chif" accept=".xlsx,.csv" hidden></label><div id="chib" style="margin-top:10px"></div>`, { wide: true, ok: null });
   $('#chif', d).onchange = async ev => { const file = ev.target.files[0], box = $('#chib', d); if (!file) return;
     let sh; try { sh = await readSheetFile(file); } catch (e) { return showErr(box, e); }
@@ -244,7 +244,7 @@ VIEWS['#/audience'] = async (page, arg, q) => {
   const cur = segs.find(s => s.id === (q && q.get('s'))) || null, rl = cur ? cur.rules : { days: 365 };
   const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('شرائح الجمهور'))}</h1><div class="muted small">${esc(tr('عملاء حسب المدينة والمنطقة والمشتريات وقيمتها وتكرارها وآخر شراء والموافقة على التواصل.'))}</div></div>
-      <div class="row">${segs.length ? `<select id="sgs" aria-label="${esc(tr('الشرائح المحفوظة'))}"><option value="">${esc(tr('شريحة جديدة'))}</option>${segs.map(s => opt(s.id, s.name, cur ? cur.id : '')).join('')}</select>` : ''}</div></div>
+      <div class="row">${segs.length ? `<select id="sgs" aria-label="${esc(tr('الشرائح المحفوظة'))}"><option value="">${esc(tr('شريحة جديدة'))}</option>${segs.map(s => opt(s.id, uN(s.name), cur ? cur.id : '')).join('')}</select>` : ''}</div></div>
     <form class="card fg" id="sgf">${field('المدن (افصل بفاصلة)', inp('cities', (rl.cities || []).join('، ')))}${field('المناطق البيعية', sxMulti('terrs', ts, rl.territories || []))}
       ${field('خلال آخر (يوم)', inp('days', rl.days || 365, 'type="number" min="1" max="3660"'))}${field('عدد الفواتير من', inp('min_orders', rl.min_orders ?? '', 'type="number" min="0"'))}${field('إلى', inp('max_orders', rl.max_orders ?? '', 'type="number" min="0"'))}
       ${field('قيمة المشتريات من', inp('min_value', rl.min_value ?? '', 'type="number" min="0" step="0.01"'))}${field('إلى', inp('max_value', rl.max_value ?? '', 'type="number" min="0" step="0.01"'))}
@@ -284,7 +284,7 @@ VIEWS['#/consents'] = async (page, arg) => {
   const pm = {}; custs.forEach(c => pm[c.id] = c.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الموافقة على التسويق'))}</h1><div class="muted small">${esc(tr('موافقة كل عميل على التواصل التسويقي لكل قناة، وسجلها، ورابط خاص يسحب منه موافقته.'))}</div></div></div>
     <div class="note small">${esc(tr('السجل لا يُعدّل ولا يُحذف: السحب سطر جديد. واجبات حماية البيانات الشخصية على منشأتكم (للتحقق من النظام ولوائحه)، ووعد يحفظ الدليل وينفذ السحب.'))}</div>
-    <div class="card fg">${field('العميل', `<select id="cnp">${none(arg || '')}${custs.map(c => opt(c.id, c.name + (c.phone ? ' · ' + c.phone : ''), arg || '')).join('')}</select>`, 'wide')}</div><div id="cnb"></div>
+    <div class="card fg">${field('العميل', `<select id="cnp">${none(arg || '')}${custs.map(c => opt(c.id, uN(c.name) + (c.phone ? ' · ' + c.phone : ''), arg || '')).join('')}</select>`, 'wide')}</div><div id="cnb"></div>
     <div class="card"><h2>${esc(tr('آخر التغييرات'))}</h2>${tbl([{ t: 'العميل', h: x => `<a href="#/consents/${x.party_id}" data-nt>${esc(pm[x.party_id] || '')}</a>` }, { t: 'القناة', h: x => esc(tr(MK_CH[x.channel])) },
       { t: 'الحالة', h: x => bdg(x.granted ? 'موافق' : 'سُحبت الموافقة', x.granted ? 'ok' : 'bad') }, { t: 'المصدر', h: x => esc(tr(CN_SRC[x.source] || x.source)) }, { t: 'الوقت', h: x => x5Time(x.at) }], recent, { empty: 'لا توجد سجلات بعد' })}</div>`;
   const one = async id => { const box = $('#cnb', page); if (!id) { box.innerHTML = ''; return; }
@@ -337,7 +337,7 @@ async function evView(page, id) {
   const [[e], regs] = await Promise.all([db.get('mkt_events', { id: 'eq.' + id }), db.get('mkt_event_regs', { event_id: 'eq.' + id, order: 'created_at' })]);
   if (!e) { page.innerHTML = `<div class="note">${esc(tr('الفعالية غير موجودة'))}</div>`; return; }
   const url = location.origin + location.pathname + '#/evreg/' + e.key, live = regs.filter(r => r.status !== 'cancelled');
-  page.innerHTML = `<div class="head"><div><h1>${esc(e.name)} <span class="muted num small">${esc(e.no)}</span></h1><div class="muted small">${esc(tr(EV_KIND[e.kind]))} · ${sxDate(e.starts)}${e.ends !== e.starts ? ' – ' + sxDate(e.ends) : ''}${e.at_time ? ' · <span class="num">' + esc(e.at_time) + '</span>' : ''}${e.venue || e.city ? ' · ' + esc([e.venue, e.city].filter(Boolean).join('، ')) : ''} · ${bdg(EV_ST[e.status][0], EV_ST[e.status][1])}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(uN(e.name))} <span class="muted num small">${esc(e.no)}</span></h1><div class="muted small">${esc(tr(EV_KIND[e.kind]))} · ${sxDate(e.starts)}${e.ends !== e.starts ? ' – ' + sxDate(e.ends) : ''}${e.at_time ? ' · <span class="num">' + esc(e.at_time) + '</span>' : ''}${e.venue || e.city ? ' · ' + esc([e.venue, e.city].filter(Boolean).join('، ')) : ''} · ${bdg(EV_ST[e.status][0], EV_ST[e.status][1])}</div></div>
       <div class="row" style="flex-wrap:wrap"><a class="btn" href="#/events">${esc(tr('رجوع'))}</a><button class="btn" id="eve">${esc(tr('تعديل'))}</button><button class="btn" id="eva">+ ${esc(tr('تسجيل'))}</button><button class="btn" id="evi">${esc(tr('استيراد من Excel'))}</button>
         <button class="btn" id="evf">${esc(tr('فرص للحاضرين'))}</button>${sxPrintBtn('evp')}<button class="btn" id="evb">${esc(tr('طباعة البطاقات'))}</button></div></div>
     ${e.reg_public ? `<div class="note small">${esc(tr('رابط التسجيل العام'))}: <a dir="ltr" href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></div>` : ''}
@@ -349,7 +349,7 @@ async function evView(page, id) {
       { t: 'موافقة التواصل', h: r => r.consent_at ? bdg('موافق', 'ok') : '—' }, { t: 'الفرصة', h: r => r.lead_id ? `<a href="#/crm/${r.lead_id}">${esc(tr('فتح'))}</a>` : '—' }], regs, { empty: 'لا يوجد مسجلون بعد' })}</div>`;
   $('#eve', page).onclick = () => evForm(e);
   $('#evc', page).onsubmit = async ev => { ev.preventDefault(); const i = $('[name=c]', page), m = $('#evcm', page);
-    try { const r = await db.rpc('event_checkin', { p_event: id, p_code: i.value }); m.innerHTML = `<span class="ok">${esc(r.name)}${r.org ? ' · ' + esc(r.org) : ''} ${esc(tr(r.again ? '(سُجل حضوره من قبل)' : 'حضر'))}</span>`; i.value = ''; i.focus(); if (!r.again) setTimeout(() => route(), 1500); }
+    try { const r = await db.rpc('event_checkin', { p_event: id, p_code: i.value }); m.innerHTML = `<span class="ok">${esc(uN(r.name))}${r.org ? ' · ' + esc(r.org) : ''} ${esc(tr(r.again ? '(سُجل حضوره من قبل)' : 'حضر'))}</span>`; i.value = ''; i.focus(); if (!r.again) setTimeout(() => route(), 1500); }
     catch (er) { m.innerHTML = `<span class="bad">${esc(er.message)}</span>`; } };
   $$('[data-rs]', page).forEach(s => s.onchange = async () => { try { await db.rpc('event_reg_set', { p_reg: s.dataset.rs, p_status: s.value }); toast(tr('تم الحفظ')); } catch (er) { toast(er.message); } });
   $('#eva', page).onclick = () => modal(tr('تسجيل'), `<div class="fg">${field('الاسم', inp('name', '', 'required maxlength="120"'))}${field('الجوال', inp('phone', '', 'dir="ltr" inputmode="tel"'))}${field('البريد', inp('email', '', 'type="email" dir="ltr"'))}
@@ -368,7 +368,7 @@ async function evView(page, id) {
   $('#evp', page).onclick = () => printBlock($('#evt', page), e.name + ' · ' + tr('قائمة المسجلين'));
   $('#evb', page).onclick = () => { const w = document.createElement('div'); w.className = 'pdoc';
     w.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6mm">${live.map(r => `<div style="border:0.6pt solid #999;border-radius:3mm;padding:5mm;text-align:center;break-inside:avoid;min-height:42mm">
-      <div style="font-size:9pt;color:#555">${esc(e.name)}</div><div style="font-size:16pt;font-weight:700;margin:3mm 0" data-nt>${esc(r.name)}</div><div data-nt>${esc(r.org || '')}</div><div class="num" style="font-size:14pt;letter-spacing:2px;margin-top:3mm">${esc(r.code)}</div></div>`).join('')}</div>`;
+      <div style="font-size:9pt;color:#555">${esc(uN(e.name))}</div><div style="font-size:16pt;font-weight:700;margin:3mm 0" data-nt>${esc(r.name)}</div><div data-nt>${esc(r.org || '')}</div><div class="num" style="font-size:14pt;letter-spacing:2px;margin-top:3mm">${esc(r.code)}</div></div>`).join('')}</div>`;
     printWith(w, '@page{size:A4 portrait;margin:10mm}'); };
 }
 

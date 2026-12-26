@@ -68,9 +68,9 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         <div id="pgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px"></div></div>
       <div class="card" style="align-self:start"><div id="pcart"></div>
         <div class="fg" style="margin-top:10px">${field('خصم على كل الأصناف %', inp('dall', '', `id="pdall" type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" placeholder="0"`), 'wide')}
-          <div class="wide"><label for="pcp">${esc(tr('كوبون'))}</label><div class="row" style="gap:6px"><input id="pcp" dir="ltr" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button type="button" class="btn" id="pcpb">${esc(tr('تطبيق'))}</button></div><div class="small" id="pcpm" role="status">${promos.length ? esc(tr('عروض سارية')) + ': ' + promos.map(p => esc(p.name) + ' <span class="num">' + +p.pct + '%</span>').join(' · ') : ''}</div></div>
+          <div class="wide"><label for="pcp">${esc(tr('كوبون'))}</label><div class="row" style="gap:6px"><input id="pcp" dir="ltr" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button type="button" class="btn" id="pcpb">${esc(tr('تطبيق'))}</button></div><div class="small" id="pcpm" role="status">${promos.length ? esc(tr('عروض سارية')) + ': ' + promos.map(p => esc(uN(p.name)) + ' <span class="num">' + +p.pct + '%</span>').join(' · ') : ''}</div></div>
           <div class="wide"><label for="pgc">${esc(tr('بطاقة هدية أو رصيد عميل'))}</label><div class="row" style="gap:6px"><input id="pgc" dir="ltr" maxlength="24" autocomplete="off" style="flex:1;text-transform:uppercase" placeholder="GC-"><button type="button" class="btn" id="pgcb">${esc(tr('تحقق'))}</button></div><div class="small" id="pgcm" role="status"></div></div>
-          ${field('العميل', `<select id="pcu"><option value="">${esc(tr(POS_CASH))}</option>${custs.filter(c => c.name !== POS_CASH).map(c => opt(c.id, c.name)).join('')}</select>`, 'wide')}<div class="wide" id="ploy"></div>
+          ${field('العميل', `<select id="pcu"><option value="">${esc(tr(POS_CASH))}</option>${custs.filter(c => c.name !== POS_CASH).map(c => opt(c.id, uN(c.name))).join('')}</select>`, 'wide')}<div class="wide" id="ploy"></div>
           ${field('طريقة الدفع', `<select id="ppm">${opt('cash', tr('نقدا'))}${opt('card', tr('شبكة / بطاقة'))}${opt('cheque', tr('شيك'))}${opt('credit', tr('آجل، بدون قبض'))}${opt('mix', tr('أكثر من طريقة'))}</select>`, 'wide')}
           <div class="wide" id="ppx"></div></div>
         <div id="perr"></div><button class="btn pri" id="pok" style="width:100%;margin-top:8px;min-height:48px">${esc(tr('إتمام البيع'))}</button></div></div>
@@ -94,7 +94,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
   const grid = $('#pgrid', page), draw = () => {
     if ($('#perr', page) && $('#perr .err', page)) $('#perr', page).innerHTML = '';   // 0368: the cart changed, the last refusal is about another one
     const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc, bc: l.bc })) : null);
-    $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => l.bc ? labelRow(l, i) : `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
+    $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => l.bc ? labelRow(l, i) : `<tr><td>${esc(uN(l.it.name))}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
         <td style="white-space:nowrap"><button class="btn sm" data-m="${i}" aria-label="-">−</button> <b class="num">${+l.qty}</b> <button class="btn sm" data-p="${i}" aria-label="+">+</button></td>
         <td class="num r">${money(r2(l.qty * priceOf(l)))}</td><td style="white-space:nowrap"><button class="btn sm" data-d="${i}" aria-label="${esc(tr('خصم'))}" title="${esc(tr('خصم'))}">${n0(l.disc) ? `<span class="num">${n0(l.disc)}%</span>` : '%'}</button> <button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`).join('')}</tbody></table>
       <p class="r" style="margin:8px 0 0">${t.disc ? `${esc(tr('الخصم'))} <span class="num">${money(t.disc)}</span> · ` : ''}${esc(tr('قبل الضريبة'))} <span class="num">${money(t.net)}</span> · ${esc(tr('الضريبة'))} <span class="num">${money(t.vat)}</span></p>
@@ -108,7 +108,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     $$('[data-m]', page).forEach(b => b.onclick = () => { const l = cart[+b.dataset.m]; l.qty = OP57.r3(l.qty - 1); if (l.qty <= 0) cart.splice(+b.dataset.m, 1); draw(); });
     $$('[data-x]', page).forEach(b => b.onclick = () => { cart.splice(+b.dataset.x, 1); draw(); });
     $$('[data-d]', page).forEach(b => b.onclick = () => { const l = cart[+b.dataset.d];
-      modal(tr('خصم على') + ' ' + l.it.name, `<div class="fg">${field('نسبة الخصم %', inp('d', l.disc || '', `type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" required`))}</div>
+      modal(tr('خصم على') + ' ' + uN(l.it.name), `<div class="fg">${field('نسبة الخصم %', inp('d', l.disc || '', `type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" required`))}</div>
         <p class="muted small">${esc(mgr ? tr('بلا حد لدورك.') : tr('أعلى خصم مسموح') + ' ' + lim + '%')}</p>`, {
         onOk: async f => { const d = n0(f.d); if (d < 0 || d > 100) throw new Error(tr('نسبة الخصم بين 0 و 100')); if (!okDisc(d, l.it)) throw new Error(tr('أعلى خصم مسموح') + ' ' + r2(extra(l.it) + lim) + '%'); l.disc = d; draw(); } }); });
     if ($('#ppx', page)) payBox();
@@ -131,11 +131,11 @@ VIEWS['#/pos'] = async (page, arg, q) => {
   $('#ppm', page).onchange = payBox;
   const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
     const list = (q ? sellable.filter(i => arHit([i.name, i.name_en, i.code], q)) : sellable).slice(0, 60);
-    grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
+    grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(uN(i.name))}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
       || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`;
     $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i))); };
   const scan = v => { const r = find(v); if (r && r.sc && r.sc.err) { $('#pmsg', page).innerHTML = `<span class="bad">${esc(r.sc.err)}</span>`; return false; }
-    if (r) { if (r.sc && r.sc.bc) addLabel(r.sc); else add(r.it, r.f); $('#pmsg', page).innerHTML = `<span class="ok">${esc(r.it.name)}${r.sc ? ' · <span class="num">' + qtyTxt(r.sc.qty) + '</span> ' + esc(r.it.unit || '') : ''}</span>`; return true; }
+    if (r) { if (r.sc && r.sc.bc) addLabel(r.sc); else add(r.it, r.f); $('#pmsg', page).innerHTML = `<span class="ok">${esc(uN(r.it.name))}${r.sc ? ' · <span class="num">' + qtyTxt(r.sc.qty) + '</span> ' + esc(uN(r.it.unit) || '') : ''}</span>`; return true; }
     $('#pmsg', page).innerHTML = `<span class="bad">${esc(tr('لم يُعثر على الصنف'))}: ${esc(v)}</span>`; return false; };
   $('#psc', page).oninput = e => showItems(e.target.value.trim());
   $('#psc', page).onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (scan(e.target.value)) { e.target.value = ''; showItems(''); } };
@@ -221,7 +221,7 @@ async function posHeld(page) {
   const st = await db.rpc('pos_appr_status', { p_id: held.id }).catch(() => null);
   if (!st || ['cancelled', 'done'].includes(st.status)) { if (st) LS.set('waad.poshold.' + S.cid, null); return; }
   box.innerHTML = `<div class="note ${st.status === 'rejected' ? 'warn' : ''}">${esc(tr('بيع آجل أُرسل للاعتماد'))} <b class="num">${esc(st.no)}</b> (<span class="num">${money(st.amount)}</span>): ${esc(tr(
-    st.status === 'approved' ? 'اعتُمد، اضغط «إتمام البيع» بنفس السلة لإكماله.' : st.status === 'rejected' ? 'رُفض البيع الآجل' : 'بانتظار الاعتماد، والسلة محفوظة. بعد اعتماده اضغط «إتمام البيع» بنفس السلة.'))}${st.status === 'rejected' && st.note ? ': ' + esc(st.note) : ''}</div>`;
+    st.status === 'approved' ? 'اعتُمد، اضغط «إتمام البيع» بنفس السلة لإكماله.' : st.status === 'rejected' ? 'رُفض البيع الآجل' : 'بانتظار الاعتماد، والسلة محفوظة. بعد اعتماده اضغط «إتمام البيع» بنفس السلة.'))}${st.status === 'rejected' && st.note ? ': ' + esc(uN(st.note)) : ''}</div>`;
 }
 // close the shift: the figures, the cash counted, then the Z report
 async function posClose(id) {
@@ -239,12 +239,12 @@ async function posClose(id) {
 function posZ(s) {
   const c = S.company || {}, ln = (t, v) => `<div style="display:flex;justify-content:space-between"><span>${t}</span><span class="num">${v}</span></div>`;
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
-  w.innerHTML = `<div style="text-align:center"><div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div><div style="font-weight:700;margin-top:2mm">تقرير إغلاق الوردية<br>Shift Z report</div>
+  w.innerHTML = `<div style="text-align:center"><div style="font-weight:700;font-size:12pt">${esc(uN(c.name) || '')}</div><div style="font-weight:700;margin-top:2mm">تقرير إغلاق الوردية<br>Shift Z report</div>
       <div><span class="num">${esc(s.no)}</span> · ${esc(s.cashier || '')}</div><div class="num">${esc(saT(s.opened_at))} → ${esc(saT(s.closed_at))}</div></div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الفواتير Invoices', s.invoices)}${ln('المبيعات Sales', money(s.gross))}${ln('الخصومات Discounts', money(s.discounts))}
       ${ln('شبكة Card', money(s.card))}${ln('شيكات Cheques', money(s.cheque))}${ln('آجل Credit', money(s.credit))}${ln('نقد البداية Float', money(s.opening_float))}${ln('نقدا Cash', money(s.cash))}${n0(s.refunds) ? ln('المرتجعات المردودة Refunds', money(s.refunds)) : ''}</div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm;font-weight:700">${ln('المتوقع Expected', money(s.expected_cash))}${ln('المعدود Counted', money(s.counted_cash))}${ln('الفرق Difference', money(s.difference))}</div>
-    ${s.note ? `<div style="margin-top:2mm">${esc(s.note)}</div>` : ''}<div style="margin-top:8mm">توقيع الكاشير ____________</div><div style="margin-top:6mm">توقيع المستلم ____________</div>`;
+    ${s.note ? `<div style="margin-top:2mm">${esc(uN(s.note))}</div>` : ''}<div style="margin-top:8mm">توقيع الكاشير ____________</div><div style="margin-top:6mm">توقيع المستلم ____________</div>`;
   printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');
 }
 // the shifts: the cashier's own, or every cashier's for management; a closed one reprints its Z report
@@ -268,9 +268,9 @@ async function posReturnSlip(noteId, refund, how, invNo) {   // invNo: the recei
   const ids = [...new Set(ls.map(l => l.item_id).filter(Boolean))], im = {}; if (ids.length) (await db.get('items', { id: 'in.(' + ids.join(',') + ')', select: 'id,name' })).forEach(i => im[i.id] = i.name);
   const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.setAttribute('data-ret', ''); w.dir = 'rtl';
-  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
-      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || c.address)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'إشعار دائن للفاتورة الضريبية المبسطة<br>Simplified Tax Invoice Credit Note' : 'إشعار مرتجع<br>Return'}</div>
-      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : invNo || '')}</span></div><div>السبب Reason: ${esc(n.reason)}</div></div>
+  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(uN(c.name) || '')}</div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || uN(c.address))}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'إشعار دائن للفاتورة الضريبية المبسطة<br>Simplified Tax Invoice Credit Note' : 'إشعار مرتجع<br>Return'}</div>
+      <div>${esc(n.no)} · <span class="num">${esc(saT(n.created_at))}</span></div><div>الفاتورة الأصلية Original invoice <span class="num">${esc(iv ? iv.no : invNo || '')}</span></div><div>السبب Reason: ${esc(uN(n.reason))}</div></div>
     <table style="width:100%;border-collapse:collapse;margin-top:2mm">${ls.map(l => `<tr><td>${esc(im[l.item_id] || '')}<br><span class="num">${+l.qty} × ${moneyP(l.unit_price)}</span></td><td class="num" style="text-align:end;vertical-align:bottom">${money(l.amount)}</td></tr>`).join('')}</table>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الإجمالي قبل الضريبة', money(n.subtotal))}${ln('ضريبة القيمة المضافة', money(n.vat))}${ln('إجمالي المرتجع Total', money(n.total), 1)}
       ${refund > 0 ? ln(how === 'card' ? 'رُدّ إلى البطاقة Refunded to card' : 'رُدّ نقدا Refunded in cash', money(refund)) : ''}${r2(n0(n.total) - refund) > 0 ? ln('يُخصم من حسابكم To your account', money(r2(n0(n.total) - refund))) : ''}</div>
@@ -287,10 +287,10 @@ async function posReceipt(id, lines, pay) {
   const parts = [[pay.cash, 'نقدا Cash'], [pay.card, 'شبكة Card'], [pay.chq, 'شيك Cheque'], [pay.gift, 'بطاقة هدية Gift card']].filter(x => n0(x[0]) > 0), rest = r2(n0(doc.total) - n0(pay.cash) - n0(pay.card) - n0(pay.chq) - n0(pay.gift));
   const how = parts.length === 1 && rest <= 0 ? parts[0][1] : !parts.length ? 'آجل Credit' : '';
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
-  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
-      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || c.address)}</div>` : ''}${ct.phone ? `<div>هاتف Tel. <bdi dir="ltr" class="num">${esc(ct.phone)}</bdi></div>` : ''}${ct.email ? `<div dir="ltr" style="font-size:8.5pt;overflow-wrap:anywhere">${esc(ct.email)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'فاتورة ضريبية مبسطة<br>Simplified Tax Invoice' : 'فاتورة<br>Invoice'}</div>
+  w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(uN(c.name) || '')}</div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || uN(c.address))}</div>` : ''}${ct.phone ? `<div>هاتف Tel. <bdi dir="ltr" class="num">${esc(ct.phone)}</bdi></div>` : ''}${ct.email ? `<div dir="ltr" style="font-size:8.5pt;overflow-wrap:anywhere">${esc(ct.email)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'فاتورة ضريبية مبسطة<br>Simplified Tax Invoice' : 'فاتورة<br>Invoice'}</div>
       <div>${esc(doc.no)} · <span class="num">${esc(doc.created_at ? new Date(doc.created_at).toLocaleString('sv-SE', { timeZone: 'Asia/Riyadh' }).slice(0, 16) : '')}</span></div></div>
-    <table style="width:100%;border-collapse:collapse;margin-top:2mm">${lines.map(l => `<tr><td>${esc(l.it.name)}<br><span class="num">${+l.qty} × ${money(l.price)}</span>${n0(l.disc) ? ` <span class="num">(−${n0(l.disc)}%)</span>` : ''}</td><td class="num" style="text-align:end;vertical-align:bottom">${money(r2(l.qty * l.price))}</td></tr>`).join('')}</table>
+    <table style="width:100%;border-collapse:collapse;margin-top:2mm">${lines.map(l => `<tr><td>${esc(uN(l.it.name))}<br><span class="num">${+l.qty} × ${money(l.price)}</span>${n0(l.disc) ? ` <span class="num">(−${n0(l.disc)}%)</span>` : ''}</td><td class="num" style="text-align:end;vertical-align:bottom">${money(r2(l.qty * l.price))}</td></tr>`).join('')}</table>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">
       ${pay.disc ? ln('الخصم Discount', money(pay.disc)) : ''}${ln('الإجمالي قبل الضريبة', money(doc.subtotal))}${ln('ضريبة القيمة المضافة', money(doc.vat))}${ln('الإجمالي Total', money(doc.total), 1)}
       ${how ? `<div>${how}</div>` : parts.map(x => ln(x[1], money(x[0]))).join('') + (rest > 0 ? ln('آجل Credit', money(rest)) : '')}${ln('المدفوع Paid', money(r2(n0(doc.total) - Math.max(0, rest))))}

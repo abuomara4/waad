@@ -91,7 +91,7 @@ VIEWS['#/facecfg'] = async (page, arg, q) => {
       ${d.on_at && d.enabled ? `<p class="muted small">${esc(tr('فعّلها'))} <span data-nt>${esc(d.on_name || '')}</span> · <span class="num">${esc(saT(d.on_at).slice(0, 10))}</span></p>` : ''}</div>
     ${d.edit ? `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('من يرى صور البصمة'))}</h2><button type="button" class="btn sm" id="frv">+ ${esc(tr('مراجع'))}</button></div>
       <p class="muted small">${esc(tr('بلا مراجعين محددين يراها المالك ومدير النظام والموارد البشرية ومن له صلاحية الحضور. إذا حددت مراجعا فلا يرى الصور التي يراجعها غيره، ولا المالك. مثال: موظفة تراجع صور الموظفات. وكل عرض لصورة يُكتب في سجل الاطلاع.'))}</p>
-      ${tbl([{ t: 'المراجع', h: r => `<span data-nt>${esc(r.name)}</span>` + (r.live ? '' : ` <span class="badge bad">${esc(tr('لم يعد مستخدما، اختر غيره'))}</span>`) }, { t: 'يراجع', h: r => esc(tr(F62_COV[r.covers])) }, { t: '', h: r => `<button type="button" class="btn sm" data-rx="${esc(r.user)}" aria-label="${esc(tr('حذف المراجع') + ' ' + r.name)}">×</button>` }], d.reviewers, { empty: 'لا يوجد مراجعون محددون' })}</div>` : ''}
+      ${tbl([{ t: 'المراجع', h: r => `<span data-nt>${esc(r.name)}</span>` + (r.live ? '' : ` <span class="badge bad">${esc(tr('لم يعد مستخدما، اختر غيره'))}</span>`) }, { t: 'يراجع', h: r => esc(tr(F62_COV[r.covers])) }, { t: '', h: r => `<button type="button" class="btn sm" data-rx="${esc(r.user)}" aria-label="${esc(tr('حذف المراجع') + ' ' + uN(r.name))}">×</button>` }], d.reviewers, { empty: 'لا يوجد مراجعون محددون' })}</div>` : ''}
     <div class="card" id="fpp"><h2>${esc(tr('الموظفون'))}</h2><p class="muted small">${esc(tr('أوقف المطابقة لشخص، أو أعفه من صورة البصمة إن كانت مطلوبة منه. ومن اختار البصمة بلا صورة تحدد له طريقة أخرى ولا تُفرض عليه الصورة. لا يُطلب سبب ولا يُسجَّل.'))}</p>
       <input type="search" id="fq" placeholder="${esc(tr('ابحث بالاسم أو الرقم'))}" aria-label="${esc(tr('ابحث بالاسم أو الرقم'))}" style="max-width:280px;margin-bottom:8px"><div id="fpl"></div></div>`;
   const draw = () => { const v = $('#fq', page).value.trim(), hit = ppl.filter(p => arHit([p.name, p.emp_no], v)), L = hit.slice(0, 100);
@@ -104,7 +104,7 @@ VIEWS['#/facecfg'] = async (page, arg, q) => {
       await db.rpc('face_person_set', { p_emp: p.emp, p_on: !!b.dataset.on }); p.stopped = !b.dataset.on; if (p.stopped) p.state = 'none'; toast(tr('تم الحفظ')); draw(); });
     on('[data-pl]', async b => { await db.rpc('face_photo_lift', { p_emp: b.dataset.pl }); const p = ppl.find(x => x.emp === b.dataset.pl); p.photo = false; delete cache.emps; toast(tr('أُعفي من الصورة')); draw(); });
     on('[data-pw]', async b => { const p = ppl.find(x => x.emp === b.dataset.pw), w = await db.rpc('face_ways', { p_emp: p.emp }), ok = ['phone', 'kiosk', 'device'].filter(k => w[k]);
-      const m = modal(p.name, `<p class="small">${esc(tr('اختار هذا الموظف البصمة بلا صورة، وبدأ ذلك من بصمته التالية. لا تُطلب منه الصورة ولا السبب، وتختار أنت الطريقة الأنسب.'))}</p>${f62Ways(w, true)}
+      const m = modal(uN(p.name), `<p class="small">${esc(tr('اختار هذا الموظف البصمة بلا صورة، وبدأ ذلك من بصمته التالية. لا تُطلب منه الصورة ولا السبب، وتختار أنت الطريقة الأنسب.'))}</p>${f62Ways(w, true)}
         ${ok.length ? field('طريقة التسجيل', `<select name="w">${ok.map(k => opt(k, tr(F62_WAY[k]), p.way || (w.phone && !w.place && w.kiosk ? 'kiosk' : ok[0]))).join('')}</select>`) : ''}`,
         { ok: ok.length ? 'حفظ' : 'إغلاق', onOk: async f => { if (!ok.length) return; await db.rpc('face_way_set', { p_emp: p.emp, p_way: f.w }); p.way = f.w; toast(tr('تم الحفظ')); draw(); } });
       $$('a[href^="#/"]', m).forEach(a => a.addEventListener('click', () => m.close())); }); };
@@ -117,7 +117,7 @@ VIEWS['#/facecfg'] = async (page, arg, q) => {
     await db.rpc('face_setup_set', { p_company: S.cid, p: { enabled: en, notice: d.enabled || !!f.notice, keep_days: f.days, off_branches: $$('[data-br]:checked', page).map(x => x.dataset.br) } }); toast(tr('تم الحفظ')); route();
   } catch (e) { showErr($('#fer', page), e); } }); };
   const save = l => db.rpc('face_reviewers_set', { p_company: S.cid, p_list: l.map(r => ({ user: r.user, covers: r.covers })) });
-  $('#frv', page).onclick = () => modal(tr('مراجع صور البصمة'), `<div class="fg">${field('المراجع', `<select name="u" required><option value="">—</option>${d.staff.map(s => opt(s.user, s.name)).join('')}</select>`)}${field('يراجع', `<select name="c">${Object.entries(F62_COV).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}</div>`,
+  $('#frv', page).onclick = () => modal(tr('مراجع صور البصمة'), `<div class="fg">${field('المراجع', `<select name="u" required><option value="">—</option>${d.staff.map(s => opt(s.user, uN(s.name))).join('')}</select>`)}${field('يراجع', `<select name="c">${Object.entries(F62_COV).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}</div>`,
     { onOk: async f => { if (!f.u) throw new Error(tr('اختر المراجع')); await save(d.reviewers.filter(r => r.user !== f.u).concat({ user: f.u, covers: f.c })); toast(tr('تم الحفظ')); route(); } });
   $$('[data-rx]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await save(d.reviewers.filter(r => r.user !== b.dataset.rx)); route(); } catch (e) { toast(e.message); } }));
 };

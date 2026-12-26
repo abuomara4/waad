@@ -13,7 +13,7 @@ const hnbArea = (name, v, rows, max) => `<textarea name="${name}" rows="${rows |
 const hnbDate = (name, v, req) => inp(name, v || '', 'type="date"' + (req ? ' required' : ''));
 const hnbExport = (page, id, box, name, title) => hnbOn(page, id, () => exportMenu($(box, page), name, tr(title)));
 async function hnbEmps() { await employeesMap().catch(() => ({})); return (cache.emps || []).filter(e => !e.end_date || e.end_date >= today()); }
-const hnbEmpSel = (name, emps, sel, empty) => `<select name="${name}">${empty ? `<option value="">${esc(tr(empty))}</option>` : ''}${emps.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', sel || '')).join('')}</select>`;
+const hnbEmpSel = (name, emps, sel, empty) => `<select name="${name}">${empty ? `<option value="">${esc(tr(empty))}</option>` : ''}${emps.map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')', sel || '')).join('')}</select>`;
 const hnbChecks = (emps, on, key) => `<input placeholder="${esc(tr('بحث'))}" data-hnbq style="margin-bottom:6px"><div style="max-height:46vh;overflow:auto;display:grid;gap:4px">${emps.map(e => `<label class="row small" style="gap:6px" data-hnbn="${esc((e.full_name + ' ' + e.emp_no).toLowerCase())}"><input type="checkbox" data-${key}="${esc(e.id)}" style="width:auto"${on.has(e.id) ? ' checked' : ''}> <span data-nt>${esc(e.full_name)}</span> <span class="num muted">${esc(e.emp_no)}</span></label>`).join('')}</div>`;
 function hnbChecksBind(d) { const q = $('[data-hnbq]', d); if (q) q.oninput = () => $$('[data-hnbn]', d).forEach(l => { l.style.display = arHit(l.dataset.hnbn, q.value) ? '' : 'none'; }); }
 const hnbPicked = (d, key) => $$(`[data-${key}]`, d).filter(x => x.checked).map(x => x.getAttribute('data-' + key));
@@ -22,7 +22,7 @@ const hnbPicked = (d, key) => $$(`[data-${key}]`, d).filter(x => x.checked).map(
 const HNB_LK = { cash: 'حافز نقدي متعدد السنوات', shares: 'أسهم', rsu: 'وحدات أسهم مقيدة', options: 'خيارات أسهم', phantom: 'أسهم صورية (تُصرف نقدا)' };
 const HNB_LL = { lose_all: 'يسقط كل ما لم يُصرف عند المغادرة', keep_vested: 'يحتفظ بما استحق ويسقط الباقي', pro_rata: 'استحقاق نسبي حتى تاريخ المغادرة' };
 const HNB_LS = { draft: ['مسودة', 'wait'], approved: ['معتمدة', 'ok'], closed: ['مغلقة', ''], proposed: ['مقترحة', 'wait'], rejected: ['مرفوضة', 'bad'], ended: ['منتهية', ''] };
-const hnbVestTxt = p => `${tr('على')} ${p.vest_months} ${tr('شهرا')}${p.cliff_months ? ' · ' + tr('فترة انتظار') + ' ' + p.cliff_months + ' ' + tr('شهرا') : ''} · ${tr('كل')} ${p.every_months} ${tr('شهر')}`;
+const hnbVestTxt = p => `${tr('على')} ${arCount(p.vest_months, 'شهر')}${p.cliff_months ? ' · ' + tr('فترة انتظار') + ' ' + arCount(p.cliff_months, 'شهر') : ''} · ${tr('كل')} ${p.every_months} ${tr('شهر')}`;
 function hnbSchedule(g, p) {
   const s = HNB.schedule({ units: +g.units, grant_date: g.grant_date, vest_months: p.vest_months, cliff_months: p.cliff_months, every_months: p.every_months, kind: p.kind });
   return tbl([{ t: 'تاريخ الاستحقاق', h: x => fdate(x.on) + (x.on <= today() ? ' ' + hnbBdg('استُحق', 'ok') : '') }, { t: 'الوحدات', r: 1, h: x => hnbNum(x.units) }, { t: 'التراكمي', r: 1, h: x => hnbNum(x.cum) },
@@ -38,7 +38,7 @@ VIEWS['#/lti'] = async page => {
     + `<div id="ltbody"><div class="grid">${hnbKpi('الحصص', hnbNum(reg.length))}${hnbKpi('قيمة ما استُحق', money(sum('value')))}${hnbKpi('قيمة ما لم يُستحق بعد', money(sum('unvested_value')))}
       ${hnbKpi('مغادرون لم تُسوَّ حصصهم', hnbNum(leavers.length))}</div>
     ${leavers.length ? `<div class="note">${esc(tr('موظفون انتهت خدمتهم ولهم حصص قائمة: افتح الحصة واضغط «إنهاء الحصة» لتطبيق قاعدة المغادرة في الخطة.'))}</div>` : ''}
-    <div class="card"><h2>${esc(tr('الخطط'))}</h2><div id="ltpt">${tbl([{ t: 'الخطة', h: p => esc(p.name) }, { t: 'النوع', h: p => esc(tr(HNB_LK[p.kind])) }, { t: 'الاستحقاق', h: p => esc(hnbVestTxt(p)) },
+    <div class="card"><h2>${esc(tr('الخطط'))}</h2><div id="ltpt">${tbl([{ t: 'الخطة', h: p => esc(uN(p.name)) }, { t: 'النوع', h: p => esc(tr(HNB_LK[p.kind])) }, { t: 'الاستحقاق', h: p => esc(hnbVestTxt(p)) },
       { t: 'رصيد الخطة', r: 1, h: p => p.pool ? hnbNum((used[p.id] || 0) + ' / ' + p.pool) : '—' }, { t: 'الحالة', h: p => hnbSt(HNB_LS, p.status) }], plans, { onRow: true, empty: 'لا توجد خطط', page: false })}</div></div>
     <div class="card"><h2>${esc(tr('سجل الحصص'))}</h2><div id="ltgt">${tbl([{ t: 'الموظف', h: g => hnbNm(g.name) + ' <span class="num muted">' + esc(g.no) + '</span>' }, { t: 'الخطة', h: g => esc(g.plan) },
       { t: 'تاريخ المنح', h: g => fdate(g.grant_date) }, { t: 'الوحدات', r: 1, h: g => hnbNum(g.units) }, { t: 'استُحق', r: 1, h: g => hnbNum(g.vested) }, { t: 'صُرف', r: 1, h: g => hnbNum(g.used) },
@@ -57,7 +57,7 @@ VIEWS['#/lti'] = async page => {
   hnbOn(page, 'ltp', () => planBox(null));
   bindRows($('#ltpt', page), plans, p => {
     if (p.status === 'draft' && !own) return planBox(p);
-    const d = modal(p.name, `<p>${esc(tr(HNB_LK[p.kind]))} · ${esc(hnbVestTxt(p))}</p><p class="muted small">${esc(tr(HNB_LL[p.leaver]))}</p>${p.condition ? `<p>${esc(p.condition)}</p>` : ''}
+    const d = modal(uN(p.name), `<p>${esc(tr(HNB_LK[p.kind]))} · ${esc(hnbVestTxt(p))}</p><p class="muted small">${esc(tr(HNB_LL[p.leaver]))}</p>${p.condition ? `<p>${esc(p.condition)}</p>` : ''}
       <p class="muted small">${esc(tr('أعدّها'))}: ${hnbNm(p.created_name)}${p.approved_name ? ' · ' + esc(tr('اعتمدها')) + ': ' + hnbNm(p.approved_name) : ''}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap">${p.status === 'draft' ? hnbBtn('lpe', 'تعديل') + (own ? hnbBtn('lpa', 'اعتماد الخطة', 'pri') : '') : ''}${p.status === 'approved' && own ? hnbBtn('lpc', 'إغلاق الخطة') : ''}</div>`, {});
     hnbOn(d, 'lpe', () => planBox(p));
@@ -65,14 +65,14 @@ VIEWS['#/lti'] = async page => {
     hnbOn(d, 'lpc', b => busy(b, async () => { try { await db.rpc('lti_plan_act', { p_id: p.id, p_act: 'close' }); d.close(); route(); } catch (e) { toast(e.message); } }));
   });
   hnbOn(page, 'ltg', () => { const ap = plans.filter(p => p.status === 'approved'); if (!ap.length) { toast(tr('اعتمد خطة أولا')); return; }
-    modal(tr('منح حصة'), `<div class="fg">${field('الخطة', `<select name="plan_id">${ap.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide')}${field('الموظف', hnbEmpSel('employee_id', emps, ''), 'wide')}
+    modal(tr('منح حصة'), `<div class="fg">${field('الخطة', `<select name="plan_id">${ap.map(p => opt(p.id, uN(p.name))).join('')}</select>`, 'wide')}${field('الموظف', hnbEmpSel('employee_id', emps, ''), 'wide')}
       ${field('تاريخ المنح', hnbDate('grant_date', today(), 1))}${field('الوحدات (أو المبلغ للحافز النقدي)', inp('units', '', 'type="number" min="0.01" step="0.01" required'))}
       ${field('سعر الممارسة (للخيارات)', inp('price', 0, 'type="number" min="0" step="0.0001"'))}${field('ملاحظات', hnbArea('note', '', 2), 'wide')}
       <p class="muted small wide">${esc(tr('تُقترح الحصة هنا ويعتمدها المالك أو مدير النظام، ولا يعتمد أحد حصته بنفسه.'))}</p></div>`,
       { onOk: async f => { await db.rpc('lti_grant_save', { p_company: S.cid, p: f }); route(); } }); });
   bindRows($('#ltgt', page), reg, g => {
     const p = plans.find(x => x.id === g.plan_id) || {};
-    const d = modal(g.name + ' · ' + g.plan, `<div class="grid">${hnbKpi('الوحدات', hnbNum(g.units))}${hnbKpi('استُحق', hnbNum(g.vested))}${hnbKpi('صُرف', hnbNum(g.used))}</div>${hnbSchedule(g, p)}
+    const d = modal(uN(g.name) + ' · ' + g.plan, `<div class="grid">${hnbKpi('الوحدات', hnbNum(g.units))}${hnbKpi('استُحق', hnbNum(g.vested))}${hnbKpi('صُرف', hnbNum(g.used))}</div>${hnbSchedule(g, p)}
       <p class="muted small">${esc(tr('اقترحها'))}: ${hnbNm(g.created_name)}${g.approved_name ? ' · ' + esc(tr('قرّرها')) + ': ' + hnbNm(g.approved_name) : ''}${g.end_on ? ' · ' + esc(tr('انتهت في')) + ' ' + fdate(g.end_on) : ''}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap">${g.status === 'proposed' && own ? hnbBtn('lga', 'اعتماد', 'pri') + hnbBtn('lgr', 'رفض') : ''}
         ${['approved', 'ended'].includes(g.status) && g.vested > g.used ? hnbBtn('lgs', p.kind === 'options' ? 'تسجيل ممارسة أو صرف' : 'تسجيل صرف') : ''}${g.status === 'approved' ? hnbBtn('lge', 'إنهاء الحصة (مغادرة)') : ''}</div>`, { wide: true });
@@ -108,9 +108,9 @@ VIEWS['#/traincal'] = async page => {
   page.innerHTML = hnbHead('تقويم الدورات', hr ? 'الدورات الحضورية بقاعاتها وسعتها، والتسجيل وقائمة الانتظار والحضور يوما بيوم.' : 'سجّل في الدورات المفتوحة، وإذا امتلأت تدخل قائمة الانتظار وتأخذ أول مقعد يُفرغ.',
       `<a class="btn" href="${nav(-1)}">‹</a><b class="num" style="align-self:center">${esc(mo)}</b><a class="btn" href="${nav(1)}">›</a>` + (hr ? `<a class="btn" href="#/training">${esc(tr('إدارة الدورات'))}</a>` : ''))
     + `<div class="card"><div class="tw"><table class="tcal"><thead><tr>${days.map(d => `<th>${esc(tr(d))}</th>`).join('')}</tr></thead><tbody>${HNB.calWeeks(y, m).map(w => `<tr>${w.map(d => `<td style="vertical-align:top;min-width:80px;height:64px${d === today() ? ';outline:2px solid var(--brand-blue,#217FE1)' : ''}">${d ? `<div class="num muted small">${+d.slice(8)}</div>`
-        + on(d).map(c => `<a href="#" class="badge ${c.mine || c.waiting_me ? 'ok' : 'info'}" data-tc="${esc(c.id)}" style="display:block;margin:2px 0;white-space:normal">${esc(LANG === 'en' && c.title_en || c.title)}</a>`).join('') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-    <div class="card"><h2>${esc(tr('دورات الشهر'))}</h2><div id="tct">${tbl([{ t: 'الدورة', h: c => esc(LANG === 'en' && c.title_en || c.title) }, { t: 'الأيام', h: c => fdate(c.start) + (c.end !== c.start ? ' – ' + fdate(c.end) : '') },
-      { t: 'الوقت', h: c => c.from_t ? hnbNum(String(c.from_t).slice(0, 5) + (c.to_t ? '–' + String(c.to_t).slice(0, 5) : '')) : '—' }, { t: 'القاعة', h: c => esc(c.room || c.location || '—') },
+        + on(d).map(c => `<a href="#" class="badge ${c.mine || c.waiting_me ? 'ok' : 'info'}" data-tc="${esc(c.id)}" style="display:block;margin:2px 0;white-space:normal">${esc(LANG === 'en' && c.title_en || uT(c.title))}</a>`).join('') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>${esc(tr('دورات الشهر'))}</h2><div id="tct">${tbl([{ t: 'الدورة', h: c => esc(LANG === 'en' && c.title_en || uT(c.title)) }, { t: 'الأيام', h: c => fdate(c.start) + (c.end !== c.start ? ' – ' + fdate(c.end) : '') },
+      { t: 'الوقت', h: c => c.from_t ? hnbNum(String(c.from_t).slice(0, 5) + (c.to_t ? '–' + String(c.to_t).slice(0, 5) : '')) : '—' }, { t: 'القاعة', h: c => esc(c.room || uN(c.location) || '—') },
       { t: 'المقاعد', r: 1, h: seats }, { t: 'الانتظار', r: 1, h: c => hnbNum(c.waiting) }, { t: hr ? 'التسجيل الذاتي' : 'حالتي', h: c => hr ? (c.self ? hnbBdg('مفتوح', 'ok') : '—') : mine(c) }], list, { onRow: true, empty: 'لا توجد دورات هذا الشهر' })}</div></div>`;
   const open = c => hr ? hnbCourse(c) : hnbCourseMe(c);
   $$('[data-tc]', page).forEach(a => a.onclick = e => { e.preventDefault(); open(list.find(c => c.id === a.dataset.tc)); });
@@ -118,8 +118,8 @@ VIEWS['#/traincal'] = async page => {
 };
 function hnbCourseMe(c) {
   const can = c.self && c.start > today() && (!c.until || c.until >= today());
-  const d = modal(LANG === 'en' && c.title_en || c.title, `<p>${fdate(c.start)}${c.end !== c.start ? ' – ' + fdate(c.end) : ''}${c.from_t ? ' · <span class="num">' + esc(String(c.from_t).slice(0, 5)) + '</span>' : ''}</p>
-    <p>${esc(tr('القاعة'))}: ${esc(c.room || c.location || '—')}${c.provider ? ' · ' + esc(c.provider) : ''}${c.hours ? ' · ' + hnbNum(c.hours) + ' ' + esc(tr('ساعة')) : ''}</p>
+  const d = modal(LANG === 'en' && c.title_en || uT(c.title), `<p>${fdate(c.start)}${c.end !== c.start ? ' – ' + fdate(c.end) : ''}${c.from_t ? ' · <span class="num">' + esc(String(c.from_t).slice(0, 5)) + '</span>' : ''}</p>
+    <p>${esc(tr('القاعة'))}: ${esc(c.room || uN(c.location) || '—')}${c.provider ? ' · ' + esc(c.provider) : ''}${c.hours ? ' · ' + hnbNum(c.hours) + ' ' + esc(tr('ساعة')) : ''}</p>
     <p>${esc(tr('المقاعد'))}: ${c.capacity ? hnbNum(c.used + ' / ' + c.capacity) : hnbNum(c.used)}${c.until ? ' · ' + esc(tr('آخر موعد للتسجيل')) + ' ' + fdate(c.until) : ''}</p>
     <div class="row" style="gap:6px">${c.mine || c.waiting_me ? (c.start > today() ? hnbBtn('tcw', 'انسحاب') : '') : can ? hnbBtn('tce', c.capacity && c.used >= c.capacity ? 'انضم لقائمة الانتظار' : 'سجّلني', 'pri') : `<span class="muted small">${esc(tr('التسجيل في هذه الدورة عن طريق الموارد البشرية'))}</span>`}</div>`, {});
   hnbOn(d, 'tce', b => busy(b, async () => { try { const r = await db.rpc('train_enroll', { p_training: c.id }); toast(tr(r === 'seat' ? 'سُجّلت في الدورة' : 'أُضفت إلى قائمة الانتظار')); d.close(); route(); } catch (e) { toast(e.message); } }));
@@ -132,10 +132,10 @@ async function hnbCourse(c) {
   const nm = id => (emps[id] || {}).full_name || '—', wait = bk.filter(b => b.status === 'wait');
   const cdays = []; for (let x = t.start_date; x <= (t.end_date || t.start_date) && x <= today(); x = new Date(Date.parse(x) + 864e5).toISOString().slice(0, 10)) cdays.push(x);
   const pres = (e, day) => { const r = mk.find(m => m.employee_id === e && m.day === day); return r ? r.present : null; };
-  const d = modal(t.title, `<div class="fg">${field('القاعة', inp('room', t.room || '', 'maxlength="120"'))}${field('السعة (مقاعد)', inp('capacity', t.capacity || '', 'type="number" min="1" max="5000"'))}
+  const d = modal(uT(t.title), `<div class="fg">${field('القاعة', inp('room', t.room || '', 'maxlength="120"'))}${field('السعة (مقاعد)', inp('capacity', t.capacity || '', 'type="number" min="1" max="5000"'))}
       ${field('من الساعة', inp('start_time', t.start_time ? String(t.start_time).slice(0, 5) : '', 'type="time"'))}${field('إلى الساعة', inp('end_time', t.end_time ? String(t.end_time).slice(0, 5) : '', 'type="time"'))}
       ${field('آخر موعد للتسجيل', hnbDate('enroll_until', t.enroll_until))}${field('نسبة الحضور للإكمال %', inp('min_attend', t.min_attend, 'type="number" min="0" max="100"'))}
-      ${field('للفرع', `<select name="branch_id"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, t.branch_id || '')).join('')}</select>`)}
+      ${field('للفرع', `<select name="branch_id"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, uN(b.name), t.branch_id || '')).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="self_enroll" style="width:auto"${t.self_enroll ? ' checked' : ''}> ${esc(tr('يسجل الموظفون بأنفسهم'))}</label></div>
     <h3>${esc(tr('المسجلون'))} (${att.length}${t.capacity ? ' / ' + t.capacity : ''})</h3>
     ${cdays.length ? `<div class="row" style="gap:6px;align-items:center">${esc(tr('حضور يوم'))} <select id="tcday">${cdays.map(x => opt(x, x, cdays[cdays.length - 1])).join('')}</select></div>` : `<p class="muted small">${esc(tr('يُسجّل الحضور من أول يوم للدورة'))}</p>`}
@@ -183,9 +183,9 @@ VIEWS['#/profwage'] = async page => {
   page.innerHTML = hnbHead('أجر المهنة في قرارات التوطين', 'لكل مهنة من قرار التوطين الرسمي: الأجر الذي يُحتسب به السعودي في نسبة مهنته، والنسبة المطلوبة، والتنبيه عند التعيين أو العرض.',
       hnbBtn('pwx', 'تصدير وطباعة') + hnbBtn('pwn', 'إضافة مهنة من قرار', 'pri'))
     + `<div class="note">${esc(tr('نظام العمل لا يضع حدا أدنى عاما للأجور، والمادة 89 تجيز لمجلس الوزراء وضعه عند الاقتضاء. الأجر هنا شرط احتساب في نسبة التوطين حسب قرار المهنة ودليله الإجرائي: من يقل أجره عنه موظف نظاميا لكنه لا يُحتسب في النسبة. أرقام القرارات الرسمية جاهزة هنا مع رابط كل دليل، وما تضيفه منشأتك بنفسها يتحقق منه شخص ثان.'))}</div>
-    ${rep && rep.coming && rep.coming.length ? `<div class="card" id="pwcome" style="border-inline-start:4px solid var(--brand-blue,#217FE1)"><h2>${esc(tr('قرارات قادمة تمس مسميات عندك'))}</h2>${tbl([{ t: 'المهنة', h: x => esc(oBy[x.code] ? lnm(oBy[x.code]) : x.profession) }, { t: 'يبدأ', h: x => fdate(x.from) }, { t: 'النسبة', r: 1, h: x => hnbNum(x.pct + '%') },
+    ${rep && rep.coming && rep.coming.length ? `<div class="card" id="pwcome" style="border-inline-start:4px solid var(--brand-blue,#217FE1)"><h2>${esc(tr('قرارات قادمة تمس مسميات عندك'))}</h2>${tbl([{ t: 'المهنة', h: x => esc(oBy[x.code] ? lnm(oBy[x.code]) : uN(x.profession)) }, { t: 'يبدأ', h: x => fdate(x.from) }, { t: 'النسبة', r: 1, h: x => hnbNum(x.pct + '%') },
         { t: 'العاملون فيها', r: 1, h: x => hnbNum(x.total) }, { t: 'السعوديون', r: 1, h: x => hnbNum(x.saudis) }, { t: 'تحتاج', r: 1, h: x => x.need ? `<span class="badge bad num">${x.need}</span>` : '0' }, { t: 'القرار', h: x => esc(x.decision_no) + ` <a href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(tr('المصدر'))}</a>` }], rep.coming)}</div>` : ''}
-    <div id="pwbody"><div class="card"><h2>${esc(tr('مهن أضافتها منشأتك'))}</h2><p class="muted small">${esc(tr('القرارات الرسمية جاهزة في الأسفل ولا تحتاج إدخالا. ما تضيفه هنا يقدم عليها في منشأتك.'))}</p><div id="pwt">${tbl([{ t: 'المهنة', h: r => esc(r.profession) + (r.occ_code ? ` <span class="num muted">${esc(r.occ_code)}</span>` : '') },
+    <div id="pwbody"><div class="card"><h2>${esc(tr('مهن أضافتها منشأتك'))}</h2><p class="muted small">${esc(tr('القرارات الرسمية جاهزة في الأسفل ولا تحتاج إدخالا. ما تضيفه هنا يقدم عليها في منشأتك.'))}</p><div id="pwt">${tbl([{ t: 'المهنة', h: r => esc(uN(r.profession)) + (r.occ_code ? ` <span class="num muted">${esc(r.occ_code)}</span>` : '') },
       { t: 'المسميات المرتبطة', h: r => esc((r.titles || []).join('، ') || '—') }, { t: 'الأجر المحتسب', r: 1, h: r => money(r.min_wage) + ' <span class="muted small">' + esc(tr(r.wage_basis === 'gosi' ? 'الأساسي + السكن' : 'الأجر الكامل')) + '</span>' },
       { t: 'نسبة التوطين', r: 1, h: r => r.loc_pct != null ? hnbNum(r.loc_pct + '%') + (r.min_staff ? ` <span class="muted small">${esc(tr('من'))} ${r.min_staff}</span>` : '') : '—' },
       { t: 'القرار', h: r => esc(r.decision_no) + (r.decision_date ? ' · ' + fdate(r.decision_date) : '') + ` <a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(tr('المصدر'))}</a>` },
@@ -198,8 +198,8 @@ VIEWS['#/profwage'] = async page => {
       <div class="card"><h2>${esc(tr('المهن ونسبها الآن'))}</h2>${tbl([{ t: 'المهنة', h: x => esc(pnm(x.profession)) }, { t: 'العاملون فيها', r: 1, h: x => hnbNum(x.total) }, { t: 'السعوديون', r: 1, h: x => hnbNum(x.saudis) },
         { t: 'المحتسبون', r: 1, h: x => hnbNum(x.counted) }, { t: 'النسبة الآن', r: 1, h: x => x.now_pct != null ? hnbNum(x.now_pct + '%') : '—' },
         { t: 'المطلوب', r: 1, h: x => x.pct != null ? hnbNum(x.pct + '%') + (x.need ? ' <span class="muted small">' + esc(tr('ينقص')) + ' ' + x.need + '</span>' : '') + (x.min_staff && x.total < x.min_staff ? ' <span class="muted small">' + esc(tr('لا تنطبق: العدد أقل من')) + ' ' + x.min_staff + '</span>' : x.now_pct != null && x.now_pct < x.pct ? ' ' + hnbBdg('دون المطلوب', 'bad') : '') : '—' }], rep.professions, { page: false, search: false, empty: '—' })}</div>
-      ${rep.unmatched.length ? `<div class="card"><h2>${esc(tr('مسميات بلا مهنة مرتبطة'))}</h2><p class="muted small">${esc(tr('اضغط المسمى واربطه بمهنته الرسمية ليدخل في الحساب، أو حدد أنه لا يخضع لقرار.'))}</p><div id="pwu">${tbl([{ t: 'المسمى', h: x => esc(x.title) }, { t: 'الموظفون', r: 1, h: x => hnbNum(x.n) }], rep.unmatched, { onRow: hrCan('hr_emp'), page: false, search: false })}</div></div>` : ''}` : ''}</div>
-    ${links.length ? `<div class="card"><h2>${esc(tr('مسميات ربطتها منشأتك'))}</h2><div id="pwl">${tbl([{ t: 'المسمى', h: x => esc(x.title) }, { t: 'المهنة الرسمية', h: x => x.code ? esc(oBy[x.code] ? lnm(oBy[x.code]) : x.code) + (x.qual ? ' · ' + esc(tr(x.qual === 'lo' ? 'دبلوم' : 'بكالوريوس')) : '') : `<span class="muted">${esc(tr('لا يخضع لقرار'))}</span>` }], links, { onRow: true })}</div></div>` : ''}
+      ${rep.unmatched.length ? `<div class="card"><h2>${esc(tr('مسميات بلا مهنة مرتبطة'))}</h2><p class="muted small">${esc(tr('اضغط المسمى واربطه بمهنته الرسمية ليدخل في الحساب، أو حدد أنه لا يخضع لقرار.'))}</p><div id="pwu">${tbl([{ t: 'المسمى', h: x => esc(uT(x.title)) }, { t: 'الموظفون', r: 1, h: x => hnbNum(x.n) }], rep.unmatched, { onRow: hrCan('hr_emp'), page: false, search: false })}</div></div>` : ''}` : ''}</div>
+    ${links.length ? `<div class="card"><h2>${esc(tr('مسميات ربطتها منشأتك'))}</h2><div id="pwl">${tbl([{ t: 'المسمى', h: x => esc(uT(x.title)) }, { t: 'المهنة الرسمية', h: x => x.code ? esc(oBy[x.code] ? lnm(oBy[x.code]) : x.code) + (x.qual ? ' · ' + esc(tr(x.qual === 'lo' ? 'دبلوم' : 'بكالوريوس')) : '') : `<span class="muted">${esc(tr('لا يخضع لقرار'))}</span>` }], links, { onRow: true })}</div></div>` : ''}
     <div class="card"><h2>${esc(tr('قرارات التوطين الرسمية'))}</h2><p class="muted small">${esc(tr('من الأدلة الإجرائية في موقع وزارة الموارد البشرية والتنمية الاجتماعية. النسبة والأجر لكل مهنة، والمسمى المطابق للمسمى الرسمي يرتبط وحده. قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك.'))}</p><div id="pwo">${tbl([{ t: 'المهنة', h: o => `<b>${esc(lnm(o))}</b>` + (o.act ? `<div class="muted small" style="white-space:normal;max-width:240px">${esc(LANG === 'en' ? o.act_en || o.act : o.act)}</div>` : '') },
       { t: 'النسبة الآن', h: o => esc(phPct(phOn(o))) }, { t: 'الأجر المحتسب', h: o => phWage(phOn(o) || phNx(o)) }, { t: 'التغيير القادم', h: o => phNx(o) ? fdate(phNx(o).from) + ': ' + esc(phPct(phNx(o))) : '—' },
       { t: 'القرار', h: o => esc(o.decision_no) + ` <a href="${esc(o.guide_url)}" target="_blank" rel="noopener">${esc(tr('المصدر'))}</a>` }], off, { onRow: true })}</div></div>
@@ -228,10 +228,10 @@ VIEWS['#/profwage'] = async page => {
   if (hrCan('hr_emp')) { if (rep && $('#pwu', page)) bindRows($('#pwu', page), rep.unmatched, x => link(x.title, null)); if ($('#pwl', page)) bindRows($('#pwl', page), links, x => link(x.title, x)); }
   bindRows($('#pwo', page), off, o => modal(lnm(o), `<p>${esc(tr('القرار'))} ${esc(o.decision_no)} · ${fdate(o.decision_date)} · <a href="${esc(o.guide_url)}" target="_blank" rel="noopener">${esc(tr('المصدر'))}</a></p>
       ${tbl([{ t: 'يسري من', h: x => fdate(x.from) }, { t: 'النسبة', h: x => esc(phPct(x)) }, { t: 'الأجر المحتسب', h: x => phWage(x) }], o.phases)}${o.accred ? `<p>${esc(tr('الاعتماد المهني المطلوب'))}: ${esc(LANG === 'en' ? o.accred_en || o.accred : o.accred)}</p>` : ''}
-      ${o.note ? `<div class="note">${esc(LANG === 'en' ? o.note_en || o.note : o.note)}</div>` : ''}<h3>${esc(tr('المسميات الرسمية'))}</h3><p class="small" data-nt>${jobs.filter(j => j.code === o.code).map(j => esc(j.title)).join('، ')}</p>`));
+      ${o.note ? `<div class="note">${esc(LANG === 'en' ? o.note_en || uN(o.note) : uN(o.note))}</div>` : ''}<h3>${esc(tr('المسميات الرسمية'))}</h3><p class="small" data-nt>${jobs.filter(j => j.code === o.code).map(j => esc(uT(j.title))).join('، ')}</p>`));
   bindRows($('#pwt', page), rules, r => {
     if (r.status === 'retired') return;
-    const d = modal(r.profession, `<p>${money(r.min_wage)} · ${esc(tr('قرار'))} ${esc(r.decision_no)} · <a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(r.source_url)}</a></p>
+    const d = modal(uN(r.profession), `<p>${money(r.min_wage)} · ${esc(tr('قرار'))} ${esc(r.decision_no)} · <a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(r.source_url)}</a></p>
       <p class="muted small">${esc(tr('أدخلها'))}: ${hnbNm(r.created_name)}${r.verified_name ? ' · ' + esc(tr('تحقق منها')) + ': ' + hnbNm(r.verified_name) : ''}</p>
       <div class="row" style="gap:6px">${hnbBtn('pwe', 'تعديل')}${r.verified_at ? '' : hnbBtn('pwv', 'تحققت من القرار الرسمي', 'pri')}${hnbBtn('pwz', 'إيقاف')}</div>`, {});
     hnbOn(d, 'pwe', () => box(r));
@@ -280,11 +280,11 @@ async function gaTxn(t, emps, agents, nm) {
   const ag = agents.map(a => emps.find(e => e.id === a.employee_id)).filter(Boolean);
   const d = modal(tr('معاملة') + ' ' + t.seq + ' · ' + t.agency, `<p><b>${esc(t.kind)}</b> ${hnbSt(HNB_GAS, t.status)}${t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : ''}</p>
     <p>${esc(tr('الموظف المعني'))}: ${t.employee_id ? hnbNm(nm(t.employee_id)) : esc(tr('المنشأة'))} · ${esc(tr('الطالب'))}: ${hnbNm(t.requester_name)}${t.ref_no ? ' · ' + esc(tr('المرجع')) + ' <span class="num">' + esc(t.ref_no) + '</span>' : ''}</p>
-    ${t.details ? `<p>${esc(t.details)}</p>` : ''}${t.result ? `<p class="note">${esc(t.result)}</p>` : ''}<h3>${esc(tr('المستندات المطلوبة'))}</h3>${gaDocs(t, false)}
+    ${t.details ? `<p>${esc(uT(t.details))}</p>` : ''}${t.result ? `<p class="note">${esc(t.result)}</p>` : ''}<h3>${esc(tr('المستندات المطلوبة'))}</h3>${gaDocs(t, false)}
     <h3>${esc(tr('سجل المعاملة'))}</h3>${tbl([{ t: 'الوقت', h: l => `<span class="num">${esc(saT(l.at))}</span>` }, { t: 'الخطوة', h: l => HNB_GAS[l.status] ? hnbSt(HNB_GAS, l.status) : esc(tr(l.status === 'fee' ? 'رسوم' : l.status)) },
-      { t: 'بواسطة', h: l => hnbNm(l.by_name) }, { t: 'ملاحظة', h: l => esc(l.note || '') }], log, { page: false, search: false, empty: '—' })}
+      { t: 'بواسطة', h: l => hnbNm(l.by_name) }, { t: 'ملاحظة', h: l => esc(uN(l.note) || '') }], log, { page: false, search: false, empty: '—' })}
     <div class="row" style="gap:6px;flex-wrap:wrap">${gaOpen(t) ? hnbBtn('gaa', t.agent_id ? 'تغيير التكليف أو المستندات' : 'تكليف معقّب', 'pri') + hnbBtn('gas', 'تحديث الحالة') : ''}${!t.fee_id && t.status !== 'cancelled' ? hnbBtn('gaf', 'تسجيل الرسوم') : ''}</div>`, { wide: true });
-  hnbOn(d, 'gaa', () => modal(tr('تكليف معقّب'), `<div class="fg">${field('المعقّب', `<select name="agent">${ag.map(e => opt(e.id, e.full_name, t.agent_id || '')).join('')}</select>`, 'wide')}${field('الموعد', hnbDate('due', t.due_on))}
+  hnbOn(d, 'gaa', () => modal(tr('تكليف معقّب'), `<div class="fg">${field('المعقّب', `<select name="agent">${ag.map(e => opt(e.id, uT(e.full_name), t.agent_id || '')).join('')}</select>`, 'wide')}${field('الموعد', hnbDate('due', t.due_on))}
       ${field('المستندات المطلوبة (سطر لكل مستند)', hnbArea('docs', (t.docs || []).map(x => x.t).join('\n'), 5, 4000), 'wide')}</div>`,
     { onOk: async f => { const old = Object.fromEntries((t.docs || []).map(x => [x.t, x.ok]));
       await db.rpc('ga_assign', { p_id: t.id, p_agent: f.agent, p_due: blank(f.due), p_docs: f.docs.split('\n').map(x => x.trim()).filter(Boolean).map(x => ({ t: x, ok: !!old[x] })) }); route(); } }));
@@ -313,7 +313,7 @@ VIEWS['#/mygov'] = async page => {
       <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>${esc(t.agency)}</b>${hnbSt(HNB_GAS, t.status)}</div>
       <p style="margin:4px 0"><b>${esc(t.kind)}</b>${t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : ''}</p>
       <p class="small" style="margin:4px 0">${t.emp_name ? hnbNm(t.emp_name) + ' <span class="num muted">' + esc(t.emp_no) + '</span> · ' : ''}${esc(tr('الموعد'))}: ${t.due_on ? `<b class="${late(t) ? 'bad' : ''}">${fdate(t.due_on)}</b>` : '—'}</p>
-      ${t.details ? `<p class="muted small">${esc(t.details)}</p>` : ''}<div>${gaDocs(t, false)}</div>
+      ${t.details ? `<p class="muted small">${esc(uT(t.details))}</p>` : ''}<div>${gaDocs(t, false)}</div>
       <button type="button" class="btn pri" data-gtk="${i}" style="width:100%;margin-top:6px">${esc(tr('تحديث الحالة'))}</button></div>`).join('') : `<div class="card muted">${esc(tr('لا مهام مفتوحة'))}</div>`);
   $$('[data-gtk]', page).forEach(x => x.onclick = () => gaStepBox(ts[+x.dataset.gtk], false));
 };
@@ -326,7 +326,7 @@ VIEWS['#/govreq'] = async page => {
     + `<div class="card"><div id="grt">${tbl([{ t: 'الرقم', h: t => hnbNum(t.seq) }, { t: 'الجهة', h: t => esc(t.agency) }, { t: 'المعاملة', h: t => esc(t.kind) }, { t: 'الموظف', h: t => t.employee_id ? hnbNm((emps[t.employee_id] || {}).full_name || '') : '—' },
       { t: 'الحالة', h: t => hnbSt(HNB_GAS, t.status) }, { t: 'النتيجة', h: t => esc(t.result || '') }], mine, { onRow: true, empty: 'لا توجد طلبات' })}</div></div>`;
   hnbOn(page, 'grn', () => modal(tr('طلب جديد'), `${gaLists()}<div class="fg">${field('الجهة', inp('agency', '', 'list="gaal" required maxlength="80"'))}${field('المعاملة', inp('kind', '', 'list="gakl" required maxlength="120"'))}
-      ${field('لمن', `<select name="employee_id">${opt(me, tr('لي'))}<option value="">${esc(tr('للقسم أو المنشأة'))}</option>${team.map(e => opt(e.id, e.full_name)).join('')}</select>`, 'wide')}${field('مطلوبة قبل', hnbDate('due_on'))}
+      ${field('لمن', `<select name="employee_id">${opt(me, tr('لي'))}<option value="">${esc(tr('للقسم أو المنشأة'))}</option>${team.map(e => opt(e.id, uT(e.full_name))).join('')}</select>`, 'wide')}${field('مطلوبة قبل', hnbDate('due_on'))}
       <label class="row small" style="gap:6px"><input type="checkbox" name="urgent" style="width:auto"> ${esc(tr('عاجل'))}</label>${field('التفاصيل', hnbArea('details', '', 3, 2000), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('ga_request', { p_company: S.cid, p: f }); route(); } }));
   bindRows($('#grt', page), mine, t => { const d = modal(t.agency + ' · ' + t.kind, `<p>${hnbSt(HNB_GAS, t.status)}</p>${t.result ? `<p>${esc(t.result)}</p>` : ''}${t.status === 'requested' ? hnbBtn('grc', 'إلغاء الطلب') : ''}`, {});
@@ -340,19 +340,19 @@ VIEWS['#/govviol'] = async page => {
   page.innerHTML = hnbHead('المخالفات الحكومية', 'المخالفات على المنشأة وجهتها ومبلغها، والاعتراض عليها وقرار الجهة، والسداد (يذهب للرسوم الحكومية لتقيده المالية).', hnbBtn('gvx', 'تصدير وطباعة') + hnbBtn('gvn', 'مخالفة جديدة', 'pri'))
     + `<div id="gvbody"><div class="grid">${hnbKpi('قائمة', hnbNum(live.length), money(live.reduce((a, v) => a + +v.amount, 0)))}${hnbKpi('تنتهي مهلة اعتراضها خلال أسبوع', hnbNum(vs.filter(v => v.status === 'open' && v.object_by && v.object_by >= today() && v.object_by <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)).length))}
       ${hnbKpi('سُدد هذا العام', money(vs.filter(v => v.status === 'paid' && String(v.paid_on).slice(0, 4) === today().slice(0, 4)).reduce((a, v) => a + +v.amount, 0)))}</div>
-    <div class="card"><div id="gvt">${tbl([{ t: 'التاريخ', h: v => fdate(v.viol_date) }, { t: 'الجهة', h: v => esc(v.agency) }, { t: 'الرقم', h: v => hnbNum(v.viol_no || '—') }, { t: 'المخالفة', h: v => esc(v.about) },
+    <div class="card"><div id="gvt">${tbl([{ t: 'التاريخ', h: v => fdate(v.viol_date) }, { t: 'الجهة', h: v => esc(v.agency) }, { t: 'الرقم', h: v => hnbNum(v.viol_no || '—') }, { t: 'المخالفة', h: v => esc(uT(v.about)) },
       { t: 'الموظف', h: v => v.employee_id ? hnbNm((em[v.employee_id] || {}).full_name) : '—' }, { t: 'المبلغ', r: 1, h: v => money(v.amount) },
       { t: 'آخر موعد للاعتراض', h: v => v.object_by ? `<span class="${v.status === 'open' && v.object_by < today() ? 'bad' : ''}">${fdate(v.object_by)}</span>` : '—' }, { t: 'الحالة', h: v => hnbSt(HNB_GVS, v.status) }], vs, { onRow: true, empty: 'لا توجد مخالفات مسجلة' })}</div></div></div>`;
   hnbExport(page, 'gvx', '#gvbody', 'gov-violations-' + today(), 'المخالفات الحكومية');
   const box = v => modal(tr(v ? 'تعديل مخالفة' : 'مخالفة جديدة'), `${gaLists()}<div class="fg">${field('الجهة', inp('agency', v ? v.agency : '', 'list="gaal" required maxlength="80"'))}${field('رقم المخالفة', inp('viol_no', v ? v.viol_no || '' : '', 'maxlength="60"'))}
       ${field('التاريخ', hnbDate('viol_date', v ? v.viol_date : today(), 1))}${field('المبلغ', inp('amount', v ? v.amount : '', 'type="number" min="0" step="0.01" required'))}${field('آخر موعد للاعتراض (حسب إشعار الجهة)', hnbDate('object_by', v && v.object_by))}
-      ${field('الموظف المعني', hnbEmpSel('employee_id', emps, v && v.employee_id, '—'))}${brs.length ? field('الفرع', `<select name="branch_id"><option value="">—</option>${brs.map(b => opt(b.id, b.name, v ? v.branch_id || '' : '')).join('')}</select>`) : ''}
+      ${field('الموظف المعني', hnbEmpSel('employee_id', emps, v && v.employee_id, '—'))}${brs.length ? field('الفرع', `<select name="branch_id"><option value="">—</option>${brs.map(b => opt(b.id, uN(b.name), v ? v.branch_id || '' : '')).join('')}</select>`) : ''}
       ${field('وصف المخالفة', hnbArea('about', v && v.about, 3, 2000), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('ga_viol_save', { p_company: S.cid, p: Object.assign(f, { id: v ? v.id : null }) }); route(); } });
   hnbOn(page, 'gvn', () => box(null));
   bindRows($('#gvt', page), vs, v => {
     const own = has('owner', 'admin');
-    const d = modal(v.agency + ' · ' + money(v.amount), `<p>${esc(v.about)}</p>${v.objection ? `<p><b>${esc(tr('الاعتراض'))}</b> ${fdate(v.objected_on)}: ${esc(v.objection)}</p>` : ''}${v.decision ? `<p><b>${esc(tr('قرار الجهة'))}</b> ${fdate(v.decided_on)}: ${esc(v.decision)}</p>` : ''}
+    const d = modal(v.agency + ' · ' + money(v.amount), `<p>${esc(uT(v.about))}</p>${v.objection ? `<p><b>${esc(tr('الاعتراض'))}</b> ${fdate(v.objected_on)}: ${esc(v.objection)}</p>` : ''}${v.decision ? `<p><b>${esc(tr('قرار الجهة'))}</b> ${fdate(v.decided_on)}: ${esc(uT(v.decision))}</p>` : ''}
       ${v.paid_on ? `<p>${esc(tr('سُددت في'))} ${fdate(v.paid_on)}</p>` : ''}<p class="muted small">${esc(tr('سجّلها'))}: ${hnbNm(v.created_name)}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap">${v.status === 'open' ? hnbBtn('gve', 'تعديل') + hnbBtn('gvo', 'اعتراض') : ''}${v.status === 'objected' ? hnbBtn('gvd', 'قرار الجهة') : ''}
         ${['open', 'upheld'].includes(v.status) ? hnbBtn('gvp', 'تسجيل السداد', 'pri') : ''}${['open', 'objected'].includes(v.status) && own ? hnbBtn('gvv', 'إلغاء القيد (سُجّل خطأ)') : ''}</div>`, {});
@@ -374,12 +374,12 @@ VIEWS['#/myhousing'] = async page => {
   const h = await db.rpc('my_housing', { p_company: S.cid }).catch(() => null);
   if (!h) return hnbNo(page);
   page.innerHTML = hnbHead('سكني', 'سكنك وبلاغات الصيانة وحافلتك ووجباتك.', h.unit ? hnbBtn('mhn', 'بلاغ صيانة', 'pri') : '')
-    + `<div class="grid">${hnbKpi('السكن', h.unit ? esc(h.unit.name) : esc(tr('لست مسكّنا في سكن المنشأة')), h.unit && h.unit.location ? esc(h.unit.location) : '')}
+    + `<div class="grid">${hnbKpi('السكن', h.unit ? esc(uN(h.unit.name)) : esc(tr('لست مسكّنا في سكن المنشأة')), h.unit && h.unit.location ? esc(uN(h.unit.location)) : '')}
       ${h.ride ? hnbKpi('الحافلة', esc(h.ride.route), esc(tr('الذهاب')) + ' <span class="num">' + esc(String(h.ride.go || '—').slice(0, 5)) + '</span> · ' + esc(tr('العودة')) + ' <span class="num">' + esc(String(h.ride.back || '—').slice(0, 5)) + '</span>'
         + (h.ride.dest ? ' · ' + esc(h.ride.dest) : '') + (h.ride.plate ? ' · <span class="num">' + esc(h.ride.plate) + '</span>' : '') + (h.ride.driver ? ' · ' + hnbNm(h.ride.driver) : '')) : ''}
-      ${h.meals.length ? hnbKpi('الوجبات', h.meals.map(m => (m.meals || []).map(x => esc(tr(HNB_MEALS[x]))).join('، ')).join(' · '), esc(h.meals.map(m => m.provider || m.name).join('، '))) : ''}</div>
+      ${h.meals.length ? hnbKpi('الوجبات', h.meals.map(m => (m.meals || []).map(x => esc(tr(HNB_MEALS[x]))).join('، ')).join(' · '), esc(h.meals.map(m => m.provider || uN(m.name)).join('، '))) : ''}</div>
     <div class="card"><h2>${esc(tr('بلاغاتي'))}</h2>${h.tickets.length ? h.tickets.map((t, i) => `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px 0">
-      <span class="num muted">#${t.seq}</span> <b>${esc(tr(HNB_HTC[t.cat]))}</b> ${hnbSt(HNB_HTS, t.status)} <span class="small">${esc(t.about)}</span>${t.done_note ? ` <span class="muted small">— ${esc(t.done_note)}</span>` : ''}
+      <span class="num muted">#${t.seq}</span> <b>${esc(tr(HNB_HTC[t.cat]))}</b> ${hnbSt(HNB_HTS, t.status)} <span class="small">${esc(uT(t.about))}</span>${t.done_note ? ` <span class="muted small">— ${esc(uN(t.done_note))}</span>` : ''}
       ${t.status === 'done' ? `<button type="button" class="btn sm pri" data-mhc="${i}">${esc(tr('تم الإصلاح'))}</button><button type="button" class="btn sm" data-mhr="${i}">${esc(tr('لم يُصلح'))}</button>` : ''}</div>`).join('') : `<p class="muted">${esc(tr('لا توجد بلاغات'))}</p>`}</div>`;
   hnbOn(page, 'mhn', () => modal(tr('بلاغ صيانة'), `<div class="fg">${field('النوع', `<select name="cat">${Object.keys(HNB_HTC).map(k => opt(k, tr(HNB_HTC[k]))).join('')}</select>`)}${field('الغرفة', inp('room', '', 'maxlength="40"'))}
       ${field('المشكلة', hnbArea('about', '', 3, 1000), 'wide')}<label class="row small" style="gap:6px"><input type="checkbox" name="urgent" style="width:auto"> ${esc(tr('عاجل'))}</label></div>`,
@@ -400,12 +400,12 @@ VIEWS['#/housingtix'] = async page => {
       ${hnbKpi('عاجلة مفتوحة', hnbNum(ts.filter(t => t.urgent && ['open', 'assigned'].includes(t.status)).length))}${hnbKpi('متوسط التقييم', rated.length ? hnbNum((rated.reduce((a, t) => a + t.rating, 0) / rated.length).toFixed(1)) : '—')}</div>
     <div class="card"><select id="htsf">${[['live', 'المفتوحة'], ['open', 'الجديدة'], ['closed', 'المغلقة'], ['all', 'الكل']].map(([k, t]) => opt(k, tr(t), stf)).join('')}</select>
     <div id="htt">${tbl([{ t: 'الرقم', h: t => hnbNum(t.seq) }, { t: 'السكن', h: t => esc(un[t.unit_id] || '') + (t.room ? ' · ' + esc(t.room) : '') }, { t: 'الساكن', h: t => hnbNm((em[t.employee_id] || {}).full_name) },
-      { t: 'النوع', h: t => esc(tr(HNB_HTC[t.cat])) + (t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : '') }, { t: 'المشكلة', h: t => esc(t.about) }, { t: 'المنفذ', h: t => esc(t.assignee || '—') },
+      { t: 'النوع', h: t => esc(tr(HNB_HTC[t.cat])) + (t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : '') }, { t: 'المشكلة', h: t => esc(uT(t.about)) }, { t: 'المنفذ', h: t => esc(uT(t.assignee) || '—') },
       { t: 'التاريخ', h: t => fdate(saT(t.created_at).slice(0, 10)) }, { t: 'الحالة', h: t => hnbSt(HNB_HTS, t.status) + (t.rating ? ' ' + '★'.repeat(t.rating) : '') }], rows, { onRow: true, empty: 'لا توجد بلاغات' })}</div></div></div>`;
   hnbExport(page, 'htx', '#htbody', 'housing-reports-' + today(), 'بلاغات صيانة السكن');
   $('#htsf', page).onchange = e => { location.hash = '#/housingtix?s=' + e.target.value; };
   bindRows($('#htt', page), rows, t => { if (!['open', 'assigned'].includes(t.status)) return;
-    modal(tr('بلاغ') + ' #' + t.seq, `<p>${esc(t.about)}</p><div class="fg">${field('الإجراء', `<select name="act">${opt('assign', tr('تكليف بالإصلاح'))}${opt('done', tr('أُصلح'))}${opt('reject', tr('رفض البلاغ'))}</select>`, 'wide')}
+    modal(tr('بلاغ') + ' #' + t.seq, `<p>${esc(uT(t.about))}</p><div class="fg">${field('الإجراء', `<select name="act">${opt('assign', tr('تكليف بالإصلاح'))}${opt('done', tr('أُصلح'))}${opt('reject', tr('رفض البلاغ'))}</select>`, 'wide')}
         ${field('المنفذ', inp('assignee', t.assignee || '', 'maxlength="120"'))}${field('الموعد', hnbDate('due_on', t.due_on))}${field('ما تم أو سبب الرفض', inp('note', '', 'maxlength="1000"'), 'wide')}</div>
         <p class="muted small">${esc(tr('بعد «أُصلح» يؤكد الساكن الإصلاح ويقيّمه أو يعيد فتح البلاغ.'))}</p>`,
       { onOk: async f => { await db.rpc('housing_ticket_act', { p_id: t.id, p_act: f.act, p: f }); route(); } }); });
@@ -417,7 +417,7 @@ VIEWS['#/housinginsp'] = async (page, arg) => {
   const t = tpl[0] || { items: [] }, un = Object.fromEntries(ov.map(u => [u.id, u.name]));
   page.innerHTML = hnbHead('جولات تفتيش السكن', 'جولات دورية على السكن بقائمة منشأتك، ومحضر لكل جولة بالملاحظات والإجراءات التصحيحية.', hnbBtn('hil', 'قائمة التفتيش') + hnbBtn('hin', 'جولة جديدة', 'pri'))
     + `${t.items.length ? '' : `<div class="note">${esc(tr('أضف بنود قائمة التفتيش أولا. أي اشتراطات رسمية للسكن تُنقل من مصدرها الرسمي وتُذكر في «المصدر»؛ وعد لا يضع بنودا من عنده.'))}</div>`}
-    <div class="card"><h2>${esc(tr('السكن'))}</h2>${tbl([{ t: 'السكن', h: u => esc(u.name) }, { t: 'الأسرّة', r: 1, h: u => hnbNum(u.beds) }, { t: 'الساكنون', r: 1, h: u => `<span class="num ${u.occupants > u.beds ? 'bad' : ''}">${u.occupants}</span>` },
+    <div class="card"><h2>${esc(tr('السكن'))}</h2>${tbl([{ t: 'السكن', h: u => esc(uN(u.name)) }, { t: 'الأسرّة', r: 1, h: u => hnbNum(u.beds) }, { t: 'الساكنون', r: 1, h: u => `<span class="num ${u.occupants > u.beds ? 'bad' : ''}">${u.occupants}</span>` },
       { t: 'آخر جولة', h: u => u.last ? fdate(u.last.on) + (u.last.status === 'draft' ? ' ' + hnbBdg('مسودة', 'wait') : '') : hnbBdg('لم يُفتش', 'wait') }, { t: 'ملاحظات آخر جولة', r: 1, h: u => u.last ? hnbNum(u.last.fails) : '—' },
       { t: 'إجراءات مفتوحة', r: 1, h: u => u.last ? `<span class="num ${u.last.open_actions ? 'bad' : ''}">${u.last.open_actions}</span>` : '—' }, { t: 'بلاغات مفتوحة', r: 1, h: u => hnbNum(u.tickets) }], ov, { page: false, empty: 'لا يوجد سكن مسجل' })}</div>
     <div class="card"><h2>${esc(tr('المحاضر'))}</h2><div id="hit">${tbl([{ t: 'التاريخ', h: i => fdate(i.insp_on) }, { t: 'السكن', h: i => esc(un[i.unit_id] || '') }, { t: 'المفتش', h: i => hnbNm(i.inspector) },
@@ -427,7 +427,7 @@ VIEWS['#/housinginsp'] = async (page, arg) => {
   hnbOn(page, 'hil', () => modal(tr('قائمة التفتيش'), `<div class="fg">${field('البنود (سطر لكل بند)', hnbArea('items', (t.items || []).join('\n'), 12, 16000), 'wide')}
       ${field('المصدر (رابط الاشتراطات الرسمية أو «داخلي»)', inp('source', t.source || '', 'maxlength="500"'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('housing_insp_tpl_set', { p_company: S.cid, p_items: f.items.split('\n').map(x => x.trim()).filter(Boolean), p_source: blank(f.source) }); route(); } }));
-  hnbOn(page, 'hin', () => !ov.length ? toast(tr('أضف وحدة سكن أولا من سكن العمال')) : modal(tr('جولة جديدة'), `<div class="fg">${field('السكن', `<select name="unit">${ov.map(u => opt(u.id, u.name)).join('')}</select>`, 'wide')}${field('التاريخ', hnbDate('on', today(), 1))}</div>`,
+  hnbOn(page, 'hin', () => !ov.length ? toast(tr('أضف وحدة سكن أولا من سكن العمال')) : modal(tr('جولة جديدة'), `<div class="fg">${field('السكن', `<select name="unit">${ov.map(u => opt(u.id, uN(u.name))).join('')}</select>`, 'wide')}${field('التاريخ', hnbDate('on', today(), 1))}</div>`,
     { onOk: async f => { const id = await db.rpc('housing_insp_start', { p_company: S.cid, p_unit: f.unit, p_on: f.on }); location.hash = '#/housinginsp/' + id; } }));
 };
 async function hnbInsp(page, id) {
@@ -435,15 +435,15 @@ async function hnbInsp(page, id) {
   if (!r) { page.innerHTML = `<div class="err">${esc(tr('غير موجود'))}</div>`; return; }
   const u = units.find(x => x.id === r.unit_id) || {}, ed = r.status === 'draft', s = HNB.inspScore(r.results);
   page.innerHTML = hnbHead('محضر تفتيش السكن', u.name + ' · ' + fdate(r.insp_on), `<a class="btn" href="#/housinginsp">${esc(tr('رجوع'))}</a>` + hnbBtn('hpx', 'تصدير وطباعة') + (ed ? hnbBtn('hps', 'حفظ') + hnbBtn('hpf', 'اعتماد المحضر', 'pri') : ''))
-    + `<div id="hpbody"><div class="card"><p><b>${esc(tr('السكن'))}</b>: ${esc(u.name || '')}${u.location ? ' · ' + esc(u.location) : ''} · <b>${esc(tr('التاريخ'))}</b>: ${fdate(r.insp_on)} · <b>${esc(tr('الأسرّة'))}</b> <span class="num">${r.beds}</span> · <b>${esc(tr('الساكنون'))}</b> <span class="num ${r.occupants > r.beds ? 'bad' : ''}">${r.occupants}</span></p>
+    + `<div id="hpbody"><div class="card"><p><b>${esc(tr('السكن'))}</b>: ${esc(uN(u.name) || '')}${u.location ? ' · ' + esc(uN(u.location)) : ''} · <b>${esc(tr('التاريخ'))}</b>: ${fdate(r.insp_on)} · <b>${esc(tr('الأسرّة'))}</b> <span class="num">${r.beds}</span> · <b>${esc(tr('الساكنون'))}</b> <span class="num ${r.occupants > r.beds ? 'bad' : ''}">${r.occupants}</span></p>
       <div class="fg">${field('المفتش', inp('inspector', r.inspector || '', 'maxlength="120"' + (ed ? '' : ' readonly')))}</div>
       ${tpl && tpl.source ? `<p class="muted small">${esc(tr('مصدر القائمة'))}: ${esc(tpl.source)}</p>` : ''}</div>
     <div class="card"><h2>${esc(tr('البنود'))} <span class="muted small num">${s.ok} / ${s.items}</span></h2><div class="tw"><table><thead><tr><th>#</th><th>${esc(tr('البند'))}</th><th>${esc(tr('مطابق'))}</th><th>${esc(tr('ملاحظة'))}</th></tr></thead><tbody>
       ${r.results.map((x, i) => `<tr><td class="num">${i + 1}</td><td>${esc(x.t)}</td><td>${ed ? `<label class="small"><input type="radio" name="ok${i}" value="true" style="width:auto"${x.ok === true ? ' checked' : ''}> ${esc(tr('نعم'))}</label> <label class="small"><input type="radio" name="ok${i}" value="false" style="width:auto"${x.ok === false ? ' checked' : ''}> ${esc(tr('لا'))}</label>`
-        : x.ok ? hnbBdg('نعم', 'ok') : hnbBdg('لا', 'bad')}</td><td>${ed ? `<input data-hpn="${i}" value="${esc(x.note || '')}" maxlength="300">` : esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div></div>
+        : x.ok ? hnbBdg('نعم', 'ok') : hnbBdg('لا', 'bad')}</td><td>${ed ? `<input data-hpn="${i}" value="${esc(x.note || '')}" maxlength="300">` : esc(uN(x.note) || '')}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h2>${esc(tr('الملاحظات العامة'))}</h2>${ed ? hnbArea('findings', r.findings, 3, 3000).replace('<textarea', '<textarea id="hpfi"') : `<p>${esc(r.findings || '—')}</p>`}</div>
     <div class="card"><h2>${esc(tr('الإجراءات التصحيحية'))}</h2>${ed ? `<p class="muted small">${esc(tr('سطر لكل إجراء: الإجراء | المسؤول | التاريخ'))}</p><textarea id="hpac" rows="4" maxlength="8000">${esc(r.actions.map(a => [a.t, a.who || '', a.due || ''].join(' | ')).join('\n'))}</textarea>`
-      : r.actions.length ? r.actions.map((a, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-hpa="${i}" style="width:auto"${a.done ? ' checked' : ''}> ${esc(a.t)}${a.who ? ' · ' + esc(a.who) : ''}${a.due ? ' · ' + fdate(a.due) : ''}</label>`).join('') : '<p class="muted">—</p>'}</div>
+      : r.actions.length ? r.actions.map((a, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-hpa="${i}" style="width:auto"${a.done ? ' checked' : ''}> ${esc(a.t)}${a.who ? ' · ' + esc(uT(a.who)) : ''}${a.due ? ' · ' + fdate(a.due) : ''}</label>`).join('') : '<p class="muted">—</p>'}</div>
     ${r.final_name ? `<p class="muted small">${esc(tr('اعتمده'))}: <span data-nt>${esc(r.final_name)}</span> · ${esc(saT(r.final_at))}</p>` : ''}</div>`;
   hnbExport(page, 'hpx', '#hpbody', 'housing-inspection-' + r.insp_on, 'محضر تفتيش السكن');
   const collect = () => ({ inspector: ($('[name=inspector]', page) || {}).value, findings: ($('#hpfi', page) || {}).value,
@@ -464,10 +464,10 @@ VIEWS['#/camptrans'] = async page => {
       `<input type="month" id="ctm" value="${esc(mo)}" style="width:auto">` + hnbBtn('ctx', 'تصدير وطباعة') + hnbBtn('ctr', 'مسار جديد') + hnbBtn('ctp', 'خطة وجبات', 'pri'))
     + `<div id="ctbody"><div class="grid">${hnbKpi('المسارات', hnbNum(r.routes.filter(x => x.active).length))}${hnbKpi('الركاب / المقاعد', hnbNum(r.routes.reduce((a, x) => a + +x.riders, 0) + ' / ' + r.routes.filter(x => x.active).reduce((a, x) => a + +x.seats, 0)))}
       ${hnbKpi('الوجبات المقدمة', hnbNum(r.meals.reduce((a, m) => a + +m.served, 0)))}${hnbKpi('تكلفة الإعاشة', money(r.meals.reduce((a, m) => a + +m.cost, 0)))}</div>
-    <div class="card"><h2>${esc(tr('مسارات النقل'))}</h2><div id="ctrt">${tbl([{ t: 'المسار', h: x => esc(x.name) + (x.active ? '' : ' ' + hnbBdg('موقوف')) }, { t: 'من', h: x => esc(x.unit || '—') }, { t: 'إلى', h: x => esc(x.dest || '—') },
+    <div class="card"><h2>${esc(tr('مسارات النقل'))}</h2><div id="ctrt">${tbl([{ t: 'المسار', h: x => esc(uN(x.name)) + (x.active ? '' : ' ' + hnbBdg('موقوف')) }, { t: 'من', h: x => esc(uN(x.unit) || '—') }, { t: 'إلى', h: x => esc(x.dest || '—') },
       { t: 'الذهاب / العودة', h: x => hnbNum(String(x.go || '—').slice(0, 5) + ' / ' + String(x.back || '—').slice(0, 5)) }, { t: 'الحافلة', h: x => hnbNum(x.plate || '—') }, { t: 'السائق', h: x => hnbNm(x.driver) },
       { t: 'الركاب', r: 1, h: x => `<span class="num ${x.riders > x.seats ? 'bad' : ''}">${x.riders} / ${x.seats}</span>` }], r.routes, { onRow: true, empty: 'لا توجد مسارات', page: false })}</div></div>
-    <div class="card"><h2>${esc(tr('خطط الوجبات'))}</h2><div id="ctmt">${tbl([{ t: 'الخطة', h: m => esc(m.name) + (m.active ? '' : ' ' + hnbBdg('موقوفة')) }, { t: 'السكن / المشروع', h: m => esc([m.unit, m.project].filter(Boolean).join(' · ') || '—') },
+    <div class="card"><h2>${esc(tr('خطط الوجبات'))}</h2><div id="ctmt">${tbl([{ t: 'الخطة', h: m => esc(uN(m.name)) + (m.active ? '' : ' ' + hnbBdg('موقوفة')) }, { t: 'السكن / المشروع', h: m => esc([m.unit, m.project].filter(Boolean).join(' · ') || '—') },
       { t: 'المورد', h: m => esc(m.provider || '—') }, { t: 'الوجبات', h: m => esc((m.meals || []).map(x => tr(HNB_MEALS[x])).join('، ')) }, { t: 'سعر الوجبة', r: 1, h: m => money(m.price) },
       { t: 'المخطط', r: 1, h: m => hnbNum(m.planned) }, { t: 'المقدم', r: 1, h: m => hnbNum(m.served) + ` <span class="muted small">(${m.counted_days}/${m.days} ${esc(tr('يوم'))})</span>` }, { t: 'التكلفة', r: 1, h: m => money(m.cost) }], r.meals, { onRow: true, empty: 'لا توجد خطط', page: false })}</div></div>
     <div class="card"><h2>${esc(tr('تكلفة الإعاشة حسب المشروع'))}</h2>${tbl([{ t: 'المشروع', h: x => esc(x[0]) }, { t: 'التكلفة', r: 1, h: x => money(x[1]) }], Object.entries(byProj), { page: false, search: false, empty: '—' })}</div></div>`;
@@ -484,7 +484,7 @@ VIEWS['#/camptrans'] = async page => {
   bindRows($('#ctrt', page), r.routes, async x => {
     const [[full], riders] = await Promise.all([db.get('camp_routes', { id: 'eq.' + x.id }), db.get('camp_riders', { route_id: 'eq.' + x.id, to_date: 'is.null', select: 'employee_id' })]);
     const on = new Set(riders.map(y => y.employee_id));
-    const d = modal(x.name, `<div class="row" style="gap:6px">${hnbBtn('cre', 'تعديل المسار')}</div><h3>${esc(tr('الركاب'))} (${on.size} / ${x.seats})</h3>${hnbChecks(emps, on, 'crr')}`,
+    const d = modal(uN(x.name), `<div class="row" style="gap:6px">${hnbBtn('cre', 'تعديل المسار')}</div><h3>${esc(tr('الركاب'))} (${on.size} / ${x.seats})</h3>${hnbChecks(emps, on, 'crr')}`,
       { ok: 'حفظ الركاب', onOk: async (f, dd) => { const n = await db.rpc('camp_riders_set', { p_route: x.id, p_emps: hnbPicked(dd, 'crr') }); toast(tr('الركاب') + ': ' + n); route(); } });
     hnbChecksBind(d); hnbOn(d, 'cre', () => routeBox(Object.assign({}, full, { dest_raw: full.dest })));
   });
@@ -498,9 +498,9 @@ VIEWS['#/camptrans'] = async page => {
   hnbOn(page, 'ctp', () => planBox(null));
   bindRows($('#ctmt', page), r.meals, async m => {
     const [[full], days] = await Promise.all([db.get('camp_meal_plans', { id: 'eq.' + m.id }), db.get('camp_meal_days', { plan_id: 'eq.' + m.id, day: 'gte.' + mo + '-01', order: 'day.desc' })]);
-    const d = modal(m.name, `<div class="row" style="gap:6px">${hnbBtn('cme', 'تعديل الخطة')}</div><h3>${esc(tr('الوجبات المقدمة في يوم'))}</h3><form id="cmf" class="fg">${field('اليوم', hnbDate('day', today() > full.from_date ? today() : full.from_date, 1))}
+    const d = modal(uN(m.name), `<div class="row" style="gap:6px">${hnbBtn('cme', 'تعديل الخطة')}</div><h3>${esc(tr('الوجبات المقدمة في يوم'))}</h3><form id="cmf" class="fg">${field('اليوم', hnbDate('day', today() > full.from_date ? today() : full.from_date, 1))}
       ${field('عدد الوجبات المقدمة', inp('served', '', 'type="number" min="0" required'))}${field('ملاحظة', inp('note', '', 'maxlength="300"'))}<button class="btn pri">${esc(tr('حفظ'))}</button></form>
-      ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الوجبات', r: 1, h: x => hnbNum(x.served) }, { t: 'التكلفة', r: 1, h: x => money(x.served * +full.price) }, { t: 'ملاحظة', h: x => esc(x.note || '') }], days.filter(x => x.day.slice(0, 7) === mo), { page: false, search: false, empty: '—' })}`, {});
+      ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الوجبات', r: 1, h: x => hnbNum(x.served) }, { t: 'التكلفة', r: 1, h: x => money(x.served * +full.price) }, { t: 'ملاحظة', h: x => esc(uN(x.note) || '') }], days.filter(x => x.day.slice(0, 7) === mo), { page: false, search: false, empty: '—' })}`, {});
     hnbOn(d, 'cme', () => planBox(full));
     $('#cmf', d).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);
       try { await db.rpc('camp_meal_count', { p_plan: m.id, p_day: f.day, p_served: +f.served, p_note: blank(f.note) }); d.close(); route(); } catch (e) { toast(e.message); } };
@@ -518,7 +518,7 @@ VIEWS['#/hse'] = async (page, arg) => {
   page.innerHTML = hnbHead('تقييم المخاطر لكل نشاط', 'لكل نشاط أو موقع: المخاطر ومن يتعرض لها، والاحتمال × الشدة قبل الضوابط وبعدها، ومسؤول كل ضابط إضافي وموعد المراجعة.', hnbBtn('hsx', 'تصدير وطباعة') + (hrCan('hr_emp') ? hnbBtn('hsn', 'تقييم جديد', 'pri') : ''))
     + `<div id="hsbody"><div class="grid">${hnbKpi('معتمدة', hnbNum(live.filter(r => r.status === 'approved').length))}${hnbKpi('بانتظار الاعتماد', hnbNum(live.filter(r => r.status === 'submitted').length))}
       ${hnbKpi('حان موعد مراجعتها', hnbNum(live.filter(r => r.status === 'approved' && r.review_on && r.review_on <= today()).length))}${hnbKpi('ضوابط إضافية لم تُنفذ', hnbNum(live.filter(r => r.status === 'approved').reduce((a, r) => a + HNB.hseMax(r.hazards).open, 0)))}</div>
-    <div class="card"><div id="hst">${tbl([{ t: 'الرقم', h: r => hnbNum(r.seq) }, { t: 'النشاط', h: r => esc(r.activity) }, { t: 'الموقع', h: r => esc(r.site || '—') }, { t: 'التاريخ', h: r => fdate(r.assessed_on) },
+    <div class="card"><div id="hst">${tbl([{ t: 'الرقم', h: r => hnbNum(r.seq) }, { t: 'النشاط', h: r => esc(uN(r.activity)) }, { t: 'الموقع', h: r => esc(r.site || '—') }, { t: 'التاريخ', h: r => fdate(r.assessed_on) },
       { t: 'أعلى خطر', h: r => hseBand(HNB.hseMax(r.hazards).init) }, { t: 'أعلى خطر متبقٍ', h: r => hseBand(HNB.hseMax(r.hazards).res) },
       { t: 'المراجعة', h: r => r.review_on ? `<span class="${r.status === 'approved' && r.review_on <= today() ? 'bad' : ''}">${fdate(r.review_on)}</span>` : '—' }, { t: 'الحالة', h: r => hnbSt(HNB_HSES, r.status) }], rows, { onRow: true, empty: 'لا توجد تقييمات' })}</div></div>
     <p class="muted small">${esc(tr('الدرجة = الاحتمال × الشدة (1–5): 15 فأكثر حرج، 10–14 عالٍ، 5–9 متوسط، أقل من 5 منخفض، وهي درجات سجل المخاطر في وعد. لا يُعتمد تقييم فيه خطر متبقٍ حرج.'))}</p></div>`;
@@ -529,7 +529,7 @@ VIEWS['#/hse'] = async (page, arg) => {
 async function hnbHseHead(r) {
   const [brs, deps, projects] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []),
     db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
-  const sel = (name, list, v) => `<select name="${name}"><option value="">—</option>${list.map(x => opt(x.id, x.name, v || '')).join('')}</select>`;
+  const sel = (name, list, v) => `<select name="${name}"><option value="">—</option>${list.map(x => opt(x.id, uN(x.name), v || '')).join('')}</select>`;
   modal(tr(r ? 'بيانات التقييم' : 'تقييم جديد'), `<div class="fg">${field('النشاط', inp('activity', r ? r.activity : '', 'required maxlength="200"'), 'wide')}${field('الموقع', inp('site', r ? r.site || '' : '', 'maxlength="200"'))}
       ${field('المشروع', sel('project_id', projects, r && r.project_id))}${field('الفرع', sel('branch_id', brs, r && r.branch_id))}${field('القسم', sel('dept_id', deps, r && r.dept_id))}
       ${field('تاريخ التقييم', hnbDate('assessed_on', r ? r.assessed_on : today(), 1))}${field('موعد المراجعة', hnbDate('review_on', r && r.review_on))}${field('فريق التقييم', inp('team', r ? r.team || '' : '', 'maxlength="500"'), 'wide')}
@@ -545,7 +545,7 @@ async function hnbHse(page, id) {
       + (ed ? hnbBtn('heh', 'بيانات التقييم') + hnbBtn('hea', 'إضافة خطر') + hnbBtn('hes', 'رفع للاعتماد', 'pri') : '') + (r.status === 'submitted' ? hnbBtn('hep', 'اعتماد', 'pri') + hnbBtn('her', 'إعادة للتعديل') : '') + (r.status === 'approved' ? hnbBtn('hev', 'مراجعة جديدة') : ''))
     + `<div id="hebody">${r.status === 'returned' && r.return_note ? `<div class="note">${esc(tr('أُعيد للتعديل'))}: ${esc(r.return_note)}</div>` : ''}
     <div class="grid">${hnbKpi('الحالة', hnbSt(HNB_HSES, r.status))}${hnbKpi('أعلى خطر', hseBand(mx.init))}${hnbKpi('أعلى خطر متبقٍ', hseBand(mx.res))}${hnbKpi('موعد المراجعة', r.review_on ? fdate(r.review_on) : '—')}</div>
-    <div class="card"><div id="het">${tbl([{ t: '#', h: h => hnbNum(hz.indexOf(h) + 1) }, { t: 'الخطر', h: h => esc(h.hazard) }, { t: 'من يتعرض له', h: h => esc(h.who || '') },
+    <div class="card"><div id="het">${tbl([{ t: '#', h: h => hnbNum(hz.indexOf(h) + 1) }, { t: 'الخطر', h: h => esc(h.hazard) }, { t: 'من يتعرض له', h: h => esc(uT(h.who) || '') },
       { t: 'قبل', h: h => hseBand(HNB.score(h, false)) }, { t: 'الضوابط الحالية', h: h => esc(h.controls || '') }, { t: 'ضوابط إضافية', h: h => esc(h.more || '') + (h.more ? (h.done ? ' ' + hnbBdg('نُفذ', 'ok') : h.due ? ' · ' + fdate(h.due) : '') : '') },
       { t: 'المسؤول', h: h => esc(h.owner || '') }, { t: 'بعد', h: h => h.l2 && h.s2 ? hseBand(HNB.score(h, true)) : '—' }], hz, { onRow: ed || r.status === 'approved', page: false, empty: 'أضف المخاطر' })}</div></div>
     <p class="muted small">${esc(tr('فريق التقييم'))}: ${esc(r.team || '—')} · ${esc(tr('أعدّه'))}: ${hnbNm(r.created_name)}${r.approved_name ? ' · ' + esc(tr('اعتمده')) + ': ' + hnbNm(r.approved_name) : ''}</p></div>`;

@@ -70,7 +70,7 @@ const scanBox = id => `<div class="row scanb" style="gap:8px;flex-wrap:wrap"><in
 function scanBind(root, id, find, onItem) {
   const el = $('#' + id, root), msg = $('#' + id + 'm', root); if (!el) return;
   const run = async raw => { const v = String(raw || '').trim(); if (!v) return ''; await scaleLoad(); const hit = await find(v); if (!hit) { msg.innerHTML = `<span class="bad">${esc(tr('الرمز غير معروف هنا'))}: <bdi dir="ltr">${esc(v)}</bdi></span>`; return tr('الرمز غير معروف هنا') + ': ' + v; }
-    const t = await onItem(hit.item, hit.qty); msg.innerHTML = `<span class="ok">${esc(t || hit.item.name)}</span>`; return t || hit.item.name; };
+    const t = await onItem(hit.item, hit.qty); msg.innerHTML = `<span class="ok">${esc(t || uN(hit.item.name))}</span>`; return t || hit.item.name; };
   el.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); const v = el.value; el.value = ''; run(v); });
   $('#' + id + 'c', root).onclick = () => barCam(run);
 }

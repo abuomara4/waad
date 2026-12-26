@@ -17,7 +17,7 @@ function signPad(box) {
 
 // HR: ask an employee to sign
 async function signAsk(emp, kind, ref, title, body) {
-  const d = modal(tr('طلب توقيع إلكتروني') + ' · ' + emp.full_name, `<p>${esc(tr('يصل الطلب للموظف في «توقيعاتي»، ويوقّع من جواله. يُحفظ التوقيع مع النص والوقت ولا يمكن تعديله بعد ذلك.'))}</p>
+  const d = modal(tr('طلب توقيع إلكتروني') + ' · ' + uT(emp.full_name), `<p>${esc(tr('يصل الطلب للموظف في «توقيعاتي»، ويوقّع من جواله. يُحفظ التوقيع مع النص والوقت ولا يمكن تعديله بعد ذلك.'))}</p>
     <div class="fg">${field('عنوان المستند', inp('t', title, 'required maxlength="200"'), 'wide')}${field('النص الذي سيوقّع عليه', `<textarea name="b" rows="5" maxlength="4000">${esc(body || '')}</textarea>`, 'wide')}</div>`, {
     ok: 'إرسال طلب التوقيع', wide: true, onOk: async f => { if ((f.t || '').trim().length < 2) throw new Error('اكتب عنوان المستند');
       await db.rpc('sign_request_create', { p_company: S.cid, p_emp: emp.id, p_kind: kind, p_ref: ref || null, p_title: f.t, p_body: blank(f.b) }); toast(tr('أُرسل طلب التوقيع للموظف')); route(); } });
@@ -36,11 +36,11 @@ function bindSign(root, reqs, emp) {
 }
 function signShow(r, emp) {
   if (!r) return;
-  modal(tr(SIGN_KIND[r.kind] || 'مستند') + ' · ' + tr('موقّع'), `<p><b>${esc(r.title)}</b></p>${r.body ? `<div class="note" style="white-space:pre-wrap">${esc(r.body)}</div>` : ''}
-    <p class="small">${esc(tr('الموقّع'))}: <b>${esc(emp ? emp.full_name : '')}</b> · ${esc(tr('وقت التوقيع'))}: <span class="num">${esc(waitAt(r.signed_at))}</span></p>
+  modal(tr(SIGN_KIND[r.kind] || 'مستند') + ' · ' + tr('موقّع'), `<p><b>${esc(uT(r.title))}</b></p>${r.body ? `<div class="note" style="white-space:pre-wrap">${esc(uT(r.body))}</div>` : ''}
+    <p class="small">${esc(tr('الموقّع'))}: <b>${esc(emp ? uT(emp.full_name) : '')}</b> · ${esc(tr('وقت التوقيع'))}: <span class="num">${esc(waitAt(r.signed_at))}</span></p>
     <div class="sigimg"><img src="${esc(r.signature)}" alt="${esc(tr('التوقيع'))}"></div>
     <p class="row" style="margin-top:10px"><button type="button" class="btn" id="sigpr">${esc(tr('طباعة'))}</button></p>`, {});
-  $('#sigpr').onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h3>${esc(r.title)}</h3>${r.body ? `<p style="white-space:pre-wrap">${esc(r.body)}</p>` : ''}<p>${esc(tr('الموقّع'))}: <b>${esc(emp ? emp.full_name : '')}</b> · ${esc(tr('وقت التوقيع'))}: ${esc(waitAt(r.signed_at))}</p><img src="${esc(r.signature)}" style="max-width:70mm;border-bottom:1px solid #999">`; printBlock(n, tr('مستند موقّع إلكترونيا')); };
+  $('#sigpr').onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h3>${esc(uT(r.title))}</h3>${r.body ? `<p style="white-space:pre-wrap">${esc(uT(r.body))}</p>` : ''}<p>${esc(tr('الموقّع'))}: <b>${esc(emp ? uT(emp.full_name) : '')}</b> · ${esc(tr('وقت التوقيع'))}: ${esc(waitAt(r.signed_at))}</p><img src="${esc(r.signature)}" style="max-width:70mm;border-bottom:1px solid #999">`; printBlock(n, tr('مستند موقّع إلكترونيا')); };
 }
 
 // the employee: what waits for my signature, and what I signed
@@ -49,14 +49,14 @@ VIEWS['#/sign'] = async page => {
   const rows = await db.get('signature_requests', { employee_id: 'eq.' + S.emp, status: 'neq.cancelled', order: 'created_at.desc' });
   const pend = rows.filter(r => r.status === 'pending');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('توقيعاتي'))}</h1><div class="muted">${esc(tr('المستندات التي طلبت منك المنشأة توقيعها إلكترونيا.'))}</div></div></div>
-    ${tbl([{ t: 'المستند', h: r => `<b>${esc(r.title)}</b><div class="small muted">${esc(tr(SIGN_KIND[r.kind] || ''))}</div>` },
+    ${tbl([{ t: 'المستند', h: r => `<b>${esc(uT(r.title))}</b><div class="small muted">${esc(tr(SIGN_KIND[r.kind] || ''))}</div>` },
       { t: 'الحالة', h: r => r.status === 'signed' ? `<span class="badge ok">${esc(tr('وُقّع'))}</span> <span class="num small muted">${esc(waitAt(r.signed_at))}</span>` : `<span class="badge wait">${esc(tr('بانتظار توقيعك'))}</span>` },
       { t: 'تاريخ الطلب', h: r => `<span class="num">${esc(waitAt(r.created_at).slice(0, 10))}</span>` }], rows, { empty: 'لا توجد مستندات للتوقيع', onRow: true })}`;
   bindRows(page, rows, r => r.status === 'signed' ? signShow(r, S.myEmp) : signNow(r));
   if (pend.length === 1 && /[?&]open=1/.test(location.hash)) signNow(pend[0]);
 };
 function signNow(r) {
-  const d = modal(tr('توقيع') + ' · ' + r.title, `${r.body ? `<div class="note" style="white-space:pre-wrap;max-height:260px;overflow:auto">${esc(r.body)}</div>` : ''}
+  const d = modal(tr('توقيع') + ' · ' + uT(r.title), `${r.body ? `<div class="note" style="white-space:pre-wrap;max-height:260px;overflow:auto">${esc(uT(r.body))}</div>` : ''}
     <p class="small muted">${esc(tr('بتوقيعك تقرّ بالاطلاع على المستند أعلاه والموافقة عليه. يُحفظ التوقيع مع الوقت ولا يمكن تعديله.'))}</p><div id="sigbox"></div>`, {
     ok: 'توقيع وإرسال', wide: true, onOk: async () => { if (pad.empty()) throw new Error('ارسم توقيعك أولا'); await db.rpc('sign_submit', { p_id: r.id, p_signature: pad.png() }); toast(tr('تم التوقيع')); refreshCounts(); route(); } });
   const pad = signPad($('#sigbox', d));

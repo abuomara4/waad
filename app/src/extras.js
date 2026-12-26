@@ -21,7 +21,7 @@ VIEWS['#/dunning'] = async page => {
       <div class="card kpi"><div class="muted small">${esc(tr('أكثر من 90 يوما'))}</div><div class="v num">${money(rows.reduce((a, c) => a + c.invoices.filter(i => i.days > 90).reduce((b, i) => b + n0(i.rem), 0), 0))}</div></div></div>
     ${rows.length ? tbl([{ t: 'العميل', h: c => `<a href="#/customer/${c.party_id}" data-nt>${esc(c.name)}</a>${c.phone ? ` <span class="small muted num" dir="ltr">${esc(c.phone)}</span>` : ''}` },
       { t: 'الفواتير', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'المتأخر', r: 1, h: c => `<b>${money(c.overdue)}</b>` },
-      { t: 'أقدم تأخير', h: c => `<span class="badge ${band(c.max_days)}"><span class="num">${c.max_days}</span> ${esc(tr('يوما'))}</span>` },
+      { t: 'أقدم تأخير', h: c => `<span class="badge ${band(c.max_days)}">${esc(arCount(c.max_days, 'يوم'))}</span>` },
       { t: 'آخر تذكير', h: c => c.last_at ? `${fdate(saT(c.last_at).slice(0, 10))} <span class="muted small">${esc(tr(DUN_CH[c.last_channel] || ''))}${c.times > 1 ? ' · ' + c.times + ' ' + esc(tr('مرات')) : ''}</span>` : '<span class="muted">—</span>' },
       { t: '', h: c => `<button class="btn sm pri" data-dun="${c.party_id}">${esc(tr('تذكير'))}</button>` }], rows, {})
       : `<div class="note">${esc(tr('لا توجد فواتير متأخرة. أحسنت!'))}</div>`}`;
@@ -30,7 +30,7 @@ VIEWS['#/dunning'] = async page => {
 async function dunDialog(c, lang) {
   let url = ''; try { url = location.origin + location.pathname + '#/portal/' + await db.rpc('portal_link_get', { p_party: c.party_id }); } catch (e) { url = ''; }
   const txt = sarWords(dunText(c, lang, url)), sub = lang === 'en' ? `Payment reminder: ${(S.company || {}).name || ''}` : `تذكير بفواتير مستحقة: ${(S.company || {}).name || ''}`, q = encodeURIComponent;
-  const d = modal(tr('تذكير العميل') + ' · ' + c.name, `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(txt)}</textarea>
+  const d = modal(tr('تذكير العميل') + ' · ' + uN(c.name), `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(txt)}</textarea>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${c.phone ? `<a class="btn wa" id="dwa" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}</a>` : ''}
       ${c.email ? `<a class="btn" id="dgm" target="_blank" rel="noopener" href="#">Gmail</a><a class="btn" id="dol" target="_blank" rel="noopener" href="#">Outlook</a><a class="btn" id="dml" href="#">${esc(tr('تطبيق البريد'))}</a>` : ''}
       <button type="button" class="btn" id="dcp">${esc(tr('نسخ الرسالة'))}</button></div>
@@ -59,7 +59,7 @@ VIEWS['#/pricelists'] = async page => {
       { t: 'العملاء', r: 1, h: l => l.is_default ? `<span class="muted small">${esc(tr('كل من ليست له قائمة'))}</span>` : `<span class="num">${parties.filter(p => p.price_list_id === l.id).length}</span>` }], lists, { empty: 'لا توجد قوائم أسعار بعد', onRow: true })}
     <p class="muted small">${esc(tr('اختر قائمة العميل من بطاقته (العملاء ← تعديل). القائمة الافتراضية تُطبَّق على من ليست له قائمة.'))}</p>`;
   const edit = l => {
-    const rs = l ? rules.filter(r => r.list_id === l.id) : [], itemOpts = v => `<option value="">—</option>` + items.filter(i => i.active !== false || i.id === v).map(i => opt(i.id, i.code + ' · ' + i.name, v || '')).join('');
+    const rs = l ? rules.filter(r => r.list_id === l.id) : [], itemOpts = v => `<option value="">—</option>` + items.filter(i => i.active !== false || i.id === v).map(i => opt(i.id, i.code + ' · ' + uN(i.name), v || '')).join('');
     const row = r => `<tr><td><select data-r="item" style="min-width:200px">${itemOpts(r && r.item_id)}</select></td><td><input data-r="min" type="number" min="0.001" step="0.001" value="${r ? +r.min_qty : 1}" style="width:90px"></td>
       <td><input data-r="price" type="number" min="0" step="0.01" value="${r && r.price != null ? +r.price : ''}" style="width:110px"></td><td><input data-r="pct" type="number" min="0" max="100" step="0.01" value="${r && r.discount_pct != null ? +r.discount_pct : ''}" style="width:90px"></td>
       <td><button type="button" class="btn sm" data-rx aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
@@ -108,17 +108,17 @@ const PRB_R = { confirm: 'تثبيت في الوظيفة', extend: 'تمديد �
 VIEWS['#/probation'] = async page => {
   const rows = await db.rpc('probation_due', { p_company: S.cid }), hr = isHR();
   const st = x => { const v = x.review; if (v && v.status === 'final') return `<span class="badge ok">${esc(tr('القرار'))}: ${esc(tr(PRB_R[v.decision]))}</span>`;
-    if (v) return `<span class="badge wait">${esc(tr('التوصية'))}: ${esc(tr(PRB_R[v.recommendation]))}</span> <span class="small muted">${esc(v.by_name || '')} · <span class="num">${v.score}</span>/5</span>`;
+    if (v) return `<span class="badge wait">${esc(tr('التوصية'))}: ${esc(tr(PRB_R[v.recommendation]))}</span> <span class="small muted">${esc(uT(v.by_name) || '')} · <span class="num">${v.score}</span>/5</span>`;
     return `<span class="badge ${x.days_left <= 7 ? 'bad' : ''}">${esc(tr('لم يُقيَّم'))}</span>`; };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تقييم فترة التجربة'))}</h1><div class="muted">${esc(tr('الموظفون الذين تنتهي فترة تجربتهم خلال 30 يوما. يقيّمهم المدير المباشر، وتصدر الموارد البشرية القرار قبل نهايتها.'))}</div></div></div>
-    ${tbl([{ t: 'الموظف', h: x => `<a href="#/emp/${x.employee_id}" data-nt>${esc(x.name)}</a> <span class="muted small num">${esc(x.emp_no)}</span><div class="small muted">${esc(x.job || '')}${x.manager ? ' · ' + esc(x.manager) : ''}</div>` },
-      { t: 'تاريخ المباشرة', h: x => fdate(x.hire_date) }, { t: 'نهاية التجربة', h: x => `${fdate(x.effective_end)} <span class="small ${x.days_left < 0 ? 'bad' : 'muted'}">(${x.days_left < 0 ? esc(tr('انتهت')) : `<span class="num">${x.days_left}</span> ${esc(tr('يوما'))}`})</span>` },
+    ${tbl([{ t: 'الموظف', h: x => `<a href="#/emp/${x.employee_id}" data-nt>${esc(x.name)}</a> <span class="muted small num">${esc(x.emp_no)}</span><div class="small muted">${esc(uN(x.job) || '')}${x.manager ? ' · ' + esc(x.manager) : ''}</div>` },
+      { t: 'تاريخ المباشرة', h: x => fdate(x.hire_date) }, { t: 'نهاية التجربة', h: x => `${fdate(x.effective_end)} <span class="small ${x.days_left < 0 ? 'bad' : 'muted'}">(${x.days_left < 0 ? esc(tr('انتهت')) : `${esc(arCount(x.days_left, 'يوم'))}`})</span>` },
       { t: 'الحالة', h: st }, { t: '', h: x => x.review && x.review.status === 'final' ? '' : `<button class="btn sm" data-prv="${x.employee_id}">${esc(tr('تقييم'))}</button>${hr ? ` <button class="btn sm pri" data-prd="${x.employee_id}">${esc(tr('القرار'))}</button>` : ''}` }],
       rows, { empty: 'لا يوجد موظفون تنتهي فترة تجربتهم قريبا' })}
     <p class="muted small">${esc(tr('فترة التجربة كلها لا تزيد على 180 يوما، ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها (المادتان 53 و54). قرار الإنهاء يُسجَّل هنا، ثم تُنهى الخدمة من ملف الموظف.'))}</p>`;
   const byId = id => rows.find(x => x.employee_id === id);
   $$('[data-prv]', page).forEach(b => b.onclick = () => { const x = byId(b.dataset.prv), v = x.review || {}, rt = v.ratings || {};
-    const d = modal(tr('تقييم فترة التجربة') + ' · ' + x.name, `<div class="fg">${Object.entries(PRB_C).map(([k, t]) => field(t, `<select name="r_${k}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' · ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(rt[k] || 3))).join('')}</select>`)).join('')}
+    const d = modal(tr('تقييم فترة التجربة') + ' · ' + uN(x.name), `<div class="fg">${Object.entries(PRB_C).map(([k, t]) => field(t, `<select name="r_${k}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' · ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(rt[k] || 3))).join('')}</select>`)).join('')}
       ${field('نقاط القوة', `<textarea name="s" rows="2">${esc(v.strengths || '')}</textarea>`, 'wide')}${field('ما يحتاج إلى تحسين', `<textarea name="i" rows="2">${esc(v.improve || '')}</textarea>`, 'wide')}
       ${field('التوصية', `<select name="rec" id="prec">${Object.entries(PRB_R).map(([k, t]) => opt(k, tr(t), v.recommendation || 'confirm')).join('')}</select>`)}
       <div id="pxw" hidden>${field('أيام التمديد', inp('ext', v.extend_days || 30, 'type="number" min="1" max="179"'))}</div></div>`,
@@ -126,7 +126,7 @@ VIEWS['#/probation'] = async page => {
         await db.rpc('probation_review_save', { p_company: S.cid, p_emp: x.employee_id, p_ratings: r, p_strengths: f.s || '', p_improve: f.i || '', p_rec: f.rec, p_extend_days: f.rec === 'extend' ? +f.ext : null }); toast(tr('تم الحفظ')); route(); } });
     const sx = () => { $('#pxw', d).hidden = $('#prec', d).value !== 'extend'; }; $('#prec', d).onchange = sx; sx(); });
   $$('[data-prd]', page).forEach(b => b.onclick = () => { const x = byId(b.dataset.prd), v = x.review;
-    const d = modal(tr('قرار فترة التجربة') + ' · ' + x.name, `${v ? `<div class="card" style="padding:10px 12px;margin-bottom:10px"><b class="small">${esc(tr('توصية'))} ${esc(v.by_name || '')}</b>: ${esc(tr(PRB_R[v.recommendation]))}${v.extend_days ? ` (<span class="num">${v.extend_days}</span> ${esc(tr('يوما'))})` : ''} · ${esc(tr('التقييم'))} <b class="num">${v.score}</b>/5
+    const d = modal(tr('قرار فترة التجربة') + ' · ' + uN(x.name), `${v ? `<div class="card" style="padding:10px 12px;margin-bottom:10px"><b class="small">${esc(tr('توصية'))} ${esc(uT(v.by_name) || '')}</b>: ${esc(tr(PRB_R[v.recommendation]))}${v.extend_days ? ` (${esc(arCount(v.extend_days, 'يوم'))})` : ''} · ${esc(tr('التقييم'))} <b class="num">${v.score}</b>/5
         ${v.strengths ? `<div class="small">${esc(tr('نقاط القوة'))}: ${esc(v.strengths)}</div>` : ''}${v.improve ? `<div class="small">${esc(tr('ما يحتاج إلى تحسين'))}: ${esc(v.improve)}</div>` : ''}</div>` : `<p class="muted small">${esc(tr('لم يُقيّمه المدير بعد.'))}</p>`}
       <div class="fg">${field('القرار', `<select name="dec" id="pdec">${Object.entries(PRB_R).map(([k, t]) => opt(k, tr(t), v ? v.recommendation : 'confirm')).join('')}</select>`)}
       <div id="pdx" hidden>${field('أيام التمديد', inp('ext', (v && v.extend_days) || 30, 'type="number" min="1" max="179"'))}</div>${field('ملاحظة', inp('note', ''), 'wide')}</div>
@@ -146,8 +146,8 @@ async function swapsBox(box, mode) {
   const rows = all.filter(x => mode === 'decide' ? x.can_decide : (x.mine || x.to_emp === S.emp));
   if (!rows.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="card" style="margin-top:14px"><h2>${esc(tr(mode === 'decide' ? 'تبديل الورديات بانتظار اعتمادك' : 'تبديل الورديات'))}</h2>
-    ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الطلب', h: x => `<span data-nt>${esc(x.from_name)}</span> (${swapShift(x.from_shift, !x.from_shift)}) ⇄ <span data-nt>${esc(x.to_name)}</span> (${swapShift(x.to_shift, !x.to_shift)})${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}` },
-      { t: 'الحالة', h: x => swapBadge(x.status) + (x.decide_note ? ` <span class="small muted">${esc(x.decide_note)}</span>` : '') },
+    ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الطلب', h: x => `<span data-nt>${esc(x.from_name)}</span> (${swapShift(x.from_shift, !x.from_shift)}) ⇄ <span data-nt>${esc(x.to_name)}</span> (${swapShift(x.to_shift, !x.to_shift)})${x.note ? `<div class="small muted">${esc(uN(x.note))}</div>` : ''}` },
+      { t: 'الحالة', h: x => swapBadge(x.status) + (x.decide_note ? ` <span class="small muted">${esc(uN(x.decide_note))}</span>` : '') },
       { t: '', h: x => mode === 'decide' ? `<button class="btn sm pri" data-swd="${x.id}" data-ok="1">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-swd="${x.id}" data-ok="0">${esc(tr('رفض'))}</button>`
         : x.asked_me ? `<button class="btn sm pri" data-swa="${x.id}" data-ok="1">${esc(tr('موافقة'))}</button> <button class="btn sm" data-swa="${x.id}" data-ok="0">${esc(tr('اعتذار'))}</button>`
         : x.mine && ['asked', 'accepted'].includes(x.status) ? `<button class="btn sm" data-swc="${x.id}">${esc(tr('إلغاء'))}</button>` : '' }], rows, {})}</div>`;

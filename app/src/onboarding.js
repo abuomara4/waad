@@ -28,7 +28,7 @@ VIEWS['#/onboarding'] = async page => {
     ...ONB_MANUAL.concat(custom.map(c => ['c:' + c, c])).map(([k, t]) => ({ k, t, manual: true, ok: marks.some(m => m.employee_id === e.id && m.item === k) }))];
   const news = Object.values(em).filter(e => e.hire_date && e.hire_date >= since && (!e.end_date || e.end_date >= td)).sort((a, b) => (b.hire_date || '').localeCompare(a.hire_date || ''));
   const prog = e => { const s = steps(e); return [s.filter(x => x.ok).length, s.length, s.filter(x => !x.ok)]; };
-  const name = e => (LANG === 'en' && e.full_name_en) || e.full_name;
+  const name = e => (LANG === 'en' && e.full_name_en) || uT(e.full_name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التهيئة والترحيب'))}</h1><div class="muted">${esc(tr('قائمة مهام لكل موظف جديد خلال أول 120 يوما. بعضها يكتمل تلقائيا من بياناته، والباقي تعلّمه هنا.'))}</div></div>
       <div class="row"><button class="btn pri" id="onbw">${esc(tr('رسالة الترحيب'))}</button><button class="btn" id="onbc">${esc(tr('بنود المنشأة الخاصة'))}</button><a class="btn" href="#/onboardplus">${esc(tr('قوالب المهام والمسؤولون'))}</a></div></div>
     <label class="row small" style="gap:6px;margin-bottom:10px"><input type="checkbox" id="onba" style="width:auto"${(S.company || {}).onboard_auto === false ? '' : ' checked'}> ${esc(tr('بدء مهام التهيئة تلقائيا عند تعيين موظف، من القالب المناسب لوظيفته أو قسمه أو فرعه'))}</label>

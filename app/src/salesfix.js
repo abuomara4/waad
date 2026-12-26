@@ -62,10 +62,10 @@ async function icCnView(page, id) {
       <div class="muted">${fdate(v.src_date)} · ${money(v.total)} · ${esc(tr('على فاتورتها'))} <span class="num">${esc(v.inv_no || '')}</span></div></div>
       <div class="row" style="gap:6px">${v.bill_id ? `<a class="btn" href="#/purchases/${v.bill_id}">${esc(tr('فاتورة المورد'))} <span class="num">${esc(v.bill_no || '')}</span></a>` : ''}${v.cn_id ? `<a class="btn" href="#/purchases/${v.bill_id}">${esc(tr('المرتجع'))}</a>` : ''}</div></div>
     ${v.ic_status !== 'billed' ? `<div class="note">${esc(tr('لم تُنشأ فاتورة المورد من فاتورة الشقيقة بعد: أنشئها أولا ثم سجّل الإشعار.'))} <a href="#/icinbox">${esc(tr('الوارد'))}</a></div>` : ''}
-    <div class="card">${v.reason ? `<p>${esc(tr('السبب'))}: ${esc(v.reason)}</p>` : ''}${tbl([{ t: 'البند', h: l => `${esc(l.name || '')}<div class="small muted num">${esc(l.code || '')}</div>` }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) },
+    <div class="card">${v.reason ? `<p>${esc(tr('السبب'))}: ${esc(uN(v.reason))}</p>` : ''}${tbl([{ t: 'البند', h: l => `${esc(uN(l.name) || '')}<div class="small muted num">${esc(l.code || '')}</div>` }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) },
       { t: 'السعر', r: 1, h: l => money(l.price) }, { t: 'الضريبة', r: 1, h: l => money(l.vat) }, { t: 'في فاتورة المورد', h: l => l.bill_line ? `<span class="badge ok">${esc(tr('مطابق'))}</span>` : `<span class="badge bad">${esc(tr('بلا مقابل'))}</span>` }], v.lines, { search: false, page: false })}
       ${pend ? `<div id="iccne"></div><div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="iccnp">${esc(tr('تسجيل مرتجع المشتريات'))}</button><button type="button" class="btn danger" id="iccnr">${esc(tr('رفض'))}</button></div>`
-        : `<p>${badge(v.status)} ${esc(v.note || '')}</p>`}</div>`;
+        : `<p>${badge(v.status)} ${esc(uN(v.note) || '')}</p>`}</div>`;
   if (!pend) return;
   $('#iccnp', page).onclick = e => busy(e.target, async () => { await db.rpc('ic_cn_post', { p_id: id, p_date: null }); toast(tr('سُجّل مرتجع المشتريات')); route(); }).catch(er => showErr($('#iccne', page), er));
   $('#iccnr', page).onclick = () => modal(tr('رفض'), field('السبب', '<textarea name="r" rows="2" required></textarea>'), { ok: 'رفض', onOk: async f => { await db.rpc('ic_cn_reject', { p_id: id, p_reason: f.r }); route(); } });
@@ -103,9 +103,9 @@ function minPriceCard(box, mgr, its, hasRules) {
   const el = document.createElement('div'); el.className = 'card'; box.appendChild(el);
   el.innerHTML = `<h2 style="margin-top:0">${esc(tr('السعر الأدنى للصنف'))}</h2><p class="small muted">${esc(tr('البيع تحت السعر الأدنى يحتاج اعتماد المدير في العرض والأمر والفاتورة، ويُرفض في نقطة البيع إلا للمالك ومدير النظام والمالية.'))}</p>
     ${hasRules ? '' : `<div class="note">${esc(tr('لم تُحفظ قواعد الخصم بعد: يُطبّق حد خصم الكاشير في نقطة البيع على العروض والأوامر والفواتير أيضا.'))} <b class="num">${n0((S.company || {}).pos_max_disc ?? 10)}%</b></div>`}
-    ${tbl([{ t: 'الصنف', h: i => `<span class="num">${esc(i.code)}</span> ${esc(i.name)}` }, { t: 'سعر البيع', r: 1, h: i => money(i.sale_price) }, { t: 'السعر الأدنى', r: 1, h: i => money(i.min_price) },
+    ${tbl([{ t: 'الصنف', h: i => `<span class="num">${esc(i.code)}</span> ${esc(uN(i.name))}` }, { t: 'سعر البيع', r: 1, h: i => money(i.sale_price) }, { t: 'السعر الأدنى', r: 1, h: i => money(i.min_price) },
       { t: '', h: i => mgr ? `<button type="button" class="btn sm" data-mpx="${i.id}">${esc(tr('إلغاء'))}</button>` : '' }], its.filter(i => i.min_price != null), { empty: 'لا توجد أصناف بسعر أدنى', search: false })}
-    ${mgr ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><select id="sfmi" aria-label="${esc(tr('الصنف'))}">${its.map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select><input id="sfmp" type="number" min="0" step="0.01" style="width:120px" placeholder="${esc(tr('السعر الأدنى'))}" aria-label="${esc(tr('السعر الأدنى'))}"><button type="button" class="btn" id="sfms">${esc(tr('حفظ'))}</button></div>` : ''}`;
+    ${mgr ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><select id="sfmi" aria-label="${esc(tr('الصنف'))}">${its.map(i => opt(i.id, i.code + ' · ' + uN(i.name))).join('')}</select><input id="sfmp" type="number" min="0" step="0.01" style="width:120px" placeholder="${esc(tr('السعر الأدنى'))}" aria-label="${esc(tr('السعر الأدنى'))}"><button type="button" class="btn" id="sfms">${esc(tr('حفظ'))}</button></div>` : ''}`;
   if (!mgr) return;
   selFind($('#sfmi', el), null, 60);
   $('#sfms', el).onclick = e => busy(e.target, async () => { const v = $('#sfmp', el).value; if (v === '') throw new Error(tr('أدخل السعر')); await db.rpc('item_min_price_set', { p_item: $('#sfmi', el).value, p_price: +v }); toast(tr('تم الحفظ')); route(); }).catch(er => toast(er.message));
@@ -119,16 +119,16 @@ async function svSnapCard(page, from, to) {
   el.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${esc(tr('الفترات المقفلة'))}</h2>${can2 ? `<button type="button" class="btn" id="svsc">${esc(tr('إقفال هذه الفترة'))}</button>` : ''}</div>
     <p class="small muted">${esc(tr('الإقفال يحفظ تقرير الانحرافات كما هو في نهاية الفترة ولا يتغير بعدها. لا يُرحّل قيد للانحرافات: ترحيلها يغيّر طريقة تقييم المخزون.'))}</p>
     ${tbl([{ t: 'الفترة', h: s => `${fdate(s.date_from)} — ${fdate(s.date_to)}` }, { t: 'المعياري', r: 1, h: s => money((s.totals || {}).std) }, { t: 'الفعلي', r: 1, h: s => money((s.totals || {}).actual) },
-      { t: 'الانحراف الكلي', r: 1, h: s => money((s.totals || {}).total) }, { t: 'أقفلها', h: s => `${esc(s.by_name || '')}<div class="small muted">${x5Time(s.created_at)}</div>` }, { t: '', h: s => `<button type="button" class="btn sm" data-svp="${s.id}">${esc(tr('طباعة'))}</button>` }], rows, { empty: 'لا فترات مقفلة', search: false })}`;
+      { t: 'الانحراف الكلي', r: 1, h: s => money((s.totals || {}).total) }, { t: 'أقفلها', h: s => `${esc(uT(s.by_name) || '')}<div class="small muted">${x5Time(s.created_at)}</div>` }, { t: '', h: s => `<button type="button" class="btn sm" data-svp="${s.id}">${esc(tr('طباعة'))}</button>` }], rows, { empty: 'لا فترات مقفلة', search: false })}`;
   if ($('#svsc', el)) $('#svsc', el).onclick = () => modal(tr('إقفال هذه الفترة'), `<p>${fdate(from)} — ${fdate(to)}</p>${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}`,
     { onOk: async f => { await db.rpc('std_var_close', { p_company: S.cid, p_from: from, p_to: to, p_note: f.n || null }); toast(tr('أُقفلت الفترة')); route(); } });
   $$('[data-svp]', el).forEach(b => b.onclick = async () => { const [s] = await db.get('std_var_snaps', { id: 'eq.' + b.dataset.svp }); if (!s) return;
     const t = s.totals || {}, n = document.createElement('div');
-    n.innerHTML = `<h2>${esc((S.company || {}).name || '')}</h2><h3>${esc(tr('انحرافات التكلفة المعيارية'))} · ${fdate(s.date_from)} — ${fdate(s.date_to)}</h3>
+    n.innerHTML = `<h2>${esc(uN((S.company || {}).name) || '')}</h2><h3>${esc(tr('انحرافات التكلفة المعيارية'))} · ${fdate(s.date_from)} — ${fdate(s.date_to)}</h3>
       <table class="lines"><tbody>${[['المعياري', t.std], ['الفعلي', t.actual], ['انحراف سعر المواد', t.price], ['انحراف كمية المواد', t.usage], ['انحراف كفاءة التشغيل', t.eff], ['انحراف إنفاق التشغيل', t.spend], ['الانحراف الكلي', t.total]].map(([k, x]) => `<tr><td>${esc(tr(k))}</td><td class="num">${money(x)}</td></tr>`).join('')}</tbody></table>
       <table class="lines" style="margin-top:10px"><thead><tr><th>${esc(tr('الأمر'))}</th><th>${esc(tr('الصنف'))}</th><th>${esc(tr('المعياري'))}</th><th>${esc(tr('الفعلي'))}</th><th>${esc(tr('الكلي'))}</th></tr></thead><tbody>
-      ${((s.data || {}).rows || []).map(o => `<tr><td class="num">${esc(o.no)}</td><td>${esc(o.name)}</td><td class="num">${money(o.std_total)}</td><td class="num">${money(o.actual)}</td><td class="num">${money(o.total_var)}</td></tr>`).join('')}</tbody></table>
-      <p class="small">${esc(tr('أقفلها'))}: ${esc(s.by_name || '')} · ${x5Time(s.created_at)}${s.note ? ' · ' + esc(s.note) : ''}</p>`;
+      ${((s.data || {}).rows || []).map(o => `<tr><td class="num">${esc(o.no)}</td><td>${esc(uN(o.name))}</td><td class="num">${money(o.std_total)}</td><td class="num">${money(o.actual)}</td><td class="num">${money(o.total_var)}</td></tr>`).join('')}</tbody></table>
+      <p class="small">${esc(tr('أقفلها'))}: ${esc(uT(s.by_name) || '')} · ${x5Time(s.created_at)}${s.note ? ' · ' + esc(uN(s.note)) : ''}</p>`;
     printBlock(n, tr('انحرافات التكلفة المعيارية')); });
 }
 
@@ -136,7 +136,7 @@ async function svSnapCard(page, from, to) {
 async function snTraceTab(page, head, q) {
   const s = (q && q.get('s')) || '', rows = s ? await db.rpc('sn_mo_trace', { p_company: S.cid, p_serial: s }).catch(e => { toast(e.message); return []; }) : [];
   page.innerHTML = head + `<form id="sntq" class="row" style="gap:6px;margin-bottom:10px;flex-wrap:nowrap"><input type="search" name="s" dir="ltr" value="${esc(s)}" placeholder="${esc(tr('الرقم التسلسلي'))}" aria-label="${esc(tr('الرقم التسلسلي'))}"><button class="btn">${esc(tr('بحث'))}</button></form>
-    <div class="card" id="sntt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.serial)}</span>` }, { t: 'المكوّن', h: r => esc(r.item) }, { t: 'الحركة', h: r => `<span class="badge ${r.dir > 0 ? 'info' : ''}">${esc(tr(r.dir > 0 ? 'صُرف للأمر' : 'أُرجع للمخزون'))}</span>` },
+    <div class="card" id="sntt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.serial)}</span>` }, { t: 'المكوّن', h: r => esc(uT(r.item)) }, { t: 'الحركة', h: r => `<span class="badge ${r.dir > 0 ? 'info' : ''}">${esc(tr(r.dir > 0 ? 'صُرف للأمر' : 'أُرجع للمخزون'))}</span>` },
       { t: 'أمر الإنتاج', h: r => `<a href="#/mfgexec/${r.mo}" class="num">${esc(r.mo_no)}</a> ${badge(r.status)}` }, { t: 'المنتج', h: r => `${esc(r.product)}${r.batch ? `<div class="small muted">${esc(tr('الدفعة'))} <span class="num">${esc(r.batch)}</span></div>` : ''}` }, { t: 'التاريخ', h: r => x5Time(r.at) }],
       rows, { empty: s ? 'لم يدخل هذا الرقم في أمر إنتاج' : 'اكتب الرقم التسلسلي للمكوّن', search: false })}</div>`;
   $('#sntq', page).onsubmit = e => { e.preventDefault(); location.hash = '#/trace?t=sn&s=' + encodeURIComponent(formData(e.target).s.trim()); };

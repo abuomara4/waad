@@ -148,15 +148,15 @@ async function itAssetView(a, ctx, book) {
       ${a.employee_id ? ' · ' + esc(ctx.en(a.employee_id)) : ''}${a.cost ? ' · ' + money(a.cost) : ''}${maint ? ' · ' + esc(tr('الصيانة')) + ' ' + money(maint) : ''}${book ? ` · ${esc(tr('الأصل الثابت'))} <span class="num">${esc(book.code)}</span> (${money(book.cost - book.depreciated)})` : ''}
       ${a.wipe_ref ? ` · ${esc(tr('شهادة مسح البيانات'))} <span class="num">${esc(a.wipe_ref)}</span>` : ''}</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${acts.join('')}</div>
-    <h3>${esc(tr('حياة الجهاز'))}</h3>${hist.length ? hist.map(h => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(tr(IT_EV[h.kind] || h.kind))}</b>${h.employee ? ' · ' + esc(h.employee) : ''}${h.cost ? ' · ' + money(h.cost) : ''} · ${itDT(h.at)} · ${esc(h.by || '')}
-      ${h.sign ? ` <span class="badge ${h.sign === 'signed' ? 'ok' : 'wait'}">${esc(tr(h.sign === 'signed' ? 'وقّع الاستلام' : h.sign === 'pending' ? 'بانتظار التوقيع' : 'أُلغي التوقيع'))}</span>` : ''}${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</div>`).join('') : `<p class="muted small">—</p>`}
+    <h3>${esc(tr('حياة الجهاز'))}</h3>${hist.length ? hist.map(h => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(tr(IT_EV[h.kind] || h.kind))}</b>${h.employee ? ' · ' + esc(uT(h.employee)) : ''}${h.cost ? ' · ' + money(h.cost) : ''} · ${itDT(h.at)} · ${esc(h.by || '')}
+      ${h.sign ? ` <span class="badge ${h.sign === 'signed' ? 'ok' : 'wait'}">${esc(tr(h.sign === 'signed' ? 'وقّع الاستلام' : h.sign === 'pending' ? 'بانتظار التوقيع' : 'أُلغي التوقيع'))}</span>` : ''}${h.note ? `<div class="muted">${esc(uN(h.note))}</div>` : ''}</div>`).join('') : `<p class="muted small">—</p>`}
     <div id="itaf" style="margin-top:10px"></div>`, { wide: true });
   fileBox($('#itaf', d), 'it_files', 'ref_id', a.id).catch(() => {});
   const run = async (fn, args, msg) => { try { const r = await db.rpc(fn, args); toast(tr(msg)); route(); return r; } catch (e) { toast(e.message); } };
   $$('[data-aa]', d).forEach(b => b.onclick = async () => { const k = b.dataset.aa; d.close();
     if (k === 'edit') return itAssetForm(a);
     if (k === 'history') return itHistory('it_assets', a.id);
-    if (k === 'label') { const w = document.createElement('div'); w.innerHTML = `<div style="text-align:center;width:60mm"><div style="font-size:9pt">${esc(S.company && S.company.name || '')}</div>${barcodeSvg(a.tag, { h: 30 })}<b>${esc(a.tag)}</b></div>`; return printWith(w.firstElementChild, '@page{size:70mm 40mm;margin:3mm}'); }
+    if (k === 'label') { const w = document.createElement('div'); w.innerHTML = `<div style="text-align:center;width:60mm"><div style="font-size:9pt">${esc(S.company && uN(S.company.name) || '')}</div>${barcodeSvg(a.tag, { h: 30 })}<b>${esc(a.tag)}</b></div>`; return printWith(w.firstElementChild, '@page{size:70mm 40mm;margin:3mm}'); }
     if (k === 'assign') return dlg(tr('تسليم لموظف'), `<div class="fg">${field('الموظف', ctx.empSel('emp', '', true), 'wide')}${field('ملاحظة', inp('note', '', 'maxlength="500"'), 'wide')}
         <label class="row wide" style="gap:8px"><input type="checkbox" name="sign" style="width:auto" checked> ${esc(tr('اطلب توقيع الموظف على الاستلام في «توقيعاتي»'))}</label>
         <p class="muted small wide">${esc(tr('يُسجَّل الجهاز عهدة على الموظف فتظهر في مخالصته عند انتهاء خدمته.'))}</p></div>`,
@@ -177,7 +177,7 @@ async function itAssetView(a, ctx, book) {
 // devices received against a purchase order (or ordered and not yet received)
 async function itReceivePo() {
   const pos = await db.rpc('it_po_list', { p_company: S.cid }).catch(() => []);
-  dlg(tr('استلام من أمر شراء'), `<div class="fg">${field('أمر الشراء', `<select name="po"><option value="">${esc(tr('بدون أمر شراء'))}</option>${pos.map(p => opt(p.id, p.no + ' · ' + (p.party || '') + ' · ' + p.date)).join('')}</select>`, 'wide')}
+  dlg(tr('استلام من أمر شراء'), `<div class="fg">${field('أمر الشراء', `<select name="po"><option value="">${esc(tr('بدون أمر شراء'))}</option>${pos.map(p => opt(p.id, p.no + ' · ' + (uT(p.party) || '') + ' · ' + p.date)).join('')}</select>`, 'wide')}
       ${field('الأجهزة (سطر لكل جهاز: الوسم | النوع | الشركة | الطراز | الرقم التسلسلي | التكلفة)', `<textarea name="rows" rows="6" dir="ltr" placeholder="LT-101 | laptop | Dell | 7440 | SN123 | 4600" required></textarea>`, 'wide')}
       <p class="muted small wide">${esc(tr('الأنواع'))}: ${Object.keys(IT_KIND).join(', ')}</p>
       <label class="row wide" style="gap:8px"><input type="checkbox" name="ord" style="width:auto"> ${esc(tr('طُلبت ولم تصل بعد'))}</label></div>`,
@@ -193,16 +193,16 @@ async function itSoftwareTab(box, ctx) {
     db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
   const users = id => su.filter(u => u.software_id === id);
   const yearCost = s => !s.cost ? 0 : s.billing === 'monthly' ? s.cost * 12 : s.billing === 'yearly' ? s.cost : 0;
-  const form = s => dlg(s ? s.name : tr('برنامج أو اشتراك'), `<div class="fg">${field('الاسم', inp('name', s ? s.name : '', 'maxlength="120" required'))}${field('المزوّد', inp('vendor', s ? s.vendor || '' : '', 'maxlength="120"'))}
-      ${ven.length ? field('مورد التقنية', `<select name="vid">${none(s && s.vendor_id)}${ven.map(v => opt(v.id, v.name, s && s.vendor_id)).join('')}</select>`) : ''}
+  const form = s => dlg(s ? uN(s.name) : tr('برنامج أو اشتراك'), `<div class="fg">${field('الاسم', inp('name', s ? s.name : '', 'maxlength="120" required'))}${field('المزوّد', inp('vendor', s ? s.vendor || '' : '', 'maxlength="120"'))}
+      ${ven.length ? field('مورد التقنية', `<select name="vid">${none(s && s.vendor_id)}${ven.map(v => opt(v.id, uN(v.name), s && s.vendor_id)).join('')}</select>`) : ''}
       ${field('النوع', `<select name="kind">${Object.entries(IT_SWK).map(([k, v]) => opt(k, tr(v), s ? s.kind : 'subscription')).join('')}</select>`)}${field('نوع الترخيص', itSel('lic', IT_LIC, s ? s.license_type : 'user'))}
       ${field('عدد التراخيص', inp('seats', s && s.seats != null ? s.seats : '', 'type="number" min="0"'))}${field('تكلفة الترخيص الواحد في السنة', inp('unit', s && s.unit_cost != null ? s.unit_cost : '', 'type="number" min="0" step="0.01"'))}
       ${field('التكلفة', inp('cost', s ? s.cost || '' : '', 'type="number" min="0" step="0.01"'))}${field('الدفع', `<select name="bill">${Object.entries(IT_BILL).map(([k, v]) => opt(k, tr(v), s ? s.billing : 'yearly')).join('')}</select>`)}
       ${field('التجديد في', `<input type="date" name="ren" value="${esc(s ? s.renews_on || '' : '')}">`)}${field('المسؤول', ctx.empSel('own', s ? s.owner_emp : ''))}
-      ${cc.length ? field('مركز التكلفة', `<select name="cc">${none(s && s.cost_center_id)}${cc.map(c => opt(c.id, c.name, s && s.cost_center_id)).join('')}</select>`) : ''}
+      ${cc.length ? field('مركز التكلفة', `<select name="cc">${none(s && s.cost_center_id)}${cc.map(c => opt(c.id, uN(c.name), s && s.cost_center_id)).join('')}</select>`) : ''}
       ${field('يُسترجع الترخيص بعد عدم الاستخدام (أيام)', inp('rd', s ? s.reclaim_days : 90, 'type="number" min="7" max="730"'))}
       ${field('ملاحظات', `<textarea name="notes" rows="2" maxlength="1000">${esc(s ? s.notes || '' : '')}</textarea>`, 'wide')}
-      ${s ? field('المستخدمون', `<select name="users" multiple size="8" style="height:auto">${ctx.act.map(e => `<option value="${e.id}" ${users(s.id).some(u => u.employee_id === e.id) ? 'selected' : ''}>${esc(e.full_name)}</option>`).join('')}</select>`, 'wide') : ''}
+      ${s ? field('المستخدمون', `<select name="users" multiple size="8" style="height:auto">${ctx.act.map(e => `<option value="${e.id}" ${users(s.id).some(u => u.employee_id === e.id) ? 'selected' : ''}>${esc(uT(e.full_name))}</option>`).join('')}</select>`, 'wide') : ''}
       ${s ? field('الحالة', `<select name="act">${opt('true', tr('نشط'), String(s.active))}${opt('false', tr('موقوف'), String(s.active))}</select>`) : ''}</div>`,
     async (f, d) => { const row = { name: f.name.trim(), vendor: blank(f.vendor), vendor_id: blank(f.vid), kind: f.kind, license_type: f.lic, seats: f.seats === '' ? null : +f.seats, unit_cost: f.unit === '' ? null : +f.unit,
         cost: blank(f.cost), billing: f.bill, renews_on: blank(f.ren), owner_emp: blank(f.own), cost_center_id: blank(f.cc), reclaim_days: +f.rd || 90, notes: blank(f.notes) };
@@ -214,26 +214,26 @@ async function itSoftwareTab(box, ctx) {
   box.innerHTML = '';
   itCard(box, { title: 'البرامج والاشتراكات', rows: sw, add: '+ برنامج', onRow: form, empty: 'لا توجد برامج مسجلة',
     note: tr('التكلفة السنوية للاشتراكات النشطة') + ': ' + moneyN(sw.filter(s => s.active).reduce((a, s) => a + yearCost(s), 0)),
-    cols: [{ t: 'البرنامج', h: s => `<b>${esc(s.name)}</b>${s.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${esc(s.vendor || '')} · ${esc(tr(IT_SWK[s.kind]))} · ${esc(tr(IT_LIC[s.license_type] || ''))}</div>` },
+    cols: [{ t: 'البرنامج', h: s => `<b>${esc(uN(s.name))}</b>${s.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${esc(s.vendor || '')} · ${esc(tr(IT_SWK[s.kind]))} · ${esc(tr(IT_LIC[s.license_type] || ''))}</div>` },
       { t: 'التراخيص', r: 1, h: s => { const n = users(s.id).length; return `<span class="num ${s.seats != null && n > s.seats ? 'bad' : ''}">${n}${s.seats != null ? ' / ' + s.seats : ''}</span>`; } },
       { t: 'التكلفة', r: 1, h: s => s.cost ? money(s.cost) + ` <span class="small muted">${esc(tr(IT_BILL[s.billing]))}</span>` : '—' },
       { t: 'التجديد', h: s => fdate(s.renews_on) + (s.renews_on && s.renews_on <= addDays(today(), 30) ? ` <span class="badge wait">${esc(tr('قريب'))}</span>` : '') }] });
   const c = itCard(box, { title: 'موقف التراخيص', rows: sam.software, empty: 'لا توجد برامج',
     note: 'المستخدم فعلا مقابل المملوك. الترخيص لكل جهاز يُعدّ من الأجهزة المثبت عليها البرنامج (من استيراد أداة الجرد لديكم). غير المستخدم: موظف انتهت خدمته أو لم يستخدم البرنامج خلال مدة الاسترجاع.',
     head: `<button class="btn" id="itimi">${esc(tr('استيراد البرامج المثبتة'))}</button><button class="btn" id="itimu">${esc(tr('استيراد آخر استخدام'))}</button>`,
-    cols: [{ t: 'البرنامج', h: s => `<b>${esc(s.name)}</b><div class="small muted">${esc(tr(IT_LIC[s.type] || ''))}</div>` },
+    cols: [{ t: 'البرنامج', h: s => `<b>${esc(uN(s.name))}</b><div class="small muted">${esc(tr(IT_LIC[s.type] || ''))}</div>` },
       { t: 'المستخدم / المملوك', r: 1, h: s => `<span class="num ${s.seats != null && s.used > s.seats ? 'bad' : ''}">${s.used}${s.seats != null ? ' / ' + s.seats : ''}</span>` },
       { t: 'أجهزة مثبت عليها', r: 1, h: s => s.devices }, { t: 'تكلفة الترخيص', r: 1, h: s => s.seat_cost ? money(s.seat_cost) : '—' },
-      { t: 'غير مستخدمة', h: s => s.idle.length ? `${s.idle.map(i => esc(i.name) + (i.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '')).join('، ')}
+      { t: 'غير مستخدمة', h: s => s.idle.length ? `${s.idle.map(i => esc(uN(i.name)) + (i.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '')).join('، ')}
           <div><button class="btn sm" data-rcl="${s.id}">${esc(tr('استرجاع'))} ${s.idle.length}</button>${s.seat_cost ? ` <span class="small ok">${esc(tr('توفير'))} ${money(s.seat_cost * s.idle.length)}</span>` : ''}</div>` : '—' }] });
-  if (sam.unlicensed.length) itCard(box, { title: 'برامج مثبتة بلا ترخيص مسجل', rows: sam.unlicensed, cols: [{ t: 'البرنامج', h: u => esc(u.name) }, { t: 'الأجهزة', r: 1, h: u => u.devices }] });
+  if (sam.unlicensed.length) itCard(box, { title: 'برامج مثبتة بلا ترخيص مسجل', rows: sam.unlicensed, cols: [{ t: 'البرنامج', h: u => esc(uN(u.name)) }, { t: 'الأجهزة', r: 1, h: u => u.devices }] });
   $$('[data-rcl]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const s = sam.software.find(x => x.id === b.dataset.rcl);
-    confirmBox(tr('استرجاع التراخيص'), tr('تُسحب التراخيص غير المستخدمة من') + ' ' + s.idle.map(i => i.name).join('، '), tr('استرجاع')).then(async ok => { if (!ok) return;
+    confirmBox(tr('استرجاع التراخيص'), tr('تُسحب التراخيص غير المستخدمة من') + ' ' + s.idle.map(i => uN(i.name)).join('، '), tr('استرجاع')).then(async ok => { if (!ok) return;
       const n = await db.rpc('it_sam_reclaim', { p_software: s.id, p_emps: s.idle.map(i => i.employee) }); toast(tr('استُرجع') + ' ' + n); route(); }); });
   $('#itimi', c).onclick = () => itImport('استيراد البرامج المثبتة', 'من تقرير أداة جرد الأجهزة أو إدارة الأجهزة لديكم: عمود للجهاز (الوسم أو الرقم التسلسلي أو اسم الجهاز) واسم البرنامج وإصداره.',
     o => { const dv = itDev(o), name = itCol(o, ['name', 'software', 'application', 'display name', 'displayname', 'product', 'البرنامج']); return name ? Object.assign(dv, { name, version: itCol(o, ['version', 'الإصدار']), publisher: itCol(o, ['publisher', 'vendor', 'الناشر']) }) : null; },
     rows => db.rpc('it_installs_import', { p_company: S.cid, p_rows: rows }));
-  $('#itimu', c).onclick = () => dlg(tr('استيراد آخر استخدام'), `<div class="fg">${field('البرنامج', `<select name="sw" required>${sw.map(s => opt(s.id, s.name)).join('')}</select>`, 'wide')}</div>`, async f => {
+  $('#itimu', c).onclick = () => dlg(tr('استيراد آخر استخدام'), `<div class="fg">${field('البرنامج', `<select name="sw" required>${sw.map(s => opt(s.id, uN(s.name))).join('')}</select>`, 'wide')}</div>`, async f => {
     itImport('استيراد آخر استخدام', 'من تقرير المستخدمين في لوحة إدارة البرنامج: البريد أو الرقم الوظيفي وتاريخ آخر دخول.',
       o => { const d = itDate(itCol(o, ['last used', 'lastused', 'last login', 'lastlogin', 'last sign in', 'lastsignin', 'last activity', 'lastactivity', 'آخر استخدام'])); return d ? { email: itCol(o, ['email', 'user', 'username', 'upn', 'البريد']), emp_no: itCol(o, ['emp no', 'empno', 'employee number', 'الرقم الوظيفي']), last_used: d } : null; },
       rows => db.rpc('it_usage_import', { p_software: f.sw, p_rows: rows })); });
@@ -247,7 +247,7 @@ async function itAccessTab(box, ctx) {
   const due = a => !a.revoked_on && (a.reviewed_on || a.granted_on) < addDays(today(), -days(a));
   const who = (S.myEmp && S.myEmp.full_name) || S.session.user.email;
   const form = a => { const d = dlg(a ? a.system : tr('صلاحية جديدة'), `<div class="fg">${field('الموظف', ctx.empSel('emp', a ? a.employee_id : '', true))}
-        ${field('النظام', `<select name="sid">${none(a && a.system_id, tr('نظام آخر (اكتب اسمه)'))}${sys.filter(s => !s.is_waad && s.active).map(s => opt(s.id, s.name, a && a.system_id)).join('')}</select>`)}
+        ${field('النظام', `<select name="sid">${none(a && a.system_id, tr('نظام آخر (اكتب اسمه)'))}${sys.filter(s => !s.is_waad && s.active).map(s => opt(s.id, uN(s.name), a && a.system_id)).join('')}</select>`)}
         ${field('اسم النظام', `<input name="sys" list="itsys" maxlength="120" value="${esc(a ? a.system : '')}"><datalist id="itsys">${['البريد الإلكتروني', 'الخدمات المصرفية للشركات', 'التخزين السحابي', 'نظام المحاسبة السابق', 'الشبكة الداخلية (VPN)', 'منصة قوى', 'منصة مدد', 'التأمينات الاجتماعية', 'فاتورة (زاتكا)'].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
         ${field('المستوى', `<input name="lvl" list="itlvl" maxlength="80" value="${esc(a ? a.level || '' : '')}" placeholder="${esc(tr('مثال: مدير، قراءة فقط'))}"><datalist id="itlvl"></datalist>`)}
         ${field('تاريخ المنح', `<input type="date" name="on" value="${esc(a ? a.granted_on : today())}" required>`)}${field('تنتهي في (للوصول المؤقت)', `<input type="date" name="exp" value="${esc(a ? a.expires_on || '' : '')}">`)}
@@ -278,17 +278,17 @@ async function itChangesTab(box, ctx) {
     db.get('it_change_cis', { company_id: 'eq.' + S.cid }).catch(() => []), db.get('it_freezes', { company_id: 'eq.' + S.cid, order: 'starts_at' }).catch(() => [])]);
   const projs = await db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []);   // 0303: a change belongs to a project
   const view = c => { const ed = !c || c.status === 'draft', mine = c ? links.filter(l => l.change_id === c.id).map(l => l.ci_id) : [];
-    const d = dlg(c ? c.no + ' · ' + c.title : tr('طلب تغيير'), `<div class="fg">${field('التغيير', inp('title', c ? c.title : '', 'maxlength="200" required' + (ed ? '' : ' disabled')), 'wide')}
+    const d = dlg(c ? c.no + ' · ' + uT(c.title) : tr('طلب تغيير'), `<div class="fg">${field('التغيير', inp('title', c ? c.title : '', 'maxlength="200" required' + (ed ? '' : ' disabled')), 'wide')}
         ${field('النوع', `<select name="kind" ${ed ? '' : 'disabled'}>${Object.entries(IT_CHK).map(([k, v]) => opt(k, tr(v), c ? c.kind : 'normal')).join('')}</select>`)}
         ${field('الخطورة', `<select name="risk" ${ed ? '' : 'disabled'}>${Object.entries(IT_RISK).map(([k, v]) => opt(k, tr(v), c ? c.risk : 'medium')).join('')}</select>`)}
         ${field('من', `<input type="datetime-local" name="s" value="${esc(c && c.starts_at ? itLocal(c.starts_at) : '')}" ${ed ? '' : 'disabled'}>`)}${field('إلى', `<input type="datetime-local" name="e" value="${esc(c && c.ends_at ? itLocal(c.ends_at) : '')}" ${ed ? '' : 'disabled'}>`)}
-        ${cis.length ? field('العناصر المتأثرة', `<select name="cis" multiple size="5" style="height:auto" ${ed ? '' : 'disabled'}>${cis.map(x => `<option value="${x.id}" ${mine.includes(x.id) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`, 'wide') : ''}
+        ${cis.length ? field('العناصر المتأثرة', `<select name="cis" multiple size="5" style="height:auto" ${ed ? '' : 'disabled'}>${cis.map(x => `<option value="${x.id}" ${mine.includes(x.id) ? 'selected' : ''}>${esc(uN(x.name))}</option>`).join('')}</select>`, 'wide') : ''}
         ${field('السبب', `<textarea name="reason" rows="2" maxlength="2000" ${ed ? '' : 'disabled'}>${esc(c ? c.reason || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التنفيذ', `<textarea name="plan" rows="3" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.plan || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التراجع', `<textarea name="rb" rows="2" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.rollback || '' : '')}</textarea>`, 'wide')}
-        ${projs.length || (c && c.project_id) ? field('المشروع', `<select id="chpj">${none(c ? c.project_id : '')}${projs.map(p => opt(p.id, p.name, c ? c.project_id : '')).join('')}</select>`) : ''}
+        ${projs.length || (c && c.project_id) ? field('المشروع', `<select id="chpj">${none(c ? c.project_id : '')}${projs.map(p => opt(p.id, uN(p.name), c ? c.project_id : '')).join('')}</select>`) : ''}
         <div class="wide" id="chck"></div>
-        ${c && !ed ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(IT_CHS[c.status]))}</b>${c.approver_name ? ' · ' + esc(c.approver_name) : ''}${c.decision_note ? ' · ' + esc(c.decision_note) : ''}${c.result_note ? `<div>${esc(tr('النتيجة'))}: ${esc(c.result_note)}</div>` : ''}
+        ${c && !ed ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(IT_CHS[c.status]))}</b>${c.approver_name ? ' · ' + esc(c.approver_name) : ''}${c.decision_note ? ' · ' + esc(uN(c.decision_note)) : ''}${c.result_note ? `<div>${esc(tr('النتيجة'))}: ${esc(c.result_note)}</div>` : ''}
             ${c.pir ? `<div>${esc(tr('مراجعة ما بعد التنفيذ'))}: <span class="badge ${c.pir_ok ? 'ok' : 'bad'}">${esc(tr(c.pir_ok ? 'حقق هدفه' : 'لم يحقق هدفه'))}</span> ${esc(c.pir)}</div>` : ''}</div>` + field('ملاحظة', `<textarea id="chn" rows="2" maxlength="2000"></textarea>`, 'wide')
           + `<div class="wide row" style="gap:6px;flex-wrap:wrap">${c.status === 'submitted' ? `<button type="button" class="btn pri" data-cha="approve">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" data-cha="reject">${esc(tr('رفض'))}</button>` : ''}
             ${c.status === 'approved' ? `<button type="button" class="btn pri" data-cha="done">${esc(tr('نُفّذ بنجاح'))}</button><button type="button" class="btn danger" data-cha="failed">${esc(tr('فشل التنفيذ'))}</button>` : ''}
@@ -306,17 +306,17 @@ async function itChangesTab(box, ctx) {
     if (c && $('#chpj', d)) $('#chpj', d).onchange = async ev => { try { await db.rpc('it_project_link', { p_kind: 'change', p_id: c.id, p_project: blank(ev.target.value) }); c.project_id = blank(ev.target.value); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
     if (c) { fileBox($('#itfx', d), 'it_files', 'ref_id', c.id).catch(() => {});
       db.rpc('it_change_check', { p_id: c.id }).then(x => { const b = $('#chck', d); if (!b) return;
-        b.innerHTML = [x.impact.length ? `<div class="note"><b>${esc(tr('يتأثر أيضا'))}:</b> ${x.impact.map(i => esc(i.name)).join('، ')}</div>` : '',
-          x.conflicts.length ? `<div class="note bad"><b>${esc(tr('تغييرات أخرى على نفس العناصر في نفس الوقت'))}:</b> ${x.conflicts.map(o => esc(o.no + ' ' + o.title)).join('، ')}</div>` : '',
-          x.freezes.length ? `<div class="note bad"><b>${esc(tr('في فترة تجميد'))}:</b> ${x.freezes.map(o => esc(o.title)).join('، ')}</div>` : '',
-          x.approvals.length ? `<div class="small"><b>${esc(tr('قرارات مجلس التغيير'))}:</b> ${x.approvals.map(a => `${esc(a.name)} <span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span>`).join(' · ')}</div>` : ''].join(''); }).catch(() => {}); }
+        b.innerHTML = [x.impact.length ? `<div class="note"><b>${esc(tr('يتأثر أيضا'))}:</b> ${x.impact.map(i => esc(uN(i.name))).join('، ')}</div>` : '',
+          x.conflicts.length ? `<div class="note bad"><b>${esc(tr('تغييرات أخرى على نفس العناصر في نفس الوقت'))}:</b> ${x.conflicts.map(o => esc(o.no + ' ' + uT(o.title))).join('، ')}</div>` : '',
+          x.freezes.length ? `<div class="note bad"><b>${esc(tr('في فترة تجميد'))}:</b> ${x.freezes.map(o => esc(uT(o.title))).join('، ')}</div>` : '',
+          x.approvals.length ? `<div class="small"><b>${esc(tr('قرارات مجلس التغيير'))}:</b> ${x.approvals.map(a => `${esc(uN(a.name))} <span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span>`).join(' · ')}</div>` : ''].join(''); }).catch(() => {}); }
     $$('#dlg [data-cha]').forEach(b => b.onclick = async () => { try { await db.rpc('it_change_step', { p_id: c.id, p_action: b.dataset.cha, p_note: blank($('#chn').value.trim()) }); $('#dlg').close(); route(); } catch (e) { toast(e.message); } });
     $$('#dlg [data-chp]').forEach(b => b.onclick = async () => { try { await db.rpc('it_change_pir', { p_id: c.id, p_ok: b.dataset.chp === '1', p_note: $('#chn').value.trim() }); $('#dlg').close(); route(); } catch (e) { toast(e.message); } });
     return d; };
   box.innerHTML = '';
   itCard(box, { title: 'إدارة التغييرات', rows: ch, add: '+ طلب تغيير', onRow: view, empty: 'لا توجد طلبات تغيير',
     note: 'أي تغيير على الأنظمة أو الشبكة يُعتمد قبل تنفيذه. التغيير القياسي معتمد مسبقا، والعالي الخطورة يعتمده المالك أو مدير النظام، ولا يعتمد صاحب التغيير تغييره. عدد المعتمدين (مجلس التغيير) من الإعدادات، ولا يُرسل تغيير عادي في فترة تجميد.',
-    cols: [{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التغيير', h: c => esc(c.title) + `<div class="small muted">${esc(tr(IT_CHK[c.kind]))} · ${esc(c.requester_name || '')}</div>` },
+    cols: [{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التغيير', h: c => esc(uT(c.title)) + `<div class="small muted">${esc(tr(IT_CHK[c.kind]))} · ${esc(uT(c.requester_name) || '')}</div>` },
       { t: 'الخطورة', h: c => `<span class="badge ${c.risk === 'high' ? 'bad' : c.risk === 'medium' ? 'wait' : ''}">${esc(tr(IT_RISK[c.risk]))}</span>` }, { t: 'الموعد', h: c => itDT(c.starts_at) },
       { t: 'الحالة', h: c => `<span class="badge ${['done', 'approved'].includes(c.status) ? 'ok' : ['rejected', 'failed'].includes(c.status) ? 'bad' : 'wait'}">${esc(tr(IT_CHS[c.status]))}</span>` }] });
   const up = ch.filter(c => c.starts_at && ['submitted', 'approved'].includes(c.status) && new Date(c.ends_at || c.starts_at) >= new Date()).map(c => ({ at: c.starts_at, end: c.ends_at, t: c.no + ' · ' + c.title, k: 'c' }))
@@ -386,13 +386,13 @@ const IT_MORE = {
   async majors(box, ctx) {
     const [ms, cis, tk] = await Promise.all([db.get('it_majors', { company_id: 'eq.' + S.cid, order: 'started_at.desc', limit: 200 }), db.get('it_cis', { company_id: 'eq.' + S.cid, status: 'eq.active', order: 'name', select: 'id,name' }).catch(() => []),
       db.get('it_tickets', { company_id: 'eq.' + S.cid, major_id: 'not.is.null', select: 'id,no,subject,major_id,status' }).catch(() => [])]);
-    const view = m => { if (!m) return dlg(tr('إعلان حادث كبير'), `<div class="fg">${field('العطل', inp('t', '', 'required maxlength="200"'), 'wide')}${field('الخدمة المتأثرة', `<select name="ci"><option value="">—</option>${cis.map(c => opt(c.id, c.name)).join('')}</select>`)}
+    const view = m => { if (!m) return dlg(tr('إعلان حادث كبير'), `<div class="fg">${field('العطل', inp('t', '', 'required maxlength="200"'), 'wide')}${field('الخدمة المتأثرة', `<select name="ci"><option value="">—</option>${cis.map(c => opt(c.id, uN(c.name))).join('')}</select>`)}
           ${field('الدرجة', itSel('sev', IT_MSEV, 'sev2'))}${field('الرسالة لكل الموظفين', `<textarea name="n" rows="3" maxlength="1000" required placeholder="${esc(tr('البريد متوقف ونعمل على إعادته، لا داعي لرفع طلبات جديدة'))}"></textarea>`, 'wide')}</div>`,
         async f => { await db.rpc('it_major_declare', { p_company: S.cid, p_title: f.t, p_ci: blank(f.ci), p_severity: f.sev, p_notice: f.n, p_tickets: [] }); toast(tr('أُعلن الحادث وظهر لكل الموظفين')); });
       db.get('it_major_updates', { major_id: 'eq.' + m.id, order: 'at.desc' }).then(up => { const lk = tk.filter(t => t.major_id === m.id), live = !['closed'].includes(m.status);
-        const d = dlg(m.no + ' · ' + m.title, `<p class="small" style="margin-top:0"><span class="badge">${esc(tr(IT_MJS[m.status]))}</span> ${esc(tr(IT_MSEV[m.severity]))} · ${esc(m.lead_name || '')} · ${itDT(m.started_at)}${m.resolved_at ? ' → ' + itDT(m.resolved_at) : ''}</p>
-          <h3>${esc(tr('التحديثات'))}</h3>${up.map(u => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(tr(IT_MJS[u.status] || u.status))}</b> · ${itDT(u.at)} · ${esc(u.by_name || '')}<div>${esc(u.body)}</div></div>`).join('')}
-          <h3>${esc(tr('الطلبات المرتبطة'))} <span class="badge num">${lk.length}</span></h3><div class="small">${lk.map(t => `<span class="num">${esc(t.no)}</span> ${esc(t.subject)}`).join(' · ') || '—'}</div>
+        const d = dlg(m.no + ' · ' + uT(m.title), `<p class="small" style="margin-top:0"><span class="badge">${esc(tr(IT_MJS[m.status]))}</span> ${esc(tr(IT_MSEV[m.severity]))} · ${esc(m.lead_name || '')} · ${itDT(m.started_at)}${m.resolved_at ? ' → ' + itDT(m.resolved_at) : ''}</p>
+          <h3>${esc(tr('التحديثات'))}</h3>${up.map(u => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(tr(IT_MJS[u.status] || u.status))}</b> · ${itDT(u.at)} · ${esc(uT(u.by_name) || '')}<div>${esc(uT(u.body))}</div></div>`).join('')}
+          <h3>${esc(tr('الطلبات المرتبطة'))} <span class="badge num">${lk.length}</span></h3><div class="small">${lk.map(t => `<span class="num">${esc(t.no)}</span> ${esc(uT(t.subject))}`).join(' · ') || '—'}</div>
           <div class="fg" style="margin-top:10px">${live ? field('الحالة الجديدة', itSel('st', IT_MJS, m.status)) + field('تحديث للموظفين', `<textarea name="b" rows="2" maxlength="1000"></textarea>`, 'wide') : ''}
             <div class="wide"><h3>${esc(tr('مراجعة ما بعد الحادث'))}</h3></div>${field('السبب الجذري', `<textarea name="rc" rows="2" maxlength="4000">${esc(m.root_cause || '')}</textarea>`, 'wide')}
             ${field('ماذا حدث وماذا تعلمنا', `<textarea name="pm" rows="3" maxlength="8000">${esc(m.postmortem || '')}</textarea>`, 'wide')}${field('الإجراءات لمنع تكراره', `<textarea name="ac" rows="2" maxlength="4000">${esc(m.actions || '')}</textarea>`, 'wide')}${itFilesBox()}</div>`,
@@ -401,7 +401,7 @@ const IT_MORE = {
         fileBox($('#itfx', d), 'it_files', 'ref_id', m.id).catch(() => {}); }); };
     itCard(box, { title: 'الحوادث الكبرى', rows: ms, add: '+ إعلان حادث كبير', onRow: view, empty: 'لا توجد حوادث كبرى',
       note: 'عطل يمس كثيرين: يُعلن مرة فيظهر لكل موظف في «طلب دعم تقني» مع آخر تحديث، ويضغط المتأثر «أنا متأثر أيضا» بدل رفع طلب. عند حله تُغلق كل الطلبات المرتبطة بنفس الإجابة، ولا يُغلق قبل كتابة السبب الجذري والمراجعة.',
-      cols: [{ t: 'الرقم', h: m => `<span class="num">${esc(m.no)}</span>` }, { t: 'العطل', h: m => esc(m.title) + `<div class="small muted">${esc(m.notice || '')}</div>` },
+      cols: [{ t: 'الرقم', h: m => `<span class="num">${esc(m.no)}</span>` }, { t: 'العطل', h: m => esc(uT(m.title)) + `<div class="small muted">${esc(m.notice || '')}</div>` },
         { t: 'الدرجة', h: m => `<span class="badge ${m.severity === 'sev1' ? 'bad' : 'wait'}">${esc(tr(IT_MSEV[m.severity]))}</span>` }, { t: 'الحالة', h: m => `<span class="badge ${['resolved', 'closed'].includes(m.status) ? 'ok' : 'bad'}">${esc(tr(IT_MJS[m.status]))}</span>` },
         { t: 'الطلبات', r: 1, h: m => tk.filter(t => t.major_id === m.id).length }, { t: 'البداية', h: m => itDT(m.started_at) }] });
   },
@@ -415,7 +415,7 @@ const IT_MORE = {
           { k: 'audience', l: 'لمن', t: 'sel', o: { all: 'كل الموظفين', team: 'فريق التقنية فقط' }, d: 'all' }, { k: 'status', l: 'الحالة', t: 'sel', o: KS, d: 'draft' }, { k: 'review_on', l: 'تُراجع في', t: 'date' },
           { k: 'problem_id', l: 'المشكلة', t: 'sel', blank: 1, o: pr.map(p => [p.id, p.no + ' · ' + p.title]) }, { k: 'tags', l: 'كلمات للبحث (افصل بفاصلة)', w: 1, max: 300 }],
         k ? Object.assign({}, k, { tags: (k.tags || []).join('، ') }) : null, ctx, { name: k => k.no + ' · ' + k.title, files: true, del: true, extra: () => itFilesBox(), fix: f => ({ tags: (f.tags || '').split(/[،,]/).map(x => x.trim()).filter(Boolean).slice(0, 20) }) }),
-      cols: [{ t: 'الرقم', h: k => `<span class="num">${esc(k.no)}</span>` }, { t: 'المقالة', h: k => esc(k.title) + `<div class="small muted">${esc(tr(IT_CAT[k.category] || '') || '')}</div>` },
+      cols: [{ t: 'الرقم', h: k => `<span class="num">${esc(k.no)}</span>` }, { t: 'المقالة', h: k => esc(uT(k.title)) + `<div class="small muted">${esc(tr(IT_CAT[k.category] || '') || '')}</div>` },
         { t: 'الحالة', h: k => `<span class="badge ${k.status === 'published' ? 'ok' : ''}">${esc(tr(KS[k.status]))}</span>${k.audience === 'team' ? ` <span class="badge">${esc(tr('للفريق'))}</span>` : ''}` },
         { t: 'مشاهدات', r: 1, h: k => k.views }, { t: 'حلّت المشكلة', r: 1, h: k => k.solved }, { t: 'مفيدة / غير مفيدة', r: 1, h: k => `${k.helpful} / ${k.unhelpful}` }] });
   },
@@ -428,7 +428,7 @@ const IT_MORE = {
     itCard(box, { title: 'مجموعات الدعم', rows: gs, add: '+ مجموعة', empty: 'لا توجد مجموعات',
       note: 'يذهب الطلب للمجموعة التي تغطي نوعه، ثم لأحد أعضائها بالتناوب أو للأقل انشغالا. قائد المجموعة يصله التصعيد.',
       onRow: g => { const mine = g ? gm.filter(x => x.group_id === g.id).map(x => x.user_id) : [];
-        dlg(g ? g.name : tr('مجموعة جديدة'), `<div class="fg">${field('الاسم', inp('name', g ? g.name : '', 'required maxlength="80"'))}${field('طريقة التوزيع', itSel('m', IT_GM, g ? g.method : 'round_robin'))}${field('القائد', uSel('lead', g && g.lead_user))}
+        dlg(g ? uN(g.name) : tr('مجموعة جديدة'), `<div class="fg">${field('الاسم', inp('name', g ? g.name : '', 'required maxlength="80"'))}${field('طريقة التوزيع', itSel('m', IT_GM, g ? g.method : 'round_robin'))}${field('القائد', uSel('lead', g && g.lead_user))}
             <div class="wide"><label>${esc(tr('الأنواع التي تغطيها'))}</label><div class="row" style="gap:10px;flex-wrap:wrap">${Object.entries(IT_CAT).map(([k, v]) => `<label class="small"><input type="checkbox" name="c_${k}" style="width:auto" ${g && (g.categories || []).includes(k) ? 'checked' : ''}> ${esc(tr(v))}</label>`).join('')}</div></div>
             ${field('الأعضاء', `<select name="mem" multiple size="6" style="height:auto">${tu.map(m => `<option value="${m.user_id}" ${mine.includes(m.user_id) ? 'selected' : ''}>${esc(nm(m.user_id))}</option>`).join('')}</select>`, 'wide')}
             ${g ? field('الحالة', `<select name="act">${opt('true', tr('نشط'), String(g.active))}${opt('false', tr('موقوف'), String(g.active))}</select>`) : ''}</div>`,
@@ -437,16 +437,16 @@ const IT_MORE = {
             const want = [...$('select[name=mem]', d).selectedOptions].map(o => o.value);
             for (const u of want.filter(x => !mine.includes(x))) await db.ins('it_group_members', { group_id: id, user_id: u, company_id: S.cid });
             for (const u of mine.filter(x => !want.includes(x) && tu.some(m => m.user_id === x))) await db.del('it_group_members', { group_id: 'eq.' + id, user_id: 'eq.' + u }); }, { wide: true }); },
-      cols: [{ t: 'المجموعة', h: g => `<b>${esc(g.name)}</b>${g.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${(g.categories || []).map(c => esc(tr(IT_CAT[c]))).join('، ')}</div>` },
+      cols: [{ t: 'المجموعة', h: g => `<b>${esc(uN(g.name))}</b>${g.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${(g.categories || []).map(c => esc(tr(IT_CAT[c]))).join('، ')}</div>` },
         { t: 'التوزيع', h: g => esc(tr(IT_GM[g.method])) }, { t: 'القائد', h: g => g.lead_user ? esc(nm(g.lead_user)) : '—' }, { t: 'الأعضاء', h: g => gm.filter(x => x.group_id === g.id).map(x => esc(nm(x.user_id))).join('، ') || '—' }] });
     itCard(box, { title: 'جدول المناوبة', rows: oc, add: '+ مناوبة', empty: 'لا توجد مناوبات',
       note: 'الطلب العاجل خارج الدوام يُسند للمناوب ويظهر له استدعاء في «طلب دعم تقني» وفي التنبيهات. إشعار الجوال الفوري ينتظر ربط واتساب الرسمي.',
-      onRow: o => dlg(o ? tr('مناوبة') : tr('مناوبة جديدة'), `<div class="fg">${field('المناوب', uSel('u', o && o.user_id, true))}${field('المجموعة', `<select name="g">${none(o && o.group_id, tr('كل الطلبات'))}${gs.map(g => opt(g.id, g.name, o && o.group_id)).join('')}</select>`)}
+      onRow: o => dlg(o ? tr('مناوبة') : tr('مناوبة جديدة'), `<div class="fg">${field('المناوب', uSel('u', o && o.user_id, true))}${field('المجموعة', `<select name="g">${none(o && o.group_id, tr('كل الطلبات'))}${gs.map(g => opt(g.id, uN(g.name), o && o.group_id)).join('')}</select>`)}
           ${field('من', `<input type="datetime-local" name="s" required value="${esc(o ? itLocal(o.starts_at) : '')}">`)}${field('إلى', `<input type="datetime-local" name="e" required value="${esc(o ? itLocal(o.ends_at) : '')}">`)}${field('ملاحظة', inp('n', o ? o.note || '' : '', 'maxlength="300"'), 'wide')}</div>`,
         async f => { const row = { user_id: f.u, group_id: blank(f.g), starts_at: new Date(f.s).toISOString(), ends_at: new Date(f.e).toISOString(), note: blank(f.n) };
           if (o) await db.upd('it_oncall', { id: 'eq.' + o.id }, row); else await db.ins('it_oncall', Object.assign(row, { company_id: S.cid })); }),
       cols: [{ t: 'المناوب', h: o => esc(nm(o.user_id)) + (new Date(o.starts_at) <= new Date() && new Date(o.ends_at) > new Date() ? ` <span class="badge ok">${esc(tr('الآن'))}</span>` : '') },
-        { t: 'المجموعة', h: o => o.group_id ? esc((gs.find(g => g.id === o.group_id) || {}).name || '') : esc(tr('كل الطلبات')) }, { t: 'من', h: o => itDT(o.starts_at) }, { t: 'إلى', h: o => itDT(o.ends_at) }] });
+        { t: 'المجموعة', h: o => o.group_id ? esc(uN((gs.find(g => g.id === o.group_id) || {}).name) || '') : esc(tr('كل الطلبات')) }, { t: 'من', h: o => itDT(o.starts_at) }, { t: 'إلى', h: o => itDT(o.ends_at) }] });
   },
   // the IT mailbox: the same read-only job as customer service turns e-mails into tickets
   async mail(box) {
@@ -479,8 +479,8 @@ const IT_MORE = {
       <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الطلبات أسبوعيا'))}</h2><div class="row" style="align-items:flex-end;gap:3px;height:120px" role="img" aria-label="${esc(tr('الطلبات أسبوعيا'))}">${wk.map(w => `<span title="${esc(w.week)}: ${w.n}" style="flex:1;background:#217FE1;border-radius:3px 3px 0 0;height:${Math.max(4, Math.round(110 * w.n / wm))}px"></span>`).join('') || '—'}</div></div>
       <div class="g2p"><div class="card"><h2>${esc(tr('حسب النوع'))}</h2>${bars(x.by_category, a => tr(IT_CAT[a] || a))}</div><div class="card"><h2>${esc(tr('حسب المصدر'))}</h2>${bars(x.by_source, a => tr(IT_SRC[a] || a))}</div></div>
       <div class="g2p" style="margin-top:14px"><div class="card"><h2>${esc(tr('الأجهزة الأكثر أعطالا'))}</h2>${tbl([{ t: 'الجهاز', h: r => `<span class="num">${esc(r.tag)}</span> ${esc(tr(IT_KIND[r.kind] || ''))}` }, { t: 'الطلبات', r: 1, h: r => r.n }], x.top_assets, { empty: 'لا توجد', search: false })}</div>
-        <div class="card"><h2>${esc(tr('الخدمات الأكثر أعطالا'))}</h2>${tbl([{ t: 'الخدمة', h: r => esc(r.name) }, { t: 'الطلبات', r: 1, h: r => r.n }], x.top_services, { empty: 'لا توجد', search: false })}</div></div>
-      <div class="card" style="margin-top:14px"><h2>${esc(tr('الفنيون'))}</h2>${tbl([{ t: 'الفني', h: r => esc(r.name || '—') }, { t: 'مفتوحة الآن', r: 1, h: r => r.open }, { t: 'حلّها', r: 1, h: r => r.resolved }, { t: 'متوسط وقت الحل (ساعة)', r: 1, h: r => r.avg_h == null ? '—' : r.avg_h }, { t: 'الرضا', r: 1, h: r => r.csat == null ? '—' : r.csat }], x.technicians, { empty: 'لا توجد', cards: true })}</div>
+        <div class="card"><h2>${esc(tr('الخدمات الأكثر أعطالا'))}</h2>${tbl([{ t: 'الخدمة', h: r => esc(uN(r.name)) }, { t: 'الطلبات', r: 1, h: r => r.n }], x.top_services, { empty: 'لا توجد', search: false })}</div></div>
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('الفنيون'))}</h2>${tbl([{ t: 'الفني', h: r => esc(uN(r.name) || '—') }, { t: 'مفتوحة الآن', r: 1, h: r => r.open }, { t: 'حلّها', r: 1, h: r => r.resolved }, { t: 'متوسط وقت الحل (ساعة)', r: 1, h: r => r.avg_h == null ? '—' : r.avg_h }, { t: 'الرضا', r: 1, h: r => r.csat == null ? '—' : r.csat }], x.technicians, { empty: 'لا توجد', cards: true })}</div>
       <div class="g2p" style="margin-top:14px"><div class="card"><h2>${esc(tr('أعمار الأجهزة'))}</h2>${bars({ [tr('أقل من سنة')]: x.assets_age.lt1, [tr('سنة إلى سنتين')]: x.assets_age.y1_2, [tr('سنتان إلى ثلاث')]: x.assets_age.y2_3, [tr('أكثر من ثلاث سنوات')]: x.assets_age.y3_plus, [tr('غير معروف')]: x.assets_age.unknown }, a => a)}</div>
         <div class="card"><h2>${esc(tr('الثغرات المفتوحة'))}</h2>${bars(x.vulns, a => tr(IT_VSEV[a] || a))}</div></div>`;
     $('#itdx', box).onclick = () => { const L = [['المؤشر', 'القيمة'], ['الفترة', from + ' — ' + to], ['الطلبات', x.tickets], ['تم حلها', x.resolved], ['متوسط أول استجابة (ساعة)', x.avg_first_response_h], ['متوسط وقت الحل (ساعة)', x.avg_resolve_h],
@@ -494,14 +494,14 @@ const IT_MORE = {
     const qp = new URLSearchParams(location.hash.split('?')[1] || ''), cur = qp.get('a'), aus = await db.get('it_audits', { company_id: 'eq.' + S.cid, order: 'started_at.desc', limit: 50 });
     if (cur) { const au = aus.find(x => x.id === cur); if (!au) return;
       const [lines, miss] = await Promise.all([db.get('it_audit_lines', { audit_id: 'eq.' + cur, order: 'seen_at.desc' }), db.rpc('it_audit_missing', { p_audit: cur })]);
-      box.innerHTML = `<div class="card"><a href="#/it?t=audits" class="small back">${esc(tr('جرد الأجهزة'))}</a><h2>${esc(au.title)} ${au.location ? `· ${esc(au.location)}` : ''} <span class="badge">${esc(tr(au.status === 'open' ? 'مفتوح' : 'مغلق'))}</span></h2>
+      box.innerHTML = `<div class="card"><a href="#/it?t=audits" class="small back">${esc(tr('جرد الأجهزة'))}</a><h2>${esc(uT(au.title))} ${au.location ? `· ${esc(uN(au.location))}` : ''} <span class="badge">${esc(tr(au.status === 'open' ? 'مفتوح' : 'مغلق'))}</span></h2>
         ${au.status === 'open' ? `<div class="row" style="gap:8px;flex-wrap:wrap"><input id="itsc" dir="ltr" autocomplete="off" style="max-width:320px" placeholder="${esc(tr('امسح الباركود أو اكتب رقم الجهاز ثم اضغط إدخال'))}">
           ${'BarcodeDetector' in window ? `<button type="button" class="btn" id="itcam">${esc(tr('المسح بكاميرا الجوال'))}</button>` : ''}<button class="btn danger" id="itac">${esc(tr('إغلاق الجرد'))}</button></div><div class="small" id="itsm" role="status" style="margin-top:6px"></div>` : ''}
         <p class="small">${esc(tr('عُثر عليها'))}: <b class="num">${lines.length}</b> · ${esc(tr('لم يُعثر عليها بعد'))}: <b class="num ${miss.length ? 'bad' : ''}">${miss.length}</b></p></div>
-        <div class="card" style="margin-top:14px"><h2>${esc(tr('لم يُعثر عليها'))}</h2>${tbl([{ t: 'الجهاز', h: a => `<b class="num">${esc(a.tag)}</b> ${esc(tr(IT_KIND[a.kind] || ''))}` }, { t: 'الموقع', h: a => esc(a.location || '—') }, { t: 'الموظف', h: a => esc(a.employee || '—') },
+        <div class="card" style="margin-top:14px"><h2>${esc(tr('لم يُعثر عليها'))}</h2>${tbl([{ t: 'الجهاز', h: a => `<b class="num">${esc(a.tag)}</b> ${esc(tr(IT_KIND[a.kind] || ''))}` }, { t: 'الموقع', h: a => esc(uN(a.location) || '—') }, { t: 'الموظف', h: a => esc(uT(a.employee) || '—') },
           { t: '', h: a => au.status === 'closed' ? `<button class="btn sm danger" data-lost="${a.id}">${esc(tr('مفقود'))}</button>` : '' }], miss, { empty: 'لا يوجد', cards: true })}</div>`;
       const scan = async v => { v = String(v || '').trim(); if (!v) return; const r = await db.rpc('it_audit_scan', { p_audit: cur, p_code: v }).catch(e => ({ err: e.message }));
-        $('#itsm', box).innerHTML = r.err ? `<span class="bad">${esc(r.err)}</span>` : !r.found ? `<span class="bad">${esc(tr('غير مسجل'))}: ${esc(v)}</span>` : `<span class="ok">${esc(r.tag)} · ${esc(tr(IT_KIND[r.kind] || ''))}${r.employee ? ' · ' + esc(r.employee) : ''}${r.again ? ' · ' + esc(tr('مُسح من قبل')) : ''}</span>`;
+        $('#itsm', box).innerHTML = r.err ? `<span class="bad">${esc(r.err)}</span>` : !r.found ? `<span class="bad">${esc(tr('غير مسجل'))}: ${esc(v)}</span>` : `<span class="ok">${esc(r.tag)} · ${esc(tr(IT_KIND[r.kind] || ''))}${r.employee ? ' · ' + esc(uT(r.employee)) : ''}${r.again ? ' · ' + esc(tr('مُسح من قبل')) : ''}</span>`;
         if (navigator.vibrate && r.found) navigator.vibrate(60); };
       if ($('#itsc', box)) $('#itsc', box).onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); scan(e.target.value); e.target.value = ''; };
       if ($('#itac', box)) $('#itac', box).onclick = async () => { await db.rpc('it_audit_close', { p_audit: cur }); route(); };
@@ -516,7 +516,7 @@ const IT_MORE = {
       note: 'افتح جردا (للمنشأة كلها أو لموقع)، وامسح ملصق كل جهاز بقارئ الباركود أو بكاميرا الجوال، ثم أغلقه لترى الأجهزة التي لم يُعثر عليها. اطبع الملصقات من تبويب الأجهزة.',
       onRow: a => { if (a) { location.hash = '#/it?t=audits&a=' + a.id; return; } dlg(tr('جرد جديد'), `<div class="fg">${field('العنوان', inp('t', tr('جرد') + ' ' + today(), 'required maxlength="120"'))}${field('الموقع (اختياري)', inp('l', '', 'maxlength="120"'))}</div>`,
         async f => { const [n] = await db.ins('it_audits', { company_id: S.cid, title: f.t.trim(), location: blank(f.l), by_name: (S.myEmp && S.myEmp.full_name) || null }); setTimeout(() => { location.hash = '#/it?t=audits&a=' + n.id; }, 50); }); },
-      cols: [{ t: 'الجرد', h: a => esc(a.title) + (a.location ? `<div class="small muted">${esc(a.location)}</div>` : '') }, { t: 'الحالة', h: a => `<span class="badge ${a.status === 'open' ? 'wait' : 'ok'}">${esc(tr(a.status === 'open' ? 'مفتوح' : 'مغلق'))}</span>` }, { t: 'البداية', h: a => itDT(a.started_at) }] });
+      cols: [{ t: 'الجرد', h: a => esc(uT(a.title)) + (a.location ? `<div class="small muted">${esc(uN(a.location))}</div>` : '') }, { t: 'الحالة', h: a => `<span class="badge ${a.status === 'open' ? 'wait' : 'ok'}">${esc(tr(a.status === 'open' ? 'مفتوح' : 'مغلق'))}</span>` }, { t: 'البداية', h: a => itDT(a.started_at) }] });
   },
   // CMDB: items, their dependencies and the impact map
   async cmdb(box, ctx) {
@@ -526,16 +526,16 @@ const IT_MORE = {
       { k: 'environment', l: 'البيئة', t: 'sel', o: IT_ENV, d: 'prod' }, { k: 'owner_emp', l: 'المسؤول', t: 'emp' }, { k: 'asset_id', l: 'الجهاز', t: 'sel', blank: 1, o: as.map(a => [a.id, a.tag]) },
       { k: 'location', l: 'الموقع', max: 120 }, { k: 'svc_status', l: 'الحالة التشغيلية', t: 'sel', o: IT_SVC, d: 'operational' }, { k: 'status', l: 'الحالة', t: 'sel', o: { active: 'نشط', retired: 'مستبعد' }, d: 'active' },
       { k: 'show_on_status', l: 'يظهر للموظفين في صفحة حالة الأنظمة', t: 'bool' }, { k: 'description', l: 'الوصف', t: 'area', max: 1000, w: 1 }];
-    const view = c => { const d = itEdit('it_cis', 'عنصر تهيئة', spec, c, ctx, { del: true, extra: r => r ? `<div class="wide" id="cimp"></div><div class="wide"><h3>${esc(tr('يعتمد على'))}</h3>${rels.filter(x => x.from_ci === r.id).map(x => `<div class="small">${esc(tr(IT_REL[x.kind]))} <b>${esc((cm[x.to_ci] || {}).name || '')}</b> <button type="button" class="btn sm" data-rdel="${x.id}">${esc(tr('حذف'))}</button></div>`).join('') || '—'}
-          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select id="rk">${Object.entries(IT_REL).map(([k, v]) => opt(k, tr(v))).join('')}</select><select id="rt">${cis.filter(x => x.id !== r.id).map(x => opt(x.id, x.name)).join('')}</select><button type="button" class="btn sm" id="radd">${esc(tr('إضافة'))}</button></div></div>` : '' });
-      if (!c) return; db.rpc('it_ci_impact', { p_ci: c.id }).then(x => { const b = $('#cimp', d); if (b) b.innerHTML = `<div class="note"><b>${esc(tr('إذا توقف هذا العنصر يتأثر'))}:</b> ${x.length ? x.map(i => esc(i.name) + ` <span class="badge ${['critical', 'high'].includes(i.criticality) ? 'bad' : ''}">${esc(tr(IT_CRIT[i.criticality]))}</span>`).join('، ') : esc(tr('لا شيء مسجل'))}</div>`; }).catch(() => {});
+    const view = c => { const d = itEdit('it_cis', 'عنصر تهيئة', spec, c, ctx, { del: true, extra: r => r ? `<div class="wide" id="cimp"></div><div class="wide"><h3>${esc(tr('يعتمد على'))}</h3>${rels.filter(x => x.from_ci === r.id).map(x => `<div class="small">${esc(tr(IT_REL[x.kind]))} <b>${esc(uN((cm[x.to_ci] || {}).name) || '')}</b> <button type="button" class="btn sm" data-rdel="${x.id}">${esc(tr('حذف'))}</button></div>`).join('') || '—'}
+          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select id="rk">${Object.entries(IT_REL).map(([k, v]) => opt(k, tr(v))).join('')}</select><select id="rt">${cis.filter(x => x.id !== r.id).map(x => opt(x.id, uN(x.name))).join('')}</select><button type="button" class="btn sm" id="radd">${esc(tr('إضافة'))}</button></div></div>` : '' });
+      if (!c) return; db.rpc('it_ci_impact', { p_ci: c.id }).then(x => { const b = $('#cimp', d); if (b) b.innerHTML = `<div class="note"><b>${esc(tr('إذا توقف هذا العنصر يتأثر'))}:</b> ${x.length ? x.map(i => esc(uN(i.name)) + ` <span class="badge ${['critical', 'high'].includes(i.criticality) ? 'bad' : ''}">${esc(tr(IT_CRIT[i.criticality]))}</span>`).join('، ') : esc(tr('لا شيء مسجل'))}</div>`; }).catch(() => {});
       $$('[data-rdel]', d).forEach(b => b.onclick = async () => { await db.del('it_ci_rels', { id: 'eq.' + b.dataset.rdel }); d.close(); route(); });
       const ad = $('#radd', d); if (ad) ad.onclick = async () => { try { await db.ins('it_ci_rels', { company_id: S.cid, from_ci: c.id, to_ci: $('#rt', d).value, kind: $('#rk', d).value }); d.close(); route(); } catch (e) { toast(e.message); } }; };
     itCard(box, { title: 'عناصر التهيئة', rows: cis, add: '+ عنصر', onRow: view, empty: 'لا توجد عناصر',
       note: 'الخدمات والتطبيقات والخوادم وقواعد البيانات والشبكات وما يعتمد كل منها عليه. تُعرف منها الخدمات المتأثرة عند عطل أو تغيير، وتظهر الخدمات المختارة للموظفين في صفحة حالة الأنظمة.',
-      cols: [{ t: 'العنصر', h: c => `<b>${esc(c.name)}</b><div class="small muted">${esc(tr(IT_CIK[c.kind]))} · ${esc(tr(IT_ENV[c.environment]))}</div>` }, { t: 'الأهمية', h: c => `<span class="badge ${['critical', 'high'].includes(c.criticality) ? 'bad' : ''}">${esc(tr(IT_CRIT[c.criticality]))}</span>` },
+      cols: [{ t: 'العنصر', h: c => `<b>${esc(uN(c.name))}</b><div class="small muted">${esc(tr(IT_CIK[c.kind]))} · ${esc(tr(IT_ENV[c.environment]))}</div>` }, { t: 'الأهمية', h: c => `<span class="badge ${['critical', 'high'].includes(c.criticality) ? 'bad' : ''}">${esc(tr(IT_CRIT[c.criticality]))}</span>` },
         { t: 'الحالة التشغيلية', h: c => `<span class="badge ${c.svc_status === 'operational' ? 'ok' : c.svc_status === 'outage' ? 'bad' : 'wait'}">${esc(tr(IT_SVC[c.svc_status]))}</span>${c.show_on_status ? ` <span class="badge">${esc(tr('ظاهر للموظفين'))}</span>` : ''}` },
-        { t: 'يعتمد على', h: c => rels.filter(x => x.from_ci === c.id).map(x => esc((cm[x.to_ci] || {}).name || '')).join('، ') || '—' }, { t: 'المسؤول', h: c => c.owner_emp ? esc(ctx.en(c.owner_emp)) : '—' }] });
+        { t: 'يعتمد على', h: c => rels.filter(x => x.from_ci === c.id).map(x => esc(uN((cm[x.to_ci] || {}).name) || '')).join('، ') || '—' }, { t: 'المسؤول', h: c => c.owner_emp ? esc(ctx.en(c.owner_emp)) : '—' }] });
   },
   // endpoint compliance (from the customer's MDM / antivirus export, or entered on the device)
   async endpoints(box) {
@@ -551,7 +551,7 @@ const IT_MORE = {
     const yn = v => v === true ? `<span class="ok">✓</span>` : v === false ? `<span class="bad">✗</span>` : '—';
     itCard(box, { title: 'امتثال الأجهزة', rows, empty: 'لا توجد أجهزة', note: tr('الممتثل: قرص مشفر، مضاد فيروسات يعمل، تحديث أمني حديث، ومسجل في أداة إدارة الأجهزة (إلا الجهاز الشخصي). غير الممتثلة الآن') + ': ' + bad.length,
       head: `<button class="btn" id="itepi">${esc(tr('استيراد من أداة إدارة الأجهزة'))}</button>`,
-      cols: [{ t: 'الجهاز', h: r => `<b class="num">${esc(r.tag)}</b> ${esc(tr(IT_KIND[r.kind] || ''))}${r.byod ? ` <span class="badge">${esc(tr('شخصي'))}</span>` : ''}<div class="small muted">${esc(r.os || '')}${r.employee ? ' · ' + esc(r.employee) : ''}</div>` },
+      cols: [{ t: 'الجهاز', h: r => `<b class="num">${esc(r.tag)}</b> ${esc(tr(IT_KIND[r.kind] || ''))}${r.byod ? ` <span class="badge">${esc(tr('شخصي'))}</span>` : ''}<div class="small muted">${esc(r.os || '')}${r.employee ? ' · ' + esc(uT(r.employee)) : ''}</div>` },
         { t: 'مشفر', h: r => yn(r.encrypted) }, { t: 'مضاد الفيروسات', h: r => yn(r.av) }, { t: 'إدارة الأجهزة', h: r => yn(r.mdm) }, { t: 'آخر تحديث', h: r => fdate(r.patched) }, { t: 'آخر ظهور', h: r => fdate(r.seen) },
         { t: 'الملاحظات', h: r => r.issues.length ? r.issues.map(i => `<span class="badge bad">${esc(tr(IS[i]))}</span>`).join(' ') : `<span class="badge ok">${esc(tr('ممتثل'))}</span>` }] });
     $('#itepi', box).onclick = () => itImport('استيراد من أداة إدارة الأجهزة', 'تقرير CSV من Intune أو أي أداة لديكم: عمود للجهاز (الوسم أو الرقم التسلسلي أو اسم الجهاز)، ونظام التشغيل، والتشفير، ومضاد الفيروسات، وتاريخ آخر تحديث، وآخر ظهور. ملف التصدير من Intune يُقرأ كما هو (Device name، Serial number، OS، OS version، Encrypted، Last check-in).',
@@ -570,7 +570,7 @@ const IT_MORE = {
           { k: 'location', l: 'مثبتة على', max: 200 }, { k: 'ci_id', l: 'العنصر', t: 'sel', blank: 1, o: cis.map(x => [x.id, x.name]) }, { k: 'issued_on', l: 'تاريخ الإصدار', t: 'date' }, { k: 'expires_on', l: 'تاريخ الانتهاء', t: 'date', req: 1 },
           { k: 'owner_emp', l: 'المسؤول', t: 'emp' }, { k: 'auto_renew', l: 'تجديد تلقائي', t: 'bool' }, { k: 'active', l: 'نشطة', t: 'bool', d: true }, { k: 'notes', l: 'ملاحظات (سجلات DNS وغيرها)', t: 'area', max: 2000, w: 1 }],
         c, ctx, { del: true, files: true, extra: () => itFilesBox() }),
-      cols: [{ t: 'الاسم', h: c => `<b dir="ltr">${esc(c.name)}</b><div class="small muted">${esc(tr(IT_CERTK[c.kind]))}${c.issuer ? ' · ' + esc(c.issuer) : ''}</div>` }, { t: 'مثبتة على', h: c => esc(c.location || '—') },
+      cols: [{ t: 'الاسم', h: c => `<b dir="ltr">${esc(uN(c.name))}</b><div class="small muted">${esc(tr(IT_CERTK[c.kind]))}${c.issuer ? ' · ' + esc(c.issuer) : ''}</div>` }, { t: 'مثبتة على', h: c => esc(uN(c.location) || '—') },
         { t: 'تنتهي', h: c => fdate(c.expires_on) + ` <span class="badge ${left(c) < 0 ? 'bad' : left(c) <= 30 ? 'wait' : ''}">${left(c) < 0 ? esc(tr('منتهية')) : left(c) + ' ' + esc(tr('يوم'))}</span>` }, { t: 'تجديد تلقائي', h: c => c.auto_renew ? '✓' : '—' }] });
   },
   // access review campaigns
@@ -581,8 +581,8 @@ const IT_MORE = {
       box.innerHTML = `<a href="#/it?t=reviews" class="small back">${esc(tr('مراجعات الصلاحيات'))}</a>`;
       const c = itCard(box, { title: r.no + ' · ' + r.title, rows: items, empty: 'لا توجد بنود', note: tr('موعد الانتهاء') + ' ' + r.due_on + ' · ' + tr('لم يُقرر') + ': ' + items.filter(i => !i.decision).length,
         head: r.status === 'open' ? `<button class="btn" id="itrc">${esc(tr('إغلاق المراجعة'))}</button>` : '',
-        cols: [{ t: 'الموظف', h: i => esc(i.person || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i)) },
-          { t: 'المراجع', h: i => esc(i.reviewer_name || '—') }, { t: 'القرار', h: i => i.decision ? `<span class="badge ${i.decision === 'keep' ? 'ok' : 'bad'}">${esc(tr(i.decision === 'keep' ? 'إبقاء' : 'سحب'))}</span> <span class="small muted">${esc(i.decided_by || '')}${i.note ? ' · ' + esc(i.note) : ''}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }] });
+        cols: [{ t: 'الموظف', h: i => esc(uT(i.person) || '—') }, { t: 'النظام', h: i => esc(i.system) + (i.privileged ? ` <span class="badge bad">${esc(tr('مميزة'))}</span>` : '') }, { t: 'المستوى', h: i => esc(itLevel(i)) },
+          { t: 'المراجع', h: i => esc(i.reviewer_name || '—') }, { t: 'القرار', h: i => i.decision ? `<span class="badge ${i.decision === 'keep' ? 'ok' : 'bad'}">${esc(tr(i.decision === 'keep' ? 'إبقاء' : 'سحب'))}</span> <span class="small muted">${esc(i.decided_by || '')}${i.note ? ' · ' + esc(uN(i.note)) : ''}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }] });
       if ($('#itrc', c)) $('#itrc', c).onclick = async () => { const x = await db.rpc('it_review_close', { p_id: cur }); toast(tr('أُغلقت المراجعة') + ' · ' + tr('لم يُقرر') + ' ' + x.undecided); route(); };
       return; }
     // 0303: campaigns launched by themselves every 3 / 6 / 12 months (the server's daily job), reviewers reminded on the phone
@@ -598,11 +598,11 @@ const IT_MORE = {
       note: 'تذهب كل صلاحية قائمة (ومنها مستخدمو وعد أنفسهم) لمدير الموظف ليؤكدها أو يسحبها، ويُحفظ قراره. سحب صلاحية في وعد يفتح طلبا للمالك أو مدير النظام ليعدلها من صفحة المستخدمين.',
       onRow: r => { if (r) { location.hash = '#/it?t=reviews&r=' + r.id; return; }
         dlg(tr('مراجعة جديدة'), `<div class="fg">${field('العنوان', inp('t', tr('مراجعة صلاحيات') + ' ' + today().slice(0, 7), 'required maxlength="200"'), 'wide')}${field('تنتهي في', `<input type="date" name="d" required value="${addDays(today(), 14)}">`)}
-            ${field('الأنظمة (فارغ = كلها)', `<select name="s" multiple size="5" style="height:auto">${sys.filter(s => !s.is_waad).map(s => opt(s.id, s.name)).join('')}</select>`, 'wide')}
+            ${field('الأنظمة (فارغ = كلها)', `<select name="s" multiple size="5" style="height:auto">${sys.filter(s => !s.is_waad).map(s => opt(s.id, uN(s.name))).join('')}</select>`, 'wide')}
             <label class="row wide" style="gap:8px"><input type="checkbox" name="w" style="width:auto" checked> ${esc(tr('ضمّن مستخدمي وعد وصلاحياتهم'))}</label></div>`,
           async (f, d) => { const s = [...$('select[name=s]', d).selectedOptions].map(o => o.value);
             const x = await db.rpc('it_review_start', { p_company: S.cid, p_title: f.t, p_due: f.d, p_systems: s.length ? s : null, p_waad: !!f.w }); toast(tr('أُرسلت للمراجعين') + ' · ' + x.items); }); },
-      cols: [{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المراجعة', h: r => esc(r.title) }, { t: 'تنتهي', h: r => fdate(r.due_on) + (r.status === 'open' && r.due_on < today() ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') },
+      cols: [{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المراجعة', h: r => esc(uT(r.title)) }, { t: 'تنتهي', h: r => fdate(r.due_on) + (r.status === 'open' && r.due_on < today() ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') },
         { t: 'الحالة', h: r => `<span class="badge ${r.status === 'open' ? 'wait' : 'ok'}">${esc(tr(r.status === 'open' ? 'مفتوحة' : 'مغلقة'))}</span>` }] });
   },
   // systems with their levels, segregation-of-duties rules, Waad's own users
@@ -618,19 +618,19 @@ const IT_MORE = {
           { k: 'privileged', l: 'المستويات المميزة (افصل بفاصلة)', w: 1, max: 1000 }, { k: 'review_days', l: 'المراجعة كل (يوم)', t: 'num', d: 90 }, { k: 'priv_review_days', l: 'مراجعة الصلاحية المميزة كل (يوم)', t: 'num', d: 30 },
           { k: 'description', l: 'الوصف', t: 'area', max: 1000, w: 1 }, { k: 'active', l: 'نشط', t: 'bool', d: true }],
         s ? Object.assign({}, s, { levels: (s.levels || []).join('، '), privileged: (s.privileged || []).join('، ') }) : null, ctx, { del: !(s && s.is_waad), fix: f => ({ levels: lines(f.levels), privileged: lines(f.privileged) }) }),
-      cols: [{ t: 'النظام', h: s => `<b>${esc(s.name)}</b>${s.is_waad ? ` <span class="badge">${esc(tr('وعد'))}</span>` : ''}<div class="small muted">${(s.levels || []).map(esc).join('، ')}</div>` },
+      cols: [{ t: 'النظام', h: s => `<b>${esc(uN(s.name))}</b>${s.is_waad ? ` <span class="badge">${esc(tr('وعد'))}</span>` : ''}<div class="small muted">${(s.levels || []).map(esc).join('، ')}</div>` },
         { t: 'المميزة', h: s => (s.privileged || []).map(esc).join('، ') || '—' }, { t: 'المالك', h: s => s.owner_emp ? esc(ctx.en(s.owner_emp)) : '—' }, { t: 'المراجعة', h: s => `<span class="num">${s.review_days} / ${s.priv_review_days}</span> ${esc(tr('يوم'))}` }] });
     if ($('#itws', box)) $('#itws', box).onclick = async () => { await db.rpc('it_waad_system', { p_company: S.cid }); route(); };
-    const lv = (sid, l) => esc((sm[sid] || {}).name || '') + (l ? ' · ' + esc(l) : ' · ' + esc(tr('أي مستوى')));
+    const lv = (sid, l) => esc(uN((sm[sid] || {}).name) || '') + (l ? ' · ' + esc(l) : ' · ' + esc(tr('أي مستوى')));
     itCard(box, { title: 'قواعد فصل المهام', rows: rules, add: '+ قاعدة', empty: 'لا توجد قواعد',
       note: 'صلاحيتان لا يجمعهما شخص واحد (مثل إنشاء أمر الشراء واعتماد الدفع). يظهر التعارض أدناه وعند اعتماد طلب صلاحية. القاعدة المانعة ترفض منح الصلاحية الثانية لمن يملك الأولى، في سجل الأنظمة وفي أدوار وعد وصلاحياته؛ والقاعدة غير المانعة تكشف التعارض فقط.',
       onRow: r => { const so = sys.map(s => [s.id, s.name]); itEdit('it_sod_rules', 'قاعدة فصل المهام', [{ k: 'title', l: 'القاعدة', req: 1, w: 1 }, { k: 'a_system', l: 'النظام الأول', t: 'sel', o: so, req: 1 }, { k: 'a_level', l: 'المستوى (فارغ = أي مستوى)', max: 80 },
         { k: 'b_system', l: 'النظام الثاني', t: 'sel', o: so, req: 1 }, { k: 'b_level', l: 'المستوى (فارغ = أي مستوى)', max: 80 }, { k: 'prevent', l: 'يمنع المنح (لا يكتفي بالكشف)', t: 'bool' }, { k: 'note', l: 'ملاحظة', max: 500, w: 1 }], r, ctx, { del: true }); },
-      cols: [{ t: 'القاعدة', h: r => esc(r.title) + ` <span class="badge ${r.prevent ? 'bad' : ''}">${esc(tr(r.prevent ? 'يمنع المنح' : 'يكشف فقط'))}</span>` }, { t: 'لا يجتمع', h: r => lv(r.a_system, r.a_level) + ' <b>×</b> ' + lv(r.b_system, r.b_level) }] });
-    itCard(box, { title: 'التعارضات القائمة', rows: conf, empty: 'لا توجد تعارضات', cols: [{ t: 'الموظف', h: c => esc(c.name) }, { t: 'القاعدة', h: c => esc(c.rule) }, { t: 'يجمع', h: c => esc(c.a) + ' <b>+</b> ' + esc(c.b) }] });
+      cols: [{ t: 'القاعدة', h: r => esc(uT(r.title)) + ` <span class="badge ${r.prevent ? 'bad' : ''}">${esc(tr(r.prevent ? 'يمنع المنح' : 'يكشف فقط'))}</span>` }, { t: 'لا يجتمع', h: r => lv(r.a_system, r.a_level) + ' <b>×</b> ' + lv(r.b_system, r.b_level) }] });
+    itCard(box, { title: 'التعارضات القائمة', rows: conf, empty: 'لا توجد تعارضات', cols: [{ t: 'الموظف', h: c => esc(uN(c.name)) }, { t: 'القاعدة', h: c => esc(c.rule) }, { t: 'يجمع', h: c => esc(c.a) + ' <b>+</b> ' + esc(c.b) }] });
     itCard(box, { title: 'مستخدمو وعد وصلاحياتهم', rows: wa, empty: 'لا يوجد', note: 'تُعدّل من صفحة المستخدمين (للمالك ومدير النظام)، وتدخل في مراجعات الصلاحيات تلقائيا.',
-      cols: [{ t: 'المستخدم', h: m => esc(m.name) + (m.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') }, { t: 'الدور', h: m => esc(tr(ROLES[m.role] || m.role)) + (m.extra_roles.length ? ' + ' + m.extra_roles.map(r => esc(tr(ROLES[r] || r))).join('، ') : '') },
-        { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(esc).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
+      cols: [{ t: 'المستخدم', h: m => esc(uN(m.name)) + (m.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') }, { t: 'الدور', h: m => esc(tr(ROLES[m.role] || m.role)) + (m.extra_roles.length ? ' + ' + m.extra_roles.map(r => esc(tr(ROLES[r] || r))).join('، ') : '') },
+        { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(p => esc(itPermW(p))).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
     if (has('owner', 'admin')) { const sb = document.createElement('div'); sb.className = 'card'; sb.id = 'sod'; sb.style.marginTop = '14px'; box.appendChild(sb); await sodCard(sb, true); }   // «زائدة» 2026-12-22: was #/sod in finance
   },
   // 0303: phishing drills inside Waad — a realistic notice in the staff's bell; opening it counts as a click, reporting it is the right answer
@@ -638,9 +638,9 @@ const IT_MORE = {
     const [rs, deps] = await Promise.all([db.rpc('phish_results', { p_company: S.cid }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
     const pct = (a, n) => n ? Math.round(a * 100 / n) + '%' : '—';
     box.insertAdjacentHTML('beforeend', `<div class="note">${esc(tr('التمرين داخل وعد فقط: لا يُرسل أي بريد ولا رسالة خارج النظام. يصل الإشعار إلى جرس الموظفين المختارين بنص يشبه الإشعارات المعتادة، ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا، ومن يبلّغ عنه يُسجَّل تصرفه الصحيح. فريق التقنية لا يصله التمرين.'))}</div>`);
-    const view = c => modal(c.no + ' · ' + c.title, `<p class="small muted" style="margin-top:0">${esc(tr('نص الإشعار'))}: «${esc(c.lure)}»</p>
+    const view = c => modal(c.no + ' · ' + uT(c.title), `<p class="small muted" style="margin-top:0">${esc(tr('نص الإشعار'))}: «${esc(c.lure)}»</p>
       <div class="grid" style="margin-bottom:10px">${[['المستهدفون', c.targets], ['فتحوا الرابط', c.clicked + ' (' + pct(c.clicked, c.targets) + ')'], ['أبلغوا عنه', c.reported + ' (' + pct(c.reported, c.targets) + ')']].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${esc(String(v))}</div></div>`).join('')}</div>
-      ${tbl([{ t: 'الموظف', h: x => esc(x.name || '—') }, { t: 'فتح الرابط', h: x => x.clicked ? `<span class="badge bad">${esc(tr('نعم'))}</span> <span class="small num">${itDT(x.clicked)}</span>` : '—' },
+      ${tbl([{ t: 'الموظف', h: x => esc(uN(x.name) || '—') }, { t: 'فتح الرابط', h: x => x.clicked ? `<span class="badge bad">${esc(tr('نعم'))}</span> <span class="small num">${itDT(x.clicked)}</span>` : '—' },
         { t: 'أبلغ', h: x => x.reported ? `<span class="badge ok">${esc(tr('نعم'))}</span> <span class="small num">${itDT(x.reported)}</span>` : '—' }], c.people || [], { empty: 'لا يوجد' })}
       ${c.status === 'open' ? `<button type="button" class="btn" id="phcl">${esc(tr('إنهاء الحملة'))}</button>` : ''}`, { wide: true, ok: tr('إغلاق') });
     itCard(box, { title: 'تمارين التصيّد', rows: rs, add: '+ تمرين جديد', empty: 'لا توجد تمارين',
@@ -649,10 +649,10 @@ const IT_MORE = {
         dlg(tr('تمرين تصيّد جديد'), `<div class="fg">${field('اسم التمرين (لا يراه الموظفون)', inp('t', '', 'required maxlength="120"'), 'wide')}
             ${field('نص الإشعار الذي يصل للموظف', inp('l', tr('تحديث مطلوب: أكّد بيانات حسابك قبل إيقافه'), 'required maxlength="200"'), 'wide')}
             ${field('الدرس الذي يظهر بعد الفتح أو البلاغ', `<textarea name="s" rows="4" maxlength="2000">${esc(tr('علامات الرسالة المشبوهة: الاستعجال، وطلب بيانات الدخول، ورابط لا تعرف مصدره. لا تُدخل كلمة مرورك إلا في صفحة الدخول المعتادة، وأبلغ فريق التقنية عن أي رسالة مريبة.'))}</textarea>`, 'wide')}
-            ${field('القسم (فارغ = كل الموظفين)', `<select name="dp"><option value="">${esc(tr('كل الموظفين'))}</option>${deps.map(x => opt(x.id, x.name)).join('')}</select>`)}
+            ${field('القسم (فارغ = كل الموظفين)', `<select name="dp"><option value="">${esc(tr('كل الموظفين'))}</option>${deps.map(x => opt(x.id, uN(x.name))).join('')}</select>`)}
             ${field('مدة التمرين (يوم)', inp('n', '7', 'type="number" min="1" max="30" required'))}</div>`,
           async f => { const x = await db.rpc('phish_start', { p_company: S.cid, p_title: f.t, p_lure: f.l, p_lesson: blank(f.s), p_dept: blank(f.dp), p_days: +f.n || 7 }); toast(tr('بدأ التمرين') + ' · ' + x.targets); }); },
-      cols: [{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التمرين', h: c => esc(c.title) + (c.dept ? `<div class="small muted">${esc(c.dept)}</div>` : '') },
+      cols: [{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التمرين', h: c => esc(uT(c.title)) + (c.dept ? `<div class="small muted">${esc(uN(c.dept))}</div>` : '') },
         { t: 'فتحوا الرابط', h: c => `<span class="num">${c.clicked} / ${c.targets}</span> <span class="badge ${c.clicked ? 'bad' : 'ok'}">${pct(c.clicked, c.targets)}</span>` },
         { t: 'أبلغوا عنه', h: c => `<span class="num">${c.reported}</span> <span class="badge ok">${pct(c.reported, c.targets)}</span>` },
         { t: 'الحالة', h: c => `<span class="badge ${c.status === 'open' ? 'wait' : ''}">${esc(tr(c.status === 'open' ? 'جارٍ' : 'منتهٍ'))}</span> <span class="small num">${fdate(c.closes_on)}</span>` }] });
@@ -669,13 +669,13 @@ const IT_MORE = {
             { k: 'personal_data', l: 'يمس بيانات شخصية', t: 'bool' }, { k: 'records_affected', l: 'عدد السجلات المتأثرة', t: 'num', min: 0 }, { k: 'lessons', l: 'الدروس المستفادة', t: 'area', max: 4000, w: 1 }], s, ctx,
           { name: s => s.no + ' · ' + s.title, files: true, extra: () => `<div class="wide small"><b>${esc(tr('الحالة'))}:</b> <span class="badge">${esc(tr(IT_SECS[s.status]))}</span> · ${esc(s.reporter_name || '')} · ${itDT(s.detected_at)}${s.lead_name ? ' · ' + esc(tr('القائد')) + ' ' + esc(s.lead_name) : ''}
               ${s.authority_at ? ` · ${esc(tr('أُبلغت الجهة'))} ${itDT(s.authority_at)} ${esc(s.authority_ref || '')}` : ''}</div>
-            <div class="wide"><h3>${esc(tr('الخط الزمني'))}</h3>${ev.map(e => `<div class="small"><b>${esc(tr((STEPS.find(x => x[0] === e.step) || [0, e.step])[1]))}</b> · ${itDT(e.at)} · ${esc(e.by_name || '')}${e.body ? ' · ' + esc(e.body) : ''}</div>`).join('') || '—'}</div>
+            <div class="wide"><h3>${esc(tr('الخط الزمني'))}</h3>${ev.map(e => `<div class="small"><b>${esc(tr((STEPS.find(x => x[0] === e.step) || [0, e.step])[1]))}</b> · ${itDT(e.at)} · ${esc(uT(e.by_name) || '')}${e.body ? ' · ' + esc(uT(e.body)) : ''}</div>`).join('') || '—'}</div>
             <div class="wide">${field('ملاحظة الخطوة', `<input id="secn" maxlength="2000">`)}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${STEPS.filter(x => open || x[0] === 'note').map(([k, t]) => `<button type="button" class="btn sm ${['closed', 'false_positive'].includes(k) ? 'danger' : ''}" data-sst="${k}">${esc(tr(t))}</button>`).join('')}<button type="button" class="btn sm" data-sst="note">${esc(tr('ملاحظة'))}</button></div></div>` + itFilesBox() });
         $$('[data-sst]', d).forEach(b => b.onclick = async () => { const k = b.dataset.sst; let ref = null; if (k === 'authority') { ref = prompt(tr('رقم البلاغ لدى الجهة (اختياري)')) || null; }
           try { await db.rpc('it_sec_step', { p_id: s.id, p_step: k, p_note: blank($('#secn', d).value.trim()), p_ref: ref }); d.close(); route(); } catch (e) { toast(e.message); } }); }); };
     itCard(box, { title: 'الحوادث الأمنية', rows: si, add: '+ حادث', onRow: view, empty: 'لا توجد حوادث',
       note: 'يبلّغ أي موظف من «طلب دعم تقني»، ويراها فريق التقنية فقط. الخطوات بالترتيب: التقييم، الاحتواء، إزالة السبب، التعافي، ثم الإغلاق بالدروس المستفادة. مهلة إبلاغ الجهة المختصة عن تسرب البيانات الشخصية من الإعدادات بعد التحقق من المصدر الرسمي.',
-      cols: [{ t: 'الرقم', h: s => `<span class="num">${esc(s.no)}</span>` }, { t: 'الحادث', h: s => esc(s.title) + `<div class="small muted">${esc(tr(IT_SECK[s.kind]))} · ${esc(s.reporter_name || '')}</div>` },
+      cols: [{ t: 'الرقم', h: s => `<span class="num">${esc(s.no)}</span>` }, { t: 'الحادث', h: s => esc(uT(s.title)) + `<div class="small muted">${esc(tr(IT_SECK[s.kind]))} · ${esc(s.reporter_name || '')}</div>` },
         { t: 'الخطورة', h: s => `<span class="badge ${['high', 'critical'].includes(s.severity) ? 'bad' : 'wait'}">${esc(tr(IT_SEV[s.severity]))}</span>${s.personal_data ? ` <span class="badge bad">${esc(tr('بيانات شخصية'))}</span>` : ''}` },
         { t: 'الحالة', h: s => `<span class="badge ${['closed', 'false_positive'].includes(s.status) ? 'ok' : 'wait'}">${esc(tr(IT_SECS[s.status]))}</span>` }, { t: 'الاكتشاف', h: s => itDT(s.detected_at) }] });
   },
@@ -689,7 +689,7 @@ const IT_MORE = {
         { k: 'asset_id', l: 'الجهاز', t: 'sel', blank: 1, o: as.map(a => [a.id, a.tag]) }, { k: 'host', l: 'العنوان أو اسم الجهاز', max: 200, ltr: 1 }, { k: 'found_on', l: 'تاريخ الاكتشاف', t: 'date', d: today() }, { k: 'due_on', l: 'موعد المعالجة', t: 'date' },
         { k: 'status', l: 'الحالة', t: 'sel', o: IT_VST, d: 'open' }, { k: 'change_id', l: 'تغيير المعالجة', t: 'sel', blank: 1, o: chs.map(c => [c.id, c.no + ' · ' + c.title]) },
         { k: 'accept_reason', l: 'سبب قبول الخطر', t: 'area', max: 1000, w: 1 }, { k: 'accept_until', l: 'يُراجع القبول في', t: 'date' }, { k: 'notes', l: 'ملاحظات', max: 1000, w: 1 }], v, ctx, { del: true, files: true, extra: () => itFilesBox() });
-    const cols = [{ t: 'الثغرة', h: v => esc(v.title) + `<div class="small muted" dir="ltr">${esc(v.ref || '')}${v.source ? ' · ' + esc(v.source) : ''}</div>` }, { t: 'الخطورة', h: v => `<span class="badge ${['critical', 'high'].includes(v.severity) ? 'bad' : v.severity === 'medium' ? 'wait' : ''}">${esc(tr(IT_VSEV[v.severity]))}</span>${v.cvss != null ? ` <span class="num small">${v.cvss}</span>` : ''}` },
+    const cols = [{ t: 'الثغرة', h: v => esc(uT(v.title)) + `<div class="small muted" dir="ltr">${esc(v.ref || '')}${v.source ? ' · ' + esc(v.source) : ''}</div>` }, { t: 'الخطورة', h: v => `<span class="badge ${['critical', 'high'].includes(v.severity) ? 'bad' : v.severity === 'medium' ? 'wait' : ''}">${esc(tr(IT_VSEV[v.severity]))}</span>${v.cvss != null ? ` <span class="num small">${v.cvss}</span>` : ''}` },
       { t: 'الجهاز', h: v => v.asset_id ? `<span class="num">${esc(am[v.asset_id] || '')}</span>` : `<span dir="ltr">${esc(v.host || '—')}</span>` }, { t: 'الموعد', h: v => fdate(v.due_on) + (['open', 'in_progress'].includes(v.status) && v.due_on < today() ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') },
       { t: 'الحالة', h: v => `<span class="badge ${v.status === 'fixed' ? 'ok' : ''}">${esc(tr(IT_VST[v.status]))}</span>` }];
     const c = itCard(box, { title: 'الثغرات المفتوحة', rows: openV, add: '+ ثغرة', onRow: form, empty: 'لا توجد ثغرات مفتوحة', cols,
@@ -716,7 +716,7 @@ const IT_MORE = {
             { k: 'title', l: 'العنوان', max: 300, w: 1 }, { k: 'body', l: 'نص الضابط (كما في مصدره)', t: 'area', max: 4000, w: 1 }, { k: 'status', l: 'التقييم', t: 'sel', o: IT_CST, d: 'not_assessed' }, { k: 'owner_emp', l: 'المسؤول', t: 'emp' },
             { k: 'evidence', l: 'الأدلة', t: 'area', max: 2000, w: 1 }, { k: 'plan', l: 'خطة المعالجة', t: 'area', max: 2000, w: 1 }, { k: 'plan_due', l: 'موعد الخطة', t: 'date' }, { k: 'next_review', l: 'المراجعة القادمة', t: 'date' }],
           x, ctx, { del: true, files: true, name: x => x.code + (x.title ? ' · ' + x.title : ''), fix: () => ({ framework_id: cur }), extra: x => (x && x.assessed_on ? `<p class="small muted wide">${esc(tr('آخر تقييم'))}: ${esc(x.assessed_on)} · ${esc(x.assessed_by || '')}</p>` : '') + itFilesBox() }),
-        cols: [{ t: 'الضابط', h: x => `<b class="num">${esc(x.code)}</b> ${esc(x.title || '')}<div class="small muted">${esc([x.domain, x.subdomain].filter(Boolean).join(' · '))}</div>` },
+        cols: [{ t: 'الضابط', h: x => `<b class="num">${esc(x.code)}</b> ${esc(uT(x.title) || '')}<div class="small muted">${esc([x.domain, x.subdomain].filter(Boolean).join(' · '))}</div>` },
           { t: 'التقييم', h: x => `<span class="badge ${x.status === 'implemented' ? 'ok' : x.status === 'partial' ? 'wait' : x.status === 'not_implemented' ? 'bad' : ''}">${esc(tr(IT_CST[x.status]))}</span>` },
           { t: 'المسؤول', h: x => x.owner_emp ? esc(ctx.en(x.owner_emp)) : '—' }, { t: 'الخطة', h: x => x.plan_due ? fdate(x.plan_due) + (x.plan_due < today() && ['partial', 'not_implemented'].includes(x.status) ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') : '—' }] });
       // 0340: the empty file with the columns the import reads; the company fills it from the official edition it follows (Waad does not republish the controls)
@@ -729,7 +729,7 @@ const IT_MORE = {
     itCard(box, { title: 'سجل الضوابط', rows: fw, add: '+ إطار', empty: 'لا توجد أطر',
       note: 'للضوابط الأساسية للأمن السيبراني (ECC) أو ضوابط البيانات أو الحوسبة السحابية أو ISO 27001 أو سياساتكم الداخلية: أدخل الضوابط أو استوردها من المصدر الرسمي الذي تلتزم به منشأتك، وقيّم كل ضابط، وأرفق أدلته، وتابع خطة معالجته. وعد لا يضع نص الضوابط من عنده.',
       onRow: f => { if (f) { location.hash = '#/it?t=controls&f=' + f.id; return; } itEdit('it_frameworks', 'إطار', [{ k: 'code', l: 'الرمز', req: 1, max: 40, ltr: 1, ph: 'ECC' }, { k: 'name', l: 'الاسم', req: 1 }, { k: 'version', l: 'الإصدار', max: 40 }, { k: 'source_note', l: 'المصدر', max: 500, w: 1, ph: 'nca.gov.sa' }], null, ctx); },
-      cols: [{ t: 'الإطار', h: f => `<b>${esc(f.code)}</b> ${esc(f.name)}<div class="small muted">${esc(f.version || '')}${f.source_note ? ' · ' + esc(f.source_note) : ''}</div>` },
+      cols: [{ t: 'الإطار', h: f => `<b>${esc(f.code)}</b> ${esc(uN(f.name))}<div class="small muted">${esc(f.version || '')}${f.source_note ? ' · ' + esc(f.source_note) : ''}</div>` },
         { t: 'الضوابط', r: 1, h: f => { const c = comp.find(x => x.id === f.id); return c ? `${c.applicable} / ${c.total}` : '—'; } },
         { t: 'الامتثال', r: 1, h: f => { const c = comp.find(x => x.id === f.id); return c && c.score != null ? `<b class="${c.score >= 80 ? 'ok' : c.score >= 50 ? '' : 'bad'}">${c.score}%</b>` : '—'; } },
         { t: 'خطط متأخرة', r: 1, h: f => { const c = comp.find(x => x.id === f.id); return c && c.plans_late ? `<span class="bad">${c.plans_late}</span>` : 0; } }] });
@@ -747,7 +747,7 @@ const IT_MORE = {
         { del: true, extra: r => r ? `<div class="wide"><button type="button" class="btn sm pri" id="bkt">${esc(tr('تسجيل اختبار استرجاع'))}</button> <span class="small">${esc(tr('آخر اختبار'))}: ${fdate(r.last_test_on)} ${r.last_test_result ? esc(tr(IT_BKR[r.last_test_result])) : ''}</span></div>` : '' });
         if (b) $('#bkt', d).onclick = () => { d.close(); dlg(tr('اختبار استرجاع'), `<div class="fg">${field('التاريخ', `<input type="date" name="on" value="${today()}" required>`)}${field('النتيجة', itSel('r', IT_BKR, 'pass'))}${field('مدة الاسترجاع (ساعة)', inp('h', '', 'type="number" min="0" step="0.25"'))}${field('ملاحظة', inp('n', '', 'maxlength="1000"'), 'wide')}</div>`,
           async f => { await db.rpc('it_backup_test', { p_backup: b.id, p_on: f.on, p_result: f.r, p_hours: f.h === '' ? null : +f.h, p_note: blank(f.n) }); }); }; },
-      cols: [{ t: 'النظام', h: b => `<b>${esc(b.name)}</b><div class="small muted">${esc(tr(IT_BKM[b.method]))} · ${esc(tr(IT_BKF[b.frequency]))} · ${esc(tr(IT_BKL[b.location]))}${b.encrypted ? ' · ' + esc(tr('مشفرة')) : ''}</div>` },
+      cols: [{ t: 'النظام', h: b => `<b>${esc(uN(b.name))}</b><div class="small muted">${esc(tr(IT_BKM[b.method]))} · ${esc(tr(IT_BKF[b.frequency]))} · ${esc(tr(IT_BKL[b.location]))}${b.encrypted ? ' · ' + esc(tr('مشفرة')) : ''}</div>` },
         { t: 'RPO / RTO', h: b => `<span class="num">${b.rpo_hours == null ? '—' : b.rpo_hours} / ${b.rto_hours == null ? '—' : b.rto_hours}</span>` }, { t: 'آخر نسخة', h: b => fdate(b.last_backup_on) },
         { t: 'آخر اختبار', h: b => fdate(b.last_test_on) + (b.last_test_result ? ` <span class="badge ${b.last_test_result === 'pass' ? 'ok' : 'bad'}">${esc(tr(IT_BKR[b.last_test_result]))}</span>` : '') + (due(b) ? ` <span class="badge wait">${esc(tr('حان الاختبار'))}</span>` : '')
           + (b.rto_hours != null && b.last_restore_hours > b.rto_hours ? ` <span class="badge bad">${esc(tr('تجاوز RTO'))}</span>` : '') }] });
@@ -759,12 +759,12 @@ const IT_MORE = {
       const d = itEdit('it_vendors', 'مورد تقنية', [{ k: 'name', l: 'الاسم', req: 1 }, { k: 'party_id', l: 'المورد في الحسابات', t: 'sel', blank: 1, o: sup.map(s => [s.id, s.name]) }, { k: 'category', l: 'الفئة', t: 'sel', o: IT_VCAT, d: 'services' },
           { k: 'account_manager', l: 'مدير الحساب', max: 120 }, { k: 'support_email', l: 'بريد الدعم', max: 200, ltr: 1 }, { k: 'support_phone', l: 'هاتف الدعم', max: 40, ltr: 1 },
           { k: 'sla_response_hours', l: 'زمن الاستجابة المتفق (ساعة)', t: 'num', min: 0 }, { k: 'sla_resolution_hours', l: 'زمن الحل المتفق (ساعة)', t: 'num', min: 0 }, { k: 'notes', l: 'ملاحظات', max: 1000, w: 1 }, { k: 'active', l: 'نشط', t: 'bool', d: true }], v, ctx,
-        { del: true, files: true, extra: () => (o ? `<div class="wide"><h3>${esc(tr('العقود'))}</h3>${o.contracts.map(c => `<div class="small">${esc(c.no || '')} ${esc(c.title)} · ${esc(tr('ينتهي'))} ${fdate(c.end)} · ${esc(tr('آخر موعد للإشعار'))} ${fdate(c.notice)}${c.auto_renew ? ' · ' + esc(tr('يتجدد تلقائيا')) : ''} · ${money(c.value)}</div>`).join('') || `<p class="muted small">${esc(tr('العقود تُسجّل في «العقود» على نفس المورد'))}</p>`}
+        { del: true, files: true, extra: () => (o ? `<div class="wide"><h3>${esc(tr('العقود'))}</h3>${o.contracts.map(c => `<div class="small">${esc(c.no || '')} ${esc(uT(c.title))} · ${esc(tr('ينتهي'))} ${fdate(c.end)} · ${esc(tr('آخر موعد للإشعار'))} ${fdate(c.notice)}${c.auto_renew ? ' · ' + esc(tr('يتجدد تلقائيا')) : ''} · ${money(c.value)}</div>`).join('') || `<p class="muted small">${esc(tr('العقود تُسجّل في «العقود» على نفس المورد'))}</p>`}
             <h3>${esc(tr('تقييم الأداء'))}</h3><div class="row" style="gap:6px;flex-wrap:wrap"><input id="vp" placeholder="${esc(tr('الفترة، مثل 2026-Q4'))}" maxlength="40" style="max-width:160px">${['vq', 'vd', 'vs'].map((k, i) => `<label class="small">${esc(tr(['الجودة', 'الالتزام بالمواعيد', 'الدعم'][i]))} <select id="${k}">${[5, 4, 3, 2, 1].map(n => opt(n, n)).join('')}</select></label>`).join('')}<button type="button" class="btn sm" id="vadd">${esc(tr('إضافة تقييم'))}</button></div></div>` : '') + itFilesBox() });
       const ad = $('#vadd', d); if (ad) ad.onclick = async () => { try { await db.ins('it_vendor_reviews', { vendor_id: o.id, company_id: S.cid, period: $('#vp', d).value.trim() || today().slice(0, 7), quality: +$('#vq', d).value, delivery: +$('#vd', d).value, support: +$('#vs', d).value }); toast(tr('تم الحفظ')); d.close(); route(); } catch (e) { toast(e.message); } }; };
     itCard(box, { title: 'موردو التقنية', rows: ov, add: '+ مورد', onRow: view, empty: 'لا يوجد موردون',
       note: 'اربط كل مورد تقنية بالمورد في الحسابات، فتظهر عقوده من «العقود» بآخر موعد لإشعار عدم التجديد، وفواتيره هذه السنة، وبرامجه، وتقييم أدائه.',
-      cols: [{ t: 'المورد', h: v => `<b>${esc(v.name)}</b><div class="small muted">${esc(tr(IT_VCAT[v.category]))}${v.party ? ' · ' + esc(v.party) : ''}</div>` }, { t: 'العقود', r: 1, h: v => v.contracts.length },
+      cols: [{ t: 'المورد', h: v => `<b>${esc(uN(v.name))}</b><div class="small muted">${esc(tr(IT_VCAT[v.category]))}${v.party ? ' · ' + esc(uT(v.party)) : ''}</div>` }, { t: 'العقود', r: 1, h: v => v.contracts.length },
         { t: 'أقرب إشعار', h: v => { const n = v.contracts.filter(c => c.notice && c.end >= today()).map(c => c.notice).sort()[0]; return n ? fdate(n) + (n <= addDays(today(), 30) ? ` <span class="badge wait">${esc(tr('قريب'))}</span>` : '') : '—'; } },
         { t: 'البرامج', r: 1, h: v => v.software }, { t: 'فواتير هذه السنة', r: 1, h: v => money(v.bills_year) }, { t: 'التقييم', r: 1, h: v => v.rating == null ? '—' : `${v.rating} / 5` }] });
   },
@@ -782,7 +782,7 @@ const IT_MORE = {
         if (ex && v == null) await db.del('it_budgets', { id: 'eq.' + ex.id }); else if (ex) await db.upd('it_budgets', { id: 'eq.' + ex.id }, { amount: v }); else if (v != null) await db.ins('it_budgets', { company_id: S.cid, year: y, category: k, amount: v }); }
       toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
     itCard(box, { title: 'تكلفة التقنية حسب الإدارة', rows: x.by_dept, empty: 'لا توجد بيانات', note: 'التراخيص المسندة لموظفي كل إدارة بتكلفتها السنوية، والأجهزة التي بحوزتهم موزعة على عمر الاستبدال.',
-      cols: [{ t: 'الإدارة', h: r => esc(r.dept) }, { t: 'الموظفون', r: 1, h: r => r.people }, { t: 'التراخيص', r: 1, h: r => money(r.software) }, { t: 'الأجهزة', r: 1, h: r => money(r.hardware) }, { t: 'الإجمالي', r: 1, h: r => `<b>${money(r.total)}</b>` }] });
+      cols: [{ t: 'الإدارة', h: r => esc(uN(r.dept)) }, { t: 'الموظفون', r: 1, h: r => r.people }, { t: 'التراخيص', r: 1, h: r => money(r.software) }, { t: 'الأجهزة', r: 1, h: r => money(r.hardware) }, { t: 'الإجمالي', r: 1, h: r => `<b>${money(r.total)}</b>` }] });
   },
 };
 
@@ -814,7 +814,7 @@ VIEWS['#/ph'] = async (page, arg) => {
   const done = (r) => { page.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto">
       ${r.reported ? `<h1>${esc(tr('أحسنت!'))}</h1><p>${esc(tr('كان هذا تمرين توعية من إدارة التقنية، وتصرفك هو الصحيح: الإبلاغ عن الرسالة المشبوهة دون فتح رابطها.'))}</p>`
         : `<h1>${esc(tr('كان هذا تمرين توعية'))}</h1><p>${esc(tr('كان هذا تمرين توعية من إدارة التقنية، ولم يحدث أي ضرر. في المرة القادمة تحقق من الرسالة قبل فتح رابطها، وأبلغ عنها إن بدت مريبة.'))}</p>`}
-      ${r.lesson ? `<div class="note" style="white-space:pre-wrap">${esc(r.lesson)}</div>` : ''}<p><a class="btn" href="#/home">${esc(tr('العودة للرئيسية'))}</a></p></div>`; };
+      ${r.lesson ? `<div class="note" style="white-space:pre-wrap">${esc(uT(r.lesson))}</div>` : ''}<p><a class="btn" href="#/home">${esc(tr('العودة للرئيسية'))}</a></p></div>`; };
   if (!x) { page.innerHTML = `<div class="note">${esc(tr('انتهى هذا الإشعار'))}</div>`; return; }   // already acted on, or the drill ended
   page.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><p style="font-size:17px" data-nt>${esc(x.lure)}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="phgo">${esc(tr('فتح الرابط'))}</button><button class="btn" id="phrep">${esc(tr('إبلاغ: رسالة مشبوهة'))}</button></div></div>`;
@@ -827,7 +827,7 @@ VIEWS['#/ph'] = async (page, arg) => {
 async function sodCard(box, inIt) {
   const x = await db.rpc('sod_conflicts', { p_company: S.cid });
   box.innerHTML = `${inIt ? `<h2>${esc(tr('تعارض الصلاحيات داخل وعد'))}</h2>` : ''}<div class="muted small">${esc(tr('من يجمع صلاحيتين يجب فصلهما، كإعداد القيد وترحيله، أو البيع والإلغاء. أزل إحدى الصلاحيتين من صفحة الصلاحيات، أو سجّل الضابط البديل إذا قبلت المخاطرة.'))}</div>
-    ${tbl([{ t: 'المستخدم', h: r => esc(r.name || r.email || '') + `<div class="small muted" dir="ltr">${esc(r.email || '')}</div>` }, { t: 'الدور', h: r => esc(tr(ROLES[r.role] || r.role)) }, { t: 'التعارض', h: r => esc(tr(r.label)) },
+    ${tbl([{ t: 'المستخدم', h: r => esc(uN(r.name) || r.email || '') + `<div class="small muted" dir="ltr">${esc(r.email || '')}</div>` }, { t: 'الدور', h: r => esc(tr(ROLES[r.role] || r.role)) }, { t: 'التعارض', h: r => esc(tr(r.label)) },
       { t: 'الضابط البديل', h: r => r.accepted ? `<span class="badge ok">${esc(tr('مقبول'))}</span> <span class="small">${esc(r.accepted)}</span>` : `<button class="btn sm" data-sa="${r.user}:${r.rule}">${esc(tr('قبول المخاطرة'))}</button>` }], x.rows, { empty: 'لا توجد تعارضات' })}
     <p class="small muted">${esc(tr('المالك والمدير العام يملكان كل الصلاحيات بطبيعة دورهما'))}: ${x.full.map(u => esc(u.email || '')).join('، ')}${inIt ? ` · <a href="#/permissions">${esc(tr('الصلاحيات'))}</a>` : ''}</p>`;
   $$('[data-sa]', box).forEach(b => b.onclick = () => { const [u, r] = b.dataset.sa.split(':');

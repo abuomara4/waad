@@ -83,6 +83,7 @@ nav.links{display:flex;align-items:center;gap:26px;margin-inline-start:28px}
 nav.links a{color:#cbd5e1;text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap;padding:6px 0;transition:color .15s}
 nav.links a:hover{color:#fff}
 .sp{flex:1}
+[hidden]{display:none!important}   /* a class with its own display never beats hidden (G43) */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:11px 20px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .15s,background .15s}
 .btn:active{transform:scale(.98)}
 .btn.gold{background:#C9B27B;color:#142039}.btn.gold:hover{background:#b89f63}
@@ -278,6 +279,9 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:28px}.fbrand{grid-column:1/-1}}
 @media(max-width:700px){footer{padding-top:40px}.fcol a{min-height:40px;display:flex;align-items:center;padding:0}.fbot{flex-direction:column;padding-bottom:88px;padding-inline-start:0}}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
+/* G36: a language whose menu words are longer than the bar (Filipino on a laptop) gets the menu button, decided by the script after the header */
+.bar.nfit nav.links:not(.open){display:none}.bar.nfit .menu{display:block}
+.bar.nfit nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;margin:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}
 @media(max-width:1000px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
   nav.links.open .mlogin{display:inline-flex!important;color:#fff;padding:12px 24px;margin-top:8px;min-width:220px}nav.links.open .mlogin.gold{color:#142039}
   nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;margin:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}}
@@ -309,8 +313,8 @@ video{-webkit-touch-callout:none}
     <nav class="links" id="nl">
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="tl">Mga module</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="tl">Mga presyo</span></a>
-      <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="tl">Enterprise</span></a>
-      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="tl">Security</span></a>
+      <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="tl">Malalaking kompanya</span></a>
+      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="tl">Seguridad</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="tl">Kaalaman</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a>
       <a class="btn gold mlogin" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="tl">Humiling ng trial</span></a>
@@ -323,6 +327,9 @@ video{-webkit-touch-callout:none}
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
 </header>
+<script>(function(){var b=document.querySelector('header .bar'),n=document.getElementById('nl');
+  function fit(){if(n.classList.contains('open'))return;b.classList.remove('nfit');if(getComputedStyle(n).display!=='none'&&b.scrollWidth>b.clientWidth)b.classList.add('nfit')}
+  fit();addEventListener('resize',fit);addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})()</script>
 
 <div class="pbrand" aria-hidden="true"><img src="../img/logo-l.webp" alt="" width="280" height="113" loading="lazy"><b class="ptitle"></b></div>
 <div class="pfoot" aria-hidden="true"><span class="ar">الرياض، المملكة العربية السعودية</span><span class="en" lang="tl">Riyadh, Saudi Arabia</span> | waad.erp@gmail.com | <span dir="ltr">+966 55 400 3226</span></div>
@@ -349,10 +356,10 @@ video{-webkit-touch-callout:none}
       <ol class="lfsteps" style="display:flex;gap:8px;list-style:none;padding:0;margin:0 0 6px;font-size:14px;font-weight:600"><li data-sv="1">1 · <span class="ar">المكتب</span><span class="en" lang="tl">Ang firm</span></li><li data-sv="2">2 · <span class="ar">مقدم الطلب</span><span class="en" lang="tl">Ang aplikante</span></li><li data-sv="3">3 · <span class="ar">الإقرارات والإرسال</span><span class="en" lang="tl">Mga deklarasyon at pagpapadala</span></li></ol>
       <div data-step="1">
       <label><span><span class="ar">اسم المكتب أو الشركة المهنية *</span><span class="en" lang="tl">Pangalan ng firm o professional company *</span></span><input name="name" maxlength="200" required></label>
-      <label><span><span class="ar">نوع المكتب *</span><span class="en" lang="tl">Uri ng firm *</span></span><select name="ft" required><option value="">—</option><option value="individual" data-ar="مكتب محاماة فردي" data-en="Individual law firm">Individual law firm</option><option value="professional_company" data-ar="شركة محاماة مهنية" data-en="Professional law company">Professional law company</option><option value="foreign" data-ar="مكتب محاماة أجنبي مرخص" data-en="Licensed foreign law firm">Licensed foreign law firm</option></select></label>
+      <label><span><span class="ar">نوع المكتب *</span><span class="en" lang="tl">Uri ng firm *</span></span><select name="ft" required><option value="">—</option><option value="individual" data-ar="مكتب محاماة فردي" data-en="Indibidwal na law firm">Indibidwal na law firm</option><option value="professional_company" data-ar="شركة محاماة مهنية" data-en="Propesyonal na kompanya ng abogasya">Propesyonal na kompanya ng abogasya</option><option value="foreign" data-ar="مكتب محاماة أجنبي مرخص" data-en="Lisensiyadong dayuhang law firm">Lisensiyadong dayuhang law firm</option></select></label>
       <label><span><span class="ar">رقم ترخيص المكتب *</span><span class="en" lang="tl">Numero ng lisensya ng firm *</span></span><input name="lic" maxlength="40" required dir="ltr"></label>
       <label><span><span class="ar">رقم سجل الشركة المهنية (للشركة المهنية)</span><span class="en" lang="tl">Registration number ng professional company (para sa professional company)</span></span><input name="cr" maxlength="40" dir="ltr"></label>
-      <label><span><span class="ar">المدينة *</span><span class="en" lang="tl">Lungsod *</span></span><select name="city" required><option value="">—</option><option value="الرياض" data-ar="الرياض" data-en="Riyadh">Riyadh</option><option value="جدة" data-ar="جدة" data-en="Jeddah">Jeddah</option><option value="مكة المكرمة" data-ar="مكة المكرمة" data-en="Makkah">Makkah</option><option value="المدينة المنورة" data-ar="المدينة المنورة" data-en="Madinah">Madinah</option><option value="الدمام" data-ar="الدمام" data-en="Dammam">Dammam</option><option value="الخبر" data-ar="الخبر" data-en="Khobar">Khobar</option><option value="الأحساء" data-ar="الأحساء" data-en="Al-Ahsa">Al-Ahsa</option><option value="القصيم" data-ar="القصيم" data-en="Qassim">Qassim</option><option value="أبها" data-ar="أبها" data-en="Abha">Abha</option><option value="تبوك" data-ar="تبوك" data-en="Tabuk">Tabuk</option><option value="حائل" data-ar="حائل" data-en="Hail">Hail</option><option value="جازان" data-ar="جازان" data-en="Jazan">Jazan</option><option value="نجران" data-ar="نجران" data-en="Najran">Najran</option><option value="الباحة" data-ar="الباحة" data-en="Al-Baha">Al-Baha</option><option value="الجوف" data-ar="الجوف" data-en="Al-Jouf">Al-Jouf</option><option value="أخرى" data-ar="أخرى" data-en="Other">Other</option></select></label>
+      <label><span><span class="ar">المدينة *</span><span class="en" lang="tl">Lungsod *</span></span><select name="city" required><option value="">—</option><option value="الرياض" data-ar="الرياض" data-en="Riyadh">Riyadh</option><option value="جدة" data-ar="جدة" data-en="Jeddah">Jeddah</option><option value="مكة المكرمة" data-ar="مكة المكرمة" data-en="Makkah">Makkah</option><option value="المدينة المنورة" data-ar="المدينة المنورة" data-en="Madinah">Madinah</option><option value="الدمام" data-ar="الدمام" data-en="Dammam">Dammam</option><option value="الخبر" data-ar="الخبر" data-en="Khobar">Khobar</option><option value="الأحساء" data-ar="الأحساء" data-en="Al-Ahsa">Al-Ahsa</option><option value="القصيم" data-ar="القصيم" data-en="Qassim">Qassim</option><option value="أبها" data-ar="أبها" data-en="Abha">Abha</option><option value="تبوك" data-ar="تبوك" data-en="Tabuk">Tabuk</option><option value="حائل" data-ar="حائل" data-en="Hail">Hail</option><option value="جازان" data-ar="جازان" data-en="Jazan">Jazan</option><option value="نجران" data-ar="نجران" data-en="Najran">Najran</option><option value="الباحة" data-ar="الباحة" data-en="Al-Baha">Al-Baha</option><option value="الجوف" data-ar="الجوف" data-en="Al-Jouf">Al-Jouf</option><option value="أخرى" data-ar="أخرى" data-en="Iba pa">Iba pa</option></select></label>
       <label><span><span class="ar">عنوان المكتب (الحي والشارع) *</span><span class="en" lang="tl">Address ng opisina (distrito at kalye) *</span></span><input name="addr" maxlength="300" required></label>
       <label><span><span class="ar">العنوان الوطني المختصر (مثل RRRD2929)</span><span class="en" lang="tl">National short address (halimbawa: RRRD2929)</span></span><input name="sa" maxlength="9" dir="ltr" style="text-transform:uppercase"></label>
       <label><span><span class="ar">رابط موقع المكتب على الخرائط (Google أو Apple)</span><span class="en" lang="tl">Link ng opisina sa mapa (Google o Apple)</span></span><input name="map" maxlength="300" dir="ltr" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>
@@ -364,7 +371,7 @@ video{-webkit-touch-callout:none}
       </div>
       <div data-step="2" hidden>
       <label><span><span class="ar">الاسم الكامل *</span><span class="en" lang="tl">Buong pangalan *</span></span><input name="contact" maxlength="150" required></label>
-      <label><span><span class="ar">صفتك في المكتب *</span><span class="en" lang="tl">Posisyon mo sa firm *</span></span><select name="role" required><option value="">—</option><option value="owner" data-ar="مالك المكتب" data-en="Owner">Owner</option><option value="partner" data-ar="شريك" data-en="Partner">Partner</option><option value="manager" data-ar="مدير المكتب" data-en="Firm manager">Firm manager</option><option value="lawyer" data-ar="محام في المكتب" data-en="Lawyer at the firm">Lawyer at the firm</option></select></label>
+      <label><span><span class="ar">صفتك في المكتب *</span><span class="en" lang="tl">Posisyon mo sa firm *</span></span><select name="role" required><option value="">—</option><option value="owner" data-ar="مالك المكتب" data-en="May-ari ng firm">May-ari ng firm</option><option value="partner" data-ar="شريك" data-en="Kasosyo">Kasosyo</option><option value="manager" data-ar="مدير المكتب" data-en="Manager ng firm">Manager ng firm</option><option value="lawyer" data-ar="محام في المكتب" data-en="Abogado sa firm">Abogado sa firm</option></select></label>
       <label><span><span class="ar">رقم رخصة المحاماة الخاصة بك *</span><span class="en" lang="tl">Numero ng lisensya mo bilang abogado *</span></span><input name="plic" maxlength="40" required dir="ltr"></label>
       <label><span><span class="ar">الجوال *</span><span class="en" lang="tl">Mobile *</span></span><input name="phone" maxlength="20" required dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
       <label><span><span class="ar">البريد الإلكتروني (تصله طلبات المنشآت) *</span><span class="en" lang="tl">Email (dito ipinapadala ang mga request ng kumpanya) *</span></span><input name="email" type="email" maxlength="200" required dir="ltr"></label>
@@ -411,12 +418,14 @@ video{-webkit-touch-callout:none}
   var show=function(n){step=n;steps.forEach(function(d){d.hidden=+d.getAttribute('data-step')!==n});dots.forEach(function(d){d.style.opacity=+d.getAttribute('data-sv')===n?'1':'.45'});
     document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';if(n===3)tsStart();f.scrollIntoView({block:'start',behavior:'smooth'})};
   var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
-  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(v.replace(/[\s-]/g,''))};
+  // 0368: Arabic digits in any box (num.js, the helper of every form); a number set without typing (autofill) is read the same way
+  var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
+  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(DG(v).replace(/[\s-]/g,''))};
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
     if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
     if(n===1&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
     if(n===1&&f.ft.value==='professional_company'&&f.cr.value.trim().length<5){f.cr.focus();return err(T('اكتب رقم سجل الشركة المهنية.','Enter the professional company registration number.')),false}
-    if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(f.sa.value.trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
+    if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(DG(f.sa.value).trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
     if(n===1&&f.map.value.trim()&&!/^https:\/\/\S{6,}$/i.test(f.map.value.trim())){f.map.focus();return err(T('رابط الخرائط يبدأ بـ https://','The map link starts with https://')),false}
     if(n===1&&f.web.value.trim()&&!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(f.web.value.trim())){f.web.focus();return err(T('الموقع الإلكتروني غير صحيح.','Invalid website.')),false}
     if(n===2&&!phone(f.phone.value)){f.phone.focus();return err(T('رقم الجوال بصيغة 05XXXXXXXX.','Mobile as 05XXXXXXXX.')),false}
@@ -425,14 +434,14 @@ video{-webkit-touch-callout:none}
   var AR=function(t){return /[\u0600-\u06FF]/.test(t||'')?t:''};   // only the database's own words, never a technical sentence
   document.getElementById('lfnext').addEventListener('click',function(){if(check(step))show(step+1)});
   document.getElementById('lfback').addEventListener('click',function(){show(step-1)});
-  var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en()?o.getAttribute('data-en'):o.getAttribute('data-ar')})};opts();
+  var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=document.documentElement.lang==='ar'?o.getAttribute('data-ar'):o.getAttribute('data-en')})};opts();
   f.addEventListener('submit',function(e){
     e.preventDefault(); if(f.hp.value) return; if(!check(3)) return;
     var b=document.getElementById('lfsend'); b.disabled=true; m.style.color=''; m.textContent=T('جارٍ الإرسال…','Sending…');
     if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
     var p={
-      name:f.name.value,firm_type:f.ft.value,license_no:f.lic.value,cr_no:f.cr.value||null,city:f.city.value,address:f.addr.value,short_address:f.sa.value.trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
-      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
+      name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:DG(f.plic.value),phone:DG(f.phone.value),email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
     // confirmed by e-mail; the database refuses that way once the Waad team switches the check on (0273 platform_lawfirm_captcha_set)
@@ -472,7 +481,7 @@ video{-webkit-touch-callout:none}
         <a href="../en/knowledge.html"><span class="ar">المعرفة</span><span class="en" lang="tl">Kaalaman</span></a><a href="contact.html#faq"><span class="ar">الأسئلة الشائعة</span><span class="en" lang="tl">Mga madalas itanong</span></a><a href="../en/news.html"><span class="ar">أخبار الأنظمة</span><span class="en" lang="tl">Balita sa mga regulasyon</span></a><a href="../en/blog.html"><span class="ar">المدونة</span><span class="en" lang="tl">Blog</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en" lang="tl">Mga libreng tool</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en" lang="tl">User guide</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en" lang="tl">Status ng mga serbisyo</span></a>
       </div>
       <div class="fcol"><h2><span class="ar">وعد</span><span class="en" lang="tl">Waad</span></h2>
-        <a href="../en/about.html"><span class="ar">من وراء وعد</span><span class="en" lang="tl">Who is behind Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en" lang="tl">Mga reklamo</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en" lang="tl">Mga partner law firm</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en" lang="tl">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en" lang="tl">Terms and conditions</span></a>
+        <a href="../en/about.html"><span class="ar">من وراء وعد</span><span class="en" lang="tl">Sino ang nasa likod ng Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a><a href="contact.html#complaints"><span class="ar">الشكاوى</span><span class="en" lang="tl">Mga reklamo</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en" lang="tl">Mga partner law firm</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en" lang="tl">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en" lang="tl">Terms and conditions</span></a>
       </div>
     </div>
     <div class="fbot"><div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات</span><span class="en" lang="tl">Waad Information Technology Company</span></div><div class="ftag"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en" lang="tl">Tumpak na solusyon, pangakong maaasahan</span></div></div>

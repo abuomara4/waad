@@ -74,7 +74,7 @@ VIEWS['#/gate'] = async (page, arg, q) => {
   $('#gqr', page).onclick = () => qrCam(async t => { const s = String(t); if (/[#/]gp\/[0-9a-f]{64}/.test(s)) location.hash = '#/gp/' + s.split(/gp\//)[1].slice(0, 64); else location.hash = '#/mp/' + encodeURIComponent(s.split(/mp\//).pop()); });
   const box = $('#gbody', page);
   const [brs, ems] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), me.desk ? employeesMap().catch(() => ({})) : {}]);
-  const bn = Object.fromEntries(brs.map(b => [b.id, b.name])), brSel = (cur) => brs.length ? field('الفرع', `<select name="branch"><option value="">${esc(tr('فرعي'))}</option>${brs.map(b => opt(b.id, b.name, cur || '')).join('')}</select>`) : '';
+  const bn = Object.fromEntries(brs.map(b => [b.id, b.name])), brSel = (cur) => brs.length ? field('الفرع', `<select name="branch"><option value="">${esc(tr('فرعي'))}</option>${brs.map(b => opt(b.id, uN(b.name), cur || '')).join('')}</select>`) : '';
   if (tab === 'log') return gateLog(box, me, brSel, bn);
   if (tab === 'mp') return gatePasses(box, me, bn);
   if (tab === 'rounds') return gateRounds(box, me, brSel, bn);
@@ -88,7 +88,7 @@ async function gateLog(box, me, brSel, bn) {
     <div class="card" id="glt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الوقت', h: r => dtm(r.at) }, { t: 'الاتجاه', h: r => `<span class="badge ${r.direction === 'in' ? 'info' : 'wait'}">${esc(tr(r.direction === 'in' ? 'دخول' : 'خروج'))}</span>` },
       { t: 'النوع', h: r => esc(tr(GATE_K[r.kind] || r.kind)) }, { t: 'اللوحة', h: r => `<bdi dir="ltr">${esc(r.plate || '')}</bdi>` }, { t: 'السائق / الجهة', h: r => `<span data-nt>${esc([r.driver, r.org].filter(Boolean).join(' · '))}</span>` },
       { t: 'المواد', h: r => `<span data-nt class="small">${esc(String(r.material || '').slice(0, 120))}</span>` }, { t: 'الفرع', h: r => esc(bn[r.branch_id] || '') },
-      { t: '', h: r => r.voided_at ? `<span class="badge bad" title="${esc(r.void_reason || '')}">${esc(tr('ملغى'))}</span>` : '' }], rows, { empty: 'لا توجد حركات', onRow: me.desk })}</div>`;
+      { t: '', h: r => r.voided_at ? `<span class="badge bad" title="${esc(uN(r.void_reason) || '')}">${esc(tr('ملغى'))}</span>` : '' }], rows, { empty: 'لا توجد حركات', onRow: me.desk })}</div>`;
   const form = dir => modal(tr(dir === 'in' ? 'تسجيل دخول' : 'تسجيل خروج مركبة'), `<div class="fg">${field('النوع', `<select name="kind">${(dir === 'in' ? ['vehicle', 'material', 'both'] : ['vehicle']).map(k => opt(k, tr(GATE_K[k]))).join('')}</select>`)}
       ${vs.length ? field('سيارة للمنشأة', `<select name="vehicle_id"><option value="">${esc(tr('مركبة خارجية'))}</option>${vs.map(v => opt(v.id, v.plate)).join('')}</select>`) : ''}${field('رقم اللوحة', inp('plate', '', 'maxlength="20" dir="auto"'))}
       ${field('السائق', inp('driver', '', 'maxlength="120"'))}${field('الجهة', inp('org', '', 'maxlength="120"'))}${dir === 'in' ? field('المواد الداخلة', `<textarea name="material" rows="2" maxlength="1000"></textarea>`, 'wide') : ''}
@@ -103,7 +103,7 @@ async function gatePasses(box, me, bn) {
   const [rows, ems] = await Promise.all([db.get('material_passes', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), employeesMap().catch(() => ({}))]);
   const late = r => r.returnable && r.status === 'out' && r.return_due < today();
   box.innerHTML = `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap"><input id="mpc" dir="ltr" placeholder="${esc(tr('رقم التصريح أو رمزه'))}" aria-label="${esc(tr('رقم التصريح أو رمزه'))}" style="max-width:260px"><button type="button" class="btn pri" id="mpf">${esc(tr('فتح التصريح'))}</button><button type="button" class="btn" id="mpx">${esc(tr('تصدير وطباعة'))}</button></div>
-    <div class="card" id="mpt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الطالب', h: r => esc((ems[r.requester_emp] || {}).full_name || '') }, { t: 'السبب', h: r => `<span data-nt>${esc(r.reason)}</span>` },
+    <div class="card" id="mpt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الطالب', h: r => esc(uT((ems[r.requester_emp] || {}).full_name) || '') }, { t: 'السبب', h: r => `<span data-nt>${esc(r.reason)}</span>` },
       { t: 'المواد', h: r => `<span data-nt class="small">${esc(r.lines.map(x => x.d + (x.q ? ' ×' + x.q : '')).join('، ').slice(0, 120))}</span>` }, { t: 'الصلاحية', h: r => `${fdate(r.valid_from)}${r.valid_to !== r.valid_from ? ' – ' + fdate(r.valid_to) : ''}` },
       { t: 'يعود', h: r => r.returnable ? `${fdate(r.return_due)}${late(r) ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}` : '—' }, { t: 'الفرع', h: r => esc(bn[r.branch_id] || '') }, { t: 'الحالة', h: r => admrB(MP_ST, r.status) }], rows, { empty: 'لا توجد تصاريح', onRow: true })}</div>`;
   const go = () => { const v = $('#mpc', box).value.trim(); if (v) location.hash = '#/mp/' + encodeURIComponent(v); };
@@ -112,7 +112,7 @@ async function gatePasses(box, me, bn) {
   bindRows($('#mpt', box), rows, r => mpassOpen(r, me, ems));
 }
 function mpassHtml(r, ems) {
-  return `<div class="fg"><div><span class="muted small">${esc(tr('الطالب'))}</span><div>${esc(r.emp || (ems[r.requester_emp] || {}).full_name || '—')}</div></div><div><span class="muted small">${esc(tr('الحالة'))}</span><div>${admrB(MP_ST, r.status)}</div></div>
+  return `<div class="fg"><div><span class="muted small">${esc(tr('الطالب'))}</span><div>${esc(uT(r.emp) || uT((ems[r.requester_emp] || {}).full_name) || '—')}</div></div><div><span class="muted small">${esc(tr('الحالة'))}</span><div>${admrB(MP_ST, r.status)}</div></div>
     <div class="wide"><span class="muted small">${esc(tr('السبب'))}</span><div data-nt>${esc(r.reason)}</div></div>
     <div><span class="muted small">${esc(tr('الحامل'))}</span><div data-nt>${esc(r.carrier || '—')} ${r.plate ? `<bdi dir="ltr">${esc(r.plate)}</bdi>` : ''}</div></div>
     <div><span class="muted small">${esc(tr('الصلاحية'))}</span><div>${fdate(r.valid_from)} – ${fdate(r.valid_to)}</div></div>
@@ -156,7 +156,7 @@ async function gateRounds(box, me, brSel, bn) {
   const from = addDays(today(), -7), [pts, rep] = await Promise.all([db.get('guard_points', { company_id: 'eq.' + S.cid, select: 'id,name,place,seq,branch_id,active', order: 'seq,name' }), db.rpc('ground_report', { p_company: S.cid, p_from: from, p_to: today() }).catch(() => [])]);
   box.innerHTML = `<div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px">
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('نقاط الحراسة'))}</h2><span class="row" style="gap:6px"><button type="button" class="btn sm" id="gpp">${esc(tr('طباعة رموز QR'))}</button><button type="button" class="btn sm pri" id="gpn">${esc(tr('+ نقطة'))}</button></span></div>
-      ${tbl([{ t: '#', h: p => `<span class="num">${p.seq}</span>` }, { t: 'النقطة', h: p => `<b>${esc(p.name)}</b>${p.place ? `<div class="small muted">${esc(p.place)}</div>` : ''}` }, { t: 'الفرع', h: p => esc(bn[p.branch_id] || '') }, { t: '', h: p => p.active ? '' : `<span class="badge">${esc(tr('موقوفة'))}</span>` }], pts, { empty: 'أضف نقاط الحراسة ثم اطبع رموزها وألصقها', onRow: true, search: false })}</div>
+      ${tbl([{ t: '#', h: p => `<span class="num">${p.seq}</span>` }, { t: 'النقطة', h: p => `<b>${esc(uN(p.name))}</b>${p.place ? `<div class="small muted">${esc(uN(p.place))}</div>` : ''}` }, { t: 'الفرع', h: p => esc(bn[p.branch_id] || '') }, { t: '', h: p => p.active ? '' : `<span class="badge">${esc(tr('موقوفة'))}</span>` }], pts, { empty: 'أضف نقاط الحراسة ثم اطبع رموزها وألصقها', onRow: true, search: false })}</div>
     <div class="card" id="grt"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الجولات في آخر 7 أيام'))}</h2><button type="button" class="btn sm" id="grx">${esc(tr('تصدير وطباعة'))}</button></div>
       ${tbl([{ t: 'الحارس', h: r => esc(r.guard) }, { t: 'البداية', h: r => dtm(r.started_at) }, { t: 'النهاية', h: r => r.ended_at ? dtm(r.ended_at) : `<span class="badge info">${esc(tr('جارية'))}</span>` },
         { t: 'النقاط', h: r => `<span class="num ${r.done < r.total ? 'bad' : 'ok'}">${r.done}/${r.total}</span>` }, { t: 'الفائتة', h: r => `<span class="small" data-nt>${esc((r.missed || []).join('، '))}</span>` }], rep || [], { empty: 'لا توجد جولات' })}</div></div>`;
@@ -168,7 +168,7 @@ async function gateRounds(box, me, brSel, bn) {
   $('#grx', box).onclick = () => exportMenu($('#grt', box), 'guard-rounds', tr('جولات الحراسة'));
   $('#gpp', box).onclick = async () => { const qs = await db.rpc('gpoint_qr', { p_company: S.cid }); if (!qs.length) return toast(tr('لا توجد نقاط نشطة'));
     const n = document.createElement('div'); n.className = 'pdoc';
-    n.innerHTML = printHead(tr('رموز نقاط الحراسة')) + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8mm">${qs.map(x => `<div style="border:1px dashed #999;padding:5mm;text-align:center;break-inside:avoid"><b>${esc(x.name)}</b>${x.place ? `<div class="small">${esc(x.place)}</div>` : ''}${qrBox(appLink('#/gp/' + x.token), 170)}<div class="small">${esc(tr('امسح عند المرور'))}</div></div>`).join('')}</div>`;
+    n.innerHTML = printHead(tr('رموز نقاط الحراسة')) + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8mm">${qs.map(x => `<div style="border:1px dashed #999;padding:5mm;text-align:center;break-inside:avoid"><b>${esc(uN(x.name))}</b>${x.place ? `<div class="small">${esc(uN(x.place))}</div>` : ''}${qrBox(appLink('#/gp/' + x.token), 170)}<div class="small">${esc(tr('امسح عند المرور'))}</div></div>`).join('')}</div>`;
     printWith(n, '@page{size:A4 portrait;margin:12mm}'); };
 }
 VIEWS['#/gp'] = async (page, arg) => {
@@ -187,17 +187,17 @@ async function gateKeys(box, ems, brSel, bn) {
   box.innerHTML = `<div class="row" style="gap:6px;margin-bottom:10px"><button type="button" class="btn pri" id="kn">${esc(tr('+ مفتاح أو بطاقة'))}</button><button type="button" class="btn" id="kx">${esc(tr('تصدير وطباعة'))}</button></div>
     <p class="small muted">${esc(tr('ما لدى الموظف من مفاتيح وبطاقات يظهر في إخلاء الطرف عند انتهاء خدمته حتى يسلّمها.'))}</p>
     <div class="card" id="kt">${tbl([{ t: 'الرمز', h: k => `<bdi dir="ltr" class="num">${esc(k.code)}</bdi>` }, { t: 'النوع', h: k => esc(tr(KEY_K[k.kind] || k.kind)) }, { t: 'ما يفتحه', h: k => `<span data-nt>${esc(k.label)}</span>` }, { t: 'الفرع', h: k => esc(bn[k.branch_id] || '') },
-      { t: 'لدى', h: k => { const h = holder(k); return h ? esc((ems[h.employee_id] || {}).full_name || '') + (h.due ? ` <span class="small ${h.due < today() ? 'bad' : 'muted'}">${esc(tr('حتى'))} ${fdate(h.due)}</span>` : '') : ''; } }, { t: 'الحالة', h: k => admrB(KEY_ST, k.status) }], ks, { empty: 'لا توجد مفاتيح أو بطاقات', onRow: true })}</div>`;
+      { t: 'لدى', h: k => { const h = holder(k); return h ? esc(uT((ems[h.employee_id] || {}).full_name) || '') + (h.due ? ` <span class="small ${h.due < today() ? 'bad' : 'muted'}">${esc(tr('حتى'))} ${fdate(h.due)}</span>` : '') : ''; } }, { t: 'الحالة', h: k => admrB(KEY_ST, k.status) }], ks, { empty: 'لا توجد مفاتيح أو بطاقات', onRow: true })}</div>`;
   const form = k => modal(tr(k ? 'مفتاح أو بطاقة' : 'جديد'), `<div class="fg">${field('النوع', `<select name="kind">${Object.entries(KEY_K).map(([v, t]) => opt(v, tr(t), k ? k.kind : 'key')).join('')}</select>`)}${field('الرمز أو الرقم', inp('code', k ? k.code : '', 'required maxlength="40" dir="ltr"' + (k ? ' readonly' : '')))}
       ${field('ما يفتحه', inp('label', k ? k.label : '', 'required maxlength="120"'))}${k ? '' : brSel()}${k && k.status !== 'issued' ? field('الحالة', `<select name="status">${['available', 'lost', 'retired'].map(s => opt(s, tr(KEY_ST[s][0]), k.status)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', k ? k.note || '' : '', 'maxlength="300"'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('key_save', { p_company: S.cid, p: Object.assign(f, k ? { id: k.id } : {}) }); route(); } });
   $('#kn', box).onclick = () => form(null);
   $('#kx', box).onclick = () => exportMenu($('#kt', box), 'keys-cards', tr('المفاتيح والبطاقات'));
   bindRows($('#kt', box), ks, k => { const h = holder(k);
-    if (h) return modal(k.code + ' · ' + k.label, `<p>${esc(tr('لدى'))} <b>${esc((ems[h.employee_id] || {}).full_name || '')}</b> ${esc(tr('منذ'))} ${fdate(h.issued_at)}</p>${field('الحالة عند الاستلام', `<select name="cond">${[['good', 'سليم'], ['damaged', 'تالف'], ['lost', 'مفقود']].map(([v, t]) => opt(v, tr(t))).join('')}</select>`)}${field('ملاحظة', inp('note', '', 'maxlength="300"'))}`,
+    if (h) return modal(k.code + ' · ' + uN(k.label), `<p>${esc(tr('لدى'))} <b>${esc(uT((ems[h.employee_id] || {}).full_name) || '')}</b> ${esc(tr('منذ'))} ${fdate(h.issued_at)}</p>${field('الحالة عند الاستلام', `<select name="cond">${[['good', 'سليم'], ['damaged', 'تالف'], ['lost', 'مفقود']].map(([v, t]) => opt(v, tr(t))).join('')}</select>`)}${field('ملاحظة', inp('note', '', 'maxlength="300"'))}`,
       { ok: 'استلام', onOk: async f => { await db.rpc('key_return', { p_issue: h.id, p_condition: f.cond, p_note: f.note }); route(); } });
     if (k.status !== 'available') return form(k);
-    const d = modal(tr('تسليم') + ' ' + k.code, `<div class="fg">${field('الموظف', `<select name="emp" required>${active.map(e => opt(e.id, e.full_name + ' · ' + (e.emp_no || ''))).join('')}</select>`)}${field('يُعاد قبل (اختياري)', '<input type="date" name="due">')}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>
+    const d = modal(tr('تسليم') + ' ' + k.code, `<div class="fg">${field('الموظف', `<select name="emp" required>${active.map(e => opt(e.id, uT(e.full_name) + ' · ' + (e.emp_no || ''))).join('')}</select>`)}${field('يُعاد قبل (اختياري)', '<input type="date" name="due">')}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>
       <button type="button" class="btn sm" id="ked">${esc(tr('تعديل البيانات'))}</button>`, { ok: 'تسليم', onOk: async f => { await db.rpc('key_issue', { p_key: k.id, p_emp: f.emp, p_due: blank(f.due), p_note: f.note }); route(); } });
     $('#ked', d).onclick = () => form(k); });
 }
@@ -206,7 +206,7 @@ async function gateCfg(box, me, ems) {
   box.innerHTML = `<form class="card" id="gcf"><h2>${esc(tr('إعدادات الأمن'))}</h2>
     <label class="row small" style="gap:6px"><input type="checkbox" name="onp" style="width:auto" ${me.out_needs_pass ? 'checked' : ''}> ${esc(tr('لا تخرج المواد إلا بتصريح إخراج معتمد'))}</label>
     <h3>${esc(tr('الحراس'))}</h3><p class="small muted">${esc(tr('الحارس موظف يسجّل حركة البوابة ويمسح نقاط الحراسة من جواله، ولا يرى غير ذلك.'))}</p>
-    <div style="max-height:300px;overflow:auto">${active.map(e => `<label class="row small" style="gap:6px"><input type="checkbox" data-gd="${e.id}" style="width:auto" ${g.has(e.id) ? 'checked' : ''}> <span data-nt>${esc(e.full_name)}</span> <span class="muted">${esc(e.job_title || '')}</span></label>`).join('')}</div>
+    <div style="max-height:300px;overflow:auto">${active.map(e => `<label class="row small" style="gap:6px"><input type="checkbox" data-gd="${e.id}" style="width:auto" ${g.has(e.id) ? 'checked' : ''}> <span data-nt>${esc(e.full_name)}</span> <span class="muted">${esc(uN(e.job_title) || '')}</span></label>`).join('')}</div>
     <button class="btn pri" style="margin-top:8px">${esc(tr('حفظ'))}</button></form>`;
   $('#gcf', box).onsubmit = async e => { e.preventDefault(); try { await db.rpc('sec_cfg_set', { p_company: S.cid, p: { out_needs_pass: $('[name=onp]', box).checked, guards: $$('[data-gd]:checked', box).map(x => x.dataset.gd) } }); toast(tr('تم الحفظ')); } catch (x) { toast(x.message); } };
 }
@@ -238,7 +238,7 @@ VIEWS['#/fleetrpt'] = async (page, arg, q) => {
   page.innerHTML = `<div class="head"><div><a href="#/vehicles" class="small back">${esc(tr('سيارات المنشأة'))}</a><h1>${esc(tr('تقرير الأسطول الشهري'))}</h1><div class="muted">${esc(tr('الكيلومترات من قراءات العداد في سجل كل سيارة، والتكلفة من الوقود والصيانة والمصروفات المسجلة فيه.'))}</div></div>
       <div class="row" style="gap:6px"><input type="month" id="frm" value="${esc(m)}" aria-label="${esc(tr('الشهر'))}"><button type="button" class="btn" id="frx">${esc(tr('تصدير وطباعة'))}</button></div></div>
     <div class="grid" style="margin-bottom:12px">${[['الكيلومترات', `<span class="num">${t.km.toLocaleString('en-US')}</span>`], ['التكلفة', money(t.total)], ['تكلفة الكيلومتر', t.per_km == null ? '—' : money(t.per_km)], ['لتر لكل 100 كم', t.l100 == null ? '—' : `<span class="num">${t.l100}</span>`]].map(([a, b]) => `<div class="card kpi"><div class="muted small">${esc(tr(a))}</div><div class="v">${b}</div></div>`).join('')}</div>
-    <div class="card" id="frt">${tbl([{ t: 'اللوحة', h: x => `<bdi dir="ltr">${esc(x.plate)}</bdi><div class="small muted">${esc([x.make, x.model].filter(Boolean).join(' '))}</div>` }, { t: 'السائق', h: x => esc((em[x.driver_id] || {}).full_name || '') },
+    <div class="card" id="frt">${tbl([{ t: 'اللوحة', h: x => `<bdi dir="ltr">${esc(x.plate)}</bdi><div class="small muted">${esc([x.make, x.model].filter(Boolean).join(' '))}</div>` }, { t: 'السائق', h: x => esc(uT((em[x.driver_id] || {}).full_name) || '') },
       { t: 'كم', r: 1, h: x => `<span class="num">${n0(x.km).toLocaleString('en-US')}</span>` }, { t: 'الوقود', r: 1, h: x => money(x.fuel) }, { t: 'الصيانة', r: 1, h: x => money(x.maint) }, { t: 'أخرى', r: 1, h: x => money(x.other) }, { t: 'الإجمالي', r: 1, h: x => money(x.total) },
       { t: 'تكلفة الكيلومتر', r: 1, h: x => x.per_km == null ? '—' : money(x.per_km) }, { t: 'لتر/100 كم', r: 1, h: x => k3(x.l100) }, { t: 'منذ بداية السنة: تكلفة الكيلومتر', r: 1, h: x => x.ytd_per_km == null ? '—' : money(x.ytd_per_km) }], r.rows, { empty: 'لا توجد سيارات' })}
       <p class="small muted">${esc(tr('سيارة بلا قراءات عداد في الشهر لا تظهر لها تكلفة كيلومتر. سجّل قراءة العداد مع كل تعبئة وقود.'))}</p></div>`;
@@ -249,7 +249,7 @@ VIEWS['#/fleetrpt'] = async (page, arg, q) => {
 /* ----- 4. a department head's announcement to his team ----- */
 VIEWS['#/teamann'] = async page => {
   const [x, deps] = await Promise.all([db.rpc('team_ann_list', { p_company: S.cid }), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en' }).catch(() => [])]);
-  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || d.name])), mine = x.depts || [];
+  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || uN(d.name)])), mine = x.depts || [];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('إعلان لفريقي'))}</h1><div class="muted">${esc(tr('يصل الإعلان لموظفي إدارتك فقط في صفحتهم الرئيسية وعلى أجهزتهم، ويبقى في السجل.'))}</div></div>${mine.length && x.on ? `<button class="btn pri" id="tan">${esc(tr('+ إعلان'))}</button>` : ''}</div>
     ${!mine.length ? `<div class="note">${esc(tr('هذه الصفحة لمدير الإدارة المسجل في الهيكل التنظيمي.'))}</div>` : !x.on ? `<div class="note">${esc(tr('أوقفت منشأتك إعلانات المديرين لفرقهم.'))}</div>` : ''}
     <div class="card" id="tal">${tbl([{ t: 'الإعلان', h: a => `<b data-nt>${esc(a.title)}</b>${a.archived_at ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}<div class="small muted" data-nt>${esc(String(a.body).slice(0, 140))}</div>` }, { t: 'إلى', h: a => esc(a.dept_ids.map(d => dn[d] || '').join('، ')) },
@@ -258,7 +258,7 @@ VIEWS['#/teamann'] = async page => {
       ${mine.length > 1 ? `<div class="wide">${mine.map(d => `<label class="row small" style="gap:6px"><input type="checkbox" data-td="${d}" style="width:auto" checked> ${esc(dn[d] || '')}</label>`).join('')}</div>` : ''}
       <label class="row small" style="gap:6px"><input type="checkbox" name="ack" style="width:auto"> ${esc(tr('يطلب إقرار الموظف بالاطلاع'))}</label></div>`,
     { ok: 'نشر', onOk: async f => { const ds = $$('[data-td]:checked').map(b => b.dataset.td); await db.rpc('team_ann_post', { p_company: S.cid, p: { title: f.title, body: f.body, ack: !!f.ack, depts: ds.length ? ds : mine } }); toast(tr('نُشر الإعلان')); route(); } });
-  bindRows($('#tal', page), x.rows, a => modal(a.title, `<p data-nt style="white-space:pre-wrap">${esc(a.body)}</p>`, a.archived_at ? {} : { ok: 'إيقاف الإعلان', onOk: async () => { await db.rpc('team_ann_stop', { p_id: a.id }); route(); } }));
+  bindRows($('#tal', page), x.rows, a => modal(uT(a.title), `<p data-nt style="white-space:pre-wrap">${esc(a.body)}</p>`, a.archived_at ? {} : { ok: 'إيقاف الإعلان', onOk: async () => { await db.rpc('team_ann_stop', { p_id: a.id }); route(); } }));
 };
 
 /* ----- 5. the suggestion box ----- */
@@ -266,7 +266,7 @@ VIEWS['#/suggest'] = async (page, arg, q) => {
   const a = ADM_S(), co = S.company || {}, rev = isHR() || !!a.rev, T = [['mine', 'اقتراحاتي'], ...(co.sugg_open || isHR() ? [['all', 'اقتراحات الزملاء']] : []), ...(rev ? [['review', 'للمراجعة']] : [])];
   const tab = T.some(x => x[0] === (q && q.get('t'))) ? q.get('t') : 'mine';
   const [rows, deps] = await Promise.all([db.rpc('sugg_list', { p_company: S.cid, p_scope: tab }).catch(e => { toast(e.message); return []; }), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en', order: 'name' }).catch(() => [])]);
-  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || d.name]));
+  const dn = Object.fromEntries(deps.map(d => [d.id, (LANG === 'en' && d.name_en) || uN(d.name)]));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('صندوق الاقتراحات'))}</h1><div class="muted">${esc(tr('اقتراحاتك لتحسين العمل في منشأتك، باسمك أو دون اسم. يرد عليها المالك أو الموارد البشرية أو مدير الإدارة المعنية.'))}</div></div>
       <div class="row" style="gap:6px">${isHR() ? `<button type="button" class="btn" id="sgs">${esc(tr('الإعدادات'))}</button>` : ''}<button class="btn pri" id="sgn">${esc(tr('+ اقتراح'))}</button></div></div>
     <nav class="tabs" style="margin-bottom:12px">${T.map(([k, t]) => `<a href="#/suggest?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav>
@@ -279,7 +279,7 @@ VIEWS['#/suggest'] = async (page, arg, q) => {
   if ($('#sgs', page)) $('#sgs', page).onclick = () => modal(tr('إعدادات صندوق الاقتراحات'), `<label class="row small" style="gap:6px"><input type="checkbox" name="open" style="width:auto" ${co.sugg_open ? 'checked' : ''}> ${esc(tr('يرى الموظفون اقتراحات زملائهم ويؤيدونها'))}</label>`,
     { onOk: async f => { await db.rpc('sugg_set', { p_company: S.cid, p_open: !!f.open }); S.company.sugg_open = !!f.open; route(); } });
   $$('[data-sv]', page).forEach(b => b.onclick = async e => { e.stopPropagation(); try { await db.rpc('sugg_vote', { p_id: b.dataset.sv, p_on: b.dataset.on === '1' }); route(); } catch (x) { toast(x.message); } });
-  bindRows($('#sgl', page), rows, s => modal(s.no + ' · ' + s.title, `<p data-nt style="white-space:pre-wrap">${esc(s.body)}</p>${s.reply ? `<div class="note"><b>${esc(tr('الرد'))}:</b> <span data-nt>${esc(s.reply)}</span></div>` : ''}
+  bindRows($('#sgl', page), rows, s => modal(s.no + ' · ' + uT(s.title), `<p data-nt style="white-space:pre-wrap">${esc(s.body)}</p>${s.reply ? `<div class="note"><b>${esc(tr('الرد'))}:</b> <span data-nt>${esc(s.reply)}</span></div>` : ''}
       ${s.can_answer && !s.mine ? `<div class="fg">${field('الحالة', `<select name="status">${['review', 'accepted', 'rejected', 'done'].map(k => opt(k, tr(SUG_ST[k][0]), s.status)).join('')}</select>`)}${field('الرد على صاحب الاقتراح', `<textarea name="reply" rows="3" maxlength="2000">${esc(s.reply || '')}</textarea>`, 'wide')}</div>` : ''}`,
     s.can_answer && !s.mine ? { onOk: async f => { await db.rpc('sugg_answer', { p_id: s.id, p_status: f.status, p_reply: f.reply }); route(); } } : {}));
 };
@@ -356,19 +356,19 @@ VIEWS['#/boardpack'] = async (page, arg) => {
 function bpackForm(k, bodies) {
   const q0 = today().slice(0, 4) + '-' + String(Math.floor((+today().slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0') + '-01';
   modal(tr(k ? 'تحديث الحزمة' : 'حزمة جديدة'), `<div class="fg">${field('العنوان', inp('title', k ? k.title : tr('حزمة مجلس الإدارة'), 'required maxlength="200"'), 'wide')}${field('من', `<input type="date" name="from" required value="${esc(k ? k.period_from : q0)}">`)}${field('إلى', `<input type="date" name="to" required value="${esc(k ? k.period_to : today())}">`)}
-      ${bodies.length ? field('للمجلس أو اللجنة', `<select name="body"><option value="">—</option>${bodies.map(b => opt(b.id, b.name, k ? k.body_id || '' : '')).join('')}</select>`) : ''}${field('ملخص الرئيس التنفيذي', `<textarea name="notes" rows="6" maxlength="8000">${esc(k ? k.notes || '' : '')}</textarea>`, 'wide')}</div>
+      ${bodies.length ? field('للمجلس أو اللجنة', `<select name="body"><option value="">—</option>${bodies.map(b => opt(b.id, uN(b.name), k ? k.body_id || '' : '')).join('')}</select>`) : ''}${field('ملخص الرئيس التنفيذي', `<textarea name="notes" rows="6" maxlength="8000">${esc(k ? k.notes || '' : '')}</textarea>`, 'wide')}</div>
       <p class="small muted">${esc(tr('تُحسب الأرقام الآن من بيانات وعد وتُحفظ في الحزمة. كل رقم يظهر بقدر صلاحيات من أعدّها.'))}</p>`,
     { onOk: async f => { const id = await db.rpc('bpack_make', { p_company: S.cid, p: Object.assign(f, k ? { id: k.id } : {}) }); location.hash = '#/boardpack/' + id; route(); } });
 }
 function bpackHtml(k, bodies) {
   const d = k.data || {}, fin = d.fin || {}, kp = d.kpis || [], rs = d.risks || [], ds = d.decisions || [], bsc = d.bsc || null;
   const sec = (t, h) => `<h2 style="margin-top:14px">${esc(tr(t))}</h2>${h}`;
-  return `<div class="muted small">${esc(tr('الفترة'))}: ${fdate(d.from)} – ${fdate(d.to)} · ${esc(tr('مقارنة مع'))} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}${k.body_id ? ' · ' + esc((bodies.find(b => b.id === k.body_id) || {}).name || '') : ''}</div>
+  return `<div class="muted small">${esc(tr('الفترة'))}: ${fdate(d.from)} – ${fdate(d.to)} · ${esc(tr('مقارنة مع'))} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}${k.body_id ? ' · ' + esc(uN((bodies.find(b => b.id === k.body_id) || {}).name) || '') : ''}</div>
     ${k.notes ? sec('ملخص الرئيس التنفيذي', `<p data-nt style="white-space:pre-wrap">${esc(k.notes)}</p>`) : ''}
     ${Object.keys(fin).length ? sec('الملخص المالي والتشغيلي', `<div class="tw"><table><thead><tr><th>${esc(tr('البند'))}</th><th>${esc(tr('الفترة'))}</th><th>${esc(tr('الفترة السابقة'))}</th><th>${esc(tr('التغير'))}</th></tr></thead><tbody>${Object.keys(BP_M).filter(m => fin[m]).map(m => `<tr><td>${esc(tr(BP_M[m][0]))}</td><td class="r">${bpFmt(fin[m].v, BP_M[m][1])}</td><td class="r">${bpFmt(fin[m].p, BP_M[m][1])}</td><td class="r">${bpChg(fin[m].v, fin[m].p)}</td></tr>`).join('')}</tbody></table></div>`) : ''}
     ${bsc && Object.keys(bsc).length ? sec('بطاقة الأداء المتوازن', `<div class="tw"><table><thead><tr><th>${esc(tr('المنظور'))}</th><th>${esc(tr('الدرجة'))}</th></tr></thead><tbody>${Object.entries(bsc).map(([p, v]) => `<tr><td>${esc(tr(BSC_PN[p] || p))}</td><td class="r num">${v == null ? '—' : v + '%'}</td></tr>`).join('')}</tbody></table></div>`) : ''}
     ${kp.length ? sec('المؤشرات', `<div class="tw"><table><thead><tr><th>${esc(tr('المؤشر'))}</th><th>${esc(tr('المنظور'))}</th><th>${esc(tr('القيمة'))}</th><th>${esc(tr('المستهدف'))}</th><th>${esc(tr('التحقق'))}</th></tr></thead><tbody>${kp.map(x => { const p = ADMR.achieve(x), s = ADMR.state(x);
-      return `<tr><td data-nt>${esc(x.name)}</td><td>${esc(tr(BSC_PN[x.perspective] || x.perspective))}</td><td class="r num">${x.value == null ? '—' : esc(String(+x.value)) + ' ' + esc(x.unit || '')}</td><td class="r num">${x.direction === 'below' ? '≤' : '≥'} ${esc(String(+x.target))}</td><td>${p == null ? '—' : `<span class="badge ${s === 'met' ? 'ok' : s === 'near' ? 'wait' : 'bad'} num">${p}%</span>`}</td></tr>`; }).join('')}</tbody></table></div>`) : ''}
+      return `<tr><td data-nt>${esc(x.name)}</td><td>${esc(tr(BSC_PN[x.perspective] || x.perspective))}</td><td class="r num">${x.value == null ? '—' : esc(String(+x.value)) + ' ' + esc(uN(x.unit) || '')}</td><td class="r num">${x.direction === 'below' ? '≤' : '≥'} ${esc(String(+x.target))}</td><td>${p == null ? '—' : `<span class="badge ${s === 'met' ? 'ok' : s === 'near' ? 'wait' : 'bad'} num">${p}%</span>`}</td></tr>`; }).join('')}</tbody></table></div>`) : ''}
     ${rs.length ? sec('أهم المخاطر المفتوحة', `<div class="tw"><table><thead><tr><th>${esc(tr('الخطر'))}</th><th>${esc(tr('الفئة'))}</th><th>${esc(tr('الدرجة'))}</th><th>${esc(tr('الإجراء'))}</th><th>${esc(tr('الموعد'))}</th></tr></thead><tbody>${rs.map(x => `<tr><td data-nt>${esc(x.title)}</td><td>${esc(tr(RISK_C[x.category] || x.category))}</td><td class="r"><span class="badge ${x.score >= 15 ? 'bad' : x.score >= 8 ? 'wait' : ''} num">${x.score}</span></td><td data-nt class="small">${esc(String(x.action || '').slice(0, 160))}</td><td>${fdate(x.due)}</td></tr>`).join('')}</tbody></table></div>`) : ''}
     ${ds.length ? sec('القرارات ومتابعتها', `<div class="tw"><table><thead><tr><th>${esc(tr('القرار'))}</th><th>${esc(tr('المسؤول'))}</th><th>${esc(tr('الموعد'))}</th><th>${esc(tr('الحالة'))}</th></tr></thead><tbody>${ds.map(x => `<tr><td><span class="num">${esc(x.no)}</span> <span data-nt>${esc(x.text)}</span></td><td>${esc(x.owner || '—')}</td><td>${fdate(x.due)}</td><td>${x.late ? `<span class="badge bad">${esc(tr('متأخر'))}</span>` : esc(tr({ open: 'مفتوح', in_progress: 'قيد التنفيذ', done: 'منفذ', cancelled: 'ملغى' }[x.status] || x.status))}</td></tr>`).join('')}</tbody></table></div>`) : ''}`;
 }
@@ -389,7 +389,7 @@ function bpackSlides(k) {
 async function bpackView(page, id, bodies) {
   const [k] = await db.get('board_packs', { id: 'eq.' + id }); if (!k) { page.innerHTML = `<div class="note">${esc(tr('غير موجود'))}</div>`; return; }
   const me = S.session.user.id, adm = has('owner', 'admin'), draft = k.status === 'draft';
-  page.innerHTML = `<div class="head"><div><a href="#/boardpack" class="small back">${esc(tr('حزمة مجلس الإدارة'))}</a><h1><span class="num">${esc(k.no)}</span> ${esc(k.title)}</h1>
+  page.innerHTML = `<div class="head"><div><a href="#/boardpack" class="small back">${esc(tr('حزمة مجلس الإدارة'))}</a><h1><span class="num">${esc(k.no)}</span> ${esc(uT(k.title))}</h1>
       <div class="muted small">${esc(tr(k.status === 'issued' ? 'صادرة' : k.status === 'withdrawn' ? 'مسحوبة' : 'مسودة'))}${k.issued_at ? ' · ' + fdate(k.issued_at) : ''}${k.withdrawn_reason ? ' · ' + esc(k.withdrawn_reason) : ''}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="bpx">${esc(tr('PDF وWord وطباعة'))}</button><button type="button" class="btn" id="bpp">PowerPoint</button>
         ${draft ? `<button type="button" class="btn" id="bpe">${esc(tr('تحديث الأرقام والملخص'))}</button>` : ''}${draft && adm && (k.created_by !== me || has('owner')) ? `<button type="button" class="btn pri" id="bpi">${esc(tr('إصدار'))}</button>` : ''}${k.status === 'issued' && adm ? `<button type="button" class="btn danger" id="bpw">${esc(tr('سحب'))}</button>` : ''}</div></div>
@@ -423,7 +423,7 @@ function odtSave(root, name, title) {
   if (lab) blocks.push({ t: 'p', text: tr('التصنيف') + ': ' + lab });
   if (title) blocks.push({ t: 'h', text: title });
   const walk = el => { if (el.nodeType === 3) { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) blocks.push({ t: 'p', text: t }); return; }
-    if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/.test(el.tagName) || el.classList.contains('tmbar')) return;
+    if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/i.test(el.tagName) || el.classList.contains('tmbar')) return;
     if (el.tagName === 'TABLE') { blocks.push({ t: 'table', rows: typeof tableRows === 'function' ? tableRows(el) : [] }); return; }
     if (!Array.from(el.children).some(c => BLOCK.test(c.tagName))) { const t = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (t) blocks.push({ t: /^H[1-4]$/.test(el.tagName) ? 'h' : 'p', text: t }); return; }
     Array.from(el.childNodes).forEach(walk); };

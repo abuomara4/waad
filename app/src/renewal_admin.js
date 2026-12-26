@@ -14,14 +14,14 @@ const raMods = a => (a || []).map(m => tr(RA_MODS[m] || m)).join('، ') || '—'
 const raTemplate = r => [tr('ما يستعمله') + ': ' + raMods(r.used), tr('في باقته ولم يستعمله') + ': ' + raMods((r.modules || []).filter(m => !(r.used || []).includes(m))),
   tr('آخر مسير') + ': ' + (r.last_payroll || '—') + ' · ' + tr('آخر فاتورة') + ': ' + (r.last_invoice || '—'), tr('الخطوة القادمة') + ': '].join('\n');
 function raTouch(r, kind) {
-  modal(tr('سجّل مكالمة') + ' — ' + r.name, field('النوع', `<select name="kind">${Object.entries(RA_TOUCH).map(([k, t]) => opt(k, tr(t), kind)).join('')}</select>`)
+  modal(tr('سجّل مكالمة') + ' — ' + uN(r.name), field('النوع', `<select name="kind">${Object.entries(RA_TOUCH).map(([k, t]) => opt(k, tr(t), kind)).join('')}</select>`)
     + field('ملاحظات المكالمة', `<textarea name="note" rows="6" maxlength="2000">${esc(kind === 'review' ? raTemplate(r) : '')}</textarea>`)
     + field('الخطوة القادمة', inp('next', '', 'maxlength="300"')) + field('موعدها', '<input type="date" name="next_on">'),
     { ok: tr('حفظ'), onOk: async f => { await db.rpc('platform_touch_add', { p_company: r.id, p_kind: f.kind, p_note: f.note || null, p_next: f.next || null, p_next_on: f.next_on || null }); toast(tr('تم الحفظ')); platformView(); } });
 }
 async function raLog(r) {
   const rows = await db.rpc('platform_touches_of', { p_company: r.id });
-  modal(tr('سجل المكالمات') + ' — ' + r.name, tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(x.done_on)}</span>` }, { t: 'النوع', h: x => esc(tr(RA_TOUCH[x.kind] || x.kind)) },
+  modal(tr('سجل المكالمات') + ' — ' + uN(r.name), tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(x.done_on)}</span>` }, { t: 'النوع', h: x => esc(tr(RA_TOUCH[x.kind] || x.kind)) },
     { t: 'ملاحظات', h: x => `<div style="white-space:pre-wrap" data-nt>${esc(x.note || '')}</div>${x.next_step ? `<div class="small muted">${esc(tr('الخطوة القادمة'))}: <span data-nt>${esc(x.next_step)}</span> ${x.next_on ? `<span class="num">${esc(x.next_on)}</span>` : ''}</div>` : ''}` },
     { t: 'بواسطة', h: x => esc(x.by) }], rows, { empty: 'لا توجد مكالمات مسجلة' }), { wide: true });
 }
@@ -44,7 +44,7 @@ PV.renewals = async page => {
   const due90 = all.filter(r => (r.days != null && r.days >= 0 && r.days <= 90 && r.status === 'active') || ['grace', 'readonly', 'closed'].includes(r.phase)).sort((a, b) => a.score - b.score);
   const onb = all.filter(r => r.onboarding_due), rows = platAll ? all : all.slice(0, PCAP);
   const acts = r => `<a href="#/company/${esc(r.id)}" class="btn sm">${esc(tr('المنشأة'))}</a>${pcan('subs') ? ` <button type="button" class="btn sm" data-rt="${esc(r.id)}" data-k="${r.review_due ? 'review' : r.onboarding_due ? 'onboarding' : 'renewal'}">${esc(tr('سجّل مكالمة'))}</button>` : ''} <button type="button" class="btn sm" data-rl="${esc(r.id)}">${esc(tr('السجل'))}</button>`;
-  const cols = [{ t: 'المنشأة', h: r => `<b>${esc(r.name)}</b><div class="small muted">${esc(r.plan || '')} · <span class="badge ${(RA_PHASE[r.phase] || [])[1] || ''}">${esc(tr((RA_PHASE[r.phase] || [r.phase])[0]))}</span>${r.yearly ? ' · ' + esc(tr('سنوي')) : ''}</div>` },
+  const cols = [{ t: 'المنشأة', h: r => `<b>${esc(uN(r.name))}</b><div class="small muted">${esc(r.plan || '')} · <span class="badge ${(RA_PHASE[r.phase] || [])[1] || ''}">${esc(tr((RA_PHASE[r.phase] || [r.phase])[0]))}</span>${r.yearly ? ' · ' + esc(tr('سنوي')) : ''}</div>` },
     { t: 'الصحة', h: r => raScore(r.score) + (r.drop ? ` <span class="badge bad">${esc(tr('هبوط'))} <span class="num">${r.prev_score}→${r.score}</span></span>` : '') },
     { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${r.days <= 14 ? 'bad' : ''}">${r.days}</span><div class="small muted num">${esc(r.ends)}</div>` : '—' },
     { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
@@ -96,7 +96,7 @@ PV.voice = async page => {
       { t: 'الحالة', h: i => `<span class="badge">${esc(tr(RA_IDEA[i.status] || i.status))}</span>${i.shown ? ` <span class="badge ok">${esc(tr('منشور'))}</span>` : ''}` },
       { t: '', h: i => pcan('support') ? `<button type="button" class="btn sm" data-ie="${esc(i.id)}">${esc(tr('تعديل'))}</button>` : '' }], ideas, { empty: 'لا توجد اقتراحات بعد' })}</div>`;
   $$('[data-ie]', page).forEach(b => b.onclick = () => { const i = ideas.find(x => x.id === b.dataset.ie); if (!i) return;
-    modal(tr('اقتراح') + ' — ' + i.company, `<p data-nt><b>${esc(i.title)}</b></p>${field('الحالة', `<select name="status">${Object.entries(RA_IDEA).map(([k, t]) => opt(k, tr(t), i.status)).join('')}</select>`)}
+    modal(tr('اقتراح') + ' — ' + i.company, `<p data-nt><b>${esc(uT(i.title))}</b></p>${field('الحالة', `<select name="status">${Object.entries(RA_IDEA).map(([k, t]) => opt(k, tr(t), i.status)).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="shown"${i.shown ? ' checked' : ''}> ${esc(tr('انشره لكل المشتركين ليصوتوا عليه'))}</label>
       ${field('العنوان العام (دون تفاصيل المنشأة)', inp('public_title', i.public_title || '', 'maxlength="120"'))}${field('رد فريق وعد', `<textarea name="reply" rows="3" maxlength="1000">${esc(i.reply || '')}</textarea>`)}
       <p class="small muted">${esc(tr('عند اختيار «نُفّذ» يصل صاحب الاقتراح بريد وتنبيه.'))}</p>`,
@@ -132,7 +132,7 @@ async function instAdminCard(box, id) {
     const el = document.createElement('div'); el.className = 'card'; el.id = 'plate';
     el.innerHTML = `<h2>${esc(tr('أقساط متأخرة'))} <span class="badge${rows.length ? ' bad' : ''} num">${rows.length}</span></h2>
       ${rows.length ? `<p class="muted small" style="margin-top:0">${esc(tr('اشتراكات سنوية بأقساط شهرية لم يُدفع قسطها. بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد.'))}</p>`
-        + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(x.name)}</a>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` },
+        + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` },
           { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
         : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
     g.appendChild(el);
@@ -140,7 +140,7 @@ async function instAdminCard(box, id) {
     const ov = await db.rpc('platform_headcount_over').catch(() => []); if (!ov.length || !g.isConnected) return;
     const o = document.createElement('div'); o.className = 'card'; o.id = 'pover';
     o.innerHTML = `<h2>${esc(tr('موظفون أكثر من المدفوع'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير. افتح المنشأة ثم «تغيير الباقة» لتحديث السعر.'))}</p>`
-      + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(x.name)}</a>` }, { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'الآن', r: 1, h: x => `<b class="num">${x.now}</b>` },
+      + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'الآن', r: 1, h: x => `<b class="num">${x.now}</b>` },
         { t: 'الفرق شهريا', r: 1, h: x => money0(x.month) }], ov, { search: false });
     g.appendChild(o);
   };

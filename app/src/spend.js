@@ -17,7 +17,7 @@ VIEWS['#/supinbox'] = async page => {
   bindRows(page, rows, async x => {
     const bills = x.status === 'approved' ? await db.get('purchase_bills', Object.assign({ company_id: 'eq.' + S.cid, status: 'eq.posted', order: 'date.desc', limit: 50, select: 'id,no,date,total,supplier_ref,party_id' }, x.party_id ? { party_id: 'eq.' + x.party_id } : {})) : [];
     const d = modal(tr('فاتورة مورد واردة'), `<p><b>${esc(pm[x.party_id] || x.supplier_name || '')}</b> · <span class="num">${esc(x.supplier_ref || '')}</span> · ${x.amount == null ? '' : money(x.amount)} <span class="badge ${SINB[x.status][1]}">${esc(tr(SINB[x.status][0]))}</span></p>
-      ${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}${x.review_note ? `<p class="small">${esc(tr('ملاحظة المراجعة'))}: ${esc(x.review_note)}</p>` : ''}<div id="sifb"></div>
+      ${x.note ? `<p class="small">${esc(uN(x.note))}</p>` : ''}${x.review_note ? `<p class="small">${esc(tr('ملاحظة المراجعة'))}: ${esc(uN(x.review_note))}</p>` : ''}<div id="sifb"></div>
       ${x.status === 'new' && reviewer ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="margin-top:8px"><button type="button" class="btn pri" id="siok">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="sino">${esc(tr('رفض'))}</button></div>` : ''}
       ${x.status === 'approved' ? (bills.length ? field('اربطها بفاتورة الشراء المرحّلة', `<select name="bill">${bills.map(b => opt(b.id, b.no + ' · ' + fdate(b.date) + ' · ' + money(b.total) + (b.supplier_ref ? ' · ' + b.supplier_ref : ''))).join('')}</select>`) + `<button type="button" class="btn pri" id="silk" style="margin-top:8px">${esc(tr('ربط'))}</button>`
         : `<p class="muted small">${esc(tr('سجّل فاتورة الشراء لهذا المورد من «فواتير المشتريات» ثم اربطها هنا.'))} <a href="#/purchases/new">${esc(tr('فاتورة شراء جديدة'))}</a></p>`) : ''}
@@ -29,7 +29,7 @@ VIEWS['#/supinbox'] = async page => {
     if ($('#sino', d)) $('#sino', d).onclick = () => go(false);
     if ($('#silk', d)) $('#silk', d).onclick = async () => { try { await db.rpc('supplier_inbox_link', { p_id: x.id, p_bill: d.querySelector('[name=bill]').value }); d.close(); toast(tr('تم الربط')); route(); } catch (e) { toast(e.message); } };
   });
-  $('#sinew', page).onclick = () => { let rz = null; const d = modal(tr('فاتورة مورد واردة'), `<div class="fg">${field('المورد', `<select name="p"><option value="">${esc(tr('مورد غير مسجّل'))}</option>${sup.map(p => opt(p.id, p.name)).join('')}</select>`)}
+  $('#sinew', page).onclick = () => { let rz = null; const d = modal(tr('فاتورة مورد واردة'), `<div class="fg">${field('المورد', `<select name="p"><option value="">${esc(tr('مورد غير مسجّل'))}</option>${sup.map(p => opt(p.id, uN(p.name))).join('')}</select>`)}
       ${field('اسم المورد (إن لم يكن مسجّلا)', inp('pn', '', 'maxlength="120"'))}${field('رقم فاتورة المورد', inp('ref', '', 'maxlength="60"'))}${field('تاريخ الفاتورة', `<input type="date" name="d" value="${today()}">`)}
       ${field('المبلغ شامل الضريبة', inp('a', '', 'type="number" min="0" step="0.01"'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}
       <div class="wide"><label>${esc(tr('ملف الفاتورة (PDF أو صورة)'))}</label><input type="file" name="files" id="sif" accept="application/pdf,image/*"></div></div>`, {

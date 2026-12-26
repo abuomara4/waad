@@ -58,7 +58,7 @@ async function cvReqs(o) {
 }
 async function cvReqsDialog(o, then) {
   const r = await cvReqs(o), lines = a => (a || []).join('\n');
-  const d = modal(tr('متطلبات تحليل السير') + ': ' + o.title, `<p class="small muted">${esc(tr('تُقاس كل سيرة بهذه المتطلبات فقط، وما عداها لا يدخل في الدرجة. أُخذت من الوصف الوظيفي ومتطلبات الوظيفة، وعدّلها كما تريد.'))}</p>
+  const d = modal(tr('متطلبات تحليل السير') + ': ' + uT(o.title), `<p class="small muted">${esc(tr('تُقاس كل سيرة بهذه المتطلبات فقط، وما عداها لا يدخل في الدرجة. أُخذت من الوصف الوظيفي ومتطلبات الوظيفة، وعدّلها كما تريد.'))}</p>
     <div class="fg">${field('المهارات المطلوبة (سطر لكل مهارة)', `<textarea name="must" rows="6" placeholder="${esc(tr('مثال: إعداد مسيرات الرواتب'))}">${esc(lines(r.must))}</textarea>`, 'wide')}
     ${field('مهارات مفضلة (ميزة إضافية)', `<textarea name="nice" rows="3">${esc(lines(r.nice))}</textarea>`, 'wide')}
     ${field('أقل سنوات خبرة', inp('years', r.years == null ? '' : r.years, 'type="number" min="0" max="40" inputmode="numeric"'))}
@@ -93,12 +93,12 @@ async function cvAnalyse(c, o, fileId) {
 function cvResultHtml(m) {
   if (!m) return '';
   const b = CV_BAND[m.band] || ['—', ''];
-  const ev = list => list.map(x => `<li><b data-nt>${esc(x.term)}</b> <span class="small muted" dir="auto">«${esc(x.evidence)}»</span></li>`).join('');
+  const ev = list => list.map(x => `<li><b data-nt>${esc(x.term)}</b> <span class="small muted" dir="auto">«${esc(uT(x.evidence))}»</span></li>`).join('');
   return `<div class="row" style="gap:12px;align-items:center"><div class="cvscore ${b[1]}"><span class="num">${m.score == null ? '—' : m.score}</span><small>/100</small></div>
       <div><b>${esc(tr(b[0]))}</b><div class="small muted">${esc(tr('الملف'))}: <span dir="auto">${esc(m.file || '')}</span></div></div></div>
     ${tbl([{ t: 'البند', h: p => esc(tr(CV_PART[p.k])) }, { t: 'الوزن', r: 1, h: p => `<span class="num">${Math.round(p.w)}</span>` }, { t: 'المحقق', r: 1, h: p => `<b class="num">${Math.round(p.got * 100)}%</b>` },
       { t: 'التفصيل', h: p => p.k === 'years' ? `<span class="num">${m.years}</span> ${esc(tr('من'))} <span class="num">${m.req.years}</span> ${esc(tr('سنوات'))}` : p.k === 'edu' ? esc(tr(CV_EDU[m.edu] || 'لم يُذكر')) + ' / ' + esc(tr(CV_EDU[m.req.edu]))
-        : p.k === 'langs' ? (m.req.langs || []).map(l => `${(m.langs || []).includes(l) ? '✓' : '✗'} ${esc(tr(CV_LANG[l]))}`).join(' · ') : p.k === 'certs' ? (m.req.certs || []).map(x => `${(m.certs || []).includes(x) ? '✓' : '✗'} ${esc(cvSkill(x))}`).join(' · ') : `<span class="num">${esc(p.detail)}</span>` }], m.parts, {})}
+        : p.k === 'langs' ? (m.req.langs || []).map(l => `${(m.langs || []).includes(l) ? '✓' : '✗'} ${esc(tr(CV_LANG[l]))}`).join(' · ') : p.k === 'certs' ? (m.req.certs || []).map(x => `${(m.certs || []).includes(x) ? '✓' : '✗'} ${esc(cvSkill(x))}`).join(' · ') : `<span class="num">${esc(uT(p.detail))}</span>` }], m.parts, {})}
     ${m.matched.length ? `<h3>${esc(tr('ما وُجد من المطلوب'))}</h3><ul class="cvev">${ev(m.matched)}</ul>` : ''}
     ${m.missing.length ? `<h3>${esc(tr('ما لم يُذكر في السيرة'))}</h3><p>${m.missing.map(x => `<span class="badge bad" data-nt>${esc(x)}</span>`).join(' ')}</p>` : ''}
     ${m.nice_matched.length ? `<h3>${esc(tr('ميزات مفضلة موجودة'))}</h3><ul class="cvev">${ev(m.nice_matched)}</ul>` : ''}
@@ -108,7 +108,7 @@ function cvResultHtml(m) {
       ${!m.unrelated.length && !m.personal.length ? `<div>${esc(tr('لا شيء.'))}</div>` : ''}</div>
     <p class="small muted">${esc(tr('التحليل يساعد في الفرز ولا يرفض أحدا: الاسم والعمر والجنس والجنسية والحالة الاجتماعية لا تدخل في الدرجة، والقرار للموارد البشرية بعد قراءة السيرة.'))}</p>`;
 }
-function cvShow(c, m) { modal(tr('تحليل السيرة') + ': ' + c.full_name, cvResultHtml(m), { wide: true, ok: 'إغلاق', onOk: () => {} }); }
+function cvShow(c, m) { modal(tr('تحليل السيرة') + ': ' + uT(c.full_name), cvResultHtml(m), { wide: true, ok: 'إغلاق', onOk: () => {} }); }
 
 // ---- every candidate of an opening with a CV, one after another ----
 async function cvAnalyseAll(o, cands, btn) {
@@ -132,7 +132,7 @@ function cvShortlist(o, cands) {
     return rs.length ? `<div class="tw"><table><thead><tr>${COLS.map(([, t]) => `<th>${esc(tr(t))}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr>${COLS.map(([k]) =>
       `<td${['phone', 'email', 'score', 'years', 'i'].includes(k) ? ' class="num" dir="ltr"' : ''}${k === 'name' || k === 'found' || k === 'missing' || k === 'nice' ? ' data-nt' : ''}>${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
       : `<p class="muted">${esc(tr('لا يوجد مرشحون بهذه المطابقة. حلّل السير أولا أو اختر مستوى أقل.'))}</p>`; };
-  const d = modal(tr('ملف المرشحين المفروزين') + ': ' + o.title, `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">${field('من يدخل الملف', `<select id="cvlv">${Object.entries(LV).map(([k, v]) => opt(k, tr(v[1]), 'high')).join('')}</select>`)}
+  const d = modal(tr('ملف المرشحين المفروزين') + ': ' + uT(o.title), `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">${field('من يدخل الملف', `<select id="cvlv">${Object.entries(LV).map(([k, v]) => opt(k, tr(v[1]), 'high')).join('')}</select>`)}
       <button type="button" class="btn" id="cvpr">${esc(tr('طباعة / PDF'))}</button></div><p class="small muted" id="cvn"></p><div id="cvsl"></div>
     <p class="small muted">${esc(tr('مرتبون من الأعلى مطابقة. الدرجة من متطلبات الوظيفة فقط؛ الاسم والجوال للتواصل ولا يدخلان في التقييم. الملف فيه بيانات شخصية: احفظه في مكان آمن ولا ترسله خارج المنشأة.'))}</p>`, {
     wide: true, ok: 'تنزيل Excel', onOk: () => { const lv = $('#cvlv', d).value, rs = pick(lv).map(row); if (!rs.length) throw new Error(tr('لا يوجد مرشحون بهذه المطابقة'));
@@ -142,7 +142,7 @@ function cvShortlist(o, cands) {
     $('#cvn', d).textContent = tr('في الملف') + ` ${n} ` + tr('من') + ` ${an} ` + tr('حُللت سيرهم') + (an < cands.length ? ` · ${cands.length - an} ` + tr('لم تُحلل سيرهم بعد') : '');
     $('#cvsl', d).innerHTML = table(lv); };
   $('#cvlv', d).onchange = draw; draw();
-  $('#cvpr', d).onclick = () => { const box = document.createElement('div'); box.innerHTML = `<h2>${esc(tr('ملف المرشحين المفروزين'))}: ${esc(o.title)}</h2><p class="small">${esc($('#cvlv', d).selectedOptions[0].textContent)} · ${esc(today())}</p>` + table($('#cvlv', d).value);
+  $('#cvpr', d).onclick = () => { const box = document.createElement('div'); box.innerHTML = `<h2>${esc(tr('ملف المرشحين المفروزين'))}: ${esc(uT(o.title))}</h2><p class="small">${esc($('#cvlv', d).selectedOptions[0].textContent)} · ${esc(today())}</p>` + table($('#cvlv', d).value);
     const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('ملف المرشحين المفروزين')); doc.appendChild(box);
     printWith(doc, '@page{size:A4 landscape;margin:10mm}'); };   // 13 columns: landscape
 }
@@ -199,7 +199,7 @@ function mailInboxHtml(apps, ops) {
     ${tbl([{ t: 'المرسل', h: a => `<b data-nt>${esc(a.from_name || '')}</b><div class="small muted" dir="ltr">${esc(a.from_email || '')}${a.phone ? ' · ' + esc(a.phone) : ''}</div>` },
       { t: 'الموضوع', h: a => `<span data-nt dir="auto">${esc(a.subject || '')}</span>` }, { t: 'السيرة', h: a => `<a href="#" data-mao="${a.id}" dir="auto">${esc(a.file_name)}</a>` },
       { t: 'وصلت', h: a => `<span class="num small">${esc(saT(a.received_at || a.created_at))}</span>` },
-      { t: '', h: a => `<div class="row" style="gap:4px;flex-wrap:nowrap"><select data-mas="${a.id}" aria-label="${esc(tr('الوظيفة'))}"><option value="">${esc(tr('اختر الوظيفة'))}</option>${open.map(o => opt(o.id, o.title, '')).join('')}</select>
+      { t: '', h: a => `<div class="row" style="gap:4px;flex-wrap:nowrap"><select data-mas="${a.id}" aria-label="${esc(tr('الوظيفة'))}"><option value="">${esc(tr('اختر الوظيفة'))}</option>${open.map(o => opt(o.id, uT(o.title), '')).join('')}</select>
         <button type="button" class="btn sm pri" data-maa="${a.id}">${esc(tr('إضافة'))}</button><button type="button" class="btn sm" data-mad="${a.id}">${esc(tr('تجاهل'))}</button></div>` }], apps, {})}</div>`;
 }
 function mailInboxBind(page) {

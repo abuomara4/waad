@@ -17,7 +17,7 @@ const ATT = { supportive: 'داعم', neutral: 'محايد', resistant: 'معا�
 const CM_CH = { meeting: 'اجتماع', email: 'بريد إلكتروني', report: 'تقرير', portal: 'بوابة العميل', chat: 'محادثة', letter: 'خطاب', other: 'أخرى' };
 const CM_FQ = { daily: 'يومي', weekly: 'أسبوعي', biweekly: 'كل أسبوعين', monthly: 'شهري', milestone: 'عند كل مرحلة', adhoc: 'عند الحاجة' };
 const pmoB = (M, s) => s ? `<span class="badge ${(M[s] || [])[1] || ''}">${esc(tr((M[s] || [s])[0]))}</span>` : '—';
-const pmoName = (em, id) => { const e = em && em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+const pmoName = (em, id) => { const e = em && em[id]; return e ? ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) : ''; };
 const pmoTxt = v => v ? `<div class="small" data-nt style="white-space:pre-wrap">${esc(v)}</div>` : '<span class="muted">—</span>';
 const pmoUid = () => (S.session && S.session.user && S.session.user.id) || '';
 const pmoSet = () => (S.company || {}).pmo_settings || {};
@@ -55,7 +55,7 @@ VIEWS['#/pmo'] = async (page, arg, q) => {
       .map(([x, n]) => `<div class="card kpi"><div class="muted small">${esc(tr(x))}</div><div class="v num ${n ? 'bad' : ''}">${n}</div></div>`).join('')}</div>
     ${card('طلبات بانتظار القرار', rq.length, tbl([{ t: 'الطلب', h: r => `<span class="num small">${esc(r.no)}</span> <b data-nt>${esc(r.title)}</b>` }, { t: 'التكلفة التقديرية', r: 1, h: r => money(r.est_cost) }, { t: 'التقييم', r: 1, h: r => r.score == null ? '—' : `<span class="num">${r.score}</span>` }, { t: 'الحالة', h: r => pmoB(PRQ_ST, r.status) }], rq, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd0')}
     ${card('بوابات بانتظار الاعتماد', gates.length, tbl([{ t: 'المشروع', h: g => pl(g.project_id) }, { t: 'المرحلة', h: g => `<b data-nt>${esc(g.name)}</b>` }, { t: 'طلبها', h: g => esc(g.gate_req_name || '') }], gates, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd1')}
-    ${card('تقارير حالة للمراجعة', psr.length, tbl([{ t: 'المشروع', h: s => pl(s.project_id) }, { t: 'الفترة', h: s => fdate(s.period_from) + ' – ' + fdate(s.period_to) }, { t: 'العام', h: s => ragDot(s.overall || 'none') }, { t: 'أعدّه', h: s => esc(s.prepared_name || '') }], psr, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd2')}
+    ${card('تقارير حالة للمراجعة', psr.length, tbl([{ t: 'المشروع', h: s => pl(s.project_id) }, { t: 'الفترة', h: s => fdate(s.period_from) + ' – ' + fdate(s.period_to) }, { t: 'العام', h: s => ragDot(s.overall || 'none') }, { t: 'أعدّه', h: s => esc(uT(s.prepared_name) || '') }], psr, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd2')}
     ${card('خطوط أساس للاعتماد', bls.length, tbl([{ t: 'المشروع', h: x => pl(x.project_id) }, { t: 'خط الأساس', h: x => `<span class="num">${x.no}</span> <span data-nt>${esc(x.name)}</span>` }, { t: 'حفظه', h: x => esc(x.set_name || '') }], bls, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd3')}
     ${card('قضايا متأخرة أو مصعّدة', hot.length, tbl([{ t: 'المشروع', h: i => pl(i.project_id) }, { t: 'القضية', h: i => `<span class="num small">${esc(i.no)}</span> <b data-nt>${esc(i.title)}</b>${i.escalated ? ` <span class="badge bad">${esc(tr('مصعّدة'))}</span>` : ''}` }, { t: 'الأولوية', h: i => esc(tr(ISS_P[i.priority])) }, { t: 'الموعد', h: i => fdate(i.due_date) }], hot, { page: false, search: false, onRow: true, empty: 'لا شيء' }), 'pd4')}
     ${cfg.psr ? card('مشاريع بلا تقرير حالة لهذه الفترة', missing.length, tbl([{ t: 'المشروع', h: p => pl(p.id) }], missing, { page: false, search: false, onRow: true, empty: 'كل المشاريع الجارية قدمت تقريرها' }), 'pd5') : ''}`;
@@ -75,7 +75,7 @@ VIEWS['#/projreq'] = async page => {
 async function prqList(b, office) {
   const rows = await db.get('project_requests', Object.assign(C(), office ? { order: 'created_at.desc' } : { requested_by: 'eq.' + pmoUid(), order: 'created_at.desc' }));
   b.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn pri" id="prqn">${esc(tr('طلب مشروع جديد'))}</button></div>
-    <div class="card" id="prql">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العنوان', h: r => `<b data-nt>${esc(r.title)}</b>` }, ...(office ? [{ t: 'مقدم الطلب', h: r => esc(r.requested_name || '') }] : []),
+    <div class="card" id="prql">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العنوان', h: r => `<b data-nt>${esc(r.title)}</b>` }, ...(office ? [{ t: 'مقدم الطلب', h: r => esc(uT(r.requested_name) || '') }] : []),
       { t: 'التكلفة التقديرية', r: 1, h: r => money(r.est_cost) }, { t: 'التقييم', r: 1, h: r => r.score == null ? '—' : `<span class="num">${r.score}</span>` }, { t: 'الحالة', h: r => pmoB(PRQ_ST, r.status) }],
       rows, { onRow: true, empty: 'لا توجد طلبات' })}<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="prqx">${esc(tr('تصدير'))}</button></div></div>`;
   $('#prqn', b).onclick = () => prqForm(null);
@@ -88,8 +88,8 @@ async function prqForm(r) {
     prjOffice() ? namesMap() : {}]);
   const ta = (n, l, ph) => field(l, `<textarea name="${n}" rows="3" maxlength="4000"${ph ? ` placeholder="${esc(tr(ph))}"` : ''}>${esc(v[n] || '')}</textarea>`, 'wide');
   const d = modal(r ? tr('تعديل طلب المشروع') : tr('طلب مشروع جديد'), `<div class="fg">${field('عنوان المشروع المقترح', inp('title', v.title, 'required maxlength="150"'), 'wide')}
-      ${field('الإدارة', `<select name="department_id">${none(v.department_id)}${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || x.name, v.department_id)).join('')}</select>`)}
-      ${prjOffice() ? field('الراعي', `<select name="sponsor_emp">${none(v.sponsor_emp)}${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name, v.sponsor_emp)).join('')}</select>`) + field('البرنامج', `<select name="program_id">${none(v.program_id)}${pgs.map(x => opt(x.id, x.no + ' ' + x.name, v.program_id)).join('')}</select>`) : ''}
+      ${field('الإدارة', `<select name="department_id">${none(v.department_id)}${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || uN(x.name), v.department_id)).join('')}</select>`)}
+      ${prjOffice() ? field('الراعي', `<select name="sponsor_emp">${none(v.sponsor_emp)}${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, uT(e.full_name), v.sponsor_emp)).join('')}</select>`) + field('البرنامج', `<select name="program_id">${none(v.program_id)}${pgs.map(x => opt(x.id, x.no + ' ' + uN(x.name), v.program_id)).join('')}</select>`) : ''}
       ${ta('need', 'الحاجة أو المشكلة', 'لماذا نحتاج هذا المشروع الآن؟')}${ta('objectives', 'الأهداف')}${ta('scope', 'النطاق المبدئي')}${ta('alternatives', 'البدائل التي دُرست')}${ta('risks', 'المخاطر')}
       ${field('التكلفة التقديرية للتنفيذ', inp('est_cost', v.est_cost, 'type="number" min="0" step="0.01"'))}${field('العائد السنوي المتوقع (إيراد أو وفر)', inp('est_benefit', v.est_benefit, 'type="number" min="0" step="0.01"'))}
       ${field('تكلفة التشغيل السنوية بعد التنفيذ', inp('est_opex', v.est_opex, 'type="number" min="0" step="0.01"'))}${field('مدة دراسة الجدوى بالسنوات', inp('years', v.years, 'type="number" min="1" max="30"'))}
@@ -106,11 +106,11 @@ async function prqOpen(r, office) {
   const x = PMO.feas({ cost: r.est_cost, benefit: r.est_benefit, opex: r.est_opex, years: r.years, rate: r.discount_pct }), mine = r.requested_by === pmoUid();
   const row = (t, v) => `<tr><th style="width:32%">${esc(tr(t))}</th><td>${v}</td></tr>`;
   const d = modal(tr('طلب مشروع') + ' ' + r.no, `<div id="prqv"><h3 data-nt>${esc(r.title)}</h3><table class="tbl small"><tbody>
-      ${row('الحالة', pmoB(PRQ_ST, r.status))}${row('مقدم الطلب', esc(r.requested_name || ''))}${row('الحاجة أو المشكلة', pmoTxt(r.need))}${row('الأهداف', pmoTxt(r.objectives))}${row('النطاق المبدئي', pmoTxt(r.scope))}
+      ${row('الحالة', pmoB(PRQ_ST, r.status))}${row('مقدم الطلب', esc(uT(r.requested_name) || ''))}${row('الحاجة أو المشكلة', pmoTxt(r.need))}${row('الأهداف', pmoTxt(r.objectives))}${row('النطاق المبدئي', pmoTxt(r.scope))}
       ${row('البدائل التي دُرست', pmoTxt(r.alternatives))}${row('المخاطر', pmoTxt(r.risks))}${row('التكلفة التقديرية للتنفيذ', money(r.est_cost))}${row('العائد السنوي المتوقع (إيراد أو وفر)', money(r.est_benefit))}
       ${row('تكلفة التشغيل السنوية بعد التنفيذ', money(r.est_opex))}${row('مدة دراسة الجدوى بالسنوات', `<span class="num">${r.years || '—'}</span>`)}${row('معدل الخصم السنوي % (تحدده المنشأة)', `<span class="num">${r.discount_pct ?? '—'}</span>`)}
       ${row('مؤشرات الجدوى', prqFeas(x))}${row('البدء المرغوب', fdate(r.start_wanted))}${row('التقييم', r.score == null ? '—' : `<b class="num">${r.score}</b> / 100 · ${esc(r.scored_name || '')}`)}
-      ${r.reviewed_name ? row('أوصى به', esc(r.reviewed_name) + ' · ' + fdate(saT(r.reviewed_at).slice(0, 10))) : ''}${r.decided_name ? row('القرار', esc(r.decided_name) + ' · ' + fdate(saT(r.decided_at).slice(0, 10))) : ''}${r.decision_note ? row('ملاحظة القرار', pmoTxt(r.decision_note)) : ''}
+      ${r.reviewed_name ? row('أوصى به', esc(r.reviewed_name) + ' · ' + fdate(saT(r.reviewed_at).slice(0, 10))) : ''}${r.decided_name ? row('القرار', esc(uT(r.decided_name)) + ' · ' + fdate(saT(r.decided_at).slice(0, 10))) : ''}${r.decision_note ? row('ملاحظة القرار', pmoTxt(r.decision_note)) : ''}
       ${r.project_id ? row('المشروع', `<a href="#/projects/${r.project_id}">${esc(tr('فتح المشروع'))}</a>`) : ''}</tbody></table></div>
     ${office && ['submitted', 'reviewed'].includes(r.status) && crit.length ? `<div class="card"><h3>${esc(tr('التقييم بالمعايير الموزونة (0 إلى 5)'))}</h3>${crit.map(c => field(c.name + ' (' + tr('الوزن') + ' ' + c.weight + ')', `<select data-cs="${c.id}"><option value="">—</option>${[0, 1, 2, 3, 4, 5].map(n => opt(n, String(n), (r.scores || {})[c.id])).join('')}</select>`)).join('')}
       <button type="button" class="btn sm" id="prqs">${esc(tr('حفظ التقييم'))}</button></div>` : ''}
@@ -128,7 +128,7 @@ async function prqOpen(r, office) {
   if ($('#prqr', d)) $('#prqr', d).onclick = () => why('return', 'إعادة للاستكمال');
   if ($('#prqj', d)) $('#prqj', d).onclick = () => why('reject', 'رفض');
   if ($('#prqc', d)) $('#prqc', d).onclick = async () => { const em = await namesMap();
-    modal(tr('فتح المشروع ومركز تكلفته'), `<div class="fg">${field('اسم المشروع', inp('name', r.title, 'maxlength="150"'), 'wide')}${field('مدير المشروع', `<select name="manager_id"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
+    modal(tr('فتح المشروع ومركز تكلفته'), `<div class="fg">${field('اسم المشروع', inp('name', r.title, 'maxlength="150"'), 'wide')}${field('مدير المشروع', `<select name="manager_id"><option value="">—</option>${Object.values(em).filter(e => onJob(e)).map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')')).join('')}</select>`)}
       ${field('تاريخ البدء', inp('start_date', r.start_wanted, 'type="date"'))}</div><p class="small muted">${esc(tr('يُنشأ المشروع بموازنة التكلفة التقديرية للطلب ومركز تكلفة برقمه، في برنامج الطلب إن وُجد. شروط العقد مع العميل تضاف من تعديل المشروع.'))}</p>`,
       { ok: 'فتح المشروع', onOk: async f => { const id = await db.rpc('prq_convert', { p_id: r.id, p: f }); cache.cc = null; toast(tr('فُتح المشروع')); location.hash = '#/projects/' + id; } }); };
 }
@@ -167,7 +167,7 @@ async function pmoPrograms(b) {
 async function pmoProgramForm(g) {
   const v = g || { status: 'active' }, em = await namesMap(), es = Object.values(em).filter(e => !e.end_date || e.id === v.sponsor_emp || e.id === v.manager_emp);
   modal(g ? tr('تعديل البرنامج') : tr('برنامج جديد'), `<div class="fg">${field('اسم البرنامج', inp('name', v.name, 'required maxlength="150"'), 'wide')}${field('الهدف', `<textarea name="goal" rows="2" maxlength="2000">${esc(v.goal || '')}</textarea>`, 'wide')}
-      ${field('الراعي', `<select name="sponsor_emp">${none(v.sponsor_emp)}${es.map(e => opt(e.id, e.full_name, v.sponsor_emp)).join('')}</select>`)}${field('مدير البرنامج', `<select name="manager_emp">${none(v.manager_emp)}${es.map(e => opt(e.id, e.full_name, v.manager_emp)).join('')}</select>`)}
+      ${field('الراعي', `<select name="sponsor_emp">${none(v.sponsor_emp)}${es.map(e => opt(e.id, uT(e.full_name), v.sponsor_emp)).join('')}</select>`)}${field('مدير البرنامج', `<select name="manager_emp">${none(v.manager_emp)}${es.map(e => opt(e.id, uT(e.full_name), v.manager_emp)).join('')}</select>`)}
       ${field('موازنة البرنامج', inp('budget', v.budget, 'type="number" min="0" step="0.01"'))}${field('الحالة', `<select name="status">${Object.entries(PGM_S).map(([k, t]) => opt(k, tr(t), v.status)).join('')}</select>`)}
       ${field('من', inp('start_date', v.start_date, 'type="date"'))}${field('إلى', inp('end_date', v.end_date, 'type="date"'))}</div>`,
     { onOk: async f => { const id = await db.rpc('program_save', { p_company: S.cid, p: Object.assign({}, f, { id: g ? g.id : null }) }); toast(tr('تم الحفظ')); location.hash = '#/pmo?t=program&id=' + id; route(); } });
@@ -190,7 +190,7 @@ async function pmoProgram(b, id) {
   bindRows($('#pgt', b), mine, x => location.hash = '#/projects/' + x.p.id);
   $$('[data-pgr]', b).forEach(x => x.onclick = async ev => { ev.stopPropagation(); await db.rpc('project_program_set', { p_project: x.dataset.pgr, p_program: null }); toast(tr('تم')); route(); });
   $('#pga', b).onclick = () => { const free = rows.filter(x => x.program_id !== g.id);
-    modal(tr('إضافة مشروع'), field('المشروع', `<select name="p">${free.map(x => opt(x.p.id, x.p.no + ' · ' + x.p.name)).join('')}</select>`, 'wide'), { onOk: async f => { await db.rpc('project_program_set', { p_project: f.p, p_program: g.id }); toast(tr('تم')); route(); } }); };
+    modal(tr('إضافة مشروع'), field('المشروع', `<select name="p">${free.map(x => opt(x.p.id, x.p.no + ' · ' + uN(x.p.name))).join('')}</select>`, 'wide'), { onOk: async f => { await db.rpc('project_program_set', { p_project: f.p, p_program: g.id }); toast(tr('تم')); route(); } }); };
 }
 
 /* ----- settings and the weighted criteria ----- */
@@ -228,7 +228,7 @@ VIEWS['#/mypmo'] = async page => {
       { t: '', h: i => i.status === 'open' ? `<button type="button" class="btn sm" data-ist="${i.id}">${esc(tr('بدء المعالجة'))}</button>` : ['open', 'doing'].includes(i.status) ? `<button type="button" class="btn sm pri" data-isr="${i.id}">${esc(tr('تم الحل'))}</button>` : '' }], iss, { page: false, empty: 'لا قضايا مسندة إليك' })}</div>
     <div class="card" id="mpc"><h2>${esc(tr('مواثيق أنا راعيها'))}</h2>${tbl([{ t: 'الإصدار', h: c => `<span class="num">${c.version}</span>` }, { t: 'الغرض من المشروع', h: c => pmoTxt((c.body || {}).purpose) }, { t: 'الحالة', h: c => c.status === 'approved' ? `<span class="badge ok">${esc(tr('معتمد'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار اعتمادك'))}</span>` },
       { t: '', h: c => c.status === 'draft' ? `<button type="button" class="btn sm pri" data-cha="${c.project_id}">${esc(tr('اعتماد الميثاق'))}</button>` : '' }], chs, { page: false, search: false, empty: 'لا مواثيق' })}</div>`;
-  $$('[data-mtr]', page).forEach(x => x.onclick = () => { const t = mine.find(y => y.id === x.dataset.mtr); modal(t.title, `<div class="fg">${field('الحالة', `<select name="s">${Object.entries(TASK_STATUS).map(([k, w]) => opt(k, tr(w), t.status)).join('')}</select>`)}${field('ما تم', `<textarea name="n" rows="3" maxlength="1000">${esc(t.note || '')}</textarea>`, 'wide')}</div><p class="small muted">${esc(tr('يراها مدير المشروع على المهمة.'))}</p>`,
+  $$('[data-mtr]', page).forEach(x => x.onclick = () => { const t = mine.find(y => y.id === x.dataset.mtr); modal(uT(t.title), `<div class="fg">${field('الحالة', `<select name="s">${Object.entries(TASK_STATUS).map(([k, w]) => opt(k, tr(w), t.status)).join('')}</select>`)}${field('ما تم', `<textarea name="n" rows="3" maxlength="1000">${esc(t.note || '')}</textarea>`, 'wide')}</div><p class="small muted">${esc(tr('يراها مدير المشروع على المهمة.'))}</p>`,
     { onOk: async f => { await db.rpc('my_task_report', { p_id: t.id, p_status: f.s, p_note: blank(f.n) }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-ist]', page).forEach(x => x.onclick = async () => { await db.rpc('issue_step', { p_id: x.dataset.ist, p_status: 'doing', p_note: null }); toast(tr('تم')); route(); });
   $$('[data-isr]', page).forEach(x => x.onclick = () => modal(tr('حل القضية'), field('الحل', `<textarea name="n" rows="3" required maxlength="4000"></textarea>`, 'wide'), { onOk: async f => { await db.rpc('issue_step', { p_id: x.dataset.isr, p_status: 'resolved', p_note: f.n }); toast(tr('تم')); route(); } }));
@@ -272,7 +272,7 @@ async function prjStatusTab(body, p) {
   const rs = await db.get('project_status_reports', Object.assign(C(), { project_id: 'eq.' + p.id, order: 'period_from.desc' }));
   body.innerHTML = `<div class="row" style="margin-bottom:10px">${p.closed_at ? '' : `<button type="button" class="btn pri" id="psn">${esc(tr('تقرير حالة جديد'))}</button>`}</div>
     <div class="card" id="psl">${tbl([{ t: 'الفترة', h: s => `${esc(tr(s.kind === 'weekly' ? 'أسبوعي' : 'شهري'))} · ${fdate(s.period_from)} – ${fdate(s.period_to)}` }, { t: 'العام', h: s => ragDot(s.overall || 'none') }, { t: 'الوقت', h: s => ragDot(s.time_rag || 'none') }, { t: 'التكلفة', h: s => ragDot(s.cost_rag || 'none') }, { t: 'النطاق', h: s => ragDot(s.scope_rag || 'none') },
-      { t: 'أعدّه', h: s => esc(s.prepared_name || '') }, { t: 'الحالة', h: s => pmoB(PSR_S, s.status) }], rs, { onRow: true, empty: 'لا توجد تقارير حالة' })}</div>`;
+      { t: 'أعدّه', h: s => esc(uT(s.prepared_name) || '') }, { t: 'الحالة', h: s => pmoB(PSR_S, s.status) }], rs, { onRow: true, empty: 'لا توجد تقارير حالة' })}</div>`;
   if ($('#psn', body)) $('#psn', body).onclick = () => psrForm(p, null);
   bindRows($('#psl', body), rs, s => psrOpen(p, s));
 }
@@ -294,7 +294,7 @@ function psrOpen(p, s) {
       ${s.snapshot ? row('الإنجاز الفعلي / المخطط', `<span class="num">${n0(pg.actual)}%${pg.planned == null ? '' : ' / ' + pg.planned + '%'}</span>`) + row('موازنة التكلفة', money(sn.cost_budget)) + row('التكلفة الفعلية', money(sn.cost)) + row('قيمة العقد', money(sn.contract)) + row('المفوتر', money(sn.invoiced))
         + row('قضايا مفتوحة / مخاطر عالية', `<span class="num">${n0(sn.open_issues)} / ${n0(sn.high_risks)}</span>`) + row('نهاية الخطة الحالية', fdate(sn.finish)) : ''}
       ${row('الملخص وتعليق مدير المشروع', pmoTxt(s.summary))}${row('ما أُنجز في الفترة', pmoTxt(s.done_text))}${row('المخطط للفترة القادمة', pmoTxt(s.next_text))}${row('القضايا والمخاطر البارزة', pmoTxt(s.issues_text))}${row('القرارات المطلوبة من الإدارة', pmoTxt(s.decisions_text))}
-      ${row('أعدّه', esc(s.prepared_name || '') + (s.submitted_at ? ' · ' + fdate(saT(s.submitted_at).slice(0, 10)) : ''))}${s.reviewed_name ? row('راجعه', esc(s.reviewed_name) + ' · ' + fdate(saT(s.reviewed_at).slice(0, 10))) : ''}${s.review_note ? row('ملاحظة المراجعة', pmoTxt(s.review_note)) : ''}</tbody></table>
+      ${row('أعدّه', esc(uT(s.prepared_name) || '') + (s.submitted_at ? ' · ' + fdate(saT(s.submitted_at).slice(0, 10)) : ''))}${s.reviewed_name ? row('راجعه', esc(s.reviewed_name) + ' · ' + fdate(saT(s.reviewed_at).slice(0, 10))) : ''}${s.review_note ? row('ملاحظة المراجعة', pmoTxt(s.review_note)) : ''}</tbody></table>
       <div style="display:flex;justify-content:space-between;margin-top:30px"><div>${esc(tr('مدير المشروع'))}: ____________</div><div>${esc(tr('مكتب إدارة المشاريع'))}: ____________</div></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" id="psp">${esc(tr('طباعة'))}</button>
       ${['draft', 'returned'].includes(s.status) && !p.closed_at ? `<button type="button" class="btn" id="pse">${esc(tr('تعديل'))}</button><button type="button" class="btn pri" id="pss">${esc(tr('تقديم للمكتب'))}</button>` : ''}
@@ -312,7 +312,7 @@ async function prjCharterTab(body, p) {
   const B = (c && c.body) || {}, live = !p.closed_at;
   body.innerHTML = `<div class="card" id="chv"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2>${esc(tr('ميثاق المشروع'))}${c ? ` <span class="small muted">${esc(tr('الإصدار'))} <span class="num">${c.version}</span></span> ` + (c.status === 'approved' ? `<span class="badge ok">${esc(tr('معتمد'))}</span>` : `<span class="badge wait">${esc(tr('مسودة'))}</span>`) : ''}</h2>
         <div class="row" style="gap:6px">${live ? `<button type="button" class="btn sm" id="che">${esc(tr(c ? 'تعديل الميثاق' : 'كتابة الميثاق'))}</button>` : ''}${c && c.status !== 'approved' && prjOffice() ? `<button type="button" class="btn sm pri" id="cha">${esc(tr('اعتماد الميثاق'))}</button>` : ''}<button type="button" class="btn sm" id="chp">${esc(tr('طباعة'))}</button></div></div>
-      ${c ? `<p class="small muted">${esc(tr('الراعي'))}: ${esc(pmoName(em, c.sponsor_emp) || '—')} · ${esc(tr('أعدّه'))}: ${esc(c.prepared_name || '')}${c.approved_name ? ' · ' + esc(tr('اعتمده')) + ': ' + esc(c.approved_name) + ' ' + fdate(saT(c.approved_at).slice(0, 10)) : ''}</p>
+      ${c ? `<p class="small muted">${esc(tr('الراعي'))}: ${esc(pmoName(em, c.sponsor_emp) || '—')} · ${esc(tr('أعدّه'))}: ${esc(uT(c.prepared_name) || '')}${c.approved_name ? ' · ' + esc(tr('اعتمده')) + ': ' + esc(uT(c.approved_name)) + ' ' + fdate(saT(c.approved_at).slice(0, 10)) : ''}</p>
         <table class="tbl small"><tbody>${CH_SEC.map(([k, t]) => `<tr><th style="width:28%">${esc(tr(t))}</th><td>${pmoTxt(B[k])}</td></tr>`).join('')}</tbody></table>
         ${(c.history || []).length ? `<details class="small"><summary>${esc(tr('الإصدارات السابقة المعتمدة'))} <span class="num">${c.history.length}</span></summary>${c.history.map(h => `<div class="card" style="margin:4px 0"><b>${esc(tr('الإصدار'))} <span class="num">${h.version}</span></b> · ${esc(h.approved_by || '')} ${fdate(saT(h.approved_at).slice(0, 10))}${CH_SEC.filter(([k]) => (h.body || {})[k]).map(([k, t]) => `<div><b>${esc(tr(t))}:</b> <span data-nt>${esc(h.body[k])}</span></div>`).join('')}</div>`).join('')}</details>` : ''}`
       : `<p class="muted small">${esc(tr('الميثاق يعرّف المشروع: غرضه وأهدافه ونطاقه وراعيه. يكتبه مدير المشروع ويعتمده الراعي أو مكتب المشاريع.'))}</p>`}</div>
@@ -327,19 +327,19 @@ async function prjCharterTab(body, p) {
   const emps = Object.values(em).filter(e => onJob(e));
   $('#chp', body).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h2 style="text-align:center">${esc(tr('ميثاق المشروع'))} · <span data-nt>${esc(p.no)} ${esc(p.name)}</span></h2>` + $('#chv', body).innerHTML + $('#shv', body).innerHTML + $('#cmv', body).innerHTML
     + `<div style="display:flex;justify-content:space-between;margin-top:30px"><div>${esc(tr('مدير المشروع'))}: ____________</div><div>${esc(tr('الراعي'))}: ____________</div></div>`; printBlock(n, tr('ميثاق المشروع') + ' ' + p.no); };
-  if ($('#che', body)) $('#che', body).onclick = () => modal(tr('ميثاق المشروع'), `<div class="fg">${field('الراعي', `<select name="sponsor_emp">${none(c && c.sponsor_emp)}${emps.map(e => opt(e.id, (LANG === 'en' && e.full_name_en) || e.full_name, c && c.sponsor_emp)).join('')}</select>`)}
+  if ($('#che', body)) $('#che', body).onclick = () => modal(tr('ميثاق المشروع'), `<div class="fg">${field('الراعي', `<select name="sponsor_emp">${none(c && c.sponsor_emp)}${emps.map(e => opt(e.id, (LANG === 'en' && e.full_name_en) || uT(e.full_name), c && c.sponsor_emp)).join('')}</select>`)}
       ${CH_SEC.map(([k, t]) => field(t, `<textarea name="b_${k}" rows="${k === 'purpose' ? 3 : 2}" maxlength="4000"${k === 'purpose' ? ' required' : ''}>${esc(B[k] || '')}</textarea>`, 'wide')).join('')}</div>
       ${c && c.status === 'approved' ? `<p class="small muted">${esc(tr('الميثاق معتمد: التعديل يصنع إصدارا جديدا يُعتمد من جديد، ويبقى المعتمد في السجل.'))}</p>` : ''}`,
     { wide: true, onOk: async f => { const b = {}; CH_SEC.forEach(([k]) => b[k] = f['b_' + k]); await db.rpc('charter_save', { p_project: p.id, p: { sponsor_emp: blank(f.sponsor_emp), body: b } }); toast(tr('تم الحفظ')); route(); } });
   if ($('#cha', body)) $('#cha', body).onclick = async () => { try { await db.rpc('charter_approve', { p_project: p.id }); toast(tr('اعتُمد الميثاق')); route(); } catch (e) { toast(errWords(e.message)); } };
   const shForm = s => { const v = s || { interest: 3, influence: 3, attitude: 'neutral' }, n5 = n => `<select name="${n}">${[1, 2, 3, 4, 5].map(i => opt(i, String(i), v[n])).join('')}</select>`;
-    modal(tr('صاحب مصلحة'), `<div class="fg">${field('الاسم', inp('name', v.name, 'maxlength="150"'))}${field('أو موظف من المنشأة', `<select name="employee_id">${none(v.employee_id)}${emps.map(e => opt(e.id, e.full_name, v.employee_id)).join('')}</select>`)}
+    modal(tr('صاحب مصلحة'), `<div class="fg">${field('الاسم', inp('name', v.name, 'maxlength="150"'))}${field('أو موظف من المنشأة', `<select name="employee_id">${none(v.employee_id)}${emps.map(e => opt(e.id, uT(e.full_name), v.employee_id)).join('')}</select>`)}
       ${field('الجهة', inp('org', v.org, 'maxlength="150"'))}${field('الدور في المشروع', inp('role_text', v.role_text, 'maxlength="150"'))}${field('التأثير (1–5)', n5('influence'))}${field('الاهتمام (1–5)', n5('interest'))}
       ${field('الموقف', `<select name="attitude">${Object.entries(ATT).map(([k, t]) => opt(k, tr(t), v.attitude)).join('')}</select>`)}${field('وسيلة التواصل', inp('contact', v.contact, 'maxlength="200"'))}${field('طريقة التعامل', `<textarea name="strategy" rows="2" maxlength="1000">${esc(v.strategy || '')}</textarea>`, 'wide')}</div>`,
       { onOk: async f => { await db.rpc('stakeholder_save', { p_project: p.id, p: Object.assign({}, f, { id: s ? s.id : null }) }); toast(tr('تم الحفظ')); route(); } }); };
   const cmForm = x => { const v = x || { channel: 'meeting', frequency: 'weekly' };
     modal(tr('بند تواصل'), `<div class="fg">${field('ما يُبلَّغ', inp('what', v.what, 'required maxlength="200"'))}${field('إلى', inp('audience', v.audience, 'required maxlength="200"'))}${field('الوسيلة', `<select name="channel">${Object.entries(CM_CH).map(([k, t]) => opt(k, tr(t), v.channel)).join('')}</select>`)}
-      ${field('الدورية', `<select name="frequency">${Object.entries(CM_FQ).map(([k, t]) => opt(k, tr(t), v.frequency)).join('')}</select>`)}${field('المسؤول', `<select name="owner_emp">${none(v.owner_emp)}${emps.map(e => opt(e.id, e.full_name, v.owner_emp)).join('')}</select>`)}${field('ملاحظة', inp('note', v.note, 'maxlength="500"'), 'wide')}</div>`,
+      ${field('الدورية', `<select name="frequency">${Object.entries(CM_FQ).map(([k, t]) => opt(k, tr(t), v.frequency)).join('')}</select>`)}${field('المسؤول', `<select name="owner_emp">${none(v.owner_emp)}${emps.map(e => opt(e.id, uT(e.full_name), v.owner_emp)).join('')}</select>`)}${field('ملاحظة', inp('note', v.note, 'maxlength="500"'), 'wide')}</div>`,
       { onOk: async f => { await db.rpc('comm_plan_save', { p_project: p.id, p: Object.assign({}, f, { id: x ? x.id : null }) }); toast(tr('تم الحفظ')); route(); } }); };
   if ($('#shn', body)) $('#shn', body).onclick = () => shForm(null);
   if ($('#cmn', body)) $('#cmn', body).onclick = () => cmForm(null);
@@ -360,8 +360,8 @@ async function prjIssuesTab(body, p) {
   const form = i => { const v = i || { priority: 'medium', category: 'other' }, emps = Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp);
     modal(tr('قضية'), `<div class="fg">${field('العنوان', inp('title', v.title, 'required maxlength="200"'), 'wide')}${field('التفاصيل', `<textarea name="detail" rows="3" maxlength="4000">${esc(v.detail || '')}</textarea>`, 'wide')}
       ${field('النوع', `<select name="category">${Object.entries(ISS_C).map(([k, t]) => opt(k, tr(t), v.category)).join('')}</select>`)}${field('الأولوية', `<select name="priority">${Object.entries(ISS_P).map(([k, t]) => opt(k, tr(t), v.priority)).join('')}</select>`)}
-      ${field('المسؤول عن الحل', `<select name="owner_emp">${none(v.owner_emp)}${emps.map(e => opt(e.id, (LANG === 'en' && e.full_name_en) || e.full_name, v.owner_emp)).join('')}</select>`)}${field('موعد الحل', inp('due_date', v.due_date, 'type="date"'))}
-      ${field('نشأت من مخاطرة', `<select name="risk_id">${none(v.risk_id)}${rk.map(r => opt(r.id, r.title, v.risk_id)).join('')}</select>`)}
+      ${field('المسؤول عن الحل', `<select name="owner_emp">${none(v.owner_emp)}${emps.map(e => opt(e.id, (LANG === 'en' && e.full_name_en) || uT(e.full_name), v.owner_emp)).join('')}</select>`)}${field('موعد الحل', inp('due_date', v.due_date, 'type="date"'))}
+      ${field('نشأت من مخاطرة', `<select name="risk_id">${none(v.risk_id)}${rk.map(r => opt(r.id, uT(r.title), v.risk_id)).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="escalated" style="width:auto"${v.escalated ? ' checked' : ''}> ${esc(tr('تصعيد إلى مكتب المشاريع'))}</label></div>`,
       { wide: true, onOk: async f => { await db.rpc('issue_save', { p_project: p.id, p: Object.assign({}, f, { id: i ? i.id : null }) }); toast(tr('تم الحفظ')); route(); } }); };
   if ($('#isn', body)) $('#isn', body).onclick = () => form(null);
@@ -387,7 +387,7 @@ async function prjBaselineTab(body, p) {
   body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2>${esc(tr('خط الأساس'))}</h2><div class="row" style="gap:6px">${live && !pend ? `<button type="button" class="btn sm pri" id="bln">${esc(tr('حفظ الخطة الحالية خط أساس'))}</button>` : ''}</div></div>
       <p class="small muted">${esc(tr('خط الأساس صورة من الخطة المعتمدة (التواريخ والموازنة) يُقارن بها ما يجري. يحفظه مدير المشروع ويعتمده مكتب المشاريع، وتغييره بعد ذلك يحتاج سببا (مثل أمر تغيير أو تمديد مدة).'))}</p>
       ${tbl([{ t: 'رقم', h: x => `<span class="num">${x.no}</span>` }, { t: 'الاسم', h: x => `<b data-nt>${esc(x.name)}</b>${x.reason ? `<div class="small muted" data-nt>${esc(x.reason)}</div>` : ''}` }, { t: 'حفظه', h: x => esc(x.set_name || '') + ' · ' + fdate(saT(x.set_at).slice(0, 10)) },
-        { t: 'الحالة', h: x => pmoB(BL_S, x.status) + (x.decided_name ? ` <span class="small muted">${esc(x.decided_name)}</span>` : '') },
+        { t: 'الحالة', h: x => pmoB(BL_S, x.status) + (x.decided_name ? ` <span class="small muted">${esc(uT(x.decided_name))}</span>` : '') },
         { t: '', h: x => x.status === 'proposed' && prjOffice() ? `<button type="button" class="btn sm pri" data-bla="${x.id}">${esc(tr('اعتماد'))}</button> <button type="button" class="btn sm" data-blj="${x.id}">${esc(tr('رفض'))}</button>` : '' }], bls, { page: false, search: false, empty: 'لم يُحفظ خط أساس بعد' })}</div>
     ${cmp ? `<div class="card" id="blc"><h2>${esc(tr('الخطة الحالية مقابل خط الأساس'))} <span class="small muted num">${cmp.baseline.no}</span> <span class="small" data-nt>${esc(cmp.baseline.name)}</span></h2>
       <div class="grid" style="margin-bottom:8px">${[['نهاية خط الأساس', fdate(cmp.project.base_finish)], ['النهاية حسب الخطة الحالية', fdate(cmp.project.finish)], ['الانحراف بالأيام', vd(cmp.project.finish_var)], ['موازنة خط الأساس', money(cmp.project.base_budget)], ['الموازنة الحالية', money(cmp.project.budget)]]

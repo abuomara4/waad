@@ -31,7 +31,7 @@ VIEWS['#/projects'] = async (page, arg) => {
   const [projs, pnl, em] = await Promise.all([db.get('projects', Object.assign(C(), { order: 'created_at.desc', limit: 500 })), db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), prjPeople()]);
   const rm = {}; pnl.forEach(r => rm[r.project_id] = r);
   const act = projs.filter(p => p.status === 'active'), sum = k => act.reduce((a, p) => a + n0((rm[p.id] || {})[k]), 0);
-  const nm = e => e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '—';
+  const nm = e => e ? ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) : '—';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المشاريع'))}</h1><div class="muted small">${esc(tr('ملف كل مشروع ومراحله ومهامه وساعات فريقه وتكلفته وربحيته من الدفاتر'))}</div></div>
       <div class="row"><a class="btn" href="#/portfolio">${esc(tr('محفظة المشاريع'))}</a>${prjOffice() ? `<a class="btn" href="#/resources">${esc(tr('إشغال الفريق'))}</a>` : ''}<a class="btn" href="#/mytime">${esc(tr('ساعات عملي'))}</a>${prjOffice() ? `<button class="btn pri" id="nprj">${esc(tr('مشروع جديد'))}</button>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">
@@ -40,7 +40,7 @@ VIEWS['#/projects'] = async (page, arg) => {
       <div class="card kpi"><div class="muted small">${esc(tr('المفوتر'))}</div><div class="v num">${money(sum('invoiced'))}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('التكلفة الفعلية'))}</div><div class="v num">${money(sum('cost') + sum('unposted_labor'))}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('الهامش المتوقع'))}</div><div class="v num ${sum('margin') < 0 ? 'bad' : 'ok'}">${money(sum('margin'))}</div></div></div>
-    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'المشروع', h: p => `<b>${esc(p.name)}</b><div class="small muted">${esc(nm(em[p.manager_id]))}${p.location ? ' · ' + esc(p.location) : ''}</div>` },
+    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'المشروع', h: p => `<b>${esc(uN(p.name))}</b><div class="small muted">${esc(nm(em[p.manager_id]))}${p.location ? ' · ' + esc(uN(p.location)) : ''}</div>` },
       { t: 'الحالة', h: p => prjBadge(p.status) + ' ' + prjFlags(rm[p.id] || {}, p) }, { t: 'الإنجاز', h: p => progBar((rm[p.id] || {}).progress) },
       { t: 'العقد', r: 1, h: p => money((rm[p.id] || {}).contract) }, { t: 'التكلفة', r: 1, h: p => money(n0((rm[p.id] || {}).cost) + n0((rm[p.id] || {}).unposted_labor)) },
       { t: 'الهامش المتوقع', r: 1, h: p => { const m = (rm[p.id] || {}).margin; return m == null ? '—' : `<span class="num ${n0(m) < 0 ? 'bad' : ''}">${money(m)}</span>`; } }],
@@ -56,12 +56,12 @@ async function projectForm(p) {
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   modal(p ? tr('تعديل المشروع') : tr('مشروع جديد'), `<div class="fg">
     ${field('اسم المشروع', inp('name', v.name, 'required maxlength="150"'), 'wide')}
-    ${field('العميل', `<select name="party_id">${none(v.party_id, tr('— بلا عميل —'))}${parties.filter(x => x.active !== false || x.id === v.party_id).map(x => opt(x.id, x.name, v.party_id)).join('')}</select>`)}
+    ${field('العميل', `<select name="party_id">${none(v.party_id, tr('— بلا عميل —'))}${parties.filter(x => x.active !== false || x.id === v.party_id).map(x => opt(x.id, uN(x.name), v.party_id)).join('')}</select>`)}
     ${field('نوع العقد', `<select name="billing">${Object.entries(PRJ_BILLING).map(([k, t]) => opt(k, tr(t), v.billing)).join('')}</select>`)}
     ${field('قيمة العقد', inp('contract_value', v.contract_value, 'type="number" step="0.01" min="0"'))}
     ${field('سعر الساعة (للعقد بالساعة)', inp('hourly_rate', v.hourly_rate, 'type="number" step="0.01" min="0"'))}
     ${field('موازنة التكلفة', inp('cost_budget', v.cost_budget, 'type="number" step="0.01" min="0"'))}
-    ${field('مدير المشروع', `<select name="manager_id">${none(v.manager_id)}${emps.map(e => opt(e.id, ((LANG === 'en' && e.full_name_en) || e.full_name) + ' (' + e.emp_no + ')', v.manager_id)).join('')}</select>`)}
+    ${field('مدير المشروع', `<select name="manager_id">${none(v.manager_id)}${emps.map(e => opt(e.id, ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) + ' (' + e.emp_no + ')', v.manager_id)).join('')}</select>`)}
     ${field('الموقع', inp('location', v.location, 'maxlength="200"'))}
     ${field('نسبة محتجز الضمان % (للمستخلصات)', inp('retention_pct', v.retention_pct || 0, 'type="number" step="0.01" min="0" max="100"'))}
     ${field('يُحسب المحتجز على', `<select name="retention_base">${opt('excl', tr('قيمة المستخلص قبل الضريبة'), v.retention_base)}${opt('incl', tr('إجمالي الفاتورة شاملا الضريبة'), v.retention_base)}</select>`)}
@@ -70,7 +70,7 @@ async function projectForm(p) {
     ${field('تاريخ البدء', inp('start_date', v.start_date, 'type="date"'))}
     ${field('تاريخ التسليم', inp('due_date', v.due_date, 'type="date"'))}
     ${p ? field('تاريخ الاستلام الفعلي (التسليم للعميل)', inp('handover_date', v.handover_date, 'type="date"')) + field('فترة ضمان العيوب بالأشهر', inp('defects_months', v.defects_months ?? '', 'type="number" min="0" max="120"'))
-      : tpls.length ? field('خطة من قالب', `<select name="tpl"><option value="">${esc(tr('— بدون قالب —'))}</option>${tpls.map(t => opt(t.id, t.name)).join('')}</select>`) : ''}
+      : tpls.length ? field('خطة من قالب', `<select name="tpl"><option value="">${esc(tr('— بدون قالب —'))}</option>${tpls.map(t => opt(t.id, uN(t.name))).join('')}</select>`) : ''}
     ${typeof prjFormX === 'function' ? prjFormX(v, deps) : ''}${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
     <p class="muted small">${esc(tr('يُنشأ للمشروع مركز تكلفة برقمه تلقائيا؛ اختره في فواتير المبيعات والمشتريات وأوامر الشراء والعهد ليُحمَّل عليه.'))}</p>`, {
     wide: true, onOk: async (f, dlg) => {
@@ -99,15 +99,15 @@ async function projectView(page, id) {
   if (!p) { page.innerHTML = `<div class="note">${esc(tr('المشروع غير موجود'))}</div>`; return; }
   const r = pnl.find(x => x.project_id === id) || {}, pg = r.progress || {};
   const pm = {}; parties.forEach(x => pm[x.id] = x.name);
-  const nm = e => e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '—';
+  const nm = e => e ? ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) : '—';
   const msName = mid => (ms.find(m => m.id === mid) || {}).name || '';
   const liveEmps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const TABS = [['over', 'نظرة عامة'], ...(p.billing === 'claims' ? [['claims', 'البنود والمستخلصات']] : []), ['plan', 'المراحل والمهام'], ['gantt', 'الجدول الزمني'], ['hours', 'ساعات العمل'], ['team', 'الفريق'], ['changes', 'أوامر التغيير'], ['risks', 'المخاطر'],
     ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : []), ...(typeof prjTabsN === 'function' ? prjTabsN(p) : []), ...(typeof prjTabsY === 'function' ? prjTabsY(p) : [])];
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
-  page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(p.name)} <span class="muted num small">${esc(p.no)}</span></h1>
-      <div class="muted small">${prjBadge(p.status)} ${prjFlags(r, p)} · ${esc(tr(PRJ_BILLING[p.billing] || p.billing))}${p.party_id ? ' · ' + esc(pm[p.party_id] || '') : ''}${p.manager_id ? ' · ' + esc(tr('مدير المشروع')) + ': ' + esc(nm(em[p.manager_id])) : ''}${p.location ? ' · ' + esc(p.location) : ''}${p.due_date ? ' · ' + esc(tr('التسليم')) + ' ' + fdate(p.due_date) : ''}</div></div>
+  page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(uN(p.name))} <span class="muted num small">${esc(p.no)}</span></h1>
+      <div class="muted small">${prjBadge(p.status)} ${prjFlags(r, p)} · ${esc(tr(PRJ_BILLING[p.billing] || p.billing))}${p.party_id ? ' · ' + esc(pm[p.party_id] || '') : ''}${p.manager_id ? ' · ' + esc(tr('مدير المشروع')) + ': ' + esc(nm(em[p.manager_id])) : ''}${p.location ? ' · ' + esc(uN(p.location)) : ''}${p.due_date ? ' · ' + esc(tr('التسليم')) + ' ' + fdate(p.due_date) : ''}</div></div>
       <div class="row"><button class="btn" id="pportal">${esc(tr('رابط للعميل'))}</button>${prjOffice() ? `<button class="btn" id="pedit">${esc(tr('تعديل'))}</button>` : ''}</div></div>
     <div class="seg" style="margin-bottom:12px">${TABS.map(([k, t]) => `<a class="${tab === k ? 'on' : ''}" href="#/projects/${id}?t=${k}">${esc(tr(t))}${k === 'hours' && pend.some(x => x.project_id === id) ? ` <span class="badge wait num">${pend.filter(x => x.project_id === id).length}</span>` : ''}</a>`).join('')}</div>
     <div id="pbody"></div>`;
@@ -117,8 +117,8 @@ async function projectView(page, id) {
   // 0303: the IT changes and tickets linked to this project (shown only when there are some; errors stay silent)
   db.rpc('project_it_items', { p_project: id }).then(x => { if (!x || !page.isConnected || (!(x.changes || []).length && !(x.tickets || []).length)) return;
     const c = document.createElement('div'); c.className = 'card'; c.style.marginTop = '14px';
-    c.innerHTML = `<h2>${esc(tr('أعمال التقنية المرتبطة'))}</h2>${(x.changes || []).map(r => `<div class="small">${esc(tr('تغيير'))} <span class="num">${esc(r.no)}</span> · ${esc(r.title)} <span class="badge">${esc(tr(typeof IT_CHS !== 'undefined' && IT_CHS[r.status] || r.status))}</span></div>`).join('')}
-      ${(x.tickets || []).map(r => `<div class="small">${esc(tr('طلب دعم'))} <span class="num">${esc(r.no)}</span> · ${esc(r.subject)} <span class="badge">${esc(tr(typeof IT_ST !== 'undefined' && IT_ST[r.status] || r.status))}</span></div>`).join('')}`;
+    c.innerHTML = `<h2>${esc(tr('أعمال التقنية المرتبطة'))}</h2>${(x.changes || []).map(r => `<div class="small">${esc(tr('تغيير'))} <span class="num">${esc(r.no)}</span> · ${esc(uT(r.title))} <span class="badge">${esc(tr(typeof IT_CHS !== 'undefined' && IT_CHS[r.status] || r.status))}</span></div>`).join('')}
+      ${(x.tickets || []).map(r => `<div class="small">${esc(tr('طلب دعم'))} <span class="num">${esc(r.no)}</span> · ${esc(uT(r.subject))} <span class="badge">${esc(tr(typeof IT_ST !== 'undefined' && IT_ST[r.status] || r.status))}</span></div>`).join('')}`;
     page.appendChild(c); }).catch(() => {});
 
   if (tab === 'over') {
@@ -133,8 +133,8 @@ async function projectView(page, id) {
         ${n0(r.unposted_labor) ? `<p class="small muted">${esc(tr('تكلفة ساعات معتمدة لم تُرحَّل بعد'))}: <span class="num">${money(r.unposted_labor)}</span></p>` : ''}</div>`;
     if ($('#pmat', body)) $('#pmat', body).onclick = async () => {
       const [items, whf] = await Promise.all([db.get('items', Object.assign(C(), { type: 'eq.stock', order: 'code' })), whField(null, 'يُصرف من مستودع')]);
-      modal(tr('صرف مواد للمشروع'), `<div class="fg">${field('الصنف', `<select name="item">${items.map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select>`)}${field('الكمية', inp('qty', '', 'type="number" step="0.001" min="0.001" required'))}
-          ${whf}${field('التاريخ', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${ms.length ? field('المرحلة', `<select name="milestone"><option value="">—</option>${ms.map(m => opt(m.id, m.name)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', '', 'maxlength="150"'), 'wide')}</div>
+      modal(tr('صرف مواد للمشروع'), `<div class="fg">${field('الصنف', `<select name="item">${items.map(i => opt(i.id, i.code + ' · ' + uN(i.name))).join('')}</select>`)}${field('الكمية', inp('qty', '', 'type="number" step="0.001" min="0.001" required'))}
+          ${whf}${field('التاريخ', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${ms.length ? field('المرحلة', `<select name="milestone"><option value="">—</option>${ms.map(m => opt(m.id, uN(m.name))).join('')}</select>`) : ''}${field('ملاحظة', inp('note', '', 'maxlength="150"'), 'wide')}</div>
           <p class="muted small">${esc(tr('قيد: من ح/ مواد مصروفة على المشاريع (5120) على مركز تكلفة المشروع، إلى ح/ المخزون، بمتوسط التكلفة.'))}</p>`,
         { ok: 'صرف', onOk: async f => { await db.rpc('stock_issue_project', { p_project: id, p_doc: { item: f.item, qty: +f.qty, warehouse: blank(f.warehouse), date: f.date, note: f.note, milestone: blank(f.milestone) } }); toast(tr('تم الترحيل')); route(); } });
     };
@@ -157,14 +157,14 @@ async function projectView(page, id) {
   if (tab === 'plan') {
     const col = s => tasks.filter(t => t.status === s), msCost = await db.rpc('project_milestone_costs', { p_project: id }).catch(() => ({}));
     body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المراحل'))}</h2><button class="btn sm pri" id="nms">${esc(tr('مرحلة جديدة'))}</button></div>
-        ${tbl([{ t: 'المرحلة', h: m => `<b>${esc(m.name)}</b>` }, { t: 'الوزن', r: 1, h: m => prjPct(m.weight) }, { t: 'من', h: m => fdate(m.start_date) }, { t: 'إلى', h: m => fdate(m.end_date) },
+        ${tbl([{ t: 'المرحلة', h: m => `<b>${esc(uN(m.name))}</b>` }, { t: 'الوزن', r: 1, h: m => prjPct(m.weight) }, { t: 'من', h: m => fdate(m.start_date) }, { t: 'إلى', h: m => fdate(m.end_date) },
           { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }, ...(typeof msBillCol === 'function' ? msBillCol(p, ms) : [])],
           ms, { empty: 'لا توجد مراحل، قسّم المشروع إلى مراحل بأوزان مجموعها 100%', onRow: true })}</div>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المهام'))}</h2><button class="btn sm pri" id="ntask">${esc(tr('مهمة جديدة'))}</button></div>
         <div class="kanban" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${Object.keys(TASK_STATUS).map(s => `<div class="kcol" data-col="${s}" style="background:var(--soft);border-radius:10px;padding:8px;min-height:120px">
           <div class="small" style="font-weight:700;margin-bottom:6px">${esc(tr(TASK_STATUS[s]))} <span class="num muted">${col(s).length}</span></div>
           ${col(s).map(t => `<div class="kcard card" draggable="true" data-t="${t.id}" style="padding:8px 10px;margin:0 0 6px;cursor:grab">
-            <div>${esc(t.title)}</div><div class="small muted">${esc(nm(em[t.assignee_id]))}${t.due_date ? ' · ' + fdate(t.due_date) : ''}${t.milestone_id ? ' · ' + esc(msName(t.milestone_id)) : ''}</div>${t.report_note ? `<div class="small" data-tnote><span data-nt>${esc(t.report_note)}</span> <span class="muted num">${esc(saT(t.reported_at).slice(0, 10))}</span></div>` : ''}
+            <div>${esc(uT(t.title))}</div><div class="small muted">${esc(nm(em[t.assignee_id]))}${t.due_date ? ' · ' + fdate(t.due_date) : ''}${t.milestone_id ? ' · ' + esc(msName(t.milestone_id)) : ''}</div>${t.report_note ? `<div class="small" data-tnote><span data-nt>${esc(t.report_note)}</span> <span class="muted num">${esc(saT(t.reported_at).slice(0, 10))}</span></div>` : ''}
             <div class="row" style="gap:4px;margin-top:4px">${s !== 'todo' ? `<button type="button" class="btn sm" data-mv="${t.id}" data-to="${s === 'done' ? 'doing' : 'todo'}" aria-label="${esc(tr('رجوع'))}">‹</button>` : ''}${s !== 'done' ? `<button type="button" class="btn sm" data-mv="${t.id}" data-to="${s === 'todo' ? 'doing' : 'done'}" aria-label="${esc(tr('التالي'))}">›</button>` : ''}
               <button type="button" class="btn sm" data-tedit="${t.id}">${esc(tr('تعديل'))}</button></div></div>`).join('')}</div>`).join('')}</div></div>`;
     const msForm = m => { const d = modal(m ? tr('تعديل المرحلة') : tr('مرحلة جديدة'), `<div class="fg">${field('اسم المرحلة', inp('name', m && m.name, 'required maxlength="150"'), 'wide')}
@@ -179,7 +179,7 @@ async function projectView(page, id) {
     if (typeof msBillBind === 'function') msBillBind(body);
     bindRows(body.querySelector('.card'), ms, m => msForm(m));
     const taskForm = t => { const d = modal(t ? tr('تعديل المهمة') : tr('مهمة جديدة'), `<div class="fg">${field('عنوان المهمة', inp('title', t ? t.title : '', 'required'), 'wide')}
-      ${field('المرحلة', `<select name="milestone_id">${none(t && t.milestone_id)}${ms.map(m => opt(m.id, m.name, t && t.milestone_id)).join('')}</select>`)}
+      ${field('المرحلة', `<select name="milestone_id">${none(t && t.milestone_id)}${ms.map(m => opt(m.id, uN(m.name), t && t.milestone_id)).join('')}</select>`)}
       ${field('المكلّف', `<select name="assignee_id">${none(t && t.assignee_id, tr('— بلا تكليف —'))}${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')', t && t.assignee_id)).join('')}</select>`)}
       ${field('تاريخ البداية', inp('start_date', t ? t.start_date || '' : '', 'type="date"'))}${field('تاريخ التسليم', inp('due_date', t ? t.due_date || '' : '', 'type="date"'))}
       ${field('المدة بالأيام (للمسار الحرج)', inp('duration_days', t && t.duration_days != null ? t.duration_days : '', 'type="number" min="0" max="3650"'))}
@@ -210,9 +210,12 @@ async function projectView(page, id) {
     const pos = d => ((new Date(d).getTime() - t0) / span * 100);
     const now = Date.now(), nowP = now >= t0 && now <= t1 ? ((now - t0) / span * 100) : null;
     const months = []; for (let d = new Date(ds[0].slice(0, 8) + '01'); d.getTime() < t1; d.setMonth(d.getMonth() + 1)) months.push(d.toISOString().slice(0, 7));
+    // time runs from the reading side (right to left in Arabic) for months, bars and the today line alike: they are placed by inline-start, and
+    // that side follows the element's OWN direction, so a .num (always left to right) is never the element that is placed (G35)
+    const every = Math.max(1, Math.ceil(months.length / 7));   // a month needs some 60 px beside the next one
     body.innerHTML = `<div class="card" style="overflow-x:auto"><div style="min-width:640px">
-      <div style="display:grid;grid-template-columns:200px 1fr;gap:6px;align-items:center"><div></div><div style="position:relative;height:18px">${months.map(m => { const x = Math.max(0, pos(m + '-01')); return `<span class="small muted num" style="position:absolute;inset-inline-start:${x}%">${esc(m)}</span>`; }).join('')}</div>
-      ${rows.map(x => `<div class="small" style="${x.k === 'm' ? 'font-weight:700' : 'padding-inline-start:12px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.name)}">${esc(x.name)}</div>
+      <div style="display:grid;grid-template-columns:200px 1fr;gap:6px;align-items:center"><div></div><div style="position:relative;height:18px">${months.map((m, i) => { const x = Math.max(0, pos(m + '-01')); return i % every || x > 91 ? '' : `<span class="small muted gm" style="position:absolute;inset-inline-start:${x}%"><span class="num">${esc(m)}</span></span>`; }).join('')}</div>
+      ${rows.map(x => `<div class="small" style="${x.k === 'm' ? 'font-weight:700' : 'padding-inline-start:12px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(uN(x.name))}">${esc(uN(x.name))}</div>
         <div style="position:relative;height:${x.k === 'm' ? 14 : 10}px;background:var(--line3);border-radius:4px">${x.s && x.e ? `<div style="position:absolute;inset-inline-start:${pos(x.s)}%;width:${Math.max(pos(x.e) - pos(x.s) + 864e5 / span * 100, 0.8)}%;top:0;bottom:0;border-radius:4px;background:${x.k === 'm' ? 'var(--prim,#1B6CC9)' : x.done === 'done' ? 'var(--ok,#16a34a)' : x.done === 'doing' ? 'var(--gold,#C9B27B)' : 'var(--muted)'}"></div>` : ''}
           ${nowP != null ? `<div style="position:absolute;inset-inline-start:${nowP}%;top:-3px;bottom:-3px;width:2px;background:var(--bad)"></div>` : ''}</div>`).join('')}</div>
       <p class="small muted" style="margin-top:10px">${esc(tr('الخط الأحمر = اليوم. المراحل بالأزرق، والمهام: الأخضر منجزة، والذهبي جارية، والرمادي لم تبدأ.'))}</p></div></div>` + cpmCard(tasks, p, off);
@@ -228,16 +231,16 @@ async function projectView(page, id) {
           ${p.billing === 'hourly' && can('sales') && toBill > 0 ? `<button class="btn sm" id="pinv">${esc(tr('فوترة الساعات المعتمدة'))}</button>` : ''}
           ${can('jepost') && n0(r.unposted_labor) > 0 ? `<button class="btn sm" id="plab">${esc(tr('ترحيل تكلفة الساعات'))}</button>` : ''}
           ${prjOffice() ? `<button class="btn sm pri" id="nts">${esc(tr('تسجيل ساعات'))}</button>` : ''}</div></div>
-        ${tbl([{ t: 'التاريخ', h: x => fdate(x.work_date) }, { t: 'الموظف', h: x => esc(nm(em[x.employee_id])) }, { t: 'المهمة', h: x => esc((tasks.find(t => t.id === x.task_id) || {}).title || '—') },
+        ${tbl([{ t: 'التاريخ', h: x => fdate(x.work_date) }, { t: 'الموظف', h: x => esc(nm(em[x.employee_id])) }, { t: 'المهمة', h: x => esc(uT((tasks.find(t => t.id === x.task_id) || {}).title) || '—') },
           { t: 'الساعات', r: 1, h: x => `<span class="num">${r2(x.hours)}</span>` }, { t: 'مفوترة', h: x => x.billable ? (x.invoice_id ? `<a class="badge ok" href="#/sales/${x.invoice_id}">${esc(tr('فُوترت'))}</a>` : `<span class="badge info">${esc(tr('قابلة'))}</span>`) : `<span class="badge">${esc(tr('داخلية'))}</span>` },
-          { t: 'الحالة', h: x => `<span class="badge ${TS_STATUS[x.status][1]}">${esc(tr(TS_STATUS[x.status][0]))}</span>${x.reject_note ? `<div class="small bad">${esc(x.reject_note)}</div>` : ''}` },
+          { t: 'الحالة', h: x => `<span class="badge ${TS_STATUS[x.status][1]}">${esc(tr(TS_STATUS[x.status][0]))}</span>${x.reject_note ? `<div class="small bad">${esc(uN(x.reject_note))}</div>` : ''}` },
           { t: 'التكلفة', r: 1, h: x => x.cost != null ? money(x.cost) : '' },
           { t: '', h: x => prjOffice() && !x.invoice_id && !x.cost_entry ? `<button class="btn sm danger" data-del="${x.id}">${esc(tr('حذف'))}</button>` : '' }], ts, { empty: 'لا توجد ساعات مسجلة' })}
         <p class="small muted">${esc(tr('تكلفة الساعة = (الأجر الشهري مع البدلات + حصة المنشأة في التأمينات الاجتماعية) ÷ 240 ساعة (30 يوما × 8 ساعات). الترحيل ينقل هذه التكلفة من الرواتب إلى مركز تكلفة المشروع دون تغيير إجمالي المصروف.'))}</p></div>`;
     bindTsPending(body);
     if ($('#nts', body)) $('#nts', body).onclick = () => modal(tr('تسجيل ساعات عمل'), `<div class="fg">
       ${field('الموظف', `<select name="employee_id" required>${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')')).join('')}</select>`)}
-      ${field('المهمة (اختياري)', `<select name="task_id"><option value="">${esc(tr('— بلا مهمة —'))}</option>${tasks.map(t => opt(t.id, t.title)).join('')}</select>`)}
+      ${field('المهمة (اختياري)', `<select name="task_id"><option value="">${esc(tr('— بلا مهمة —'))}</option>${tasks.map(t => opt(t.id, uT(t.title))).join('')}</select>`)}
       ${field('التاريخ', inp('work_date', today(), 'type="date" required max="' + today() + '"'))}
       ${field('عدد الساعات', inp('hours', '', 'type="number" step="0.25" min="0.25" max="24" required'))}
       ${field('قابلة للفوترة؟', `<select name="billable">${opt('true', tr('نعم'), p.billing === 'internal' ? 'false' : 'true')}${opt('false', tr('لا'), p.billing === 'internal' ? 'false' : 'true')}</select>`)}
@@ -281,7 +284,7 @@ const empHourEst = e => e ? (n0(e.basic) + n0(e.housing) + n0(e.transport)) / 24
 /* ---------- approval table shared by the project page and «ساعات عملي» ---------- */
 function tsPendingTable(rows) {
   return `<div class="tw"><table><thead><tr><th><input type="checkbox" id="tsall" aria-label="${esc(tr('تحديد الكل'))}"></th><th>${esc(tr('التاريخ'))}</th><th>${esc(tr('الموظف'))}</th><th>${esc(tr('المشروع'))}</th><th>${esc(tr('المهمة'))}</th><th class="r">${esc(tr('الساعات'))}</th><th>${esc(tr('ملاحظة'))}</th></tr></thead><tbody>
-    ${rows.map(x => `<tr><td><input type="checkbox" data-tsr="${x.id}" checked aria-label="${esc(tr('اعتماد'))}"></td><td>${fdate(x.date)}</td><td>${esc((LANG === 'en' && x.employee_en) || x.employee)}</td><td>${esc(x.project)}</td><td>${esc(x.task || '—')}</td><td class="r num">${r2(x.hours)}</td><td class="small">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>
+    ${rows.map(x => `<tr><td><input type="checkbox" data-tsr="${x.id}" checked aria-label="${esc(tr('اعتماد'))}"></td><td>${fdate(x.date)}</td><td>${esc((LANG === 'en' && x.employee_en) || uT(x.employee))}</td><td>${esc(uT(x.project))}</td><td>${esc(x.task || '—')}</td><td class="r num">${r2(x.hours)}</td><td class="small">${esc(uN(x.note) || '')}</td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn pri sm" id="tsok">${esc(tr('اعتماد المحدد'))}</button><button class="btn danger sm" id="tsno">${esc(tr('رفض المحدد'))}</button></div>`;
 }
 function bindTsPending(root) {
@@ -306,17 +309,17 @@ VIEWS['#/mytime'] = async page => {
     ${projs.length || !S.emp ? '' : `<div class="note">${esc(tr('لست ضمن فريق أي مشروع جارٍ. يضيفك مدير المشروع أو يكلّفك بمهمة.'))}</div>`}
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('ساعاتك آخر 7 أيام'))}</div><div class="v num">${r2(week)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('بانتظار الاعتماد'))}</div><div class="v num">${mine.filter(x => x.status === 'submitted').length}</div></div></div>
-    ${tbl([{ t: 'التاريخ', h: x => fdate(x.work_date) }, { t: 'المشروع', h: x => esc((pm[x.project_id] || {}).name || '') }, { t: 'الساعات', r: 1, h: x => `<span class="num">${r2(x.hours)}</span>` },
-      { t: 'ملاحظة', h: x => esc(x.note || '') }, { t: 'الحالة', h: x => `<span class="badge ${TS_STATUS[x.status][1]}">${esc(tr(TS_STATUS[x.status][0]))}</span>${x.reject_note ? `<div class="small bad">${esc(x.reject_note)}</div>` : ''}` },
+    ${tbl([{ t: 'التاريخ', h: x => fdate(x.work_date) }, { t: 'المشروع', h: x => esc(uN((pm[x.project_id] || {}).name) || '') }, { t: 'الساعات', r: 1, h: x => `<span class="num">${r2(x.hours)}</span>` },
+      { t: 'ملاحظة', h: x => esc(uN(x.note) || '') }, { t: 'الحالة', h: x => `<span class="badge ${TS_STATUS[x.status][1]}">${esc(tr(TS_STATUS[x.status][0]))}</span>${x.reject_note ? `<div class="small bad">${esc(uN(x.reject_note))}</div>` : ''}` },
       { t: '', h: x => x.status !== 'approved' ? `<button class="btn sm" data-wd="${x.id}">${esc(tr('سحب'))}</button>` : '' }], mine, { empty: 'لم تسجّل ساعات بعد' })}`;
   bindTsPending(page);
   if ($('#mtw', page)) $('#mtw', page).onclick = () => timeWeek(projs, mine);
   $$('[data-wd]', page).forEach(b => b.onclick = async () => { try { await db.rpc('timesheet_withdraw', { p_id: b.dataset.wd }); route(); } catch (e) { toast(e.message); } });
-  if ($('#mtn', page)) $('#mtn', page).onclick = () => { const d = modal(tr('تسجيل ساعات'), `<div class="fg">${field('المشروع', `<select name="p">${projs.map(p => opt(p.id, p.no + ' · ' + p.name)).join('')}</select>`)}
+  if ($('#mtn', page)) $('#mtn', page).onclick = () => { const d = modal(tr('تسجيل ساعات'), `<div class="fg">${field('المشروع', `<select name="p">${projs.map(p => opt(p.id, p.no + ' · ' + uN(p.name))).join('')}</select>`)}
       ${field('المهمة (اختياري)', '<select name="t"></select>')}${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('عدد الساعات', inp('h', '', 'type="number" step="0.25" min="0.25" max="24" required'))}
       ${field('ملاحظة', inp('n', '', 'maxlength="200"'), 'wide')}</div>`, {
     onOk: async f => { await db.rpc('timesheet_submit', { p_company: S.cid, p_doc: { project: f.p, task: blank(f.t), date: f.d, hours: +f.h, note: f.n } }); toast(tr('أُرسلت للاعتماد')); route(); } });
-    const fill = () => { const p = pm[$('[name=p]', d).value]; $('[name=t]', d).innerHTML = `<option value="">—</option>` + ((p && p.tasks) || []).map(t => opt(t.id, t.title)).join(''); };
+    const fill = () => { const p = pm[$('[name=p]', d).value]; $('[name=t]', d).innerHTML = `<option value="">—</option>` + ((p && p.tasks) || []).map(t => opt(t.id, uT(t.title))).join(''); };
     $('[name=p]', d).onchange = fill; fill(); };
 };
 
@@ -326,8 +329,8 @@ function timeWeek(projs, mine) {
   let start = new Date(now); start.setDate(now.getDate() - now.getDay());   // the week starts on Sunday
   const pm = {}; projs.forEach(p => pm[p.id] = p);
   const days = () => [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return iso(d); });
-  const taskOpts = pid => `<option value="">—</option>` + (((pm[pid] || {}).tasks) || []).map(t => opt(t.id, t.title)).join('');
-  const row = () => `<tr><td style="min-width:150px"><select data-w="p" aria-label="${esc(tr('المشروع'))}">${projs.map(p => opt(p.id, p.no + ' · ' + p.name)).join('')}</select><select data-w="t" aria-label="${esc(tr('المهمة'))}" style="margin-top:4px">${taskOpts(projs[0].id)}</select></td>
+  const taskOpts = pid => `<option value="">—</option>` + (((pm[pid] || {}).tasks) || []).map(t => opt(t.id, uT(t.title))).join('');
+  const row = () => `<tr><td style="min-width:150px"><select data-w="p" aria-label="${esc(tr('المشروع'))}">${projs.map(p => opt(p.id, p.no + ' · ' + uN(p.name))).join('')}</select><select data-w="t" aria-label="${esc(tr('المهمة'))}" style="margin-top:4px">${taskOpts(projs[0].id)}</select></td>
     ${days().map(d => `<td><input type="number" data-d="${d}" min="0" max="24" step="0.25" style="width:62px" aria-label="${esc(d)}" ${d > today() ? 'disabled' : ''}></td>`).join('')}</tr>`;
   const d = modal(tr('جدول الأسبوع'), `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" class="btn sm" id="wkp">‹ ${esc(tr('الأسبوع السابق'))}</button><b class="num" id="wkt"></b><button type="button" class="btn sm" id="wkn">${esc(tr('الأسبوع التالي'))} ›</button></div>
     <div class="tw"><table class="lines"><thead id="wkh"></thead><tbody id="wkb"></tbody><tfoot id="wkf"></tfoot></table></div><button type="button" class="btn sm" id="wka" style="margin-top:6px">+ ${esc(tr('سطر'))}</button>`, { wide: true, ok: 'إرسال للاعتماد', onOk: async () => {

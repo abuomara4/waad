@@ -46,7 +46,7 @@ async function legalPeople() {
   return mem.filter(m => team.length ? team.some(t => t.user_id === m.user_id) : ['owner', 'admin'].includes(m.role))
     .map(m => ({ id: m.user_id, name: m.name }));
 }
-const lgPeopleSel = (n, ppl, v) => `<select name="${n}">${none(v || '')}${ppl.map(p => opt(p.id, p.name, v || '')).join('')}</select>`;
+const lgPeopleSel = (n, ppl, v) => `<select name="${n}">${none(v || '')}${ppl.map(p => opt(p.id, uN(p.name), v || '')).join('')}</select>`;
 const lgPartiesGet = () => db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []);   // 0341: every page (was cut at 2,000)
 
 /* ---------- 1. documents of any legal record ---------- */
@@ -56,7 +56,7 @@ async function legalFiles(el, kind, id, { add = true, del = false, proof = false
     const fs = await db.get('legal_files', { parent_kind: 'eq.' + kind, parent_id: 'eq.' + id, select: 'id,title,version,doc_type,file_name,mime,author,created_at,note', order: 'title,version.desc' }).catch(() => []);
     el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('المستندات'))} <span class="badge num">${fs.length}</span></h3>
       ${fs.map(f => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0;gap:6px;flex-wrap:wrap">
-        <span><a href="#" data-lfo="${f.id}">${esc(f.title)}</a> <span class="badge">${esc(tr('الإصدار'))} <span class="num">${f.version}</span></span>
+        <span><a href="#" data-lfo="${f.id}">${esc(uT(f.title))}</a> <span class="badge">${esc(tr('الإصدار'))} <span class="num">${f.version}</span></span>
         <span class="muted">${esc(tr(LF_DOC[f.doc_type] || 'أخرى'))} · ${esc(f.author || '')} · <span class="num">${esc(saT(f.created_at).slice(0, 10))}</span></span></span>
         ${del ? `<button type="button" class="btn sm" data-lfd="${f.id}">${esc(tr('حذف'))}</button>` : ''}</div>`).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لا توجد مستندات'))}</p>`}
       ${add ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center"><input type="file" data-lff style="width:auto;max-width:220px" aria-label="${esc(tr('الملف'))}">
@@ -86,7 +86,7 @@ function conflictBind(d, nameSel, forId) {
   const b = $('[data-cfc]', d); if (!b) return;
   b.onclick = () => busy(b, async () => { const v = ($(nameSel, d) || {}).value || '', out = $('[data-cfr]', d);
     try { const hs = await db.rpc('legal_conflict_check', { p_company: S.cid, p_name: v.trim(), p_id_no: null, p_for: forId || null });
-      out.innerHTML = hs.length ? `<div class="note bad"><b>${esc(tr('نتائج قد تعني تعارضا، راجعها قبل المتابعة'))}:</b>${hs.map(h => `<div class="small">• ${esc(tr(CF_SRC[h.src] || h.src))}: <b>${esc(h.label)}</b>${h.detail ? ' · ' + esc(tr(CF_DET[h.detail] || h.detail)) : ''}</div>`).join('')}</div>`
+      out.innerHTML = hs.length ? `<div class="note bad"><b>${esc(tr('نتائج قد تعني تعارضا، راجعها قبل المتابعة'))}:</b>${hs.map(h => `<div class="small">• ${esc(tr(CF_SRC[h.src] || h.src))}: <b>${esc(uN(h.label))}</b>${h.detail ? ' · ' + esc(tr(CF_DET[h.detail] || h.detail)) : ''}</div>`).join('')}</div>`
         : `<div class="note ok small">${esc(tr('لا تعارض ظاهر في سجلات المنشأة'))}</div>`; } catch (e) { toast(e.message); } });
 }
 const conflictBtn = () => `<div class="wide"><button type="button" class="btn sm" data-cfc>${esc(tr('فحص تعارض المصالح'))}</button><div data-cfr style="margin-top:6px"></div></div>`;
@@ -118,8 +118,8 @@ async function poaUsesBox(el, col, id) {
   const draw = async () => {
     const [us, ps] = await Promise.all([db.get('legal_poa_uses', { [col]: 'eq.' + id, order: 'used_on' }).catch(() => []), db.get('legal_poas', { company_id: 'eq.' + S.cid, order: 'agent' }).catch(() => [])]);
     const pn = x => ps.find(p => p.id === x) || {}, bad = p => p.status !== 'active' || (p.expires_on && p.expires_on < today());
-    el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الوكالات المستخدمة'))}</h3>${us.map(u => { const p = pn(u.poa_id); return `<div class="small" style="padding:3px 0">• <b>${esc(p.agent || '—')}</b> <span class="num" dir="ltr">${esc(p.no || '')}</span> · <span class="num">${esc(u.used_on)}</span>${bad(p) ? ` <span class="badge bad">${esc(tr(p.status === 'revoked' ? 'ملغاة' : 'منتهية'))}</span>` : ''}</div>`; }).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لم تُربط وكالة'))}</p>`}
-      <div class="row" style="gap:6px;flex-wrap:wrap"><select data-pu style="width:auto" aria-label="${esc(tr('الوكالة'))}"><option value="">${esc(tr('اختر وكالة سارية'))}</option>${ps.filter(p => !bad(p)).map(p => opt(p.id, p.agent + (p.no ? ' · ' + p.no : ''), '')).join('')}</select><button type="button" class="btn sm" data-pua>${esc(tr('ربط'))}</button></div>`;
+    el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الوكالات المستخدمة'))}</h3>${us.map(u => { const p = pn(u.poa_id); return `<div class="small" style="padding:3px 0">• <b>${esc(uT(p.agent) || '—')}</b> <span class="num" dir="ltr">${esc(p.no || '')}</span> · <span class="num">${esc(u.used_on)}</span>${bad(p) ? ` <span class="badge bad">${esc(tr(p.status === 'revoked' ? 'ملغاة' : 'منتهية'))}</span>` : ''}</div>`; }).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لم تُربط وكالة'))}</p>`}
+      <div class="row" style="gap:6px;flex-wrap:wrap"><select data-pu style="width:auto" aria-label="${esc(tr('الوكالة'))}"><option value="">${esc(tr('اختر وكالة سارية'))}</option>${ps.filter(p => !bad(p)).map(p => opt(p.id, uT(p.agent) + (p.no ? ' · ' + p.no : ''), '')).join('')}</select><button type="button" class="btn sm" data-pua>${esc(tr('ربط'))}</button></div>`;
     $('[data-pua]', el).onclick = e => busy(e.target, async () => { const v = $('[data-pu]', el).value; if (!v) return;
       try { await db.ins('legal_poa_uses', { company_id: S.cid, poa_id: v, [col]: id }); await draw(); } catch (er) { toast(er.message); } });
   };
@@ -132,7 +132,7 @@ async function legalPoaExtras(d, p) {
   const us = await db.get('legal_poa_uses', { poa_id: 'eq.' + p.id, order: 'used_on' }).catch(() => []);
   const [cs, ms] = await Promise.all([db.get('legal_cases', { company_id: 'eq.' + S.cid, select: 'id,no,title,status' }).catch(() => []), db.get('legal_matters', { company_id: 'eq.' + S.cid, select: 'id,no,title' }).catch(() => [])]);
   if (el) el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('استُخدمت في'))}</h3>${us.map(u => { const c = cs.find(x => x.id === u.case_id), m = ms.find(x => x.id === u.matter_id);
-    return `<div class="small">• ${c ? esc(tr('قضية')) + ` <span class="num">${esc(c.no)}</span> ${esc(c.title)}` : m ? esc(tr('مسألة')) + ` <span class="num">${esc(m.no)}</span> ${esc(m.title)}` : esc(tr('عقد'))} · <span class="num">${esc(u.used_on)}</span></div>`; }).join('') || `<p class="muted small">${esc(tr('لم تُستخدم بعد'))}</p>`}`;
+    return `<div class="small">• ${c ? esc(tr('قضية')) + ` <span class="num">${esc(c.no)}</span> ${esc(uT(c.title))}` : m ? esc(tr('مسألة')) + ` <span class="num">${esc(m.no)}</span> ${esc(uT(m.title))}` : esc(tr('عقد'))} · <span class="num">${esc(u.used_on)}</span></div>`; }).join('') || `<p class="muted small">${esc(tr('لم تُستخدم بعد'))}</p>`}`;
 }
 
 /* ---------- 12. execution and collection of a case ---------- */
@@ -141,7 +141,7 @@ async function legalExec(c) {
   const sales = can('sales'), [invs, accs] = sales && c.party_id ? await Promise.all([db.get('sales_invoices', { party_id: 'eq.' + c.party_id, status: 'eq.posted', select: 'id,no,total,date', order: 'date' }).catch(() => []),
     db.get('accounts', { company_id: 'eq.' + S.cid, parent_code: 'eq.1100', is_header: 'eq.false', select: 'code,name', order: 'code' }).catch(() => [])]) : [[], []];
   const got = x => cols.filter(k => k.execution_id === x.id && k.kind === 'collection').reduce((t, k) => t + +k.amount, 0);
-  const d = modal(tr('التنفيذ والتحصيل') + ' · ' + c.no, `<p class="small muted" style="margin-top:0">${esc(c.title)}${c.party_id ? '' : ' · ' + esc(tr('اربط القضية بعميل لقيد التحصيل في ذممه'))}</p>
+  const d = modal(tr('التنفيذ والتحصيل') + ' · ' + c.no, `<p class="small muted" style="margin-top:0">${esc(uT(c.title))}${c.party_id ? '' : ' · ' + esc(tr('اربط القضية بعميل لقيد التحصيل في ذممه'))}</p>
     ${xs.map(x => `<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b><span class="num">${esc(x.no)}</span>${x.exec_no ? ` · ${esc(tr('رقم طلب التنفيذ'))} <span class="num" dir="ltr">${esc(x.exec_no)}</span>` : ''}</b>
         <span class="badge ${['collected', 'closed'].includes(x.status) ? 'ok' : x.status === 'failed' ? 'bad' : 'wait'}">${esc(tr(LX_ST[x.status]))}</span></div>
       <p class="small">${esc(tr('المطلوب'))} ${money(x.amount_due)} · ${esc(tr('المحصل'))} <b>${money(got(x))}</b> · ${esc(tr('المتبقي'))} ${money(x.amount_due - got(x))}${x.court ? ' · ' + esc(x.court) : ''}</p>
@@ -150,7 +150,7 @@ async function legalExec(c) {
         <input type="number" min="0" step="0.01" data-xa="${x.id}" placeholder="${esc(tr('المبلغ المحصل'))}" style="width:auto"><input type="date" data-xd="${x.id}" value="${today()}" style="width:auto" aria-label="${esc(tr('التاريخ'))}">
         <input data-xr="${x.id}" maxlength="100" placeholder="${esc(tr('المرجع'))}" style="width:auto">
         ${sales && c.party_id ? `<label class="row small" style="gap:4px"><input type="checkbox" data-xp="${x.id}" style="width:auto" checked> ${esc(tr('قيد سند قبض في ذمم العميل'))}</label>
-          <select data-xac="${x.id}" style="width:auto" aria-label="${esc(tr('الصندوق أو البنك'))}">${accs.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>
+          <select data-xac="${x.id}" style="width:auto" aria-label="${esc(tr('الصندوق أو البنك'))}">${accs.map(a => opt(a.code, a.code + ' · ' + uN(a.name), '1120')).join('')}</select>
           <select data-xi="${x.id}" style="width:auto" aria-label="${esc(tr('الفاتورة'))}"><option value="">${esc(tr('دون فاتورة محددة'))}</option>${invs.map(i => opt(i.id, i.no + ' · ' + moneyN(i.total), '')).join('')}</select>` : ''}
         <button type="button" class="btn sm pri" data-xadd="${x.id}">${esc(tr('تسجيل التحصيل'))}</button>
         <select data-xs="${x.id}" style="width:auto" aria-label="${esc(tr('الحالة'))}">${Object.entries(LX_ST).map(([k, v]) => opt(k, tr(v), x.status)).join('')}</select><button type="button" class="btn sm" data-xst="${x.id}">${esc(tr('حفظ الحالة'))}</button>
@@ -172,13 +172,13 @@ async function legalExec(c) {
 async function legalLaborFile(c) {
   let f; try { f = await db.rpc('legal_labor_file', { p_case: c.id }); } catch (e) { return toast(e.message); }
   const e = f.employee, eos = f.eos;
-  const d = modal(tr('ملف الدفاع العمالي') + ' · ' + c.no, `<div id="lflab"><h3 style="margin-top:0">${esc(e.name)} <span class="num">${esc(e.emp_no || '')}</span></h3>
-    <p class="small">${esc(tr('المسمى'))}: ${esc(e.job || '—')} · ${esc(tr('تاريخ المباشرة'))} <span class="num">${esc(e.hire_date || '—')}</span> · ${esc(tr('آخر يوم عمل'))} <span class="num">${esc(e.end_date || '—')}</span>${e.end_reason ? ' · ' + esc(tr('سبب الانتهاء')) + ': ' + esc(typeof EOS_REASONS !== 'undefined' && EOS_REASONS[e.end_reason] ? tr(EOS_REASONS[e.end_reason]) : e.end_reason) : ''}</p>
+  const d = modal(tr('ملف الدفاع العمالي') + ' · ' + c.no, `<div id="lflab"><h3 style="margin-top:0">${esc(uN(e.name))} <span class="num">${esc(e.emp_no || '')}</span></h3>
+    <p class="small">${esc(tr('المسمى'))}: ${esc(uN(e.job) || '—')} · ${esc(tr('تاريخ المباشرة'))} <span class="num">${esc(e.hire_date || '—')}</span> · ${esc(tr('آخر يوم عمل'))} <span class="num">${esc(e.end_date || '—')}</span>${e.end_reason ? ' · ' + esc(tr('سبب الانتهاء')) + ': ' + esc(typeof EOS_REASONS !== 'undefined' && EOS_REASONS[e.end_reason] ? tr(EOS_REASONS[e.end_reason]) : e.end_reason) : ''}</p>
     <h3>${esc(tr('التسوية الودية'))}</h3><p class="small">${f.case.amicable_ref ? `${esc(tr('رقم الطلب'))} <span class="num" dir="ltr">${esc(f.case.amicable_ref)}</span> · ` : ''}${esc(tr('قُدم في'))} <span class="num">${esc(f.case.amicable_filed_on || '—')}</span> · ${esc(tr(LAM[f.case.amicable_result] || 'لم تُسجل'))}${f.case.amicable_closed_on ? ` · <span class="num">${esc(f.case.amicable_closed_on)}</span>` : ''}</p>
     <h3>${esc(tr('عقود العمل'))}</h3>${f.contracts.map(k => `<div class="small">• ${esc(tr(k.type === 'fixed' ? 'محدد المدة' : 'غير محدد المدة'))} · <span class="num">${esc(k.start)}</span>${k.end ? ` – <span class="num">${esc(k.end)}</span>` : ''} · ${esc(tr('التجديد'))} <span class="num">${k.renewal_no}</span></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد عقود مسجلة'))}</p>`}
-    <h3>${esc(tr('المخالفات والجزاءات'))}</h3>${f.penalties.map(p => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(p.occurred_on)}</span> · ${esc(p.name || p.code)} · ${esc(p.action || '')} · <b>${esc(tr(LPEN[p.status] || p.status))}</b>
+    <h3>${esc(tr('المخالفات والجزاءات'))}</h3>${f.penalties.map(p => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(p.occurred_on)}</span> · ${esc(uN(p.name) || p.code)} · ${esc(p.action || '')} · <b>${esc(tr(LPEN[p.status] || p.status))}</b>
         <div class="muted">${esc(tr('التحقيق'))} <span class="num">${esc(p.inv_on || '—')}</span> · ${esc(tr('القرار'))} <span class="num">${esc(p.decided_on || '—')}</span> · ${esc(tr('الإبلاغ'))} <span class="num">${esc(p.notified_on || '—')}</span> · ${esc(tr(p.defense ? 'قدّم دفاعه كتابيا' : 'لا دفاع مكتوب'))}${p.griev_on ? ' · ' + esc(tr('تظلم')) + ' <span class="num">' + esc(p.griev_on) + '</span>' : ''}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد مخالفات مسجلة'))}</p>`}
-    <h3>${esc(tr('الإنذارات والمراسلات'))}</h3>${f.notices.map(n => `<div class="small">• <span class="num">${esc(n.no)}</span> ${esc(n.subject)} · <span class="num">${esc(n.date)}</span> · ${esc(tr(LN_METHOD[n.method] || ''))}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد'))}</p>`}
+    <h3>${esc(tr('الإنذارات والمراسلات'))}</h3>${f.notices.map(n => `<div class="small">• <span class="num">${esc(n.no)}</span> ${esc(uT(n.subject))} · <span class="num">${esc(n.date)}</span> · ${esc(tr(LN_METHOD[n.method] || ''))}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد'))}</p>`}
     ${f.hr ? `<h3>${esc(tr('مستحقات نهاية الخدمة'))}</h3>${eos && !eos.error ? `<p class="small">${esc(tr('الأجر'))} ${money(eos.wage)} · ${esc(tr('مدة الخدمة بالسنوات'))} <span class="num">${eos.years}</span> · ${esc(tr('المكافأة'))} ${money(eos.award)} · ${esc(tr('بدل الإجازات'))} ${money(eos.leave_pay)}${+eos.compensation ? ' · ' + esc(tr('التعويض')) + ' ' + money(eos.compensation) : ''} · <b>${esc(tr('الإجمالي'))} ${money(eos.total)}</b></p>`
         : `<p class="muted small">${esc(eos && eos.error ? eos.error : tr('سجّل آخر يوم عمل وسبب الانتهاء في ملف الموظف لحساب المستحقات'))}</p>`}
       <h3>${esc(tr('آخر مسيرات الرواتب'))}</h3>${tbl([{ t: 'الشهر', h: x => `<span class="num">${x.month}/${x.year}</span>` }, { t: 'الإجمالي', r: 1, h: x => money(x.gross) }, { t: 'الصافي', r: 1, h: x => money(x.net) },
@@ -193,10 +193,10 @@ LEGAL_TABS2.matters = async (box, { em }) => {
   const [ms, ppl, pts, tm] = await Promise.all([db.get('legal_matters', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), legalPeople(), lgPartiesGet(),
     db.get('legal_time', { company_id: 'eq.' + S.cid, matter_id: 'not.is.null', select: 'matter_id,amount,hours' }).catch(() => [])]);
   const spent = m => tm.filter(t => t.matter_id === m.id).reduce((s, t) => s + +(t.amount || 0), 0);
-  const form = m => { const d = dlg(m ? m.no + ' · ' + m.title : tr('مسألة قانونية جديدة'), `<div class="fg">${field('عنوان المسألة', inp('title', m ? m.title : '', 'maxlength="200" required'), 'wide')}
+  const form = m => { const d = dlg(m ? m.no + ' · ' + uT(m.title) : tr('مسألة قانونية جديدة'), `<div class="fg">${field('عنوان المسألة', inp('title', m ? m.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LM_KIND, m ? m.kind : 'transaction'))}${field('الحالة', lgSel('st', LM_ST, m ? m.status : 'open'))}${field('الأولوية', lgSel('pri', LPRI, m ? m.priority : 'normal'))}
-      ${field('الطرف الآخر أو الجهة', inp('cp', m ? m.counterparty || '' : '', 'maxlength="200"'))}${field('العميل أو المورد', `<select name="party">${none(m ? m.party_id : '')}${pts.map(p => opt(p.id, p.name, m ? m.party_id : '')).join('')}</select>`)}
-      ${field('الموظف المعني', `<select name="emp">${none(m ? m.employee_id : '')}${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m ? m.employee_id : '')).join('')}</select>`)}
+      ${field('الطرف الآخر أو الجهة', inp('cp', m ? m.counterparty || '' : '', 'maxlength="200"'))}${field('العميل أو المورد', `<select name="party">${none(m ? m.party_id : '')}${pts.map(p => opt(p.id, uN(p.name), m ? m.party_id : '')).join('')}</select>`)}
+      ${field('الموظف المعني', `<select name="emp">${none(m ? m.employee_id : '')}${Object.values(em).map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')', m ? m.employee_id : '')).join('')}</select>`)}
       ${field('المسؤول في الفريق', lgPeopleSel('own', ppl, m ? m.owner_user : ''))}${field('المحامي', inp('law', m ? m.lead_lawyer || '' : '', 'maxlength="150"'))}${field('مكتب المحاماة', inp('firm', m ? m.firm || '' : '', 'maxlength="150"'))}
       ${field('الميزانية', inp('bud', m ? m.budget || '' : '', 'type="number" min="0" step="0.01"'))}${field('تاريخ الفتح', lgDate('op', m ? m.opened_on : today()))}${field('التاريخ المستهدف', lgDate('tg', m ? m.target_on : ''))}
       ${field('الوصف', lgTxt('desc', m ? m.description : '', 3, 4000), 'wide')}${field('النتيجة', lgTxt('out', m ? m.outcome : '', 2), 'wide')}${conflictBtn()}${confBox(m)}
@@ -209,7 +209,7 @@ LEGAL_TABS2.matters = async (box, { em }) => {
     return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المسائل القانونية غير القضائية'))} <span class="badge num">${ms.length}</span></h2><button class="btn pri" id="lmnew">${esc(tr('+ مسألة'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('الصفقات والتأسيس والتراخيص والتحقيقات الداخلية: بمهامها ومسؤوليها وساعاتها وتكاليفها ومستنداتها.'))}</p>
-    ${tbl([{ t: 'المسألة', h: m => `<span class="num">${esc(m.no)}</span> <b>${esc(m.title)}</b>${confB(m)}<div class="small muted">${esc(tr(LM_KIND[m.kind]))}${m.counterparty ? ' · ' + esc(m.counterparty) : ''}</div>` },
+    ${tbl([{ t: 'المسألة', h: m => `<span class="num">${esc(m.no)}</span> <b>${esc(uT(m.title))}</b>${confB(m)}<div class="small muted">${esc(tr(LM_KIND[m.kind]))}${m.counterparty ? ' · ' + esc(uT(m.counterparty)) : ''}</div>` },
       { t: 'الأولوية', h: m => `<span class="badge ${m.priority === 'high' ? 'bad' : ''}">${esc(tr(LPRI[m.priority]))}</span>` },
       { t: 'المستهدف', h: m => fdate(m.target_on) + lgLate(m.target_on, m.status === 'closed') }, { t: 'التكلفة', r: 1, h: m => money(spent(m)) + (m.budget ? `<div class="small muted">${esc(tr('من'))} ${money(m.budget)}</div>` : '') },
       { t: 'الحالة', h: m => `<span class="badge ${m.status === 'closed' ? '' : 'wait'}">${esc(tr(LM_ST[m.status]))}</span>` }], ms, { onRow: true, empty: 'لا توجد مسائل' })}</div>`;
@@ -219,8 +219,8 @@ async function matterTasks(el, m, ppl) {
   const draw = async () => {
     const ts = await db.get('legal_matter_tasks', { matter_id: 'eq.' + m.id, order: 'sort,created_at' }).catch(() => []);
     el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('المهام'))}</h3>${ts.map(t => `<label class="row small" style="gap:8px;padding:3px 0"><input type="checkbox" data-mtk="${t.id}" style="width:auto" ${t.status === 'done' ? 'checked' : ''}>
-        <span style="${t.status === 'done' ? 'text-decoration:line-through' : ''}">${esc(t.title)}</span><span class="muted">${esc(t.assignee_name || '')}${t.due_on ? ' · <span class="num">' + esc(t.due_on) + '</span>' : ''}</span>${lgLate(t.due_on, t.status !== 'open')}</label>`).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لا توجد مهام'))}</p>`}
-      <div class="row" style="gap:6px;flex-wrap:wrap"><input data-mt maxlength="200" placeholder="${esc(tr('المهمة'))}" style="width:auto"><select data-ma style="width:auto" aria-label="${esc(tr('المسؤول'))}"><option value="">—</option>${ppl.map(p => opt(p.id, p.name, '')).join('')}</select>
+        <span style="${t.status === 'done' ? 'text-decoration:line-through' : ''}">${esc(uT(t.title))}</span><span class="muted">${esc(t.assignee_name || '')}${t.due_on ? ' · <span class="num">' + esc(t.due_on) + '</span>' : ''}</span>${lgLate(t.due_on, t.status !== 'open')}</label>`).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لا توجد مهام'))}</p>`}
+      <div class="row" style="gap:6px;flex-wrap:wrap"><input data-mt maxlength="200" placeholder="${esc(tr('المهمة'))}" style="width:auto"><select data-ma style="width:auto" aria-label="${esc(tr('المسؤول'))}"><option value="">—</option>${ppl.map(p => opt(p.id, uN(p.name), '')).join('')}</select>
         <input type="date" data-md style="width:auto" aria-label="${esc(tr('الموعد'))}"><button type="button" class="btn sm" data-mta>${esc(tr('+ مهمة'))}</button></div>`;
     $$('[data-mtk]', el).forEach(c => c.onchange = async () => { try { await db.upd('legal_matter_tasks', { id: 'eq.' + c.dataset.mtk }, { status: c.checked ? 'done' : 'open' }); await draw(); } catch (e) { toast(e.message); } });
     $('[data-mta]', el).onclick = e => busy(e.target, async () => { const t = $('[data-mt]', el).value.trim(), a = $('[data-ma]', el).value; if (t.length < 2) return toast(tr('اكتب المهمة'));
@@ -233,7 +233,7 @@ async function matterTime(el, col, rec) {
     const ts = await db.get('legal_time', { [col]: 'eq.' + rec.id, order: 'worked_on.desc' }).catch(() => []);
     const hrs = ts.reduce((s, t) => s + +(t.hours || 0), 0), amt = ts.reduce((s, t) => s + +(t.amount || 0), 0);
     el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الساعات والتكاليف'))}</h3><p class="small" style="margin:0 0 4px">${esc(tr('الساعات'))} <b class="num">${hrs}</b> · ${esc(tr('التكلفة'))} <b>${money(amt)}</b>${rec.budget ? ` / ${money(rec.budget)}${amt > rec.budget ? ` <span class="badge bad">${esc(tr('تجاوز الميزانية'))}</span>` : ''}` : ''}</p>
-      ${ts.map(t => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(t.worked_on)}</span> · ${esc(tr(t.kind === 'external' ? 'خارجي' : 'داخلي'))} · ${esc(t.firm || t.person || '')}${t.hours ? ` · <span class="num">${t.hours}</span> ${esc(tr('ساعة'))}` : ''}${t.amount ? ' · ' + money(t.amount) : ''}${t.description ? ' · ' + esc(t.description) : ''}</div>`).join('')}
+      ${ts.map(t => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(t.worked_on)}</span> · ${esc(tr(t.kind === 'external' ? 'خارجي' : 'داخلي'))} · ${esc(uT(t.firm) || uT(t.person) || '')}${t.hours ? ` · <span class="num">${t.hours}</span> ${esc(tr('ساعة'))}` : ''}${t.amount ? ' · ' + money(t.amount) : ''}${t.description ? ' · ' + esc(uT(t.description)) : ''}</div>`).join('')}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select data-tk style="width:auto" aria-label="${esc(tr('النوع'))}">${opt('internal', tr('داخلي'), 'internal')}${opt('external', tr('خارجي'), '')}</select>
         <input type="date" data-td value="${today()}" style="width:auto" aria-label="${esc(tr('التاريخ'))}"><input data-tp maxlength="150" placeholder="${esc(tr('الشخص أو المكتب'))}" style="width:auto">
         <input type="number" data-th min="0" max="24" step="0.25" placeholder="${esc(tr('ساعات'))}" style="width:90px"><input type="number" data-ta min="0" step="0.01" placeholder="${esc(tr('المبلغ'))}" style="width:110px">
@@ -253,14 +253,14 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
   // 0318: an obligation linked to a company document (CR, licence) takes its date from it and is alerted once, as the document
   const cdn = d => coDocName(d) + (d.expiry_date ? ' · ' + d.expiry_date : '');
   const open = obs.filter(o => o.status === 'open'), done = obs.filter(o => o.status !== 'open').reverse().slice(0, 30);
-  const form = o => { const ro = o && o.status !== 'open'; const d = dlg(o ? o.title : tr('التزام نظامي جديد'), `<div class="fg">${field('الالتزام', inp('title', o ? o.title : '', 'maxlength="200" required' + (ro ? ' readonly' : '')), 'wide')}
+  const form = o => { const ro = o && o.status !== 'open'; const d = dlg(o ? uT(o.title) : tr('التزام نظامي جديد'), `<div class="fg">${field('الالتزام', inp('title', o ? o.title : '', 'maxlength="200" required' + (ro ? ' readonly' : '')), 'wide')}
       ${field('التصنيف', lgSel('cat', LOB_CAT, o ? o.category : 'license'))}${field('الجهة', inp('auth', o ? o.authority || '' : '', 'maxlength="150"'))}${field('الرقم المرجعي', inp('ref', o ? o.ref_no || '' : '', 'maxlength="80" dir="ltr"'))}
-      ${field('الكيان', `<select name="ent">${none(o ? o.entity_id : '')}${ents.map(e => opt(e.id, e.name, o ? o.entity_id : '')).join('')}</select>`)}
+      ${field('الكيان', `<select name="ent">${none(o ? o.entity_id : '')}${ents.map(e => opt(e.id, uN(e.name), o ? o.entity_id : '')).join('')}</select>`)}
       ${field('مستند المنشأة المرتبط (السجل أو الرخصة)', `<select name="cdoc">${none(o ? o.company_doc_id || '' : '')}${cds.map(x => opt(x.id, cdn(x), o ? o.company_doc_id || '' : '')).join('')}</select>`, 'wide')}
       ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}">`)}
       ${field('التكرار', `<select name="rep"><option value="">${esc(tr('مرة واحدة'))}</option>${[1, 3, 6, 12, 24, 36, 60].map(n => opt(String(n), tr('كل') + ' ' + n + ' ' + tr('شهر'), o && o.every_months ? String(o.every_months) : '')).join('')}</select>`)}
       ${field('التذكير قبل (أيام)', inp('rem', o ? (o.remind_days || []).join(', ') : '30, 7, 1', 'dir="ltr" maxlength="40"'))}${field('ملاحظات', lgTxt('notes', o ? o.notes : '', 2, 1000), 'wide')}
-      ${o && o.status !== 'open' ? `<div class="wide note ok small">${esc(tr(o.status === 'done' ? 'أُنجز' : 'لا حاجة'))} <span class="num">${esc(o.done_on || '')}</span> · ${esc(o.done_by_name || '')}${o.done_note ? ' · ' + esc(o.done_note) : ''}</div>` : ''}
+      ${o && o.status !== 'open' ? `<div class="wide note ok small">${esc(tr(o.status === 'done' ? 'أُنجز' : 'لا حاجة'))} <span class="num">${esc(o.done_on || '')}</span> · ${esc(o.done_by_name || '')}${o.done_note ? ' · ' + esc(uN(o.done_note)) : ''}</div>` : ''}
       ${o && o.status === 'open' ? `<div class="wide row" style="gap:6px"><button type="button" class="btn pri sm" id="lobd">${esc(tr('تم الإنجاز'))}</button><button type="button" class="btn sm" id="lobs">${esc(tr('لا حاجة هذه المرة'))}</button></div>` : ''}
       ${o ? `<div class="wide" id="lobf"></div>` : ''}</div>`,
     async f => { if (ro) return; const rem = String(f.rem || '').split(/[,،\s]+/).filter(Boolean).map(Number);
@@ -275,16 +275,16 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
     return d; };
   const byMonth = {}; ev.forEach(x => (byMonth[String(x.date).slice(0, 7)] = byMonth[String(x.date).slice(0, 7)] || []).push(x));
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${esc(tr('تقويم الامتثال والمواعيد القانونية'))}</h2>
-      <div class="row" style="gap:6px">${[30, 90, 180, 365].map(n => `<a class="btn sm${n === days ? ' pri' : ''}" href="#/legal?t=calendar&d=${n}">${n} ${esc(tr('يوما'))}</a>`).join('')}</div></div>
+      <div class="row" style="gap:6px">${[30, 90, 180, 365].map(n => `<a class="btn sm${n === days ? ' pri' : ''}" href="#/legal?t=calendar&d=${n}">${esc(arCount(n, 'يوم'))}</a>`).join('')}</div></div>
     <p class="muted small" style="margin-top:0">${esc(tr('كل المواعيد يدخلها الفريق القانوني أو تأتي من سجلات المنشأة: الجلسات والوكالات والعقود ومستندات المنشأة والملكية الفكرية والإنذارات.'))}</p>
     ${Object.keys(byMonth).sort().map(mo => `<h3>${esc(mo)}</h3>${byMonth[mo].map(x => `<div class="row small" style="gap:8px;border-bottom:1px solid var(--line);padding:5px 0;flex-wrap:wrap"><span class="num" style="min-width:86px">${esc(String(x.date).slice(0, 10))}</span>
-        <span class="badge ${x.kind === 'obligation' ? 'wait' : ''}">${esc(tr(LCAL[x.kind] || x.kind))}</span><b>${esc(x.title || '')}</b>${x.sub ? `<span class="muted">${esc(x.sub)}</span>` : ''}${x.owner ? `<span class="muted">· ${esc(x.owner)}</span>` : ''}${x.late ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}</div>`).join('')}`).join('')
+        <span class="badge ${x.kind === 'obligation' ? 'wait' : ''}">${esc(tr(LCAL[x.kind] || x.kind))}</span><b>${esc(uT(x.title) || '')}</b>${x.sub ? `<span class="muted">${esc(x.sub)}</span>` : ''}${x.owner ? `<span class="muted">· ${esc(x.owner)}</span>` : ''}${x.late ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}</div>`).join('')}`).join('')
       || `<p class="muted">${esc(tr('لا مواعيد في هذه الفترة'))}</p>`}</div>
     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الالتزامات النظامية الدورية'))} <span class="badge num">${open.length}</span></h2><button class="btn pri" id="lobn">${esc(tr('+ التزام'))}</button></div>
       <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))} ${esc(tr('السجل التجاري والرخص التي لها مستند تُسجَّل في «مستندات المنشأة» وتظهر في التقويم أعلاه تلقائيا، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></p>
-      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" data-stop>${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
-        { t: 'المسؤول', h: o => esc(o.owner_name || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
-      ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(o.title) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(o.done_note || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
+      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(uT(o.title))}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" data-stop>${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
+        { t: 'المسؤول', h: o => esc(uN(o.owner_name) || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
+      ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(uT(o.title)) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(uN(o.done_note) || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
   $('#lobn', box).onclick = () => form(null); const cards = $$('.card', box); bindRows(cards[1], open, form); bindRows(cards[1], done, form);
 };
 
@@ -296,7 +296,7 @@ LEGAL_TABS2.entities = async box => {
     db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
   const cr0 = crd.filter(d => d.doc_type === 'cr' && !d.branch_id)[0] || null;   // cdoc_brief: by type, the latest expiry first
   const form = e => { const self = e ? e.is_self : !es.some(x => x.is_self); const c = S.company || {};
-    const d = dlg(e ? e.name : tr('كيان جديد'), `<div class="fg">${field('اسم الكيان', inp('name', e ? e.name : self ? c.name || '' : '', 'maxlength="200" required'), 'wide')}
+    const d = dlg(e ? uN(e.name) : tr('كيان جديد'), `<div class="fg">${field('اسم الكيان', inp('name', e ? e.name : self ? c.name || '' : '', 'maxlength="200" required'), 'wide')}
       <label class="row small" style="gap:6px"><input type="checkbox" name="self" style="width:auto" ${self ? 'checked' : ''}> ${esc(tr('هذه المنشأة نفسها'))}</label>
       ${field('الشكل النظامي', lgSel('form', LE_FORM, e ? e.legal_form : 'llc'))}${field('الحالة', lgSel('st', LE_ST, e ? e.status : 'active'))}
       ${field('السجل التجاري', inp('cr', e ? e.cr_no || '' : self ? c.cr_no || '' : '', 'maxlength="30" dir="ltr"'))}${field('الرقم الموحد', inp('un', e ? e.unified_no || '' : '', 'maxlength="30" dir="ltr"'))}
@@ -311,11 +311,11 @@ LEGAL_TABS2.entities = async box => {
       if (e) await db.upd('legal_entities', { id: 'eq.' + e.id }, row); else await db.ins('legal_entities', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (e) { entityPeople($('#lepeople', d), e); entityEvents($('#leev', d), e); legalFiles($('#lefiles', d), 'entity', e.id, { del: true });
       if ($('#lebr', d)) db.get('branches', { company_id: 'eq.' + S.cid, select: 'code,name,city,cr_sub', order: 'code' }).then(bs => { $('#lebr', d).innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الفروع وسجلاتها'))}</h3>`
-        + (bs.map(b => `<div class="small">• <span class="num">${esc(b.code)}</span> ${esc(b.name)}${b.city ? ' · ' + esc(b.city) : ''} · ${esc(tr('السجل الفرعي'))} <span class="num" dir="ltr">${esc(b.cr_sub || '—')}</span></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد فروع'))}</p>`); }).catch(() => {}); }
+        + (bs.map(b => `<div class="small">• <span class="num">${esc(b.code)}</span> ${esc(uN(b.name))}${b.city ? ' · ' + esc(b.city) : ''} · ${esc(tr('السجل الفرعي'))} <span class="num" dir="ltr">${esc(b.cr_sub || '—')}</span></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد فروع'))}</p>`); }).catch(() => {}); }
     return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل الكيانات القانونية'))}</h2><button class="btn pri" id="lenew">${esc(tr('+ كيان'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('رأس المال والشركاء وحصصهم، والمديرون والمفوضون بالتوقيع وحدودهم، والمستفيد الحقيقي، وعقد التأسيس وتعديلاته. متطلبات سجل المستفيد الحقيقي تُراجع في نظام الشركات ولوائحه لدى وزارة التجارة.'))}</p>
-    ${tbl([{ t: 'الكيان', h: e => `<b>${esc(e.name)}</b>${e.is_self ? ` <span class="badge ok">${esc(tr('المنشأة'))}</span>` : ''}<div class="small muted">${esc(tr(LE_FORM[e.legal_form]))}</div>` },
+    ${tbl([{ t: 'الكيان', h: e => `<b>${esc(uN(e.name))}</b>${e.is_self ? ` <span class="badge ok">${esc(tr('المنشأة'))}</span>` : ''}<div class="small muted">${esc(tr(LE_FORM[e.legal_form]))}</div>` },
       { t: 'السجل التجاري', h: e => `<span class="num" dir="ltr">${esc(e.cr_no || '—')}</span>` }, { t: 'رأس المال', r: 1, h: e => e.capital ? money(e.capital) : '—' },
       { t: 'ينتهي السجل', h: e => e.is_self ? (cr0 ? fdate(cr0.expiry_date) + lgLate(cr0.expiry_date) : '—') + ` <a class="small" href="#/companydocs" data-stop>${esc(tr('من مستندات المنشأة'))}</a>` : fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
   $('#lenew', box).onclick = () => form(null); bindRows(box, es, form);
@@ -325,7 +325,7 @@ async function entityPeople(el, e) {
     const ps = await db.get('legal_entity_people', { entity_id: 'eq.' + e.id, order: 'role,name' }).catch(() => []);
     const cur = p => !p.to_on || p.to_on >= today(), tot = ps.filter(p => ['shareholder', 'partner'].includes(p.role) && cur(p)).reduce((s, p) => s + +(p.share_pct || 0), 0);
     el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الشركاء والمديرون والمفوضون'))}</h3><p class="small muted" style="margin:0">${esc(tr('مجموع الحصص الحالية'))} <b class="num">${Math.round(tot * 10000) / 10000}%</b></p>
-      ${ps.map(p => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;gap:6px;flex-wrap:wrap${cur(p) ? '' : ';opacity:.6'}"><span><span class="badge">${esc(tr(LE_ROLE[p.role]))}</span> <b>${esc(p.name)}</b>${p.id_no ? ` <span class="num" dir="ltr">${esc(p.id_no)}</span>` : ''}${p.share_pct ? ` · <span class="num">${+p.share_pct}%</span>` : ''}${p.authority ? ' · ' + esc(p.authority) : ''}${p.limit_amount ? ' · ' + esc(tr('حتى')) + ' ' + money(p.limit_amount) : ''}${p.to_on ? ` · ${esc(tr('حتى'))} <span class="num">${esc(p.to_on)}</span>` : ''}</span>
+      ${ps.map(p => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;gap:6px;flex-wrap:wrap${cur(p) ? '' : ';opacity:.6'}"><span><span class="badge">${esc(tr(LE_ROLE[p.role]))}</span> <b>${esc(uN(p.name))}</b>${p.id_no ? ` <span class="num" dir="ltr">${esc(p.id_no)}</span>` : ''}${p.share_pct ? ` · <span class="num">${+p.share_pct}%</span>` : ''}${p.authority ? ' · ' + esc(p.authority) : ''}${p.limit_amount ? ' · ' + esc(tr('حتى')) + ' ' + money(p.limit_amount) : ''}${p.to_on ? ` · ${esc(tr('حتى'))} <span class="num">${esc(p.to_on)}</span>` : ''}</span>
         <button type="button" class="btn sm" data-epd="${p.id}">${esc(tr('حذف'))}</button></div>`).join('')}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select data-er style="width:auto" aria-label="${esc(tr('الصفة'))}">${Object.entries(LE_ROLE).map(([k, v]) => opt(k, tr(v), 'partner')).join('')}</select>
         <input data-en maxlength="200" placeholder="${esc(tr('الاسم'))}" style="width:auto"><input data-ei maxlength="40" placeholder="${esc(tr('الهوية أو السجل'))}" dir="ltr" style="width:130px">
@@ -342,7 +342,7 @@ async function entityPeople(el, e) {
 async function entityEvents(el, e) {
   const draw = async () => {
     const vs = await db.get('legal_entity_events', { entity_id: 'eq.' + e.id, order: 'on_date.desc' }).catch(() => []);
-    el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('التأسيس والتعديلات'))}</h3>${vs.map(v => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(v.on_date)}</span> · <span class="badge">${esc(tr(LE_EV[v.kind]))}</span> <b>${esc(v.title)}</b>${v.resolution_ref ? ' · ' + esc(v.resolution_ref) : ''}${v.description ? `<div class="muted">${esc(v.description)}</div>` : ''}</div>`).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لا توجد'))}</p>`}
+    el.innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('التأسيس والتعديلات'))}</h3>${vs.map(v => `<div class="small" style="border-bottom:1px solid var(--line);padding:3px 0"><span class="num">${esc(v.on_date)}</span> · <span class="badge">${esc(tr(LE_EV[v.kind]))}</span> <b>${esc(uT(v.title))}</b>${v.resolution_ref ? ' · ' + esc(v.resolution_ref) : ''}${v.description ? `<div class="muted">${esc(uT(v.description))}</div>` : ''}</div>`).join('') || `<p class="muted small" style="margin:4px 0">${esc(tr('لا توجد'))}</p>`}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select data-vk style="width:auto" aria-label="${esc(tr('النوع'))}">${Object.entries(LE_EV).map(([k, v]) => opt(k, tr(v), 'articles_amendment')).join('')}</select>
         <input type="date" data-vd style="width:auto" aria-label="${esc(tr('التاريخ'))}"><input data-vt maxlength="200" placeholder="${esc(tr('العنوان'))}" style="width:auto"><input data-vr maxlength="100" placeholder="${esc(tr('رقم القرار'))}" style="width:auto">
         <button type="button" class="btn sm" data-vadd>${esc(tr('إضافة'))}</button></div>`;
@@ -356,13 +356,13 @@ async function entityEvents(el, e) {
 LEGAL_TABS2.ip = async box => {
   const [ips, ents, pj9] = await Promise.all([db.get('legal_ip', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const soon = i => i.expires_on && !['abandoned', 'rejected', 'expired'].includes(i.status) && i.expires_on <= lgPlus(today(), i.remind_days);
-  const form = i => { const d = dlg(i ? i.title : tr('حق ملكية فكرية جديد'), `<div class="fg">${field('الاسم أو العلامة', inp('title', i ? i.title : '', 'maxlength="200" required'), 'wide')}
+  const form = i => { const d = dlg(i ? uT(i.title) : tr('حق ملكية فكرية جديد'), `<div class="fg">${field('الاسم أو العلامة', inp('title', i ? i.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LIP_KIND, i ? i.kind : 'trademark'))}${field('الحالة', lgSel('st', LIP_ST, i ? i.status : 'filed'))}
-      ${field('المالك (الكيان)', `<select name="ent">${none(i ? i.entity_id : '')}${ents.map(e => opt(e.id, e.name, i ? i.entity_id : '')).join('')}</select>`)}${field('اسم المالك كما في الشهادة', inp('own', i ? i.owner_name || '' : '', 'maxlength="200"'))}
+      ${field('المالك (الكيان)', `<select name="ent">${none(i ? i.entity_id : '')}${ents.map(e => opt(e.id, uN(e.name), i ? i.entity_id : '')).join('')}</select>`)}${field('اسم المالك كما في الشهادة', inp('own', i ? i.owner_name || '' : '', 'maxlength="200"'))}
       ${field('رقم الإيداع', inp('fno', i ? i.filing_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('رقم التسجيل', inp('rno', i ? i.reg_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('الفئات', inp('cls', i ? i.classes || '' : '', 'maxlength="200" dir="ltr"'))}
       ${field('الدولة', inp('ctry', i ? i.country : 'SA', 'maxlength="60"'))}${field('الجهة', inp('auth', i ? i.authority || '' : '', 'maxlength="150"'))}${field('الوكيل', inp('agent', i ? i.agent || '' : '', 'maxlength="150"'))}
       ${field('تاريخ الإيداع', lgDate('fd', i ? i.filed_on : ''))}${field('تاريخ التسجيل', lgDate('rd', i ? i.registered_on : ''))}${field('تاريخ انتهاء الحماية', lgDate('ex', i ? i.expires_on : ''))}
-      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
+      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj">${none(i ? i.project_id || '' : '')}${pj9.map(x => opt(x.id, x.no + ' · ' + uN(x.name), i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
       ${i ? '<div class="wide" id="lipf"></div>' : ''}</div>`,
     async f => { const row = { title: f.title.trim(), kind: f.kind, status: f.st, entity_id: blank(f.ent), owner_name: blank(f.own), filing_no: blank(f.fno), reg_no: blank(f.rno), classes: blank(f.cls), country: f.ctry || 'SA',
         authority: blank(f.auth), agent: blank(f.agent), filed_on: blank(f.fd), registered_on: blank(f.rd), expires_on: blank(f.ex), remind_days: +f.rem || 0, opposition: blank(f.opp), notes: blank(f.notes) };
@@ -371,7 +371,7 @@ LEGAL_TABS2.ip = async box => {
     if (i) legalFiles($('#lipf', d), 'ip', i.id, { del: true }); return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل الملكية الفكرية'))}</h2><button class="btn pri" id="lipn">${esc(tr('+ حق'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('العلامات التجارية وبراءات الاختراع والتصاميم وحقوق المؤلف والنطاقات. التواريخ من شهادة التسجيل لدى الجهة المختصة.'))}</p>
-    ${tbl([{ t: 'الحق', h: i => `<b>${esc(i.title)}</b><div class="small muted">${esc(tr(LIP_KIND[i.kind]))}${i.classes ? ' · ' + esc(i.classes) : ''}</div>` }, { t: 'رقم التسجيل', h: i => `<span class="num" dir="ltr">${esc(i.reg_no || i.filing_no || '—')}</span>` },
+    ${tbl([{ t: 'الحق', h: i => `<b>${esc(uT(i.title))}</b><div class="small muted">${esc(tr(LIP_KIND[i.kind]))}${i.classes ? ' · ' + esc(i.classes) : ''}</div>` }, { t: 'رقم التسجيل', h: i => `<span class="num" dir="ltr">${esc(i.reg_no || i.filing_no || '—')}</span>` },
       { t: 'تنتهي الحماية', h: i => fdate(i.expires_on) + (soon(i) ? ` <span class="badge ${i.expires_on < today() ? 'bad' : 'wait'}">${esc(tr(i.expires_on < today() ? 'منتهية' : 'جدّد قريبا'))}</span>` : '') },
       { t: 'الحالة', h: i => `<span class="badge ${i.status === 'registered' ? 'ok' : i.status === 'opposed' ? 'bad' : ''}">${esc(tr(LIP_ST[i.status]))}</span>` }], ips, { onRow: true, empty: 'لا توجد حقوق مسجلة' })}</div>`;
   $('#lipn', box).onclick = () => form(null); bindRows(box, ips, form);
@@ -380,11 +380,11 @@ LEGAL_TABS2.ip = async box => {
 /* ---------- 10. notices in and out ---------- */
 LEGAL_TABS2.notices = async (box, { em }) => {
   const [ns, pts, cs] = await Promise.all([db.get('legal_notices', { company_id: 'eq.' + S.cid, order: 'notice_date.desc', limit: 500 }), lgPartiesGet(), db.get('legal_cases', { company_id: 'eq.' + S.cid, select: 'id,no,title', order: 'created_at.desc' }).catch(() => [])]);
-  const form = n => { const d = dlg(n ? n.no + ' · ' + n.subject : tr('إنذار أو خطاب رسمي'), `<div class="fg">${field('الموضوع', inp('sub', n ? n.subject : '', 'maxlength="200" required'), 'wide')}
+  const form = n => { const d = dlg(n ? n.no + ' · ' + uT(n.subject) : tr('إنذار أو خطاب رسمي'), `<div class="fg">${field('الموضوع', inp('sub', n ? n.subject : '', 'maxlength="200" required'), 'wide')}
       ${field('الاتجاه', `<select name="dir">${opt('out', tr('صادر منا'), n ? n.direction : 'out')}${opt('in', tr('وارد إلينا'), n ? n.direction : 'out')}</select>`)}${field('الطرف الآخر', inp('cp', n ? n.counterparty || '' : '', 'maxlength="200"'))}
-      ${field('العميل أو المورد', `<select name="party">${none(n ? n.party_id : '')}${pts.map(p => opt(p.id, p.name, n ? n.party_id : '')).join('')}</select>`)}
-      ${field('الموظف', `<select name="emp">${none(n ? n.employee_id : '')}${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', n ? n.employee_id : '')).join('')}</select>`)}
-      ${field('القضية', `<select name="case">${none(n ? n.case_id : '')}${cs.map(c => opt(c.id, c.no + ' · ' + c.title, n ? n.case_id : '')).join('')}</select>`)}
+      ${field('العميل أو المورد', `<select name="party">${none(n ? n.party_id : '')}${pts.map(p => opt(p.id, uN(p.name), n ? n.party_id : '')).join('')}</select>`)}
+      ${field('الموظف', `<select name="emp">${none(n ? n.employee_id : '')}${Object.values(em).map(e => opt(e.id, uT(e.full_name) + ' (' + e.emp_no + ')', n ? n.employee_id : '')).join('')}</select>`)}
+      ${field('القضية', `<select name="case">${none(n ? n.case_id : '')}${cs.map(c => opt(c.id, c.no + ' · ' + uT(c.title), n ? n.case_id : '')).join('')}</select>`)}
       ${field('تاريخ الإنذار', `<input type="date" name="dt" value="${esc(n ? n.notice_date : today())}" required>`)}${field('طريقة التبليغ', lgSel('m', LN_METHOD, n ? n.method : 'registered_mail'))}
       ${field('إثبات التبليغ', inp('proof', n ? n.proof_ref || '' : '', 'maxlength="150"'))}${field('موعد الرد (يحدده الفريق)', lgDate('due', n ? n.response_due : ''))}
       ${field('الحالة', lgSel('st', LN_ST, n ? n.status : 'open'))}${field('تاريخ الرد', lgDate('rd', n ? n.responded_on : ''))}
@@ -396,11 +396,11 @@ LEGAL_TABS2.notices = async (box, { em }) => {
     conflictBind(d, '[name="cp"]', null);
     if (n) { legalFiles($('#lnf', d), 'notice', n.id, { del: true });
       $('#lnpr', d).onclick = () => { const x = document.createElement('div'); x.innerHTML = `<p>${esc(tr('التاريخ'))}: <span class="num">${esc(n.notice_date)}</span> · ${esc(tr('الرقم'))}: <span class="num">${esc(n.no)}</span></p>
-        <p>${esc(tr('إلى'))}: <b>${esc(n.counterparty || '')}</b></p><h3>${esc(tr('الموضوع'))}: ${esc(n.subject)}</h3><div style="white-space:pre-wrap">${esc(n.body || '')}</div>`; printBlock(x, n.subject); }; }
+        <p>${esc(tr('إلى'))}: <b>${esc(uT(n.counterparty) || '')}</b></p><h3>${esc(tr('الموضوع'))}: ${esc(uT(n.subject))}</h3><div style="white-space:pre-wrap">${esc(uT(n.body) || '')}</div>`; printBlock(x, n.subject); }; }
     return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل الإنذارات والمراسلات الرسمية'))}</h2><button class="btn pri" id="lnnew">${esc(tr('+ إنذار'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('الوارد والصادر بتاريخه وطريقة تبليغه وإثباته، وموعد الرد الذي يحدده الفريق القانوني، مربوطا بالعقد أو القضية.'))}</p>
-    ${tbl([{ t: 'الإنذار', h: n => `<span class="num">${esc(n.no)}</span> <b>${esc(n.subject)}</b><div class="small muted">${esc(tr(n.direction === 'in' ? 'وارد' : 'صادر'))}${n.counterparty ? ' · ' + esc(n.counterparty) : ''}</div>` },
+    ${tbl([{ t: 'الإنذار', h: n => `<span class="num">${esc(n.no)}</span> <b>${esc(uT(n.subject))}</b><div class="small muted">${esc(tr(n.direction === 'in' ? 'وارد' : 'صادر'))}${n.counterparty ? ' · ' + esc(uT(n.counterparty)) : ''}</div>` },
       { t: 'التاريخ', h: n => fdate(n.notice_date) + `<div class="small muted">${esc(tr(LN_METHOD[n.method]))}</div>` }, { t: 'موعد الرد', h: n => fdate(n.response_due) + lgLate(n.response_due, n.status !== 'open') },
       { t: 'الحالة', h: n => `<span class="badge ${n.status === 'open' ? 'wait' : 'ok'}">${esc(tr(LN_ST[n.status]))}</span>` }], ns, { onRow: true, empty: 'لا توجد إنذارات' })}</div>`;
   $('#lnnew', box).onclick = () => form(null); bindRows(box, ns, form);
@@ -413,7 +413,7 @@ LEGAL_TABS2.holds = async (box, { em }) => {
   const emps = Object.values(em), multi = (n, rows, lab) => `<select name="${n}" multiple size="5" style="min-height:110px">${rows.map(r => opt(r.id, lab(r), '')).join('')}</select>`;
   const pick = (d, n) => [...$(`[name="${n}"]`, d).selectedOptions].map(o => o.value);
   const issue = () => { const d = modal(tr('حجز قانوني جديد'), `<div class="fg">${field('العنوان', inp('title', '', 'maxlength="200" required'), 'wide')}${field('السبب (للفريق القانوني فقط)', lgTxt('reason', '', 2), 'wide')}
-      ${field('القضية', `<select name="case"><option value="">—</option>${cs.map(c => opt(c.id, c.no + ' · ' + c.title, '')).join('')}</select>`)}${field('المسألة', `<select name="matter"><option value="">—</option>${ms.map(m => opt(m.id, m.no + ' · ' + m.title, '')).join('')}</select>`)}
+      ${field('القضية', `<select name="case"><option value="">—</option>${cs.map(c => opt(c.id, c.no + ' · ' + uT(c.title), '')).join('')}</select>`)}${field('المسألة', `<select name="matter"><option value="">—</option>${ms.map(m => opt(m.id, m.no + ' · ' + uT(m.title), '')).join('')}</select>`)}
       ${field('سجلات الموظفين المحجوزة', multi('emps', emps, e => e.full_name + ' (' + e.emp_no + ')'))}${field('العملاء والموردون المحجوزون', multi('pts', pts, p => p.name))}
       ${field('من تاريخ', lgDate('from', ''))}${field('إلى تاريخ', lgDate('to', ''))}
       ${field('أمناء الحفظ (يصلهم إشعار)', multi('cus', emps, e => e.full_name + ' (' + e.emp_no + ')'))}${field('تعليمات الحفظ لأمناء الحفظ', lgTxt('note', '', 3), 'wide')}
@@ -422,8 +422,8 @@ LEGAL_TABS2.holds = async (box, { em }) => {
     { wide: true, ok: tr('إصدار الحجز'), onOk: async (f, dd) => { await db.rpc('legal_hold_issue', { p_company: S.cid, p: { title: f.title, reason: f.reason, case: blank(f.case), matter: blank(f.matter), employees: pick(dd, 'emps'), parties: pick(dd, 'pts'),
         custodians: pick(dd, 'cus'), from: blank(f.from), to: blank(f.to), note: f.note, pause_retention: !!f.pause } }); toast(tr('صدر الحجز القانوني')); route(); } }); return d; };
   const view = h => { const nn = ns.filter(x => x.hold_id === h.id), en = id => (em[id] || {}).full_name || '—';
-    const d = modal(h.no + ' · ' + h.title, `<p class="small" style="margin-top:0"><span class="badge ${h.status === 'active' ? 'bad' : ''}">${esc(tr(h.status === 'active' ? 'ساري' : 'مرفوع'))}</span> · ${esc(h.issued_by_name || '')} · <span class="num">${esc(saT(h.issued_at).slice(0, 10))}</span>${h.released_at ? ` · ${esc(tr('رُفع'))} <span class="num">${esc(saT(h.released_at).slice(0, 10))}</span> ${esc(h.release_note || '')}` : ''}</p>
-      ${h.reason ? `<p style="white-space:pre-wrap">${esc(h.reason)}</p>` : ''}
+    const d = modal(h.no + ' · ' + uT(h.title), `<p class="small" style="margin-top:0"><span class="badge ${h.status === 'active' ? 'bad' : ''}">${esc(tr(h.status === 'active' ? 'ساري' : 'مرفوع'))}</span> · ${esc(h.issued_by_name || '')} · <span class="num">${esc(saT(h.issued_at).slice(0, 10))}</span>${h.released_at ? ` · ${esc(tr('رُفع'))} <span class="num">${esc(saT(h.released_at).slice(0, 10))}</span> ${esc(h.release_note || '')}` : ''}</p>
+      ${h.reason ? `<p style="white-space:pre-wrap">${esc(uN(h.reason))}</p>` : ''}
       <p class="small">${esc(tr('الموظفون'))}: ${h.employee_ids.map(en).map(esc).join('، ') || '—'}<br>${esc(tr('الأطراف'))}: ${h.party_ids.map(id => (pts.find(p => p.id === id) || {}).name || '—').map(esc).join('، ') || '—'}
         ${h.case_id ? `<br>${esc(tr('القضية'))}: ${esc((cs.find(c => c.id === h.case_id) || {}).no || '')}` : ''}${h.matter_id ? `<br>${esc(tr('المسألة'))}: ${esc((ms.find(m => m.id === h.matter_id) || {}).no || '')}` : ''}
         ${h.date_from || h.date_to ? `<br>${esc(tr('الفترة'))}: <span class="num">${esc(h.date_from || '…')} – ${esc(h.date_to || '…')}</span>` : ''}${h.pause_retention ? `<br>${esc(tr('الحذف التلقائي متوقف'))}` : ''}</p>
@@ -433,7 +433,7 @@ LEGAL_TABS2.holds = async (box, { em }) => {
     if ($('#lhrel', d)) $('#lhrel', d).onclick = async () => { const n = prompt(tr('سبب رفع الحجز')); if (!n) return; try { await db.rpc('legal_hold_release', { p_hold: h.id, p_note: n }); d.close(); toast(tr('رُفع الحجز')); route(); } catch (e) { toast(e.message); } }; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الحجز القانوني على السجلات'))}</h2><button class="btn pri" id="lhnew">${esc(tr('+ حجز'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('يجمّد حذف السجلات والملفات المتعلقة بنزاع أو تحقيق، ويُشعر أمناء الحفظ بالمحافظة عليها.'))}</p>
-    ${tbl([{ t: 'الحجز', h: h => `<span class="num">${esc(h.no)}</span> <b>${esc(h.title)}</b>` }, { t: 'يشمل', h: h => `<span class="small">${h.employee_ids.length ? `<span class="num">${h.employee_ids.length}</span> ${esc(tr('موظف'))} ` : ''}${h.party_ids.length ? `<span class="num">${h.party_ids.length}</span> ${esc(tr('طرف'))} ` : ''}${h.case_id ? esc(tr('قضية')) + ' ' : ''}${h.matter_id ? esc(tr('مسألة')) : ''}</span>` },
+    ${tbl([{ t: 'الحجز', h: h => `<span class="num">${esc(h.no)}</span> <b>${esc(uT(h.title))}</b>` }, { t: 'يشمل', h: h => `<span class="small">${h.employee_ids.length ? `<span class="num">${h.employee_ids.length}</span> ${esc(tr('موظف'))} ` : ''}${h.party_ids.length ? `<span class="num">${h.party_ids.length}</span> ${esc(tr('طرف'))} ` : ''}${h.case_id ? esc(tr('قضية')) + ' ' : ''}${h.matter_id ? esc(tr('مسألة')) : ''}</span>` },
       { t: 'صدر', h: h => fdate(h.issued_at) }, { t: 'الإشعارات', h: h => { const nn = ns.filter(x => x.hold_id === h.id); return nn.length ? `<span class="num">${nn.filter(x => x.acknowledged_at).length}/${nn.length}</span>` : '—'; } },
       { t: 'الحالة', h: h => `<span class="badge ${h.status === 'active' ? 'bad' : ''}">${esc(tr(h.status === 'active' ? 'ساري' : 'مرفوع'))}</span>` }], hs, { onRow: true, empty: 'لا يوجد حجز' })}</div>`;
   $('#lhnew', box).onclick = issue; bindRows(box, hs, view);
@@ -447,13 +447,13 @@ function lgFieldsParse(s) {
 }
 LEGAL_TABS2.templates = async box => {
   const [ts, ds] = await Promise.all([db.get('legal_templates', { company_id: 'eq.' + S.cid, order: 'title' }), db.get('legal_docs', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 200 })]);
-  const form = t => { const d = dlg(t ? t.title : tr('قالب جديد'), `<div class="fg">${field('اسم القالب', inp('title', t ? t.title : '', 'maxlength="150" required'))}${field('النوع', lgSel('kind', LT_KIND, t ? t.kind : 'nda'))}
+  const form = t => { const d = dlg(t ? uT(t.title) : tr('قالب جديد'), `<div class="fg">${field('اسم القالب', inp('title', t ? t.title : '', 'maxlength="150" required'))}${field('النوع', lgSel('kind', LT_KIND, t ? t.kind : 'nda'))}
       ${field('متى يُستخدم', inp('desc', t ? t.description || '' : '', 'maxlength="500"'), 'wide')}
       ${field('نص القالب', `<textarea name="body" rows="10" maxlength="20000" required>${esc(t ? t.body : '')}</textarea>`, 'wide')}
       ${field('الحقول', `<textarea name="flds" rows="4" dir="ltr" placeholder="party | اسم الطرف | *&#10;date | التاريخ | * | date">${esc(t ? lgFieldsText(t.fields) : '')}</textarea>`, 'wide')}
       <p class="muted small wide" style="margin-top:0">${esc(tr('اكتب في النص {{party}} مكان كل حقل. كل سطر في الحقول: المفتاح | العنوان | * للإلزامي | date أو number أو long.'))}</p>
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="lock" style="width:auto" ${!t || t.locked ? 'checked' : ''}> ${esc(tr('مقفل: تُعبأ الحقول فقط، وأي تعديل في النص يحتاج طلب مراجعة قانونية'))}</label>
-      ${t ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(t.status === 'approved' ? 'معتمد' : t.status === 'retired' ? 'متوقف' : 'مسودة'))}</b> · ${esc(tr('الإصدار'))} <span class="num">${t.version}</span>${t.approved_by_name ? ' · ' + esc(t.approved_by_name) : ''}
+      ${t ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(t.status === 'approved' ? 'معتمد' : t.status === 'retired' ? 'متوقف' : 'مسودة'))}</b> · ${esc(tr('الإصدار'))} <span class="num">${t.version}</span>${t.approved_by_name ? ' · ' + esc(uT(t.approved_by_name)) : ''}
         ${t.status !== 'approved' ? ` <button type="button" class="btn sm pri" id="ltap">${esc(tr('اعتماد القالب'))}</button>` : ` <button type="button" class="btn sm" id="ltrt">${esc(tr('إيقاف القالب'))}</button>`}</div>` : ''}</div>`,
     async f => { const fl = lgFieldsParse(f.flds), row = { title: f.title.trim(), kind: f.kind, description: blank(f.desc), body: f.body, fields: fl, locked: !!f.lock };
       const miss = fl.filter(x => !f.body.includes('{{' + x.k + '}}')); if (miss.length) throw new Error(tr('حقل غير مستخدم في النص') + ': ' + miss.map(x => x.k).join(', '));
@@ -463,20 +463,20 @@ LEGAL_TABS2.templates = async box => {
       if (r) r.onclick = () => busy(r, async () => { try { await db.upd('legal_templates', { id: 'eq.' + t.id }, { status: 'retired' }); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }); }, 50);
     return d; };
   const rev = ds.filter(x => x.status === 'review');
-  const docView = x => { const d = modal(x.no + ' · ' + x.title, `<p class="small muted" style="margin-top:0">${esc(x.requester_name || '')} · <span class="num">${esc(saT(x.created_at).slice(0, 10))}</span> · ${esc(tr(LD_ST[x.status]))}</p>
-      <div id="ldcmp"></div><div style="white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:10px">${esc(x.body)}</div>
-      ${x.status === 'review' ? `<div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn pri" data-ldd="1">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" data-ldd="0">${esc(tr('رفض'))}</button></div>` : x.review_note ? `<p class="small">${esc(x.review_note)}</p>` : ''}`, { wide: true });
+  const docView = x => { const d = modal(x.no + ' · ' + uT(x.title), `<p class="small muted" style="margin-top:0">${esc(uT(x.requester_name) || '')} · <span class="num">${esc(saT(x.created_at).slice(0, 10))}</span> · ${esc(tr(LD_ST[x.status]))}</p>
+      <div id="ldcmp"></div><div style="white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:10px">${esc(uT(x.body))}</div>
+      ${x.status === 'review' ? `<div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn pri" data-ldd="1">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" data-ldd="0">${esc(tr('رفض'))}</button></div>` : x.review_note ? `<p class="small">${esc(uN(x.review_note))}</p>` : ''}`, { wide: true });
     const t = ts.find(y => y.id === x.template_id);
     if (x.changed && t) { try { const base = lgRender(t.body, t.fields, x.vals), r = LegalDiff.diff(base, x.body);
       $('#ldcmp', d).innerHTML = `<h3>${esc(tr('ما تغيّر عن نص القالب'))}</h3><div style="white-space:pre-wrap;line-height:1.9;border:1px dashed var(--line);border-radius:8px;padding:10px;margin-bottom:10px">${LegalDiff.html(r, esc)}</div>`; } catch (e) { /* the template changed since */ } }
     $$('[data-ldd]', d).forEach(b => b.onclick = async () => { const ok = b.dataset.ldd === '1', n = ok ? '' : prompt(tr('سبب الرفض')); if (!ok && !n) return;
       try { await db.rpc('legal_doc_decide', { p_doc: x.id, p_ok: ok, p_note: n }); d.close(); route(); } catch (e) { toast(e.message); } }); };
-  box.innerHTML = `${rev.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('مستندات معدلة بانتظار المراجعة'))} <span class="badge wait num">${rev.length}</span></h2>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(x.title)}` }, { t: 'الطالب', h: x => esc(x.requester_name || '') }], rev, { onRow: true, search: false })}</div>` : ''}
+  box.innerHTML = `${rev.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('مستندات معدلة بانتظار المراجعة'))} <span class="badge wait num">${rev.length}</span></h2>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(uT(x.title))}` }, { t: 'الطالب', h: x => esc(uT(x.requester_name) || '') }], rev, { onRow: true, search: false })}</div>` : ''}
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قوالب المستندات للخدمة الذاتية'))}</h2><button class="btn pri" id="ltnew">${esc(tr('+ قالب'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('يكتب الفريق القانوني القالب ويعتمده، فيولّد منه الموظفون المستند بتعبئة الحقول من «طلباتي القانونية». النص المعدّل يصل إليكم للمراجعة.'))}</p>
-    ${tbl([{ t: 'القالب', h: t => `<b>${esc(t.title)}</b>${t.locked ? ` <span class="badge">${esc(tr('مقفل'))}</span>` : ''}<div class="small muted">${esc(tr(LT_KIND[t.kind]))}</div>` }, { t: 'الإصدار', r: 1, h: t => t.version },
+    ${tbl([{ t: 'القالب', h: t => `<b>${esc(uT(t.title))}</b>${t.locked ? ` <span class="badge">${esc(tr('مقفل'))}</span>` : ''}<div class="small muted">${esc(tr(LT_KIND[t.kind]))}</div>` }, { t: 'الإصدار', r: 1, h: t => t.version },
       { t: 'الاستخدام', r: 1, h: t => ds.filter(x => x.template_id === t.id).length }, { t: 'الحالة', h: t => `<span class="badge ${t.status === 'approved' ? 'ok' : 'wait'}">${esc(tr(t.status === 'approved' ? 'معتمد' : t.status === 'retired' ? 'متوقف' : 'مسودة'))}</span>` }], ts, { onRow: true, empty: 'لا توجد قوالب' })}</div>
-    <div class="card" style="margin-top:14px"><h2>${esc(tr('آخر المستندات المولدة'))}</h2>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(x.title)}` }, { t: 'الطالب', h: x => esc(x.requester_name || '') },
+    <div class="card" style="margin-top:14px"><h2>${esc(tr('آخر المستندات المولدة'))}</h2>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(uT(x.title))}` }, { t: 'الطالب', h: x => esc(uT(x.requester_name) || '') },
       { t: 'التاريخ', h: x => fdate(x.created_at) }, { t: 'الحالة', h: x => `<span class="badge ${x.status === 'review' ? 'wait' : x.status === 'rejected' ? 'bad' : 'ok'}">${esc(tr(LD_ST[x.status]))}</span>` }], ds, { onRow: true, empty: 'لا توجد' })}</div>`;
   $('#ltnew', box).onclick = () => form(null); const cards = $$('.card', box);
   if (rev.length) bindRows(cards[0], rev, docView);
@@ -495,11 +495,11 @@ LEGAL_TABS2.reports = async (box, ctx, q) => {
       ['المخصصات في الدفاتر', money(r.provisions)], ['مطالبات ممكنة (إفصاح)', money(r.possible)], ['المحصل بالتنفيذ', money(r.collected)], ['المتبقي في طلبات التنفيذ', money(r.executions_open)],
       ['قضايا منظورة', r.open_cases], ['مسائل مفتوحة', r.matters_open], ['نسبة الكسب', decided ? Math.round((res.won || 0) * 100 / decided) + '%' : '—'], ['متوسط مدة القضية (يوم)', r.avg_days == null ? '—' : r.avg_days], ['ساعات العمل المسجلة', r.hours]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
-    <h3>${esc(tr('الإنفاق حسب المحامي أو المكتب'))}</h3>${tbl([{ t: 'المحامي أو المكتب', h: x => esc(x.name) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.by_lawyer, { empty: 'لا توجد', search: false })}
+    <h3>${esc(tr('الإنفاق حسب المحامي أو المكتب'))}</h3>${tbl([{ t: 'المحامي أو المكتب', h: x => esc(uN(x.name)) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.by_lawyer, { empty: 'لا توجد', search: false })}
     <h3>${esc(tr('الإنفاق حسب النوع'))}</h3>${tbl([{ t: 'النوع', h: x => esc(x.kind.startsWith('matter:') ? tr('مسألة') + ': ' + tr(LM_KIND[x.kind.slice(7)] || x.kind) : tr(LG_KIND[x.kind] || x.kind)) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.by_kind, { empty: 'لا توجد', search: false })}
     <h3>${esc(tr('حسب السنة'))}</h3>${tbl([{ t: 'السنة', h: x => `<span class="num">${x.year}</span>` }, { t: 'الإنفاق', r: 1, h: x => money(x.amount) }, { t: 'قضايا قُيدت', r: 1, h: x => x.opened }, { t: 'قضايا انتهت', r: 1, h: x => x.closed }], r.by_year, { empty: 'لا توجد', search: false })}
     <h3>${esc(tr('نتائج القضايا'))}</h3><p class="small">${Object.entries(LC_RES).map(([k, v]) => `${esc(tr(v))}: <b class="num">${res[k] || 0}</b>`).join(' · ')}</p>
-    ${r.over_budget.length ? `<h3>${esc(tr('قضايا تجاوزت ميزانية الأتعاب'))}</h3>${r.over_budget.map(c => `<div class="small">• <span class="num">${esc(c.no)}</span> ${esc(c.title)}: ${money(c.spent)} / ${money(c.budget)}</div>`).join('')}` : ''}
+    ${r.over_budget.length ? `<h3>${esc(tr('قضايا تجاوزت ميزانية الأتعاب'))}</h3>${r.over_budget.map(c => `<div class="small">• <span class="num">${esc(c.no)}</span> ${esc(uT(c.title))}: ${money(c.spent)} / ${money(c.budget)}</div>`).join('')}` : ''}
     <p class="muted small">${esc(tr('الإنفاق = أتعاب القضايا وتكاليف المسائل المسجلة. نسبة الكسب من القضايا المنتهية بكسب أو خسارة أو كسب جزئي.'))}</p></div>`;
   $('#lgrp', box).onclick = () => printBlock($('#lgrep', box), tr('تقرير الشؤون القانونية'));
 };
@@ -510,17 +510,17 @@ async function agNegotiation(a) {
     db.rpc('agreement_deviation', { p_agreement: a.id }).catch(() => [])]);
   const signed = a.lifecycle === 'signed', vl = v => `${tr('النسخة')} ${v.version} · ${tr(v.source === 'ours' ? 'نسختنا' : 'الطرف الآخر')}`;
   const DEV = { standard: ['مطابق للمكتبة', 'ok'], changed: ['معدّل عن المكتبة', 'bad'], custom: ['بند خاص', 'wait'], removed: ['حُذف من المكتبة', ''] };
-  const d = modal(tr('النسخ والتفاوض') + ' · ' + (a.no || ''), `<p class="small muted" style="margin-top:0">${esc(a.title)}</p>
-    <h3>${esc(tr('النسخ'))}</h3>${tbl([{ t: 'النسخة', h: v => `<b>${esc(vl(v))}</b>${v.note ? `<div class="small muted">${esc(v.note)}</div>` : ''}` }, { t: 'بواسطة', h: v => esc(v.author_name || '') + `<div class="small muted num">${esc(saT(v.created_at))}</div>` },
+  const d = modal(tr('النسخ والتفاوض') + ' · ' + (a.no || ''), `<p class="small muted" style="margin-top:0">${esc(uT(a.title))}</p>
+    <h3>${esc(tr('النسخ'))}</h3>${tbl([{ t: 'النسخة', h: v => `<b>${esc(vl(v))}</b>${v.note ? `<div class="small muted">${esc(uN(v.note))}</div>` : ''}` }, { t: 'بواسطة', h: v => esc(v.author_name || '') + `<div class="small muted num">${esc(saT(v.created_at))}</div>` },
       { t: 'البصمة', h: v => `<span class="muted num" dir="ltr" style="font-size:11px">${esc(String(v.hash).slice(0, 12))}…</span>` }], vs, { empty: 'لا توجد نسخ محفوظة', search: false })}
     ${signed ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn sm" id="ngours">${esc(tr('حفظ نصنا الحالي كنسخة'))}</button><button type="button" class="btn sm" id="ngtheirs">${esc(tr('إضافة نسخة الطرف الآخر'))}</button></div>
       <div id="ngth" hidden><textarea id="ngtx" rows="6" maxlength="200000" placeholder="${esc(tr('الصق نص الطرف الآخر كاملا'))}"></textarea><input id="ngnote" maxlength="500" placeholder="${esc(tr('ملاحظة'))}" style="margin-top:6px"><button type="button" class="btn sm pri" id="ngsave" style="margin-top:6px">${esc(tr('حفظ النسخة'))}</button></div>`}
     ${vs.length >= 2 ? `<h3>${esc(tr('مقارنة نسختين'))}</h3><div class="row" style="gap:6px;flex-wrap:wrap"><select id="nga" style="width:auto" aria-label="${esc(tr('من'))}">${vs.map(v => opt(v.id, vl(v), vs[vs.length - 2].id)).join('')}</select> ←
       <select id="ngb" style="width:auto" aria-label="${esc(tr('إلى'))}">${vs.map(v => opt(v.id, vl(v), vs[vs.length - 1].id)).join('')}</select><button type="button" class="btn sm" id="ngcmp">${esc(tr('قارن'))}</button></div><div id="ngdiff" style="margin-top:8px"></div>` : ''}
-    <h3>${esc(tr('البنود مقارنة بالمكتبة المعتمدة'))}</h3>${dev.map((x, i) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(x.title)}</b> <span class="badge ${DEV[x.state][1]}">${esc(tr(DEV[x.state][0]))}</span>
+    <h3>${esc(tr('البنود مقارنة بالمكتبة المعتمدة'))}</h3>${dev.map((x, i) => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(uT(x.title))}</b> <span class="badge ${DEV[x.state][1]}">${esc(tr(DEV[x.state][0]))}</span>
       ${x.state === 'changed' ? ` <button type="button" class="btn sm" data-dvs="${i}">${esc(tr('عرض الفرق'))}</button><div data-dvo="${i}" hidden style="white-space:pre-wrap;line-height:1.9;margin-top:6px"></div>` : ''}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد بنود في العقد'))}</p>`}
     <h3>${esc(tr('التعليقات'))}</h3>${cm.map(c => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0${c.resolved ? ';opacity:.6' : ''}"><span class="badge ${c.side === 'theirs' ? 'wait' : ''}">${esc(tr(c.side === 'theirs' ? 'الطرف الآخر' : 'نحن'))}</span>
-      ${c.clause_ref ? `<b>${esc(c.clause_ref)}</b> · ` : ''}${esc(c.body)} <span class="muted">· ${esc(c.author_name || '')}</span> <label class="row" style="display:inline-flex;gap:4px"><input type="checkbox" data-cmr="${c.id}" style="width:auto" ${c.resolved ? 'checked' : ''}> ${esc(tr('حُسم'))}</label></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد تعليقات'))}</p>`}
+      ${c.clause_ref ? `<b>${esc(c.clause_ref)}</b> · ` : ''}${esc(uT(c.body))} <span class="muted">· ${esc(c.author_name || '')}</span> <label class="row" style="display:inline-flex;gap:4px"><input type="checkbox" data-cmr="${c.id}" style="width:auto" ${c.resolved ? 'checked' : ''}> ${esc(tr('حُسم'))}</label></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد تعليقات'))}</p>`}
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select id="ngcs" style="width:auto" aria-label="${esc(tr('صاحب التعليق'))}">${opt('theirs', tr('الطرف الآخر'), 'theirs')}${opt('ours', tr('نحن'), '')}</select>
       <select id="ngcv" style="width:auto" aria-label="${esc(tr('النسخة'))}"><option value="">${esc(tr('دون نسخة'))}</option>${vs.map(v => opt(v.id, vl(v), vs.length ? vs[vs.length - 1].id : '')).join('')}</select>
       <input id="ngcc" maxlength="100" placeholder="${esc(tr('البند'))}" style="width:110px"><input id="ngcb" maxlength="4000" placeholder="${esc(tr('التعليق'))}" style="width:auto;flex:1"><button type="button" class="btn sm" id="ngcadd">${esc(tr('إضافة'))}</button></div>`, { wide: true });
@@ -545,20 +545,20 @@ async function myLegalExtras(page) {
     S.emp ? db.get('legal_hold_notices', { employee_id: 'eq.' + S.emp, released_at: 'is.null', order: 'notified_at.desc' }).catch(() => []) : []]);
   const box = document.createElement('div');
   box.innerHTML = `${hn.length ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('إشعارات الحفظ القانوني'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('طلبت منك الشؤون القانونية المحافظة على سجلات وملفات وعدم حذفها حتى إشعار آخر.'))}</p>
-      ${hn.map(n => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><b>${esc(n.title)}</b> <span class="small muted num">${esc(saT(n.notified_at).slice(0, 10))}</span>${n.instructions ? `<div style="white-space:pre-wrap" class="small">${esc(n.instructions)}</div>` : ''}
+      ${hn.map(n => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><b>${esc(uT(n.title))}</b> <span class="small muted num">${esc(saT(n.notified_at).slice(0, 10))}</span>${n.instructions ? `<div style="white-space:pre-wrap" class="small">${esc(n.instructions)}</div>` : ''}
         ${n.acknowledged_at ? `<span class="badge ok">${esc(tr('اطّلعت'))}</span>` : `<button type="button" class="btn sm pri" data-hak="${n.id}">${esc(tr('اطّلعت وسألتزم'))}</button>`}</div>`).join('')}</div>` : ''}
     ${ts.length || ds.length ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('مستندات جاهزة'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('قوالب اعتمدتها الشؤون القانونية: عبّئ الحقول واطبع المستند مباشرة.'))}</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">${ts.map(t => `<button type="button" class="btn" data-ltg="${t.id}">${esc(t.title)}</button>`).join('') || `<span class="muted small">${esc(tr('لا توجد قوالب معتمدة بعد'))}</span>`}</div>
-      ${ds.length ? `<h3>${esc(tr('مستنداتي'))}</h3>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(x.title)}` }, { t: 'التاريخ', h: x => fdate(x.created_at) },
+      <div class="row" style="gap:8px;flex-wrap:wrap">${ts.map(t => `<button type="button" class="btn" data-ltg="${t.id}">${esc(uT(t.title))}</button>`).join('') || `<span class="muted small">${esc(tr('لا توجد قوالب معتمدة بعد'))}</span>`}</div>
+      ${ds.length ? `<h3>${esc(tr('مستنداتي'))}</h3>${tbl([{ t: 'المستند', h: x => `<span class="num">${esc(x.no)}</span> ${esc(uT(x.title))}` }, { t: 'التاريخ', h: x => fdate(x.created_at) },
         { t: 'الحالة', h: x => `<span class="badge ${x.status === 'review' ? 'wait' : x.status === 'rejected' ? 'bad' : 'ok'}">${esc(tr(LD_ST[x.status]))}</span>` }], ds, { onRow: true, search: false })}` : ''}</div>` : ''}`;
   page.appendChild(box);
   $$('[data-hak]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('legal_hold_ack', { p_notice: b.dataset.hak }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } }));
-  const show = x => { const d = modal(x.no + ' · ' + x.title, `<div id="ldoc" style="white-space:pre-wrap;line-height:1.9">${esc(x.body)}</div>${x.review_note ? `<p class="small muted">${esc(x.review_note)}</p>` : ''}
+  const show = x => { const d = modal(x.no + ' · ' + uT(x.title), `<div id="ldoc" style="white-space:pre-wrap;line-height:1.9">${esc(uT(x.body))}</div>${x.review_note ? `<p class="small muted">${esc(uN(x.review_note))}</p>` : ''}
       ${['ready', 'approved'].includes(x.status) ? `<button type="button" class="btn pri" id="ldpr" style="margin-top:10px">${esc(tr('طباعة'))}</button>` : `<p class="note small">${esc(tr(x.status === 'review' ? 'عُدّل النص فأُرسل للمراجعة القانونية، ويُطبع بعد اعتماده.' : 'رفضت الشؤون القانونية النص المعدّل.'))}</p>`}`, { wide: true });
-    if ($('#ldpr', d)) $('#ldpr', d).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h2>${esc(x.title)}</h2><p class="small">${esc(x.no)}</p><div style="white-space:pre-wrap;line-height:1.9">${esc(x.body)}</div>`; printBlock(n, x.title); }; };
+    if ($('#ldpr', d)) $('#ldpr', d).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h2>${esc(uT(x.title))}</h2><p class="small">${esc(x.no)}</p><div style="white-space:pre-wrap;line-height:1.9">${esc(uT(x.body))}</div>`; printBlock(n, x.title); }; };
   const crd = $$('.card', box); if (ds.length) bindRows(crd[crd.length - 1], ds, show);
   $$('[data-ltg]', box).forEach(b => b.onclick = () => { const t = ts.find(x => x.id === b.dataset.ltg);
-    const d = modal(t.title, `${t.description ? `<p class="small muted" style="margin-top:0">${esc(t.description)}</p>` : ''}<div class="fg">${(t.fields || []).map(f => field(f.l, f.type === 'long' ? `<textarea data-lv="${esc(f.k)}" rows="3" maxlength="2000"${f.req ? ' required' : ''}></textarea>`
+    const d = modal(uT(t.title), `${t.description ? `<p class="small muted" style="margin-top:0">${esc(uT(t.description))}</p>` : ''}<div class="fg">${(t.fields || []).map(f => field(f.l, f.type === 'long' ? `<textarea data-lv="${esc(f.k)}" rows="3" maxlength="2000"${f.req ? ' required' : ''}></textarea>`
         : `<input data-lv="${esc(f.k)}" maxlength="2000" type="${f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}"${f.type === 'number' ? ' step="any"' : ''}${f.req ? ' required' : ''}>`, f.type === 'long' ? 'wide' : '')).join('')}</div>
       <h3>${esc(tr('معاينة'))}</h3><textarea id="ldbody" rows="10" ${t.locked ? 'readonly' : ''} style="line-height:1.8">${esc(t.body)}</textarea>
       <p class="muted small">${esc(tr(t.locked ? 'نص القالب مقفل: تعبئة الحقول فقط.' : 'يمكنك تعديل النص، وعندها يُرسل للمراجعة القانونية قبل الطباعة.'))}</p>`,

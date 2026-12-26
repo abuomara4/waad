@@ -20,8 +20,8 @@ VIEWS['#/portfolio'] = async (page, arg, q) => {
     db.get('project_change_orders', Object.assign(C(), { status: 'in.(draft,sent)', select: 'project_id' })).catch(() => []), db.get('project_risks', Object.assign(C(), { status: 'eq.open', select: 'project_id,probability,impact' })).catch(() => []),
     db.get('project_issues', Object.assign(C(), { status: 'in.(open,doing)', select: 'id,project_id,no,title,priority,due_date,escalated,owner_emp,status', order: 'created_at' })).catch(() => [])]);   // 0342: the issue log in the report
   const cfg = (S.company || {}).proj_settings || {}, td = today(), rm = {}; pnl.forEach(r => rm[r.project_id] = r);
-  const dn = {}; deps.forEach(d => dn[d.id] = (LANG === 'en' && d.name_en) || d.name); const pn = {}; parties.forEach(x => pn[x.id] = x.name);
-  const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+  const dn = {}; deps.forEach(d => dn[d.id] = (LANG === 'en' && d.name_en) || uN(d.name)); const pn = {}; parties.forEach(x => pn[x.id] = x.name);
+  const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) : ''; };
   const rows = projs.filter(p => p.status !== 'cancelled').map(p => { const r = rm[p.id] || {}, pg = r.progress || {}, cost = n0(r.cost) + n0(r.unposted_labor);
     const x = { p, contract: n0(r.contract), cost, budget: n0(r.cost_budget), margin: r.margin, actual: n0(pg.actual), planned: pg.planned, open_cos: cos.filter(c => c.project_id === p.id).length,
       risks: risks.filter(k => k.project_id === p.id && n0(k.probability) * n0(k.impact) >= 12).length, issues: iss.filter(k => k.project_id === p.id).length, department_id: p.department_id, party_id: p.party_id, manager_id: p.manager_id };
@@ -81,7 +81,7 @@ VIEWS['#/rdreport'] = async (page, arg, q) => {
 /* ----- the project's extra fields and tabs (projects.js calls these) ----- */
 function prjFormX(v, deps) {
   const wd = v.work_days || [], D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  return `${field('الإدارة', `<select name="department_id">${none(v.department_id)}${deps.map(d => opt(d.id, (LANG === 'en' && d.name_en) || d.name, v.department_id)).join('')}</select>`)}
+  return `${field('الإدارة', `<select name="department_id">${none(v.department_id)}${deps.map(d => opt(d.id, (LANG === 'en' && d.name_en) || uN(d.name), v.department_id)).join('')}</select>`)}
     ${field('لون النطاق (يحدده مدير المشروع)', `<select name="scope_rag"><option value="">—</option>${['green', 'amber', 'red'].map(c => opt(c, tr(RAG_C[c][1]), v.scope_rag)).join('')}</select>`)}
     ${field('ملاحظة النطاق', inp('scope_note', v.scope_note, 'maxlength="500"'), 'wide')}
     <div class="wide"><b class="small">${esc(tr('أيام العمل للجدول الزمني (فارغ = أيام تقويمية)'))}</b><div class="row small" style="gap:8px;flex-wrap:wrap">${D.map((t, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wd="${i}" style="width:auto"${wd.includes(i) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div></div>
@@ -145,10 +145,10 @@ async function prjCloseTab(body, p) {
   body.innerHTML = `${p.closed_at ? `<div class="note">${esc(tr('أُغلق المشروع في'))} ${fdate(saT(p.closed_at).slice(0, 10))}${esc(tr('، ومركز تكلفته موقوف: لا يُقيَّد عليه جديد، والتصحيح بقيد عكسي.'))}</div>` : ''}
     <div class="card"><h2>${esc(tr('ما تجيب عنه الدفاتر'))}</h2><ul class="small">${chk(c.pending_hours, 'ساعات بانتظار الاعتماد')}${chk(c.unposted_labor, 'ساعات معتمدة لم تُرحَّل تكلفتها')}${chk(c.open_mr, 'طلبات مواد مفتوحة')}${chk(c.open_cos, 'أوامر تغيير لم يُبت فيها')}
       ${chk(c.unbilled_ms, 'مراحل بمبلغ فوترة لم تُفوتر')}${chk(c.open_snags, 'عيوب مفتوحة')}${chk(c.open_tasks, 'مهام غير منجزة')}</ul><p class="small muted">${esc(tr('الأربعة الأولى تمنع الإغلاق؛ الباقي للتنبيه.'))}</p></div>
-    <div class="card"><h2>${esc(tr('قائمة الإغلاق الإداري والمالي'))}</h2>${CLOSE_L.map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" data-cl="${k}" style="width:auto"${ticks[k] && ticks[k].done ? ' checked' : ''}${p.closed_at ? ' disabled' : ''}> ${esc(tr(t))}${ticks[k] && ticks[k].note ? ` <span class="muted">· ${esc(ticks[k].note)}</span>` : ''}</label>`).join('')}
+    <div class="card"><h2>${esc(tr('قائمة الإغلاق الإداري والمالي'))}</h2>${CLOSE_L.map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" data-cl="${k}" style="width:auto"${ticks[k] && ticks[k].done ? ' checked' : ''}${p.closed_at ? ' disabled' : ''}> ${esc(tr(t))}${ticks[k] && ticks[k].note ? ` <span class="muted">· ${esc(uN(ticks[k].note))}</span>` : ''}</label>`).join('')}
       ${p.closed_at ? (has('owner', 'admin') ? `<button type="button" class="btn" id="pro">${esc(tr('إعادة فتح المشروع'))}</button>` : '') : prjOffice() && has('owner', 'admin') || can('proj') ? `<button type="button" class="btn pri" id="pcl">${esc(tr('إغلاق المشروع'))}</button>` : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('الدروس المستفادة'))}</h2><button type="button" class="btn sm pri" id="pln">+ ${esc(tr('درس'))}</button></div>
-      ${tbl([{ t: 'المجال', h: l => esc(tr(LES_A[l.area])) }, { t: 'ما حدث', h: l => `<span data-nt>${esc(l.what)}</span>` }, { t: 'الدرس', h: l => `<b data-nt>${esc(l.lesson)}</b>` }, { t: 'سجله', h: l => esc(l.by_name || '') }], ls, { page: false, search: false, empty: 'سجّل ما تعلمه الفريق قبل الإغلاق' })}</div>`;
+      ${tbl([{ t: 'المجال', h: l => esc(tr(LES_A[l.area])) }, { t: 'ما حدث', h: l => `<span data-nt>${esc(l.what)}</span>` }, { t: 'الدرس', h: l => `<b data-nt>${esc(l.lesson)}</b>` }, { t: 'سجله', h: l => esc(uT(l.by_name) || '') }], ls, { page: false, search: false, empty: 'سجّل ما تعلمه الفريق قبل الإغلاق' })}</div>`;
   $('#pln', body).onclick = () => modal(tr('درس مستفاد'), `<div class="fg">${field('المجال', `<select name="area">${Object.entries(LES_A).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('كلمات للبحث', inp('tags', '', 'maxlength="200"'))}
       ${field('ما حدث', `<textarea name="what" rows="3" required maxlength="2000"></textarea>`, 'wide')}${field('الدرس والتوصية', `<textarea name="lesson" rows="3" required maxlength="2000"></textarea>`, 'wide')}</div>`,
     { onOk: async f => { await db.rpc('lesson_add', { p_project: p.id, p: f }); toast(tr('تم الحفظ')); route(); } });

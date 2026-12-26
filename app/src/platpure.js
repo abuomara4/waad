@@ -6,7 +6,9 @@ const PP = (() => {
   const msgFill = (tpl, v) => String(tpl || '').replace(/\{(name|no|amount|due|link|company|title|remaining)\}/g, (m, k) => v[k] == null || v[k] === '' ? '' : String(v[k]))
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
-  // JPEG pages → one PDF file (A4, one full-page picture per page). pages: [{ w, h, data: Uint8Array (JPEG) }]
+  // JPEG pages → one PDF file (A4, one full-page picture per page; a page wider than tall is a landscape page). pages: [{ w, h, data: Uint8Array (JPEG) }]
+  // the page a picture belongs to: A4 upright or turned round; a picture of another shape keeps its own height, so nothing is squeezed
+  const pageBox = p => { const land = p.w > p.h, W = land ? 841.89 : 595.28, a4 = land ? 595.28 : 841.89, h = W * p.h / p.w; return [W, Math.abs(h - a4) < 2 ? a4 : Math.round(h * 100) / 100]; };
   function pdfFromJpegs(pages, title) {
     const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
     const put = p => { const u = typeof p === 'string' ? enc.encode(p) : p; parts.push(u); len += u.length; };
@@ -15,8 +17,8 @@ const PP = (() => {
     const n = pages.length, kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
     obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
-    pages.forEach((p, i) => { const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2, cs = `q 595.28 0 0 841.89 0 0 cm /Im${i} Do Q`;
-      obj(pid, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im${i} ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
+    pages.forEach((p, i) => { const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2, [W, H] = pageBox(p), cs = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+      obj(pid, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
       obj(cid, `<< /Length ${cs.length} >>\n`, enc.encode(cs));
       obj(iid, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\n`, p.data); });
     const info = 3 + n * 3, t = String(title || 'Waad').replace(/[^\x20-\x7e]/g, '').replace(/[()\\]/g, '').trim() || 'Waad';
@@ -47,7 +49,7 @@ const PP = (() => {
     }
     return out;
   }
-  return { msgFill, pdfFromJpegs, hijri, eidStarts, addDay };
+  return { msgFill, pageBox, pdfFromJpegs, hijri, eidStarts, addDay };
 })();
 const msgFill = PP.msgFill;
 if (typeof module !== 'undefined') module.exports = PP;

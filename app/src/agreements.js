@@ -15,7 +15,7 @@ function agBadge(a) { const d = agLeft(a); if (d == null) return `<span class="b
   if (d < 0 && !agSelf(a)) return `<span class="badge bad">${esc(tr('انتهى ولم يُجدد'))}</span>`;
   if (agSelf(a)) return `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>${d <= Math.max(a.notice_days, 7) + 14 ? ` <span class="badge info">${esc(tr('يتجدد في'))} <span class="num">${esc(addDaysU(a.end_date, 1))}</span></span>` : ''}`;
   if (a.auto_renew && !a.renew_months && d <= Math.max(a.notice_days, 7) + 14) return `<span class="badge wait">${esc(tr(a.lifecycle === 'signed' ? 'جدّده بزر «تجديد لمدة مماثلة»' : 'اكتب مدة تجديده'))}</span>`;
-  return d <= Math.max(a.notice_days, 7) ? `<span class="badge wait">${esc(tr('ينتهي خلال'))} <span class="num">${d}</span> ${esc(tr('يوما'))}</span>` : `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>`; }
+  return d <= Math.max(a.notice_days, 7) ? `<span class="badge wait">${esc(tr('ينتهي خلال'))} ${esc(arCount(d, 'يوم'))}</span>` : `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>`; }
 // whole months between two days of a term (1 Jan to 31 Dec = 12), as term_months in the database; 0 when it is not whole months
 function agMonths(from, to) { if (!from || !to || to < from) return 0; const f = new Date(from + 'T12:00:00Z'), end = addDaysU(to, 1);
   for (let n = 1; n <= 120; n++) { const y = f.getUTCFullYear(), m = f.getUTCMonth() + n, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), d = new Date(Date.UTC(y, m, Math.min(f.getUTCDate(), last), 12)).toISOString().slice(0, 10); if (d === end) return n; if (d > end) return 0; }
@@ -71,7 +71,7 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
 function agForm(a, parties, em) {
   const v = a || { direction: can('sales') ? 'sale' : 'purchase', kind: 'service', start_date: today(), billing: 'none', notice_days: 30, status: 'active', auto_renew: false, value: '' };
   const dirOk = d => can(d === 'sale' ? 'sales' : 'purch'), emps = Object.values(em || {}).filter(e => !e.end_date || e.end_date >= today());
-  const partyOpts = d => `<option value="">—</option>` + parties.filter(x => x.kind === (d === 'sale' ? 'customer' : 'supplier')).map(x => opt(x.id, x.name, v.party_id)).join('');
+  const partyOpts = d => `<option value="">—</option>` + parties.filter(x => x.kind === (d === 'sale' ? 'customer' : 'supplier')).map(x => opt(x.id, uN(x.name), v.party_id)).join('');
   const sg = !!(a && a.lifecycle === 'signed' && a.auto_renew), sgNo = sg && !a.renew_months;   // 0376: signed: its term is not written here any more
   const m = modal(a ? tr('العقد') + ' ' + (a.no || '') : tr('عقد جديد'), `<div class="fg">
       ${field('نوع العلاقة', `<select name="dir" ${a ? 'disabled' : ''}>${['sale', 'purchase'].filter(dirOk).map(d => opt(d, tr(d === 'sale' ? 'عقد مع عميل (بيع)' : 'عقد مع مورد (شراء)'), v.direction)).join('')}</select>`)}
@@ -82,7 +82,7 @@ function agForm(a, parties, em) {
       ${field('تاريخ البداية', `<input type="date" name="from" value="${esc(v.start_date || '')}" required>`)}${field('تاريخ النهاية (اختياري)', `<input type="date" name="to" value="${esc(v.end_date || '')}">`)}
       ${field('قيمة العقد قبل الضريبة', inp('value', v.value, 'type="number" min="0" step="0.01"'))}${field('الفوترة', `<select name="bill">${Object.keys(AG_BILL).map(k => opt(k, agT(AG_BILL[k]), v.billing)).join('')}</select>`)}
       ${field('التنبيه قبل الانتهاء بـ (يوما)', inp('notice', v.notice_days, 'type="number" min="0" max="365"'))}
-      ${field('الموظف المسؤول', `<select name="owner">${none(v.owner_id)}${emps.map(e => opt(e.id, e.full_name, v.owner_id)).join('')}</select>`)}
+      ${field('الموظف المسؤول', `<select name="owner">${none(v.owner_id)}${emps.map(e => opt(e.id, uT(e.full_name), v.owner_id)).join('')}</select>`)}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="renew" style="width:auto"${v.auto_renew ? ' checked' : ''}> ${esc(tr('يتجدد تلقائيا ما لم يُشعر أحد الطرفين'))}</label>
       <div id="agrm" class="wide" ${v.auto_renew ? '' : 'hidden'}><div ${sgNo ? 'hidden' : ''}>${field('مدة التجديد بالأشهر', inp('rmon', v.renew_months || '', `type="number" min="1" max="120" step="1"${sg ? ' readonly' : ''}`))}</div><p class="small muted" id="agrn"></p></div>
       ${field('ملاحظات وشروط مهمة', `<textarea name="notes" rows="3" maxlength="2000">${esc(v.notes || '')}</textarea>`, 'wide')}
@@ -103,7 +103,7 @@ function agForm(a, parties, em) {
       $('#agrn', m).textContent = sgNo ? tr('العقد موقّع بلا مدة تجديد مكتوبة، فلا يتجدد وحده: جدّده عند نهايته بزر «تجديد لمدة مماثلة»') : last && last < today() ? tr('يتجدد وحده بعد يوم نهايته للمدة المكتوبة ويُحفظ في سجله') + '. ' + tr('آخر موعد للإشعار بعدم التجديد') + ' ' + last : last ? tr('يتجدد وحده بعد يوم نهايته للمدة المكتوبة ويُحفظ في سجله. إن لم ترغبوا في التجديد فأشعروا الطرف الآخر وأزيلوا العلامة قبل') + ' ' + last : tr('اكتب تاريخ نهاية العقد ليُعرف موعد تجديده'); };
     for (const k of ['renew', 'from', 'to', 'notice']) F[k].addEventListener('change', say); say(); }
   if (a) db.get('agreement_renewals', { agreement_id: 'eq.' + a.id, order: 'at.desc', limit: 20 }).then(rs => { const el = $('#agf', m); if (!rs.length || !el) return;
-    el.insertAdjacentHTML('beforebegin', `<div class="wide" id="agrl"><b class="small">${esc(tr('سجل التجديد'))}</b>${rs.map(r => `<div class="small"><span class="num">${esc(r.to_start)}</span> – <span class="num">${esc(r.to_end)}</span> · ${r.auto ? esc(tr('تجدد تلقائيا')) : esc(tr('جدّده')) + ' ' + esc(r.by_name || '')}</div>`).join('')}</div>`); }).catch(() => {});
+    el.insertAdjacentHTML('beforebegin', `<div class="wide" id="agrl"><b class="small">${esc(tr('سجل التجديد'))}</b>${rs.map(r => `<div class="small"><span class="num">${esc(r.to_start)}</span> – <span class="num">${esc(r.to_end)}</span> · ${r.auto ? esc(tr('تجدد تلقائيا')) : esc(tr('جدّده')) + ' ' + esc(uT(r.by_name) || '')}</div>`).join('')}</div>`); }).catch(() => {});
   if (!a) { const F = $('#mform', m); F.dir.onchange = () => { v.party_id = ''; F.party.innerHTML = partyOpts(F.dir.value); }; return; }
   fileBox($('#agf', m), 'agreement_files', 'agreement_id', a.id).catch(() => {});
   $('#agclm', m).onclick = () => { m.close(); agClm(a); };   // 0233
@@ -113,7 +113,7 @@ function agForm(a, parties, em) {
     try { const to = await db.rpc('agreement_renew', { p_id: a.id, p_months: a.renew_months || null }); toast(tr('جُدد العقد حتى') + ' ' + to); route(); } catch (e) { toast(e.message); } };
   if ($('#agi', m)) $('#agi', m).onclick = async () => { const items = await db.get('items', { company_id: 'eq.' + S.cid, active: 'neq.false', order: 'code', select: 'id,code,name,type' }).catch(() => []);
     const per = AG_BILL[a.billing][2], amt = agPeriodAmount(a);
-    const d2 = modal(tr('إنشاء فاتورة متكررة'), `<div class="fg">${field('الصنف أو الخدمة', `<select name="item" required><option value="">—</option>${items.map(i => opt(i.id, i.code + ' · ' + i.name, '')).join('')}</select>`)}
+    const d2 = modal(tr('إنشاء فاتورة متكررة'), `<div class="fg">${field('الصنف أو الخدمة', `<select name="item" required><option value="">—</option>${items.map(i => opt(i.id, i.code + ' · ' + uN(i.name), '')).join('')}</select>`)}
         ${field('المبلغ لكل فترة قبل الضريبة', inp('price', amt || '', 'type="number" min="0.01" step="0.01" required'))}${field('أول موعد', `<input type="date" name="nx" value="${esc(a.start_date > today() ? a.start_date : today())}">`)}</div>
         <p class="muted small">${esc(tr('تتكرر'))} ${esc(agT(AG_BILL[a.billing]))}${a.end_date ? ' ' + esc(tr('حتى')) + ' ' + esc(a.end_date) : ''}. ${esc(tr('عند موعدها تصدرها من «الفواتير المتكررة» بضغطة.'))}</p>`, {
       ok: tr('إنشاء'), onOk: async f => { if (!f.item) throw new Error(tr('اختر الصنف أو الخدمة')); if (!(+f.price > 0)) throw new Error(tr('اكتب المبلغ'));
@@ -136,7 +136,7 @@ async function partyFile(page, p) {
   box.innerHTML = `<h2 style="margin-top:0">${esc(tr(p.kind === 'customer' ? 'ملف العميل' : 'ملف المورد'))}</h2>
     <div class="grid" style="margin-bottom:10px">${val('الجوال', p.phone ? `<span class="num" dir="ltr">${esc(p.phone)}</span>${wa ? ` <a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="small">${esc(tr('واتساب'))}</a>` : ''}` : '')}
       ${val('البريد', p.email ? `<a href="mailto:${esc(p.email)}" dir="ltr">${esc(p.email)}</a>` : '')}${val('المدينة', esc(p.city || ''))}${val('الرقم الضريبي', p.vat_no ? `<span class="num">${esc(p.vat_no)}</span>` : '')}
-      ${val('مدة السداد', p.terms_days ? `<span class="num">${p.terms_days}</span> ${esc(tr('يوما'))}` : '')}${val('حد الائتمان', p.credit_limit != null ? money(p.credit_limit) : '')}</div>
+      ${val('مدة السداد', p.terms_days ? `${esc(arCount(p.terms_days, 'يوم'))}` : '')}${val('حد الائتمان', p.credit_limit != null ? money(p.credit_limit) : '')}</div>
     ${agCan() ? `<h3 style="margin:8px 0 6px">${esc(tr('العقود والاتفاقيات'))}</h3>${ags.length ? tbl([{ t: 'العقد', h: a => `<a href="#/agreements?q=${encodeURIComponent(a.no || '')}" class="num">${esc(a.no || '')}</a> <span data-nt>${esc(a.title)}</span>` },
       { t: 'المدة', h: a => `${fdate(a.start_date)} – ${a.end_date ? fdate(a.end_date) : esc(tr('مفتوح'))}` }, { t: 'القيمة', r: 1, h: a => +a.value ? money(a.value) : '—' }, { t: 'الحالة', h: a => agBadge(a) }], ags, {}) : `<p class="muted small">${esc(tr('لا توجد عقود'))} · <a href="#/agreements">${esc(tr('+ عقد'))}</a></p>`}` : ''}`;
   const head = $('.head', page); if (head) head.after(box);

@@ -73,8 +73,8 @@ async function campaignView(page, id) {
   const won = leads.filter(l => l.stage === 'won'), revenue = won.reduce((a, l) => a + n0(l.value), 0);
   const cpl = leads.length && n0(c.spent) > 0 ? r2(n0(c.spent) / leads.length) : null;
   const real = sum.find(x => x.campaign_id === id) || {}, roi = real.roi_real == null ? null : r2(n0(real.roi_real));
-  const who = l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '');
-  page.innerHTML = `<div class="head"><div><h1>${esc(c.name)} <span class="muted num small">${esc(c.no)}</span></h1>
+  const who = l => esc(l.party_id ? pm[l.party_id] || '' : uT(l.prospect) || '');
+  page.innerHTML = `<div class="head"><div><h1>${esc(uN(c.name))} <span class="muted num small">${esc(c.no)}</span></h1>
       <div class="muted small">${esc(tr(MKT_CHANNEL[c.channel] || c.channel))} · ${mktBadge(c.status)}${c.start_date ? ' · ' + fdate(c.start_date) + (c.end_date ? ' – ' + fdate(c.end_date) : '') : ''}</div></div>
       <div class="row"><a class="btn" href="#/marketing">${esc(tr('رجوع'))}</a><a class="btn" href="#/content?c=${c.id}">${esc(tr('المحتوى'))}</a><a class="btn" href="#/mailings?c=${c.id}">${esc(tr('الرسائل'))}</a><a class="btn" href="#/pr?c=${c.id}">${esc(tr('البيانات الصحفية'))}</a><button class="btn" id="cedit">${esc(tr('تعديل'))}</button></div></div>
     ${c.goal ? `<div class="note">${esc(tr('الهدف'))}: ${esc(c.goal)}</div>` : ''}
@@ -89,7 +89,7 @@ async function campaignView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('العائد على الإنفاق'))}</div><div class="v num ${roiCls(roi)}">${roi == null ? '—' : roi + '%'}</div></div></div>
     <p class="small muted">${esc(tr(MKT_RULE))}</p>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('العملاء المحتملون من هذه الحملة'))}</h2><a class="btn sm pri" href="#/crm">${esc(tr('إضافة من الفرص'))}</a></div>
-      ${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', h: l => `<a href="#/crm/${l.id}">${esc(l.title)}</a>` }, { t: 'العميل', h: who },
+      ${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', h: l => `<a href="#/crm/${l.id}">${esc(uT(l.title))}</a>` }, { t: 'العميل', h: who },
         { t: 'المرحلة', h: l => crmBadge(l.stage) }, { t: 'القيمة', r: 1, h: l => money(l.value) }], leads, { empty: 'لا يوجد عملاء مربوطون بهذه الحملة بعد، اربط الفرصة بالحملة من صفحة الفرصة' })}</div>`;
   $('#cedit', page).onclick = () => campaignForm(c);
 }

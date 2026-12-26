@@ -25,8 +25,8 @@ function cartLabels(ls) {
     o.net += x[i].net; if (x[i].own) o.vr.push([x[i].net, l.vat != null ? n0(l.vat) : l.it ? sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) : 15]); else o.vat += x[i].vat; });
   o.net = r2(o.net); o.vat = r2(o.vat); return o;
 }
-const labelRow = (l, i) => `<tr><td>${esc(l.it.name)}<div class="small muted">${esc(tr('ملصق ميزان'))} · ${esc(tr(l.incl ? 'شامل الضريبة' : 'قبل الضريبة'))}</div></td>
-  <td style="white-space:nowrap"><b class="num">${qtyTxt(l.qty)}</b> <span class="small muted">${esc(l.it.unit || '')}</span></td><td class="num r">${money(l.value)}</td><td><button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
+const labelRow = (l, i) => `<tr><td>${esc(uN(l.it.name))}<div class="small muted">${esc(tr('ملصق ميزان'))} · ${esc(tr(l.incl ? 'شامل الضريبة' : 'قبل الضريبة'))}</div></td>
+  <td style="white-space:nowrap"><b class="num">${qtyTxt(l.qty)}</b> <span class="small muted">${esc(uN(l.it.unit) || '')}</span></td><td class="num r">${money(l.value)}</td><td><button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
 const pluClean = v => { const s = String(v == null ? '' : v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^0+/, ''); if (s && !/^\d{1,8}$/.test(s)) throw new Error(tr('رقم الصنف في الميزان أرقام فقط، حتى 8 خانات')); return s || null; };
 
 const sancCan = () => has('owner', 'admin', 'finance') || !!(S.grc && S.grc.has('compliance'));

@@ -16,11 +16,11 @@ VIEWS['#/variants'] = async (page, arg) => {
     const t = tps.find(x => x.id === arg); if (!t) { page.innerHTML = '<div class="err">غير موجود</div>'; return; }
     const vs = items.filter(i => i.template_id === t.id), at = t.attrs || [];
     // a size × colour grid of stock when there are two attributes, else a list
-    const grid = at.length === 2 ? `<div class="tw"><table><thead><tr><th>${esc(at[0].name)} \\ ${esc(at[1].name)}</th>${at[1].values.map(v => `<th class="r">${esc(v)}</th>`).join('')}<th class="r">${esc(tr('الإجمالي'))}</th></tr></thead><tbody>
+    const grid = at.length === 2 ? `<div class="tw"><table><thead><tr><th>${esc(uN(at[0].name))} \\ ${esc(uN(at[1].name))}</th>${at[1].values.map(v => `<th class="r">${esc(v)}</th>`).join('')}<th class="r">${esc(tr('الإجمالي'))}</th></tr></thead><tbody>
       ${at[0].values.map(a => { const row = at[1].values.map(b => vs.find(i => i.attrs && i.attrs[at[0].name] === a && i.attrs[at[1].name] === b));
         return `<tr><td><b>${esc(a)}</b></td>${row.map(i => `<td class="r num">${i ? onHand(i.id) : '—'}</td>`).join('')}<td class="r num"><b>${row.reduce((s, i) => s + (i ? onHand(i.id) : 0), 0)}</b></td></tr>`; }).join('')}</tbody></table></div>` : '';
-    page.innerHTML = `<div class="head"><div><a href="#/variants" class="small back">${esc(tr('الأصناف بمتغيرات'))}</a><h1>${esc(t.name)} <span class="muted num">${esc(t.code)}</span></h1>
-        <div class="muted">${at.map(a => esc(a.name) + ': ' + a.values.map(esc).join('، ')).join(' · ')}</div></div><div class="row"><button class="btn" id="vadd">${esc(tr('إضافة قيم'))}</button></div></div>
+    page.innerHTML = `<div class="head"><div><a href="#/variants" class="small back">${esc(tr('الأصناف بمتغيرات'))}</a><h1>${esc(uN(t.name))} <span class="muted num">${esc(t.code)}</span></h1>
+        <div class="muted">${at.map(a => esc(uN(a.name)) + ': ' + a.values.map(esc).join('، ')).join(' · ')}</div></div><div class="row"><button class="btn" id="vadd">${esc(tr('إضافة قيم'))}</button></div></div>
       ${grid ? `<div class="card"><h2>${esc(tr('المخزون حسب المتغير'))}</h2>${grid}</div>` : ''}
       <div class="card">${tbl([{ t: 'الرمز', h: i => `<span class="num">${esc(i.code)}</span>` }, { t: 'المتغير', h: i => Object.values(i.attrs || {}).map(esc).join(' / ') }, { t: 'الباركود', h: i => `<span class="num">${esc(i.barcode || '—')}</span>` },
         { t: 'السعر', r: 1, h: i => money(i.sale_price) }, { t: 'المتوفر', r: 1, h: i => `<span class="num">${onHand(i.id)}</span>` }], vs)}</div>
@@ -30,7 +30,7 @@ VIEWS['#/variants'] = async (page, arg) => {
   }
   page.innerHTML = `<div class="head"><div><a href="#/items" class="small back">${esc(tr('الأصناف والمخزون'))}</a><h1>${esc(tr('الأصناف بمتغيرات'))}</h1><div class="muted">${esc(tr('صنف واحد بمقاسات وألوان: كل تركيبة صنف مستقل برمزه وباركوده وسعره ومخزونه.'))}</div></div>
       ${can('items') ? `<button class="btn pri" id="vnew">${esc(tr('+ صنف بمتغيرات'))}</button>` : ''}</div>
-    <div class="card">${tbl([{ t: 'الرمز', h: t => `<span class="num">${esc(t.code)}</span>` }, { t: 'الصنف', k: 'name' }, { t: 'الخصائص', h: t => (t.attrs || []).map(a => esc(a.name) + ' (' + a.values.length + ')').join(' × ') },
+    <div class="card">${tbl([{ t: 'الرمز', h: t => `<span class="num">${esc(t.code)}</span>` }, { t: 'الصنف', k: 'name' }, { t: 'الخصائص', h: t => (t.attrs || []).map(a => esc(uN(a.name)) + ' (' + a.values.length + ')').join(' × ') },
       { t: 'المتغيرات', r: 1, h: t => `<span class="num">${items.filter(i => i.template_id === t.id).length}</span>` },
       { t: 'المتوفر', r: 1, h: t => `<span class="num">${items.filter(i => i.template_id === t.id).reduce((s, i) => s + onHand(i.id), 0)}</span>` }], tps, { onRow: true, empty: 'لا توجد أصناف بمتغيرات بعد' })}</div>`;
   bindRows(page, tps, t => location.hash = '#/variants/' + t.id);
@@ -39,7 +39,7 @@ VIEWS['#/variants'] = async (page, arg) => {
 function variantDialog(t) {
   const at = (t && t.attrs) || [{ name: tr('المقاس'), values: ['S', 'M', 'L', 'XL'] }, { name: tr('اللون'), values: [] }];
   const row = (a, i) => `<div class="fg" style="margin:0">${field(tr('الخاصية') + ' ' + (i + 1), inp('an' + i, a ? a.name : '', 'maxlength="30"'))}${field('القيم، تفصل بينها فاصلة', inp('av' + i, a ? a.values.join('، ') : '', 'maxlength="400"'), 'wide')}</div>`;
-  const d = modal(t ? tr('إضافة قيم') + ': ' + t.name : tr('صنف بمتغيرات'), `<div class="fg">${field('رمز الصنف الأساسي', inp('code', t ? t.code : '', `required maxlength="20" dir="ltr" ${t ? 'readonly' : ''}`))}${field('اسم الصنف', inp('name', t ? t.name : '', 'required maxlength="120"'))}
+  const d = modal(t ? tr('إضافة قيم') + ': ' + uN(t.name) : tr('صنف بمتغيرات'), `<div class="fg">${field('رمز الصنف الأساسي', inp('code', t ? t.code : '', `required maxlength="20" dir="ltr" ${t ? 'readonly' : ''}`))}${field('اسم الصنف', inp('name', t ? t.name : '', 'required maxlength="120"'))}
       ${field('الاسم بالإنجليزية', inp('name_en', t ? t.name_en || '' : '', 'dir="ltr" maxlength="120"'))}${t ? '' : field('سعر البيع', inp('price', '', 'type="number" min="0" step="0.01" required'))}
       ${t ? '' : field('التصنيف', inp('cat', '', 'maxlength="60"'))}${t ? '' : field('النوع', `<select name="type">${opt('stock', tr('مخزني'))}${opt('service', tr('خدمة'))}</select>`)}</div>
     ${[0, 1, 2].map(i => row(at[i], i)).join('')}<p class="small" id="vcnt" role="status"></p>
@@ -64,15 +64,15 @@ VIEWS['#/promos'] = async page => {
   const live = p => p.active && (!p.starts || p.starts <= today()) && (!p.ends || p.ends >= today()) && (p.max_uses == null || used(p.id) < p.max_uses);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('العروض والكوبونات'))}</h1><div class="muted">${esc(tr('خصم تلقائي في نقطة البيع على أصناف أو تصنيف لفترة، وكوبونات يكتبها الكاشير. حد خصم الكاشير يُضاف فوق العرض فقط.'))}</div></div>
       <button class="btn pri" id="pnew">${esc(tr('+ عرض أو كوبون'))}</button></div>
-    <div class="card">${tbl([{ t: 'العرض', h: p => esc(p.name) + (p.kind === 'coupon' ? ` <span class="badge num">${esc(p.code)}</span>` : '') }, { t: 'النوع', h: p => esc(tr(p.kind === 'coupon' ? 'كوبون' : 'تلقائي')) },
-      { t: 'الخصم', r: 1, h: p => `<span class="num">${+p.pct}%</span>` }, { t: 'يشمل', h: p => p.item_ids ? esc(arCount(p.item_ids.length, 'صنف')) : p.category ? esc(p.category) : esc(tr('كل الأصناف')) },
+    <div class="card">${tbl([{ t: 'العرض', h: p => esc(uN(p.name)) + (p.kind === 'coupon' ? ` <span class="badge num">${esc(p.code)}</span>` : '') }, { t: 'النوع', h: p => esc(tr(p.kind === 'coupon' ? 'كوبون' : 'تلقائي')) },
+      { t: 'الخصم', r: 1, h: p => `<span class="num">${+p.pct}%</span>` }, { t: 'يشمل', h: p => p.item_ids ? esc(arCount(p.item_ids.length, 'صنف')) : p.category ? esc(uN(p.category)) : esc(tr('كل الأصناف')) },
       { t: 'الفترة', h: p => `<span class="num">${p.starts ? fdate(p.starts) : '…'} – ${p.ends ? fdate(p.ends) : '…'}</span>` }, { t: 'الاستخدام', r: 1, h: p => `<span class="num">${used(p.id)}${p.max_uses ? ' / ' + p.max_uses : ''}</span>` },
       { t: 'الحالة', h: p => live(p) ? `<span class="badge ok">${esc(tr('ساري'))}</span>` : `<span class="badge">${esc(tr('غير ساري'))}</span>` }], rows, { onRow: true, empty: 'لا توجد عروض' })}</div>`;
-  const form = p => modal(p ? p.name : tr('عرض أو كوبون'), `<div class="fg">${field('الاسم', inp('name', p ? p.name : '', 'required maxlength="80"'))}${field('النوع', `<select name="kind" id="pk">${opt('auto', tr('تلقائي في نقطة البيع'), p ? p.kind : 'auto')}${opt('coupon', tr('كوبون برمز'), p ? p.kind : 'auto')}</select>`)}
+  const form = p => modal(p ? uN(p.name) : tr('عرض أو كوبون'), `<div class="fg">${field('الاسم', inp('name', p ? p.name : '', 'required maxlength="80"'))}${field('النوع', `<select name="kind" id="pk">${opt('auto', tr('تلقائي في نقطة البيع'), p ? p.kind : 'auto')}${opt('coupon', tr('كوبون برمز'), p ? p.kind : 'auto')}</select>`)}
       <div id="pcw">${field('رمز الكوبون', inp('code', p ? p.code || '' : '', 'maxlength="20" dir="ltr" style="text-transform:uppercase"'))}</div>${field('نسبة الخصم %', inp('pct', p ? p.pct : '', 'type="number" min="0.5" max="100" step="0.5" required'))}
       ${field('يشمل', `<select name="scope" id="psc2">${opt('all', tr('كل الأصناف'), p ? (p.item_ids ? 'items' : p.category ? 'cat' : 'all') : 'all')}${opt('cat', tr('تصنيف'), p ? (p.item_ids ? 'items' : p.category ? 'cat' : 'all') : 'all')}${opt('items', tr('أصناف محددة'), p ? (p.item_ids ? 'items' : p.category ? 'cat' : 'all') : 'all')}</select>`)}
       <div id="pcat">${field('التصنيف', `<select name="cat">${cats.map(c => opt(c, c, p && p.category)).join('')}</select>`)}</div>
-      <div id="pits" class="wide">${field('الأصناف', `<select name="items" multiple size="6">${items.map(i => `<option value="${i.id}" ${p && p.item_ids && p.item_ids.includes(i.id) ? 'selected' : ''}>${esc(i.code + ' · ' + i.name)}</option>`).join('')}</select>`)}</div>
+      <div id="pits" class="wide">${field('الأصناف', `<select name="items" multiple size="6">${items.map(i => `<option value="${i.id}" ${p && p.item_ids && p.item_ids.includes(i.id) ? 'selected' : ''}>${esc(i.code + ' · ' + uN(i.name))}</option>`).join('')}</select>`)}</div>
       ${field('من', `<input type="date" name="starts" value="${esc(p && p.starts || '')}">`)}${field('إلى', `<input type="date" name="ends" value="${esc(p && p.ends || '')}">`)}
       <div class="cpo">${field('حد أدنى للمشتريات', inp('min', p ? p.min_total : 0, 'type="number" min="0" step="0.01"'))}</div><div class="cpo">${field('عدد مرات الاستخدام (فارغ = بلا حد)', inp('max', p ? p.max_uses || '' : '', 'type="number" min="1"'))}</div>
       ${field('الحالة', `<select name="active">${opt('true', tr('مفعّل'), String(p ? p.active : true))}${opt('false', tr('موقوف'), String(p ? p.active : true))}</select>`)}</div>`, {
@@ -101,7 +101,7 @@ const rfqToken = () => (location.hash.match(/^#\/rfqa\/([0-9a-f]{64})/) || [])[1
 async function rfqLinks(r, parties) {
   const sup = parties.filter(p => p.active !== false);
   const d = modal(tr('روابط الموردين'), `<p class="small">${esc(tr('يفتح المورد الطلب برابطه الخاص بدون تسجيل دخول ويكتب أسعاره، فيظهر عرضه في المقارنة مباشرة. لكل مورد رابط لا يرى فيه أسعار غيره.'))}</p>
-    <div class="fg">${field('المورد', `<select id="rls">${sup.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide')}</div>
+    <div class="fg">${field('المورد', `<select id="rls">${sup.map(p => opt(p.id, uN(p.name))).join('')}</select>`, 'wide')}</div>
     <div class="row" style="gap:8px"><button type="button" class="btn pri" id="rlg">${esc(tr('إنشاء الرابط'))}</button></div><div id="rlo" style="margin-top:10px"></div>`);
   $('#rlg', d).onclick = () => busy($('#rlg', d), async () => {
     const p = sup.find(x => x.id === $('#rls', d).value); if (!p) return;
@@ -120,11 +120,11 @@ async function rfqPublicView(token) {
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
   const q = o.quote || {};
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc((LANG === 'en' && o.company_en) || o.company)}</h1>
-      <div class="small muted">${esc(tr('طلب عرض سعر'))} <span class="num">${esc(o.no)}</span> · ${esc(o.supplier || '')}</div></div><button type="button" class="btn sm" id="plg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>
-    <div class="card"><h2>${esc(o.title)}</h2><p>${esc(tr('التاريخ'))} ${fdate(o.date)}${o.reply_by ? ' · ' + esc(tr('آخر موعد للرد')) + ' ' + fdate(o.reply_by) : ''}${o.answered_at ? ` <span class="badge ok">${esc(tr('وصل عرضكم'))}</span>` : ''}</p>
-      ${o.note ? `<p class="small">${esc(o.note)}</p>` : ''}
+      <div class="small muted">${esc(tr('طلب عرض سعر'))} <span class="num">${esc(o.no)}</span> · ${esc(uT(o.supplier) || '')}</div></div><button type="button" class="btn sm" id="plg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>
+    <div class="card"><h2>${esc(uT(o.title))}</h2><p>${esc(tr('التاريخ'))} ${fdate(o.date)}${o.reply_by ? ' · ' + esc(tr('آخر موعد للرد')) + ' ' + fdate(o.reply_by) : ''}${o.answered_at ? ` <span class="badge ok">${esc(tr('وصل عرضكم'))}</span>` : ''}</p>
+      ${o.note ? `<p class="small">${esc(uN(o.note))}</p>` : ''}
       <form id="rqf" novalidate><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('البند'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('سعر الوحدة قبل الضريبة'))}</th><th>${esc(tr('الضريبة'))}</th></tr></thead><tbody>
-        ${o.lines.map(l => `<tr><td>${esc(l.desc)}${l.code ? ` <span class="muted small num">${esc(l.code)}</span>` : ''}</td><td class="num">${+l.qty}${l.unit ? ' ' + esc(l.unit) : ''}</td>
+        ${o.lines.map(l => `<tr><td>${esc(uT(l.desc))}${l.code ? ` <span class="muted small num">${esc(l.code)}</span>` : ''}</td><td class="num">${+l.qty}${l.unit ? ' ' + esc(uN(l.unit)) : ''}</td>
           <td><input name="p_${l.id}" type="number" min="0" step="0.01" value="${l.price == null ? '' : esc(l.price)}" ${o.open ? 'required' : 'disabled'} style="width:120px" aria-label="${esc(tr('السعر'))}"></td>
           <td><select name="v_${l.id}" ${o.open ? '' : 'disabled'} aria-label="${esc(tr('الضريبة'))}">${opt(15, '15%', l.vat == null ? 15 : +l.vat)}${opt(0, '0%', l.vat == null ? 15 : +l.vat)}</select></td></tr>`).join('')}</tbody></table></div>
         <div class="fg" style="margin-top:10px">${field('مدة التوريد (يوم)', inp('dd', q.delivery_days ?? '', `type="number" min="0" max="365" ${o.open ? '' : 'disabled'}`))}${field('صالح حتى', `<input type="date" name="vu" value="${esc(q.valid_until || '')}" ${o.open ? '' : 'disabled'}>`)}
@@ -154,11 +154,11 @@ VIEWS['#/purchappr'] = async page => {
     <p class="muted small">${esc(tr('أوامر الشراء فوق'))}: <b>${c.po_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.po_approve_above)}</b> · ${esc(tr('فواتير الموردين فوق'))}: <b>${c.bill_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.bill_approve_above)}</b>${c.po_split_days ? ` · ${esc(tr('تجميع أوامر المورد خلال'))}: <b>${c.po_split_days} ${esc(tr('يوم'))}</b>` : c.po_split_set ? ` · ${esc(tr('تجميع أوامر المورد'))}: <b>${esc(tr('بلا تجميع'))}</b>` : ''}</p>
     ${c.po_approve_above != null && !c.po_split_set ? `<div class="note">${esc(tr('لم تختر بعد تجميع أوامر المورد الواحد: بدونه يمكن تجزئة الشراء إلى أوامر تحت حد الاعتماد. اختر مدة بالأيام أو «بلا تجميع» من «حدود الاعتماد».'))}</div>` : ''}
     <div class="card">${tbl([{ t: 'المستند', h: x => esc(tr(x.kind === 'po' ? 'أمر شراء' : 'فاتورة مورد')) + (x.kind === 'po' ? ` <a href="#/porders/${x.id}" class="num">${esc(x.no)}</a>` : ` <span class="num">${esc(x.no)}</span>`)
-      + (x.step ? `<div class="small muted">${esc(x.step)}${x.steps > 1 ? ' · ' + x.at + '/' + x.steps : ''}${x.cat ? ' · ' + esc(x.cat) : ''}</div>` : '') + (mh[x.id] ? `<div class="small bad">${esc(mh[x.id])}</div>` : '') }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
+      + (x.step ? `<div class="small muted">${esc(x.step)}${x.steps > 1 ? ' · ' + x.at + '/' + x.steps : ''}${x.cat ? ' · ' + esc(uN(x.cat)) : ''}</div>` : '') + (mh[x.id] ? `<div class="small bad">${esc(mh[x.id])}</div>` : '') }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
       { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: '', h: x => x.mine && !has('owner') ? `<span class="muted small">${esc(tr('أنشأته أنت'))}</span>` : `<button class="btn sm pri" data-ok="${x.id}" data-k="${x.kind}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-no="${x.id}" data-k="${x.kind}">${esc(tr('رفض'))}</button>` }],
       rows, { empty: 'لا شيء بانتظار الاعتماد' })}</div>
-    ${ap.length ? `<div class="card"><h2>${esc(tr('من اعتماد المستندات المالية'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(r.doc_type === 'purchase_bill' ? 'فاتورة مشتريات' : 'أمر شراء')) + (r.title ? `<div class="small muted">${esc(r.title)}</div>` : '') },
-      { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'طلبه', h: r => esc(r.maker_name || '') }, { t: '', h: r => `<button class="btn sm pri" data-aok="${r.id}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-ano="${r.id}">${esc(tr('رفض'))}</button> <a class="btn sm" href="#/docappr?appr=${r.id}">${esc(tr('التفاصيل'))}</a>` }], ap)}</div>` : ''}`;
+    ${ap.length ? `<div class="card"><h2>${esc(tr('من اعتماد المستندات المالية'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(r.doc_type === 'purchase_bill' ? 'فاتورة مشتريات' : 'أمر شراء')) + (r.title ? `<div class="small muted">${esc(uT(r.title))}</div>` : '') },
+      { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'طلبه', h: r => esc(uT(r.maker_name) || '') }, { t: '', h: r => `<button class="btn sm pri" data-aok="${r.id}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-ano="${r.id}">${esc(tr('رفض'))}</button> <a class="btn sm" href="#/docappr?appr=${r.id}">${esc(tr('التفاصيل'))}</a>` }], ap)}</div>` : ''}`;
   $$('[data-aok]', page).forEach(b => b.onclick = () => busy(b, async () => { try { const s = typeof soloOne === 'function' && soloOne() ? await db.rpc('appr_act_solo', { p_id: b.dataset.aok, p_note: null }) : await db.rpc('appr_act', { p_id: b.dataset.aok, p_ok: true, p_note: null });
     toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); route(); } catch (e) { toast(e.message); } }));
   $$('[data-ano]', page).forEach(b => b.onclick = () => modal(tr('رفض'), field('سبب الرفض', '<textarea name="n" rows="3" required></textarea>'),

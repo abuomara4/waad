@@ -92,7 +92,7 @@ async function quizResults(rows) {
   const em = await employeesMap().catch(() => ({})), seen = new Map();
   rows.forEach(r => { const key = r.user_id + r.section; if (!seen.has(key)) seen.set(key, Object.assign({ tries: 0 }, r)); seen.get(key).tries++; });
   const list = [...seen.values()];
-  return tbl([{ t: 'الموظف', h: r => { const e = em[r.employee_id]; return e ? esc(e.full_name) + ` <span class="muted small num">${esc(e.emp_no)}</span>` : '—'; } },
+  return tbl([{ t: 'الموظف', h: r => { const e = em[r.employee_id]; return e ? esc(uT(e.full_name)) + ` <span class="muted small num">${esc(e.emp_no)}</span>` : '—'; } },
     { t: 'الدليل', h: r => esc(tr(QSEC[r.section] || r.section)) }, { t: 'النتيجة', r: 1, h: r => `<span class="num">${r.score} / ${r.total}</span>` },
     { t: 'الحالة', h: r => `<span class="badge ${r.passed ? 'ok' : 'bad'}">${esc(tr(r.passed ? 'ناجح' : 'لم يجتز'))}</span>` },
     { t: 'المحاولات', r: 1, h: r => `<span class="num">${r.tries}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(fdate(r.taken_at))}</span>` }],

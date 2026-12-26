@@ -75,9 +75,9 @@ VIEWS['#/home'] = async page => {
 
   // owners and finance hold the keys to payroll and money: nudge them to turn on two-step verification
   const mfaNote = has('owner', 'admin', 'finance') && S.mfa && !S.mfa.enrolled ? `<div class="note">${esc(tr('احمِ حسابك: فعّل التحقق بخطوتين حتى لا تكفي كلمة المرور وحدها للدخول.'))} <button class="btn sm" id="mfan">${esc(tr('تفعيل الآن'))}</button></div>` : '';
-  const polNote = pp.length ? `<a class="note" href="#/policies" style="display:block">${esc(tr('سياسات بانتظار إقرارك'))}: <b class="num">${pp.length}</b> · ${pp.map(p => esc((LANG === 'en' && p.title_en) || p.title)).join('، ')}</a>` : '';
+  const polNote = pp.length ? `<a class="note" href="#/policies" style="display:block">${esc(tr('سياسات بانتظار إقرارك'))}: <b class="num">${pp.length}</b> · ${pp.map(p => esc((LANG === 'en' && p.title_en) || uT(p.title))).join('، ')}</a>` : '';
   return homeTasks([setup, mfaNote, nudge, inst]) + polNote; };
-  page.innerHTML = `<div class="head"><div><h1>أهلا${S.myEmp ? '، ' + esc(((LANG === 'en' && S.myEmp.full_name_en) || S.myEmp.full_name).split(' ')[0]) : ''}</h1><div class="muted">${esc(S.company.name)}</div></div>${isHR() || has('finance') ? `<a class="btn" href="#/hrdash">${esc(tr('لوحة الموارد البشرية'))}</a>` : ''}</div><div id="htasks">${tasks(lt0 || [[], []])}</div><div class="grid">${cards.join('')}</div>`;
+  page.innerHTML = `<div class="head"><div><h1>أهلا${S.myEmp ? '، ' + esc(((LANG === 'en' && S.myEmp.full_name_en) || uT(S.myEmp.full_name)).split(' ')[0]) : ''}</h1><div class="muted">${esc(uN(S.company.name))}</div></div>${isHR() || has('finance') ? `<a class="btn" href="#/hrdash">${esc(tr('لوحة الموارد البشرية'))}</a>` : ''}</div><div id="htasks">${tasks(lt0 || [[], []])}</div><div class="grid">${cards.join('')}</div>`;
   const bind = () => {
     if ($('#instb', page)) $('#instb', page).onclick = installApp;
     if ($('#instx', page)) $('#instx', page).onclick = () => { LS.set('waad.instx', 1); $('#instg', page).remove(); };

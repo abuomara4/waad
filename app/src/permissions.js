@@ -39,7 +39,7 @@ VIEWS['#/permissions'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الصلاحيات'))}</h1><div class="muted">${esc(tr('كل صلاحيات المنشأة في مكان واحد: من يرى ماذا في كل قسم، وصلاحيات كل شخص. كل تغيير يُحفظ في سجل التدقيق.'))}</div></div>
       <div class="row" style="gap:6px"><button type="button" class="btn" id="pxl">${esc(tr('تصدير المصفوفة Excel'))}</button>${has('owner', 'admin', 'hr') ? `<a class="btn" href="#/users">${esc(tr('المستخدمون والدعوات'))}</a>` : ''}</div></div>
     ${isHR() ? `<div class="card"><h2>${esc(tr('صلاحيات كل شخص'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('اضغط «تعديل الصلاحيات» لتحدد أدوار الشخص (يمكن أكثر من دور) وصلاحياته الخاصة. الصلاحيات الخاصة تحل محل صلاحيات دوره في المالية والمخزون.'))}</p>
-      ${tbl([{ t: 'المستخدم', h: m => `<b>${esc(m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : '')}</b> <span class="small muted num" dir="ltr">${esc(mail[m.user_id] || '')}</span>` },
+      ${tbl([{ t: 'المستخدم', h: m => `<b>${esc(m.employee_id && em[m.employee_id] ? uT(em[m.employee_id].full_name) : '')}</b> <span class="small muted num" dir="ltr">${esc(mail[m.user_id] || '')}</span>` },
         { t: 'الأدوار', h: m => rolesOf(m).map(r => `<span class="badge${r === 'owner' ? ' info' : ''}">${esc(tr(ROLES[r] || r))}</span>`).join(' ') },
         { t: 'صلاحيات خاصة', h: m => (mp[m.user_id] || []).length ? `<span class="small">${mp[m.user_id].map(p => esc(tr(FPERMS[p] || p))).join('، ')}</span>` : `<span class="muted small">${esc(tr('حسب الدور'))}</span>` },
         { t: '', h: m => canAcc(m) ? `<button class="btn sm pri" data-pacc="${m.user_id}">${esc(tr('تعديل الصلاحيات'))}</button>` : '' }], mem)}</div>` : ''}
@@ -92,14 +92,14 @@ VIEWS['#/delegate'] = async page => {
     <div class="note">${esc(tr('تفوّض فقط ما تملكه من صلاحيات، ولموظفي قسمك أو من يتبعونك مباشرة. من يُعدّ المسير لا يعتمده: الاعتماد يبقى للموارد البشرية ثم المالية. كل تفويض أو سحب يُسجل أدناه، ويصل للمفوَّض تنبيه.'))}</div>
     ${!perms.length ? `<div class="card"><p class="muted">${esc(tr('ليست لديك صلاحيات يمكن تفويضها.'))}</p></div>` : !people.length ? `<div class="card"><p class="muted">${esc(tr('لا يوجد موظفون في قسمك لديهم حساب في وعد. ادعهم من «المستخدمون والدعوات» أولا.'))}</p></div>` :
     `<div class="card"><h2>${esc(tr('الموظفون والصلاحيات المفوّضة'))}</h2>
-      ${tbl([{ t: 'الموظف', h: p => `<b>${esc(p.name || '—')}</b>${p.emp_no ? ` <span class="small muted num">${esc(String(p.emp_no))}</span>` : ''}<div class="small muted">${esc([p.title, p.dept].filter(Boolean).join(' · '))}</div>` },
+      ${tbl([{ t: 'الموظف', h: p => `<b>${esc(uN(p.name) || '—')}</b>${p.emp_no ? ` <span class="small muted num">${esc(String(p.emp_no))}</span>` : ''}<div class="small muted">${esc([p.title, p.dept].filter(Boolean).join(' · '))}</div>` },
         { t: 'الصلاحيات المفوّضة', h: p => perms.map(k => { const on = (p.perms || []).includes(k), u = until[p.user_id + '|' + k] || '';
           return `<div class="row small" style="gap:6px;align-items:center;flex-wrap:wrap"><label><input type="checkbox" data-u="${p.user_id}" data-p="${k}" ${on ? 'checked' : ''}> ${esc(lbl(k))}</label>${on ? `<span class="muted">${esc(tr('حتى'))}</span><input type="date" data-du="${p.user_id}|${k}" value="${esc(u)}" min="${today()}" style="width:auto" aria-label="${esc(tr('ينتهي التفويض في'))}">${u && u < today() ? ` <span class="badge">${esc(tr('منتهٍ'))}</span>` : ''}` : ''}</div>`; }).join('') }], people)}
       <p class="muted small">${esc(tr('حدد تاريخ انتهاء ليتوقف التفويض تلقائيا، أو اتركه فارغا ليبقى حتى تسحبه.'))}</p></div>`}
     <div class="card"><h2>${esc(tr('سجل التفويض'))}</h2>
       ${tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(saT(x.at))}</span>` }, { t: 'الموظف', h: x => esc(nm[x.user_id] || '—') },
         { t: 'الصلاحية', h: x => esc(lbl(x.perm)) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'grant' ? 'ok' : ''}">${esc(tr(x.action === 'grant' ? 'تفويض' : 'سحب'))}</span>` },
-        { t: 'بواسطة', h: x => esc(x.by_name || '—') }], log || [], { empty: 'لا يوجد تفويض بعد' })}</div>`;
+        { t: 'بواسطة', h: x => esc(uT(x.by_name) || '—') }], log || [], { empty: 'لا يوجد تفويض بعد' })}</div>`;
   $$('input[data-du]', page).forEach(x => x.onchange = async () => { const [u, p] = x.dataset.du.split('|');
     try { await db.rpc('dept_delegate_until', { p_company: S.cid, p_user: u, p_perm: p, p_until: x.value || null }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   $$('input[data-u]', page).forEach(c => c.onchange = async () => {

@@ -27,8 +27,8 @@ async function apMembers() {
 }
 function apView(r, mem, acts) {
   const steps = r.steps.map((s, i) => { const a = acts.filter(x => x.step === i).pop();
-    return `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line)"><b class="num">${i + 1}.</b> ${esc(s.label || '')} ${esc(apStep(s, mem))} — ${a ? `<span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span> ${esc(a.actor_name || '')} <span class="num">${esc(saT(a.at))}</span>${a.note ? ' · ' + esc(a.note) : ''}` : r.status === 'pending' && i === r.step ? `<span class="badge wait">${esc(tr('عنده الآن'))}</span>` : '—'}</div>`; }).join('');
-  return `<p class="small muted" style="margin-top:0">${esc(tr(AP_TYPES[r.doc_type] || r.doc_type))} · <b class="num">${money(r.amount)}</b> · ${esc(tr('طلبه'))} ${esc(r.maker_name || '')} · ${apBadge(r)}</p>${r.title ? `<p>${esc(r.title)}</p>` : ''}<h3>${esc(tr('خطوات الاعتماد'))}</h3>${steps}`;
+    return `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line)"><b class="num">${i + 1}.</b> ${esc(uN(s.label) || '')} ${esc(apStep(s, mem))} — ${a ? `<span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span> ${esc(a.actor_name || '')} <span class="num">${esc(saT(a.at))}</span>${a.note ? ' · ' + esc(uN(a.note)) : ''}` : r.status === 'pending' && i === r.step ? `<span class="badge wait">${esc(tr('عنده الآن'))}</span>` : '—'}</div>`; }).join('');
+  return `<p class="small muted" style="margin-top:0">${esc(tr(AP_TYPES[r.doc_type] || r.doc_type))} · <b class="num">${money(r.amount)}</b> · ${esc(tr('طلبه'))} ${esc(uT(r.maker_name) || '')} · ${apBadge(r)}</p>${r.title ? `<p>${esc(uT(r.title))}</p>` : ''}<h3>${esc(tr('خطوات الاعتماد'))}</h3>${steps}`;
 }
 
 // the rules of «مسارات الاعتماد» (appr_rules). «زائدة» 2026-12-22: types = only these documents (the purchase order and bill rules are also shown and
@@ -43,10 +43,10 @@ async function apRules(box, mem, types, admin) {
   const stepRow = (i, s) => { const k = kindOf(s), us = s ? (s.users || (s.user ? [s.user] : [])) : [];
     return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
       <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
-        <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
+        <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, uN(m.name), k)).join('')}</optgroup>
         ${tierOn('riyada') || k === 'group' || k.startsWith('mgr:') ? `<optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup>` : ''}</select>
       <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
-      <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+      <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(uN(m.name))}</option>`).join('')}</select>
         <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
   const readSteps = d => $$('.apst', d).map(x => { const k = $('[data-k]', x).value, l = $('[data-l]', x).value.trim(); if (!k) return null;
     const o = k.startsWith('role:') ? { role: k.slice(5) } : k.startsWith('user:') ? { user: k.slice(5) } : k.startsWith('mgr:') ? { manager: +k.slice(4) }
@@ -55,9 +55,9 @@ async function apRules(box, mem, types, admin) {
   const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${DT.map(([k, v]) => opt(k, tr(v), r ? r.doc_type : DT[0][0])).join('')}</select>`)}
       ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
       ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
-      ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
-      ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + c.name, r ? r.cost_center_id : '')).join('')}</select>`) : ''}
-      ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, c.name, r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
+      ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, uN(b.name), r ? r.branch_id : '')).join('')}</select>`) : ''}
+      ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + uN(c.name), r ? r.cost_center_id : '')).join('')}</select>`) : ''}
+      ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, uN(c.name), r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
       ${field('نوع العقد (إن كان المستند عقدا)', `<select name="ak"><option value="">${esc(tr('كل أنواع العقود'))}</option>${Object.keys(AG_KIND).map(k => opt(k, agT(AG_KIND[k]), r ? r.agreement_kind || '' : '')).join('')}</select>`)}
       ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
       <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
@@ -72,9 +72,9 @@ async function apRules(box, mem, types, admin) {
     ? s.users.map(u => (mem.find(m => m.user_id === u) || {}).name || '?').join(s.mode === 'all' ? ' + ' : ' / ') + ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : apStep(s.roles ? { role: s.roles[0], user: (s.users || [])[0] } : s, mem);
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قواعد الاعتماد'))}</h2>${admin ? `<button class="btn pri" id="aprn">${esc(tr('+ قاعدة'))}</button>` : ''}</div>
     <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق قاعدة الفرع أولا ثم القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها). يمكن توليد القواعد من جدول الصلاحيات في «الحوكمة».'))}</p>
-    ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') + [r.cost_center_id && tr('مركز التكلفة') + ': ' + ((ccs.find(c => c.id === r.cost_center_id) || {}).name || ''), r.department_id && tr('القسم') + ': ' + ((dps.find(c => c.id === r.department_id) || {}).name || ''), r.currency && tr('العملة') + ': ' + r.currency].filter(Boolean).map(x => `<div class="small muted">${esc(x)}</div>`).join('') },
+    ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc(uN((brs.find(b => b.id === r.branch_id) || {}).name) || '')}</div>` : '') + [r.cost_center_id && tr('مركز التكلفة') + ': ' + ((ccs.find(c => c.id === r.cost_center_id) || {}).name || ''), r.department_id && tr('القسم') + ': ' + ((dps.find(c => c.id === r.department_id) || {}).name || ''), r.currency && tr('العملة') + ': ' + r.currency].filter(Boolean).map(x => `<div class="small muted">${esc(x)}</div>`).join('') },
       { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
-      { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
+      { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? uN(s.label) + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
       rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
   if (!types) $('.card', box).insertAdjacentHTML('beforeend', `<p class="small muted">${esc(tr('قواعد أوامر الشراء وفواتير المشتريات تظهر وتُعدّل أيضا في'))} <a href="#/purchmatrix/paths">${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</a></p>`);
   if (admin) { $('#aprn', box).onclick = () => form(null); bindRows(box, rules, form); }
@@ -95,8 +95,8 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     if (no) no.onclick = async () => { try { await db.rpc('appr_act', { p_id: r.id, p_ok: false, p_note: $('#apnote', d).value.trim() }); toast(tr('رُفض الطلب')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (ex) ex.onclick = async () => { try { await db.rpc('appr_execute', { p_id: r.id }); toast(tr('صدر المستند')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (cn) cn.onclick = async () => { try { await db.rpc('appr_cancel', { p_id: r.id }); toast(tr('أُلغي الطلب')); d.close(); route(); } catch (e) { toast(e.message); } }; };
-  const cols = [{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type || r.type] || '')) + (r.title ? `<div class="small muted">${esc(r.title)}</div>` : '') },
-    { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'طلبه', h: r => esc(r.maker_name || r.maker || '') }];
+  const cols = [{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type || r.type] || '')) + (r.title ? `<div class="small muted">${esc(uT(r.title))}</div>` : '') },
+    { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'طلبه', h: r => esc(uT(r.maker_name) || r.maker || '') }];
 
   if (tab === 'inbox') {
     const rows = await db.rpc('appr_inbox', { p_company: S.cid });
@@ -127,9 +127,9 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     const to = today(), from = addDays(to, -90), x = await db.rpc('appr_stats', { p_company: S.cid, p_from: from, p_to: to });
     box.innerHTML = `<div class="card"><h2>${esc(tr('آخر 90 يوما حسب المستند'))}</h2>${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.type] || r.type)) }, { t: 'الطلبات', r: 1, h: r => r.n },
         { t: 'معتمد', r: 1, h: r => r.approved }, { t: 'مرفوض', r: 1, h: r => r.rejected }, { t: 'بانتظار', r: 1, h: r => r.pending }, { t: 'متوسط مدة القرار (ساعة)', r: 1, h: r => r.avg_hours == null ? '—' : r.avg_hours }], x.types, { empty: 'لا توجد طلبات اعتماد' })}</div>
-      <div class="card" style="margin-top:14px"><h2>${esc(tr('المعتمدون'))}</h2>${tbl([{ t: 'المعتمد', h: r => esc(r.name || '') }, { t: 'قرارات', r: 1, h: r => r.n }, { t: 'رفض', r: 1, h: r => r.rejected },
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('المعتمدون'))}</h2>${tbl([{ t: 'المعتمد', h: r => esc(uN(r.name) || '') }, { t: 'قرارات', r: 1, h: r => r.n }, { t: 'رفض', r: 1, h: r => r.rejected },
         { t: 'متوسط مدة اعتماده (ساعة)', r: 1, h: r => r.avg_hours == null ? '—' : r.avg_hours }], x.people, { empty: 'لا توجد قرارات' })}</div>
       <div class="card" style="margin-top:14px"><h2>${esc(tr('بانتظار الاعتماد الآن'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(AP_TYPES[r.type] || r.type)) },
-        { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الخطوة', h: r => `<span class="num">${r.step}</span> ${esc(r.label || '')}` }, { t: 'منذ (أيام)', r: 1, h: r => `<span class="${r.days > 2 ? 'bad' : ''}">${r.days}</span>` }], x.waiting, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
+        { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الخطوة', h: r => `<span class="num">${r.step}</span> ${esc(uN(r.label) || '')}` }, { t: 'منذ (أيام)', r: 1, h: r => `<span class="${r.days > 2 ? 'bad' : ''}">${r.days}</span>` }], x.waiting, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
   }
 };

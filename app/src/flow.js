@@ -12,7 +12,7 @@ const slaLate = r => { const d = S.company && S.company.request_sla_days; return
 const TT_ST = { approved: 'بانتظار الصرف', issued: 'صُرفت', cancelled: 'ملغاة' };
 const ttSt = t => t.status === 'cancelled' ? 'ملغاة' : t.mode === 'cash' ? (t.status === 'issued' ? 'صُرف البدل' : 'بانتظار صرف البدل من المالية') : t.status === 'issued' ? 'سُلّمت التذكرة' : 'بانتظار إرفاق التذكرة من الموارد البشرية';
 const ttCls = t => t.status === 'issued' ? 'ok' : t.status === 'cancelled' ? '' : 'wait';
-const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} · ${esc(f.name)}</button>`).join(' ');
+const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} · ${esc(uN(f.name))}</button>`).join(' ');
 async function openTravelFile(id) {
   const w = window.open('', '_blank');
   try { const a = await fileBytes('travel_files', id);
@@ -35,7 +35,7 @@ function journeyHtml(r, tl, acts) {
         ${s.state === 'done' ? ` · ${esc(tr('اعتمده'))} ${esc(nm(s) || '')} ${fdt(s.at)}` : s.state === 'rejected' ? ` · <span class="bad">${esc(tr('رفضه'))} ${esc(nm(s) || '')}</span> ${fdt(s.at)}`
         : s.state === 'current' ? ` · <span class="${s.overdue ? 'bad' : 'muted'}">${esc(tr('بانتظاره'))} ${esc(waitTxt(s.since))}${s.overdue ? ' · ' + esc(tr('تجاوز المهلة')) + ' (' + tl.sla_days + ' ' + esc(tr('يوم')) + ')' : ''}</span>`
         : s.state === 'waiting' ? ` <span class="muted small">${esc(tr('لم يصل بعد'))}</span>` : ''}
-        ${s.note ? `<div class="small">${esc(s.note)}</div>` : ''}</div></li>`; }))
+        ${s.note ? `<div class="small">${esc(uN(s.note))}</div>` : ''}</div></li>`; }))
     .concat(r.status === 'approved' && tl.decided_at ? [`<li class="jr"><span class="jd ok">★</span><div><b>${esc(tr('اعتُمد الطلب نهائيا'))}</b> ${fdt(tl.decided_at)}</div></li>`] : [])
     .concat(r.status === 'cancelled' ? [`<li class="jr"><span class="jd muted">—</span><div><b>${esc(tr('ألغاه الموظف'))}</b> ${fdt(tl.decided_at)}</div></li>`] : [])
     .concat((acts || []).filter(a => a.action === 'attached').map(a => `<li class="jr"><span class="jd muted">+</span><div>${esc(tr('أُرفق مستند'))} ${fdt(a.at)}</div></li>`));
@@ -60,7 +60,7 @@ VIEWS['#/workflows'] = async page => {
   const [wf, mem, em] = await Promise.all([db.get('workflows', { company_id: 'eq.' + S.cid }), db.get('members', { company_id: 'eq.' + S.cid }), employeesMap(true)]);
   const cur = {}, cuser = {}; wf.forEach(w => { cur[w.kind] = w.route; cuser[w.kind] = w.step_user; });
   const hrUsers = mem.filter(m => rolesOf(m).some(r => r === 'hr' || r === 'admin'));
-  const mn = m => (m.employee_id && em[m.employee_id] ? ((LANG === 'en' && em[m.employee_id].full_name_en) || em[m.employee_id].full_name) : m.user_id === S.session.user.id ? S.session.user.email : '—');
+  const mn = m => (m.employee_id && em[m.employee_id] ? ((LANG === 'en' && em[m.employee_id].full_name_en) || uT(em[m.employee_id].full_name)) : m.user_id === S.session.user.id ? S.session.user.email : '—');
   const admin = has('owner', 'admin'), steps = ['m', 'b', 'p', 'h', 'f', 'g'];
   const people = mem.filter(m => m.user_id).map(m => ({ id: m.user_id, name: mn(m) })), pname = u => (people.find(p => p.id === u) || {}).name || '—';
   const routeTxt = (rt, u) => rt.map(x => esc(tr(STEP[x] || x)) + (x === 'u' ? ' (' + esc(pname(u)) + ')' : '')).join(' ← ');
@@ -106,7 +106,7 @@ function routeEditorHtml(rt, u, people) {
   return `<ol id="rte" class="small" style="padding-inline-start:20px;margin:6px 0">${rt.map((x, i) => `<li data-st="${x}" style="margin:4px 0"><span class="row" style="gap:6px;align-items:center">
       <b>${esc(tr(STEP[x] || x))}</b><button type="button" class="btn sm" data-rup="${i}" ${i ? '' : 'disabled'} aria-label="${esc(tr('أعلى'))}">▲</button><button type="button" class="btn sm" data-rdn="${i}" ${i < rt.length - 1 ? '' : 'disabled'} aria-label="${esc(tr('أسفل'))}">▼</button><button type="button" class="btn sm" data-rrm="${i}">${esc(tr('حذف'))}</button></span></li>`).join('')}</ol>
     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><select id="rtadd" style="width:auto"><option value="">${esc(tr('+ مرحلة'))}</option>${ROUTE_STEPS.filter(x => !rt.includes(x)).map(x => opt(x, tr(STEP[x]))).join('')}</select></div>
-    <div id="rtu" ${rt.includes('u') ? '' : 'hidden'} style="margin-top:8px">${field('الشخص المحدد', `<select id="rtuser"><option value="">—</option>${people.map(p => opt(p.id, p.name, u || '')).join('')}</select>`)}</div>`;
+    <div id="rtu" ${rt.includes('u') ? '' : 'hidden'} style="margin-top:8px">${field('الشخص المحدد', `<select id="rtuser"><option value="">—</option>${people.map(p => opt(p.id, uN(p.name), u || '')).join('')}</select>`)}</div>`;
 }
 function routeEditor(box, rt0, u0, people) {
   let rt = rt0.slice(); const draw = () => { const u = $('#rtuser', box) ? $('#rtuser', box).value : u0; box.innerHTML = routeEditorHtml(rt, u, people); bind(); };
@@ -127,7 +127,7 @@ async function wfVariants(page, people) {
   const [rows, depts, brs, grades] = await Promise.all([db.get('workflow_routes', { company_id: 'eq.' + S.cid, order: 'kind,created_at' }).catch(() => []),
     db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en', order: 'name' }).catch(() => []), typeof branchesList === 'function' ? branchesList().catch(() => []) : [],
     db.get('job_grades', { company_id: 'eq.' + S.cid, select: 'id,name,code', order: 'name' }).catch(() => [])]);
-  const nm = (l, id) => { const x = l.find(y => y.id === id); return x ? ((LANG === 'en' && x.name_en) || x.name || x.code) : ''; };
+  const nm = (l, id) => { const x = l.find(y => y.id === id); return x ? ((LANG === 'en' && x.name_en) || uN(x.name) || x.code) : ''; };
   const pname = u => (people.find(p => p.id === u) || {}).name || '—';
   const box = document.createElement('div'); box.className = 'card'; box.style.marginTop = '14px';
   box.innerHTML = `<h2>${esc(tr('مسارات خاصة لقسم أو فرع أو درجة'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('يحل المسار الخاص محل المسار العام لطلبات موظفي القسم أو الفرع أو الدرجة المحددة. إذا انطبق أكثر من مسار يُطبّق الأدق (الذي يحدد شروطا أكثر).'))}</p>
@@ -136,7 +136,7 @@ async function wfVariants(page, people) {
     <button class="btn sm" id="wvn" style="margin-top:8px">${esc(tr('+ مسار خاص'))}</button>`;
   page.appendChild(box);
   const form = r => { const v = r || { kind: 'leave', route: DEF_ROUTE.leave.split('') };
-    const sel = (n, l, cur) => `<select name="${n}"><option value="">${esc(tr('الكل'))}</option>${l.map(x => opt(x.id, (LANG === 'en' && x.name_en) || x.name || x.code, cur || '')).join('')}</select>`;
+    const sel = (n, l, cur) => `<select name="${n}"><option value="">${esc(tr('الكل'))}</option>${l.map(x => opt(x.id, (LANG === 'en' && x.name_en) || uN(x.name) || x.code, cur || '')).join('')}</select>`;
     const d = modal(tr(r ? 'تعديل مسار خاص' : 'مسار خاص'), `<div class="fg">${field('نوع الطلب', `<select name="kind">${WF_KINDS.map(k => opt(k, tr(KIND[k]), v.kind)).join('')}${opt('custom', tr('النماذج الإلكترونية'), v.kind)}</select>`)}
       ${field('القسم', sel('dept', depts, v.department_id))}${brs.length ? field('الفرع', sel('br', brs, v.branch_id)) : ''}${grades.length ? field('الدرجة', sel('gr', grades, v.grade_id)) : ''}
       ${field('ملاحظة', inp('note', v.note || '', 'maxlength="200"'), 'wide')}</div><div id="rtbox"></div>${r ? `<button type="button" class="btn sm danger" id="wvd">${esc(tr('حذف'))}</button>` : ''}`, {
@@ -150,7 +150,7 @@ async function wfVariants(page, people) {
 /* ----- travel desk ----- */
 VIEWS['#/travel'] = async page => {
   if (!(isHR() || has('finance'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمالية.</div>'; return; }
-  const d = await db.rpc('travel_board', { p_company: S.cid }), nm = x => (LANG === 'en' && x.name_en) || x.name, dst = x => (LANG === 'en' && x.dest_en) || x.dest || '—';
+  const d = await db.rpc('travel_board', { p_company: S.cid }), nm = x => (LANG === 'en' && x.name_en) || uN(x.name), dst = x => (LANG === 'en' && x.dest_en) || x.dest || '—';
   const pay = has('owner', 'admin', 'finance'), hr = isHR();
   const late = d.visas.filter(v => v.late || v.expiring).length, toPay = d.tickets.filter(t => !t.paid && t.status !== 'cancelled').length, toIssue = d.visas.filter(v => v.status === 'requested').length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('السفر: التذاكر والتأشيرات'))}</h1><div class="muted small">${esc(tr('تذاكر السفر حسب العقد، وتأشيرات الخروج والعودة لغير السعوديين بعد اعتماد طلباتهم.'))}</div></div></div>

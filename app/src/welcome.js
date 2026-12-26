@@ -78,9 +78,9 @@ const WV_WEEK = [['أكمل بياناتك وصورتك في «ملفي»', 'Com
 
 function wvEmpScenes(me, all) {
   const e = WV.e || S.myEmp || {}, c = wvC(), co = wvCo(), d = me || {};
-  const parts = String((LANG === 'en' && e.full_name_en) || e.full_name || '').trim().split(/\s+/).filter(Boolean);
+  const parts = String((LANG === 'en' && e.full_name_en) || uT(e.full_name) || '').trim().split(/\s+/).filter(Boolean);
   const name = parts.length > 1 ? parts[0] + ' ' + parts[parts.length - 1] : (parts[0] || '');   // first and family name
-  const job = (LANG === 'en' && (d.job_en || e.job_title_en)) || d.job || e.job_title || '';
+  const job = (LANG === 'en' && (d.job_en || e.job_title_en)) || uN(d.job) || uN(e.job_title) || '';
   const hr = W('إدارة الموارد البشرية', 'Human Resources');
   const sc = [];
   // 1. from HR, 2. the greeting with the job title
@@ -107,7 +107,7 @@ function wvEmpScenes(me, all) {
       ${vals.length ? `<div class="wv-chips">${vals.map((v, i) => wvIn(esc(v), 1.5 + i * 0.25, 'pop')).join('')}</div>` : ''}` });
   // 5. your team: department, manager, companion and a few colleagues
   const rows = all || [], buddy = e.buddy_id ? rows.find(r => r.id === e.buddy_id) : null;
-  const nm = r => (LANG === 'en' && r.name_en) || r.name, jb = r => (LANG === 'en' && r.job_en) || r.job || '';
+  const nm = r => (LANG === 'en' && r.name_en) || uN(r.name), jb = r => (LANG === 'en' && r.job_en) || uN(r.job) || '';
   const mgr = d.manager ? rows.find(r => r.name === d.manager) || { name: d.manager } : null;
   const mates = rows.filter(r => r.id !== e.id && !r.mine && (!buddy || r.id !== buddy.id) && (!mgr || r.name !== mgr.name) && d.department && r.department === d.department).slice(0, 3);
   const person = (r, tag, k) => `<li class="wv-in wv-side" style="--d:${(0.6 + k * 0.4).toFixed(2)}s"><span class="wv-av">${esc(wvInit(nm(r)))}</span><span><b>${esc(tr(nm(r)))}</b><small>${esc(jb(r) ? tr(jb(r)) : '')}</small></span>${tag ? `<em class="wv-tag">${esc(tag)}</em>` : ''}</li>`;

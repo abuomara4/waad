@@ -14,8 +14,8 @@ async function snPeople(ids) {   // ids: who is written on a log, also after lea
 async function partyContacts(p) {
   const rows = await db.get('party_contacts', { party_id: 'eq.' + p.id, order: 'active.desc,is_primary.desc,name' }).catch(() => []);
   const gets = c => [c.gets_quotes && 'العروض', c.gets_invoices && 'الفواتير', c.gets_statements && 'كشوف الحساب'].filter(Boolean).map(x => tr(x)).join('، ');
-  const d = modal(tr('جهات الاتصال') + ' · ' + p.name, `<p class="small muted" style="margin-top:0">${esc(tr('كل شخص لدى العميل ودوره، وما يُرسل إليه: العروض للمشتريات والفواتير للمالية مثلا. يُقترح بريده عند الإرسال.'))}</p>
-    ${tbl([{ t: 'الاسم', h: c => esc(c.name) + (c.is_primary ? ` <span class="badge ok">${esc(tr('الأساسي'))}</span>` : '') + (c.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`) + (c.title ? `<div class="small muted">${esc(c.title)}</div>` : '') },
+  const d = modal(tr('جهات الاتصال') + ' · ' + uN(p.name), `<p class="small muted" style="margin-top:0">${esc(tr('كل شخص لدى العميل ودوره، وما يُرسل إليه: العروض للمشتريات والفواتير للمالية مثلا. يُقترح بريده عند الإرسال.'))}</p>
+    ${tbl([{ t: 'الاسم', h: c => esc(uN(c.name)) + (c.is_primary ? ` <span class="badge ok">${esc(tr('الأساسي'))}</span>` : '') + (c.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`) + (c.title ? `<div class="small muted">${esc(uT(c.title))}</div>` : '') },
       { t: 'الدور', h: c => esc(tr(SN_ROLES[c.role] || c.role)) }, { t: 'الجوال', h: c => c.mobile || c.phone ? `<span class="num" dir="ltr">${esc(c.mobile || c.phone)}</span>` : '' },
       { t: 'البريد', h: c => c.email ? `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a>` : '' }, { t: 'يستلم', h: c => esc(gets(c)) }], rows, { empty: 'لا توجد جهات اتصال', onRow: true, search: false })}
     <div class="row" style="margin-top:10px"><button type="button" class="btn pri" id="snpcn">+ ${esc(tr('جهة اتصال'))}</button></div>`, { ok: null, wide: true });
@@ -40,7 +40,7 @@ async function snRecipients(partyId, kind) {
 async function custGroupDlg(p) {
   const ps = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', parent_id: 'is.null', id: 'neq.' + p.id, select: 'id,name', order: 'name' }).catch(() => []);
   modal(tr('مجموعة العميل والائتمان'), `<p class="small muted" style="margin-top:0">${esc(tr('العميل الفرع يتبع شركة أم: تُجمع أرصدة المجموعة وأوامرها المفتوحة مقابل حد ائتمان واحد على رأس المجموعة، مع بقاء حد كل عميل.'))}</p>
-    <div class="fg">${field('الشركة الأم (رأس المجموعة)', `<select name="parent"><option value="">${esc(tr('— لا يتبع مجموعة —'))}</option>${ps.map(x => opt(x.id, x.name, p.parent_id)).join('')}</select>`)}
+    <div class="fg">${field('الشركة الأم (رأس المجموعة)', `<select name="parent"><option value="">${esc(tr('— لا يتبع مجموعة —'))}</option>${ps.map(x => opt(x.id, uN(x.name), p.parent_id)).join('')}</select>`)}
     ${field('حد ائتمان المجموعة (لرأس المجموعة)', inp('glimit', p.group_limit == null ? '' : +p.group_limit, 'type="number" min="0" step="0.01"'))}</div>`, { onOk: async f => {
     await db.rpc('customer_group_set', { p_party: p.id, p_parent: blank(f.parent), p_group_limit: f.parent ? null : (f.glimit === '' ? null : +f.glimit) }); toast(tr('تم الحفظ')); route(); } });
 }
@@ -54,9 +54,9 @@ async function custFile10(page, p) {
   const g = st && st.group;
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(tr('جهات الاتصال والمراسلات'))}</h2><div class="row" style="gap:6px"><button type="button" class="btn sm" id="snfc">${esc(tr('جهات الاتصال'))}</button>${snMgr() ? `<button type="button" class="btn sm" id="snfg">${esc(tr('مجموعة العميل'))}</button>` : ''}</div></div>
     ${g ? `<p class="small">${esc(tr('ضمن مجموعة'))} <b>${esc(g.head_name)}</b> · ${esc(tr('عدد العملاء'))} <span class="num">${g.members}</span>${g.limit != null ? ` · ${esc(tr('حد المجموعة'))} ${money(g.limit)} · ${esc(tr('تعرض المجموعة'))} ${money(g.exposure)}` : ''}</p>` : ''}
-    ${cs.length ? `<p class="small">${cs.map(c => `<span class="badge">${esc(c.name)} · ${esc(tr(SN_ROLES[c.role] || ''))}</span>${c.email ? ` <a href="mailto:${esc(c.email)}" dir="ltr" class="small">${esc(c.email)}</a>` : ''}`).join(' &nbsp; ')}</p>` : ''}
+    ${cs.length ? `<p class="small">${cs.map(c => `<span class="badge">${esc(uN(c.name))} · ${esc(tr(SN_ROLES[c.role] || ''))}</span>${c.email ? ` <a href="mailto:${esc(c.email)}" dir="ltr" class="small">${esc(c.email)}</a>` : ''}`).join(' &nbsp; ')}</p>` : ''}
     ${mails.length ? `<h3 style="margin:10px 0 6px">${esc(tr('بريد المبيعات'))}</h3>` + tbl([{ t: 'التاريخ', h: m => fdate(saT(m.at).slice(0, 10)) }, { t: 'الاتجاه', h: m => `<span class="badge ${m.direction === 'in' ? 'info' : ''}">${esc(tr(m.direction === 'in' ? 'وارد' : 'صادر'))}</span>` },
-      { t: 'من', h: m => esc(m.from_name || m.from_email || '') }, { t: 'الموضوع', h: m => esc(m.subject || '') + (m.body ? `<div class="small muted" style="white-space:pre-wrap">${esc(String(m.body).slice(0, 240))}</div>` : '') }], mails, { search: false }) : ''}`;
+      { t: 'من', h: m => esc(uT(m.from_name) || m.from_email || '') }, { t: 'الموضوع', h: m => esc(uT(m.subject) || '') + (m.body ? `<div class="small muted" style="white-space:pre-wrap">${esc(uT(String(m.body).slice(0, 240)))}</div>` : '') }], mails, { search: false }) : ''}`;
   const after = $('#pfile', page) || $('.head', page); if (after) after.after(box);
   $('#snfc', box).onclick = () => partyContacts(p).catch(e => toast(e.message));
   if ($('#snfg', box)) $('#snfg', box).onclick = () => custGroupDlg(p).catch(e => toast(e.message));
@@ -77,8 +77,8 @@ const snLineCell = l => `<button type="button" class="btn sm" data-snl aria-labe
 async function snCfgDlg(l, it, base, done) {
   const os = (await snOptsLoad())[it.id] || []; if (!os.length) return done && done(false);
   const grps = [...new Set(os.map(o => o.grp))], cur = {}; (l.config || []).forEach(c => cur[c.grp] = c.name);
-  modal(tr('إعداد الصنف') + ' · ' + it.name, `<div class="fg">${grps.map((g, i) => { const req = os.some(o => o.grp === g && o.required);
-      return field(g + (req ? ' *' : ''), `<select name="g${i}">${req ? '' : `<option value="">—</option>`}${os.filter(o => o.grp === g).map(o => opt(o.name, o.name + (n0(o.price_add) ? ' (+' + moneyN(o.price_add) + ')' : ''), cur[g])).join('')}</select>`); }).join('')}</div>
+  modal(tr('إعداد الصنف') + ' · ' + uN(it.name), `<div class="fg">${grps.map((g, i) => { const req = os.some(o => o.grp === g && o.required);
+      return field(g + (req ? ' *' : ''), `<select name="g${i}">${req ? '' : `<option value="">—</option>`}${os.filter(o => o.grp === g).map(o => opt(o.name, uN(o.name) + (n0(o.price_add) ? ' (+' + moneyN(o.price_add) + ')' : ''), cur[g])).join('')}</select>`); }).join('')}</div>
     <p class="small muted">${esc(tr('السعر المقترح = سعر الصنف للعميل + إضافات الخيارات، ويبقى قابلا للتعديل ويخضع لقواعد الخصم.'))}</p>`, { onOk: async f => {
     l.config = grps.map((g, i) => f['g' + i] ? { grp: g, name: f['g' + i], add: n0((os.find(o => o.grp === g && o.name === f['g' + i]) || {}).price_add) } : null).filter(Boolean);
     const errs = SNP.cfgCheck(os, l.config); if (errs.length) throw new Error(tr('اختر') + ' «' + errs[0][1] + '»');
@@ -105,7 +105,7 @@ async function snPriceWarn(el, party, lines) {
   if (!ls.length) { el.innerHTML = ''; return; }
   const iss = await db.rpc('price_check', { p_company: S.cid, p_party: party || null, p_lines: ls }).catch(() => []);
   if (!el.isConnected) return;
-  el.innerHTML = (iss || []).length ? `<div class="note" role="status">${(iss || []).map(x => `<div>${esc(x.code + ' · ' + x.name)}: <b>${esc(tr(SN_ISS[x.kind]))}</b>${x.v != null ? ' <span class="num">' + x.v + '%</span>' : ''}${x.lim != null ? ' (' + esc(tr('الحد')) + ' <span class="num">' + x.lim + '%</span>)' : ''} · ${esc(tr(x.act === 'approve' ? 'يحتاج اعتماد المدير' : 'تنبيه'))}</div>`).join('')}</div>` : '';
+  el.innerHTML = (iss || []).length ? `<div class="note" role="status">${(iss || []).map(x => `<div>${esc(x.code + ' · ' + uN(x.name))}: <b>${esc(tr(SN_ISS[x.kind]))}</b>${x.v != null ? ' <span class="num">' + x.v + '%</span>' : ''}${x.lim != null ? ' (' + esc(tr('الحد')) + ' <span class="num">' + x.lim + '%</span>)' : ''} · ${esc(tr(x.act === 'approve' ? 'يحتاج اعتماد المدير' : 'تنبيه'))}</div>`).join('')}</div>` : '';
 }
 
 /* ---------- the quote / order page: price approval, revisions, choices ---------- */
@@ -121,7 +121,7 @@ async function soView10(page, doc, lines, kind, L) {
   if (kind === 'quote') {
     const choice = lines.filter(l => l.opt || l.alt), edit = ['open', 'accepted'].includes(doc.status) && can('sales');
     if (choice.length) parts.push(`<div class="card"><h3 style="margin-top:0">${esc(tr('البنود الاختيارية والبدائل'))}</h3>${choice.map(l => `<label class="row" style="gap:6px"><input type="${l.alt ? 'radio' : 'checkbox'}" name="snp_${esc(l.alt || l.id)}" data-snpick="${l.id}" style="width:auto" ${l.picked ? 'checked' : ''} ${edit ? '' : 'disabled'}>
-      ${esc((L.im[l.item_id] || {}).name || '')}${l.description ? ' · ' + esc(l.description) : ''} · ${money(l.amount)} ${l.alt ? `<span class="badge info">${esc(tr('بديل'))} ${esc(l.alt)}</span>` : `<span class="badge">${esc(tr('اختياري'))}</span>`}</label>`).join('')}</div>`);
+      ${esc(uN((L.im[l.item_id] || {}).name) || '')}${l.description ? ' · ' + esc(uT(l.description)) : ''} · ${money(l.amount)} ${l.alt ? `<span class="badge info">${esc(tr('بديل'))} ${esc(l.alt)}</span>` : `<span class="badge">${esc(tr('اختياري'))}</span>`}</label>`).join('')}</div>`);
     if (doc.rev || doc.status === 'rejected') parts.push(`<div class="row" style="gap:6px">${doc.rev ? `<button type="button" class="btn sm" id="snrv">${esc(tr('المراجعات'))} (R${doc.rev})</button>` : ''}${doc.status === 'rejected' && can('sales') ? `<button type="button" class="btn sm" id="snro">${esc(tr('مراجعة جديدة للعرض'))}</button>` : ''}</div>`);
   }
   if (kind === 'order' && doc.status === 'open' && lines.some(l => n0(l.qty) > n0(l.delivered)) && n0(lines.reduce((a, l) => a + n0(l.delivered), 0)) > 0) parts.push(`<p class="small"><a href="#/backorders">${esc(tr('الطلبات المؤجلة: المتبقي من هذا الأمر بانتظار البضاعة'))}</a></p>`);
@@ -136,9 +136,9 @@ async function soView10(page, doc, lines, kind, L) {
 }
 async function snRevs(doc, lines, L) {
   const revs = await db.get('sales_quote_revs', { order_id: 'eq.' + doc.id, order: 'rev.desc' });
-  const nm = l => esc((L.im[l.item_id] || {}).name || '') + (l.description ? ' · ' + esc(l.description) : '');
+  const nm = l => esc(uN((L.im[l.item_id] || {}).name) || '') + (l.description ? ' · ' + esc(uT(l.description)) : '');
   const d = modal(tr('مراجعات العرض') + ' ' + doc.no, tbl([{ t: 'المراجعة', h: r => `<b class="num">R${r.rev}</b>` }, { t: 'حُفظت', h: r => fdate(saT(r.at).slice(0, 10)) }, { t: 'الإجمالي', r: 1, h: r => money((r.snap.doc || {}).total) },
-    { t: 'الحالة', h: r => esc(tr(((r.snap.doc || {}).status) === 'rejected' ? 'مرفوض' : 'مفتوح')) }, { t: 'سبب التعديل', h: r => esc(r.note || '') }, { t: '', h: r => `<button type="button" class="btn sm" data-snrd="${r.rev}">${esc(tr('الفرق عن الحالية'))}</button>` }], revs, { search: false }) + '<div id="snrdb"></div>', { ok: null, wide: true });
+    { t: 'الحالة', h: r => esc(tr(((r.snap.doc || {}).status) === 'rejected' ? 'مرفوض' : 'مفتوح')) }, { t: 'سبب التعديل', h: r => esc(uN(r.note) || '') }, { t: '', h: r => `<button type="button" class="btn sm" data-snrd="${r.rev}">${esc(tr('الفرق عن الحالية'))}</button>` }], revs, { search: false }) + '<div id="snrdb"></div>', { ok: null, wide: true });
   $$('[data-snrd]', d).forEach(b => b.onclick = () => { const r = revs.find(x => String(x.rev) === b.dataset.snrd), df = SNP.revDiff(r.snap.lines || [], lines);
     $('#snrdb', d).innerHTML = `<h3>R${r.rev} → R${doc.rev}</h3><p class="small">${esc(tr('الإجمالي'))} ${money((r.snap.doc || {}).total)} → ${money(doc.total)}</p>
       ${df.added.map(l => `<div class="small">+ ${nm(l)} · <span class="num">${+l.qty}</span> × ${moneyN(l.unit_price)}</div>`).join('')}${df.removed.map(l => `<div class="small">− ${nm(l)} · <span class="num">${+l.qty}</span> × ${moneyN(l.unit_price)}</div>`).join('')}
@@ -162,7 +162,7 @@ function snQuotePublicLines(o) {
   return `<div class="tw"><table><thead><tr><th>${esc(tr('البند'))}</th><th class="r">${esc(tr('الكمية'))}</th><th class="r">${esc(tr('السعر'))}</th><th class="r">${esc(tr('الخصم'))}</th><th class="r">${esc(tr('المبلغ'))}</th></tr></thead><tbody>${(o.lines || []).map(x => {
     let h = ''; if ((x.section || null) !== sec) { sec = x.section || null; if (sec) h += `<tr><td colspan="5"><b>${esc(sec)}</b></td></tr>`; }
     const pick = x.opt || x.alt ? `<label class="row" style="gap:6px"><input type="${x.alt ? 'radio' : 'checkbox'}" name="qp_${esc(x.alt || x.line)}" data-qpick="${x.line}" style="width:auto" ${x.picked ? 'checked' : ''} ${choose ? '' : 'disabled'}> ${esc(tr(x.alt ? 'بديل' : 'اختياري'))}</label>` : '';
-    return h + `<tr${x.picked === false ? ' class="muted"' : ''}><td>${esc(x.item)}${pick}</td><td class="r num">${+x.qty}</td><td class="r">${money(x.price)}</td><td class="r">${n0(x.disc) ? `<span class="num">${+x.disc}%</span>` : '—'}</td><td class="r">${money(x.amount)}</td></tr>`; }).join('')}</tbody></table></div>`
+    return h + `<tr${x.picked === false ? ' class="muted"' : ''}><td>${esc(uT(x.item))}${pick}</td><td class="r num">${+x.qty}</td><td class="r">${money(x.price)}</td><td class="r">${n0(x.disc) ? `<span class="num">${+x.disc}%</span>` : '—'}</td><td class="r">${money(x.amount)}</td></tr>`; }).join('')}</tbody></table></div>`
     + (o.review ? `<div class="note">${esc(tr('العرض قيد المراجعة لدى الشركة — تواصل معها'))}</div>` : '') + (o.rev ? `<p class="small muted">${esc(tr('المراجعة'))} R${o.rev}</p>` : '');
 }
 function snQuotePublicBind(token, again) {

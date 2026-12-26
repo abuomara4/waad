@@ -23,7 +23,7 @@ async function creditPanel(el, party, extra) {
   const bits = [tr('الرصيد') + ' ' + money(st.balance), tr('أوامر مفتوحة') + ' ' + money(st.open_orders)];
   if (lim != null) bits.push(tr('حد الائتمان') + ' ' + money(lim));
   if (st.group && st.group.limit != null) bits.push(tr('حد المجموعة') + ' ' + money(st.group.limit) + ' · ' + tr('تعرض المجموعة') + ' ' + money(st.group.exposure));   // 0323
-  if (n0(st.overdue_days)) bits.push(tr('أقدم تأخير') + ' ' + st.overdue_days + ' ' + tr('يوما'));
+  if (n0(st.overdue_days)) bits.push(tr('أقدم تأخير') + ' ' + arCount(st.overdue_days, 'يوم'));
   const stop = (over && st.credit_at === 'order') || held;
   el.innerHTML = `<div class="${stop || over ? 'note' : 'small muted'}" role="status"${stop ? ' style="border-color:var(--bad,#c0392b);color:var(--bad,#c0392b)"' : ''}>${esc(bits.join(' · '))}${over ? ` · <b>${esc(tr('التعرض مع هذا المستند'))} ${money(ex)}</b>` : ''}
     ${stop ? `<div>${esc(tr(held ? 'العميل متأخر في السداد أكثر مما تسمح به المنشأة.' : 'يتجاوز حد الائتمان: لا يُحفظ أمر البيع ولا يُسلَّم إلا باعتماد مكتوب.'))}
@@ -81,8 +81,8 @@ async function posReturnDlg(shift) {
     const v = await db.rpc('pos_receipt_find', { p_company: S.cid, p_no: no, p_total: tot || null }).catch(e => { err = e.message; return null; });
     if (!v) { box.innerHTML = `<div class="note">${esc(err || tr(tot ? 'لا يوجد إيصال بهذا الرقم وهذا الإجمالي' : 'لا توجد فاتورة بهذا الرقم في فروعك. إن كان البيع من فرع آخر فاكتب إجمالي الإيصال ثم ابحث'))}</div>`;
       if (!tot && !err) { $('#prt', d).hidden = false; $('#prtot', d).focus(); } return; }
-    box.innerHTML = `<div class="small muted">${esc(v.other ? tr('بيع من فرع آخر') : v.party || '')} · ${fdate(v.date)} · ${money(v.total)}</div><fieldset id="prfm" style="border:0;padding:0;margin:0"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('المتاح للإرجاع'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>
-      ${(v.lines || []).filter(l => n0(l.left) > 0).map(l => `<tr><td>${esc(l.item || '')}<div class="small muted num">${moneyP(l.price)}</div></td><td class="num">${qtyTxt(l.left)}</td><td><input name="q_${l.line}" type="number" min="0" step="0.001" max="${l.left}" value="0" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
+    box.innerHTML = `<div class="small muted">${esc(v.other ? tr('بيع من فرع آخر') : uT(v.party) || '')} · ${fdate(v.date)} · ${money(v.total)}</div><fieldset id="prfm" style="border:0;padding:0;margin:0"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف'))}</th><th>${esc(tr('المتاح للإرجاع'))}</th><th>${esc(tr('الكمية'))}</th></tr></thead><tbody>
+      ${(v.lines || []).filter(l => n0(l.left) > 0).map(l => `<tr><td>${esc(uT(l.item) || '')}<div class="small muted num">${moneyP(l.price)}</div></td><td class="num">${qtyTxt(l.left)}</td><td><input name="q_${l.line}" type="number" min="0" step="0.001" max="${l.left}" value="0" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
       <div class="fg">${field('السبب', inp('r', '', 'required minlength="3"'), 'wide')}${field('الرد للعميل', `<select name="m">${opt('cash', tr('نقدا من الدرج'))}${opt('card', tr('إلى البطاقة'))}${opt('none', tr('بلا رد (يبقى رصيدا للعميل)'))}</select>`)}
       <label class="row" style="gap:6px"><input type="checkbox" name="x"> ${esc(tr('استبدال: أبيعه صنفا آخر بعد الرد'))}</label>${need ? field('رمز المشرف', '<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>') : ''}</div>
       <div id="pre"></div><button type="button" class="btn pri" id="prgo">${esc(tr('تسجيل المرتجع'))}</button></fieldset>`;
@@ -101,7 +101,7 @@ async function posReturnDlg(shift) {
 /* ---------- ODS (OpenDocument spreadsheet) from the tables of a block ---------- */
 function tablesOds(root, name) {
   const tbs = Array.from(root.querySelectorAll('table')); if (!tbs.length) return toast(tr('لا توجد بيانات للتصدير'));
-  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2060]/g, '');
   const num = t => { const v = String(t).replace(/[,\s\u2066\u2069\u20C1\u00A0]/g, ''); return /^-?\d+(\.\d+)?$/.test(v) ? v : null; };
   const cell = t => { const n = num(t); return n != null ? `<table:table-cell office:value-type="float" office:value="${n}"><text:p>${x(t)}</text:p></table:table-cell>` : `<table:table-cell office:value-type="string"><text:p>${x(t)}</text:p></table:table-cell>`; };
   const sheets = tbs.map((tb, i) => `<table:table table:name="${x(tr('جدول')) + ' ' + (i + 1)}">${tableRows(tb).map(r => `<table:table-row>${r.map(cell).join('')}</table:table-row>`).join('')}</table:table>`).join('');
@@ -143,12 +143,12 @@ function crmImportDlg(pipelines) {
     const box = $('#cimb', d);
     if (!('prospect' in idx) && !('contact_name' in idx)) { box.innerHTML = `<div class="err">${esc(tr('لم أجد عمود اسم الجهة أو الشخص المسؤول'))}</div>`; return; }
     box.innerHTML = `<div class="note">${rows.length} ${esc(tr('سطر'))} · ${esc(tr('الأعمدة المعروفة'))}: ${Object.keys(idx).map(k => esc(tr(CRM_IMP_COLS.find(c => c[0] === k)[1]))).join('، ')}</div>
-      <div class="fg">${field('المكرر', `<select id="cimm">${opt('skip', tr('لا تضفه، واعرضه في القائمة'))}${opt('add', tr('أضفه، واعرضه في القائمة'))}</select>`)}${pipelines && pipelines.length ? field('خط البيع', `<select id="cimp"><option value="">—</option>${pipelines.map(p => opt(p.id, p.name)).join('')}</select>`) : ''}</div>
+      <div class="fg">${field('المكرر', `<select id="cimm">${opt('skip', tr('لا تضفه، واعرضه في القائمة'))}${opt('add', tr('أضفه، واعرضه في القائمة'))}</select>`)}${pipelines && pipelines.length ? field('خط البيع', `<select id="cimp"><option value="">—</option>${pipelines.map(p => opt(p.id, uN(p.name))).join('')}</select>`) : ''}</div>
       <button type="button" class="btn pri" id="cimg">${esc(tr('استيراد'))} ${rows.length}</button><div id="cimr"></div>`;
     $('#cimg', d).onclick = async e => { try { await busy(e.target, async () => {
       const r = await db.rpc('crm_import', { p_company: S.cid, p_rows: rows, p_mode: $('#cimm', d).value, p_pipeline: ($('#cimp', d) || {}).value || null });
       $('#cimr', d).innerHTML = `<div class="note">${esc(tr('أُضيف'))} <b class="num">${r.added}</b> · ${esc(tr('مكرر لم يُضف'))} <b class="num">${r.skipped}</b>${r.errors.length ? ' · ' + esc(tr('أخطاء')) + ' <b class="num">' + r.errors.length + '</b>' : ''}</div>
-        ${r.dups.length || r.errors.length ? tbl([{ t: 'السطر', h: x => `<span class="num">${x.row + 1}</span>` }, { t: 'الاسم', h: x => esc(x.name || '') }, { t: 'السبب', h: x => esc(x.why || x.msg || '') }], r.dups.concat(r.errors), { page: false }) : ''}`; }); } catch (er) { showErr($('#cimr', d), er); } };
+        ${r.dups.length || r.errors.length ? tbl([{ t: 'السطر', h: x => `<span class="num">${x.row + 1}</span>` }, { t: 'الاسم', h: x => esc(uN(x.name) || '') }, { t: 'السبب', h: x => esc(x.why || x.msg || '') }], r.dups.concat(r.errors), { page: false }) : ''}`; }); } catch (er) { showErr($('#cimr', d), er); } };
   };
 }
 // open leads that look like one, merged into the oldest (the other is closed as a duplicate, never deleted)
@@ -156,7 +156,7 @@ async function crmDupesDlg() {
   const g = await db.rpc('crm_dupes', { p_company: S.cid });
   const BY = { phone: 'الجوال', email: 'البريد', name: 'اسم الجهة' };
   const d = modal(tr('فرص مكررة'), g.length ? g.map((x, i) => `<div class="card" style="padding:10px"><b>${esc(tr(BY[x.by]))}</b>: <span class="num" dir="ltr">${esc(x.key)}</span>
-      ${x.leads.map((l, j) => `<div class="row" style="justify-content:space-between;gap:6px;margin-top:4px"><a href="#/crm/${l.id}"><span class="num">${esc(l.no)}</span> ${esc(l.title)}</a>${j ? `<button type="button" class="btn sm" data-mg="${i}:${j}">${esc(tr('دمج في الأقدم'))}</button>` : `<span class="badge ok">${esc(tr('الأقدم'))}</span>`}</div>`).join('')}</div>`).join('')
+      ${x.leads.map((l, j) => `<div class="row" style="justify-content:space-between;gap:6px;margin-top:4px"><a href="#/crm/${l.id}"><span class="num">${esc(l.no)}</span> ${esc(uT(l.title))}</a>${j ? `<button type="button" class="btn sm" data-mg="${i}:${j}">${esc(tr('دمج في الأقدم'))}</button>` : `<span class="badge ok">${esc(tr('الأقدم'))}</span>`}</div>`).join('')}</div>`).join('')
     : `<div class="empty">${esc(tr('لا توجد فرص مكررة'))}</div>`, { ok: null, wide: true });
   $$('[data-mg]', d).forEach(b => b.onclick = async () => { const [i, j] = b.dataset.mg.split(':').map(Number); try { await busy(b, () => db.rpc('crm_merge', { p_keep: g[i].leads[0].id, p_dup: g[i].leads[j].id })); toast(tr('دُمجت')); d.close(); route(); } catch (e) { toast(e.message); } });
 }
