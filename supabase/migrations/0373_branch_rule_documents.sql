@@ -222,8 +222,8 @@ begin
     if p_id is null then return query select x.id from public.rfq_quotes x where x.company_id = any(c) and ((rfq_id is null or rfq_id in (select public.scoped_docs('rfqs'))));
     else return query select x.id from public.rfq_quotes x where x.company_id = any(c) and x.id = p_id and ((rfq_id is null or (x.rfq_id is not null and exists(select 1 from public.scoped_docs('rfqs', x.rfq_id))))); end if;
   elsif p_table = 'rfqs' then
-    if p_id is null then return query select x.id from public.rfqs x where x.company_id = any(c) and (((request_id is null or request_id in (select public.scoped_docs('requests'))) and (po_id is null or po_id in (select public.scoped_docs('purchase_orders')))) or created_by = (select auth.uid()) or id in (select public.my_tender_ids()));
-    else return query select x.id from public.rfqs x where x.company_id = any(c) and x.id = p_id and (((request_id is null or (x.request_id is not null and exists(select 1 from public.scoped_docs('requests', x.request_id)))) and (po_id is null or (x.po_id is not null and exists(select 1 from public.scoped_docs('purchase_orders', x.po_id))))) or created_by = (select auth.uid()) or id in (select public.my_tender_ids())); end if;
+    if p_id is null then return query select x.id from public.rfqs x where x.company_id = any(c) and (((request_id is null or request_id in (select public.scoped_docs('requests'))) and (po_id is null or po_id in (select public.scoped_docs('purchase_orders')))) or request_id in (select public.scoped_docs('requests')) or created_by = (select auth.uid()) or id in (select public.my_tender_ids()));
+    else return query select x.id from public.rfqs x where x.company_id = any(c) and x.id = p_id and (((request_id is null or (x.request_id is not null and exists(select 1 from public.scoped_docs('requests', x.request_id)))) and (po_id is null or (x.po_id is not null and exists(select 1 from public.scoped_docs('purchase_orders', x.po_id))))) or (x.request_id is not null and exists(select 1 from public.scoped_docs('requests', x.request_id))) or created_by = (select auth.uid()) or id in (select public.my_tender_ids())); end if;
   elsif p_table = 'sales_blankets' then
     if p_id is null then return query select x.id from public.sales_blankets x where x.company_id = any(c) and (branch_id is null or branch_id in (select public.scoped_branch_ids()));
     else return query select x.id from public.sales_blankets x where x.company_id = any(c) and x.id = p_id and (branch_id is null or branch_id in (select public.scoped_branch_ids())); end if;
@@ -328,7 +328,7 @@ begin
     ('prepay_applications', 'invoice_id in (select public.scoped_docs(''sales_invoices'')) or prepay_id in (select public.scoped_docs(''sales_invoices''))'),
     ('recurring_invoices', '(last_invoice_id is null or last_invoice_id in (select public.scoped_docs(''sales_invoices'')))'),
     ('rentals', '(invoice_id is null or invoice_id in (select public.scoped_docs(''sales_invoices'')))'),
-    ('rfqs', '((request_id is null or request_id in (select public.scoped_docs(''requests''))) and (po_id is null or po_id in (select public.scoped_docs(''purchase_orders'')))) or created_by = (select auth.uid()) or id in (select public.my_tender_ids())'),
+    ('rfqs', '((request_id is null or request_id in (select public.scoped_docs(''requests''))) and (po_id is null or po_id in (select public.scoped_docs(''purchase_orders'')))) or request_id in (select public.scoped_docs(''requests'')) or created_by = (select auth.uid()) or id in (select public.my_tender_ids())'),
     ('supplier_inbox', '((order_id is null or order_id in (select public.scoped_docs(''purchase_orders''))) and (bill_id is null or bill_id in (select public.scoped_docs(''purchase_bills'')))) or created_by = (select auth.uid())'),
     ('vat_bad_debts', '(invoice_id is null or invoice_id in (select public.scoped_docs(''sales_invoices'')))'),
     ('wht_records', '(bill_id is null or bill_id in (select public.scoped_docs(''purchase_bills''))) and (payment_id is null or payment_id in (select public.scoped_docs(''payments'')))'),
@@ -777,6 +777,8 @@ begin
     ('slot_cancel', 'rec_scope_need(''candidates'', (select zq.candidate_id from public.interview_slots zq where zq.id = p_slot))'),
     ('payment_batch', 'doc_scope_need(''purchase_bills'', nullif(zi->>''bill'', '''')::uuid) from jsonb_array_elements(case when jsonb_typeof(p_doc->''items'') = ''array'' then p_doc->''items'' else ''[]'' end) zi'),
     ('payment_allocate', 'doc_scope_need(case when p_doc->>''direction'' = ''in'' then ''sales_invoices'' else ''purchase_bills'' end, zi::uuid) from jsonb_array_elements_text(case when jsonb_typeof(p_doc->''docs'') = ''array'' then p_doc->''docs'' else ''[]'' end) zi'),
+    ('rfq_from_requests', 'doc_scope_need(''requests'', nullif(zi, '''')::uuid) from jsonb_array_elements_text(case when jsonb_typeof(p_doc->''requests'') = ''array'' then p_doc->''requests'' else ''[]'' end) zi'),
+    ('salary_raise_bulk', 'emps_scope_need(p_emps)'),
     ('pay_oc_sign', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
     ('pay_oc_return', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
     ('feedback_summary', 'emps_scope_need(array[p_employee], true)'),
@@ -902,6 +904,7 @@ begin
     ('training_cost_report', 'from public.trainings x where x.company_id = p_company and', 'from public.trainings x where x.company_id = p_company and (p_company in (select public.unscoped_cos()) or x.id in (select public.scoped_docs(''trainings''))) and'),
     ('payment_allocate', 'from public.sales_invoices where dir = ''in'' and', 'from public.sales_invoices where ((select auth.uid()) is null or (p_company in (select public.unscoped_cos()) or id in (select public.scoped_docs(''sales_invoices'')))) and dir = ''in'' and'),
     ('payment_allocate', 'from public.purchase_bills where dir = ''out'' and', 'from public.purchase_bills where ((select auth.uid()) is null or (p_company in (select public.unscoped_cos()) or id in (select public.scoped_docs(''purchase_bills'')))) and dir = ''out'' and'),
+    ('purchase_requests', 'where r.company_id = p_company and', 'where r.company_id = p_company and (p_company in (select public.unscoped_cos()) or r.id in (select public.scoped_docs(''requests''))) and'),
     ('lc_list', 'where l.company_id = p_company', 'where l.company_id = p_company and (p_company in (select public.unscoped_cos()) or l.id in (select public.scoped_docs(''letters_of_credit'')))'),
     ('can_act_self', 'public.fin_can(r.company_id, ''purch'') and not', 'public.fin_can(r.company_id, ''purch'') and public.emps_scope_ok(array[r.employee_id], true) and not'),
     ('can_act_self', 'when ''p'' then public.has_role(r.company_id, array[''hr'',''admin''])', 'when ''p'' then (public.has_role(r.company_id, array[''hr'',''admin'']) and public.emps_scope_ok(array[r.employee_id], true))'),

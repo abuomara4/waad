@@ -26251,6 +26251,9 @@ select t.err(replace(q, '#c', :'c66'), 'كل الفروع', 'branch rule (0373):
   ('closing a period', $$select public.period_close('#c', '2020-01-31')$$), ('locking a section', $$select public.module_lock_set('#c', 'sales', '2020-01-31')$$), ('the settings', $$select public.sales_settings_set('#c', '{}')$$), ('a new account', $$select public.add_account('#c', '5999', 'حساب', '5000')$$)) v(n, q);
 select t.err($$select public.decide_request(t.k73('rq_r'), true, null)$$, 'مصرح', 'branch rule (0373): the finance step of a request of another branch is not his');
 select t.ok(public.decide_request(t.k73('rq_j'), true, null) is not null, 'branch rule (0373): ... of his own it is');
+reset role; begin; set local session_replication_role = replica; update public.requests set status = 'approved' where id in (t.k73('rp_r'), t.k73('rp_j')); commit; set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok((select string_agg(x.id::text, ',') = t.k73('rp_j')::text from public.purchase_requests(:'c66') x(id) where x.id in (t.k73('rp_r'), t.k73('rp_j'))), 'branch rule (0373): the purchase requests of his people');
+select t.err($$select public.rfq_from_requests('$$ || :'c66' || $$', jsonb_build_object('title', 'عرض', 'requests', jsonb_build_array(t.k73('rp_r')), 'lines', '[]'::jsonb))$$, 'فروعك', 'branch rule (0373): quotations are asked for requests of his people');
 select t.ok(public.record_payment(:'c66', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'invoice', t.k73('inv_j'), 'amount', 1)) is not null, 'branch rule (0373): he collects the invoices of his branch');
 select public.payment_allocate(:'c66', jsonb_build_object('direction', 'in', 'party', t.k73('cust_r'), 'amount', 50)) \g /dev/null
 reset role;
