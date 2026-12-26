@@ -43,7 +43,7 @@ VIEWS['#/crm'] = async (page, arg, q) => {
       <div class="card kpi"><div class="muted small">${esc(tr('قيمة الفرص المفتوحة'))}</div><div class="v num">${money(pipe)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المتوقع (حسب الاحتمال)'))}</div><div class="v num">${money(weighted)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('نسبة الكسب'))}</div><div class="v num">${rate == null ? '—' : rate + '%'}</div></div></div>
-    ${acts.length ? `<div class="card"><h2>${esc(tr('متابعات مستحقة'))}</h2>${tbl([{ t: 'الموعد', h: a => `<span class="num ${new Date(a.due_at) < new Date() ? 'bad' : ''}">${esc(String(a.due_at).slice(0, 16).replace('T', ' '))}</span>` },
+    ${acts.length ? `<div class="card"><h2>${esc(tr('متابعات مستحقة'))}</h2>${tbl([{ t: 'الموعد', h: a => `<span class="num ${new Date(a.due_at) < new Date() ? 'bad' : ''}">${esc(saT(a.due_at))}</span>` },
       { t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الفرصة', h: a => `<a href="#/crm/${a.lead_id}">${esc((lm[a.lead_id] || {}).title || tr('فتح'))}</a>` }, { t: 'الملاحظة', k: 'note' }], acts)}</div>` : ''}
     ${view === 'board' ? `<div class="kanban">${cols.map(c => `<div class="kcol" data-kst="${c.key}" data-kind="${c.kind || (['won', 'lost'].includes(c.key) ? c.key : 'open')}"><div class="khead">${esc(colName(c))} <span class="num">${c.n}</span><div class="small muted num">${money(c.value)}</div></div>
           ${c.rows.map(l => `<a class="kcard" href="#/crm/${l.id}" draggable="true" data-kid="${l.id}"><b>${esc(l.title)}</b><div class="small">${who(l)}</div><div class="small muted"><span class="num">${money(l.value)}</span>${l.expected_close ? ' · <span class="num">' + esc(l.expected_close) + '</span>' : ''}</div></a>`).join('')}
@@ -111,7 +111,7 @@ async function crmView(page, id) {
       ${l.phone ? `<p class="row" style="gap:6px"><a class="btn sm" href="tel:${esc(l.phone)}">${esc(tr('اتصال'))}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(l.phone).replace(/^0/, '966').replace(/\D/g, ''))}">${esc(tr('واتساب'))}</a></p>` : ''}
       ${l.note ? `<p class="muted" style="white-space:pre-wrap">${esc(l.note)}</p>` : ''}${l.stage === 'lost' ? `<div class="note">${esc(tr('سبب الخسارة'))}: ${l.lost_cat ? `<b>${esc(tr(CRM_LOST[l.lost_cat]))}</b> · ` : ''}${esc(l.lost_reason)}</div>` : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المتابعات'))}</h2><button class="btn sm pri" id="nact">${esc(tr('إضافة متابعة'))}</button></div>
-      ${tbl([{ t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الموعد', h: a => a.due_at ? `<span class="num">${esc(String(a.due_at).slice(0, 16).replace('T', ' '))}</span>` : '—' }, { t: 'الملاحظة', k: 'note' },
+      ${tbl([{ t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الموعد', h: a => a.due_at ? `<span class="num">${esc(saT(a.due_at))}</span>` : '—' }, { t: 'الملاحظة', k: 'note' },
         { t: 'الحالة', h: a => a.done ? `<span class="badge ok">${esc(tr('تمت'))}</span>` : `<button type="button" class="btn sm" data-done="${a.id}">${esc(tr('تمت'))}</button>` }], acts, { empty: 'لا توجد متابعات' })}</div>`;
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   on('#ced', () => leadForm(l, parties, campaigns));
@@ -174,7 +174,7 @@ VIEWS['#/crmlost'] = async page => {
       <div class="card"><h2>${esc(tr('الفرص الخاسرة'))}</h2>${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', k: 'title' },
         { t: 'العميل', h: l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '') }, { t: 'المصدر', h: l => esc(tr(CRM_SRC[l.source] || l.source)) },
         { t: 'نوع السبب', h: l => esc(tr(catN(l.lost_cat || '-'))) }, { t: 'السبب بالتفصيل', k: 'lost_reason' }, { t: 'القيمة', r: 1, h: l => money(l.value) },
-        { t: 'تاريخ الإغلاق', h: l => `<span class="num">${fdate(String(l.closed_at).slice(0, 10))}</span>` }], lost, { onRow: 1 })}</div>`
+        { t: 'تاريخ الإغلاق', h: l => `<span class="num">${fdate(saT(l.closed_at).slice(0, 10))}</span>` }], lost, { onRow: 1 })}</div>`
     : `<div class="note">${esc(tr('لا توجد فرص خاسرة في هذه الفترة.'))}</div>`}`;
   $('#crlp', page).onchange = e => { LS.set('waad.crmlp', e.target.value); route(); };
   $('#crlx', page).onclick = () => tablesXlsx(page, 'lost-deals-' + from + '_' + to);

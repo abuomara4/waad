@@ -124,7 +124,7 @@ VIEWS['#/giftcards'] = async page => {
     const mv = moves.filter(m => m.card_id === g.id);
     const d = modal(g.code, `<p class="small">${esc(tr(g.kind === 'credit' ? 'رصيد عميل' : 'بطاقة هدية'))}${g.party_id ? ' · ' + esc(pn(g.party_id)) : ''} · ${esc(tr(GC_SRC[g.source] || ''))}${g.note ? ' · ' + esc(g.note) : ''}</p>
       <p>${esc(tr('الرصيد'))} <b class="num">${money(left[g.id] || 0)}</b> ${esc(tr('من أصل'))} <span class="num">${money(g.amount)}</span></p>
-      ${tbl([{ t: 'التاريخ', h: m => fdate(String(m.at).slice(0, 10)) }, { t: 'الحركة', h: m => esc(tr(m.kind === 'issue' ? 'إصدار' : 'استخدام في فاتورة')) }, { t: 'المبلغ', r: 1, h: m => money(m.amount) }], mv)}
+      ${tbl([{ t: 'التاريخ', h: m => fdate(saT(m.at).slice(0, 10)) }, { t: 'الحركة', h: m => esc(tr(m.kind === 'issue' ? 'إصدار' : 'استخدام في فاتورة')) }, { t: 'المبلغ', r: 1, h: m => money(m.amount) }], mv)}
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn" id="gcpr">${esc(tr('طباعة البطاقة'))}</button>
         <button type="button" class="btn" id="gcon">${esc(tr(g.active ? 'إيقاف البطاقة' : 'تفعيل البطاقة'))}</button></div>`, { wide: true });
     $('#gcpr', d).onclick = () => { d.close(); giftCardPrint(g); };

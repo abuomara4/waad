@@ -142,7 +142,7 @@ async function hnbCourse(c) {
     <div id="tcatt">${att.length ? att.map(a => `<label class="row small" style="gap:6px"><input type="checkbox" data-tca="${esc(a.employee_id)}" style="width:auto"> ${hnbNm(nm(a.employee_id))} ${hnbSt(HNB_TA, a.status)}
       <span class="muted">${cdays.map(x => pres(a.employee_id, x) === true ? '✓' : pres(a.employee_id, x) === false ? '✗' : '·').join(' ')}</span></label>`).join('') : `<p class="muted small">${esc(tr('لا يوجد مسجلون'))}</p>`}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${cdays.length && att.length ? hnbBtn('tcm', 'حفظ حضور اليوم') + hnbBtn('tcz', 'إغلاق الدورة واحتساب الإكمال') : ''}</div>
-    <h3>${esc(tr('قائمة الانتظار'))} (${wait.length})</h3>${wait.length ? wait.map((b, i) => `<div class="row small" style="gap:6px;align-items:center"><span class="num">${i + 1}</span> ${hnbNm(nm(b.employee_id))} <span class="muted num">${esc(String(b.at).slice(0, 16).replace('T', ' '))}</span>
+    <h3>${esc(tr('قائمة الانتظار'))} (${wait.length})</h3>${wait.length ? wait.map((b, i) => `<div class="row small" style="gap:6px;align-items:center"><span class="num">${i + 1}</span> ${hnbNm(nm(b.employee_id))} <span class="muted num">${esc(saT(b.at))}</span>
       <button type="button" class="btn sm" data-tws="${esc(b.employee_id)}">${esc(tr('أعطه مقعدا'))}</button><button type="button" class="btn sm" data-twr="${esc(b.employee_id)}">${esc(tr('اعتذار'))}</button></div>`).join('') : `<p class="muted small">${esc(tr('لا أحد في الانتظار'))}</p>`}`,
     { wide: true, onOk: async f => { await db.upd('trainings', { id: 'eq.' + t.id }, { room: blank(f.room), capacity: f.capacity ? +f.capacity : null, start_time: blank(f.start_time), end_time: blank(f.end_time),
       enroll_until: blank(f.enroll_until), min_attend: f.min_attend === '' ? 80 : +f.min_attend, branch_id: blank(f.branch_id), self_enroll: !!f.self_enroll }); route(); } });
@@ -281,7 +281,7 @@ async function gaTxn(t, emps, agents, nm) {
   const d = modal(tr('معاملة') + ' ' + t.seq + ' · ' + t.agency, `<p><b>${esc(t.kind)}</b> ${hnbSt(HNB_GAS, t.status)}${t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : ''}</p>
     <p>${esc(tr('الموظف المعني'))}: ${t.employee_id ? hnbNm(nm(t.employee_id)) : esc(tr('المنشأة'))} · ${esc(tr('الطالب'))}: ${hnbNm(t.requester_name)}${t.ref_no ? ' · ' + esc(tr('المرجع')) + ' <span class="num">' + esc(t.ref_no) + '</span>' : ''}</p>
     ${t.details ? `<p>${esc(t.details)}</p>` : ''}${t.result ? `<p class="note">${esc(t.result)}</p>` : ''}<h3>${esc(tr('المستندات المطلوبة'))}</h3>${gaDocs(t, false)}
-    <h3>${esc(tr('سجل المعاملة'))}</h3>${tbl([{ t: 'الوقت', h: l => `<span class="num">${esc(String(l.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الخطوة', h: l => HNB_GAS[l.status] ? hnbSt(HNB_GAS, l.status) : esc(tr(l.status === 'fee' ? 'رسوم' : l.status)) },
+    <h3>${esc(tr('سجل المعاملة'))}</h3>${tbl([{ t: 'الوقت', h: l => `<span class="num">${esc(saT(l.at))}</span>` }, { t: 'الخطوة', h: l => HNB_GAS[l.status] ? hnbSt(HNB_GAS, l.status) : esc(tr(l.status === 'fee' ? 'رسوم' : l.status)) },
       { t: 'بواسطة', h: l => hnbNm(l.by_name) }, { t: 'ملاحظة', h: l => esc(l.note || '') }], log, { page: false, search: false, empty: '—' })}
     <div class="row" style="gap:6px;flex-wrap:wrap">${gaOpen(t) ? hnbBtn('gaa', t.agent_id ? 'تغيير التكليف أو المستندات' : 'تكليف معقّب', 'pri') + hnbBtn('gas', 'تحديث الحالة') : ''}${!t.fee_id && t.status !== 'cancelled' ? hnbBtn('gaf', 'تسجيل الرسوم') : ''}</div>`, { wide: true });
   hnbOn(d, 'gaa', () => modal(tr('تكليف معقّب'), `<div class="fg">${field('المعقّب', `<select name="agent">${ag.map(e => opt(e.id, e.full_name, t.agent_id || '')).join('')}</select>`, 'wide')}${field('الموعد', hnbDate('due', t.due_on))}
@@ -399,7 +399,7 @@ VIEWS['#/housingtix'] = async page => {
     <div class="card"><select id="htsf">${[['live', 'المفتوحة'], ['open', 'الجديدة'], ['closed', 'المغلقة'], ['all', 'الكل']].map(([k, t]) => opt(k, tr(t), stf)).join('')}</select>
     <div id="htt">${tbl([{ t: 'الرقم', h: t => hnbNum(t.seq) }, { t: 'السكن', h: t => esc(un[t.unit_id] || '') + (t.room ? ' · ' + esc(t.room) : '') }, { t: 'الساكن', h: t => hnbNm((em[t.employee_id] || {}).full_name) },
       { t: 'النوع', h: t => esc(tr(HNB_HTC[t.cat])) + (t.urgent ? ' ' + hnbBdg('عاجل', 'bad') : '') }, { t: 'المشكلة', h: t => esc(t.about) }, { t: 'المنفذ', h: t => esc(t.assignee || '—') },
-      { t: 'التاريخ', h: t => fdate(String(t.created_at).slice(0, 10)) }, { t: 'الحالة', h: t => hnbSt(HNB_HTS, t.status) + (t.rating ? ' ' + '★'.repeat(t.rating) : '') }], rows, { onRow: true, empty: 'لا توجد بلاغات' })}</div></div></div>`;
+      { t: 'التاريخ', h: t => fdate(saT(t.created_at).slice(0, 10)) }, { t: 'الحالة', h: t => hnbSt(HNB_HTS, t.status) + (t.rating ? ' ' + '★'.repeat(t.rating) : '') }], rows, { onRow: true, empty: 'لا توجد بلاغات' })}</div></div></div>`;
   hnbExport(page, 'htx', '#htbody', 'housing-reports-' + today(), 'بلاغات صيانة السكن');
   $('#htsf', page).onchange = e => { location.hash = '#/housingtix?s=' + e.target.value; };
   bindRows($('#htt', page), rows, t => { if (!['open', 'assigned'].includes(t.status)) return;
@@ -442,7 +442,7 @@ async function hnbInsp(page, id) {
     <div class="card"><h2>${esc(tr('الملاحظات العامة'))}</h2>${ed ? hnbArea('findings', r.findings, 3, 3000).replace('<textarea', '<textarea id="hpfi"') : `<p>${esc(r.findings || '—')}</p>`}</div>
     <div class="card"><h2>${esc(tr('الإجراءات التصحيحية'))}</h2>${ed ? `<p class="muted small">${esc(tr('سطر لكل إجراء: الإجراء | المسؤول | التاريخ'))}</p><textarea id="hpac" rows="4" maxlength="8000">${esc(r.actions.map(a => [a.t, a.who || '', a.due || ''].join(' | ')).join('\n'))}</textarea>`
       : r.actions.length ? r.actions.map((a, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-hpa="${i}" style="width:auto"${a.done ? ' checked' : ''}> ${esc(a.t)}${a.who ? ' · ' + esc(a.who) : ''}${a.due ? ' · ' + fdate(a.due) : ''}</label>`).join('') : '<p class="muted">—</p>'}</div>
-    ${r.final_name ? `<p class="muted small">${esc(tr('اعتمده'))}: <span data-nt>${esc(r.final_name)}</span> · ${esc(String(r.final_at).slice(0, 16).replace('T', ' '))}</p>` : ''}</div>`;
+    ${r.final_name ? `<p class="muted small">${esc(tr('اعتمده'))}: <span data-nt>${esc(r.final_name)}</span> · ${esc(saT(r.final_at))}</p>` : ''}</div>`;
   hnbExport(page, 'hpx', '#hpbody', 'housing-inspection-' + r.insp_on, 'محضر تفتيش السكن');
   const collect = () => ({ inspector: ($('[name=inspector]', page) || {}).value, findings: ($('#hpfi', page) || {}).value,
     results: r.results.map((x, i) => { const c = $(`[name=ok${i}]:checked`, page); return { ok: c ? c.value : null, note: ($(`[data-hpn="${i}"]`, page) || {}).value || null }; }),

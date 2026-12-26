@@ -256,7 +256,7 @@ async function grpReadersCard(el, g) {
   const draw = async () => { const rs = await db.rpc('group_readers_list', { p_group: g.id }).catch(() => []);
     box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(tr('محاسبو المجموعة (قراءة فقط)'))}</h3><button type="button" class="btn sm" id="grdn">+ ${esc(tr('محاسب للمجموعة'))}</button></div>
       <p class="muted small">${esc(tr('يقرأ القوائم الموحدة وتقارير المجموعة دون دور في كل شركة، ولا يغيّر شيئا في إعدادات المجموعة. يكون مستخدما في إحدى شركات المجموعة.'))}</p>
-      ${tbl([{ t: 'البريد', h: r => `<span dir="ltr" data-nt>${esc(r.email || '')}</span>` }, { t: 'منذ', h: r => fdate(String(r.added_at).slice(0, 10)) }, { t: 'الحالة', h: r => `<span class="badge ${r.active ? 'ok' : ''}">${esc(tr(r.active ? 'فعّال' : 'أُزيل'))}</span>` },
+      ${tbl([{ t: 'البريد', h: r => `<span dir="ltr" data-nt>${esc(r.email || '')}</span>` }, { t: 'منذ', h: r => fdate(saT(r.added_at).slice(0, 10)) }, { t: 'الحالة', h: r => `<span class="badge ${r.active ? 'ok' : ''}">${esc(tr(r.active ? 'فعّال' : 'أُزيل'))}</span>` },
         { t: '', h: r => r.active ? `<button type="button" class="btn sm" data-grdx="${r.user_id}">${esc(tr('إزالة'))}</button>` : '' }], rs, { empty: 'لا يوجد', search: false })}`;
     $('#grdn', box).onclick = () => modal(tr('محاسب للمجموعة'), `<div class="fg">${field('بريد المستخدم', inp('e', '', 'type="email" dir="ltr" required'), 'wide')}</div>`,
       { onOk: async f => { await db.rpc('group_reader_add', { p_group: g.id, p_email: f.e }); toast(tr('تم الحفظ')); draw(); } });

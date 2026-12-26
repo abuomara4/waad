@@ -142,7 +142,7 @@ async function prjLinksTab(body, p) {
 async function prjCloseTab(body, p) {
   const [c, ls] = await Promise.all([db.rpc('project_close_check', { p_project: p.id }), db.get('project_lessons', { project_id: 'eq.' + p.id, order: 'created_at' }).catch(() => [])]);
   const ticks = c.ticks || {}, chk = (n, t) => `<li>${n ? '⚠️' : '✅'} ${esc(tr(t))}${n ? ' <span class="num bad">' + n + '</span>' : ''}</li>`;
-  body.innerHTML = `${p.closed_at ? `<div class="note">${esc(tr('أُغلق المشروع في'))} ${fdate(String(p.closed_at).slice(0, 10))}${esc(tr('، ومركز تكلفته موقوف: لا يُقيَّد عليه جديد، والتصحيح بقيد عكسي.'))}</div>` : ''}
+  body.innerHTML = `${p.closed_at ? `<div class="note">${esc(tr('أُغلق المشروع في'))} ${fdate(saT(p.closed_at).slice(0, 10))}${esc(tr('، ومركز تكلفته موقوف: لا يُقيَّد عليه جديد، والتصحيح بقيد عكسي.'))}</div>` : ''}
     <div class="card"><h2>${esc(tr('ما تجيب عنه الدفاتر'))}</h2><ul class="small">${chk(c.pending_hours, 'ساعات بانتظار الاعتماد')}${chk(c.unposted_labor, 'ساعات معتمدة لم تُرحَّل تكلفتها')}${chk(c.open_mr, 'طلبات مواد مفتوحة')}${chk(c.open_cos, 'أوامر تغيير لم يُبت فيها')}
       ${chk(c.unbilled_ms, 'مراحل بمبلغ فوترة لم تُفوتر')}${chk(c.open_snags, 'عيوب مفتوحة')}${chk(c.open_tasks, 'مهام غير منجزة')}</ul><p class="small muted">${esc(tr('الأربعة الأولى تمنع الإغلاق؛ الباقي للتنبيه.'))}</p></div>
     <div class="card"><h2>${esc(tr('قائمة الإغلاق الإداري والمالي'))}</h2>${CLOSE_L.map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" data-cl="${k}" style="width:auto"${ticks[k] && ticks[k].done ? ' checked' : ''}${p.closed_at ? ' disabled' : ''}> ${esc(tr(t))}${ticks[k] && ticks[k].note ? ` <span class="muted">· ${esc(ticks[k].note)}</span>` : ''}</label>`).join('')}

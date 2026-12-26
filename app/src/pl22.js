@@ -12,7 +12,7 @@ const plDate = (n, v, extra = '') => `<input type="date" name="${n}" value="${es
 const plSel = (n, map, v, empty) => `<select name="${n}">${empty ? `<option value="">${esc(tr(empty))}</option>` : ''}${Object.entries(map).map(([k, t]) => opt(k, tr(t), v)).join('')}</select>`;
 const plKpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
 const plPrint = (el, title) => printBlock(el, title);
-const plDT = ts => ts ? `<span class="num">${esc(String(ts).slice(0, 16).replace('T', ' '))}</span>` : '—';
+const plDT = ts => ts ? `<span class="num">${esc(saT(ts))}</span>` : '—';
 
 async function prjTabY(tab, body, p) {
   if (tab === 'cal') return plCalTab(body, p);

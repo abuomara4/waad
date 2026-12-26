@@ -8,7 +8,7 @@ const LR_KIND = { consultation: 'استشارة', contract_review: 'مراجعة
 const LR_ST = { open: 'جديد', in_progress: 'قيد الدراسة', answered: 'تم الرد', closed: 'مغلق' };
 const legalTeam = () => legalR();   // 0307: the legal team, and the owner to read
 const lrBadge = r => `<span class="badge ${r.status === 'answered' || r.status === 'closed' ? 'ok' : r.needed_by && r.needed_by < today() ? 'bad' : 'wait'}">${esc(tr(LR_ST[r.status]))}</span>`;
-const dtl = v => v ? String(v).slice(0, 16).replace('T', ' ') : '—';
+const dtl = v => v ? saT(v) : '—';
 
 function legalRequestForm() {
   dlg(tr('طلب قانوني'), `<div class="fg">${field('الموضوع', inp('subject', '', 'maxlength="200" required'), 'wide')}
@@ -34,7 +34,7 @@ VIEWS['#/mylegal'] = async page => {
   const rs = await db.get('legal_requests', { company_id: 'eq.' + S.cid, requester: 'eq.' + S.session.user.id, order: 'created_at.desc' }).catch(() => []);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلباتي القانونية'))}</h1><div class="muted">${esc(tr('اطلب استشارة أو مراجعة عقد أو خطابا رسميا من الشؤون القانونية.'))}</div></div><button class="btn pri" id="lrnew">${esc(tr('طلب قانوني'))}</button></div>
     <div class="card">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الموضوع', h: r => esc(r.subject) + `<div class="small muted">${esc(tr(LR_KIND[r.kind]))}</div>` },
-      { t: 'الحالة', h: lrBadge }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` }], rs, { onRow: true, empty: 'لا توجد طلبات' })}</div>`;
+      { t: 'الحالة', h: lrBadge }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at).slice(0, 10))}</span>` }], rs, { onRow: true, empty: 'لا توجد طلبات' })}</div>`;
   $('#lrnew', page).onclick = legalRequestForm; bindRows(page, rs, legalRequestView);
   await myLegalExtras(page);   // 0291: ready documents and preservation notices
 };
@@ -116,7 +116,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
           ${f.about ? `<p class="small" data-nt>${esc(f.about)}</p>` : ''}${f.phone ? `<p class="small"><a href="tel:${esc(String(f.phone).replace(/[^0-9+]/g, ''))}" dir="ltr">${esc(f.phone)}</a></p>` : ''}${f.address ? `<p class="small" data-nt>${esc(f.address)}${f.map_url ? ` · <a href="${esc(f.map_url)}" target="_blank" rel="noopener noreferrer">${esc(tr('على الخرائط'))}</a>` : ''}</p>` : ''}${f.website ? `<p class="small"><a href="${esc(/^https?:/i.test(f.website) ? f.website : 'https://' + f.website)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(f.website)}</a></p>` : ''}<button type="button" class="btn pri sm" data-lfo="${f.id}">${esc(tr('تواصل مع المكتب'))}</button></div>`).join('')
         || `<div class="card muted">${esc(tr('لا توجد مكاتب شريكة بعد'))}</div>`}</div>
       <div class="card"><h2>${esc(tr('طلباتي للمكاتب'))}</h2><p class="small muted">${esc(tr('افتح الطلب للمحادثة مع المكتب وإرسال المستندات والاتصال صوتا أو فيديو.'))}</p>${tbl([{ t: 'الموضوع', h: r => `<b data-nt>${esc(r.subject)}</b>${unr[r.id] ? ` <span class="badge wait"><span class="num">${unr[r.id]}</span> ${esc(tr('جديد'))}</span>` : ''}` }, { t: 'مكتب المحاماة', h: r => `<span data-nt>${esc(fn(r.firm_id))}</span>` },
-        { t: 'الحالة', h: r => `<span class="badge ${RST[r.status][1]}">${esc(tr(RST[r.status][0]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` }], rq, { onRow: true, empty: 'لا توجد طلبات' })}</div>`;
+        { t: 'الحالة', h: r => `<span class="badge ${RST[r.status][1]}">${esc(tr(RST[r.status][0]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at).slice(0, 10))}</span>` }], rq, { onRow: true, empty: 'لا توجد طلبات' })}</div>`;
     $$('[data-lfo]', box).forEach(b => b.onclick = () => { const f = fs.find(x => x.id === b.dataset.lfo);
       dlg(tr('تواصل مع المكتب') + ' · ' + f.name, `<div class="fg">${field('الموضوع', inp('sub', '', 'maxlength="200" required'), 'wide')}
           ${field('التفاصيل', '<textarea name="det" rows="5" minlength="10" maxlength="5000" required></textarea>', 'wide')}
@@ -218,8 +218,8 @@ async function agClm(a) {
       ${lc === 'approved' && editor && !sigs.some(x => x.side === 'them' && x.status === 'signed') ? `<button type="button" class="btn" id="clst">${esc(tr('رابط توقيع الطرف الآخر'))}</button>` : ''}
       ${lc === 'authority' ? `<a class="btn" href="#/docappr?t=log">${esc(tr('متابعة الاعتماد في «اعتماد المستندات المالية»'))}</a>` : ''}<button type="button" class="btn" id="clpr">${esc(tr('طباعة العقد'))}</button><button type="button" class="btn" id="clneg">${esc(tr('النسخ والتفاوض'))}</button></div>
     ${sigs.length ? `<h3>${esc(tr('التوقيع الإلكتروني'))}</h3>${sigs.map(x => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(tr(x.side === 'us' ? 'عن المنشأة' : 'عن الطرف الآخر'))}</b>: ${esc(x.signer_name || '—')}${x.signer_title ? ' · ' + esc(x.signer_title) : ''}
-      ${x.status === 'signed' ? ` <span class="badge ok">${esc(tr('وقّع'))}</span> <span class="num">${esc(String(x.signed_at).slice(0, 16).replace('T', ' '))}</span>${x.ip ? ` · IP <span class="num" dir="ltr">${esc(x.ip)}</span>` : ''}${x.signer_id_no ? ` · ${esc(tr('هوية أو سجل'))} <span class="num">${esc(x.signer_id_no)}</span>` : ''}`
-        : ` <span class="badge wait">${esc(tr('بانتظار التوقيع'))}</span>${x.mailed_at ? ` <span class="small muted">${esc(tr('أُرسل بالبريد'))} <span class="num">${esc(String(x.mailed_at).slice(0, 16).replace('T', ' '))}</span></span>` : x.signer_email ? ` <span class="small muted">${esc(tr('بانتظار الإرسال بالبريد'))}</span>` : ''}${x.token ? ` <button type="button" class="btn sm" data-sgl="${x.token}">${esc(tr('الرابط'))}</button>` : ''}`}
+      ${x.status === 'signed' ? ` <span class="badge ok">${esc(tr('وقّع'))}</span> <span class="num">${esc(saT(x.signed_at))}</span>${x.ip ? ` · IP <span class="num" dir="ltr">${esc(x.ip)}</span>` : ''}${x.signer_id_no ? ` · ${esc(tr('هوية أو سجل'))} <span class="num">${esc(x.signer_id_no)}</span>` : ''}`
+        : ` <span class="badge wait">${esc(tr('بانتظار التوقيع'))}</span>${x.mailed_at ? ` <span class="small muted">${esc(tr('أُرسل بالبريد'))} <span class="num">${esc(saT(x.mailed_at))}</span></span>` : x.signer_email ? ` <span class="small muted">${esc(tr('بانتظار الإرسال بالبريد'))}</span>` : ''}${x.token ? ` <button type="button" class="btn sm" data-sgl="${x.token}">${esc(tr('الرابط'))}</button>` : ''}`}
       <div class="muted" dir="ltr" style="font-size:11px">SHA-256 ${esc(x.text_hash || '')}</div></div>`).join('')}` : ''}
     <h3>${esc(tr('الالتزامات والتسليمات'))}</h3>
     ${tbl([{ t: 'الالتزام', h: o => esc(o.title) + `<div class="small muted">${esc(tr(o.side === 'us' ? 'علينا' : 'على الطرف الآخر'))}${o.every_months ? ' · ' + esc(tr('يتكرر كل')) + ' ' + o.every_months + ' ' + esc(tr('شهر')) : ''}${o.owner_name ? ' · ' + esc(o.owner_name) : ''}</div>` },
@@ -269,7 +269,7 @@ async function csignPublicView(token) {
   const closed = o.signed || o.expired || o.changed;
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('توقيع عقد إلكترونيا'))}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     ${o.text ? `<div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>` : ''}
-    <div class="card">${o.signed ? `<h2>${esc(tr('وُقّع هذا العقد'))}</h2><p class="num">${esc(String(o.signed_at).slice(0, 16).replace('T', ' '))}</p>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط، اطلب رابطا جديدا'))}</h2>`
+    <div class="card">${o.signed ? `<h2>${esc(tr('وُقّع هذا العقد'))}</h2><p class="num">${esc(saT(o.signed_at))}</p>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط، اطلب رابطا جديدا'))}</h2>`
       : o.changed ? `<h2>${esc(tr('تغيّر نص العقد بعد إرساله، اطلب رابطا جديدا'))}</h2>` : `<h2>${esc(tr('التوقيع'))}</h2>
       <div class="fg">${field('الاسم الكامل', `<input id="csn" maxlength="150" value="${esc(o.name || '')}">`)}${field('الصفة', '<input id="cst" maxlength="150">')}${field('رقم الهوية أو السجل التجاري', '<input id="csi" maxlength="40" dir="ltr">')}</div>
       <div id="cspad"></div><label class="row small" style="gap:8px;margin-top:8px"><input type="checkbox" id="csa" style="width:auto"> ${esc(tr('اطلعت على نص العقد وأوافق عليه، وأقر بأن هذا توقيعي'))}</label>
@@ -301,7 +301,7 @@ async function lfPublicView(token) {
     <div class="card"><h2 data-nt>${esc(o.subject)}</h2><span class="badge">${esc(tr(ST[o.status]))}</span><div style="white-space:pre-wrap;margin-top:8px" data-nt>${esc(o.details)}</div>
       <p class="small">${esc(tr('للتواصل'))}: <b data-nt>${esc(o.contact_name)}</b>${o.contact_phone ? ` · <span dir="ltr" class="num">${esc(o.contact_phone)}</span>` : ''}${o.contact_email ? ` · <span dir="ltr">${esc(o.contact_email)}</span>` : ''}</p></div>
     ${k ? `<div class="card"><h3>${esc(tr('ملخص القضية'))}</h3><p class="small"><span class="num">${esc(k.no || '')}</span> <b data-nt>${esc(k.title || '')}</b>${k.court ? ' · ' + esc(k.court) : ''}${k.case_no ? ` · <span dir="ltr" class="num">${esc(k.case_no)}</span>` : ''}${k.opponent ? ' · ' + esc(tr('الطرف الآخر')) + ': ' + esc(k.opponent) : ''}${k.claim_amount ? ' · ' + money(k.claim_amount) : ''}</p></div>` : ''}
-    ${(o.messages || []).map(m => `<div class="card"><div class="small muted"><b data-nt>${esc(m.author || '')}</b> · ${esc(tr(m.side === 'firm' ? 'مكتب المحاماة' : 'المنشأة'))} · <span class="num">${esc(String(m.at).slice(0, 16).replace('T', ' '))}</span></div><div style="white-space:pre-wrap" data-nt>${esc(m.body)}</div></div>`).join('')}
+    ${(o.messages || []).map(m => `<div class="card"><div class="small muted"><b data-nt>${esc(m.author || '')}</b> · ${esc(tr(m.side === 'firm' ? 'مكتب المحاماة' : 'المنشأة'))} · <span class="num">${esc(saT(m.at))}</span></div><div style="white-space:pre-wrap" data-nt>${esc(m.body)}</div></div>`).join('')}
     ${open ? `<div class="card"><div class="fg">${field('اسم المحامي', '<input id="lfa" maxlength="150">')}${field('ردكم', '<textarea id="lfb" rows="4" maxlength="5000"></textarea>', 'wide')}</div><div class="err" id="lfe"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${o.status === 'sent' ? `<button class="btn pri" id="lfy">${esc(tr('قبول الطلب'))}</button><button class="btn danger" id="lfn">${esc(tr('الاعتذار عن الطلب'))}</button>` : ''}<button class="btn${o.status === 'sent' ? '' : ' pri'}" id="lfs">${esc(tr('إرسال الرد'))}</button></div>
       <p class="small muted">${esc(tr('العقد والأتعاب بين مكتبكم والمنشأة مباشرة وفق نظام المحاماة. وعد منصة ربط ولا يطّلع فريقه على الطلب.'))}</p></div>` : ''}

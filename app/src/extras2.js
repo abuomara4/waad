@@ -24,13 +24,13 @@ VIEWS['#/directory'] = async (page, arg, q) => {
 const GRV_C = { harassment: 'تحرش أو إساءة', discrimination: 'تمييز', safety: 'السلامة في العمل', conduct: 'سلوك زميل أو مدير', pay: 'الأجر والمستحقات', workload: 'ضغط العمل وساعاته', policy: 'تطبيق السياسات', other: 'أخرى' };
 const GRV_S = { open: ['جديد', 'wait'], review: ['قيد المعالجة', 'info'], resolved: ['تمت المعالجة', 'ok'], closed: ['مغلق', ''] };
 const grvBadge = s => `<span class="badge ${GRV_S[s][1]}">${esc(tr(GRV_S[s][0]))}</span>`;
-const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(String(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="grievance:${m.id}"${(m.side === 'handler') === !!g.handler ? ' data-mine' : ''}>${esc(m.body)}</div></div>`).join('');
+const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(saT(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="grievance:${m.id}"${(m.side === 'handler') === !!g.handler ? ' data-mine' : ''}>${esc(m.body)}</div></div>`).join('');
 VIEWS['#/grievance'] = async page => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const mine = await db.rpc('grievance_mine', { p_company: S.cid });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('بلاغ سري'))}</h1><div class="muted">${esc(tr('قناة سرية لرفع شكوى أو بلاغ إلى الموارد البشرية أو المالك مباشرة. للتظلم من جزاء استخدم «ملفي» ← الجزاءات.'))}</div></div><button class="btn pri" id="gnew">${esc(tr('بلاغ جديد'))}</button></div>
     ${tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no)}</span>` }, { t: 'الموضوع', h: g => esc(g.subject) + `<div class="small muted">${esc(tr(GRV_C[g.category]))} · ${esc(tr(g.to === 'owner' ? 'إلى المالك' : 'إلى الموارد البشرية'))}${g.anonymous ? ' · ' + esc(tr('بدون اسم')) : ''}</div>` },
-      { t: 'التاريخ', h: g => fdate(String(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], mine, { empty: 'لا توجد بلاغات', onRow: true })}`;
+      { t: 'التاريخ', h: g => fdate(saT(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], mine, { empty: 'لا توجد بلاغات', onRow: true })}`;
   $('#gnew', page).onclick = () => modal(tr('بلاغ جديد'), `<div class="fg">${field('نوع البلاغ', `<select name="c">${Object.entries(GRV_C).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}
       ${field('يصل إلى', `<select name="to">${opt('hr', tr('الموارد البشرية'))}${opt('owner', tr('المالك فقط'))}</select>`)}${field('الموضوع', inp('s', '', 'required maxlength="200"'), 'wide')}
       ${field('التفاصيل', '<textarea name="b" rows="6" maxlength="5000" required></textarea>', 'wide')}
@@ -46,7 +46,7 @@ VIEWS['#/grievances'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('البلاغات السرية'))}</h1><div class="muted">${esc(tr('بلاغات الموظفين إليك. البلاغ بدون اسم لا يظهر فيه اسم مقدمه. ردودك تصل إليه في صفحته.'))}</div></div></div>
     ${tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no)}</span>` }, { t: 'الموضوع', h: g => esc(g.subject) + `<div class="small muted">${esc(tr(GRV_C[g.category]))}${g.to === 'owner' ? ' · ' + esc(tr('إلى المالك')) : ''}</div>` },
       { t: 'مقدم البلاغ', h: g => g.reporter ? `<span data-nt>${esc(g.reporter.name)}</span> <span class="small muted num">${esc(g.reporter.no)}</span>` : `<span class="muted">${esc(tr('بدون اسم'))}</span>` },
-      { t: 'التاريخ', h: g => fdate(String(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], rows, { empty: 'لا توجد بلاغات', onRow: true })}`;
+      { t: 'التاريخ', h: g => fdate(saT(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], rows, { empty: 'لا توجد بلاغات', onRow: true })}`;
   bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap" data-xm="grievance:${g.id}"${g.handler ? '' : ' data-mine'}>${esc(g.body)}</p>${grvThread(g)}
       <div class="fg">${field('ردك على مقدم البلاغ', '<textarea name="r" rows="2"></textarea>', 'wide')}${field('الحالة', `<select name="st">${Object.entries(GRV_S).map(([k, [t]]) => opt(k, tr(t), g.status)).join('')}</select>`)}
       ${field('ما تم بشأن البلاغ', inp('res', g.resolution || ''), 'wide')}</div>`,
@@ -77,7 +77,7 @@ VIEWS['#/exitresults'] = async (page, arg, q) => {
   if (!has('owner', 'admin', 'hr')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = (q && q.get('from')) || addDays(today(), -365), to = (q && q.get('to')) || today();
   const [r, rows, em] = await Promise.all([db.rpc('exit_results', { p_company: S.cid, p_from: from, p_to: to }), db.get('exit_interviews', { company_id: 'eq.' + S.cid, order: 'submitted_at.desc' }), employeesMap(true)]);
-  const ls = rows.filter(x => x.submitted_at.slice(0, 10) >= from && x.submitted_at.slice(0, 10) <= to), rs = Object.entries(r.reasons || {}).sort((a, b) => b[1] - a[1]);
+  const ls = rows.filter(x => saT(x.submitted_at).slice(0, 10) >= from && saT(x.submitted_at).slice(0, 10) <= to), rs = Object.entries(r.reasons || {}).sort((a, b) => b[1] - a[1]);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('نتائج مقابلات نهاية الخدمة'))}</h1><div class="muted">${fdate(from)} – ${fdate(to)}</div></div>
       <form id="exr" class="row" style="gap:6px"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}"><button class="btn">${esc(tr('عرض'))}</button></form></div>
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('عدد المقابلات'))}</div><div class="v num">${r.n}</div></div>
@@ -85,7 +85,7 @@ VIEWS['#/exitresults'] = async (page, arg, q) => {
       <div class="card kpi"><div class="muted small">${esc(tr('مؤشر الترشيح (eNPS)'))}</div><div class="v num">${r.enps == null ? '—' : r.enps}</div></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))"><div class="card"><h2>${esc(tr('أسباب المغادرة'))}</h2>${rs.length ? rs.map(([k, n]) => `<div class="row" style="justify-content:space-between"><span>${esc(tr(EXIT_R[k] || k))}</span><b class="num">${n}</b></div>`).join('') : '<p class="muted">—</p>'}</div>
       <div class="card"><h2>${esc(tr('متوسط التقييم'))}</h2>${Object.entries(EXIT_Q).map(([k, t]) => `<div class="row" style="justify-content:space-between"><span>${esc(tr(t))}</span><b>${stars(r.ratings && r.ratings[k])}</b></div>`).join('')}</div></div>
-    <div class="card"><h2>${esc(tr('الإجابات'))}</h2>${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '—')}</span>` }, { t: 'التاريخ', h: x => fdate(x.submitted_at.slice(0, 10)) },
+    <div class="card"><h2>${esc(tr('الإجابات'))}</h2>${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '—')}</span>` }, { t: 'التاريخ', h: x => fdate(saT(x.submitted_at).slice(0, 10)) },
       { t: 'الأسباب', h: x => esc(x.reasons.map(k => tr(EXIT_R[k] || k)).join('، ')) }, { t: 'يعود', h: x => x.would_return == null ? '—' : esc(tr(x.would_return ? 'نعم' : 'لا')) },
       { t: 'ما يحتاج إلى تحسين', h: x => esc(x.improve || x.comments || '') }], ls, { empty: 'لا توجد مقابلات' })}</div>`;
   $('#exr', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/exitresults?from=${f.from}&to=${f.to}`; };
@@ -158,7 +158,7 @@ async function quotePublicView(token) {
       <p class="r">${esc(tr('قبل الضريبة'))} ${money(o.subtotal)} · ${esc(tr('الضريبة'))} ${money(o.vat)} · <b>${esc(tr('الإجمالي'))} ${money(o.total)}</b></p>${o.terms ? `<p class="small"><b>${esc(tr('الشروط'))}:</b> ${esc(o.terms)}</p>` : ''}
       ${o.status === 'open' && !o.expired && !o.review ? `<form id="qf" class="fg" style="margin-top:12px" novalidate>${field('اسمك وصفتك', inp('n', '', 'required maxlength="120"'))}${field('ملاحظة (إلزامية عند الرفض)', inp('note', '', 'maxlength="500"'))}</form><div id="qerr"></div>
         <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="qy">${esc(tr('أقبل العرض'))}</button><button class="btn danger" id="qn">${esc(tr('أرفض'))}</button></div>`
-        : o.status === 'open' && !o.review ? `<div class="note">${esc(tr('انتهت صلاحية العرض، تواصل مع الشركة'))}</div>` : o.review ? '' : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(String(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
+        : o.status === 'open' && !o.review ? `<div class="note">${esc(tr('انتهت صلاحية العرض، تواصل مع الشركة'))}</div>` : o.review ? '' : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(saT(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
     <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); quotePublicView(token); };
   const dec = ok => async () => { const f = formData($('#qf')); try { const r = await db.rpc('quote_respond', { p_token: token, p_accept: ok, p_name: f.n, p_note: f.note || null }); toast(ok ? tr('شكرا لكم، تم قبول العرض') + (r && r !== 'rejected' ? ' · ' + r : '') : tr('تم تسجيل الرفض')); quotePublicView(token); } catch (e) { showErr($('#qerr'), e); } };

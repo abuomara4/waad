@@ -58,7 +58,7 @@ function rnDayHtml(c) {
 }
 function rnCopyHtml(c) {
   const body = c.kind === 'day' ? rnDayHtml(c) : boardReportHtml({ data: c.data, to: c.to });
-  return `<div class="small muted" style="margin-bottom:8px">${esc(tr(RN_K[c.kind] || c.kind))} · <span class="num">${esc(c.from)}${c.to !== c.from ? ' → ' + esc(c.to) : ''}</span>${c.name ? ' · ' + esc(tr('أُرسل إلى')) + ' ' + escN(c.name) : ''}${c.sent_at ? ' · <span class="num">' + esc(String(c.sent_at).slice(0, 16).replace('T', ' ')) + '</span>' : ''}</div>${body}`;
+  return `<div class="small muted" style="margin-bottom:8px">${esc(tr(RN_K[c.kind] || c.kind))} · <span class="num">${esc(c.from)}${c.to !== c.from ? ' → ' + esc(c.to) : ''}</span>${c.name ? ' · ' + esc(tr('أُرسل إلى')) + ' ' + escN(c.name) : ''}${c.sent_at ? ' · <span class="num">' + esc(saT(c.sent_at)) + '</span>' : ''}</div>${body}`;
 }
 
 /* ----- the outsider's private link: no sign-in ----- */
@@ -70,7 +70,7 @@ async function rlPublicView(token) {
   box.innerHTML = `<div class="phead"><div><h1>${escN(o.company, o.company_en)}</h1><div class="small muted">${esc(tr(RN_K[o.kind] || o.kind))} · <span class="num">${esc(o.from)} → ${esc(o.to)}</span> · ${escN(o.name)}</div></div>
       <div class="row" style="gap:6px"><button type="button" class="btn sm" id="rlp">${esc(tr('طباعة أو حفظ PDF'))}</button><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div></div>
     <div class="card" id="rlb">${rnCopyHtml(Object.assign({}, o, { name: '' }))}</div>
-    <p class="small muted" style="text-align:center">${esc(tr('رابطك خاص بك، لا تشاركه مع أحد.'))} ${esc(tr('صلاحية الرابط حتى'))} <span class="num">${esc(String(o.expires_at).slice(0, 10))}</span> · ${esc(tr('نظام وعد'))}</p>`;
+    <p class="small muted" style="text-align:center">${esc(tr('رابطك خاص بك، لا تشاركه مع أحد.'))} ${esc(tr('صلاحية الرابط حتى'))} <span class="num">${esc(saT(o.expires_at).slice(0, 10))}</span> · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); rlPublicView(token); };
   $('#rlp').onclick = () => printBlock($('#rlb'), (o.company || '') + ' · ' + tr(RN_K[o.kind] || '') + ' ' + o.from + ' → ' + o.to);
 }

@@ -97,7 +97,7 @@ VIEWS['#/delegate'] = async page => {
           return `<div class="row small" style="gap:6px;align-items:center;flex-wrap:wrap"><label><input type="checkbox" data-u="${p.user_id}" data-p="${k}" ${on ? 'checked' : ''}> ${esc(lbl(k))}</label>${on ? `<span class="muted">${esc(tr('حتى'))}</span><input type="date" data-du="${p.user_id}|${k}" value="${esc(u)}" min="${today()}" style="width:auto" aria-label="${esc(tr('ينتهي التفويض في'))}">${u && u < today() ? ` <span class="badge">${esc(tr('منتهٍ'))}</span>` : ''}` : ''}</div>`; }).join('') }], people)}
       <p class="muted small">${esc(tr('حدد تاريخ انتهاء ليتوقف التفويض تلقائيا، أو اتركه فارغا ليبقى حتى تسحبه.'))}</p></div>`}
     <div class="card"><h2>${esc(tr('سجل التفويض'))}</h2>
-      ${tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(String(x.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الموظف', h: x => esc(nm[x.user_id] || '—') },
+      ${tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(saT(x.at))}</span>` }, { t: 'الموظف', h: x => esc(nm[x.user_id] || '—') },
         { t: 'الصلاحية', h: x => esc(lbl(x.perm)) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'grant' ? 'ok' : ''}">${esc(tr(x.action === 'grant' ? 'تفويض' : 'سحب'))}</span>` },
         { t: 'بواسطة', h: x => esc(x.by_name || '—') }], log || [], { empty: 'لا يوجد تفويض بعد' })}</div>`;
   $$('input[data-du]', page).forEach(x => x.onchange = async () => { const [u, p] = x.dataset.du.split('|');
@@ -112,8 +112,8 @@ const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', 
 VIEWS['#/accesslog'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة ومدير النظام.'))}</div>`; return; }
   const from = q.get('from') || addDays(today(), -30), to = q.get('to') || today(), k = q.get('k') || '';
-  const f = Object.assign(C(), { order: 'at.desc', limit: 500, at: 'gte.' + from + 'T00:00:00' }); if (k) f.kind = 'eq.' + k;
-  const all = await db.get('access_log', f), rows = all.filter(r => String(r.at).slice(0, 10) <= to);
+  const f = Object.assign(C(), { order: 'at.desc', limit: 500, at: 'gte.' + from + 'T00:00:00+03:00' }); if (k) f.kind = 'eq.' + k;
+  const all = await db.get('access_log', f), rows = all.filter(r => saT(r.at).slice(0, 10) <= to);
   const go = () => location.hash = `#/accesslog?from=${$('#alf', page).value}&to=${$('#alt', page).value}&k=${$('#alk', page).value}`;
   const what = r => tr(ACCESS_K[r.kind]) + (r.employee_name ? ' · ' + r.employee_name : '') + (r.label ? ' · ' + (r.kind === 'file' ? r.label : tr(r.label)) : '');
   // the device from the browser's user agent: system and browser in two words
@@ -126,7 +126,7 @@ VIEWS['#/accesslog'] = async (page, arg, q) => {
       <input id="alq" placeholder="${esc(tr('بحث بالاسم'))}" style="width:auto" aria-label="${esc(tr('بحث بالاسم'))}"></div>
     <div id="alb"></div><p class="muted small">${esc(tr('يسجل ما يُفتح من شاشات النظام وعمليات التصدير. فتح الشخص لبياناته هو لا يُسجل، وتكرار الفتح خلال 10 دقائق يُحسب مرة واحدة.'))}</p>`;
   const draw = () => { const t = $('#alq', page).value.trim(), r2w = rows.filter(r => !t || (String(r.actor_name || '') + ' ' + String(r.employee_name || '')).includes(t));
-    $('#alb', page).innerHTML = tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'من', h: r => esc(r.actor_name || '') }, { t: 'ماذا فتح', h: r => esc(what(r)) }, { t: 'عنوان IP', h: r => `<span class="num" dir="ltr">${esc(r.ip || '—')}</span>` }, { t: 'الجهاز', h: r => `<span class="small" dir="ltr">${esc(dev(r.ua) || '—')}</span>` }], r2w, { empty: 'لا توجد سجلات في هذه الفترة' }); return r2w; };
+    $('#alb', page).innerHTML = tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(saT(r.at))}</span>` }, { t: 'من', h: r => esc(r.actor_name || '') }, { t: 'ماذا فتح', h: r => esc(what(r)) }, { t: 'عنوان IP', h: r => `<span class="num" dir="ltr">${esc(r.ip || '—')}</span>` }, { t: 'الجهاز', h: r => `<span class="small" dir="ltr">${esc(dev(r.ua) || '—')}</span>` }], r2w, { empty: 'لا توجد سجلات في هذه الفترة' }); return r2w; };
   draw(); $('#alq', page).oninput = draw; ['#alf', '#alt', '#alk'].forEach(x => $(x, page).onchange = go);
   $('#alx', page).onclick = () => { const c = v => '"' + String(csvSafe(v)).replace(/"/g, '""') + '"', csv = '\ufeff' + [[tr('الوقت'), tr('من'), tr('ماذا فتح'), tr('عنوان IP'), tr('الجهاز')].map(c).join(',')].concat(draw().map(r => [String(r.at).slice(0, 19).replace('T', ' '), r.actor_name, what(r), r.ip, dev(r.ua)].map(c).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'waad-access-log.csv'; a.click(); };

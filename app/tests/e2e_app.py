@@ -5023,6 +5023,82 @@ with sync_playwright() as pw:
     o63.set_viewport_size({'width': 390, 'height': 844}); go(o63, '#/home'); go(o63, '#/deleteaccount'); o63.wait_for_selector('#adl'); shot63(o63, 'owner_390'); ok(wide63(o63), 'account deletion (0363): the owner\'s screen fits a phone')
     ok(not (o63.errors + e63.errors + g63.errors), 'app shell, account deletion (0363): no page errors ' + '; '.join(o63.errors + e63.errors + g63.errors)[:400]); [x.context.close() for x in (o63, e63, g63)]
     # ---------- 0363 END ----------
+    # ---------- 0366 START: what the trial company of 500 people found (own company; the database clock in UTC as a server may have it) ----------
+    shots66 = os.environ.get('SHOTS66')
+    def shot66(p, n):
+        if shots66: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots66, n + '.png'), full_page=False)
+    def xl66(rows):
+        wb = openpyxl.Workbook(); [wb.active.append(r) for r in rows]; f = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); wb.save(f); return f
+    o66 = new_page(b); signup(o66, 'stage366@test.sa'); o66.wait_for_selector('#cf', timeout=45000)
+    c66 = o66.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 366', p_vat: '300000000036603', p_cr: '1010036601' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c66}'")
+    # S12: a company waiting for approval sees its code, and is asked to keep it on the first opening after
+    st66 = sql(f"select status from company_subscriptions where company_id='{c66}'"); sqlx(f"update company_subscriptions set status='pending' where company_id='{c66}'")
+    o66.reload(); o66.wait_for_selector('#pchk', timeout=30000); code66 = sql(f"select code from companies where id='{c66}'"); ok(code66 in o66.inner_text('#app'), 'stage (0366): the waiting page shows the company code')
+    sqlx(f"update company_subscriptions set status='{st66}' where company_id='{c66}'"); o66.click('#pchk'); o66.wait_for_selector('#ccok', timeout=30000)
+    ok(code66 in o66.inner_text('#dlg') and 'احفظ رمز منشأتك' in o66.inner_text('#dlg'), 'stage (0366): after the approval the owner is asked to keep the code'); o66.check('#ccok'); modal_ok(o66)
+    o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.wait_for_timeout(2500); ok(o66.locator('#ccok').count() == 0, 'stage (0366): once only')
+    # S13
+    go(o66, '#/ledger'); o66.wait_for_function("document.body.innerText.includes('هذه الصفحة غير موجودة')", timeout=8000); ok(location_hash(o66) == '#/home', 'stage (0366): an unknown address says so and leaves the home address')
+    sqlx(f"insert into branches(company_id, code, name) values ('{c66}', 'RUH', 'الرياض'), ('{c66}', 'JED', 'جدة')"); o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000)
+    # S3, S4, S5, S11, S15: every mistake at once, in the preview
+    H66 = ['الرقم الوظيفي', 'الاسم الكامل', 'رقم الهوية/الإقامة', 'تاريخ المباشرة (YYYY-MM-DD)', 'نهاية فترة التجربة', 'الراتب الأساسي', 'الآيبان', 'الجوال', 'البريد', 'الفرع', 'الوردية', 'موقع العمل', 'الديانة', 'طريقة الأجر', 'الأجر اليومي', 'الحضور من أي مكان']
+    def r66(no, name, **k): v = dict(zip(H66, [no, name, None, '2026-01-01', None, 5000] + [None] * 10)); v.update(k); return [v[h] for h in H66]
+    G66 = 'SA0380000000608010167519'
+    go(o66, '#/employees'); more(o66, '#imx'); ok('3000' in o66.inner_text('#dlg') and '5000' not in o66.inner_text('#dlg'), 'stage (0366): the import says the size it takes')
+    o66.set_input_files('#imf', xl66([H66, r66('1', 'هوية أولى', **{H66[2]: '1000000008', H66[6]: G66}), r66('2', 'هوية ثانية', **{H66[2]: '1000000008', H66[6]: G66}), r66('3', 'فرع خطأ', **{'الفرع': 'أبها'}), r66('4', 'وردية خطأ', **{'الوردية': 'فجرية'}),
+        r66('5', 'موقع خطأ', **{'موقع العمل': 'المريخ'}), r66('6', 'تجربة طويلة', **{H66[4]: '2026-12-31'}), r66('7', 'تاريخ لا يوجد', **{H66[3]: '2026-02-30'}), r66('8', 'جوال خطأ', **{'الجوال': '12345'}), r66('9', 'بريد خطأ', **{'البريد': 'not-an-email'}), r66('10', 'راتب بالحروف', **{H66[5]: 'خمسة آلاف'}), r66('11', 'سطر سليم')]))
+    o66.wait_for_function("document.querySelector('#impst') && !document.querySelector('#impst').innerText.includes('تجري')", timeout=20000); t66 = o66.inner_text('#imp'); shot66(o66, 'import_errors')
+    ok('10 سطر به أخطاء' in t66 and o66.locator('#go').count() == 0, 'stage (0366): ten wrong rows of eleven are named at once')
+    miss66 = [x for x in ['رقم الهوية نفسه لموظف آخر', 'الآيبان نفسه لموظف آخر', 'السطر 3', 'السطر 2', 'أبها', 'فجرية', 'المريخ', '180', '2026-02-30', '05XXXXXXXX', 'البريد الإلكتروني غير صحيح', 'خمسة آلاف'] if x not in t66]; ok(not miss66 and 'NaN' not in t66, 'stage (0366): each in plain words, both rows of one ID, no NaN ' + ' '.join(miss66))
+    ph66 = '05000010'
+    rows66 = [r66(str(100 + i), f'موظف تجربة {i}', **{H66[2]: '1000000008' if i == 1 else None, H66[6]: G66 if i in (1, 2) else None, 'الجوال': f'{ph66}{i:02d}', 'الفرع': 'JED' if i % 2 else 'RUH', 'الديانة': 'غير مسلم' if i == 3 else None, 'طريقة الأجر': 'يومي' if i == 4 else None, 'الأجر اليومي': 150 if i == 4 else None, 'الحضور من أي مكان': 'نعم' if i == 5 else None}) for i in range(1, 9)]
+    o66.set_input_files('#imf', xl66([H66] + rows66)); o66.wait_for_selector('#go', timeout=20000); t66 = o66.inner_text('#imp'); shot66(o66, 'import_warn')
+    ok('الآيبان نفسه لموظف آخر' in t66 and 'سطر عليه تنبيه' in t66, 'stage (0366): one IBAN for two people is a warning, not a stop'); ok(sql(f"select count(*) from employees where company_id='{c66}'") == '0', 'stage (0366): the check saved nothing')
+    o66.click('#go'); o66.wait_for_selector('#dlg', state='hidden', timeout=20000)
+    ok(sql(f"select string_agg(emp_no || is_muslim || pay_basis || coalesce(daily_rate, 0)::int || att_any_place, ',' order by emp_no) from employees where company_id='{c66}' and emp_no in ('103','104','105')") == '103falsemonthly0false,104truedaily150false,105truemonthly0true', 'stage (0366): religion, daily pay and punching from anywhere come with the file')
+    # S7, S16
+    go(o66, '#/home'); go(o66, '#/employees'); o66.wait_for_selector('#esrch')
+    for q in ('0500001005', '+966 50 000 1005', '٠٥٠٠٠٠١٠٠٥'):
+        o66.fill('#esrch', q); o66.wait_for_timeout(200); ok(o66.locator('#emptbl tbody tr').count() == 1 and 'موظف تجربة 5' in o66.inner_text('#emptbl'), 'stage (0366): an employee is found by mobile: ' + q)
+    o66.fill('#esrch', ''); o66.wait_for_timeout(200); shot66(o66, 'employees_1280')
+    ok(o66.evaluate("(() => { const w = document.querySelector('#emptbl .tw') || document.querySelector('#emptbl table').parentElement; return w.scrollWidth - w.clientWidth; })()") <= 2, 'stage (0366): the employee table shows sign-in and status at 1280')
+    # S9: the same three in the update file
+    more(o66, '#upx')
+    with o66.expect_download() as dl: o66.click('#tpl')
+    tp66 = os.path.join(tempfile.mkdtemp(), 'u.xlsx'); dl.value.save_as(tp66); wb66 = openpyxl.load_workbook(tp66); ws66 = wb66.active; col66 = {str(c.value).replace(' *', ''): i + 1 for i, c in enumerate(ws66[1])}
+    rel66 = next(h for h in col66 if h.startswith('الديانة')); ok(ws66.cell(4, col66[rel66]).value == 'غير مسلم' and ws66.cell(2, col66[rel66]).value == 'مسلم', 'stage (0366): the update file carries religion as it is')
+    for r in range(2, 10): ws66.cell(r, col66[rel66]).value = 'غير مسلم'
+    ws66.cell(9, col66['رقم الهوية/الإقامة']).value = '1000000008'; wb66.save(tp66); o66.set_input_files('#imf', tp66); o66.wait_for_selector('#imp .err', timeout=20000); ok('رقم الهوية نفسه لموظف آخر' in o66.inner_text('#imp') and 'موظف تجربة 1' in o66.inner_text('#imp'), 'stage (0366): the update file refuses an ID that belongs to a colleague')
+    ws66.cell(9, col66['رقم الهوية/الإقامة']).value = ''; wb66.save(tp66); o66.set_input_files('#imf', tp66); o66.wait_for_selector('#go', timeout=20000); ok('7 موظف' in o66.inner_text('#imp'), 'stage (0366): seven people change at once'); o66.click('#go'); o66.wait_for_selector('#dlg', state='hidden', timeout=20000)
+    ok(sql(f"select count(*) from employees where company_id='{c66}' and not is_muslim") == '8', 'stage (0366): religion set for everybody from one file')
+    # S8: a flexible shift in one step
+    go(o66, '#/att/settings')
+    o66.wait_for_selector('#nsh', timeout=15000); o66.click('#nsh'); o66.fill('#dlg input[name=name]', 'مرنة 366'); o66.fill('#dlg input[name=st]', '07:00'); o66.fill('#dlg input[name=en]', '19:00'); ok('فاختر «مرن»' in o66.inner_text('#shh') and o66.is_hidden('#shfx'), 'stage (0366): a 12 hour shift says how to make it flexible')
+    o66.select_option('#dlg select[name=flex]', '1'); o66.wait_for_selector('#shfx', state='visible'); o66.fill('#dlg input[name=cs]', '10:00'); o66.fill('#dlg input[name=ce]', '14:00'); shot66(o66, 'shift_flex'); modal_ok(o66)
+    ok(sql(f"select flex::text || req_min || core_start from shifts where company_id='{c66}' and name='مرنة 366'") == 'true48010:00:00', 'stage (0366): and is saved in one step')
+    # S10: opening balances in mid-year
+    OB66 = ['النوع', 'الحساب', 'مدين', 'دائن', 'المبلغ', 'الاستحقاق', 'المرجع', 'الكمية', 'التكلفة', 'الصلاحية', 'الفرع']
+    go(o66, '#/opening'); o66.wait_for_selector('#obt'); f66 = lambda extra: xl66([OB66, ['حساب', '1120', 100000, 0], ['حساب', '3100', 0, 60000], ['حساب', '4100', 0, 90000], ['حساب', '5200', 50000, 0]] + extra)
+    o66.set_input_files('#obf', f66([['حساب', '9999', 5, 0], ['حساب', '3100', 0, 5, None, None, None, None, None, None, 'XX']])); o66.wait_for_selector('#obpl'); t66 = o66.inner_text('#obp')
+    ok(o66.is_disabled('#obg') and all(x in t66 for x in ['حساب إيرادات أو مصروفات', 'رقم حساب غير موجود', 'الفرع غير موجود']), 'stage (0366): opening balances: what would be refused is said in the review')
+    o66.set_input_files('#obf', f66([])); o66.wait_for_function("document.querySelector('#obpl') && !document.querySelector('#obp').innerText.includes('9999')"); shot66(o66, 'opening_pl'); o66.click('#obyr'); o66.wait_for_selector('#obyn'); t66 = o66.inner_text('#obp'); shot66(o66, 'opening_rolled')
+    ok('40,000' in t66 and '3200' in t66 and 'متوازن' in t66 and not o66.is_disabled('#obg'), 'stage (0366): the year so far becomes one line on retained earnings')
+    o66.fill('#obd', '2025-06-30'); o66.click('#obg'); o66.wait_for_selector('#obu', timeout=20000); ok(sql(f"select sum(l.credit - l.debit)::int from journal_lines l where l.company_id='{c66}' and l.account_code='3200'") == '40000', 'stage (0366): and is posted')
+    # S2: HR limited to a branch from the users page, in one dialog
+    sqlx(f"insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000e6601', 'hr366@test.sa') on conflict do nothing"); sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c66}', '00000000-0000-0000-0000-0000000e6601', 'hr', id from employees where company_id='{c66}' and emp_no='102'")
+    u66 = '00000000-0000-0000-0000-0000000e6601'; go(o66, '#/users'); o66.wait_for_selector(f'[data-mbrs="{u66}"]'); ok('يرى كل الفروع' in o66.inner_text(f'[data-mbrs="{u66}"]'), 'stage (0366): HR sees every branch at first')
+    o66.click(f'[data-mbrs="{u66}"]'); o66.wait_for_selector('#dlg input[type=checkbox]'); o66.locator('#dlg label', has_text='JED').locator('input').check(); shot66(o66, 'hr_branch'); modal_ok(o66); o66.wait_for_function(f"document.querySelector('[data-mbrs=\"{u66}\"]')?.innerText.includes('JED')", timeout=10000)
+    ok(sql(f"select branch_strict::text || cardinality(branches) from members where user_id='{u66}'") == 'true1', 'stage (0366): limited to the branch in one step, his role unchanged')
+    ok(sql(f"select case when set_config('request.jwt.claim.sub', '{u66}', false) is not null and (select count(*) from scoped_emps()) = 5 then 'five' end") == 'five', 'stage (0366): he sees his branch and himself')
+    # S17: the moment of a sign-in in Riyadh time, whatever clock the database writes
+    sqlx("alter database postgres set timezone to 'UTC'"); sqlx(f"update auth.users set last_sign_in_at = '2026-12-25T22:48:00Z' where id='{u66}'"); go(o66, '#/home'); go(o66, '#/users'); o66.wait_for_selector(f'[data-mbrs="{u66}"]')
+    raw66 = o66.evaluate("db.rpc('members_activity', { p_company: S.cid }).then(r => JSON.stringify(r)).catch(() => '')"); t66 = o66.inner_text('#page'); ok('2026-12-26 01:48' in t66 and '2026-12-25 22:48' not in t66, 'stage (0366): the last sign-in is shown in Riyadh time ' + ('(UTC sent)' if '22:48' in raw66 else '')); shot66(o66, 'last_signin'); sqlx("alter database postgres set timezone to 'Asia/Riyadh'")
+    # S14: the bell of someone who does not approve prices
+    ok(o66.evaluate("db.rpc('price_pending_count', { p_company: S.cid })") == 0, 'stage (0366): the bell asks for a count'); bad66 = []; o66.on('response', lambda r: r.status >= 400 and bad66.append(r.url)); sqlx(f"update members set role='accountant' where company_id='{c66}' and role='owner'")
+    o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.evaluate('drawBell()'); o66.wait_for_timeout(1500); ok(not [x for x in bad66 if 'price_pending' in x], 'stage (0366): an accountant\'s home asks nothing it is refused'); sqlx(f"update members set role='owner' where company_id='{c66}' and role='accountant'")
+    ok(not o66.errors, 'stage (0366): no page errors ' + '; '.join(o66.errors)[:300]); o66.context.close()
+    # ---------- 0366 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

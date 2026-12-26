@@ -52,7 +52,7 @@ VIEWS['#/loans'] = async page => {
       isHR() ? h2Btn('lnn', 'قرض جديد', 'pri') + h2Btn('lno', 'سلفة افتتاحية') : '') +
     h2Kpi([['سلف وقروض قائمة', rows.filter(r => r.left > 0).length], ['المتبقي', rows.reduce((a, r) => a + Math.max(0, n0(r.left)), 0), 1], ['بموافقة تتجاوز 10%', rows.filter(r => r.p.consent).length]]) +
     `<div class="card">${tbl([{ t: 'الموظف', h: r => h2Emp(em[r.employee_id]) }, { t: 'النوع', h: r => esc(tr(H2_LOAN[r.p.loan] || (r.p.opening ? 'رصيد افتتاحي' : 'سلفة'))) }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'القسط', r: 1, h: r => money(r.per) },
-      { t: 'الموافقة الخطية', h: r => r.p.consent ? `<span class="num">${fdate(String(r.p.consent.at).slice(0, 10))}</span> <span class="muted small">${esc(tr(r.p.consent.by === 'app' ? 'من التطبيق' : 'على الورق'))}${r.p.consent.pct ? ' · <span class="num">' + r.p.consent.pct + '%</span>' : ''}</span>` : '—' },
+      { t: 'الموافقة الخطية', h: r => r.p.consent ? `<span class="num">${fdate(saT(r.p.consent.at).slice(0, 10))}</span> <span class="muted small">${esc(tr(r.p.consent.by === 'app' ? 'من التطبيق' : 'على الورق'))}${r.p.consent.pct ? ' · <span class="num">' + r.p.consent.pct + '%</span>' : ''}</span>` : '—' },
       { t: 'المتبقي', r: 1, h: r => r.left == null ? '—' : money(r.left) }, { t: 'الحالة', h: r => badge(r.status) }], rows, { empty: 'لا توجد سلف قائمة' })}</div>
     ${has('owner', 'admin') ? `<div class="card"><label class="row" style="gap:8px"><input type="checkbox" id="lnc" style="width:auto"${co.advance_over10 ? ' checked' : ''}> ${esc(tr('السماح للموظف بطلب سلفة بقسط يتجاوز 10% مع إقراره بالموافقة الخطية داخل الطلب'))}</label></div>` : ''}`;
   if ($('#lnc', page)) $('#lnc', page).onchange = async ev => { try { await db.rpc('advance_over10_set', { p_company: S.cid, p_on: ev.target.checked }); co.advance_over10 = ev.target.checked; toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
@@ -142,7 +142,7 @@ VIEWS['#/safetykpi'] = async (page, arg, q) => {
       ${field('النقاط', '<textarea name="points" rows="3" maxlength="3000"></textarea>', 'wide')}<div class="wide"><b class="small">${esc(tr('الحاضرون'))}</b>${h2Checks(staff, 'sk')}</div></div>`,
       { wide: true, onOk: async f => { await db.rpc('safety_talk_save', { p_company: S.cid, p: f, p_emps: $$('[data-sk]:checked', d).map(x => x.dataset.sk) }); toast(tr('تم الحفظ')); route(); } }); });
   bindRows($('#skt', page), talks, t => { const xs = of(t), d = modal(t.topic, `<div id="skp"><p>${esc(tr(H2_TALK[t.kind]))} · <span class="num">${fdate(t.held_on)}</span>${t.place ? ' · ' + esc(t.place) : ''} · ${esc(tr('المقدّم'))}: ${esc(t.presenter || '—')}</p>${t.points ? `<p style="white-space:pre-wrap" data-nt>${esc(t.points)}</p>` : ''}
-      ${tbl([{ t: 'الموظف', h: a => h2Emp(em[a.employee_id]) }, { t: 'التوقيع', h: a => a.ack_at ? esc(tr('أكد من التطبيق')) + ' <span class="num">' + fdate(String(a.ack_at).slice(0, 10)) + '</span>' : '................' }], xs, { search: false, page: false })}</div>${h2Btn('skx', 'طباعة المحضر')}`, { wide: true, ok: 'إغلاق' });
+      ${tbl([{ t: 'الموظف', h: a => h2Emp(em[a.employee_id]) }, { t: 'التوقيع', h: a => a.ack_at ? esc(tr('أكد من التطبيق')) + ' <span class="num">' + fdate(saT(a.ack_at).slice(0, 10)) + '</span>' : '................' }], xs, { search: false, page: false })}</div>${h2Btn('skx', 'طباعة المحضر')}`, { wide: true, ok: 'إغلاق' });
     $('#skx', d).onclick = () => printBlock($('#skp', d), tr('محضر توعية بالسلامة') + ' · ' + t.topic); });
 };
 

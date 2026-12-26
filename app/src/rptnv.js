@@ -6,7 +6,7 @@ const rnvBtn = (id, t, cls) => `<button type="button" class="btn ${cls || ''}" i
 const rnvOn = (root, id, fn) => { const b = $('#' + id, root); if (b) b.onclick = () => fn(b); };
 const rnvKpi = (t, v, sub) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v">${v}</div>${sub ? `<div class="muted small">${sub}</div>` : ''}</div>`;
 const rnvN = v => `<span class="num">${esc(String(v == null ? '—' : v))}</span>`;
-const rnvDt = v => v ? `<span class="num">${esc(String(v).slice(0, 16).replace('T', ' '))}</span>` : '—';
+const rnvDt = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
 const RNV_ORG = { board: 'مجلس الإدارة', partner: 'شريك', auditor: 'المراجع الخارجي', investor: 'مستثمر', bank: 'بنك أو جهة تمويل', other: 'أخرى' };
 const RNV_ST = { sent: ['أُرسل', 'ok'], failed: ['تعذّر الإرسال', 'bad'], held: ['جاهز للإرسال منك', 'wait'] };
 const RNV_DL = { attach: 'ملف PDF مرفق', link: 'رابط', pdf_pw: 'PDF بكلمة مرور' };

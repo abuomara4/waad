@@ -223,9 +223,9 @@ async function exportRequestsCard(el) {
   el.innerHTML = `<h2>${esc(tr('طلبات فريق وعد لتصدير بياناتك'))}</h2>
     <p class="small muted" style="margin-top:0">${esc(tr('لا يستطيع فريق وعد تصدير بيانات منشأتك إلا بموافقتك هنا. الموافقة تسمح بتصدير واحد خلال 48 ساعة، ويصلك إيميل بعده. إذا لم تطلب شيئا من فريق وعد فارفض الطلب وراسلنا.'))}</p>
     ${pend.map(r => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.reason)}</b>
-      <div class="small muted num">${esc(String(r.requested_at).slice(0, 16).replace('T', ' '))}</div>
+      <div class="small muted num">${esc(saT(r.requested_at))}</div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-xok="${r.id}">${esc(tr('أوافق على تصدير واحد'))}</button><button class="btn sm" data-xno="${r.id}">${esc(tr('أرفض'))}</button></div></div>`).join('')}
-    ${tbl([{ t: 'السبب', h: r => esc(r.reason) }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.requested_at).slice(0, 10))}</span>` },
+    ${tbl([{ t: 'السبب', h: r => esc(r.reason) }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.requested_at).slice(0, 10))}</span>` },
       { t: 'الحالة', h: r => `<span class="badge ${(ST[r.status] || [])[1] || ''}">${esc(tr((ST[r.status] || [r.status])[0]))}</span>` }], rows.filter(r => r.status !== 'pending'), { empty: '—' })}`;
   const decide = (id, ok) => async () => {
     if (!await confirmBox(tr(ok ? 'الموافقة على التصدير' : 'رفض الطلب'), tr(ok ? 'يستطيع فريق وعد تصدير نسخة كاملة من بيانات منشأتك مرة واحدة خلال 48 ساعة. متأكد؟' : 'لن يُصدَّر شيء. متأكد؟'))) return;

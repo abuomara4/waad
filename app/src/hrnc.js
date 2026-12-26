@@ -34,7 +34,7 @@ async function hrncHome(page) {
   if (+h.courses) rows.push(li('دورات مطلوب إكمالها', `<span class="num">${h.courses}</span>`, '#/mycourses', 'warn'));
   if (+h.talks) rows.push(li('توعيات سلامة بانتظار إقرارك', `<span class="num">${h.talks}</span>`, '#/profile', 'warn'));
   if (+h.msgs) rows.push(li('رسائل جديدة من مديري أو فريقي', `<span class="num">${h.msgs}</span>`, '#/teammsg', 'warn'));
-  const rq = (h.requests || []).slice(0, 3).map(r => `<a class="trow" href="#/requests" style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span class="small">${esc(tr(KIND[r.kind] || 'طلب'))} · <span class="num">${esc(String(r.at || '').slice(0, 10))}</span></span><span class="badge ${(ST[r.status] || ['', ''])[1]}">${esc(tr((ST[r.status] || [r.status])[0]))}</span></a>`).join('');
+  const rq = (h.requests || []).slice(0, 3).map(r => `<a class="trow" href="#/requests" style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span class="small">${esc(tr(KIND[r.kind] || 'طلب'))} · <span class="num">${esc(saT(r.at).slice(0, 10))}</span></span><span class="badge ${(ST[r.status] || ['', ''])[1]}">${esc(tr((ST[r.status] || [r.status])[0]))}</span></a>`).join('');
   if (!rows.length && !rq) return;
   const box = document.createElement('div'); box.className = 'card'; box.id = 'myhome';
   box.innerHTML = `<h2 style="font-size:1rem;margin:0 0 6px">${esc(tr('ملخصي'))}</h2>${rows.join('')}${rq ? `<div class="muted small" style="margin-top:8px">${esc(tr('آخر طلباتي'))}</div>${rq}` : ''}`;

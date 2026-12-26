@@ -55,7 +55,7 @@ async function custFile10(page, p) {
   box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(tr('جهات الاتصال والمراسلات'))}</h2><div class="row" style="gap:6px"><button type="button" class="btn sm" id="snfc">${esc(tr('جهات الاتصال'))}</button>${snMgr() ? `<button type="button" class="btn sm" id="snfg">${esc(tr('مجموعة العميل'))}</button>` : ''}</div></div>
     ${g ? `<p class="small">${esc(tr('ضمن مجموعة'))} <b>${esc(g.head_name)}</b> · ${esc(tr('عدد العملاء'))} <span class="num">${g.members}</span>${g.limit != null ? ` · ${esc(tr('حد المجموعة'))} ${money(g.limit)} · ${esc(tr('تعرض المجموعة'))} ${money(g.exposure)}` : ''}</p>` : ''}
     ${cs.length ? `<p class="small">${cs.map(c => `<span class="badge">${esc(c.name)} · ${esc(tr(SN_ROLES[c.role] || ''))}</span>${c.email ? ` <a href="mailto:${esc(c.email)}" dir="ltr" class="small">${esc(c.email)}</a>` : ''}`).join(' &nbsp; ')}</p>` : ''}
-    ${mails.length ? `<h3 style="margin:10px 0 6px">${esc(tr('بريد المبيعات'))}</h3>` + tbl([{ t: 'التاريخ', h: m => fdate(String(m.at).slice(0, 10)) }, { t: 'الاتجاه', h: m => `<span class="badge ${m.direction === 'in' ? 'info' : ''}">${esc(tr(m.direction === 'in' ? 'وارد' : 'صادر'))}</span>` },
+    ${mails.length ? `<h3 style="margin:10px 0 6px">${esc(tr('بريد المبيعات'))}</h3>` + tbl([{ t: 'التاريخ', h: m => fdate(saT(m.at).slice(0, 10)) }, { t: 'الاتجاه', h: m => `<span class="badge ${m.direction === 'in' ? 'info' : ''}">${esc(tr(m.direction === 'in' ? 'وارد' : 'صادر'))}</span>` },
       { t: 'من', h: m => esc(m.from_name || m.from_email || '') }, { t: 'الموضوع', h: m => esc(m.subject || '') + (m.body ? `<div class="small muted" style="white-space:pre-wrap">${esc(String(m.body).slice(0, 240))}</div>` : '') }], mails, { search: false }) : ''}`;
   const after = $('#pfile', page) || $('.head', page); if (after) after.after(box);
   $('#snfc', box).onclick = () => partyContacts(p).catch(e => toast(e.message));
@@ -137,7 +137,7 @@ async function soView10(page, doc, lines, kind, L) {
 async function snRevs(doc, lines, L) {
   const revs = await db.get('sales_quote_revs', { order_id: 'eq.' + doc.id, order: 'rev.desc' });
   const nm = l => esc((L.im[l.item_id] || {}).name || '') + (l.description ? ' · ' + esc(l.description) : '');
-  const d = modal(tr('مراجعات العرض') + ' ' + doc.no, tbl([{ t: 'المراجعة', h: r => `<b class="num">R${r.rev}</b>` }, { t: 'حُفظت', h: r => fdate(String(r.at).slice(0, 10)) }, { t: 'الإجمالي', r: 1, h: r => money((r.snap.doc || {}).total) },
+  const d = modal(tr('مراجعات العرض') + ' ' + doc.no, tbl([{ t: 'المراجعة', h: r => `<b class="num">R${r.rev}</b>` }, { t: 'حُفظت', h: r => fdate(saT(r.at).slice(0, 10)) }, { t: 'الإجمالي', r: 1, h: r => money((r.snap.doc || {}).total) },
     { t: 'الحالة', h: r => esc(tr(((r.snap.doc || {}).status) === 'rejected' ? 'مرفوض' : 'مفتوح')) }, { t: 'سبب التعديل', h: r => esc(r.note || '') }, { t: '', h: r => `<button type="button" class="btn sm" data-snrd="${r.rev}">${esc(tr('الفرق عن الحالية'))}</button>` }], revs, { search: false }) + '<div id="snrdb"></div>', { ok: null, wide: true });
   $$('[data-snrd]', d).forEach(b => b.onclick = () => { const r = revs.find(x => String(x.rev) === b.dataset.snrd), df = SNP.revDiff(r.snap.lines || [], lines);
     $('#snrdb', d).innerHTML = `<h3>R${r.rev} → R${doc.rev}</h3><p class="small">${esc(tr('الإجمالي'))} ${money((r.snap.doc || {}).total)} → ${money(doc.total)}</p>
@@ -177,8 +177,7 @@ async function salesNNotifs(add, safe) {
   if (!S.cid || !S.session) return;
   const me = (S.session.user || {}).id;
   if (can('sales') || snMgr()) {
-    const pend = await safe(db.rpc('price_pending', { p_company: S.cid }));
-    const n = (pend || []).filter(x => !x.mine).length; if (n) add(n + ' ' + tr('خصومات أو أسعار بانتظار اعتمادك'), '#/priceappr', { hot: 1 });
+    const n = await safe(db.rpc('price_pending_count', { p_company: S.cid }));   // 0366: 0 for whoever does not approve prices if (n) add(n + ' ' + tr('خصومات أو أسعار بانتظار اعتمادك'), '#/priceappr', { hot: 1 });
   }
   if (can('sales')) {
     const lds = await safe(db.get('crm_leads', { company_id: 'eq.' + S.cid, owner_id: 'eq.' + me, stage: 'eq.new', assigned_at: 'gt.' + new Date(Date.now() - 3 * 864e5).toISOString(), select: 'id' })) || [];

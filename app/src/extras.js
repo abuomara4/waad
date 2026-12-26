@@ -22,7 +22,7 @@ VIEWS['#/dunning'] = async page => {
     ${rows.length ? tbl([{ t: 'العميل', h: c => `<a href="#/customer/${c.party_id}" data-nt>${esc(c.name)}</a>${c.phone ? ` <span class="small muted num" dir="ltr">${esc(c.phone)}</span>` : ''}` },
       { t: 'الفواتير', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'المتأخر', r: 1, h: c => `<b>${money(c.overdue)}</b>` },
       { t: 'أقدم تأخير', h: c => `<span class="badge ${band(c.max_days)}"><span class="num">${c.max_days}</span> ${esc(tr('يوما'))}</span>` },
-      { t: 'آخر تذكير', h: c => c.last_at ? `${fdate(String(c.last_at).slice(0, 10))} <span class="muted small">${esc(tr(DUN_CH[c.last_channel] || ''))}${c.times > 1 ? ' · ' + c.times + ' ' + esc(tr('مرات')) : ''}</span>` : '<span class="muted">—</span>' },
+      { t: 'آخر تذكير', h: c => c.last_at ? `${fdate(saT(c.last_at).slice(0, 10))} <span class="muted small">${esc(tr(DUN_CH[c.last_channel] || ''))}${c.times > 1 ? ' · ' + c.times + ' ' + esc(tr('مرات')) : ''}</span>` : '<span class="muted">—</span>' },
       { t: '', h: c => `<button class="btn sm pri" data-dun="${c.party_id}">${esc(tr('تذكير'))}</button>` }], rows, {})
       : `<div class="note">${esc(tr('لا توجد فواتير متأخرة. أحسنت!'))}</div>`}`;
   $$('[data-dun]', page).forEach(b => b.onclick = () => dunDialog(rows.find(c => c.party_id === b.dataset.dun), $('#dlang', page).value));

@@ -27,7 +27,7 @@ async function apMembers() {
 }
 function apView(r, mem, acts) {
   const steps = r.steps.map((s, i) => { const a = acts.filter(x => x.step === i).pop();
-    return `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line)"><b class="num">${i + 1}.</b> ${esc(s.label || '')} ${esc(apStep(s, mem))} — ${a ? `<span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span> ${esc(a.actor_name || '')} <span class="num">${esc(String(a.at).slice(0, 16).replace('T', ' '))}</span>${a.note ? ' · ' + esc(a.note) : ''}` : r.status === 'pending' && i === r.step ? `<span class="badge wait">${esc(tr('عنده الآن'))}</span>` : '—'}</div>`; }).join('');
+    return `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line)"><b class="num">${i + 1}.</b> ${esc(s.label || '')} ${esc(apStep(s, mem))} — ${a ? `<span class="badge ${a.ok ? 'ok' : 'bad'}">${esc(tr(a.ok ? 'اعتمد' : 'رفض'))}</span> ${esc(a.actor_name || '')} <span class="num">${esc(saT(a.at))}</span>${a.note ? ' · ' + esc(a.note) : ''}` : r.status === 'pending' && i === r.step ? `<span class="badge wait">${esc(tr('عنده الآن'))}</span>` : '—'}</div>`; }).join('');
   return `<p class="small muted" style="margin-top:0">${esc(tr(AP_TYPES[r.doc_type] || r.doc_type))} · <b class="num">${money(r.amount)}</b> · ${esc(tr('طلبه'))} ${esc(r.maker_name || '')} · ${apBadge(r)}</p>${r.title ? `<p>${esc(r.title)}</p>` : ''}<h3>${esc(tr('خطوات الاعتماد'))}</h3>${steps}`;
 }
 
@@ -118,7 +118,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
   }
   if (tab === 'mine' || tab === 'log') {
     const rows = await db.get('appr_requests', Object.assign({ company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }, tab === 'mine' ? { maker: 'eq.' + S.session.user.id } : {}));
-    box.innerHTML = `<div class="card">${tbl(cols.concat([{ t: 'الحالة', h: apBadge }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` }]), rows, { onRow: true, empty: 'لا توجد طلبات اعتماد' })}</div>`;
+    box.innerHTML = `<div class="card">${tbl(cols.concat([{ t: 'الحالة', h: apBadge }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at).slice(0, 10))}</span>` }]), rows, { onRow: true, empty: 'لا توجد طلبات اعتماد' })}</div>`;
     bindRows(box, rows, r => { const mine = r.maker === S.session.user.id || admin;
       open(r, `<div class="row" style="gap:8px;margin-top:10px">${r.status === 'approved' && mine ? `<button type="button" class="btn pri" id="apex">${esc(tr('إصدار المستند'))}</button>` : ''}${['pending', 'approved'].includes(r.status) && mine ? `<button type="button" class="btn" id="apcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}</div>`); });
   }

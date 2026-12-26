@@ -329,7 +329,7 @@ function impDate(v) {
   const s = cellDate(v); if (!s) return { v: '' };
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return { v: s, bad: 1 };
   if (+m[1] >= 1300 && +m[1] <= 1500) { const g = hijriToG(+m[1], +m[2], +m[3]); return g ? { v: g, hijri: s } : { v: s, bad: 1 }; }
-  return isNaN(new Date(s)) ? { v: s, bad: 1 } : { v: s };
+  return IMP66.dateOk(s) ? { v: s } : { v: s, bad: 1 };
 }
 function mapHeadersBy(cols, hdr) {
   const idx = {};
@@ -343,7 +343,7 @@ async function readSheetFile(file) {
   const hi = rows.findIndex(r => r && r.some(v => String(v || '').trim())); if (hi < 0) throw new Error('الملف فارغ');
   return { hdr: rows[hi], body: rows.slice(hi + 1).map((r, i) => ({ r, no: hi + i + 2 })).filter(x => x.r && x.r.some(v => String(v == null ? '' : v).trim())) };
 }
-function bulkImport({ title, intro, cols, fileName, tplRows, parse, post, dupKey, dupMsg, rpc, cells, done, send, goLabel = 'استيراد', more = '', args }) {
+function bulkImport({ title, intro, cols, fileName, tplRows, parse, post, dupKey, dupMsg, rpc, cells, done, send, goLabel = 'استيراد', more = '', args, review }) {
   const d = modal(title, `<ol class="small" style="padding-inline-start:18px;margin-top:0">${intro.map(t => `<li>${t}</li>`).join('')}</ol>
     <div class="row"><button type="button" class="btn" id="tpl">تنزيل القالب بأسماء الموظفين</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">اختيار الملف<input type="file" id="imf" accept=".xlsx,.csv,text/csv" hidden></label></div>${more}
     <div id="imp"></div>`, { wide: true });
@@ -362,6 +362,7 @@ function bulkImport({ title, intro, cols, fileName, tplRows, parse, post, dupKey
       const items = body.map(({ r, no }) => { const g = k => idx[k] == null ? '' : arDigits(String(r[idx[k]] == null ? '' : r[idx[k]]).trim()); const x = parse(g, r, idx); x.r._row = no;
         x.e = byNo[x.r.emp_no]; if (!x.r.emp_no) x.errs.unshift('الرقم الوظيفي مطلوب'); else if (!x.e) x.errs.unshift('الرقم الوظيفي غير موجود'); else if (post) post(x); return x; });
       const seen = {}; items.forEach(x => { const k = x.e && dupKey(x); if (!k) return; if (seen[k]) x.errs.push(dupMsg); seen[k] = 1; });
+      if (review) await review(items, (a, b) => { box.innerHTML = `<div class="muted">${esc(tr('تجري مراجعة الأسطر'))} <span class="num">${a} / ${b}</span></div>`; return box.isConnected; });   // 0366: the checks that need the whole file or the database
       const bad = items.filter(x => x.errs.length), out = bad.length ? items : send ? send(items) : items;
       const shown = (bad.length ? bad.concat(items.filter(x => !x.errs.length)) : out.concat(items.filter(x => !out.includes(x)))).slice(0, 300);
       box.innerHTML = `<div class="${bad.length ? 'err' : out.length ? 'note' : 'note'}">${items.length} سطر في الملف${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : out.length ? (send ? ` · ${out.length} ${tr('موظف تتغير بياناتهم')}` : '، جاهز للاستيراد') : ' · ' + tr('لا توجد تغييرات عن البيانات الحالية')}</div>
@@ -441,28 +442,28 @@ async function updateEmployeesDialog() {
   const cfs = cfDefs('employee'), CF = cfs.map(c => ['cf_' + c.id, cfLabel(c), c.label + (c.label_en ? '|' + c.label_en : '')]), COLS = UPD_COLS.concat(CF), LAB = Object.assign({}, UPD_LABEL, Object.fromEntries(CF.map(c => [c[0], c[1]])));
   const ccm = {}, wsm = {}; ccs.forEach(c => ccm[c.id] = c.code); sites.forEach(w => wsm[w.id] = w.name);
   const ccOk = v => ccs.some(c => [c.code, c.name, c.name_en].includes(v)), wsOk = v => sites.some(w => [w.name, w.name_en].includes(v));
-  const cur = e => Object.assign(Object.fromEntries(cfs.map(c => ['cf_' + c.id, String((e.custom || {})[c.id] == null ? '' : (e.custom || {})[c.id])])), { branch: brm[e.branch_id] || '', shift: shm[e.shift_id] || '', grade: grm[e.grade_id] || '', establishment: esm[e.establishment_id] || '', service_from: e.service_from || '', gosi_new: e.gosi_new == null ? '' : String(e.gosi_new) }, { nationality: e.nationality || (e.is_saudi ? 'SA' : ''), birth_date: e.birth_date || '', marital_status: e.marital_status || '', dependents: e.dependents == null ? '' : String(e.dependents),
+  const cur = e => Object.assign(Object.fromEntries(cfs.map(c => ['cf_' + c.id, String((e.custom || {})[c.id] == null ? '' : (e.custom || {})[c.id])])), { branch: brm[e.branch_id] || '', shift: shm[e.shift_id] || '', grade: grm[e.grade_id] || '', establishment: esm[e.establishment_id] || '', service_from: e.service_from || '', gosi_new: e.gosi_new == null ? '' : String(e.gosi_new), is_muslim: String(e.is_muslim !== false), pay_basis: e.pay_basis || 'monthly', daily_rate: e.daily_rate == null ? '' : String(+e.daily_rate), att_any_place: String(!!e.att_any_place) }, { nationality: e.nationality || (e.is_saudi ? 'SA' : ''), birth_date: e.birth_date || '', marital_status: e.marital_status || '', dependents: e.dependents == null ? '' : String(e.dependents),
     official_profession: e.official_profession || '', education: e.education || '', specialization: e.specialization || '', emergency_name: e.emergency_name || '', emergency_relation: e.emergency_relation || '',
     emergency_phone: e.emergency_phone || '', short_address: e.short_address || '', national_address: e.national_address || '', cost_center: ccm[e.cost_center_id] || '', work_site: wsm[e.work_site_id] || '',
     leave_open_days: e.leave_open_days == null ? '' : String(+e.leave_open_days), leave_open_date: e.leave_open_date || '', full_name: e.full_name || '', full_name_en: e.full_name_en || '', national_id: e.national_id || '', is_saudi: String(!!e.is_saudi), gender: e.gender || 'm', job_title: e.job_title || '', job_title_en: e.job_title_en || '',
     department: dn[e.department_id] || '', manager_emp_no: e.manager_id && em[e.manager_id] ? em[e.manager_id].emp_no : '', phone: e.phone || '', email: e.email || '', iban: e.iban || '' });
-  const show = (k, v) => k === 'gosi_new' && v ? (v === 'true' ? 'جديد' : 'سابق') : PROFILE_KEYS.includes(k) ? profileShow(k, v) : k === 'is_saudi' ? (v === 'true' ? 'سعودي' : 'غير سعودي') : k === 'gender' ? (v === 'f' ? 'أنثى' : 'ذكر') : k === 'manager_emp_no' && v ? (Object.values(em).find(x => x.emp_no === v) || {}).full_name || v : v;
+  const show = (k, v) => ['is_muslim', 'pay_basis', 'att_any_place'].includes(k) ? moreShow(k, v) : k === 'gosi_new' && v ? (v === 'true' ? 'جديد' : 'سابق') : PROFILE_KEYS.includes(k) ? profileShow(k, v) : k === 'is_saudi' ? (v === 'true' ? 'سعودي' : 'غير سعودي') : k === 'gender' ? (v === 'f' ? 'أنثى' : 'ذكر') : k === 'manager_emp_no' && v ? (Object.values(em).find(x => x.emp_no === v) || {}).full_name || v : v;
   bulkImport({ title: 'تحديث بيانات الموظفين من Excel', cols: COLS, fileName: 'waad-employees-update.xlsx', rpc: 'update_employees', goLabel: 'تحديث',
     intro: ['نزّل القالب: فيه بيانات كل الموظفين على رأس العمل كما هي الآن. عدّل الخلايا التي تريد تغييرها فقط، ويمكنك حذف الأعمدة التي لا تحتاجها.',
       'الخلية الفارغة لا تغيّر شيئا، ولمسح قيمة اكتب «-». الرقم الوظيفي هو مفتاح الربط ولا يتغير من الملف.',
       'القسم يُكتب باسمه (القسم الجديد يُنشأ تلقائيا)، والمدير المباشر برقمه الوظيفي. لا يُقبل تسلسل دائري.',
-      'الرواتب والبدلات لا تُعدَّل من هنا؛ تُعدَّل من صفحة الموظف ← الأجر والبدلات حتى يُحفظ السبب في سجل الرواتب.',
+      'الديانة (لدوام رمضان) وطريقة الأجر والأجر اليومي والحضور من أي مكان تُعدَّل من هنا لكل الموظفين دفعة واحدة.', 'الرواتب والبدلات لا تُعدَّل من هنا؛ تُعدَّل من صفحة الموظف ← الأجر والبدلات حتى يُحفظ السبب في سجل الرواتب.',
       'ستظهر المعاينة بالتغييرات فقط (القيمة الحالية ← الجديدة) قبل الحفظ. إذا كان في أي سطر خطأ لا يُحدَّث شيء.'],
     tplRows: async () => (await activeEmps()).map(e => { const c = cur(e); return COLS.map(([k]) => k === 'emp_no' ? e.emp_no : k === 'manager_name' ? (c.manager_emp_no ? show('manager_emp_no', c.manager_emp_no) : '')
-      : ['is_saudi', 'gender', 'gosi_new', ...PROFILE_KEYS].includes(k) ? show(k, c[k]) : c[k]); }),
+      : ['is_saudi', 'gender', 'gosi_new', 'is_muslim', 'pay_basis', 'att_any_place', ...PROFILE_KEYS].includes(k) ? show(k, c[k]) : c[k]); }),
     parse: (g, raw, idx) => { const v = {}; Object.keys(LAB).forEach(k => { if (idx[k] != null) v[k] = g(k); });
       return { r: { emp_no: g('emp_no').replace(/[,\s]/g, '').replace(/\.0+$/, '') }, vals: v, errs: [] }; },
-    post: x => { const c = cur(x.e), ch = [], c0 = (z, k) => c[k];
+    post: x => { const c = cur(x.e), ch = [], c0 = (z, k) => c[k]; x.warns = [];
       for (const [k, raw] of Object.entries(x.vals)) {
         if (raw === '') continue;
         const clear = /^[-–—]$/.test(raw); let nv = clear ? '' : raw;
         if (k === 'national_id' || k === 'manager_emp_no') nv = nv.replace(/[,\s]/g, '').replace(/\.0+$/, '');
-        if (k === 'phone') { nv = nv.replace(/[\s-]/g, '').replace(/\.0+$/, ''); if (/^5\d{8}$/.test(nv)) nv = '0' + nv; if (/^9665\d{8}$/.test(nv)) nv = '+' + nv; }
+        if (k === 'phone' && nv) nv = IMP66.phone(nv);
         if (k === 'iban') nv = nv.replace(/\s/g, '').toUpperCase();
         if (k === 'is_saudi') { if (clear) { x.errs.push(tr('الجنسية') + ': ' + tr('لا تُمسح')); continue; } const n = normHead(nv);
           nv = /^(سعودي|سعوديه|سعودية|saudi|ksa|نعم|yes|true|1)$/.test(n) ? 'true' : /^(غير سعودي|غير سعوديه|غير سعودية|non-saudi|non saudi|expat|لا|no|false|0)$/.test(n) ? 'false' : '?'; if (nv === '?') { x.errs.push('الجنسية: سعودي أو غير سعودي'); continue; } }
@@ -470,6 +471,7 @@ async function updateEmployeesDialog() {
           nv = /^(ذكر|m|male)$/.test(n) ? 'm' : /^(انثى|انثي|f|female|امراة)$/.test(n) ? 'f' : '?'; if (nv === '?') { x.errs.push('الجنس: ذكر أو أنثى'); continue; } }
         if (k === 'full_name' && (clear || nv.length < 3)) { x.errs.push('الاسم الكامل لا يُمسح'); continue; }
         if (PROFILE_KEYS.includes(k) && !clear) { const [pv, er] = profileCell(k, nv); if (er) { x.errs.push(er); continue; } nv = pv; }
+        if (['is_muslim', 'pay_basis', 'att_any_place'].includes(k) && clear) { x.errs.push(tr(LAB[k]) + ': ' + tr('لا تُمسح')); continue; }
         if (MORE_COLS.includes(k) && !clear) { const [pv, er] = moreCell(k, nv); if (er) { x.errs.push(er); continue; } nv = pv; }
         if (known[k] && nv && !known[k](nv)) { x.errs.push(tr(LAB[k]) + ': ' + tr('غير موجود') + ' (' + nv + ')'); continue; }
         if (known[k] && nv) { const list = { branch: brs, shift: shs, grade: grs, establishment: ests }[k], hit = list.find(b => [b.code, b.mol_no, b.name, b.name_en].includes(nv)); nv = { branch: brm, shift: shm, grade: grm, establishment: esm }[k][hit.id]; }
@@ -491,6 +493,14 @@ async function updateEmployeesDialog() {
       }
       x.changes = ch; },
     send: items => items.filter(x => x.changes && x.changes.length),
+    review: async (items, tick) => {
+      const mine = items.filter(x => x.e && (x.changes || []).some(c => c[0] === 'national_id' || c[0] === 'iban')), val = (x, k) => k in x.r ? x.r[k] : x.e[k];
+      if (mine.length) { const m = IMP66.twice(items.filter(x => x.e).map(x => ({ row: x.r._row, emp_no: x.e.emp_no, name: x.e.full_name, national_id: val(x, 'national_id'), iban: val(x, 'iban'), hire_date: x.e.hire_date, end_date: x.e.end_date })),
+          Object.values(em).map(e => ({ emp_no: e.emp_no, name: e.full_name, national_id: e.national_id, iban: e.iban, hire_date: e.hire_date, end_date: e.end_date })), tr);
+        mine.forEach(x => { const t = m.get(x.r._row); if (t) { x.errs.push(...t.errs); x.warns.push(...t.warns); }
+          if (x.r.national_id && /^[12]\d{9}$/.test(x.r.national_id) && !nidOk(x.r.national_id)) x.warns.push(tr('رقم الهوية لا يطابق رقم التحقق، راجعه')); if (x.r.iban && /^SA\d{22}$/.test(x.r.iban) && !ibanOk(x.r.iban)) x.warns.push(tr('الآيبان لا يطابق رقم التحقق، راجعه')); }); }
+      const go = items.filter(x => !x.errs.length && x.changes && x.changes.length); await impServer(go, true, k => tick(k, go.length));
+      items.forEach(x => { if (x.warns && x.warns.length) x.warn = '⚠ ' + x.warns.join('، '); }); },
     dupKey: x => x.r.emp_no, dupMsg: 'الرقم الوظيفي مكرر في الملف',
     cells: [{ t: 'التغييرات', h: x => (x.changes || []).map(([k, a, b]) => `<div class="small"><span class="muted">${esc(tr(LAB[k]))}:</span> <s class="muted">${esc(show(k, a) || '—')}</s> ← <b>${esc(show(k, b) || '—')}</b></div>`).join('') || `<span class="muted small">${esc('بلا تغيير')}</span>` }],
     done: n => tr('حُدّثت بيانات') + ' ' + n + ' ' + tr('موظف') });
@@ -558,7 +568,7 @@ async function clearanceCard(box, e, opts = {}) {
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('إخلاء الطرف'))}${opts.title ? ' · ' + esc(e.full_name) : ''}</h2><span class="badge ${done === rows.length ? 'ok' : 'wait'}"><span class="num">${done}/${rows.length}</span></span></div>
     ${!e.end_date && !opts.title ? `<p class="muted small" style="margin:4px 0">${esc(tr('يُستكمل عند الاستقالة أو انتهاء الخدمة، قبل صرف المخالصة.'))}</p>` : ''}
     <div class="tw"><table><tbody>${rows.map(r => `<tr><td>${r.ok ? '✓' : '○'} ${esc(tr(CLR_T[r.step]))}</td>
-      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'keys' ? (r.ok ? esc(tr('لا مفاتيح أو بطاقات لدى الموظف')) : esc(tr('لم تُسلَّم بعد')) + ': <span data-nt>' + esc(r.detail || '') + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(String(r.done_at).slice(0, 10))}</span>${r.note ? ' · ' + esc(r.note) : ''}` : ''}</td>
+      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'keys' ? (r.ok ? esc(tr('لا مفاتيح أو بطاقات لدى الموظف')) : esc(tr('لم تُسلَّم بعد')) + ': <span data-nt>' + esc(r.detail || '') + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(saT(r.done_at).slice(0, 10))}</span>${r.note ? ' · ' + esc(r.note) : ''}` : ''}</td>
       <td>${r.can_mark ? `<button class="btn sm${r.ok ? '' : ' pri'}" data-clr="${r.step}" data-done="${r.ok ? 0 : 1}">${esc(tr(r.ok ? 'إلغاء' : 'تم'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   $$('[data-clr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('clearance_mark', { p_emp: e.id, p_step: b.dataset.clr, p_done: b.dataset.done === '1', p_note: null }); clearanceCard(box, e, opts); } catch (er) { toast(er.message); } });
   return rows;

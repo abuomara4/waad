@@ -7,8 +7,8 @@ async function f3JobsCard(box) {
   box.innerHTML = `<h2>${esc(tr('توقيت المهام المجدولة'))}</h2>
     <p class="muted small" style="margin-top:0">${esc(tr('مؤقت GitHub يتأخر أحيانا ساعة أو أكثر. داخل قاعدة البيانات يعمل pg_cron كل 5 دقائق: ينفذ مهام قاعدة البيانات نفسها، وإذا كان هناك تقرير أو رسالة أو إشعار ربط مستحق يشغّل مهمة الإرسال في GitHub فورا. مؤقت GitHub يبقى احتياطا.'))}</p>
     <div class="kv small"><div>pg_cron: ${yes(s.cron)}</div><div>pg_net: ${yes(s.net)}</div><div>${esc(tr('رمز GitHub'))}: ${yes(s.token)}</div><div>${esc(tr('التشغيل الفوري'))}: ${yes(s.on)}</div>
-      <div>${esc(tr('آخر دورة'))}: <span class="num">${esc(String(s.last_tick_at || '—').slice(0, 16).replace('T', ' '))}</span> (<span class="num">${s.ticks || 0}</span>)</div>
-      <div>${esc(tr('آخر تشغيل فوري'))}: <span class="num">${esc(String(s.last_kick_at || '—').slice(0, 16).replace('T', ' '))}</span> (<span class="num">${s.kicks || 0}</span>)</div></div>
+      <div>${esc(tr('آخر دورة'))}: <span class="num">${esc(saT(s.last_tick_at || '—'))}</span> (<span class="num">${s.ticks || 0}</span>)</div>
+      <div>${esc(tr('آخر تشغيل فوري'))}: <span class="num">${esc(saT(s.last_kick_at || '—'))}</span> (<span class="num">${s.kicks || 0}</span>)</div></div>
     <div class="fg" style="margin-top:8px">${field('المستودع', inp('repo', s.repo || '', 'dir="ltr" placeholder="owner/repo"'))}${field('رمز GitHub (يُحفظ ولا يظهر مرة أخرى)', '<input name="tok" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_…">')}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="on" style="width:auto" ${s.on ? 'checked' : ''}> ${esc(tr('شغّل مهمة الإرسال فورا عند وجود عمل مستحق'))}</label>
       <div class="wide"><button type="button" class="btn pri sm" id="f3js">${esc(tr('حفظ'))}</button> ${s.token ? `<button type="button" class="btn sm danger" id="f3jd">${esc(tr('حذف الرمز'))}</button>` : ''}</div></div>

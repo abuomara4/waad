@@ -161,7 +161,7 @@ const MB_ST = { ok: ['متصل', 'ok'], auth: ['تعذّر الدخول: تأك�
 function mbStatusHtml(mb) {
   if (!mb || !mb.enabled) return '';
   const st = mb.auth === 'ms' && mb.last_status === 'auth' ? ['انتهى إذن Microsoft: أعد الربط بحساب Microsoft', 'bad'] : MB_ST[mb.last_status];   // 0337
-  return `<div class="note small">📧 ${esc(tr('بريد التوظيف'))}: <b dir="ltr">${esc(mb.email)}</b> · ${mb.last_check_at ? esc(tr('آخر فحص')) + ' ' + esc(String(mb.last_check_at).slice(0, 16).replace('T', ' ')) : esc(tr('بانتظار أول فحص (خلال 10 دقائق)'))}
+  return `<div class="note small">📧 ${esc(tr('بريد التوظيف'))}: <b dir="ltr">${esc(mb.email)}</b> · ${mb.last_check_at ? esc(tr('آخر فحص')) + ' ' + esc(saT(mb.last_check_at)) : esc(tr('بانتظار أول فحص (خلال 10 دقائق)'))}
     ${st ? ` · <span class="badge ${st[1]}">${esc(tr(st[0]))}</span>` : ''} · ${esc(tr('سُحبت حتى الآن'))} <b class="num">${mb.total}</b> ${esc(tr('سيرة'))}</div>`;
 }
 // 0337: Microsoft 365 / Outlook through Microsoft sign-in, once the platform has its Microsoft app (hrf1.js msMailStart)
@@ -198,7 +198,7 @@ function mailInboxHtml(apps, ops) {
     <p class="small muted">${esc(tr('رسائل فيها سيرة ذاتية ولم يُذكر في عنوانها مسمى وظيفة مفتوحة. اختر الوظيفة لإضافة المتقدم مرشحا، أو تجاهلها.'))}</p>
     ${tbl([{ t: 'المرسل', h: a => `<b data-nt>${esc(a.from_name || '')}</b><div class="small muted" dir="ltr">${esc(a.from_email || '')}${a.phone ? ' · ' + esc(a.phone) : ''}</div>` },
       { t: 'الموضوع', h: a => `<span data-nt dir="auto">${esc(a.subject || '')}</span>` }, { t: 'السيرة', h: a => `<a href="#" data-mao="${a.id}" dir="auto">${esc(a.file_name)}</a>` },
-      { t: 'وصلت', h: a => `<span class="num small">${esc(String(a.received_at || a.created_at).slice(0, 16).replace('T', ' '))}</span>` },
+      { t: 'وصلت', h: a => `<span class="num small">${esc(saT(a.received_at || a.created_at))}</span>` },
       { t: '', h: a => `<div class="row" style="gap:4px;flex-wrap:nowrap"><select data-mas="${a.id}" aria-label="${esc(tr('الوظيفة'))}"><option value="">${esc(tr('اختر الوظيفة'))}</option>${open.map(o => opt(o.id, o.title, '')).join('')}</select>
         <button type="button" class="btn sm pri" data-maa="${a.id}">${esc(tr('إضافة'))}</button><button type="button" class="btn sm" data-mad="${a.id}">${esc(tr('تجاهل'))}</button></div>` }], apps, {})}</div>`;
 }

@@ -23,7 +23,7 @@ const bindTravelFiles = root => $$('[data-tfile]', root).forEach(b => b.onclick 
 const VZ_ST = { requested: 'بانتظار الإصدار', issued: 'صدرت', returned: 'عاد', not_returned: 'لم يعد', cancelled: 'ملغاة' };
 const VZ_T = { single: 'خروج وعودة مفردة', multiple: 'خروج وعودة متعددة' };
 const TM = { ticket: 'تذكرة تحجزها المنشأة', cash: 'بدل نقدي' };
-const fdt = ts => ts ? `<span class="num">${esc(String(ts).slice(0, 16).replace('T', ' '))}</span>` : '';
+const fdt = ts => ts ? `<span class="num">${esc(saT(ts))}</span>` : '';
 
 function journeyHtml(r, tl, acts) {
   if (!tl) return `<p class="small muted">${esc(tr('مسار الاعتماد'))}: ${r.route.map(s => esc(tr(STEP[s]))).join(' ← ')}</p>`;

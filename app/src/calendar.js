@@ -25,9 +25,9 @@ async function calEvents(ms, me) {
   hol.forEach(h => add('hol', h.day, h.name));
   lv.forEach(r => add('leave', r.from_date < ms ? ms : r.from_date, (r.employee_id === S.emp ? tr('إجازتي') : nm(r.employee_id)) + ' — ' + tr(r.sub === 'annual' ? 'سنوية' : r.sub === 'sick' ? 'مرضية' : 'إجازة'), '#/requests', r.to_date > me ? me : r.to_date));
   const mm = await db.rpc('my_meetings', { p_company: S.cid, p_from: ms, p_to: me }).catch(() => []), mmi = new Set(mm.map(x => x.id));   // 0309: meetings I am invited to, with a private one's title
-  mm.forEach(b => add('room', b.starts_at, '👥 ' + String(b.starts_at).slice(11, 16) + ' ' + b.title + ' · ' + b.room, '#/rooms?d=' + String(b.starts_at).slice(0, 10)));
-  rb.filter(b => !mmi.has(b.id)).forEach(b => add('room', b.starts_at, String(b.starts_at).slice(11, 16) + ' ' + b.title, '#/rooms'));
-  ap.forEach(b => add('appt', b.start_at, String(b.start_at).slice(11, 16) + ' ' + b.name, '#/bookings'));
+  mm.forEach(b => add('room', b.starts_at, '👥 ' + saT(b.starts_at).slice(11) + ' ' + b.title + ' · ' + b.room, '#/rooms?d=' + saT(b.starts_at).slice(0, 10)));
+  rb.filter(b => !mmi.has(b.id)).forEach(b => add('room', b.starts_at, saT(b.starts_at).slice(11) + ' ' + b.title, '#/rooms'));
+  ap.forEach(b => add('appt', b.start_at, saT(b.start_at).slice(11) + ' ' + b.name, '#/bookings'));
   cd.forEach(c => add('intv', c.interview_at, tr('مقابلة') + ': ' + c.full_name, '#/recruit'));
   tk.forEach(t => add('task', t.due_date, t.title, '#/projects/' + t.project_id + '?t=plan'));
   mst.forEach(m => add('ms', m.end_date, m.name, '#/projects/' + m.project_id + '?t=plan'));

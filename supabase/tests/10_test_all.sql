@@ -24249,6 +24249,115 @@ select t.ok(public.cs_rma_invoice(:'mc64') is not null, 'repair (0364): bought f
 reset role;
 select t.ok(not has_function_privilege('anon', 'public.shut_cos()', 'execute') and not has_function_privilege('authenticated', 'public.cs_rma_buyer(public.cs_rma)', 'execute'), 'personal rows (0364): the helpers are closed');
 
+-- ================= 0366: the branch limit as a set; one ID one person; the import says every wrong row at once =================
+reset role;
+\set o66 '00000000-0000-0000-0000-000000036601'
+\set h66 '00000000-0000-0000-0000-000000036602'
+\set f66 '00000000-0000-0000-0000-000000036603'
+\set m66 '00000000-0000-0000-0000-000000036604'
+\set u66 '00000000-0000-0000-0000-000000036605'
+\set e66 '00000000-0000-0000-0000-000000036606'
+\set x66 '00000000-0000-0000-0000-000000036607'
+insert into auth.users(id, email) values (:'o66', 'o366@test'), (:'h66', 'h366@test'), (:'f66', 'f366@test'), (:'m66', 'm366@test'), (:'u66', 'u366@test'), (:'e66', 'e366@test'), (:'x66', 'x366@test');
+select set_config('request.jwt.claim.sub', :'x66', false); select public.create_company('منشأة أخرى 366', '300000000036613', '1010036602') as d66 \gset
+select set_config('request.jwt.claim.sub', :'o66', false); select public.create_company('منشأة 366', '300000000036603', '1010036601') as c66 \gset
+insert into public.branches(company_id, code, name) values (:'c66', 'R66', 'الرياض') returning id as br66 \gset
+insert into public.branches(company_id, code, name) values (:'c66', 'J66', 'جدة') returning id as bj66 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, hire_date, basic, branch_id)
+select :'c66', (6600 + g)::text, 'موظف ' || g, '10660000' || lpad(g::text, 2, '0'), '2025-01-01', 5000, case g % 3 when 0 then :'br66'::uuid when 1 then :'bj66'::uuid end from generate_series(1, 30) g;
+select id as e1_66 from public.employees where company_id = :'c66' and emp_no = '6601' \gset
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no) select company_id, id, 'passport', 'P' || emp_no from public.employees where company_id = :'c66';
+insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict) values
+  (:'c66', :'h66', 'hr', (select id from public.employees where company_id = :'c66' and emp_no = '6602'), array[:'bj66'::uuid], true),       -- his own record has no branch
+  (:'c66', :'f66', 'finance', null, array[:'br66'::uuid, :'bj66'::uuid], true),
+  (:'c66', :'m66', 'manager', (select id from public.employees where company_id = :'c66' and emp_no = '6603'), array[:'bj66'::uuid], false),   -- another branch than his own
+  (:'c66', :'u66', 'hr', null, array[:'bj66'::uuid], false),
+  (:'c66', :'e66', 'employee', :'e1_66', null, false);
+-- the set says exactly what the per-record function says, for every kind of member, every record and every branch
+create function pg_temp.same66(u text) returns text language plpgsql as $$
+declare bad int; seen int; c uuid := (select id from public.companies where cr_no = '1010036601');
+begin
+  perform set_config('request.jwt.claim.sub', u, false);
+  select count(*) filter (where public.emp_branch_ok(c, e.id) is distinct from (c in (select public.unscoped_cos()) or coalesce((c, e.id) in (select s.company_id, s.employee_id from public.scoped_emps() s), false))),
+         count(*) filter (where public.emp_branch_ok(c, e.id)) into bad, seen from (select id from public.employees union all select null) e;
+  bad := bad + (select count(*) from (select id from public.branches union all select null) b where public.branch_ok(c, b.id)
+     is distinct from (c in (select public.unscoped_cos()) or coalesce((c, b.id) in (select s.company_id, s.branch_id from public.scoped_branches() s), false)));
+  return bad || '/' || seen;
+end $$;
+select t.ok(pg_temp.same66(:'h66') = '0/11', 'branch set (0366): HR limited to one branch: his branch and himself', pg_temp.same66(:'h66'));
+select t.ok(pg_temp.same66(:'f66') = '0/20', 'branch set (0366): finance limited to two branches, nobody without a branch', pg_temp.same66(:'f66'));
+select t.ok(pg_temp.same66(:'m66') = '0/11', 'branch set (0366): a manager limited to another branch still has his own record', pg_temp.same66(:'m66'));
+select t.ok(pg_temp.same66(:'u66') like '0/%' and pg_temp.same66(:'e66') like '0/%' and pg_temp.same66(:'o66') like '0/%', 'branch set (0366): no limit: HR, employee, owner as before');
+select t.ok(pg_temp.same66(:'x66') = '0/0', 'branch set (0366): an outsider gets nothing', pg_temp.same66(:'x66'));
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'h66', false);
+select t.ok((select count(*) = 11 and count(*) filter (where branch_id = :'bj66') = 10 and count(*) filter (where branch_id is null) = 1 from public.employees where company_id = :'c66')
+   and (select count(*) = 11 from public.employee_documents where company_id = :'c66') and (select count(*) = 11 from public.employees_fp where company_id = :'c66'), 'branch set (0366): the limited HR officer reads his branch: employees, documents, masked view');
+update public.employees set job_title = 'تجربة' where company_id = :'c66';
+reset role;
+select t.ok((select count(*) = 11 from public.employees where company_id = :'c66' and job_title = 'تجربة'), 'branch set (0366): and changes nobody outside it');
+set role authenticated; select set_config('request.jwt.claim.sub', :'u66', false);
+select t.ok((select count(*) = 30 from public.employees where company_id = :'c66'), 'branch set (0366): unlimited HR reads everybody');
+select set_config('request.jwt.claim.sub', :'e66', false);
+select t.ok((select count(*) = 1 from public.employees where company_id = :'c66') and (select count(*) = 1 from public.employee_documents where company_id = :'c66'), 'branch set (0366): an employee reads himself');
+reset role;
+-- and it stays a set: a rule that asks per row makes 500 people wait 20 seconds
+select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(branch_ok|branch_scope|can_see_payline)\('), 'branch set (0366): no policy asks the branch limit per row',
+  (select string_agg(tablename, ',') from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') ~ '(branch_ok|branch_scope|can_see_payline)\('));
+select t.ok((select count(*) = 0 from pg_views where schemaname = 'public' and definition ~ 'branch_ok\('), 'branch set (0366): nor does any view');
+select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ '[^_]branch_ok\([a-z_]+(\.[a-z_]+)?, [a-z_]+\.(id|employee_id|emp|branch_id)\)'
+    and p.proname in ('att_sheet','att_month_report','doc_alerts','dash_metric','compliance_more','org_chart','staff_directory','leave_balances_at','expat_overview','probation_ends','onboard_status','work_reg_status','absence_report','gosi_report','payroll_variance','stock_levels','overdue_customers','license_alerts','dependents_alerts','my_team','team_scope')),
+  'branch set (0366): nor do the lists behind the pages');
+-- HR does not lift a limit
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.err($$select public.member_branches_set('$$ || :'c66' || $$', '$$ || :'h66' || $$', null)$$, 'بنفسك', 'branches (0366): a limited HR officer does not free himself');
+select t.err($$select public.member_branches_set('$$ || :'c66' || $$', '$$ || :'f66' || $$', null)$$, 'المالك أو مدير النظام', 'branches (0366): nor a colleague the owner limited');
+select t.err($$select public.member_branches_set('$$ || :'c66' || $$', '$$ || :'m66' || $$', array['$$ || :'br66' || $$'::uuid])$$, 'فروعك أنت', 'branches (0366): and gives only his own branches');
+select set_config('request.jwt.claim.sub', :'o66', false);
+select public.member_branches_set(:'c66', :'u66', array[:'br66'::uuid]), public.member_branch_strict_set(:'c66', :'u66', true) \g /dev/null
+select set_config('request.jwt.claim.sub', :'u66', false);
+select t.ok((select count(*) = 10 from public.employees where company_id = :'c66'), 'branches (0366): the owner limits HR in two calls, without changing his role');
+select set_config('request.jwt.claim.sub', :'o66', false); select public.member_branch_strict_set(:'c66', :'u66', false) \g /dev/null
+-- one ID, one person at a time
+select t.err($$insert into public.employees(company_id, emp_no, full_name, national_id, hire_date, basic) values ('$$ || :'c66' || $$', '6690', 'شخص مكرر', '1066000001', '2026-01-01', 1)$$, 'رقم الهوية مسجّل', 'one ID (0366): the same ID for a second current employee is refused');
+select t.err($$update public.employees set national_id = '1066000001' where company_id = '$$ || :'c66' || $$' and emp_no = '6605'$$, '6601', 'one ID (0366): on an edit too, and the owner is told whose it is');
+update public.employees set end_date = '2025-12-31' where company_id = :'c66' and emp_no = '6630';
+insert into public.employees(company_id, emp_no, full_name, national_id, hire_date, basic) values (:'c66', '6691', 'عاد للعمل', '1066000030', '2026-01-01', 1);
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c66', '6692', 'بلا هوية', '2026-01-01', 1), (:'c66', '6693', 'بلا هوية أيضا', '2026-01-01', 1);
+select set_config('request.jwt.claim.sub', :'x66', false);
+insert into public.employees(company_id, emp_no, full_name, national_id, hire_date, basic) values (:'d66', '1', 'في منشأة أخرى', '1066000001', '2026-01-01', 1);
+select t.ok((select count(*) = 1 from public.employees where company_id = :'d66' and national_id = '1066000001'), 'one ID (0366): hired again after leaving, no ID yet, or in another company: accepted');
+-- the dry run
+select set_config('request.jwt.claim.sub', :'o66', false);
+select jsonb_build_array(
+  jsonb_build_object('_row', 2, 'emp_no', '6701', 'full_name', 'سليم أحمد', 'hire_date', '2026-01-01', 'basic', '4000', 'is_muslim', 'false', 'pay_basis', 'daily', 'daily_rate', '180', 'att_any_place', 'true', 'manager_emp_no', '6702', 'department', 'قسم جديد 366'),
+  jsonb_build_object('_row', 3, 'emp_no', '6702', 'full_name', 'فرع خطأ', 'hire_date', '2026-01-01', 'basic', '4000', 'branch', 'لا يوجد'),
+  jsonb_build_object('_row', 4, 'emp_no', '6703', 'full_name', 'تاريخ خطأ', 'hire_date', '2026-02-30', 'basic', '4000'),
+  jsonb_build_object('_row', 5, 'emp_no', '6704', 'full_name', 'تجربة طويلة', 'hire_date', '2026-01-01', 'probation_end', '2026-12-31', 'basic', '4000'),
+  jsonb_build_object('_row', 6, 'emp_no', '6705', 'full_name', 'جوال خطأ', 'hire_date', '2026-01-01', 'basic', '4000', 'phone', '12345'),
+  jsonb_build_object('_row', 7, 'emp_no', '6706', 'full_name', 'بريد خطأ', 'hire_date', '2026-01-01', 'basic', '4000', 'email', 'not-an-email'),
+  jsonb_build_object('_row', 8, 'emp_no', '6707', 'full_name', 'هوية مكررة', 'hire_date', '2026-01-01', 'basic', '4000', 'national_id', '1066000001'),
+  jsonb_build_object('_row', 9, 'emp_no', '6708', 'full_name', 'يومي بلا أجر', 'hire_date', '2026-01-01', 'basic', '4000', 'pay_basis', 'daily')) as r66 \gset
+select public.employees_file_check(:'c66', :'r66') as k66 \gset
+select t.ok((select string_agg(x->>'row', ',' order by (x->>'row')::int) = '3,4,5,6,7,8,9' from jsonb_array_elements(:'k66'::jsonb) x), 'import check (0366): every wrong row in one answer', :'k66');
+select t.ok(not exists(select 1 from jsonb_array_elements(:'k66'::jsonb) x where x->>'error' ~ 'السطر|violates|constraint|[a-z]{4}'), 'import check (0366): in words, without the row number twice', :'k66');
+select t.ok(not exists(select 1 from public.employees where company_id = :'c66' and emp_no like '67%') and not exists(select 1 from public.departments where company_id = :'c66' and name = 'قسم جديد 366'), 'import check (0366): nothing is saved, not even a department');
+select public.import_employees(:'c66', jsonb_build_array(((:'r66'::jsonb)->0) - 'manager_emp_no')) \g /dev/null
+select t.ok((select not is_muslim and pay_basis = 'daily' and daily_rate = 180 and att_any_place from public.employees where company_id = :'c66' and emp_no = '6701'), 'import (0366): religion, daily pay and punching from anywhere come with the file');
+select public.update_employees(:'c66', '[{"_row":2,"emp_no":"6601","is_muslim":"false"},{"_row":3,"emp_no":"6604","pay_basis":"daily","daily_rate":"200"},{"_row":4,"emp_no":"6701","pay_basis":"monthly"}]') \g /dev/null
+select t.ok((select not is_muslim and pay_basis = 'monthly' from public.employees where company_id = :'c66' and emp_no = '6601') and (select is_muslim and pay_basis = 'daily' and daily_rate = 200 from public.employees where company_id = :'c66' and emp_no = '6604')
+   and (select pay_basis = 'monthly' and not is_muslim and att_any_place from public.employees where company_id = :'c66' and emp_no = '6701'), 'update file (0366): the three fields for many people at once, the rest untouched');
+select t.ok((select x->0->>'error' ~ 'الديانة' and x->1->>'error' ~ 'الأجر اليومي' and jsonb_array_length(x) = 2 from public.employees_file_check(:'c66', '[{"_row":2,"emp_no":"6601","is_muslim":"ربما"},{"_row":3,"emp_no":"6605","pay_basis":"daily"},{"_row":4,"emp_no":"6605","daily_rate":"90"}]', true) x), 'update check (0366): the same answer for the update file');
+select set_config('request.jwt.claim.sub', :'e66', false);
+select t.err($$select public.employees_file_check('$$ || :'c66' || $$', '[]')$$, 'مصرح|42501', 'import check (0366): not for a plain employee');
+select t.ok(public.price_pending_count(:'c66') = 0, 'bell (0366): whoever does not approve prices gets 0, not a refusal');
+select set_config('request.jwt.claim.sub', :'x66', false);
+select t.err($$select public.employees_file_check('$$ || :'c66' || $$', '[]')$$, 'مصرح|42501', 'import check (0366): not for another company');
+select t.err($$select public.price_pending_count('$$ || :'c66' || $$')$$, 'مصرح|42501', 'bell (0366): nor for another company');
+reset role;
+select t.ok(not has_function_privilege('anon', 'public.scoped_emps()', 'execute') and not has_function_privilege('anon', 'public.scoped_branches()', 'execute') and not has_function_privilege('anon', 'public.employees_file_check(uuid, jsonb, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.employees_one_id()', 'execute'), 'stage (0366): closed to the public');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -69,7 +69,7 @@ async function stratReviews(box, adm) {
     on7(d, '#srx', () => exportMenu($('#srp', d).cloneNode(true), tr('المراجعة الربعية للأداء الاستراتيجي') + ` Q${r.quarter} ${r.year}`)); on7(d, '#sre', () => { d.close(); edit(r); });
     on7(d, '#sri', () => try7($('#sri', d), async () => { await db.rpc('strat_review_issue', { p_id: r.id }); toast(tr('صدرت المراجعة')); d.close(); route(); }));
     on7(d, '#srm', () => try7($('#srm', d), async () => { const ms = await db.get('gov_meetings', { company_id: 'eq.' + S.cid, at: 'gte.' + new Date().toISOString(), select: 'id,no,at', order: 'at' }); d.close();
-      dlg(tr('إدراج في اجتماع'), field('الاجتماع', `<select name="m" required>${ms.map(m => opt(m.id, m.no + ' · ' + String(m.at).slice(0, 10))).join('')}</select>`), async f => { await db.rpc('strat_review_to_meeting', { p_id: r.id, p_meeting: f.m }); }); })); });
+      dlg(tr('إدراج في اجتماع'), field('الاجتماع', `<select name="m" required>${ms.map(m => opt(m.id, m.no + ' · ' + saT(m.at).slice(0, 10))).join('')}</select>`), async f => { await db.rpc('strat_review_to_meeting', { p_id: r.id, p_meeting: f.m }); }); })); });
 }
 
 /* ---------- GRC tabs: losses, self-assessment, the audit charter ---------- */

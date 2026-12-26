@@ -40,7 +40,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
         <span class="small muted">${esc(tr(subjN[t.subject] || ''))}${t.lib ? (FORM_GRID[t.key] ? ' · ' + esc(tr('جدول بالعربية والإنجليزية')) : '') : ' · ' + esc(tr('نموذج منشأتك'))}</span></button>`).join('') || `<div class="empty">${esc(tr('لا توجد نماذج في هذا القسم.'))}</div>`}</div>
     <div class="card" style="margin-top:14px"><h2>${esc(tr('آخر النماذج المطبوعة'))}</h2>
       ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'النموذج', h: r => `<span data-nt>${esc(r.title)}</span>` },
-        { t: 'صادر لـ', h: r => `<span data-nt>${esc(r.subject_name || '—')}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.issued_at).slice(0, 10))}</span>` }], log, { empty: 'ما طُبع شي للحين' })}</div>`;
+        { t: 'صادر لـ', h: r => `<span data-nt>${esc(r.subject_name || '—')}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.issued_at).slice(0, 10))}</span>` }], log, { empty: 'ما طُبع شي للحين' })}</div>`;
   $$('[data-fd]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.formdept', a.dataset.fd); location.hash = '#/forms?d=' + a.dataset.fd; });
   $$('[data-fi]', page).forEach(b => b.onclick = () => formFill(list[+b.dataset.fi]));
   if ($('#fnew', page)) $('#fnew', page).onclick = () => formEdit({ dept: cur });
@@ -72,7 +72,7 @@ const FORM_PRE = {
   leave_form: async e => { const r = await lastRequest(e.id, 'leave', ['approved', 'pending']); return r ? { type: await leaveName(r.sub), from: r.from_date, to: r.to_date, days: String(r.days || '') } : {}; },
   return_leave: async e => { const r = await lastRequest(e.id, 'leave'); return r ? { from: r.from_date, to: r.to_date, back: r.to_date ? plusDays(r.to_date, 1) : '' } : {}; },
   permission: async e => { const r = await lastRequest(e.id, 'permit', ['approved', 'pending']); return r ? { date: r.from_date, reason: r.note || '' } : {}; },
-  resignation_accept: async e => { const r = await lastRequest(e.id, 'resign', ['approved', 'pending']); return { date: r ? String(r.created_at).slice(0, 10) : '', last: e.end_date || (r && r.to_date) || '' }; },
+  resignation_accept: async e => { const r = await lastRequest(e.id, 'resign', ['approved', 'pending']); return { date: r ? saT(r.created_at).slice(0, 10) : '', last: e.end_date || (r && r.to_date) || '' }; },
   termination: async e => ({ last: e.end_date || '', reason: e.end_reason || '' }),
   advance_request: async e => { const r = await lastRequest(e.id, 'advance', ['approved', 'pending']); return r ? { amount: String(r.amount || ''), reason: r.note || '' } : {}; },
   promotion: async e => ({ date: today() }), transfer: async e => ({ date: today() }), salary_change: async e => ({ date: today(), basic: String(e.basic || ''), housing: String(e.housing || ''), transport: String(e.transport || '') }),

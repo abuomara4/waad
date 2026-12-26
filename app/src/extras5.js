@@ -2,7 +2,7 @@
    own website («محادثات الزوار»), and the internal chat («المحادثة الداخلية»). The pages poll every few seconds while open. */
 let x5Timer = null;
 const x5Tick = (fn, ms, h) => { clearInterval(x5Timer); x5Timer = setInterval(() => { if (!location.hash.startsWith(h)) { clearInterval(x5Timer); return; } if (document.hidden || document.querySelector('dialog[open]')) return; fn().catch(() => {}); }, ms); };
-const x5Time = t => { const d = new Date(t); return (String(t).slice(0, 10) === today() ? '' : fdate(String(t).slice(0, 10)) + ' ') + d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); };
+const x5Time = t => { const d = new Date(t); return (saT(t).slice(0, 10) === today() ? '' : fdate(t) + ' ') + d.toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); };
 
 /* ----- 1. support mailbox and response time (in «تذاكر الدعم والصيانة») ----- */
 // late = no staff answer yet and older than the company's response time
@@ -186,12 +186,12 @@ VIEWS['#/chatreview'] = async page => {
   const pn = {}; people.forEach(p => pn[p.user_id] = p.name);
   const KD = { channel: 'قناة', group: 'مجموعة', dm: 'محادثة خاصة', dept: 'قسم', team: 'فريق', exec: 'الإدارة العليا', managers: 'مديرو الأقسام' };
   page.innerHTML = `<div class="head"><div><a href="#/chat" class="small back">${esc(tr('المحادثة الداخلية'))}</a><h1>${esc(tr('الرسائل المحذوفة والمعدلة'))}</h1><div class="muted small">${esc(tr('للتحقيق الرسمي فقط: لا يظهر النص إلا بعد كتابة السبب، ويُسجَّل كل اطلاع باسمك.'))}</div></div></div>
-    <div class="card" id="crv">${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الكاتب', h: r => esc(pn[r.by] || '—') }, { t: 'المكان', h: r => esc(tr(KD[r.kind] || r.kind)) + (r.name ? ' · <span data-nt>' + esc(r.name) + '</span>' : '') },
+    <div class="card" id="crv">${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(saT(r.at))}</span>` }, { t: 'الكاتب', h: r => esc(pn[r.by] || '—') }, { t: 'المكان', h: r => esc(tr(KD[r.kind] || r.kind)) + (r.name ? ' · <span data-nt>' + esc(r.name) + '</span>' : '') },
       { t: 'ما حدث', h: r => r.deleted_at ? `<span class="badge bad">${esc(tr('حُذفت'))}</span>` : `<span class="badge wait">${esc(tr('عُدّلت'))}</span>` }], rows, { onRow: true, empty: 'لا توجد رسائل محذوفة أو معدلة' })}</div>
-    <div class="card"><h2>${esc(tr('سجل الاطلاع'))}</h2>${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'من اطّلع', k: 'by' }, { t: 'السبب', k: 'reason' }], trail, { empty: 'لا يوجد' })}</div>`;
+    <div class="card"><h2>${esc(tr('سجل الاطلاع'))}</h2>${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(saT(r.at))}</span>` }, { t: 'من اطّلع', k: 'by' }, { t: 'السبب', k: 'reason' }], trail, { empty: 'لا يوجد' })}</div>`;
   bindRows($('#crv', page), rows, r => modal(tr('سبب الاطلاع'), field('السبب (رقم التحقيق أو القرار)', inp('rs', '', 'required minlength="10" maxlength="500"'), 'wide'), { ok: 'اطلاع', onOk: async f => {
     const x = await db.rpc('chat_kept', { p_post: r.post, p_reason: f.rs });
-    setTimeout(() => modal(tr('النصوص المحفوظة'), (x.versions || []).map(v => `<div class="card"><div class="small muted">${esc(tr(v.kind === 'delete' ? 'قبل الحذف' : 'قبل التعديل'))} · ${esc(pn[v.by] || '')} · <span class="num">${esc(String(v.at).slice(0, 16).replace('T', ' '))}</span></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('')
+    setTimeout(() => modal(tr('النصوص المحفوظة'), (x.versions || []).map(v => `<div class="card"><div class="small muted">${esc(tr(v.kind === 'delete' ? 'قبل الحذف' : 'قبل التعديل'))} · ${esc(pn[v.by] || '')} · <span class="num">${esc(saT(v.at))}</span></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('')
       + (x.deleted_at ? '' : `<div class="card"><div class="small muted">${esc(tr('النص الحالي'))}</div><div data-nt style="white-space:pre-wrap">${esc(x.now)}</div></div>`), {}), 50); } }));
 };
 

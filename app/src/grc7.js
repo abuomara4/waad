@@ -20,7 +20,7 @@ function lineChart7(vals, limit, label) {
     <text x="${p}" y="${H - 6}" font-size="10" fill="var(--muted)">${esc(vals[0].d)}</text><text x="${W}" y="${H - 6}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(vals[vals.length - 1].d)}</text></svg>`;
 }
 async function kriHistory(k) {
-  const v = await db.get('grc_kri_values', { kri_id: 'eq.' + k.id, order: 'at.desc', limit: 200 }).catch(() => []), rows = v.slice().reverse().map(x => ({ d: String(x.at).slice(0, 10), v: x.value }));
+  const v = await db.get('grc_kri_values', { kri_id: 'eq.' + k.id, order: 'at.desc', limit: 200 }).catch(() => []), rows = v.slice().reverse().map(x => ({ d: saT(x.at).slice(0, 10), v: x.value }));
   modal(k.name, `${lineChart7(rows, k.limit_val, k.name)}${tbl([{ t: 'التاريخ', h: x => fdate(x.at) }, { t: 'القيمة', r: 1, h: x => String(+x.value) }, { t: 'الحالة', h: x => bdg(...KRI_LV[x.level]) }], v, { empty: 'لا توجد قراءات' })}`, { wide: true });
 }
 

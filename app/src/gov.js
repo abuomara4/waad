@@ -160,7 +160,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       async f => { const [r] = await db.ins('gov_resolutions', { body_id: f.body, company_id: S.cid, text: f.text.trim() }); await db.rpc('gov_vote_open', { p_res: r.id, p_ends: new Date(f.ends).toISOString() }); toast(tr('فُتح التصويت')); }, { ok: tr('فتح التصويت'), wide: true });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('القرارات بالتمرير والتصويت الإلكتروني'))}</h2><button class="btn pri" id="gcn">${esc(tr('+ قرار بالتمرير'))}</button></div>
       ${tbl([{ t: 'القرار', h: r => `<span class="num">${esc(r.no)}</span> ${esc(r.text)}<div class="small muted">${esc(bn(r.body_id))}${r.circular ? ' · ' + esc(tr('بالتمرير')) : ''}</div>` },
-        { t: 'التصويت', h: r => r.vote_status === 'open' ? `<span class="badge wait">${esc(tr('مفتوح حتى'))} <span class="num">${esc(String(r.vote_ends).slice(0, 16).replace('T', ' '))}</span></span>`
+        { t: 'التصويت', h: r => r.vote_status === 'open' ? `<span class="badge wait">${esc(tr('مفتوح حتى'))} <span class="num">${esc(saT(r.vote_ends))}</span></span>`
           : r.vote_status === 'closed' ? `<span class="num">${esc(tr('موافق'))} ${r.votes_for || 0} · ${esc(tr('معارض'))} ${r.votes_against || 0} · ${esc(tr('ممتنع'))} ${r.votes_abstain || 0}</span> ${goutB(r)}` : '—' },
         { t: '', h: r => (r.vote_status === 'open' ? `<button type="button" class="btn sm" data-gvc="${r.id}">${esc(tr('إغلاق التصويت'))}</button> <button type="button" class="btn sm" data-gvn="${r.id}">${esc(tr('إشعار كل عضو'))}</button> ` : '') + `<button type="button" class="btn sm" data-gvw="${r.id}">${esc(tr('الأصوات والأسباب'))}</button>` }], rs, { empty: 'لا توجد قرارات بالتمرير' })}</div>`;
     $('#gcn', box).onclick = form; govNotifyBind(box);   // 0327
@@ -177,7 +177,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       ${tbl([{ t: 'العضو', h: m => `<b>${esc(m.name)}</b><div class="small muted">${esc(bn(m.body_id))} · ${esc(tr(GM_ROLE[m.role]))}</div>` },
         { t: 'الإفصاح', h: m => { const d = ds.find(x => x.member_id === m.id); return d ? `<span class="badge ${d.has_conflict ? 'wait' : 'ok'}">${esc(tr(d.has_conflict ? 'يوجد تعارض' : 'لا يوجد تعارض'))}</span>${d.details ? `<div class="small">${esc(d.details)}</div>` : ''}${d.related_parties ? `<div class="small muted">${esc(tr('أطراف ذات علاقة'))}: ${esc(d.related_parties)}</div>` : ''}`
           : `<span class="badge bad">${esc(tr('لم يُقدّم'))}</span>${m.user_id ? '' : ` <span class="small muted">${esc(tr('غير مرتبط بحساب'))}</span>`}`; } },
-        { t: 'التاريخ', h: m => { const d = ds.find(x => x.member_id === m.id); return d ? `<span class="num">${esc(String(d.signed_at).slice(0, 10))}</span>` : '—'; } }], voters, { empty: 'لا يوجد أعضاء' })}</div>`;
+        { t: 'التاريخ', h: m => { const d = ds.find(x => x.member_id === m.id); return d ? `<span class="num">${esc(saT(d.signed_at).slice(0, 10))}</span>` : '—'; } }], voters, { empty: 'لا يوجد أعضاء' })}</div>`;
     await govDiscCard(box, act);   // 0307: the executives and the shareholders' link
   }
 
@@ -289,7 +289,7 @@ async function govMemberLink(m) {
       <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(tr('واتساب'))}</a><a class="btn" href="mailto:?subject=${encodeURIComponent(tr('بوابة المجلس'))}&body=${encodeURIComponent(msg)}">${esc(tr('بريد'))}</a>
       <button type="button" class="btn danger" id="gmlx">${esc(tr('إلغاء الرابط'))}</button></div>
       <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap;align-items:end">${field('بريد العضو', `<input id="gmle" type="email" maxlength="200" dir="ltr" value="${esc(m.email || '')}">`)}<button type="button" class="btn pri" id="gmlm">${esc(tr('أرسل الرابط بالبريد من وعد'))}</button></div>
-      ${m.link_mailed_at ? `<p class="small muted">${esc(tr('آخر إرسال بالبريد'))}: <span class="num">${esc(String(m.link_mailed_at).slice(0, 16).replace('T', ' '))}</span></p>` : ''}`, { wide: true });
+      ${m.link_mailed_at ? `<p class="small muted">${esc(tr('آخر إرسال بالبريد'))}: <span class="num">${esc(saT(m.link_mailed_at))}</span></p>` : ''}`, { wide: true });
     $('#gmlc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast(tr('نُسخ الرابط')); };
     $('#gmlm', d).onclick = () => busy($('#gmlm', d), async () => { try { const em = $('#gmle', d).value.trim();
       if (em !== (m.email || '')) await db.upd('gov_members', { id: 'eq.' + m.id }, { email: em || null });
@@ -312,7 +312,7 @@ VIEWS['#/board'] = async page => {
   const openV = rs.filter(r => r.vote_status === 'open' && new Date(r.vote_ends) > new Date()), upcoming = ms.filter(m => m.status === 'planned');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('بوابة المجلس'))}</h1><div class="muted">${esc(mine.map(m => bn(m.body_id) + ' (' + tr(GM_ROLE[m.role]) + ')').join(' · '))}</div></div></div>
     ${openV.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('قرارات بانتظار تصويتك'))}</h2>${openV.map(r => { const v = voteOf(r), m = mOf(r.body_id), can = m && !['secretary', 'observer'].includes(m.role);
-      return `<div style="border-bottom:1px solid var(--line);padding:8px 0"><div><span class="num">${esc(r.no)}</span> <b>${esc(r.text)}</b></div><div class="small muted">${esc(bn(r.body_id))} · ${esc(tr('يُغلق'))} <span class="num">${esc(String(r.vote_ends).slice(0, 16).replace('T', ' '))}</span>${v ? ' · ' + esc(tr('صوتك')) + ': <b>' + esc(tr(GV_V[v.vote])) + '</b>' : ''}</div>
+      return `<div style="border-bottom:1px solid var(--line);padding:8px 0"><div><span class="num">${esc(r.no)}</span> <b>${esc(r.text)}</b></div><div class="small muted">${esc(bn(r.body_id))} · ${esc(tr('يُغلق'))} <span class="num">${esc(saT(r.vote_ends))}</span>${v ? ' · ' + esc(tr('صوتك')) + ': <b>' + esc(tr(GV_V[v.vote])) + '</b>' : ''}</div>
         ${can ? `<div class="row" style="gap:6px;margin-top:6px">${Object.entries(GV_V).map(([k, t]) => `<button type="button" class="btn sm ${v && v.vote === k ? 'pri' : ''}" data-vt="${r.id}" data-v="${k}">${esc(tr(t))}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>` : ''}
     ${evs.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('تقييم المجلس'))}</h2>${evs.map(e => `<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(bn(e.body_id))} · <span class="num">${e.year}</span></span>
       ${myEv.some(a => a.evaluation_id === e.id) ? `<span class="badge ok">${esc(tr('قُدّم'))}</span>` : `<button type="button" class="btn sm pri" data-evm="${e.id}">${esc(tr('تقديم التقييم'))}</button>`}</div>`).join('')}</div>` : ''}
@@ -324,7 +324,7 @@ VIEWS['#/board'] = async page => {
       { t: 'التصويت', h: r => r.vote_status === 'closed' ? `<span class="num">${esc(tr('موافق'))} ${r.votes_for || 0} · ${esc(tr('معارض'))} ${r.votes_against || 0} · ${esc(tr('ممتنع'))} ${r.votes_abstain || 0}</span>` : r.vote_status === 'open' ? esc(tr('مفتوح')) : '—' },
       { t: 'التنفيذ', h: grBadge }], rs, { empty: 'لا توجد قرارات' })}</div>
     <div class="card"><h2>${esc(tr('إفصاح تعارض المصالح'))} <span class="num">${y}</span></h2>${mine.filter(m => !['secretary', 'observer'].includes(m.role)).map(m => { const d = ds.find(x => x.member_id === m.id);
-      return `<div style="border-bottom:1px solid var(--line);padding:6px 0">${esc(bn(m.body_id))}: ${d ? `<span class="badge ok">${esc(tr('قُدّم'))}</span> <span class="small muted num">${esc(String(d.signed_at).slice(0, 10))}</span>` : `<span class="badge bad">${esc(tr('لم يُقدّم'))}</span>`}
+      return `<div style="border-bottom:1px solid var(--line);padding:6px 0">${esc(bn(m.body_id))}: ${d ? `<span class="badge ok">${esc(tr('قُدّم'))}</span> <span class="small muted num">${esc(saT(d.signed_at).slice(0, 10))}</span>` : `<span class="badge bad">${esc(tr('لم يُقدّم'))}</span>`}
         <button type="button" class="btn sm" data-dsc="${m.id}">${esc(tr(d ? 'تحديث' : 'تقديم الإفصاح'))}</button></div>`; }).join('') || `<p class="muted small">${esc(tr('لا يطلب منك إفصاح'))}</p>`}</div>`;
   boardMinutesCard($('#bmin', page));   // 0287
   const brBox = document.createElement('div'); $('#bmin', page).after(brBox);   // 0304: the periodic reports the owner sends this body
@@ -365,7 +365,7 @@ async function gpPublicView(token) {
   const voter = !['secretary', 'observer'].includes(o.role), st = await db.rpc('gov_link_otp_state', { p_token: tk() }).catch(() => ({})), needOtp = !!(st.need && !st.ok);
   box.innerHTML = `<div class="phead"><div><h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('بوابة المجلس'))} · <b>${esc(o.body)}</b> · ${esc(o.member)} (${esc(tr(GM_ROLE[o.role]))})</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     ${o.votes.length ? `<div class="card"><h2>${esc(tr('قرارات بانتظار تصويتك'))}</h2>${o.votes.map(r => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><div><span class="num">${esc(r.no)}</span> <b>${esc(r.text)}</b></div>
-      <div class="small muted">${esc(tr('يُغلق'))} <span class="num">${esc(String(r.ends).slice(0, 16).replace('T', ' '))}</span>${r.mine ? ' · ' + esc(tr('صوتك')) + ': <b>' + esc(tr(GV_V[r.mine])) + '</b>' : ''}</div>
+      <div class="small muted">${esc(tr('يُغلق'))} <span class="num">${esc(saT(r.ends))}</span>${r.mine ? ' · ' + esc(tr('صوتك')) + ': <b>' + esc(tr(GV_V[r.mine])) + '</b>' : ''}</div>
       ${voter ? `<div class="row" style="gap:6px;margin-top:6px">${Object.entries(GV_V).map(([k, t]) => `<button type="button" class="btn sm ${r.mine === k ? 'pri' : ''}" data-vt="${r.id}" data-v="${k}">${esc(tr(t))}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>` : ''}
     ${o.evaluations.length && voter ? `<div class="card"><h2>${esc(tr('تقييم المجلس'))}</h2>${o.evaluations.map(e => `<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(tr('التقييم السنوي'))} <span class="num">${e.year}</span></span>
       ${e.done ? `<span class="badge ok">${esc(tr('قُدّم'))}</span>` : `<button type="button" class="btn sm pri" data-ev="${e.id}">${esc(tr('تقديم التقييم'))}</button>`}</div>`).join('')}</div>` : ''}

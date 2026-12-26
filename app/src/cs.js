@@ -29,7 +29,7 @@ async function csMe() { if (!CS_ME || CS_ME_CO !== S.cid || Date.now() - CS_ME_A
 const csDeny = page => { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق خدمة العملاء.'))}</div>`; };
 const csNm = (o, ar = 'name', en = 'name_en') => o ? escN(o[ar], o[en]) : '—';
 const csDur = ms => { const a = Math.abs(ms), m = Math.round(a / 6e4); return m < 60 ? m + ' ' + tr('دقيقة') : m < 2880 ? Math.round(m / 60) + ' ' + tr('ساعة') : Math.round(m / 1440) + ' ' + tr('يوم'); };
-const csTime = t => t ? String(new Date(new Date(t).getTime() + 3 * 3600e3).toISOString()).slice(0, 16).replace('T', ' ') : '—';
+const csTime = t => t ? saT(t) : '—';
 // the next target of a ticket: the reply while no one has answered, then the resolution; stopped while it waits for the customer
 function csSla(t) {
   if (['resolved', 'closed'].includes(t.status)) { const late = t.resolve_due && t.resolved_at > t.resolve_due; return t.resolve_due ? `<span class="badge ${late ? 'bad' : 'ok'}">${esc(tr(late ? 'تجاوزت الهدف' : 'ضمن الهدف'))}</span>` : '—'; }

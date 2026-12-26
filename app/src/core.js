@@ -379,6 +379,11 @@ const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + money
 const n0 = v => Number(v || 0);
 // half away from zero on the decimal value, as the database rounds (review 2026-12-15: 16.675 gave 16.67 here and 16.68 in the books)
 const r2 = v => { const n = n0(v), a = Math.abs(n), c = Number((Number(a.toPrecision(12)) * 100).toPrecision(12)); return Math.sign(n) * Math.round(c) / 100 || 0; };
+// 0366: a moment as the database sends it («2026-12-26T01:48:00+00:00») in Riyadh time, «YYYY-MM-DD HH:MM». The offset depends on the
+// database's own setting, so the text is never cut as it came; a day, or a time written without an offset (a meeting's hour), stays as it is
+const saT = v => { const s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v), m = s.match(/^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?)(?:\.\d+)?\s?(Z|[+-]\d\d)(?::?(\d\d))?$/i);
+  if (!m) return s.slice(0, 16).replace('T', ' ');
+  const t = Date.parse(m[1] + 'T' + m[2] + (/z/i.test(m[3]) ? 'Z' : m[3] + ':' + (m[4] || '00'))); return isNaN(t) ? s.slice(0, 16).replace('T', ' ') : new Date(t + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); };
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh (UTC+3, no DST), like the database
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
@@ -394,7 +399,7 @@ function hijriNum(d) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2
     v = p.year && p.month && p.day ? `${String(p.year).replace(/\D/g, '')}/${p.month}/${p.day}${LANG === 'en' ? ' AH' : 'هـ'}` : ''; } catch (e) { v = ''; }
   HIJ.set(d, v); return v; }
 const hijriOn = () => !!(typeof S !== 'undefined' && S.company && S.company.print_prefs && S.company.print_prefs.hijri);
-const fdate = d => d ? (hijriOn() && /^\d{4}-\d{2}-\d{2}/.test(String(d)) ? String(d).slice(0, 10) + ' · ' + hijriNum(d) : String(d).slice(0, 10)) : '—';
+const fdate = d0 => { if (!d0) return '—'; const d = saT(d0).slice(0, 10); return hijriOn() && /^\d{4}-\d{2}-\d{2}/.test(d) ? d + ' · ' + hijriNum(d) : d; };
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف', itadmin: 'مدير التقنية' };
 const STEP = { m: 'المدير المباشر', n: 'مدير المدير المباشر', u: 'شخص محدد', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
 const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية', custom: 'طلب' };
@@ -855,6 +860,13 @@ function onboardView() {
       await db.upd('companies', { id: 'eq.' + cid }, Object.assign(profileRow(f), { xfer_consent_at: new Date().toISOString() }, (f.name_en || '').trim() ? { name_en: f.name_en.trim() } : {})); await boot(); if (S.sub && S.sub.status === 'pending') return; location.hash = '#/welcome'; setTimeout(() => companyCodeBox(true), 400); }); } catch (er) { showErr('#cerr', er); } };
 }
 
+// approval is the normal way to start: the code is shown then, as it is to a company that starts at once (0366)
+function codeAfterApproval() {
+  const cid = S.cid, k = 'waad.codewait.' + cid; if (!cid || !has('owner') || LS.get(k) !== '1') return;
+  const show = () => { if (S.cid !== cid || !S.session || LS.get(k) !== '1') return; if (document.querySelector('dialog[open]')) return void setTimeout(show, 1500); LS.set(k, null); companyCodeBox(true); };
+  waadReady().then(() => setTimeout(show, 1200)).catch(() => {});
+}
+
 /* the company code employees sign in with: shown once on creation, and any time from settings / the welcome page */
 function companyCodeBox(first) {
   const c = S.company || {}, link = location.origin + location.pathname + '?c=' + c.code, me = (S.session && S.session.user.email) || '';
@@ -1133,7 +1145,7 @@ async function boot() {
     if (e.status === 401) { setSession(null); return authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); }
     $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" data-ia="boot">إعادة المحاولة</button></div></div></div>`; return;
   }
-  shell(); route();
+  shell(); route(); codeAfterApproval();
   waadReady().then(() => typeof termsGate === 'function' && termsGate()).catch(() => {});   // 0313: changed terms are accepted once after sign-in (legal.js)
   // the home page opened before the rest of the page: the menu (activity order, renewal links), the subscription strip and Rasheed's
   // button draw again once it has landed
@@ -1185,8 +1197,10 @@ const subLive = () => { const s = S.sub; if (!s || DEMO) return true;   // the p
   return false; };   // pending (waiting for Waad's approval) and suspended: closed
 // a new company waits until the Waad team accepts it (admin site → المنشآت)
 function pendingView() {
+  const own = has('owner'); if (own && S.cid) LS.set('waad.codewait.' + S.cid, '1');   // 0366: on the first opening after the approval the owner is shown the company code
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('وصلنا طلبك'))}</h2>
     <p>${esc(tr('سجّلنا منشأتك'))} «<b>${esc(S.company ? S.company.name : '')}</b>»${esc(tr('، وفريق وعد يتواصل معك خلال يوم عمل لتوقيع العقد وتفعيل حسابك. لا يُطلب منك أي دفع الآن.'))}</p>
+    ${own && S.company && S.company.code ? `<p class="small">${esc(tr('رمز منشأتك'))}: <b class="code num" id="pcode">${esc(S.company.code)}</b> · ${esc(tr('احفظه، يدخل به موظفوك بعد التفعيل.'))}</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="pchk">${esc(tr('تحقق مرة ثانية'))}</button>
       <a class="btn" href="${SITE_URL}contact.html#contact" target="_blank" rel="noopener">${esc(tr('تواصل معنا'))}</a><button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button></div>
     ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(c.name)}</button>`).join(' ')}</p>` : ''}</div>
@@ -1747,7 +1761,7 @@ async function drawBell(open) {
   const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
   for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
   const p = $('#bpanel'); if (!p) return;
-  p.innerHTML = `<div class="bh" data-ready><b>التنبيهات</b></div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(String(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
+  p.innerHTML = `<div class="bh" data-ready><b>التنبيهات</b></div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(saT(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
   $$('a', p).forEach(a => a.onclick = () => { p.hidden = true; });
 }
 // tables wider than the screen: a shadow on the hidden side and a one-line hint (mostly phones)
@@ -1805,7 +1819,9 @@ async function route() {
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
   const parts = path.split('/'); // ['#', 'sales', 'id']
   let key = parts.slice(0, 2).join('/'), arg = parts.slice(2).join('/');
-  if (!VIEWS[key]) { key = '#/home'; arg = ''; }
+  if (!VIEWS[key]) {   // 0366: say it, and leave the right address behind
+    if (/^#\/[^/]/.test(path)) { toast(tr('هذه الصفحة غير موجودة، فتحنا لك الرئيسية')); history.replaceState(null, '', location.pathname + location.search + '#/home'); }
+    key = '#/home'; arg = ''; }
   S.ro7 = false;
   $('#side') && $('#side').classList.remove('open');
   drawNav();

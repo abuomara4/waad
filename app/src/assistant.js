@@ -89,7 +89,7 @@ async function asIntent(q) {
   if (emp && /(طلبي|طلباتي|وين وصل|حاله طلب|my request|request status)/.test(n)) {
     const rs = await db.get('requests', { employee_id: 'eq.' + S.emp, select: 'kind,status,route,step,created_at', order: 'created_at.desc', limit: 3 });
     if (!rs.length) return asCard({ text: aW('ليس لديك طلبات بعد.', 'You have no requests yet.'), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
-    return asCard({ text: aW('آخر طلباتك:', 'Your latest requests:'), list: rs.map(r => `${tr(KIND[r.kind] || r.kind)} · ${tr((STATUS[r.status] || [r.status])[0])}${r.status === 'pending' && r.route ? ' · ' + aW('عند', 'with') + ' ' + tr(STEP[r.route[r.step]] || '') : ''} · ${String(r.created_at).slice(0, 10)}`), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
+    return asCard({ text: aW('آخر طلباتك:', 'Your latest requests:'), list: rs.map(r => `${tr(KIND[r.kind] || r.kind)} · ${tr((STATUS[r.status] || [r.status])[0])}${r.status === 'pending' && r.route ? ' · ' + aW('عند', 'with') + ' ' + tr(STEP[r.route[r.step]] || '') : ''} · ${saT(r.created_at).slice(0, 10)}`), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
   }
   // approvals waiting for me
   if (/(اعتماد|اعتمادات|موافق|approv)/.test(n) && /(كم|عندي|بانتظار|عالق|معلق|pending|waiting|how many)/.test(n) && navItems().some(i => i.h === '#/approvals')) {
@@ -376,7 +376,7 @@ function asMiss(q) { if (S.cid) db.rpc('assistant_miss_add', { p_company: S.cid,
 async function asMisses() {
   const rows = await db.rpc('assistant_misses', { p_company: S.cid }).catch(() => []);
   modal(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'), `<p class="small muted">${esc(aW('آخر 90 يوما، دون أسماء من سألوا. أرسل ما يتكرر إلى فريق وعد ليضاف إلى رشيد.', 'The last 90 days, without who asked. Send what repeats to the Waad team so it is added to Rasheed.'))}</p>
-    ${rows.length ? tbl([{ t: aW('السؤال', 'Question'), h: x => esc(x.q) }, { t: aW('مرات', 'Times'), r: 1, h: x => `<b class="num">${x.n}</b>` }, { t: aW('آخر مرة', 'Last'), h: x => fdate(String(x.last_at).slice(0, 10)) }], rows) : `<p class="muted">${esc(aW('لا توجد أسئلة بعد.', 'No questions yet.'))}</p>`}`, { wide: true });
+    ${rows.length ? tbl([{ t: aW('السؤال', 'Question'), h: x => esc(x.q) }, { t: aW('مرات', 'Times'), r: 1, h: x => `<b class="num">${x.n}</b>` }, { t: aW('آخر مرة', 'Last'), h: x => fdate(saT(x.last_at).slice(0, 10)) }], rows) : `<p class="muted">${esc(aW('لا توجد أسئلة بعد.', 'No questions yet.'))}</p>`}`, { wide: true });
 }
 // ---------- a worker's question in their own language (the 2026-12-14 trial: about 1.5 of 25 Urdu, Hindi, Filipino, Bengali and
 // Chinese questions understood, some answered confidently wrong). The question is matched to one of Rasheed's own Arabic questions by

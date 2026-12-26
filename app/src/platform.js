@@ -178,7 +178,7 @@ PV.companies = async page => {
       { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}</div>` : '') : '—'; } },
       { t: 'المستخدمون', r: 1, h: c => `<span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span>` },
       { t: 'آخر دخول', h: c => c.last_sign_in ? `<span class="num">${esc(String(c.last_sign_in).slice(0, 10))}</span>` : '—' },
-      { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
+      { t: 'التسجيل', h: c => `<span class="num">${esc(saT(c.created_at).slice(0, 10))}</span>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
     <div class="card" style="margin-top:16px"><h2>${esc(tr('إعدادات المنشآت الجديدة'))}</h2>
       <form id="psf" class="fg">${field('الأقسام المفتوحة عند التسجيل', modChecks(st.default_modules), 'wide')}
       ${field('مدة التجربة بالأيام', inp('days', st.default_trial_days || 14, 'type="number" min="1" max="365" required'))}
@@ -222,7 +222,7 @@ function subForm(c) {
 // accept a company that is waiting: as a trial or a subscription, for a number of days; the paper contract (0300) can be recorded here
 // or later (approval works without it)
 function approveForm(c, st) {
-  const d = modal(tr('قبول المنشأة') + ': ' + c.name, `<p class="muted small" style="margin-top:0" dir="ltr">${esc(c.owner_email || '')} · <span class="num">${esc(String(c.created_at).slice(0, 10))}</span></p>
+  const d = modal(tr('قبول المنشأة') + ': ' + c.name, `<p class="muted small" style="margin-top:0" dir="ltr">${esc(c.owner_email || '')} · <span class="num">${esc(saT(c.created_at).slice(0, 10))}</span></p>
     <div class="fg">${field('القبول كـ', `<select name="status">${opt('trial', tr('تجربة'), 'trial')}${opt('active', tr('اشتراك'), '')}</select>`)}
       ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}
       <div id="apl">${field('الباقة (مطلوبة للاشتراك)', `<select name="plan"><option value="">—</option></select>`)}</div></div>
@@ -325,7 +325,7 @@ PV.lawfirms = async page => {
         <span class="badge ${capReady === 1 ? 'ok' : 'bad'}">${esc(tr(capReady === 1 ? 'الخادم جاهز' : capReady === 0 ? 'ينقص الخادم المفتاح السري' : 'تعذر الوصول إلى الخادم'))}</span></p></div>`}
     ${apps.length ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${pcan('subs') && apps.some(a => !a.verified_at) ? `<button class="btn sm danger" id="lfspam">${esc(tr('رفض غير المتحقق منها كمزعج'))}</button>` : ''}</div>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
       { t: 'رقم الترخيص', h: a => `<span class="num" dir="ltr">${esc(a.license_no)}</span>` }, { t: 'للتواصل', h: a => `${esc(a.contact_name)}<div class="small" dir="ltr">${esc(a.email)} · ${esc(a.phone)}</div>` },
-      { t: 'التاريخ', h: a => `<span class="num">${esc(String(a.created_at).slice(0, 10))}</span>` },
+      { t: 'التاريخ', h: a => `<span class="num">${esc(saT(a.created_at).slice(0, 10))}</span>` },
       { t: 'حالة التحقق', h: a => (a.verified_at ? `<span class="badge ok">${esc(tr('تم التحقق'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار التحقق'))}</span>`)
           + ((a.dups || []).length ? ` <span class="badge bad">${esc(tr('مكرر مع طلب آخر'))}: ${esc((a.dups || []).map(k => tr(LF_DUP[k] || k)).join('، '))}</span>` : '') },
       { t: '', h: a => pcan('subs') ? `<button class="btn sm pri" data-lfv="${a.id}">${esc(tr('التفاصيل والتحقق'))}</button> <button class="btn sm danger" data-lfr="${a.id}">${esc(tr('رفض'))}</button>` : '' }], apps)}</div>` : ''}
@@ -350,9 +350,9 @@ PV.lawfirms = async page => {
         ${row('سنة التأسيس', a.founded_year ? `<span class="num">${a.founded_year}</span>` : '')}${row('عدد المحامين المرخصين', a.lawyers_count ? `<span class="num">${a.lawyers_count}</span>` : '')}${row('تخصصات المكتب', esc((a.specialties || []).join('، ')))}
         ${row('لغات الخدمة', esc((a.languages || []).join('، ')))}${row('الموقع الإلكتروني', a.website ? `<a href="${esc(/^https?:/i.test(a.website) ? a.website : 'https://' + a.website)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(a.website)}</a>` : '')}${row('نبذة عن المكتب', esc(a.note || ''))}</table>
       <h3>${esc(tr('مقدم الطلب'))}</h3><table class="small">${row('الاسم', esc(a.contact_name))}${row('الصفة', esc(tr(RL[a.applicant_role] || '—')))}${row('رقم رخصة المحاماة', a.applicant_license ? `<span dir="ltr" class="num">${esc(a.applicant_license)}</span>` : '')}
-        ${row('الجوال', `<span dir="ltr" class="num">${esc(a.phone)}</span>`)}${row('البريد', `<span dir="ltr">${esc(a.email)}</span>`)}${row('أقر بالإقرارات الأربعة', a.consents && a.consents.at ? `<span class="num">${esc(String(a.consents.at).slice(0, 16).replace('T', ' '))}</span>` : '')}</table>
+        ${row('الجوال', `<span dir="ltr" class="num">${esc(a.phone)}</span>`)}${row('البريد', `<span dir="ltr">${esc(a.email)}</span>`)}${row('أقر بالإقرارات الأربعة', a.consents && a.consents.at ? `<span class="num">${esc(saT(a.consents.at))}</span>` : '')}</table>
       <h3>${esc(tr('التحقق قبل القبول'))}</h3><p class="small muted">${esc(tr('تحقق يدويا من رخصة المحامي وترخيص المكتب عبر خدمات الاستعلام الرسمية، ثم سجّل كل بند. لا يمكن قبول المكتب قبل اكتمال البنود.'))}</p>
-      ${need.map(([k, t]) => `<label class="row small" style="gap:8px;margin:4px 0"><input type="checkbox" data-ck="${k}" style="width:auto" ${a.checks && a.checks[k] ? 'checked' : ''}> ${esc(tr(t))}${a.checks && a.checks[k] ? ` <span class="muted">(${esc(a.checks[k].by || '')} · <span class="num">${esc(String(a.checks[k].at).slice(0, 10))}</span>)</span>` : ''}</label>`).join('')}
+      ${need.map(([k, t]) => `<label class="row small" style="gap:8px;margin:4px 0"><input type="checkbox" data-ck="${k}" style="width:auto" ${a.checks && a.checks[k] ? 'checked' : ''}> ${esc(tr(t))}${a.checks && a.checks[k] ? ` <span class="muted">(${esc(a.checks[k].by || '')} · <span class="num">${esc(saT(a.checks[k].at).slice(0, 10))}</span>)</span>` : ''}</label>`).join('')}
       ${field('ملاحظة التحقق', `<textarea id="lfcn" rows="2" maxlength="1000">${esc(a.check_note || '')}</textarea>`)}
       <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn" id="lfcs">${esc(tr('حفظ التحقق'))}</button><button type="button" class="btn pri" id="lfok" ${a.verified_at ? '' : 'disabled'}>${esc(tr('قبول المكتب'))}</button></div>`, { wide: true });
     $('#lfcs').onclick = () => busy($('#lfcs'), async () => { try {
@@ -383,7 +383,7 @@ PV.activity = async page => {
 };
 PV.system = async page => {
   const rows = await db.rpc('platform_companies'), t0 = today();
-  const since = n => rows.filter(c => String(c.created_at).slice(0, 10) > dayAgo(n)).length;
+  const since = n => rows.filter(c => saT(c.created_at).slice(0, 10) > dayAgo(n)).length;
   const active7 = rows.filter(c => c.last_sign_in && String(c.last_sign_in).slice(0, 10) > dayAgo(7)).length;
   const ending = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3)).sort((a, b) => a.trial_ends < b.trial_ends ? -1 : 1);
   const paid = rows.filter(c => c.status === 'active').length, decided = rows.filter(c => c.status !== 'pending' && (c.status !== 'trial' || subState(c)[1] === 'bad')).length;
@@ -393,7 +393,7 @@ PV.system = async page => {
     <div class="grid" style="margin-bottom:14px">${pkpi('تسجيلات آخر 7 أيام', since(7))}${pkpi('تسجيلات آخر 30 يوما', since(30))}
       ${pkpi('منشآت دخلت آخر 7 أيام', active7, rows.length ? pct(active7, rows.length) + ' ' + tr('من المنشآت') : '')}
       ${pkpi('نسبة التحويل إلى اشتراك', pct(paid, decided), 'من المنشآت التي انتهت تجربتها أو اشتركت')}${pkpi('تجارب تنتهي خلال 3 أيام', ending.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}</div>
-    <div class="card" style="margin-bottom:14px"><h2>${esc(tr('التسجيلات الجديدة يوميا (آخر 30 يوما)'))}</h2>${pbars(days.map(k => ({ k, v: rows.filter(c => String(c.created_at).slice(0, 10) === k).length })), 'التسجيلات الجديدة يوميا (آخر 30 يوما)')}</div>
+    <div class="card" style="margin-bottom:14px"><h2>${esc(tr('التسجيلات الجديدة يوميا (آخر 30 يوما)'))}</h2>${pbars(days.map(k => ({ k, v: rows.filter(c => saT(c.created_at).slice(0, 10) === k).length })), 'التسجيلات الجديدة يوميا (آخر 30 يوما)')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('تجارب تنتهي قريبا'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('تواصل معهم قبل ما تنتهي التجربة.'))}</p>
         ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` }, { t: 'نهاية التجربة', h: c => `<span class="num">${esc(c.trial_ends)}</span>` }, { t: '', h: c => c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('مراسلة'))}</a>` : '' }], ending, { empty: 'لا توجد تجارب تنتهي خلال 3 أيام' })}</div>
@@ -555,7 +555,7 @@ PV.status = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوادث والصيانة'))}</h1><div class="muted">${esc(tr('تظهر في صفحة الحالة العامة لآخر 90 يوما، والصيانة المجدولة تظهر في جرس كل مستخدم قبل 3 أيام من موعدها.'))}</div></div>
       <button class="btn pri" id="stn">${esc(tr('+ حادثة أو صيانة'))}</button></div>
     ${tbl([{ t: 'النوع', h: n => esc(tr(n.kind === 'incident' ? 'حادثة' : 'صيانة')) }, { t: 'العنوان', h: n => `<span data-nt>${esc(n.title_ar)}</span>` },
-      { t: 'من', h: n => `<span class="num">${esc(String(n.starts_at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'إلى', h: n => `<span class="num">${esc(String(n.ends_at || '').slice(0, 16).replace('T', ' '))}</span>` },
+      { t: 'من', h: n => `<span class="num">${esc(saT(n.starts_at))}</span>` }, { t: 'إلى', h: n => `<span class="num">${esc(saT(n.ends_at))}</span>` },
       { t: 'الحالة', h: n => { const [t, k] = st(n); return `<span class="badge ${k}">${esc(tr(t))}</span>`; } }], rows, { empty: 'لا توجد حوادث أو صيانة مسجلة', onRow: true })}`;
   const loc = v => v ? new Date(v).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '';
   const form = n => { n = n || { kind: 'maintenance' };
@@ -673,8 +673,8 @@ async function adminExport(c) {
   const rq = await db.rpc('platform_export_requests', { p_company: c.company_id }).catch(() => []);
   const live = rq.find(r => r.status === 'approved' && Date.now() - new Date(r.decided_at) < 48 * 36e5), pend = rq.find(r => r.status === 'pending');
   const ST = { pending: 'بانتظار رد المالك', approved: 'وافق المالك', refused: 'رفض المالك', used: 'صُدّرت', withdrawn: 'سُحب' };
-  const hist = rq.length ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('الطلبات السابقة'))}</summary>${rq.map(r => `<div>${esc(tr(ST[r.status] || r.status))} · <span class="num">${esc(String(r.requested_at).slice(0, 10))}</span> · ${esc(r.reason)}</div>`).join('')}</details>` : '';
-  if (live) return modal(tr('تصدير بيانات المنشأة بموافقة المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · ${esc(tr('وافق'))} ${esc(live.decided_name || '')} <span class="num">${esc(String(live.decided_at).slice(0, 16).replace('T', ' '))}</span></p>
+  const hist = rq.length ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('الطلبات السابقة'))}</summary>${rq.map(r => `<div>${esc(tr(ST[r.status] || r.status))} · <span class="num">${esc(saT(r.requested_at).slice(0, 10))}</span> · ${esc(r.reason)}</div>`).join('')}</details>` : '';
+  if (live) return modal(tr('تصدير بيانات المنشأة بموافقة المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · ${esc(tr('وافق'))} ${esc(live.decided_name || '')} <span class="num">${esc(saT(live.decided_at))}</span></p>
     <p class="small">${esc(live.reason)}</p><p class="small muted">${esc(tr('الموافقة لتصدير واحد خلال 48 ساعة. سلّم الملف للمالك وحده.'))}</p>
     <div class="fg">${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div>${hist}`,
     { ok: tr('تصدير'), onOk: async f => {
@@ -683,7 +683,7 @@ async function adminExport(c) {
       if (f.fmt === 'json') { await adminExportJsonFiles(d, getFile); anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
       else anSave(await exportZip(d, c.name, getFile), base + '.zip');
       toast(tr('تم التصدير، وسيصل المالك إيميل بذلك')); } });
-  if (pend) return modal(tr('طلب تصدير بانتظار المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · <span class="num">${esc(String(pend.requested_at).slice(0, 16).replace('T', ' '))}</span></p>
+  if (pend) return modal(tr('طلب تصدير بانتظار المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · <span class="num">${esc(saT(pend.requested_at))}</span></p>
     <p class="small">${esc(pend.reason)}</p><p class="small muted">${esc(tr('يرى المالك الطلب في إعدادات المنشأة وتنبيهاته، ويصله إيميل. لا يمكن التصدير قبل موافقته.'))}</p>${hist}`,
     { ok: tr('سحب الطلب'), onOk: async () => { await db.rpc('platform_export_withdraw', { p_id: pend.id }); toast(tr('سُحب الطلب')); } });
   modal(tr('طلب موافقة المالك على تصدير بياناته'), `<p class="small" style="margin-top:0">${esc(tr('لا يُصدَّر شيء إلا بموافقة مالك المنشأة من داخل وعد. اكتب السبب كما سيقرؤه.'))} <b>${esc(c.name)}</b></p>
@@ -695,7 +695,7 @@ async function adminExport(c) {
 async function exportsLog() {
   const rows = await db.rpc('platform_exports_log');
   modal(tr('سجل التصدير'), `<p class="muted small" style="margin-top:0">${esc(tr('كل تصدير لبيانات منشأة من لوحة الإدارة، ولا يمكن حذفه أو تعديله.'))}</p>
-    ${tbl([{ t: 'المنشأة', h: r => esc(r.company_name) }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` },
+    ${tbl([{ t: 'المنشأة', h: r => esc(r.company_name) }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.at))}</span>` },
       { t: 'بواسطة', h: r => `<span dir="ltr">${esc(r.by_email || '')}</span>` }, { t: 'السبب', h: r => esc(r.reason) },
       { t: 'إيميل المالك', h: r => r.notified_at ? `<span class="badge ok">${esc(tr('أُرسل'))}</span>` : `<span class="badge wait">${esc(tr('بالانتظار'))}</span>` }], rows, { empty: 'لا يوجد أي تصدير' })}`, { wide: true });
 }
@@ -703,7 +703,7 @@ async function deletionsLog() {
   const rows = await db.rpc('platform_deletions');
   modal(tr('سجل المنشآت المحذوفة'), `<p class="muted small" style="margin-top:0">${esc(tr('يثبت أن البيانات حُذفت ومتى، دون أي بيانات من داخل المنشأة.'))}</p>
     ${tbl([{ t: 'المنشأة', h: r => esc(r.company_name) }, { t: 'انتهت', h: r => `<span class="num">${esc(r.ended_on || '—')}</span>` },
-      { t: 'حُذفت', h: r => `<span class="num">${esc(String(r.deleted_at).slice(0, 16).replace('T', ' '))}</span><div class="small muted" dir="ltr">${esc(r.deleted_by_email || '')}</div>` },
+      { t: 'حُذفت', h: r => `<span class="num">${esc(saT(r.deleted_at))}</span><div class="small muted" dir="ltr">${esc(r.deleted_by_email || '')}</div>` },
       { t: 'السبب', h: r => esc(tr(r.reason || '—')) }, { t: 'حسابات الدخول', r: 1, h: r => r.users_removed }], rows, { empty: 'لم تُحذف أي منشأة' })}`, { wide: true });
 }
 
@@ -730,7 +730,7 @@ PV.home = async page => {
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
       ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
-      ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, actCol])}
+      ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(saT(c.created_at).slice(0, 10))}</span>` }, actCol])}
       ${list('تجارب تنتهي خلال 3 أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
       ${list('اشتراكات تنتهي خلال 7 أيام', 'ذكّرهم بالتجديد.', subEnd7, [nameCol, endCol, actCol])}
       ${list('في فترة السماح', 'انتهت مدتها أو تأخر قسطها، وما زالت تعمل بكامل الصلاحيات حتى نهاية المهلة. تواصل معها الآن.', inGrace, [nameCol, { t: 'نهاية المهلة', h: c => `<span class="num">${esc(c.grace_until || '')}</span>` },
@@ -766,7 +766,7 @@ function opwCard(rows) {
     <p class="muted small" style="margin-top:0">${esc(tr('اتصل بالمالك على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة، وأرسلها لنفس الجوال. الطلب صالح 24 ساعة.'))}</p>
     ${rows.map(r => `<div class="card" style="margin:8px 0;padding:12px" data-opw="${esc(r.id)}"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div><b>${esc(r.name)}</b>${r.companies > 1 ? ` <span class="small muted">+<span class="num">${r.companies - 1}</span> ${esc(tr('منشأة أخرى'))}</span>` : ''}<div class="small muted" dir="ltr">${esc(r.owner_email || '')}</div>
-        <div class="small"><span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span> · ${r.mfa ? `<span class="badge ok">${esc(tr('مفعّل التحقق بخطوتين'))}</span>` : `<span class="badge warn">${esc(tr('غير مفعّل التحقق بخطوتين'))}</span>`}</div></div>
+        <div class="small"><span class="num">${esc(saT(r.created_at))}</span> · ${r.mfa ? `<span class="badge ok">${esc(tr('مفعّل التحقق بخطوتين'))}</span>` : `<span class="badge warn">${esc(tr('غير مفعّل التحقق بخطوتين'))}</span>`}</div></div>
       <div class="row" style="gap:4px">${r.owner_phone ? phoneBtns(r.owner_phone) : `<span class="bad small">${esc(tr('لا يوجد جوال مسجّل: لا تُصدر كلمة'))}</span>`}</div></div>
       <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-opwok> ${esc(tr('اتصلت بالمالك على جواله المسجّل وتأكدت أنه هو'))}</label>
       <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm pri" data-opwr disabled>${esc(tr('إصدار كلمة مؤقتة'))}</button><button class="btn sm" data-opwd>${esc(tr('تجاهل'))}</button></div></div>`).join('')}</div>`;
@@ -840,7 +840,7 @@ PV.company = async (page, id) => {
         <dt>${esc(tr('الأقسام'))}</dt><dd>${(c.modules || []).map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ')}</dd>
         <dt>${esc(tr('المستخدمون'))}</dt><dd class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</dd>
         <dt>${esc(tr('آخر دخول'))}</dt><dd class="num">${c.last_sign_in ? esc(String(c.last_sign_in).slice(0, 10)) : '—'}</dd>
-        <dt>${esc(tr('التسجيل'))}</dt><dd class="num">${esc(String(c.created_at).slice(0, 10))}</dd>
+        <dt>${esc(tr('التسجيل'))}</dt><dd class="num">${esc(saT(c.created_at).slice(0, 10))}</dd>
         ${pcan('billing') ? `<dt>${esc(tr('مجموع المدفوع'))}</dt><dd><span class="num">${money0(paid)}</span></dd>` : ''}
         ${n0(c.extra_storage_gb) ? `<dt>${esc(tr('مساحة إضافية'))}</dt><dd><span class="num">+${c.extra_storage_gb}</span> ${esc(tr('جيجابايت'))}</dd>` : ''}</dl>
         <h2 style="margin-top:18px">${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
@@ -852,7 +852,7 @@ PV.company = async (page, id) => {
         <h2 style="margin-top:18px">${esc(tr('الاستخدام'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('أعداد وتواريخ فقط، بدون أي بيانات من داخل المنشأة.'))}</p><dl class="pdl">
         <dt>${esc(tr('الموظفون المسجّلون'))}</dt><dd><span class="num">${(c.usage || {}).employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span>${c.included_employees ? ` · ${esc(tr('المشمول في الباقة'))} <span class="num">${c.included_employees}</span>` : ''}</dd>
         <dt>${esc(tr('أقسام فيها بيانات'))}</dt><dd>${((c.usage || {}).modules || []).map(m => `<span class="badge ok">${esc(tr(MODULES[m] || m))}</span>`).join(' ') || '—'}</dd>
-        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(String(c.usage.last_activity).slice(0, 16).replace('T', ' ')) : '—'}</dd></dl></div>
+        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(saT(c.usage.last_activity)) : '—'}</dd></dl></div>
       <div class="card"><h2>${esc(tr('التواصل مع المالك'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div>
         <h2 style="margin-top:18px">${esc(tr('سجل التواصل'))}</h2>
         <form id="nform"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -860,7 +860,7 @@ PV.company = async (page, id) => {
             <input type="date" name="on" value="${today()}" max="${today()}" style="width:auto" aria-label="${esc(tr('تاريخ التواصل'))}"></div>
           <div class="row" style="gap:8px;align-items:flex-start"><textarea name="body" rows="2" maxlength="1000" placeholder="${esc(tr('مثلا: تواصلت مع المالك ويرغب في باقة أكبر'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إضافة'))}</button></div></form>
         <div id="nerr"></div>
-        ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || String(x.at).slice(0, 10))}</span></div>
+        ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || saT(x.at).slice(0, 10))}</span></div>
           <div data-nt style="margin-top:4px">${esc(x.body)}</div><div class="small muted"><span dir="ltr">${esc(x.by || '')}</span> · <a href="#" data-dn="${esc(x.id)}">${esc(tr('حذف'))}</a></div></div>`; }).join('')
           : `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div></div>
     ${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
@@ -871,7 +871,7 @@ PV.company = async (page, id) => {
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
     <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
     <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
-      ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(String(h.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
+      ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(saT(h.at))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
     ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
       <p class="muted small" style="margin-top:0">${esc(tr('نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.'))}</p>
       <button class="btn" id="pexp">${esc(tr('تصدير بيانات المنشأة…'))}</button></div>` : ''}
@@ -894,7 +894,7 @@ PV.company = async (page, id) => {
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);
   if ($('#pvoid', page)) db.rpc('platform_payments_voided', { p_company: id }).then(v => { const el = $('#pvoid', page); if (!el || !v.length) return; el.hidden = false;
     el.innerHTML = `<summary class="small">${esc(tr('دفعات محذوفة'))} <span class="num">${v.length}</span></summary>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'المبلغ', r: 1, h: x => money0(x.amount) },
-      { t: 'تاريخ الدفع', h: x => `<span class="num">${esc(x.paid_on || '')}</span>` }, { t: 'حُذفت', h: x => `<span class="num">${esc(String(x.at).slice(0, 10))}</span> <span class="small muted" dir="ltr">${esc(x.by || '')}</span>` }], v, { search: false }); }).catch(() => {});
+      { t: 'تاريخ الدفع', h: x => `<span class="num">${esc(x.paid_on || '')}</span>` }, { t: 'حُذفت', h: x => `<span class="num">${esc(saT(x.at).slice(0, 10))}</span> <span class="small muted" dir="ltr">${esc(x.by || '')}</span>` }], v, { search: false }); }).catch(() => {});
   $('#nform', page).onsubmit = async ev => { ev.preventDefault();
     const f = ev.target; try { await db.rpc('platform_add_note', { p_company: id, p_body: f.body.value, p_channel: f.channel.value, p_on: f.on.value || null }); platformView(); } catch (er) { showErr($('#nerr', page), er); } };
   $$('[data-dn]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); await db.rpc('platform_delete_note', { p_id: a.dataset.dn }); platformView(); });
@@ -1009,7 +1009,7 @@ PV.billing = async page => {
         ${field('الحالة', `<select name="on">${opt('false', tr('متوقف'), String(!!v.on))}${opt('true', tr('مفعّل للمنشآت'), String(!!v.on))}</select>`)}</div>
       <div class="note small">${esc(tr('المفتاح السري لا يوضع هنا أبدا. يُحفظ في Supabase ← Edge Functions ← Secrets باسم MOYASAR_SECRET_KEY. وفي لوحة ميسّر أضف الإشعار (Webhook) إلى رابط الدالة pay لأحداث payment_paid و payment_failed.'))}</div>
       <h3>${esc(tr('آخر عمليات الدفع'))}</h3>${tbl([{ t: 'المنشأة', h: r => `<span data-nt>${esc(r.company)}</span>` }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'المدة', h: r => esc(tr(r.yearly ? 'سنة' : 'شهر')) },
-        { t: 'الحالة', h: r => `<span class="badge ${r.status === 'paid' ? 'ok' : r.status === 'failed' ? 'bad' : ''}">${esc(tr(st[r.status]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }], v.recent || [], { empty: 'لا توجد عمليات' })}`,
+        { t: 'الحالة', h: r => `<span class="badge ${r.status === 'paid' ? 'ok' : r.status === 'failed' ? 'bad' : ''}">${esc(tr(st[r.status]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.at))}</span>` }], v.recent || [], { empty: 'لا توجد عمليات' })}`,
       { wide: true, onOk: async f => { await db.rpc('platform_card_settings_set', { p_on: f.on === 'true', p_pk: f.pk.trim() || null }); toast(tr('تم الحفظ')); } }); };
   if ($('#pinvs', page)) $('#pinvs', page).onclick = async () => { const v = await db.rpc('platform_invoice_settings') || {};
     modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم البائع (كما في السجل التجاري)', inp('inv_name', v.inv_name, 'maxlength="120"'))}${field('الرقم الضريبي (فارغ = غير مسجل في الضريبة)', inp('inv_vat', v.inv_vat, 'inputmode="numeric" maxlength="15"'))}
@@ -1069,13 +1069,13 @@ PV.support = async page => {
     ${tbl([{ t: 'الطلب', h: r => `${r.kind === 'sales' ? `<span class="badge wait">${esc(tr('مبيعات'))}</span> ` : ''}<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind] || r.kind))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
       { t: 'المنشأة', h: r => esc(r.company) + `<div class="small muted" dir="ltr">${esc(r.author || '')}</div>` },
       { t: 'الحالة', h: r => `<span class="badge ${TK_ST[r.status][1]}">${esc(tr(TK_ST[r.status][0]))}</span>` },
-      { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+      { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
   $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); LS.set('waad.tks', ''); platformView(); });
   $('[data-tks]', page).onclick = e => { e.preventDefault(); LS.set('waad.tks', sk ? '' : 'sales'); platformView(); };
   bindRows(page, rows, ticketForm);
 };
 function ticketForm(r) {
-  const d = modal(r.subject, `<p class="small muted" style="margin-top:0">${esc(r.company)} · <span dir="ltr">${esc(r.author || '')}</span> · <span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span>${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</p>
+  const d = modal(r.subject, `<p class="small muted" style="margin-top:0">${esc(r.company)} · <span dir="ltr">${esc(r.author || '')}</span> · <span class="num">${esc(saT(r.created_at))}</span>${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</p>
     <div class="supb card" style="padding:10px 12px" data-nt>${esc(r.body)}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px" data-nt>${esc(tr('ردود جاهزة'))}: ${cannedList().map((c, i) => `<button type="button" class="btn sm" data-cn="${i}">${esc(c[0])}</button>`).join('')}
       <button type="button" class="btn sm" id="cnsave">${esc(tr('احفظ الرد كرد جاهز'))}</button></div>
@@ -1107,7 +1107,7 @@ PV.errors = async page => {
     <div class="grid" style="margin-bottom:14px">${pkpi('أخطاء مختلفة', rows.length)}${pkpi('مرات الحدوث', rows.reduce((a, r) => a + r.times, 0))}${pkpi('منشآت تأثرت', rows.length ? Math.max(...rows.map(r => r.companies)) : 0, 'أعلى عدد لخطأ واحد')}</div>
     ${tbl([{ t: 'الخطأ', h: r => `<span dir="ltr" class="small" style="word-break:break-word">${esc(r.message)}</span>` }, { t: 'الشاشة', h: r => `<span dir="ltr" class="small">${esc(r.route || '—')}</span>` },
       { t: 'عدد المرات', r: 1, h: r => r.times }, { t: 'مستخدمين', r: 1, h: r => r.users }, { t: 'منشآت', r: 1, h: r => r.companies },
-      { t: 'آخر مرة', h: r => `<span class="num">${esc(String(r.last_at).slice(0, 16).replace('T', ' '))}</span>` }], rows, { empty: 'لا توجد أخطاء في هذه الفترة 👌', onRow: true })}
+      { t: 'آخر مرة', h: r => `<span class="num">${esc(saT(r.last_at))}</span>` }], rows, { empty: 'لا توجد أخطاء في هذه الفترة 👌', onRow: true })}
     <p class="muted small">${esc(tr('اضغط على خطأ لتشوف مكانه في الكود والمتصفح. أرسل الصورة للمطوّر.'))}</p>`;
   $('#edays', page).onchange = e => { LS.set('waad.errdays', +e.target.value); platformView(); };
   bindRows(page, rows, r => modal(tr('تفاصيل الخطأ'), `<div dir="ltr" class="small" style="white-space:pre-wrap;word-break:break-word" data-nt><b>${esc(r.message)}</b>
@@ -1124,7 +1124,7 @@ async function srvErrBox(page, n) {
   el.innerHTML = `<h2 style="margin-top:22px">${esc(tr('أخطاء الخادم'))}</h2><p class="muted small">${esc(tr('اسم الدالة ورمز الخطأ فقط، بلا بيانات المنشآت. التنبيه يصل للفريق عند ارتفاعها.'))}</p>
     ${tbl([{ t: 'المصدر', h: r => esc(tr(SRV_SRC_N[r.src] || r.src)) }, { t: 'الدالة', h: r => `<span dir="ltr" class="small">${esc(r.fn)}</span>` }, { t: 'الرمز', h: r => `<span dir="ltr" class="num">${esc(r.code)}</span>` },
       { t: 'عدد المرات', r: 1, h: r => r.times }, { t: 'مستخدمين', r: 1, h: r => r.users }, { t: 'منشآت', r: 1, h: r => r.companies },
-      { t: 'آخر مرة', h: r => `<span class="num">${esc(String(r.last_at).slice(0, 16).replace('T', ' '))}</span>` }], x.errors || [], { empty: 'لا توجد أخطاء في هذه الفترة 👌' })}
+      { t: 'آخر مرة', h: r => `<span class="num">${esc(saT(r.last_at))}</span>` }], x.errors || [], { empty: 'لا توجد أخطاء في هذه الفترة 👌' })}
     <h2 style="margin-top:22px">${esc(tr('آخر تشغيل للمهام'))}</h2>
     ${tbl([{ t: 'المهمة', h: b => esc(tr(SRV_JOB_N[b.job] || b.job)) }, { t: 'آخر تشغيل', h: b => { const m = ago(b.last_at); return `<span class="badge ${m > (b.job === 'backup' ? 420 : 30) ? 'bad' : 'ok'} num">${m}</span> ${esc(tr('دقيقة'))}`; } },
       { t: 'النتيجة', h: b => `<span class="badge ${b.status === 'success' ? 'ok' : 'bad'}">${esc(tr(b.status === 'success' ? 'نجح' : 'فشل'))}</span>` }, { t: 'مرات التشغيل', r: 1, h: b => b.runs }], x.beats || [], { empty: 'لم تُسجّل أي مهمة بعد' })}`;

@@ -155,7 +155,7 @@ async function opening(page, id) {
     <div class="row"><button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
     ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(o.description)}</div>` : ''}
     <div class="grid" style="margin-bottom:16px">${Object.keys(STAGES).map(s => `<div class="card kpi"><div class="muted small">${esc(STAGES[s])}</div><div class="v num">${by(s)}</div></div>`).join('')}</div>
-    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(String(c.interview_at).slice(0, 16).replace('T', ' '))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
+    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
   bindRows(page, cands, c => candidateForm(c, o, deps));
   $('#nc', page).onclick = () => candidateForm(null, o, deps);
   JDS = await db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title', select: 'id,title' }).catch(() => []);
@@ -388,7 +388,7 @@ const PROFILE_COLS = [
 function profileCell(k, v) {
   v = arDigits(String(v == null ? '' : v).trim()); if (!v) return [''];
   if (k === 'nationality') { const c = natCode(v); return c === '?' ? ['', tr('الجنسية غير معروفة') + ': ' + v] : [c]; }
-  if (k === 'birth_date' || k === 'leave_open_date') { const d = cellDate(v); return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d)) ? [d] : ['', (k === 'birth_date' ? tr('تاريخ الميلاد') : tr('تاريخ الرصيد الافتتاحي')) + ': ' + tr('التاريخ بصيغة YYYY-MM-DD')]; }
+  if (k === 'birth_date' || k === 'leave_open_date') { const d = cellDate(v); return IMP66.dateOk(d) ? [d] : ['', (k === 'birth_date' ? tr('تاريخ الميلاد') : tr('تاريخ الرصيد الافتتاحي')) + ': ' + tr('التاريخ بصيغة YYYY-MM-DD')]; }
   if (k === 'marital_status') { const x = pickKey(MARITAL, v); return x === '?' ? ['', 'الحالة الاجتماعية غير صحيحة'] : [x]; }
   if (k === 'education') { const x = pickKey(EDU, v); return x === '?' ? ['', 'المؤهل الدراسي غير صحيح'] : [x]; }
   if (k === 'dependents') { v = v.replace(/\.0+$/, ''); return /^\d{1,2}$/.test(v) && +v <= 30 ? [v] : ['', 'عدد المرافقين بين 0 و30']; }
@@ -426,15 +426,22 @@ const IMPORT_COLS = [
   ['nationality', 'بلد الجنسية', 'nationality country|country|الدولة|بلد الجنسية'], ...PROFILE_COLS,
   ['branch', 'الفرع', 'branch|branch code|الفرع|رمز الفرع'], ['shift', 'الوردية', 'shift|الوردية|الدوام'], ['grade', 'الدرجة الوظيفية', 'grade|job grade|الدرجة|المرتبة'],
   ['establishment', 'رقم المنشأة (مدد)', 'establishment|mol number|molsa|رقم المنشأة'], ['service_from', 'بداية الخدمة المحتسبة', 'service from|original hire date|بداية الخدمة'],
-  ['gosi_new', 'نظام التأمينات (سابق/جديد)', 'gosi system|gosi law|نظام التأمينات'], ['advance_left', 'المتبقي من سلفة سابقة', 'loan balance|advance balance|المتبقي من السلفة|رصيد السلفة'], ['advance_inst', 'القسط الشهري للسلفة', 'loan instalment|monthly instalment|قسط السلفة']];
+  ['gosi_new', 'نظام التأمينات (سابق/جديد)', 'gosi system|gosi law|نظام التأمينات'],
+  ['is_muslim', 'الديانة، لدوام رمضان (مسلم/غير مسلم)', 'religion|الديانة'], ['pay_basis', 'طريقة الأجر (شهري/يومي)', 'pay basis|pay type|طريقة الأجر'], ['daily_rate', 'الأجر اليومي', 'daily rate|daily wage|الأجر اليومي'],
+  ['att_any_place', 'الحضور من أي مكان (نعم/لا)', 'punch anywhere|remote attendance|الحضور من أي مكان'], ['advance_left', 'المتبقي من سلفة سابقة', 'loan balance|advance balance|المتبقي من السلفة|رصيد السلفة'], ['advance_inst', 'القسط الشهري للسلفة', 'loan instalment|monthly instalment|قسط السلفة']];
 // the columns added in 0305: read the same way by the import and by the update file; [value, error]
-const MORE_COLS = ['branch', 'shift', 'grade', 'establishment', 'service_from', 'gosi_new'];
+const MORE_COLS = ['branch', 'shift', 'grade', 'establishment', 'service_from', 'gosi_new', 'is_muslim', 'pay_basis', 'daily_rate', 'att_any_place'];   // the last four: 0366
 function moreCell(k, v) {
   v = arDigits(String(v == null ? '' : v).trim()); if (!v) return ['', null];
-  if (k === 'service_from') { const d = cellDate(v); return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d)) ? [d, null] : ['', 'بداية الخدمة المحتسبة تاريخ غير صحيح']; }
+  if (k === 'service_from') { const d = cellDate(v); return IMP66.dateOk(d) ? [d, null] : ['', 'بداية الخدمة المحتسبة تاريخ غير صحيح']; }
   if (k === 'gosi_new') { const n = normHead(v); return /^(جديد|الجديد|النظام الجديد|new|true)$/.test(n) ? ['true', null] : /^(سابق|السابق|النظام السابق|قديم|القديم|old|previous|false)$/.test(n) ? ['false', null] : ['', 'نظام التأمينات: سابق أو جديد']; }
+  if (k === 'is_muslim') { const n = normHead(v); return /^(غير مسلم|non.?muslim|not muslim)|^(لا|no|false)$/.test(n) ? ['false', null] : /^(مسلم|muslim|islam)|^(نعم|yes|true)$/.test(n) ? ['true', null] : ['', 'الديانة: مسلم أو غير مسلم']; }
+  if (k === 'pay_basis') { const n = normHead(v); return /^(شهري|month)/.test(n) ? ['monthly', null] : /يومي|^(daily|day)$/.test(n) ? ['daily', null] : ['', 'طريقة الأجر: شهري أو يومي']; }
+  if (k === 'daily_rate') { const n = v.replace(/[,\s]/g, ''); return /^\d+(\.\d+)?$/.test(n) ? [String(+n), null] : ['', 'الأجر اليومي رقم']; }
+  if (k === 'att_any_place') { const n = normHead(v); return /^(نعم|yes|true|1)$/.test(n) ? ['true', null] : /^(لا|no|false|0)$/.test(n) ? ['false', null] : ['', 'الحضور من أي مكان: نعم أو لا']; }
   return [v, null];
 }
+const moreShow = (k, v) => v === '' || v == null ? '' : k === 'is_muslim' ? (v === 'true' ? 'مسلم' : 'غير مسلم') : k === 'pay_basis' ? (v === 'daily' ? 'يومي' : 'شهري') : k === 'att_any_place' ? (v === 'true' ? 'نعم' : 'لا') : v;
 const normHead = h => String(h || '').replace(/\(.*?\)|\*/g, '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
 const arDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 function mapHeaders(hdr) {
@@ -455,17 +462,19 @@ function importRow(raw, idx, rowNo) {
   const num = k => g(k).replace(/[,\s]/g, '').replace(/\.0+$/, '');
   const r = { _row: rowNo, emp_no: num('emp_no'), full_name: g('full_name'), full_name_en: g('full_name_en'), job_title_en: g('job_title_en'), national_id: num('national_id'), job_title: g('job_title'), department: g('department'),
     manager_emp_no: num('manager_emp_no'), hire_date: cellDate(raw[idx.hire_date]), probation_end: cellDate(raw[idx.probation_end]), basic: num('basic'), housing: num('housing'), transport: num('transport'),
-    iban: g('iban').replace(/\s/g, '').toUpperCase(), phone: num('phone'), email: g('email') };
+    iban: g('iban').replace(/\s/g, '').toUpperCase(), phone: IMP66.phone(g('phone')), email: g('email').trim() };
   const nat = normHead(g('is_saudi')); r.is_saudi = !nat || /^(سعودي|سعوديه|سعودية|saudi|ksa|نعم|yes|true|1)$/.test(nat) ? 'true' : 'false';
   const gd = normHead(g('gender')); r.gender = /^(انثى|انثي|f|female|امراة)$/.test(gd) ? 'f' : 'm';
-  if (/^5\d{8}$/.test(r.phone)) r.phone = '0' + r.phone;
   const errs = [];
   if (!r.emp_no) errs.push('الرقم الوظيفي مطلوب');
   if (r.full_name.length < 3) errs.push('الاسم الكامل مطلوب');
   if (r.national_id && !/^[12]\d{9}$/.test(r.national_id)) errs.push('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.hire_date) || isNaN(new Date(r.hire_date))) errs.push('تاريخ المباشرة غير صحيح');
-  if (r.probation_end && !/^\d{4}-\d{2}-\d{2}$/.test(r.probation_end)) errs.push('نهاية فترة التجربة غير صحيحة');
-  if (!/^\d+(\.\d+)?$/.test(r.basic)) errs.push('الراتب الأساسي رقم مطلوب');
+  if (!IMP66.dateOk(r.hire_date)) errs.push(r.hire_date ? tr('تاريخ المباشرة غير صحيح') + ': ' + r.hire_date : 'تاريخ المباشرة مطلوب');
+  if (r.probation_end && !IMP66.dateOk(r.probation_end)) errs.push(tr('نهاية فترة التجربة غير صحيحة') + ': ' + r.probation_end);
+  else if (r.probation_end && IMP66.dateOk(r.hire_date) && IMP66.days(r.hire_date, r.probation_end) > 179) errs.push('فترة التجربة لا تزيد على 180 يوما، م53');
+  if (r.phone && !IMP66.phoneOk(r.phone)) errs.push('رقم الجوال بصيغة 05XXXXXXXX');
+  if (r.email && !IMP66.mailOk(r.email)) errs.push('البريد الإلكتروني غير صحيح');
+  if (!/^\d+(\.\d+)?$/.test(r.basic)) { r.basic = g('basic'); errs.push('الراتب الأساسي رقم مطلوب'); }
   if ((r.housing && !/^\d+(\.\d+)?$/.test(r.housing)) || (r.transport && !/^\d+(\.\d+)?$/.test(r.transport))) errs.push('البدلات أرقام');
   if (r.iban && !/^SA\d{22}$/.test(r.iban)) errs.push('الآيبان يبدأ بـ SA ويليه 22 رقما');
   if (nat && !/^(سعودي|سعوديه|سعودية|saudi|ksa|نعم|yes|true|1|غير سعودي|غير سعوديه|غير سعودية|non-saudi|non saudi|expat|لا|no|false|0)$/.test(nat)) {
@@ -476,6 +485,7 @@ function importRow(raw, idx, rowNo) {
   if (r.nationality) r.is_saudi = String(r.nationality === 'SA');
   if (/^2\d{9}$/.test(r.national_id || '') && r.is_saudi === 'true') errs.push('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية سعودي أو فارغة: اكتب الجنسية');
   for (const k of MORE_COLS) if (idx[k] != null) { const [v, er] = moreCell(k, raw[idx[k]]); if (er) errs.push(er); else if (v) r[k] = v; }
+  if (r.pay_basis === 'daily' && !(+r.daily_rate > 0) && !errs.includes('الأجر اليومي رقم')) errs.push('أدخل الأجر اليومي لمن أجره باليومية');
   if (r.service_from && r.service_from > r.hire_date) errs.push('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
   if (idx.advance_left != null && num('advance_left')) { r.advance_left = num('advance_left'); r.advance_inst = num('advance_inst');
     if (!/^\d+(\.\d+)?$/.test(r.advance_left)) errs.push('المتبقي من السلفة رقم'); else if (+r.advance_left > 0 && !(+r.advance_inst > 0)) errs.push('أدخل القسط الشهري للسلفة'); }
@@ -571,12 +581,12 @@ async function importEmployees(rows, tick) {
 }
 function importDialog() {
   const d = modal('استيراد الموظفين من Excel', `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>ارفع ملفك كما هو من نظامك الحالي أو من القالب: يتعرف وعد على الأعمدة وتعدّل المطابقة قبل الاستيراد. الأعمدة المطلوبة: الرقم الوظيفي، الاسم الكامل، تاريخ المباشرة، الراتب الأساسي.</li>
-      <li>الأقسام غير الموجودة تُنشأ تلقائيا، والمدير المباشر يُكتب برقمه الوظيفي (من الملف أو من الموظفين الحاليين).</li><li>رصيد الإجازة الافتتاحي: رصيد الموظف من الإجازة السنوية كما في نهاية «تاريخ الرصيد الافتتاحي»، وما يُطلب بعده يُخصم منه. مركز التكلفة يُكتب برمزه، وموقع العمل باسمه.</li><li>للسلف القائمة من النظام السابق: اكتب المتبقي والقسط الشهري، فتُحسم من المسيرات دون قيد جديد لأن رصيدها ضمن الأرصدة الافتتاحية. ومن له خدمة سابقة تحتسبها المنشأة اكتب بدايتها في «بداية الخدمة المحتسبة». حتى 5000 موظف في الملف.</li><li>ارفع الملف (xlsx أو CSV) وراجع المعاينة ثم اضغط استيراد. إذا كان في أي سطر خطأ لا يُستورد شيء.</li></ol>
+      <li>الأقسام غير الموجودة تُنشأ تلقائيا، والمدير المباشر يُكتب برقمه الوظيفي (من الملف أو من الموظفين الحاليين).</li><li>رصيد الإجازة الافتتاحي: رصيد الموظف من الإجازة السنوية كما في نهاية «تاريخ الرصيد الافتتاحي»، وما يُطلب بعده يُخصم منه. مركز التكلفة يُكتب برمزه، وموقع العمل باسمه.</li><li>للسلف القائمة من النظام السابق: اكتب المتبقي والقسط الشهري، فتُحسم من المسيرات دون قيد جديد لأن رصيدها ضمن الأرصدة الافتتاحية. ومن له خدمة سابقة تحتسبها المنشأة اكتب بدايتها في «بداية الخدمة المحتسبة». حتى 3000 موظف في الملف الواحد، والأكثر يُقسم على ملفات.</li><li>ارفع الملف (xlsx أو CSV) وراجع المعاينة ثم اضغط استيراد. إذا كان في أي سطر خطأ لا يُستورد شيء.</li></ol>
     <div class="row"><button type="button" class="btn" id="tpl">تنزيل القالب</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">اختيار الملف<input type="file" id="imf" accept=".xlsx,.csv,text/csv" hidden></label></div>
     <div id="imp"></div>`, { wide: true });
   $('#tpl', d).onclick = () => { const a = document.createElement('a');
     const ex = { emp_no: '1001', full_name: 'مثال: سارة أحمد', full_name_en: 'Sara Ahmed', national_id: '1012345678', is_saudi: 'سعودي', gender: 'أنثى', job_title: 'محاسبة', job_title_en: 'Accountant', department: 'المالية', hire_date: today(), basic: '8000', housing: '2000', transport: '800', phone: '0500000000',
-      nationality: 'سعودي', birth_date: '1995-03-15', marital_status: 'متزوج', dependents: '2', education: 'بكالوريوس', specialization: 'محاسبة', short_address: 'RRRD2929', leave_open_days: '12.5', leave_open_date: today() };
+      is_muslim: 'مسلم', pay_basis: 'شهري', att_any_place: 'لا', nationality: 'سعودي', birth_date: '1995-03-15', marital_status: 'متزوج', dependents: '2', education: 'بكالوريوس', specialization: 'محاسبة', short_address: 'RRRD2929', leave_open_days: '12.5', leave_open_date: today() };
     a.href = URL.createObjectURL(templateXlsx([IMPORT_COLS.map(c => c[1] + (c[3] ? ' *' : '')), IMPORT_COLS.map(c => ex[c[0]] || '')].map(r => r.map(tr))));
     a.download = 'waad-employees-template.xlsx'; a.click(); };
   $('#imf', d).onchange = async ev => {
@@ -587,19 +597,54 @@ function importDialog() {
     } catch (er) { showErr(box0, er); }
     ev.target.value = '';
   };
+  let turn = 0;   // a new file or another column match drops the check still running
   async function empPreview(rows, hi, idx, box) {
-    {
-      const items = rows.slice(hi + 1).map((r, i) => r && r.some(v => String(v == null ? '' : v).trim()) ? importRow(r, idx, hi + i + 2) : null).filter(Boolean);
-      if (!items.length) throw new Error('لا توجد صفوف موظفين تحت العناوين');
-      const nos = {}; items.forEach(x => { if (x.r.emp_no) { if (nos[x.r.emp_no]) x.errs.push('رقم مكرر في الملف'); nos[x.r.emp_no] = 1; } });
-      const existing = new Set(Object.values(await employeesMap(true)).map(e => e.emp_no));
-      items.forEach(x => { if (existing.has(x.r.emp_no)) x.errs.push('الرقم الوظيفي مسجّل مسبقا'); if (x.r.manager_emp_no && !nos[x.r.manager_emp_no] && !existing.has(x.r.manager_emp_no)) x.errs.push('المدير المباشر غير موجود'); });
-      const bad = items.filter(x => x.errs.length);
-      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : '، جاهز للاستيراد'}</div>
-        ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => money(x.r.basic) }, { t: 'الملاحظات', h: x => x.errs.length ? `<span class="bad">${esc(x.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], bad.length ? bad.concat(items.filter(x => !x.errs.length)).slice(0, 200) : items.slice(0, 200))}
-        ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
+    const my = ++turn, items = rows.slice(hi + 1).map((r, i) => r && r.some(v => String(v == null ? '' : v).trim()) ? importRow(r, idx, hi + i + 2) : null).filter(Boolean);
+    if (!items.length) throw new Error('لا توجد صفوف موظفين تحت العناوين');
+    const nos = {}; items.forEach(x => { if (x.r.emp_no) { if (nos[x.r.emp_no]) x.errs.push('رقم مكرر في الملف'); nos[x.r.emp_no] = 1; } });
+    const [em, L] = await Promise.all([employeesMap(true), impLists()]); if (my !== turn) return;
+    const staff = Object.values(em), existing = new Set(staff.map(e => e.emp_no));
+    items.forEach(x => { if (existing.has(x.r.emp_no)) x.errs.push('الرقم الوظيفي مسجّل مسبقا');
+      if (x.r.manager_emp_no && x.r.manager_emp_no === x.r.emp_no) x.errs.push('لا يكون الموظف مديرا لنفسه'); else if (x.r.manager_emp_no && !nos[x.r.manager_emp_no] && !existing.has(x.r.manager_emp_no)) x.errs.push('المدير المباشر غير موجود');
+      impNames(x.r, L).forEach(e => x.errs.push(e)); });
+    impTwice(items, staff);
+    const cap = (S.sub || {}).max_employees, now = staff.filter(e => !e.end_date || e.end_date >= today()).length, over = cap != null && now + items.length > cap;
+    const draw = wait => {
+      const bad = items.filter(x => x.errs.length), warn = items.filter(x => !x.errs.length && x.warns.length), stop = bad.length || over || wait;
+      box.innerHTML = `<div class="${bad.length || over ? 'err' : wait ? 'muted' : 'note'}" id="impst">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${over ? ` · ${esc(tr('عددهم مع الموظفين الحاليين أكثر من حد باقتك'))} (<span class="num">${cap}</span>)` : ''}${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : ''}${wait ? ` · <span class="num">${esc(wait)}</span> ${esc(tr('تجري مراجعة الأسطر'))}` : stop ? '' : '، جاهز للاستيراد'}${warn.length ? ` · ${warn.length} ${esc(tr('سطر عليه تنبيه، راجعه قبل الاستيراد'))}` : ''}</div>
+        ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => /^\d+(\.\d+)?$/.test(x.r.basic) ? money(x.r.basic) : `<span class="bad">${esc(x.r.basic || '—')}</span>` },
+          { t: 'الملاحظات', h: x => (x.errs.length ? `<span class="bad">${esc(x.errs.map(e => tr(e)).join('، '))}</span>` : wait ? '<span class="muted">…</span>' : '<span class="ok">✓</span>') + (x.warns.length ? ` <span class="small muted">⚠ ${esc(x.warns.map(e => tr(e)).join('، '))}</span>` : '') }], bad.concat(warn, items.filter(x => !x.errs.length && !x.warns.length)).slice(0, 300))}
+        ${stop ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
       if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await importEmployees(items.map(x => x.r), k => { $('#go', d).textContent = tr('استيراد') + ' ' + k + ' / ' + items.length; }).finally(() => { cache.emps = null; }); cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };
-    }
+    };
+    await impServer(items.filter(x => !x.errs.length), false, k => { if (my === turn && box.isConnected) draw(k + ' / ' + items.length); return my === turn && box.isConnected; });
+    if (my === turn && box.isConnected) draw('');
+  }
+}
+/* ----- what the employee import and the update file check before saving (0366) ----- */
+async function impLists() {
+  const g = (t, q = {}) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid }, q)).catch(() => null);
+  const [branch, shift, grade, establishment, work_site, cost_center] = await Promise.all([g('branches'), g('shifts'), g('job_grades'), g('establishments'), g('work_sites'), g('cost_centers')]);
+  return { branch, shift, grade, establishment, work_site, cost_center };
+}
+const IMP_NAMES = { branch: ['code', 'name', 'name_en'], shift: ['name', 'name_en'], grade: ['code', 'name', 'name_en'], establishment: ['mol_no', 'name'], work_site: ['name', 'name_en'], cost_center: ['code', 'name', 'name_en'] };
+function impNames(r, L) {
+  return Object.keys(IMP_NAMES).filter(k => r[k] && L[k] && !L[k].some(o => IMP_NAMES[k].some(f => String(o[f] == null ? '' : o[f]) === String(r[k])))).map(k => tr(IMPORT_COLS.find(c => c[0] === k)[1]) + ' «' + r[k] + '» ' + tr('غير موجود في وعد، أضفه أولا أو صحّح الاسم'));
+}
+// one ID or one IBAN for two people, and the check digits: a warning beside the row, an error only for one ID twice at the same time
+function impTwice(items, staff) {
+  const m = IMP66.twice(items.map(x => ({ row: x.r._row, emp_no: x.r.emp_no, name: x.r.full_name, national_id: x.r.national_id, iban: x.r.iban, hire_date: x.r.hire_date, end_date: x.r.end_date })),
+    staff.map(e => ({ emp_no: e.emp_no, name: e.full_name, national_id: e.national_id, iban: e.iban, hire_date: e.hire_date, end_date: e.end_date })), tr);
+  items.forEach(x => { x.warns = x.warns || []; const t = m.get(x.r._row); if (t) { x.errs.push(...t.errs); x.warns.push(...t.warns); }
+    if (/^[12]\d{9}$/.test(x.r.national_id || '') && !nidOk(x.r.national_id)) x.warns.push('رقم الهوية لا يطابق رقم التحقق، راجعه');
+    if (/^SA\d{22}$/.test(x.r.iban || '') && !ibanOk(x.r.iban)) x.warns.push('الآيبان لا يطابق رقم التحقق، راجعه'); });
+}
+// the rest of the database's own rules: each row tried and taken back, 100 at a time. tick(done) → false stops
+async function impServer(items, update, tick) {
+  for (let i = 0; i < items.length; i += 100) {
+    if (tick(i) === false) return;
+    const part = items.slice(i, i + 100), rs = await db.rpc('employees_file_check', { p_company: S.cid, p_rows: part.map(x => x.r), p_update: update });
+    (rs || []).forEach(z => { const x = part.find(y => String(y.r._row) === String(z.row)); if (x) x.errs.push(errWords(z.error)); });
   }
 }
 

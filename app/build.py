@@ -160,6 +160,7 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('platpure.js')}
 {r('rptpure.js')}
 {r('docgen.js')}
+{r('imp66pure.js')}
 {r('hr.js')}
 {r('talent.js')}
 {r('cvmatch.js')}

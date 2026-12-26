@@ -94,7 +94,7 @@ const SA_AREA = { requests: 'طلبات الموظفين', appr: 'اعتماد �
   supply: 'طلبات المستلزمات', budget: 'موازنات الأقسام' };
 const SA_DEC = { approved: ['اعتمد', 'ok'], rejected: ['رفض', 'bad'], returned: ['أعاد للتعديل', 'wait'], posted: ['رحّل', 'ok'], paid: ['اعتمد', 'ok'], done: ['اعتمد', 'ok'] };
 const saDate = (k, v) => inp(k, v, 'type="date" required');
-const saTs = v => `<span class="num small">${esc(String(v || '').slice(0, 16).replace('T', ' '))}</span>`;
+const saTs = v => `<span class="num small">${esc(saT(v))}</span>`;
 VIEWS['#/secaudit'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = `<div class="empty">${esc(tr('للمالك ومدير النظام فقط'))}</div>`; return; }
   const tab = (q && q.get('t')) || 'sessions';

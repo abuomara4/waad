@@ -101,8 +101,8 @@ VIEWS['#/sessions'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('أجهزتي وجلساتي'))}</h1><div class="muted">${esc(tr('كل جهاز دخل بحسابك ولم يخرج. أنهِ أي جلسة لا تعرفها، أو اخرج من كل الأجهزة الأخرى دفعة واحدة.'))}</div></div>
       <button type="button" class="btn danger" id="sso">${esc(tr('خروج من كل الأجهزة الأخرى'))}</button></div>
     <div class="card">${tbl([{ t: 'الجهاز', h: x => esc(uaShort(x.ua)) + (x.current ? ` <span class="badge ok">${esc(tr('هذا الجهاز'))}</span>` : '') },
-      { t: 'عنوان IP', h: x => `<span class="num" dir="ltr">${esc(x.ip || '—')}</span>` }, { t: 'بدأت', h: x => `<span class="num small">${esc(String(x.created_at).slice(0, 16).replace('T', ' '))}</span>` },
-      { t: 'آخر نشاط', h: x => `<span class="num small">${esc(String(x.last || '').slice(0, 16).replace('T', ' '))}</span>` },
+      { t: 'عنوان IP', h: x => `<span class="num" dir="ltr">${esc(x.ip || '—')}</span>` }, { t: 'بدأت', h: x => `<span class="num small">${esc(saT(x.created_at))}</span>` },
+      { t: 'آخر نشاط', h: x => `<span class="num small">${esc(saT(x.last))}</span>` },
       { t: '', h: x => x.current ? '' : `<button type="button" class="btn sm" data-send="${esc(x.id)}">${esc(tr('إنهاء'))}</button>` }], ss || [], { empty: 'لا توجد جلسات' })}
       <p class="muted small">${esc(tr('إذا حددت منشأتك مهلة خمول، تنتهي الجلسة المتروكة على الخادم أيضا، ولو بقي المتصفح محفوظا على جهاز مفقود.'))}</p></div>
     <div class="card"><h2>${esc(tr('رموز استرداد التحقق بخطوتين'))}</h2>
@@ -127,7 +127,7 @@ async function recoveryCodesBox(after) {
 // the bell: planned maintenance, and a management account outside the company's e-mail domains
 async function secNotifs(add, safe) {
   const [mt, ds] = await Promise.all([safe(db.rpc('my_maintenance')), safe(db.rpc('domain_state'))]);
-  (mt || []).forEach(m => add(tr('صيانة مجدولة') + ': ' + ((LANG === 'en' && m.title_en) || m.title_ar) + ' — ' + String(m.starts_at).slice(0, 16).replace('T', ' '), '#/home', { hot: 1 }));
+  (mt || []).forEach(m => add(tr('صيانة مجدولة') + ': ' + ((LANG === 'en' && m.title_en) || m.title_ar) + ' — ' + saT(m.starts_at), '#/home', { hot: 1 }));
   if (ds && ds.blocked) add(tr('بريد حسابك خارج نطاقات منشأتك، فصلاحياتك الإدارية موقوفة. اطلب من المالك تغيير بريدك.'), '#/sessions', { hot: 1 });
 }
 
@@ -197,13 +197,25 @@ async function bulkLogins() {
   });
 }
 async function branchStrict() {
-  const [mem, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id,branches,branch_strict' }), employeesMap()]);
+  const [mem, em, brs] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id,branches,branch_strict' }), employeesMap(), branchesList()]);
   const list = mem.filter(m => m.role !== 'owner' && [m.role, ...(m.extra_roles || [])].some(r => r === 'hr' || r === 'finance'));
-  const d = modal(tr('تقييد الموارد البشرية والمالية بفروعهم'), `<p class="small" style="margin-top:0">${esc(tr('افتراضيا ترى الموارد البشرية والمالية كل الفروع. فعّل التقييد لمن يعمل لفرع أو منطقة: يرى موظفي فروعه ومستنداتها فقط. حدد فروعه أولا من «الفرع» في جدول المستخدمين.'))}</p>
+  const d = modal(tr('تقييد الموارد البشرية والمالية بفروعهم'), `<p class="small" style="margin-top:0">${esc(tr('افتراضيا ترى الموارد البشرية والمالية كل الفروع. لمن يعمل لفرع أو منطقة اضغط «اختيار الفروع»: يرى موظفي فروعه ومستنداتها فقط.'))}</p>
     ${tbl([{ t: 'المستخدم', h: m => esc((em[m.employee_id] || {}).full_name || '—') }, { t: 'الأدوار', h: m => [m.role, ...(m.extra_roles || [])].map(r => esc(tr(ROLES[r] || r))).join('، ') },
-      { t: 'فروعه', h: m => `<span class="num">${(m.branches || []).length || '—'}</span>` },
-      { t: 'مقيد بفروعه', h: m => `<input type="checkbox" data-bst="${m.user_id}" style="width:auto" ${m.branch_strict ? 'checked' : ''} ${(m.branches || []).length ? '' : 'disabled'}>` }], list, { empty: 'لا يوجد مستخدمون بدور الموارد البشرية أو المالية' })}`, {});
-  $$('[data-bst]', d).forEach(x => x.onchange = async () => { try { await db.rpc('member_branch_strict_set', { p_company: S.cid, p_user: x.dataset.bst, p_on: x.checked }); toast(tr('تم الحفظ')); } catch (e) { x.checked = !x.checked; toast(e.message); } });
+      { t: 'فروعه', h: m => brAll(m) ? esc(tr('كل الفروع')) : m.branches.map(id => `<b class="num">${esc((brs.find(b => b.id === id) || {}).code || '?')}</b>`).join('، ') },
+      { t: '', h: m => [m.role, ...(m.extra_roles || [])].includes('admin') ? `<span class="small muted">${esc(tr('مدير النظام يرى كل الفروع'))}</span>` : `<button type="button" class="btn sm" data-bst="${m.user_id}">${esc(tr('اختيار الفروع'))}</button>` }], list, { empty: 'لا يوجد مستخدمون بدور الموارد البشرية أو المالية' })}`, {});
+  $$('[data-bst]', d).forEach(x => x.onclick = () => strictBranches(mem.find(m => m.user_id === x.dataset.bst), brs, (em[(mem.find(m => m.user_id === x.dataset.bst) || {}).employee_id] || {}).full_name));
+}
+// owner and admin always see every branch; HR and finance do until the owner picks theirs (0303 branch_scope says the same)
+const brAll = m => { const r = [m.role, ...(m.extra_roles || [])]; return r.includes('owner') || r.includes('admin') || !(m.branches || []).length || ((r.includes('hr') || r.includes('finance')) && !m.branch_strict); };
+function strictBranches(m, brs, name) {
+  const cur = new Set(brAll(m) ? [] : m.branches || []);
+  modal(tr('الفروع المسموحة') + (name ? ' · ' + name : ''), `<p class="muted small" style="margin-top:0">${esc(tr('اترك الكل بلا تحديد ليرى كل الفروع. عند التحديد يرى موظفي هذه الفروع ومستنداتها فقط، وسجله هو دائما.'))}</p>
+    ${brs.map(b => `<label class="row small" style="gap:6px;margin:6px 0"><input type="checkbox" name="b_${b.id}" style="width:auto"${cur.has(b.id) ? ' checked' : ''}> <b class="num">${esc(b.code)}</b> ${esc(brName(b))}</label>`).join('')}`, {
+    onOk: async f => { const ids = brs.filter(b => f['b_' + b.id]).map(b => b.id), at = { p_company: S.cid, p_user: m.user_id };
+      // two saves, the narrower state first
+      if (ids.length) { await db.rpc('member_branches_set', Object.assign({ p_branches: ids }, at)); await db.rpc('member_branch_strict_set', Object.assign({ p_on: true }, at)); }
+      else { await db.rpc('member_branch_strict_set', Object.assign({ p_on: false }, at)); await db.rpc('member_branches_set', Object.assign({ p_branches: [] }, at)); }
+      toast(tr('تم الحفظ')); route(); } });
 }
 
 /* ----- data subject rights (in «حماية البيانات»): export a person's data, correct it, anonymise a former employee ----- */

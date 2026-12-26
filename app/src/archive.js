@@ -105,7 +105,7 @@ async function vehicleLog(box, c, em) {
 // 0309: the vehicle handed over as custody — odometer and condition, the driving licence checked, the holder acknowledges, returned with its reading
 async function vehicleHand(box, c, em) {
   const hs = await db.get('vehicle_handovers', { vehicle_id: 'eq.' + c.id, order: 'out_at.desc', limit: 20 }).catch(() => []), open = hs.find(h => !h.in_at);
-  const tm = x => x ? String(x).slice(0, 16).replace('T', ' ') : '';
+  const tm = x => x ? saT(x) : '';
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><label>${esc(tr('التسليم كعهدة'))}</label>${open ? `<button type="button" class="btn sm" id="vhin">${esc(tr('استلام السيارة'))}</button>` : `<button type="button" class="btn sm pri" id="vhout">${esc(tr('تسليم لموظف'))}</button>`}</div>
     ${hs.length ? tbl([{ t: 'الموظف', h: h => esc((em[h.employee_id] || {}).full_name || '—') }, { t: 'التسليم', h: h => `<span class="num small">${esc(tm(h.out_at))}</span>${h.out_km != null ? ` <span class="num small">${h.out_km}</span>` : ''}` }, { t: 'الرخصة', h: h => `<span class="num small">${esc(h.licence_no || '')} · ${fdate(h.licence_expiry)}</span>` },
       { t: 'إقرار الموظف', h: h => h.acked_at ? `<span class="badge ok">${esc(tr('أقر'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }, { t: 'الاستلام', h: h => h.in_at ? `<span class="num small">${esc(tm(h.in_at))}</span>${h.in_km != null ? ` <span class="num small">${h.in_km}</span>` : ''}` : '' }, { t: 'ملاحظات', h: h => esc([h.out_note, h.in_note].filter(Boolean).join(' / ')) }], hs, { page: false, search: false }) : `<p class="muted small">${esc(tr('لم تُسلَّم بعد. يُشترط أن تكون رخصة قيادة الموظف سارية في مستنداته.'))}</p>`}`;

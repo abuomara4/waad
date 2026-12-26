@@ -98,7 +98,7 @@ async function packBuild(m, items, docs, load, who, body) {
     ${order.some(d => !d.item) ? `<h3>${esc(tr('مستندات أخرى'))}</h3>${order.filter(d => !d.item).map(d => `<div>• ${esc(d.title)}${d.pages ? '' : ' *'}</div>`).join('')}` : ''}${rest.length ? `<p class="small">* ${esc(tr('ملف يُفتح وحده (ليس PDF أو صورة)'))}</p>` : ''}`;
   let head = []; try { head = await pdfPages(docSheet(cover, tr('حزمة الاجتماع'))); } catch (e) { /* a browser that cannot draw the cover still gets the documents */ }
   if (!head.length && !pages.length) throw new Error(tr('لا توجد مستندات يمكن جمعها'));
-  anSave(PP.pdfFromJpegs(head.concat(pages), tr('حزمة الاجتماع')), tr('حزمة الاجتماع') + ' ' + String(m.at).slice(0, 10) + '.pdf');
+  anSave(PP.pdfFromJpegs(head.concat(pages), tr('حزمة الاجتماع')), tr('حزمة الاجتماع') + ' ' + saT(m.at).slice(0, 10) + '.pdf');
 }
 async function gpBytes(token, id) {
   const r = await fetch(CFG.url + '/functions/v1/files', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'gov_url', token, id }) }), j = await r.json().catch(() => ({}));
@@ -125,7 +125,7 @@ async function govMeetingFile(box, bodies, q) {
     db.get('gov_members', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('gov_docs', { meeting_id: 'eq.' + id, select: 'id,title,file_name,mime,agenda_id,seq', order: 'seq,created_at' }), db.get('gov_resolutions', { meeting_id: 'eq.' + id, order: 'no' }),
     db.get('gov_invites', { meeting_id: 'eq.' + id }), db.get('gov_doc_notes', { shared: 'is.true' }).catch(() => [])]);
   if (!m) { box.innerHTML = `<div class="err">${esc(tr('الاجتماع غير موجود'))}</div>`; return; }
-  const b = bodies.find(x => x.id === m.body_id) || {}, ms = mem.filter(x => x.body_id === m.body_id && (!x.until || x.until >= String(m.at).slice(0, 10))), locked = m.minutes_status === 'approved', w = govW() && !locked, asm = b.kind === 'assembly';
+  const b = bodies.find(x => x.id === m.body_id) || {}, ms = mem.filter(x => x.body_id === m.body_id && (!x.until || x.until >= saT(m.at).slice(0, 10))), locked = m.minutes_status === 'approved', w = govW() && !locked, asm = b.kind === 'assembly';
   const st = await db.rpc('gov_minutes_state', { p_meeting: id }), iNo = i => (items.find(x => x.id === i) || {}).seq, voters = ms.filter(x => !['secretary', 'observer'].includes(x.role)), here = att.filter(a => ['present', 'remote', 'proxy'].includes(a.status) && voters.some(v => v.id === a.member_id)).length;
   const [sh, sq, hold] = asm ? await Promise.all([db.get('gov_share_att', { meeting_id: 'eq.' + id }), db.rpc('gov_share_quorum', { p_meeting: id }), db.get('share_holders', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => [])]) : [[], null, []];
   box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><h2 style="margin:0"><span class="num">${esc(m.no)}</span> · ${esc(b.name || '')}</h2><div class="small muted"><span class="num">${dt16(m.at)}</span>${m.ended_at ? ` – <span class="num">${dt16(m.ended_at).slice(11)}</span>` : ''}${m.place ? ' · ' + esc(m.place) : ''} · ${esc(tr(GM_ST[m.status]))} · ${bdg(...MIN_ST[m.minutes_status])} ${esc(tr('الإصدار'))} <span class="num">${m.minutes_version}</span></div></div>

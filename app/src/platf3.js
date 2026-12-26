@@ -87,7 +87,7 @@ const WH_ST = { ok: ['وصلت', 'ok'], retry: ['ستُعاد المحاولة',
 async function whLog(ep, after) {
   const draw = async () => {
     const rows = await db.rpc('webhook_log', { p_company: S.cid, p_endpoint: ep.id });
-    const ts = v => v ? `<span class="num">${esc(String(v).slice(0, 16).replace('T', ' '))}</span>` : '—';
+    const ts = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
     return `<p class="muted small" style="margin-top:0" dir="ltr">${esc(ep.url)}</p>
       <p class="muted small">${esc(tr('إذا لم يرد رابطك بنجاح يُعاد الإرسال بعد دقيقة ثم 5 دقائق ثم 30 دقيقة ثم ساعتين ثم 6 ثم 12 ثم 24 ساعة (8 محاولات)، ثم يُحفظ في «لم يُرسل» لتعيد إرساله بنفسك.'))}</p>
       ${tbl([{ t: 'الوقت', h: r => ts(r.created_at) }, { t: 'الحدث', h: r => `<span class="num small" dir="ltr">${esc(r.event)}</span>` },

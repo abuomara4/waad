@@ -102,7 +102,7 @@ async function firmInbox(box, me) {
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     ${tbl([{ t: 'المنشأة', h: r => `<b data-nt>${esc(r.company)}</b>` }, { t: 'الموضوع', h: r => `<span data-nt>${esc(r.subject)}</span>${unr[r.id] ? ` <span class="badge wait"><span class="num">${unr[r.id]}</span> ${esc(tr('جديد'))}</span>` : r.waiting && r.status !== 'closed' ? ` <span class="badge wait">${esc(tr('بانتظار ردكم'))}</span>` : ''}` },
       { t: 'المحامي المكلف', h: r => r.assignee ? `<span data-nt>${esc(r.assignee)}</span>` : '—' }, { t: 'الحالة', h: r => `<span class="badge ${LFR_ST[r.status][1]}">${esc(tr(LFR_ST[r.status][0]))}</span>` },
-      { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` }], rs, { onRow: true, empty: 'لا توجد طلبات بعد' })}`;
+      { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at).slice(0, 10))}</span>` }], rs, { onRow: true, empty: 'لا توجد طلبات بعد' })}`;
   bindRows(box, rs, r => lawChat(r.id, me, () => firmPortal(me, 'inbox')));
 }
 
@@ -142,7 +142,7 @@ async function firmProfile(box, me) {
 /* ---------- 0241: the chat between a company and its law firm (both sides), documents and calls ---------- */
 const LAW_STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];   // free public STUN: finds the route only, carries no sound
 const lawFmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
-const lawTime = at => String(at).slice(0, 16).replace('T', ' ');
+const lawTime = at => saT(at);
 const LAW_CALL = { missed: 'مكالمة فائتة', declined: 'مكالمة مرفوضة', failed: 'تعذّر الاتصال المباشر' };
 function lawItem(x, mine) {
   const who = `<div class="small muted"><b data-nt>${esc(x.author || '')}</b> · <span class="num">${esc(lawTime(x.at))}</span></div>`;

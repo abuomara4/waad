@@ -109,7 +109,7 @@ VIEWS['#/opening'] = async page => {
     ${b ? `<div class="card"><h2>${esc(tr('مُدخلة بتاريخ'))} ${fdate(b.date)}</h2><p>${esc(tr('حسابات'))} <b class="num">${s.accounts || 0}</b> · ${esc(tr('عملاء'))} <b class="num">${s.customers || 0}</b> (${money(s.ar || 0)}) · ${esc(tr('موردون'))} <b class="num">${s.suppliers || 0}</b> (${money(s.ap || 0)}) · ${esc(tr('أصناف'))} <b class="num">${s.items || 0}</b> (${money(s.stock || 0)})${n0(s.to_equity) ? ` · ${esc(tr('فرق مُرحّل إلى 3900'))} <b class="num">${money(s.to_equity)}</b>` : ''}</p>
         <button class="btn danger" id="obu">${esc(tr('إلغاء الأرصدة الافتتاحية'))}</button> <span class="muted small">${esc(tr('متاح فقط قبل تسجيل أي عملية أخرى.'))}</span></div>`
     : `<div class="card"><ol class="small" style="line-height:2"><li>${esc(tr('نزّل القالب واملأه: سطر لكل حساب أو عميل أو مورد أو صنف.'))}</li><li>${esc(tr('العملاء والموردون بأسمائهم، يُنشأ الطرف إن لم يكن موجودا. الأصناف برموزها (يجب أن تكون معرّفة).'))}</li>
-        <li>${esc(tr('لا تكتب أرصدة العملاء (1200) والموردين (2100) والمخزون (1300) كأرقام حسابات، تُحسب من التفاصيل.'))}</li><li>${esc(tr('تاريخ الأرصدة يسبق أول عملية في النظام، وعادة نهاية السنة السابقة.'))}</li></ol>
+        <li>${esc(tr('لا تكتب أرصدة العملاء (1200) والموردين (2100) والمخزون (1300) كأرقام حسابات، تُحسب من التفاصيل.'))}</li><li>${esc(tr('الأرصدة لحسابات الميزانية فقط. نتيجة السنة حتى تاريخ الأرصدة تُكتب على الأرباح المبقاة 3200، لا حسابات الإيرادات والمصروفات.'))}</li><li>${esc(tr('تاريخ الأرصدة يسبق أول عملية في النظام، وعادة نهاية السنة السابقة.'))}</li></ol>
         <div class="row"><button class="btn" id="obm">${esc(tr('إدخال يدوي'))}</button><button class="btn" id="obt">تنزيل القالب</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">اختيار الملف<input type="file" id="obf" accept=".xlsx,.csv" hidden></label></div></div><div id="obp"></div>`}`;
   if ($('#obu', page)) $('#obu', page).onclick = async () => { if (!await confirmBox('إلغاء الأرصدة الافتتاحية', tr('يُعكس القيد وحركات المخزون، وتُلغى أرصدة العملاء والموردين الافتتاحية.'), 'إلغاء')) return;
     try { await db.rpc('opening_undo', { p_company: S.cid }); toast('تم'); route(); } catch (e) { toast(e.message); } };
@@ -119,14 +119,27 @@ VIEWS['#/opening'] = async page => {
       [tr('عميل'), tr('مؤسسة مثال'), '', '', '12000', '2026-01-31', 'INV-88', '', '', '', ''], [tr('مورد'), tr('مورد مثال'), '', '', '4000', '', '', '', '', '', ''], [tr('صنف'), 'P-001', '', '', '', '', '', '20', '150', '', '']]));
     a.download = 'waad-opening-balances.xlsx'; document.body.appendChild(a); a.click(); a.remove(); };
   // the review before posting (from the file or the manual entry): totals and the balance check
-  const preview = rows => {
+  const preview = async (rows, rolled) => {
+    const [acl, its, brs] = await Promise.all([accounts(), db.get('items', Object.assign(C(), { type: 'eq.stock', select: 'code' })).catch(() => null), db.get('branches', Object.assign(C(), { select: 'id,code' })).catch(() => null)]);
+    const am = {}; acl.forEach(a => am[a.code] = a);
+    // 0366: what the posting would refuse, said beside each row now
+    const pr = IMP66.opening(rows, am, its && new Set(its.map(x => x.code)), brs && new Set(brs.flatMap(b => [String(b.code).toUpperCase(), String(b.id).toUpperCase()]))), prm = new Map();
+    pr.forEach(x => prm.set(rows[x.i], (prm.get(rows[x.i]) || []).concat(x)));
+    const WHY = { pl: 'حساب إيرادات أو مصروفات', header: 'حساب رئيسي، اختر حسابا فرعيا', detail: 'يُحسب من تفاصيل العملاء والموردين والأصناف', missing: 'رقم حساب غير موجود', item: 'الصنف غير موجود أو ليس مخزنيا', branch: 'الفرع غير موجود', amount: 'المبلغ أو الكمية غير صحيحة', name: 'اكتب الاسم' };
+    const fixN = [...prm.values()].filter(l => l.some(x => x.why !== 'pl')).length;
     const dr = rows.reduce((a, r) => a + (r.t === 'acc' ? r.d : r.t === 'cust' ? r.amount : r.t === 'item' ? r.qty * r.cost : 0), 0), cr = rows.reduce((a, r) => a + (r.t === 'acc' ? r.c : r.t === 'supp' ? r.amount : 0), 0), diff = r2(dr - cr);
     const lastYear = fyPrevEnd(), p = $('#obp', page);
     p.innerHTML = `<div class="card"><h2>${esc(tr('مراجعة قبل الترحيل'))}</h2>
-      ${tbl([{ t: 'النوع', h: r => esc(tr({ acc: 'حساب', cust: 'عميل', supp: 'مورد', item: 'صنف' }[r.t])) }, { t: 'الرمز أو الاسم', h: r => esc(r.a || r.name || r.code) }, { t: 'مدين', r: 1, h: r => money(r.t === 'acc' ? r.d : r.t === 'cust' ? r.amount : r.t === 'item' ? r.qty * r.cost : 0) }, { t: 'دائن', r: 1, h: r => money(r.t === 'acc' ? r.c : r.t === 'supp' ? r.amount : 0) }], rows,
-        { foot: `<td colspan="2">${esc(tr('الإجمالي'))} ${Math.abs(diff) < 0.005 ? `<span class="badge ok">${esc(tr('متوازن'))}</span>` : `<span class="badge bad">${esc(tr('الفرق'))} ${money(diff)}</span>`}</td><td class="r num">${money(dr)}</td><td class="r num">${money(cr)}</td>` })}
+      ${tbl([{ t: 'النوع', h: r => esc(tr({ acc: 'حساب', cust: 'عميل', supp: 'مورد', item: 'صنف' }[r.t])) }, { t: 'الرمز أو الاسم', h: r => esc(r.a || r.name || r.code) }, { t: 'مدين', r: 1, h: r => money(r.t === 'acc' ? r.d : r.t === 'cust' ? r.amount : r.t === 'item' ? r.qty * r.cost : 0) }, { t: 'دائن', r: 1, h: r => money(r.t === 'acc' ? r.c : r.t === 'supp' ? r.amount : 0) }, ...(pr.length ? [{ t: 'الملاحظات', h: r => (prm.get(r) || []).map(x => `<span class="bad">${esc(tr(WHY[x.why]))}${x.why === 'branch' ? ' ' + esc(x.code) : ''}</span>`).join('، ') || '<span class="ok">✓</span>' }] : [])], pr.length ? rows.filter(r => prm.has(r)).concat(rows.filter(r => !prm.has(r))) : rows,
+        { foot: `<td colspan="2">${esc(tr('الإجمالي'))} ${Math.abs(diff) < 0.005 ? `<span class="badge ok">${esc(tr('متوازن'))}</span>` : `<span class="badge bad">${esc(tr('الفرق'))} ${money(diff)}</span>`}</td><td class="r num">${money(dr)}</td><td class="r num">${money(cr)}</td>${pr.length ? '<td></td>' : ''}` })}
+      ${pr.some(x => x.why === 'pl') ? `<div class="note warn" id="obpl"><b>${esc(tr('في الملف إيرادات أو مصروفات، والأرصدة الافتتاحية لحسابات الميزانية فقط.'))}</b>
+        <p class="small" style="margin:6px 0">${esc(tr('إن كنت تنتقل في منتصف السنة: تُجمع إيرادات السنة ومصروفاتها حتى تاريخ الأرصدة في سطر واحد، هو نتيجة السنة، على حساب الأرباح المبقاة 3200.'))}</p>
+        <button type="button" class="btn pri" id="obyr">${esc(tr('اجمعها في الأرباح المبقاة'))}</button></div>` : ''}
+      ${fixN ? `<div class="err">${esc(tr('أسطر تحتاج تصحيحا قبل الترحيل'))}: <span class="num">${fixN}</span></div>` : ''}
+      ${rolled ? `<div class="note small" id="obyn">${esc(tr('نتيجة السنة حتى الآن على الأرباح المبقاة'))}: <b class="num">${money(rolled.v)}</b>. ${esc(tr('ولتظهر السنة كاملة في قائمة الدخل، سجّل بعد الترحيل قيد يومية بتاريخ الأرصدة نفسه: المصروفات مدينة والإيرادات دائنة بمبالغها حتى ذلك التاريخ، والفرق على 3200.'))}</div>` : ''}
       <div class="fg" style="margin-top:12px">${field('تاريخ الأرصدة', `<input type="date" id="obd" value="${lastYear}" max="${today()}">`)}${Math.abs(diff) >= 0.005 ? `<label class="row small wide" style="gap:6px"><input type="checkbox" id="obe" style="width:auto">${esc(tr('رحّل الفرق إلى حساب «أرصدة افتتاحية» 3900 لمراجعته لاحقا'))}</label>` : ''}</div>
-      <div class="row" style="margin-top:12px"><button class="btn pri" id="obg">${esc(tr('ترحيل الأرصدة'))}</button></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="obg" ${pr.length ? 'disabled' : ''}>${esc(tr('ترحيل الأرصدة'))}</button></div></div>`;
+    if ($('#obyr', p)) $('#obyr', p).onclick = () => { const y = IMP66.yearResult(rows, am); preview(y.rows, { v: y.result }).catch(er => toast(er.message)); };
     $('#obg', p).onclick = async ev => { try { await busy(ev.target, () => db.rpc('opening_post', { p_company: S.cid, p_date: $('#obd', p).value, p_rows: rows, p_to_equity: !!($('#obe', p) && $('#obe', p).checked) })); toast(tr('رُحّلت الأرصدة الافتتاحية')); route(); } catch (er) { toast(er.message); } };
   };
   $('#obm', page).onclick = async () => {
@@ -153,8 +166,7 @@ VIEWS['#/opening'] = async page => {
         return k === 'acc' ? { t: k, a: n, d: n0($('.obdr', tr).value), c: n0($('.obcr', tr).value) } : k === 'cust' ? { t: k, name: n, amount: n0($('.obdr', tr).value), due: null, ref: null }
           : k === 'supp' ? { t: k, name: n, amount: n0($('.obcr', tr).value), due: null, ref: null } : { t: k, code: n, qty: n0($('.obq', tr).value), cost: n0($('.obc', tr).value), expiry: null }; }).filter(Boolean);
       if (!rows.length) throw new Error(tr('أضف سطرا واحدا على الأقل'));
-      const bad = rows.find(r => r.t === 'acc' && !acc.some(a => a.code === r.a)); if (bad) throw new Error(tr('رقم حساب غير موجود') + ': ' + bad.a);
-      preview(rows); } catch (er) { showErr($('#oberr', p), er); } };
+      preview(rows).catch(er => showErr($('#oberr', p), er)); } catch (er) { showErr($('#oberr', p), er); } };
   };
   $('#obf', page).onchange = async e => {
     const file = e.target.files[0]; if (!file) return; const buf = await file.arrayBuffer();
@@ -169,7 +181,7 @@ VIEWS['#/opening'] = async page => {
         const l = rows[rows.length - 1]; if (Object.values(l).some(x => typeof x === 'number' && isNaN(x))) { rows.pop(); bad.push((i + 2) + ': ' + tr('رقم غير صحيح')); } });
       if (bad.length) throw new Error(bad.slice(0, 8).join(' · '));
       if (!rows.length) throw new Error('الملف فارغ');
-      preview(rows);
+      await preview(rows);
     } catch (er) { $('#obp', page).innerHTML = `<div class="err">${esc(er.message)}</div>`; }
   };
 };

@@ -18,7 +18,7 @@ const KEY_ST = { available: ['متاح', 'ok'], issued: ['مسلّم', 'info'], 
 const SUG_C = { process: 'إجراءات العمل', cost: 'خفض التكاليف', service: 'خدمة العملاء', safety: 'السلامة', workplace: 'بيئة العمل', tech: 'التقنية', other: 'أخرى' };
 const SUG_ST = { new: ['جديد', 'wait'], review: ['قيد الدراسة', 'info'], accepted: ['مقبول', 'ok'], rejected: ['غير مقبول', 'bad'], done: ['نُفّذ', 'ok'] };
 const admrB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
-const dtm = v => v ? `<span class="num">${esc(String(v).slice(0, 16).replace('T', ' '))}</span>` : '—';
+const dtm = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
 
 /* ----- the menu and the bell (admin8.js admNav / admNavEmp / admNotifs call these) ----- */
 function admrNav(it) {

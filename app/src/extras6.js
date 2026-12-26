@@ -13,7 +13,7 @@ VIEWS['#/shoporders'] = async (page, arg, q) => {
       { t: 'الأصناف', h: r => r.lines.map(l => esc(l.name) + ' × ' + qtyTxt(l.qty)).join('، ') }, { t: 'التقدير', r: 1, h: r => money(r.est_total) }, { t: 'التاريخ', h: r => x5Time(r.created_at) },
       { t: 'الحالة', h: r => `<span class="badge ${SS[r.status][1]}">${esc(tr(SS[r.status][0]))}</span>` },
       // 0310: the promised delivery date (late in red) and, once delivered, the end of the company's return period
-      { t: 'التسليم', h: r => r.delivered_at ? `<span class="badge ok">${esc(tr('سُلّم'))}</span> ${fdate(String(r.delivered_at).slice(0, 10))}${r.return_until ? `<div class="small muted">${esc(tr('الإرجاع حتى'))} ${fdate(r.return_until)}</div>` : ''}`
+      { t: 'التسليم', h: r => r.delivered_at ? `<span class="badge ok">${esc(tr('سُلّم'))}</span> ${fdate(saT(r.delivered_at).slice(0, 10))}${r.return_until ? `<div class="small muted">${esc(tr('الإرجاع حتى'))} ${fdate(r.return_until)}</div>` : ''}`
         : r.deliver_by ? `<span class="${r.status === 'accepted' && r.deliver_by < today() ? 'bad' : 'muted'} small">${esc(tr('قبل'))} ${fdate(r.deliver_by)}</span>` : '—' }], ls, { empty: 'لا توجد طلبات', onRow: true })}`;
   $('#shset', page).onclick = () => { const base = siteBase(), link = c.shop_key ? base + 'shop.html?k=' + c.shop_key : '';
     const d = modal(tr('إعداد المتجر'), `<label class="row" style="gap:6px"><input type="checkbox" id="shon" style="width:auto" ${c.shop_key ? 'checked' : ''}> ${esc(tr('تفعيل المتجر'))}</label>
@@ -105,7 +105,7 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
       ${field('قائمة الفحص (سطر لكل بند)', `<textarea name="cl" rows="3">${esc(j ? j.checklist.map(c => c.t).join('\n') : '')}</textarea>`, 'wide')}
       ${j ? `<label class="row small" style="gap:6px"><input type="checkbox" name="cancel" style="width:auto"> ${esc(tr('إلغاء المهمة'))}</label><div class="wide"><button type="button" class="btn sm" id="fjpl">${esc(tr('عنوان العميل المحفوظ وجهازه'))}</button></div>` : ''}</div>`,
     { onOk: async f => { await db.rpc('field_job_save', { p_company: S.cid, p_id: j ? j.id : null, p: { title: f.title, party: f.party, ticket: f.ticket, contact: f.contact, phone: f.phone, address: f.address, lat: f.lat, lng: f.lng,
-        at: f.at ? F56.at(f.at.slice(0, 10), f.at.slice(11, 16)) : '', skill: f.skill, dur: f.dur, assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
+        at: f.at ? F56.at(saT(f.at).slice(0, 10), f.at.slice(11, 16)) : '', skill: f.skill, dur: f.dur, assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
     $('[name=party]', d).onchange = e => { const p = pm[e.target.value]; if (p && !$('[name=phone]', d).value) $('[name=phone]', d).value = p.phone || ''; };
     if ($('#fjpl', d)) $('#fjpl', d).onclick = () => { if (!j.party_id) return toast(tr('اختر العميل واحفظ أولا')); fjPlace(j); }; };
   $('#fjn', page).onclick = () => form(null);

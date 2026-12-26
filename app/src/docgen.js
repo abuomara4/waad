@@ -161,7 +161,7 @@ async function docShareView(token) {
   const box = $('#dsv');
   if (!r || !r.ok) { box.innerHTML = `<h2>${esc(tr('الرابط غير صالح أو انتهت مدته'))}</h2><p class="muted">${esc(tr('اطلب من المرسل رابطا جديدا.'))}</p>`; return; }
   box.className = ''; box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b data-nt>${esc(r.title)}</b> <span class="small muted" data-nt>${esc(r.company || '')}</span></div>
-    <span class="small muted">${esc(tr('متاح حتى'))} <span class="num">${esc(String(r.expires_at).slice(0, 16).replace('T', ' '))}</span></span></div>
+    <span class="small muted">${esc(tr('متاح حتى'))} <span class="num">${esc(saT(r.expires_at))}</span></span></div>
     <iframe id="dsf" sandbox="" title="${esc(r.title)}" style="width:100%;height:78vh;border:1px solid #ddd;border-radius:8px;margin-top:10px;background:#fff"></iframe>
     <p class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="dsp">${esc(tr('طباعة أو حفظ PDF'))}</button></p>`;
   // shown in a frame that runs no scripts; printed from a cleaned copy (no scripts, frames, handlers or javascript: links)

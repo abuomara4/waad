@@ -89,9 +89,9 @@ PV.voice = async page => {
       { t: 'النوع', h: f => esc(tr(f.kind === 'churn' ? 'سبب عدم التجديد' : 'رأي دوري')) },
       { t: 'الدرجة', r: 1, h: f => f.score == null ? '—' : `<span class="badge ${f.score >= 9 ? 'ok' : f.score >= 7 ? 'wait' : 'bad'} num">${f.score}</span>` },
       { t: 'التفاصيل', h: f => `${(f.reasons || []).map(k => `<span class="badge">${esc(tr(RA_WHY[k] || k))}</span>`).join(' ')}${f.comment ? `<div data-nt>${esc(f.comment)}</div>` : ''}` },
-      { t: 'التاريخ', h: f => `<span class="num small">${esc(String(f.at).slice(0, 10))}</span>` }], fb, { empty: 'لا توجد آراء بعد' })}</div>
+      { t: 'التاريخ', h: f => `<span class="num small">${esc(saT(f.at).slice(0, 10))}</span>` }], fb, { empty: 'لا توجد آراء بعد' })}</div>
     <h2>${esc(tr('اقتراحات المشتركين'))}</h2><p class="small muted">${esc(tr('لا يظهر اقتراح للمنشآت الأخرى إلا إذا نشرته، وبالعنوان العام الذي تكتبه دون تفاصيل المنشأة.'))}</p>
-    <div class="card">${tbl([{ t: 'الاقتراح', h: i => `<b data-nt>${esc(i.title)}</b><div class="small muted">${esc(i.company)} · <span class="num">${esc(String(i.created_at).slice(0, 10))}</span></div>${i.body ? `<div class="small" data-nt>${esc(i.body)}</div>` : ''}` },
+    <div class="card">${tbl([{ t: 'الاقتراح', h: i => `<b data-nt>${esc(i.title)}</b><div class="small muted">${esc(i.company)} · <span class="num">${esc(saT(i.created_at).slice(0, 10))}</span></div>${i.body ? `<div class="small" data-nt>${esc(i.body)}</div>` : ''}` },
       { t: 'الأصوات', r: 1, h: i => `<span class="num">${i.votes}</span>` },
       { t: 'الحالة', h: i => `<span class="badge">${esc(tr(RA_IDEA[i.status] || i.status))}</span>${i.shown ? ` <span class="badge ok">${esc(tr('منشور'))}</span>` : ''}` },
       { t: '', h: i => pcan('support') ? `<button type="button" class="btn sm" data-ie="${esc(i.id)}">${esc(tr('تعديل'))}</button>` : '' }], ideas, { empty: 'لا توجد اقتراحات بعد' })}</div>`;

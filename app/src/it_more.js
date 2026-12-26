@@ -543,7 +543,7 @@ const IT_MORE = {
     const IS = { encryption: 'غير مشفر', antivirus: 'بلا مضاد فيروسات', patch: 'تحديثات متأخرة', mdm: 'غير مسجل في الإدارة', stale: 'لم يظهر منذ مدة' };
     // 0340: the data comes from the company's device-management tool by file; say how old it is, and warn when it is older than the company's limit
     if (fr) { const fc = document.createElement('div'); fc.className = 'note' + (fr.late ? ' warn' : ''); fc.style.marginBottom = '12px';
-      fc.innerHTML = `${esc(tr('آخر استيراد من أداة إدارة الأجهزة'))}: <b class="num">${fr.at ? esc(String(fr.at).slice(0, 16).replace('T', ' ')) : esc(tr('لم يُستورد بعد'))}</b>${fr.rows != null ? ' · ' + esc(tr('أجهزة محدّثة')) + ' <span class="num">' + fr.rows + '</span>' : ''}
+      fc.innerHTML = `${esc(tr('آخر استيراد من أداة إدارة الأجهزة'))}: <b class="num">${fr.at ? esc(saT(fr.at)) : esc(tr('لم يُستورد بعد'))}</b>${fr.rows != null ? ' · ' + esc(tr('أجهزة محدّثة')) + ' <span class="num">' + fr.rows + '</span>' : ''}
         ${fr.late ? '<br><b>' + esc(tr('البيانات قديمة: صدّر تقرير الأجهزة من أداتكم (مثل Intune ← الأجهزة ← تصدير) واستورده هنا.')) + '</b>' : ''}
         <div class="row small" style="gap:6px;margin-top:6px;align-items:center">${esc(tr('نبّهني إذا مضى على آخر استيراد أكثر من'))} <input type="number" id="itesd" min="1" max="90" value="${fr.stale_days}" style="width:70px"> ${esc(tr('يوم'))} <button type="button" class="btn sm" id="itess">${esc(tr('حفظ'))}</button></div>`;
       box.appendChild(fc);

@@ -114,7 +114,7 @@ async function hncInspView(page, id) {
         { t: 'النتيجة', h: a => `<span class="badge ${R[a.r][1]}">${esc(tr(R[a.r][0]))}</span>` }, { t: 'ملاحظة', h: a => esc(a.note || '') }], s.answers || [], { page: false, search: false })}</div>
       ${ph.length ? `<div class="card"><h2>${esc(tr('الصور'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${ph.filter(p => /^data:image\/(jpeg|png|webp);base64,/.test(p.data)).map(p => `<figure style="margin:0"><\u0069mg src="${esc(p.data)}" alt="" style="max-width:240px;max-height:240px;border-radius:6px"><figcaption class="small muted">${esc(tr('البند'))} <span class="num">${p.item + 1}</span></figcaption></figure>`).join('')}</div></div>` : ''}
       <div class="card"><h2>${esc(tr('الإجراء التصحيحي'))}</h2><p>${esc(s.action || tr('لم يُسجّل بعد'))}</p><p class="small muted">${esc(tr('المسؤول'))}: ${esc(s.action_owner || '—')} · ${esc(tr('الموعد'))}: ${fdate(s.action_due)}</p>
-        ${s.status === 'closed' && s.closed_at ? `<p>${esc(tr('أُغلقت'))}: <span class="num">${esc(String(s.closed_at).slice(0, 10))}</span> · <span data-nt>${esc(s.closed_name || '')}</span> — ${esc(s.close_note || '')}</p>` : ''}</div></div>`;
+        ${s.status === 'closed' && s.closed_at ? `<p>${esc(tr('أُغلقت'))}: <span class="num">${esc(saT(s.closed_at).slice(0, 10))}</span> · <span data-nt>${esc(s.closed_name || '')}</span> — ${esc(s.close_note || '')}</p>` : ''}</div></div>`;
   hncOn(page, 'sipr', () => printBlock($('#sibody', page), tr('تقرير جولة تفتيش السلامة') + ' — ' + s.checklist_name));
   hncOn(page, 'siact', async () => { const inc = await db.get('safety_incidents', { company_id: 'eq.' + S.cid, select: 'id,occurred_on,description', order: 'occurred_on.desc', limit: 50 }).catch(() => []);
     modal(tr('الإجراء التصحيحي'), `<div class="fg">${field('الإجراء', `<textarea name="action" rows="3" maxlength="2000" required>${esc(s.action || '')}</textarea>`, 'wide')}${field('المسؤول', inp('action_owner', s.action_owner || '', 'maxlength="120"'))}
@@ -214,7 +214,7 @@ VIEWS['#/teamdev'] = async (page, arg, q) => {
 VIEWS['#/teammsg'] = async (page, arg, q) => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const d = await db.rpc('team_msg_list', { p_company: S.cid }), tab = (q && q.get('t')) || 'in', mgr = d.manager;
-  const inbox = d.inbox || [], sent = d.sent || [], tm = x => `<span class="num">${esc(String(x || '').slice(0, 16).replace('T', ' '))}</span>`;
+  const inbox = d.inbox || [], sent = d.sent || [], tm = x => `<span class="num">${esc(saT(x))}</span>`;
   page.innerHTML = hncHead(d.team ? 'رسائل فريقي ومديري' : 'رسائلي مع مديري', 'الإعلانات والرسائل هنا مسجلة بتاريخها ولا تُعدّل ولا تُحذف، ويراها طرفاها فقط.',
       (mgr ? hncBtn('tmw', 'رسالة لمديري', 'pri') : '') + (d.team ? hncBtn('tma', 'إعلان لفريقي', 'pri') : ''))
     + `<div class="tabs" style="margin-bottom:10px"><a href="#/teammsg" class="${tab === 'in' ? 'on' : ''}">${esc(tr('الوارد'))} <span class="num">(${inbox.filter(x => !x.read).length})</span></a><a href="#/teammsg?t=out" class="${tab === 'out' ? 'on' : ''}">${esc(tr('ما أرسلته'))}</a></div>

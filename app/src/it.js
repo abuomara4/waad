@@ -29,7 +29,7 @@ const IT_DEF_MATRIX = { high: { high: 'urgent', medium: 'high', low: 'normal' },
 const itTeam = () => has('owner', 'admin') || !!S.itTeam;
 const itPriBadge = p => `<span class="badge ${p === 'urgent' ? 'bad' : p === 'high' ? 'wait' : ''}">${esc(tr(IT_PRI[p]))}</span>`;
 const itStBadge = (t) => `<span class="badge ${['resolved', 'closed'].includes(t.status) ? 'ok' : t.due_at && new Date(t.due_at) < new Date() ? 'bad' : 'wait'}">${esc(tr(IT_ST[t.status]))}</span>`;
-const itDT = v => v ? `<span class="num">${esc(String(v).slice(0, 16).replace('T', ' '))}</span>` : '—';
+const itDT = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
 const itSel = (name, map, v, extra = '') => `<select name="${name}" ${extra}>${Object.entries(map).map(([k, x]) => opt(k, tr(x), v)).join('')}</select>`;
 // the service-level state of a ticket: first response and resolution, each on time or late
 function itSla(t) {
@@ -93,7 +93,7 @@ async function itTicketView(t) {
     ${t.form ? `<div class="small">${Object.entries(t.form).map(([k, v]) => `<div>${esc(k === 'level' ? tr('المستوى') : k === 'days' ? tr('المدة بالأيام') : k)}: <b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     ${t.csat_note ? `<p class="small">${esc(tr('تعليق التقييم'))}: ${esc(t.csat_note)}</p>` : ''}
     ${tasks.length ? `<h3>${esc(tr('خطوات التنفيذ'))} <span class="badge num">${tasks.filter(k => k.done).length} / ${tasks.length}</span></h3>${tasks.map(k => `<label class="small" style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-itk="${k.id}" ${k.done ? 'checked' : ''} ${team ? '' : 'disabled'}> ${esc(k.title)}${k.done_by_name ? ` <span class="muted">(${esc(k.done_by_name)})</span>` : ''}</label>`).join('')}` : ''}
-    <h3>${esc(tr('المتابعة'))}</h3>${notes.length ? notes.map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(n.by_name || '')}</b> <span class="muted num">${esc(String(n.at).slice(0, 16).replace('T', ' '))}</span><div style="white-space:pre-wrap" data-xm="it:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(n.body)}</div></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد'))}</p>`}
+    <h3>${esc(tr('المتابعة'))}</h3>${notes.length ? notes.map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(n.by_name || '')}</b> <span class="muted num">${esc(saT(n.at))}</span><div style="white-space:pre-wrap" data-xm="it:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(n.body)}</div></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد'))}</p>`}
     <div id="itfb" style="margin-top:8px"></div>
     ${mine && done && !t.csat ? `<div class="card" style="margin-top:10px"><b>${esc(tr('قيّم الحل'))}</b><div class="row" style="gap:4px;margin:6px 0" role="radiogroup" aria-label="${esc(tr('قيّم الحل'))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn sm" data-itr="${n}" aria-label="${n}">${'★'.repeat(n)}</button>`).join('')}</div>
       ${field('تعليق (اختياري)', `<input id="itrn" maxlength="1000">`)}</div>` : ''}
@@ -179,7 +179,7 @@ VIEWS['#/myit'] = async page => {
     ${cat.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('اطلب خدمة'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${cat.map(c => `<button type="button" class="btn" data-itcat="${c.id}" title="${esc(c.description || '')}">${esc(c.name)}</button>`).join('')}</div></div>` : ''}
     <div class="card" id="itmine"><h2>${esc(tr('طلباتي'))}</h2>${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>` }, { t: 'الموضوع', h: t => esc(t.subject) + `<div class="small muted">${esc(tr(IT_CAT[t.category]))}</div>` },
       { t: 'الأولوية', h: t => itPriBadge(t.priority) }, { t: 'الحالة', h: t => itStBadge(t) + (t.status === 'resolved' && !t.csat ? ` <span class="badge wait">${esc(tr('قيّم الحل'))}</span>` : '') + (t.csat ? ' ' + itStars(t.csat) : '') },
-      { t: 'التاريخ', h: t => `<span class="num">${esc(String(t.created_at).slice(0, 10))}</span>` }], tk, { onRow: true, empty: 'لا توجد طلبات', cards: true })}</div>
+      { t: 'التاريخ', h: t => `<span class="num">${esc(saT(t.created_at).slice(0, 10))}</span>` }], tk, { onRow: true, empty: 'لا توجد طلبات', cards: true })}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('أجهزتي'))}</h2>${tbl([{ t: 'الجهاز', h: a => `<b class="num">${esc(a.tag)}</b> ${esc(tr(IT_KIND[a.kind]))}<div class="small muted">${esc([a.brand, a.model].filter(Boolean).join(' '))}</div>` }, { t: 'منذ', h: a => fdate(a.assigned_on) }], as, { empty: 'لا توجد أجهزة مسجلة باسمك' })}
         <p class="small muted">${esc(tr('توقيع استلام الأجهزة في «توقيعاتي».'))} <a href="#/sign">${esc(tr('توقيعاتي'))}</a></p></div>

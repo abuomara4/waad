@@ -60,7 +60,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     net += lb.net; const vat = r2(vatByRate(vr.concat(lb.vr)) + lb.vat); return { net: r2(net), vat, total: r2(net + vat), disc: r2(disc) }; };
   const addLabel = sc => { cart.push({ it: sc.it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); draw(); };
   const okDisc = (d, it) => mgr || d <= (it ? extra(it) : 0) + lim + 0.0001;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(String(shift.opened_at).slice(11, 16))}</span></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(saT(shift.opened_at).slice(11))}</span></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${headBtns}${typeof posRetBtns === 'function' ? posRetBtns() : ''}<button type="button" class="btn danger" id="pcl">${esc(tr('إغلاق الوردية'))}</button></div></div>
     <div class="pos" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr);gap:14px">
       <div><div class="row" style="gap:8px;margin-bottom:10px"><input id="psc" aria-label="${esc(tr('بحث عن صنف'))}" placeholder="${esc(tr('امسح الباركود أو اكتب اسم الصنف أو رمزه'))}" autocomplete="off" style="flex:1">
@@ -235,7 +235,7 @@ function posZ(s) {
   const c = S.company || {}, ln = (t, v) => `<div style="display:flex;justify-content:space-between"><span>${t}</span><span class="num">${v}</span></div>`;
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
   w.innerHTML = `<div style="text-align:center"><div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div><div style="font-weight:700;margin-top:2mm">تقرير إغلاق الوردية<br>Shift Z report</div>
-      <div><span class="num">${esc(s.no)}</span> · ${esc(s.cashier || '')}</div><div class="num">${esc(String(s.opened_at || '').slice(0, 16).replace('T', ' '))} → ${esc(String(s.closed_at || '').slice(0, 16).replace('T', ' '))}</div></div>
+      <div><span class="num">${esc(s.no)}</span> · ${esc(s.cashier || '')}</div><div class="num">${esc(saT(s.opened_at))} → ${esc(saT(s.closed_at))}</div></div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الفواتير Invoices', s.invoices)}${ln('المبيعات Sales', money(s.gross))}${ln('الخصومات Discounts', money(s.discounts))}
       ${ln('شبكة Card', money(s.card))}${ln('شيكات Cheques', money(s.cheque))}${ln('آجل Credit', money(s.credit))}${ln('نقد البداية Float', money(s.opening_float))}${ln('نقدا Cash', money(s.cash))}${n0(s.refunds) ? ln('المرتجعات المردودة Refunds', money(s.refunds)) : ''}</div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm;font-weight:700">${ln('المتوقع Expected', money(s.expected_cash))}${ln('المعدود Counted', money(s.counted_cash))}${ln('الفرق Difference', money(s.difference))}</div>
@@ -246,7 +246,7 @@ function posZ(s) {
 async function posHistory() {
   const mgr = has('owner', 'admin', 'finance');
   const rows = await db.get('pos_shifts', Object.assign({ company_id: 'eq.' + S.cid, order: 'opened_at.desc', limit: 40 }, mgr ? {} : { opened_by: 'eq.' + posUid() }));
-  const d = modal(tr('سجل الورديات'), tbl([{ t: 'الوردية', h: s => `<span class="num">${esc(s.no)}</span>` }, { t: 'الفتح', h: s => `<span class="num">${esc(String(s.opened_at).slice(0, 16).replace('T', ' '))}</span>` },
+  const d = modal(tr('سجل الورديات'), tbl([{ t: 'الوردية', h: s => `<span class="num">${esc(s.no)}</span>` }, { t: 'الفتح', h: s => `<span class="num">${esc(saT(s.opened_at))}</span>` },
     { t: 'الحالة', h: s => `<span class="badge ${s.status === 'open' ? 'info' : ''}">${esc(tr(s.status === 'open' ? 'مفتوحة' : 'مغلقة'))}</span>` }, { t: 'المبيعات', r: 1, h: s => s.gross != null ? money(s.gross) : '—' },
     { t: 'نقدا', r: 1, h: s => s.cash != null ? money(s.cash) : '—' }, { t: 'شبكة', r: 1, h: s => s.card != null ? money(s.card) : '—' }, { t: 'شيكات', r: 1, h: s => s.cheque != null ? money(s.cheque) : '—' },
     { t: 'الفرق', r: 1, h: s => s.difference == null ? '—' : `<span class="${n0(s.difference) ? 'bad' : 'ok'}">${money(s.difference)}</span>` },

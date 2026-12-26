@@ -15,9 +15,9 @@ VIEWS['#/support'] = async page => {
       <div id="superr"></div><button class="btn pri" id="supb" style="margin-top:10px">${esc(tr('إرسال'))}</button></form>
     <div class="card"><h2>${esc(tr('طلباتك'))}</h2>
       ${rows.length ? rows.map(r => `<details class="supi"${r.reply && r.status === 'answered' ? ' open' : ''}><summary><span class="badge ${SUP_ST[r.status][1]}">${esc(tr(SUP_ST[r.status][0]))}</span>
-          <b data-nt>${esc(r.subject)}</b> <span class="small muted">${esc(tr(SUP_KIND[r.kind]))} · <span class="num">${esc(String(r.created_at).slice(0, 10))}</span></span></summary>
+          <b data-nt>${esc(r.subject)}</b> <span class="small muted">${esc(tr(SUP_KIND[r.kind]))} · <span class="num">${esc(saT(r.created_at).slice(0, 10))}</span></span></summary>
         <div class="supb" data-nt>${esc(r.body)}</div>
-        ${r.reply ? `<div class="supr"><div class="small muted">${esc(tr('رد فريق وعد'))} · <span class="num">${esc(String(r.replied_at || '').slice(0, 10))}</span></div><div data-nt>${esc(r.reply)}</div></div>` : ''}</details>`).join('')
+        ${r.reply ? `<div class="supr"><div class="small muted">${esc(tr('رد فريق وعد'))} · <span class="num">${esc(saT(r.replied_at).slice(0, 10))}</span></div><div data-nt>${esc(r.reply)}</div></div>` : ''}</details>`).join('')
         : `<div class="empty">${esc(tr('لم ترسل أي طلبات دعم بعد.'))}</div>`}</div>`;
   if (ask) { $('#supf [name=subject]', page).value = typeof ask === 'string' ? ask : ask.subject || ''; const ta = $('#supf [name=body]', page); if (ask.body) ta.value = ask.body;
     if (ask.kind === 'sales') ta.placeholder = tr('اكتب ما تحتاجه: الباقة أو القسم، وعدد المستخدمين والموظفين، ورقم جوال للتواصل. فريق وعد يتصل بك لتوقيع العقد.');
