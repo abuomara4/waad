@@ -85,11 +85,11 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
   const tabs = archTabs(); if (!tabs.length) { page.innerHTML = `<div class="note">${esc(tr('لا يوجد أرشيف متاح لصلاحياتك.'))}</div>`; return; }
   const k = (qs && qs.get('s') && tabs.find(x => x.k === qs.get('s'))) ? qs.get('s') : tabs[0].k, tab = tabs.find(x => x.k === k), boss = has('owner', 'admin');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأرشيف'))}</h1><div class="muted">${esc(tr('ما انتهى في كل قسم يُجمع هنا تلقائيا، وما أرشفته بنفسك تسترجعه متى شئت، ومستندات القسم بأي صيغة: PDF وWord وExcel وصور وغيرها.'))}</div></div>
-      <button class="btn pri" id="arnew">+ ${esc(tr('مستند للأرشيف'))}</button></div>
+      <button class="btn pri" id="arnew" disabled>+ ${esc(tr('مستند للأرشيف'))}</button></div>
     <div class="tabs" role="tablist">${tabs.map(x => `<a role="tab" class="tab${x.k === k ? ' on' : ''}" aria-selected="${x.k === k}" href="#/archive?s=${x.k}">${esc(tr(x.t))}</a>`).join('')}</div>
     <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap"><input type="search" id="arq" placeholder="${esc(tr('بحث في الأرشيف'))}" aria-label="${esc(tr('بحث في الأرشيف'))}" style="max-width:280px">
       <select id="ary" aria-label="${esc(tr('السنة'))}" style="width:auto"><option value="">${esc(tr('كل السنوات'))}</option></select>
-      <span style="flex:1"></span><button class="btn sm" data-ex="xlsx">Excel</button><button class="btn sm" data-ex="doc">Word</button><button class="btn sm" data-ex="csv">CSV</button><button class="btn sm" data-ex="pdf">PDF</button></div>
+      <span style="flex:1"></span><button class="btn sm" data-ex="xlsx" disabled>Excel</button><button class="btn sm" data-ex="doc" disabled>Word</button><button class="btn sm" data-ex="csv" disabled>CSV</button><button class="btn sm" data-ex="pdf" disabled>PDF</button></div>
     <div id="arbody"><p class="muted">${esc(tr('جارٍ التحميل…'))}</p></div>`;
   const [auto, man, docs, emps, parties] = await Promise.all([archAuto(k), archManual(k),
     db.get('archive_docs', { company_id: 'eq.' + S.cid, section: 'eq.' + k, order: 'created_at.desc', select: 'id,title,doc_date,ref,note,employee_id,party_id,file_name,mime,size,created_at,doc_kind' }).catch(() => []),
@@ -129,6 +129,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
       return archDl(new Blob(['﻿' + html], { type: 'application/msword' }), name + '.doc'); }
     const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الأرشيف') + ' · ' + tr(tab.t)) + c.innerHTML; printWith(doc, '@page{size:A4 landscape;margin:10mm}'); });
   // a document of any common format into this department's archive
+  $$('#arnew,[data-ex]', page).forEach(x => { x.disabled = false; });   // they wait for the records: greyed until these are here
   $('#arnew', page).onclick = () => {
     const sel = k === 'hr' ? field('الموظف (اختياري)', `<select name="emp"><option value="">—</option>${Object.values(emps).sort((a, b) => archName(a).localeCompare(archName(b))).map(e => opt(e.id, archName(e) + (e.end_date && e.end_date < today() ? ' (' + tr('سابق') + ')' : ''))).join('')}</select>`)
       : ['sales', 'purch'].includes(k) ? field(k === 'sales' ? 'العميل (اختياري)' : 'المورد (اختياري)', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, archName(p))).join('')}</select>`) : '';

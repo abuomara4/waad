@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="63c9024799f5">
+<meta name="waad-build" content="2a0e07a1e991">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-yG7gj6NIZpQAO6J9S5ulh7TmmgxcAxsTjfD/kgFtQiQ=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'sha256-zi76afiIribUNftKV+DIFl++aUk0rtPXASZhbsKbyok=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-wyaUCqTMkBHrnnHNSisi/8l62NU/P3M2Ry+j8UREphM=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'sha256-zi76afiIribUNftKV+DIFl++aUk0rtPXASZhbsKbyok=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -11598,7 +11598,7 @@ async function itemsAll() { const [rows, st] = await Promise.all([db.get('items'
 const IT_FLAGS = [['', 'كل الأصناف'], ['stock', 'مخزنية'], ['service', 'خدمات'], ['low', 'وصلت حد إعادة الطلب'], ['zero', 'بلا رصيد'], ['held', 'محجوز منها للجودة'], ['inactive', 'موقوفة']];
 VIEWS['#/items'] = async (page, arg, q) => {
   const cur = { q: (q && q.get('q')) || '', f: (q && q.get('f')) || '', o: +((q && q.get('o')) || 0) };   // 0308: the server searches and sends fifty at a time
-  const [pg, wm, ro, rs, iu] = await Promise.all([db.rpc('items_page', { p_company: S.cid, p_q: cur.q || null, p_flag: cur.f || null, p_off: cur.o, p_lim: 50 }).then(r => r && r.rows ? r : itemsAll(), () => itemsAll()), whMap(),   // itemsAll: the public demo has only its recorded lists
+  const [pc, pg, wm, ro, rs, iu] = await Promise.all([can('items') ? db.rpc('my_price_can', { p_company: S.cid }).catch(() => null) : null, db.rpc('items_page', { p_company: S.cid, p_q: cur.q || null, p_flag: cur.f || null, p_off: cur.o, p_lim: 50 }).then(r => r && r.rows ? r : itemsAll(), () => itemsAll()), whMap(),   // itemsAll: the public demo has only its recorded lists
     can('stock') || can('purch') ? db.rpc('reorder_list', { p_company: S.cid }).catch(() => []) : [],
     typeof stockReservedMap === 'function' ? stockReservedMap() : {}, can('stock') ? db.rpc('stock_invoiced_undelivered', { p_company: S.cid }).catch(() => []) : []]);
   const items = pg.rows, st = {}; items.forEach(i => { if (i._by) { const q8 = Object.values(i._by).reduce((a, x) => a + n0(x), 0); if (Object.keys(i._by).length) st[i.id] = { qty: q8, value: n0(i._val), by: i._by }; } });
@@ -11620,7 +11620,7 @@ VIEWS['#/items'] = async (page, arg, q) => {
       items, { empty: cur.q || cur.f ? 'لا توجد أصناف بهذا البحث' : 'لا توجد أصناف', onRow: can('items') })}`;
   pgBind(page, '#/items', cur);
   // 0368: the list price and the VAT rate are what a discount is measured against: who sells and does not approve discounts sees them, no more
-  const pc = can('items') ? await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null) : null, locked = it => !!it && n0(it.sale_price) !== 0 && pc === false;
+  const locked = it => !!it && n0(it.sale_price) !== 0 && pc === false;
   const form = it => modal(it ? 'تعديل صنف' : 'صنف جديد', `<div class="fg">${field('الرمز', inp('code', it ? it.code : 'IT-' + String(pg.total + 1).padStart(3, '0'), 'dir="ltr"'))}${field('الاسم', inp('name', it && it.name))}${enF('name_en', it && it.name_en)}
       ${field('النوع', `<select name="type" ${it ? 'disabled' : ''}>${opt('stock', 'مخزني', it && it.type)}${opt('service', 'خدمة', it && it.type)}</select>`)}${field('الوحدة', inp('unit', it && it.unit))}${field('التصنيف', inp('category', it && it.category, 'list="icats"') + `<datalist id="icats">${pg.cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`)}${field('الباركود', inp('barcode', it && it.barcode, 'dir="ltr" maxlength="32"'))}${field('رقم الصنف في الميزان (PLU)', inp('plu', it && it.plu, 'dir="ltr" maxlength="8" inputmode="numeric" pattern="[0-9]*" placeholder="—"'))}
       ${field('سعر البيع', inp('sale_price', it ? it.sale_price : '', 'type="number" step="any" min="0"' + (locked(it) ? ' readonly' : '')) + (locked(it) ? `<div class="small muted" data-plock>${esc(tr('السعر ونسبة الضريبة يغيّرهما من لديه صلاحية «تعديل أسعار البيع»'))}</div>` : ''))}${field('الضمان الإضافي من المنشأة (شهرا)', inp('warranty_months', it ? it.warranty_months : '', 'type="number" min="1" max="120" placeholder="—"'))}${field('سعر الشراء الافتراضي', inp('purchase_price', it && it.purchase_price, 'type="number" step="0.01" min="0"'))}
@@ -17845,11 +17845,11 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
   const tabs = archTabs(); if (!tabs.length) { page.innerHTML = `<div class="note">${esc(tr('لا يوجد أرشيف متاح لصلاحياتك.'))}</div>`; return; }
   const k = (qs && qs.get('s') && tabs.find(x => x.k === qs.get('s'))) ? qs.get('s') : tabs[0].k, tab = tabs.find(x => x.k === k), boss = has('owner', 'admin');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأرشيف'))}</h1><div class="muted">${esc(tr('ما انتهى في كل قسم يُجمع هنا تلقائيا، وما أرشفته بنفسك تسترجعه متى شئت، ومستندات القسم بأي صيغة: PDF وWord وExcel وصور وغيرها.'))}</div></div>
-      <button class="btn pri" id="arnew">+ ${esc(tr('مستند للأرشيف'))}</button></div>
+      <button class="btn pri" id="arnew" disabled>+ ${esc(tr('مستند للأرشيف'))}</button></div>
     <div class="tabs" role="tablist">${tabs.map(x => `<a role="tab" class="tab${x.k === k ? ' on' : ''}" aria-selected="${x.k === k}" href="#/archive?s=${x.k}">${esc(tr(x.t))}</a>`).join('')}</div>
     <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap"><input type="search" id="arq" placeholder="${esc(tr('بحث في الأرشيف'))}" aria-label="${esc(tr('بحث في الأرشيف'))}" style="max-width:280px">
       <select id="ary" aria-label="${esc(tr('السنة'))}" style="width:auto"><option value="">${esc(tr('كل السنوات'))}</option></select>
-      <span style="flex:1"></span><button class="btn sm" data-ex="xlsx">Excel</button><button class="btn sm" data-ex="doc">Word</button><button class="btn sm" data-ex="csv">CSV</button><button class="btn sm" data-ex="pdf">PDF</button></div>
+      <span style="flex:1"></span><button class="btn sm" data-ex="xlsx" disabled>Excel</button><button class="btn sm" data-ex="doc" disabled>Word</button><button class="btn sm" data-ex="csv" disabled>CSV</button><button class="btn sm" data-ex="pdf" disabled>PDF</button></div>
     <div id="arbody"><p class="muted">${esc(tr('جارٍ التحميل…'))}</p></div>`;
   const [auto, man, docs, emps, parties] = await Promise.all([archAuto(k), archManual(k),
     db.get('archive_docs', { company_id: 'eq.' + S.cid, section: 'eq.' + k, order: 'created_at.desc', select: 'id,title,doc_date,ref,note,employee_id,party_id,file_name,mime,size,created_at,doc_kind' }).catch(() => []),
@@ -17889,6 +17889,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
       return archDl(new Blob(['﻿' + html], { type: 'application/msword' }), name + '.doc'); }
     const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الأرشيف') + ' · ' + tr(tab.t)) + c.innerHTML; printWith(doc, '@page{size:A4 landscape;margin:10mm}'); });
   // a document of any common format into this department's archive
+  $$('#arnew,[data-ex]', page).forEach(x => { x.disabled = false; });   // they wait for the records: greyed until these are here
   $('#arnew', page).onclick = () => {
     const sel = k === 'hr' ? field('الموظف (اختياري)', `<select name="emp"><option value="">—</option>${Object.values(emps).sort((a, b) => archName(a).localeCompare(archName(b))).map(e => opt(e.id, archName(e) + (e.end_date && e.end_date < today() ? ' (' + tr('سابق') + ')' : ''))).join('')}</select>`)
       : ['sales', 'purch'].includes(k) ? field(k === 'sales' ? 'العميل (اختياري)' : 'المورد (اختياري)', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, archName(p))).join('')}</select>`) : '';
@@ -19299,7 +19300,8 @@ async function dunDialog(c, lang) {
 /* ----- price lists and quantity discounts ----- */
 VIEWS['#/pricelists'] = async page => {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [lists, rules, items, parties] = await Promise.all([db.get('price_lists', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('price_list_rules', { company_id: 'eq.' + S.cid }),
+  const [pc, lists, rules, items, parties] = await Promise.all([db.rpc('my_price_can', { p_company: S.cid }).catch(() => null), db.get('price_lists', { company_id: 'eq.' + S.cid, order: 'name' }),   // pc before the page is drawn: its buttons answered nobody until it came
+     db.get('price_list_rules', { company_id: 'eq.' + S.cid }),
     db.get('items', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,sale_price,active' }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,price_list_id' })]);
   const im = {}; items.forEach(i => im[i.id] = i);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('قوائم الأسعار'))}</h1><div class="muted">${esc(tr('سعر خاص لكل فئة عملاء، وخصم يزيد مع الكمية. تُطبَّق تلقائيا في عروض الأسعار وأوامر البيع وفواتير المبيعات، ويبقى تعديل السعر في المستند متاحا.'))}</div></div><button class="btn pri" id="pln">+ ${esc(tr('قائمة أسعار'))}</button></div>
@@ -19330,7 +19332,6 @@ VIEWS['#/pricelists'] = async page => {
     if ($('#pld', d)) $('#pld', d).onclick = async () => { d.close(); if (!await confirmBox(tr('حذف القائمة'), tr('يُحذف السعر الخاص من عملاء هذه القائمة ويعودون للافتراضية.'), tr('حذف'))) return; await db.rpc('price_list_delete', { p_id: l.id }); PL_CACHE.clear(); PL_HAS = null; toast(tr('حُذفت')); route(); };
   };
   // 0368: a list is what a discount is measured against: making or changing one is a permission of its own
-  const pc = await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null);
   if (pc === false) { $('#pln', page).remove(); $('.head', page).insertAdjacentHTML('afterend', `<div class="note small" data-plno>${esc(tr('قوائم الأسعار يضعها ويربطها بالعملاء من لديه صلاحية «تعديل أسعار البيع»'))}</div>`); return; }
   $('#pln', page).onclick = () => edit(null);
   bindRows(page, lists, l => edit(l));

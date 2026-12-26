@@ -1015,6 +1015,11 @@ with sync_playwright() as pw:
     o.click('#dcp'); o.wait_for_timeout(400); o.click('#mx'); o.wait_for_timeout(400)
     ok(int(sql("select count(*) from dunning_log")) >= 1, 'overdue customers: the reminder is logged')
     pli = sql("select id from items where type = 'stock' and active order by code limit 1")
+    # a button on the screen answers at the first press, however slow the server is (0381: price lists and items showed theirs before they worked)
+    o.evaluate("() => { const f = window.fetch; window.fetch0 = f; window.fetch = async (u, x) => { if (String(u && u.url || u).includes('my_price_can')) await new Promise(r => setTimeout(r, 1500)); return f(u, x); }; }")
+    for h, bt in (('#/items', '#ni'), ('#/pricelists', '#pln')):
+        go(o, h); o.wait_for_selector(bt); o.click(bt); o.wait_for_timeout(400); ok(o.locator('#dlg[open]').count() == 1, f'{h}: the button works from the moment it shows'); o.keyboard.press('Escape'); o.wait_for_timeout(100)
+    o.evaluate('() => { window.fetch = window.fetch0; }')
     go(o, '#/pricelists'); o.wait_for_selector('#pln'); o.click('#pln'); o.wait_for_selector('#dlg input[name=name]'); o.fill('#dlg input[name=name]', 'قائمة الجملة'); o.check('#dlg input[name=def]')
     o.select_option('#plr tr >> nth=0 >> [data-r=item]', pli); o.fill('#plr tr >> nth=0 >> [data-r=min]', '1'); o.fill('#plr tr >> nth=0 >> [data-r=price]', '77'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from price_lists l join price_list_rules r on r.list_id = l.id where l.name = 'قائمة الجملة' and l.is_default and r.price = 77") == '1', 'price lists: a default list with a special item price is saved')
@@ -1422,7 +1427,10 @@ with sync_playwright() as pw:
     # department delegation (0214): the payroll preparation goes to an employee; signing stays with HR
     ok(inmenu(o, '#/delegate'), 'the delegation screen is in the menu (a tab of «الصلاحيات والتفويض»)')
     go(o, '#/delegate'); o.wait_for_selector(f'input[data-u="{uemp}"][data-p=hr_pay_prep]')
-    o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check(); o.wait_for_timeout(700)
+    o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check()
+    for _ in range(40):   # the save, not a fixed time
+        if sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'): break
+        o.wait_for_timeout(250)
     ok(sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'), 'the head delegates payroll preparation; it is logged')
     e.reload(); e.wait_for_selector('#nav'); ok('#/payroll' in e.inner_html('#nav'), 'the delegate gets the payroll page in the menu')
     go(e, '#/payroll'); e.wait_for_selector('#page h1'); ok(e.locator('#np').count() == 1 and e.locator('#cut').count() == 0, 'the delegate can prepare a payroll but not set the closing day')
