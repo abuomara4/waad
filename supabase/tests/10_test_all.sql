@@ -27666,6 +27666,19 @@ select pg_temp.as82(:'en82') \g /dev/null
 select t.err($$select public.site_requests('$$ || :'c82' || $$')$$, '42501', 'material (0376): not for a plain employee');
 select t.err($$select public.mr_issue('$$ || :'mr82' || $$', null, '[{"i":0,"qty":1}]')$$, 'غير مصرح|تحتاج|42501', 'material (0376): nor does he issue');
 
+reset role; select pg_temp.as82(:'pm82') \g /dev/null
+set role authenticated;
+select t.err($$delete from public.project_material_requests where id = '$$ || :'mr82' || $$'$$, 'لا يُحذف', 'material (0376): a request something was issued on is kept');
+reset role; insert into public.warehouses(company_id, code, name, branch_id) values (:'c82', 'WJ', 'مستودع جدة 376', :'bj82') returning id as wj82 \gset
+insert into public.project_material_requests(company_id, project_id, lines) values (:'c82', :'pj82', jsonb_build_array(jsonb_build_object('item', :'ib82', 'qty', 1))) returning id as mj82 \gset
+update public.members set branches = array[:'bj82']::uuid[], branch_strict = true where company_id = :'c82' and user_id = :'st82'; set role authenticated; select pg_temp.as82(:'st82') \g /dev/null
+select t.err($$select public.mr_issue('$$ || :'mj82' || $$', '$$ || :'wh82' || $$', '[{"i":0,"qty":1}]')$$, 'خارج فروعك', 'material (0376): a storekeeper of one branch does not issue from another''s warehouse');
+reset role; update public.members set branches = null, branch_strict = false where company_id = :'c82' and user_id = :'st82';
+-- a barcode of another company is not told
+insert into public.items(company_id, code, name, type, barcode) values (:'c82', 'BC', 'صنف بباركود 376', 'service', '6281000037600') returning id as bi82 \gset
+set role authenticated; select pg_temp.as82(:'x82') \g /dev/null
+select t.err($$insert into public.item_units(company_id, item_id, name, factor, barcode) values ('$$ || :'c82' || $$', '$$ || :'bi82' || $$', 'كرتون', 12, '6281000037600')$$, 'row-level', 'save (0376): another company''s barcodes are not told');
+
 -- ---------- G26 ----------
 reset role; update public.members set branch_id = :'br82' where company_id = :'c82' and user_id = :'o82';
 insert into public.project_boq(company_id, project_id, description, qty, rate) values (:'c82', :'pj82', 'أعمال', 100, 1000) returning id as bq82 \gset
@@ -27702,21 +27715,79 @@ select public.claim_save(:'pk82', jsonb_build_object('kind', 'advance', 'advance
 select public.claim_approve(:'cc82a') as cci82 \gset
 select t.ok((select branch_id = :'bj82' from public.sales_invoices where id = :'cci82') and coalesce(pg_temp.pf82(:'c82', :'bj82'), 0) = 0 and coalesce(pg_temp.pf82(:'c82', null), 0) = 0, 'branch (0376): a project of another branch bills under it');
 
+reset role;
+-- a bill without a branch, and a centre given one afterwards: its entries stay with it
+create function pg_temp.pb82(p uuid) returns jsonb language sql as $$ select coalesce(jsonb_object_agg(coalesce(b::text, '-'), s), '{}') from (select l.branch_id b, sum(l.credit - l.debit) s from public.journal_lines l join public.accounts a on a.company_id = l.company_id and a.code = l.account_code and a.type in ('rev','exp')
+  where l.cost_center_id = (select cost_center_id from public.projects where id = p) group by 1 having sum(l.credit - l.debit) <> 0) z $$;
+update public.members set branch_id = null where company_id = :'c82' and user_id = :'o82';
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, advance_recovery_pct, retention_pct, status) values (:'c82', 'P-78', 'مشروع بلا فرع 376', :'cu82', 'claims', 100000, 20, 0, 'active') returning id as pn82 \gset
+insert into public.project_boq(company_id, project_id, description, qty, rate) values (:'c82', :'pn82', 'أعمال', 100, 1000) returning id as bn82 \gset
+insert into public.project_equipment_logs(company_id, project_id, date, equipment, hours, rate) values (:'c82', :'pn82', public.riyadh_today(), 'رافعة', 2, 100);
+set role authenticated; select pg_temp.as82(:'o82') \g /dev/null
+select public.claim_save(:'pn82', jsonb_build_object('kind', 'advance', 'advance', 20000)) as cn82 \gset
+select public.claim_approve(:'cn82') \g /dev/null
+select public.claim_save(:'pn82', jsonb_build_object('kind', 'interim', 'lines', jsonb_build_array(jsonb_build_object('boq', :'bn82', 'qty', 30)))) as co82 \gset
+select public.claim_approve(:'co82') \g /dev/null
+select public.project_equipment_post(:'pn82', public.riyadh_today()) \g /dev/null
+reset role; select pg_temp.pb82(:'pn82') as b1_82 \gset
+update public.cost_centers set branch_id = :'br82' where id = (select cost_center_id from public.projects where id = :'pn82');
+select public.project_branch_backfill() \g /dev/null
+select t.ok(pg_temp.pb82(:'pn82') = :'b1_82'::jsonb and (select count(*) = 1 from jsonb_object_keys(:'b1_82'::jsonb)), 'branch (0376): a project billed without a branch is not split by the filling', :'b1_82' || ' > ' || pg_temp.pb82(:'pn82')::text);
+select t.ok(not exists(select 1 from public.project_claims k join public.journal_entries e on e.source = 'project' and e.source_id = k.project_id and position(' ' || k.no || ' ' in ' ' || e.memo || ' ') > 0 join public.journal_lines l on l.entry_id = e.id join public.sales_invoices s on s.id = k.invoice_id
+   where k.company_id = :'c82' and l.branch_id is distinct from s.branch_id), 'branch (0376): in every project the down payment and its use stand in the branch of their bill');
+set role authenticated; select sum(profit) as sp82 from public.branch_summary(:'c82', public.riyadh_today() - 1, public.riyadh_today()) \gset
+reset role; select t.ok(:sp82 = (select sum(l.credit - l.debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id join public.accounts a on a.company_id = l.company_id and a.code = l.account_code where l.company_id = :'c82' and a.type in ('rev','exp') and e.date >= public.riyadh_today() - 1), 'branch (0376): the branches add up to the company');
+update public.members set branch_id = :'br82' where company_id = :'c82' and user_id = :'o82';
+set role authenticated; select pg_temp.as82(:'o82') \g /dev/null
+
 -- ---------- G14 ----------
 select t.ok(public.term_months('2026-01-01', '2026-12-31') = 12 and public.term_months('2024-01-31', '2024-02-20') is null and public.term_months('2026-03-15', '2026-06-14') = 3, 'contract (0376): a term in whole months is known as such');
 insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'sale', :'cu82', 'service', 'عقد يتجدد 376', public.riyadh_today() - 366, public.riyadh_today() - 1, 12000, 30, true, 12) returning id as ag82 \gset
 insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew) values (:'c82', 'sale', :'cu82', 'service', 'عقد بلا مدة تجديد 376', public.riyadh_today() - 300, public.riyadh_today() + 1, 5000, 30, true) returning id as ah82 \gset
 insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'purchase', :'su82', 'service', 'عقد شراء قريب 376', public.riyadh_today() - 300, public.riyadh_today() + 40, 5000, 30, true, 6) returning id as ai82 \gset
-select t.ok((select count(*) = 1 and bool_and(id = :'ah82' and ask) from public.agreements_due(:'c82')), 'contract (0376): only the one whose term is not written needs a person');
+select t.ok((select count(*) = 1 and bool_and(id = :'ah82') from public.agreements_due(:'c82') where ask), 'contract (0376): only the one whose term is not written needs a person');
 select t.ok((select count(*) = 1 and bool_and(x->>'last' = (public.riyadh_today() + 10)::text) from jsonb_array_elements(public.waited_bell(:'c82')->'renew') x), 'contract (0376): the last day to say no is announced before it');
-reset role; select public.agreements_renew_due() as rn82 \gset
+reset role;
+-- two more: one that had ended years before somebody switched it on, one monthly and three months behind; a training copy with one of its own
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'sale', :'cu82', 'service', 'عقد قديم 376', '2018-01-01', '2018-12-31', 100, 30, true, 12) returning id as ao82 \gset
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value, notice_days, auto_renew, renew_months) values (:'c82', 'sale', :'cu82', 'service', 'عقد شهري 376', public.riyadh_today() - 60, public.riyadh_today() - 32, 100, 5, true, 1) returning id as am82 \gset
+insert into public.recurring_invoices(company_id, party_id, title, lines, every_months, next_date, end_date, active) values (:'c82', :'cu82', 'فاتورة العقد 376', jsonb_build_array(jsonb_build_object('item', :'it82', 'qty', 1, 'price', 10)), 12, public.riyadh_today() + 5, public.riyadh_today() - 1, false) returning id as rv82 \gset
+insert into public.recurring_invoices(company_id, party_id, title, lines, every_months, next_date, end_date, active) values (:'c82', :'cu82', 'فاتورة أوقفها شخص 376', jsonb_build_array(jsonb_build_object('item', :'it82', 'qty', 1, 'price', 10)), 1, public.riyadh_today() - 20, public.riyadh_today() - 1, false) returning id as rw82 \gset
+select t.ok((select renew_set_on = public.riyadh_today() from public.agreements where id = :'ag82') and public.agreements_renew_due() = 0, 'contract (0376): what had ended before it was switched on is a person''s decision');
+set role authenticated; select t.ok((select count(*) = 1 and bool_and(not ask) from public.agreements_due(:'c82') where id = :'ao82') and (select count(*) = 1 from public.agreements_due(:'c82') where id = :'am82'), 'contract (0376): and is listed once'); reset role;
+alter table public.agreements disable trigger agreements_renew_set; update public.agreements set renew_set_on = public.riyadh_today() - 100 where id in (:'ag82', :'am82'); alter table public.agreements enable trigger agreements_renew_set;
+update public.agreements set recurring_id = :'rv82' where id = :'ag82';
+set session_replication_role = replica; update public.companies set sandbox_of = :'x_82' where id = :'c82'; set session_replication_role = origin;
+select public.agreements_renew_due() as rx82 \gset
+set session_replication_role = replica; update public.companies set sandbox_of = null where id = :'c82'; set session_replication_role = origin;
+select t.ok(:rx82 = 0, 'contract (0376): a training copy renews nothing');
+select public.agreements_renew_due() as rn82 \gset
 select public.agreements_renew_due() as ro82 \gset
 select t.ok(:rn82 = 1, 'contract (0376): one contract renews itself'); 
 select t.ok((select start_date = public.riyadh_today() and end_date = (public.riyadh_today() + interval '12 months')::date - 1 and status = 'active' and value = 12000 from public.agreements where id = :'ag82')
-  and (select count(*) = 1 and bool_and(auto and from_end = public.riyadh_today() - 1 and value = 12000) from public.agreement_renewals where agreement_id = :'ag82') and :ro82 = 0, 'contract (0376): for the agreed twelve months, with its record, once');
+  and (select count(*) = 1 and bool_and(auto and from_end = public.riyadh_today() - 1 and value = 12000) from public.agreement_renewals where agreement_id = :'ag82') and :ro82 = 0 and (select end_date = '2018-12-31' from public.agreements where id = :'ao82') and (select end_date = public.riyadh_today() - 32 from public.agreements where id = :'am82'), 'contract (0376): for the agreed twelve months, with its record, once');
 select t.ok((select end_date = public.riyadh_today() + 1 from public.agreements where id = :'ah82'), 'contract (0376): the other is not renewed in silence');
+select t.ok((select r.active and r.end_date = a.end_date from public.recurring_invoices r join public.agreements a on a.id = :'ag82' where r.id = :'rv82'), 'contract (0376): its recurring invoice, stopped by the old last day, goes on');
+update public.agreements set recurring_id = :'rw82' where id = :'am82'; select public.agreement_renew_do(:'am82', 1, false) \g /dev/null
+select t.ok((select not active from public.recurring_invoices where id = :'rw82'), 'contract (0376): one a person paused stays paused');
+-- one term in a run, however short; and the 31st does not wear away
+alter table public.agreements disable trigger agreements_renew_set; update public.agreements set start_date = public.riyadh_today() - 45, end_date = public.riyadh_today() - 31, renew_months = 1, renew_set_on = public.riyadh_today() - 100 where id = :'ai82'; alter table public.agreements enable trigger agreements_renew_set;
+select public.agreements_renew_due() as r1_82 \gset
+select t.ok(:r1_82 = 2 and (select count(*) = 1 from public.agreement_renewals where agreement_id = :'ai82') and (select end_date < public.riyadh_today() from public.agreements where id = :'ai82'), 'contract (0376): at most one renewal of a contract in a run');
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value) values (:'c82', 'sale', :'cu82', 'service', 'عقد من آخر الشهر 376', '2026-01-31', '2026-02-27', 100) returning id as ae82 \gset
+do $$ begin for g in 1..11 loop perform public.agreement_renew_do((select id from public.agreements where title = 'عقد من آخر الشهر 376'), 1, false); end loop; end $$;
+select t.ok((select end_date = '2027-01-30' from public.agreements where id = :'ae82'), 'contract (0376): twelve months from the 31st are twelve months', (select end_date::text from public.agreements where id = :'ae82'));
+delete from public.agreements where id = :'ae82';
+-- a signed contract
+insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value) values (:'c82', 'sale', :'cu82', 'service', 'عقد موقّع 376', '2026-01-01', '2027-12-31', 100) returning id as as82 \gset
+update public.agreements set lifecycle = 'signed' where id = :'as82'; set role authenticated;
+select t.err($$update public.agreements set auto_renew = true, renew_months = 120 where id = '$$ || :'as82' || $$'$$, 'موقّع', 'contract (0376): a signed one is not made to renew itself afterwards');
+reset role; update public.agreements set auto_renew = true, renew_months = 12 where id = :'as82'; set role authenticated;
+select t.err($$update public.agreements set renew_months = 24 where id = '$$ || :'as82' || $$'$$, 'موقّع', 'contract (0376): nor for another term');
+update public.agreements set auto_renew = false, renew_months = null where id = :'as82';
+select t.ok((select not auto_renew and renew_set_on is null from public.agreements where id = :'as82'), 'contract (0376): the mark may be taken off'); reset role;
 set role authenticated;
-select t.ok(jsonb_array_length(public.waited_bell(:'c82')->'renewed') = 1, 'contract (0376): and the renewal is told');
+select t.ok(jsonb_array_length(public.waited_bell(:'c82')->'renewed') = 3, 'contract (0376): and the renewal is told');
 select public.agreement_renew(:'ah82', 3) as rd82 \gset
 select t.ok(:'rd82'::date = (public.riyadh_today() + 2 + interval '3 months')::date - 1 and (select not auto and by_user = :'o82' from public.agreement_renewals where agreement_id = :'ah82'), 'contract (0376): a person renews the other for the term he gives');
 select t.err($$select public.agreement_renew('$$ || :'ah82' || $$', 0)$$, 'بين شهر', 'contract (0376): not for no time at all');

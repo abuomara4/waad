@@ -479,7 +479,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **admin8.js**: adm24, admB, admDesk, admNav, admNavEmp, admNavOffice, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
 - **admrpt.js**: ADM_S, admrB, admrNav, admrNavEmp, admrNotifs, appLink, blockSlides, bpChg, bpFmt, bpackForm, bpackHtml, bpackSlides, bpackView, chatAttachBtn, chatFilesBind, chatFilesHtml, chatFilesLoad, chatFilesSend, dtm, gateCfg, gateKeys, gateLog, gatePasses, gateRounds, imgSmaller, mpassHtml, mpassOpen, mpassPrint, odtSave, pptxSave, qrBox, qrCam, secAny, secDesk
 - **admrpure.js**: ADMR
-- **agreements.js**: agBadge, agCan, agDue, agForm, agLeft, agMonths, agNotifs, agPeriodAmount, agRenews, agT, partyFile
+- **agreements.js**: agBadge, agCan, agDue, agForm, agLeft, agMonths, agNotifs, agPeriodAmount, agRenews, agSelf, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
