@@ -746,7 +746,7 @@ begin
   perform public.fp_need(p_company, array['pay']);
   for x in select e.id, e.full_name, e.emp_no, sum(k.part - k.refunded_part) n, sum(k.amount - k.refunded) a, min(k.day) f, max(k.day) t, array_agg(k.day) ds from public.payroll_takes k join public.payroll_runs pr on pr.id = k.run_id and pr.status <> 'draft' join public.employees e on e.id = k.employee_id
             where k.company_id = p_company and k.kind = 'absent' and k.refunded_part < k.part and exists(select 1 from public.requests q where q.employee_id = e.id and q.kind in ('trip','leave') and q.status = 'approved' and k.day between q.from_date and q.to_date)
-              and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) and e.id is distinct from (case when public.has_role(p_company, array['owner']) then null else public.my_employee(p_company) end)
+              and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) and e.id is distinct from (select case when public.has_role(p_company, array['owner']) then null else public.my_employee(p_company) end)
             group by e.id, e.full_name, e.emp_no order by e.emp_no loop
     r := r || jsonb_build_object('emp', x.id, 'name', x.full_name, 'emp_no', x.emp_no, 'days', x.n, 'amount', x.a, 'from', x.f, 'to', x.t);
     if p_apply then perform public.payroll_give_back('absent', array[x.id], d, d, 'رد حسم غياب عن أيام رحلة أو إجازة معتمدة') from unnest(x.ds) d; end if;
@@ -769,7 +769,7 @@ begin
     select e.id, e.full_name, e.emp_no, bool_or(g.touched is not null) t, jsonb_agg(jsonb_build_object('year', r.year, 'month', r.month, 'kind', g.kind, 'days', g.days, 'amount', g.amount) order by r.year, r.month, g.kind) ls
       from public.payroll_takes_gaps g join public.payroll_runs r on r.id = g.run_id and r.status <> 'draft' join public.employees e on e.id = g.employee_id
      where g.company_id = p_company and g.done_at is null and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))
-       and e.id is distinct from (case when public.has_role(p_company, array['owner']) then null else public.my_employee(p_company) end)
+       and e.id is distinct from (select case when public.has_role(p_company, array['owner']) then null else public.my_employee(p_company) end)
      group by e.id, e.full_name, e.emp_no) z), '[]'::jsonb);
 end $$;
 revoke all on function public.payroll_gaps(uuid, uuid, text) from public, anon; grant execute on function public.payroll_gaps(uuid, uuid, text) to authenticated;
