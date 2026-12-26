@@ -66,7 +66,7 @@ function csEvTxt(e, b) {
 const pplOpts = (ppl, v) => { const f = l => l.map(e => opt(e.id, LANG === 'en' && e.name_en || e.name, v)).join(''), t = ppl.filter(e => e.cs), r = ppl.filter(e => !e.cs);
   return !t.length || !r.length ? f(ppl) : `<optgroup label="${esc(tr('فريق خدمة العملاء'))}">${f(t)}</optgroup><optgroup label="${esc(tr('بقية الموظفين'))}">${f(r)}</optgroup>`; };
 // 0371: customers, items and suppliers by name for an agent without the sales, purchasing or stock permission (cs_pick)
-async function csPick() { if (!cache.csPick) cache.csPick = await db.rpc('cs_pick', { p_company: S.cid }).catch(() => null) || { customers: [], items: [], suppliers: [] }; return cache.csPick; }
+async function csPick() { if (!cache.csPick) { const r = await db.rpc('cs_pick', { p_company: S.cid }).catch(() => null); if (!r) return { customers: [], items: [], suppliers: [] }; cache.csPick = r; } return cache.csPick; }
 const csCust = l => { const n = {}; l.forEach(p => n[p.name] = (n[p.name] || 0) + 1); return l.filter(p => p.name !== 'عميل نقدي').map(p => Object.assign({}, p, { name: n[p.name] > 1 && p.tail ? p.name + ' · …' + p.tail : p.name })); };
 async function csBase() {
   // the team's lists go out with «who am I» (speed review 2026-12-19: they waited for it); only the customers depend on it

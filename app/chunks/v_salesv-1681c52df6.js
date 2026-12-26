@@ -51,7 +51,7 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
     usesBind(page, () => ({ pos_mode: $('#pmode', page).value }), 'pms');
     if (mgr) $('#s9t', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); save({ sup_actions: A.map(a => a[0]).filter(k => f[k]) }, $('#s9ts', page)); };
     if ($('#s9pins', page)) $('#s9pins', page).onclick = async e => { try { await busy(e.target, () => db.rpc('pos_sup_pin_set', { p_company: S.cid, p_pin: $('#s9pin', page).value })); $('#s9pin', page).value = ''; toast(tr('حُفظ الرمز')); } catch (er) { toast(er.message); } };
-    if ($('#s9log', page)) { const [lg, us] = await Promise.all([db.get('pos_sup_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 200 }).catch(() => []), membersNamed()]);
+    if ($('#s9log', page)) { const lg = await db.get('pos_sup_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 200 }).catch(() => []), us = await membersNamed(lg.flatMap(x => [x.cashier, x.supervisor]));
       const un = {}; us.forEach(m => un[m.user_id] = m.name);
       const AC = { return: 'مرتجع', cancel: 'إلغاء طلب', drawer: 'فتح الدرج', fail: 'رمز خاطئ' };
       $('#s9log', page).innerHTML = tbl([{ t: 'الوقت', h: x => x5Time(x.at) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'fail' ? 'bad' : ''}">${esc(tr(AC[x.action]))}</span>` }, { t: 'الكاشير', h: x => esc(un[x.cashier] || '') }, { t: 'المشرف', h: x => esc(un[x.supervisor] || '—') }, { t: 'السبب', h: x => esc(x.reason || '') }], lg, { empty: 'لا يوجد شيء بعد' }); }
@@ -116,8 +116,7 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
 /* ---------- the credit log: every override, by whom and why ---------- */
 VIEWS['#/creditlog'] = async page => {
   const mgr = has('owner', 'admin', 'finance'); if (!(mgr || can('sales'))) return s9Deny(page);
-  const [rows, ps, mem] = await Promise.all([db.get('credit_overrides', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,credit_limit', order: 'name' }),
-    membersNamed()]);
+  const [rows, ps] = await Promise.all([db.get('credit_overrides', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,credit_limit', order: 'name' })]), mem = await membersNamed(rows.map(r => r.approved_by));
   const pm = {}; ps.forEach(p => pm[p.id] = p.name); const un = {}; mem.forEach(m => un[m.user_id] = m.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل اعتمادات الائتمان'))}</h1><div class="muted">${esc(tr('كل تجاوز لحد الائتمان أو لإيقاف العميل المتأخر: من اعتمده، ولماذا، وإلى أي حد، وأي مستند استعمله.'))}</div></div><div class="row">${s9XBtn('s9x')}${mgr ? `<button type="button" class="btn pri" id="s9cn">${esc(tr('اعتماد جديد'))}</button>` : ''}</div></div>
     <div class="card" id="s9cl">${tbl([{ t: 'التاريخ', h: r => x5Time(r.created_at) }, { t: 'العميل', h: r => esc(pm[r.party_id] || '') }, { t: 'النوع', h: r => `<span class="badge ${r.kind === 'role' ? 'wait' : 'info'}">${esc(tr(r.kind === 'role' ? 'بصلاحية الدور عند الفاتورة' : 'اعتماد مكتوب'))}</span>` },

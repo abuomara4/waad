@@ -1987,6 +1987,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُرسل للاعتماد	Sent for approval
 أُرسل للصيانة	Sent for repair
 أُرسل للعميل	Sent to customer
+أُرسل للعميل تقدير ولم يوافق عليه بعد	An estimate was sent to the customer and is not approved yet
 أُرسل للمالك التنبيه الأول قبل	The owner got the first notice
 أُرسل للمالك التنبيه الأول قبل 30 يوما.	The owner got the first notice, 30 days before.
 أُرسل للمالك التنبيه الأول قبل ٣٠ يوما.	The owner got the first notice, 30 days before.
@@ -6756,6 +6757,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التقدم	Progress
 التقدير	Rating
 التقدير الاكتواري	Actuarial estimate
+التقدير الجديد يحتاج موافقة جديدة	A new estimate needs a new approval
 التقدير الجديد يلغي ما قبله ويحتاج موافقة جديدة	A new estimate cancels the one before and needs a new approval
 التقدير الحالي	Current rating
 التقدير العام من	Overall rating from
@@ -8725,6 +8727,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العميل والقيمة والمحتجز والدفعة المقدمة	the customer, value, retention and advance
 العميل والقيمة والمحتجز والدفعة المقدمة وسعر الساعة	customer, value, retention, down payment and hourly rate
 العميل والمورد	Customer and supplier
+العميل يُحسب لحملة واحدة	A customer counts for one campaign
 العناصر المتأثرة	Affected configuration items
 العناصر نفسها	Same items
 العناوين	Addresses
@@ -10484,6 +10487,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المفضلة	Favourites
 المفضّل	Preferred
 المفوتر	Invoiced
+المفوتر والمحصل من الفواتير الصادرة بعد تلك الفرصة فقط	Invoiced and collected come only from invoices issued after that opportunity
 المفوتر والمحصل من عملاء الحملة منذ أول فرصة لهم فيها	Invoiced to and collected from the campaign's customers since their first opportunity in it
 المفوضون بالتوقيع	Authorised signatories
 المقابل	Consideration
@@ -16314,6 +16318,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حملات تجاوزت ميزانيتها	Campaigns over their budget
 حملات نشطة	Active campaigns
 حملة	Campaign
+حملة أول فرصة له	the campaign of his first opportunity
 حملة تقييم ذاتي	Self-assessment campaign
 حملة جديدة	New campaign
 حملة سناب	Snapchat campaign
@@ -22699,6 +22704,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تبت في إفصاحك أنت	You do not decide on your own declaration
 لا تبت في طلبك أنت	You do not decide on your own request
 لا تبدأ مهام المراحل التالية ولا يزيد إنجازها حتى يعتمد مكتب المشاريع البوابة	the later milestones' tasks do not start and their progress does not grow until the project office approves the gate
+لا تتجاوز الفاتورة آخر مبلغ وافق عليه العميل	The invoice does not go above the last amount the customer approved
 لا تتجاوز الفاتورة المبلغ الموافق عليه	The invoice does not exceed the approved amount
 لا تتجاوز نصف الأجر المستحق	do not exceed half the wage due
 لا تتداول أسهم المنشأة	do not trade the company's shares
@@ -22739,6 +22745,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تشمل هذه القواعد السجلات النظامية والمالية	These rules do not cover statutory and financial records
 لا تصدر حزمة أعددتها بنفسك	You do not issue a pack you prepared yourself
 لا تصدر فاتورة الإصلاح قبل موافقة العميل الصريحة على الأعمال والمدة والتكلفة	No repair invoice before the customer explicitly approves the work, the time and the cost
+لا تصدر فاتورة الإصلاح قبل موافقته	The repair is not invoiced before his approval
 لا تصدر من وعد فاتورة لطلباته حتى تختار	Waad issues no invoice for its orders until you choose
 لا تصرف أجر هذه الساعات في المسير	Do not pay these hours in payroll
 لا تصرف طلبك بنفسك	You cannot issue your own request
@@ -29601,6 +29608,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمغادرون بإجراءات نهاية الخدمة	and leavers through end-of-service steps
 والمفاتيح وبطاقات الدخول	and keys and access cards
 والمفوتر قبل الضريبة وبعد المرتجع	the invoiced amount is before VAT and after returns
+والمفوتر قبل الضريبة وبعد مرتجعاتها	the invoiced amount is before VAT and after their returns
 والمقابل المالي ومن يتحمله	and the fee and who pays it
 والمقارنة	the comparison
 والمقياس	and scale

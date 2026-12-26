@@ -510,7 +510,7 @@ function keepSaved(root) {
   const seen = new Set(); root.querySelectorAll('option[data-savedw]').forEach(o => { const s = o.closest('select'); if (s) seen.add(s); });
   seen.forEach(s => { const os = [...s.options], w = os.find(o => o.dataset.savedw); if (!w) return; const v = SAVED_W[+w.dataset.savedw]; os.forEach(o => o.removeAttribute("data-savedw"));
     if (s.multiple || os.some(o => o.hasAttribute('selected') || o.value === v)) return;
-    const n = savedName(v), o = new Option(n || tr('المحفوظ حاليا (خارج قائمتك)'), v, true, true); o.dataset.saved = '1'; if (n) o.dataset.nt = ''; const moved = s.selectedIndex > 0; const at = s.value; s.add(o, os.length && os[0].value === '' ? 1 : 0); if (moved) s.value = at; });
+    const n = savedName(v), o = new Option(n || tr('المحفوظ حاليا (خارج قائمتك)'), v, true, true); o.dataset.saved = '1'; if (n) o.dataset.nt = ''; else if (typeof namesOf === 'function') namesOf([v]).then(() => { const t = savedName(v); if (t && o.isConnected) { o.dataset.nt = ''; o.textContent = t; } }).catch(() => {}); const moved = s.selectedIndex > 0; const at = s.value; s.add(o, os.length && os[0].value === '' ? 1 : 0); if (moved) s.value = at; });
 }
 // whose name it is, when some list of names already on hand has it
 const savedName = v => { const e = (cache.emps || []).find(x => x.id === v) || (cache.names || []).find(x => x.id === v || x.user_id === v); return e ? (LANG === 'en' && e.full_name_en) || e.full_name : ''; };
@@ -1906,7 +1906,9 @@ async function route() {
   if (S.fp && typeof fpRouteNote === 'function') { const fn = fpRouteNote(key); if (fn) { page.innerHTML = fn; appReady(); return; } }   // 0358: a screen that would show wrong figures with a kind hidden
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+  try { NAMES_WANT.clear(); await VIEWS[key](page, arg, new URLSearchParams(q || ''));
+    if (NAMES_WANT.size && page.isConnected && await namesOf([...NAMES_WANT]) && page.isConnected && !$('#dlg').open) return route();   // 0371: a record names somebody who has left
+    if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
@@ -1923,21 +1925,32 @@ async function teamRows() { return teamOnly() ? await db.rpc('my_team', { p_comp
 async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = new Set(rows.map(r => r.id)), t = await teamRows();
   return rows.concat(t.filter(r => !have.has(r.id) && (!ids || ids.includes(r.id)))); }
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
-// 0371: who is who by name (number, name, last day, the user behind him) for the teams that work with every colleague and read nobody's file:
+// 0371: who is who by name (number, name, whether he works now, the user behind him) for the teams that work with every colleague and read nobody's file:
 // IT, legal, the board, risk, projects, sales and service (staff_names). HR, finance and the owner have the whole rows already.
 const namesFor = () => !plainEmp() || has('itadmin') || !!(S.perms && S.perms.size) || S.itTeam || S.legalTeam || S.govTeam || S.csTeam || S.myPM || !!(S.grc && S.grc.size);   // the server decides (names_ok); this only saves asking
-async function staffNames() { if (!namesFor()) return []; if (!cache.names) cache.names = await db.rpc('staff_names', { p_company: S.cid }).catch(() => []) || []; return cache.names; }
+async function staffNames() { if (!namesFor()) return []; if (!cache.names) { const r = await db.rpc('staff_names', { p_company: S.cid }).catch(() => null); if (!r) return []; cache.names = r; } return cache.names; }   // a failed answer is not kept
+// The list holds who works now. Whoever has left is asked for by the id written on a record (namesOf), once
+async function namesOf(ids) {
+  if (!namesFor()) return false; const all = await staffNames(); if (!cache.names) return false; const seen = cache.asked || (cache.asked = new Set());
+  const miss = [...new Set(ids)].filter(x => UUID_RE.test(x || '') && !seen.has(x) && !all.some(n => n.id === x || n.user_id === x)).slice(0, 500); if (!miss.length) return false;
+  const r = await db.rpc('staff_names', { p_company: S.cid, p_ids: miss }).catch(() => null); if (!r) return false;
+  miss.forEach(x => seen.add(x)); if (r.length) cache.names = cache.names.concat(r); return r.length > 0;
+}
+const LEFT_JOB = '1900-01-01';   // «has left», for the lists that filter by a last day; the day itself is never sent
+const NAMES_WANT = new Set();    // ids a page asked its map for and did not find: route() asks for them and draws the page once more
 async function namesMap() { const m = Object.assign({}, await employeesMap()); if (has('owner', 'admin', 'hr', 'finance') || (S.perms && S.perms.has('hr_emp'))) return m;
-  (await staffNames()).forEach(x => { if (x.id && !m[x.id]) m[x.id] = { id: x.id, emp_no: x.emp_no, full_name: x.full_name, full_name_en: x.full_name_en, end_date: x.end_date, name_only: true }; }); return m; }
+  (await staffNames()).forEach(x => { if (x.id && !m[x.id]) m[x.id] = { id: x.id, emp_no: x.emp_no, full_name: x.full_name, full_name_en: x.full_name_en, end_date: x.working ? null : LEFT_JOB, name_only: true }; });
+  return new Proxy(m, { get(t, k) { if (typeof k === 'string' && !(k in t) && UUID_RE.test(k)) NAMES_WANT.add(k); return t[k]; } }); }
 // the users with their names: [{ user_id, employee_id, role, extra_roles, name, it, gone }]; a role only for who may read the members
-async function membersNamed() {
+async function membersNamed(ids = []) {   // ids: users written on old records, who may have left
+  await namesOf(ids);
   const [ms, us, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role,extra_roles' }).catch(() => []), userNames().catch(() => []), employeesMap().catch(() => ({}))]);
   const u = new Map(us.map(x => [x.user_id, x])), out = ms.map(m => { const x = u.get(m.user_id) || {}, e = em[m.employee_id]; u.delete(m.user_id);
     return Object.assign({}, m, { name: x.name || (e ? e.full_name : m.user_id === ((S.session || {}).user || {}).id ? tr('أنا') : ROLES[m.role] ? tr(ROLES[m.role]) : tr('مستخدم')), it: x.it == null ? ['owner', 'admin', 'itadmin'].includes(m.role) : x.it, gone: !!x.gone }); });
   return out.concat([...u.values()]);
 }
 // the users of the company by name: [{ user_id, name, it }], an outside board member too (he showed as a code)
-async function userNames() { return (await staffNames()).filter(x => x.user_id).map(x => ({ user_id: x.user_id, name: LANG === 'en' && x.full_name_en || x.full_name || '', it: x.it, employee_id: x.id, gone: !!x.end_date && x.end_date < today() })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')); }
+async function userNames() { return (await staffNames()).filter(x => x.user_id).map(x => ({ user_id: x.user_id, name: LANG === 'en' && x.full_name_en || x.full_name || '', it: x.it, employee_id: x.id, gone: !x.working })).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')); }
 // the requests waiting for me: the home page, the menu counts and the bell ask at the same moment on a start; one question serves them all
 let pendingP = null;
 function pendingForMe() { if (pendingP) return pendingP; pendingP = pendingForMe0(); pendingP.finally(() => { pendingP = null; }).catch(() => {}); return pendingP; }
