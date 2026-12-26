@@ -3,6 +3,22 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('26 ديسمبر 2026', '26 December 2026', [
+  ('ضريبة القيمة المضافة (0374): الفترة التي قُدّم إقرارها مقفلة أمام أي مستند يغيّرها مع إرشاد إلى طريقة التصحيح النظامية، والتصدير بنسبة صفر من الفاتورة نفسها مع متابعة مستنداته خلال 90 يوما',
+   'VAT (0374): a period whose return was filed is closed to any document that would change it, with guidance on the lawful way to correct it. Exports at zero rate are set on the invoice itself, with their papers followed for 90 days'),
+  ('العملاء والبنك (0374): رد المبلغ إلى العميل بسند صرف من رصيده ولا يتجاوز الباقي من دفعته المقدمة، ومطابقة حركة بنكية واحدة بعدة قيود مع عمولة البنك، وزر للتراجع عن المطابقة',
+   'Customers and bank (0374): money goes back to a customer by a payment voucher from his balance, never more than what is left of his advance. One bank line can match several entries with the bank fee, and a match can be undone'),
+  ('التدفقات النقدية وبيع الأصول (0374): القائمتان بحساب واحد يطابق النقد والبنك، وبيع الأصل الثابت يسأل عن ضريبته ويصدر فاتورته، ولا تُباع بضاعة منتهية الصلاحية إلا باعتماد وسبب مكتوب',
+   'Cash flow and asset sales (0374): both statements use one calculation that agrees with cash and bank. Selling a fixed asset asks about its tax and issues its invoice, and expired goods are sold only with an approval and a written reason'),
+  ('المخالصة والرواتب (0375): أيام الشهر السابق والزيادة داخل الشهر الأخير تُحسب في المخالصة كما يحسبها مسير الرواتب ولا تُصرف مرتين، وتنبيه قبل اعتماد المسير إذا كان يؤثر في مخالصة',
+   'Settlement and payroll (0375): days of the previous month and a raise inside the last month are counted in the settlement exactly as payroll counts them and never paid twice, with a notice before approving a payroll that affects a settlement'),
+  ('صلاحيات الفروع (0372، 0373): كل المستندات والمشاريع والاعتمادات تتبع فرعها، والمكلف بعمل في فرع آخر يصل إلى عمله وحده، والتفويض يتوقف وحده عند ترك العمل، وإرجاع مشتريات فرع آخر برقم الفاتورة ومبلغها',
+   'Branch permissions (0372, 0373): every document, project and approval follows its branch, someone given work in another branch reaches that work only, a delegation stops by itself when a person leaves, and goods bought in another branch are returned with the receipt number and its amount'),
+  ('المشاريع والعقود (0376): من تُسند إليه مهمة يراها ويحدّث حالتها، وأمين المخزن يصرف جزءا من طلب الموقع، والعقد المتجدد يتجدد للمدة المتفق عليها مع تنبيه وسجل',
+   'Projects and agreements (0376): the person given a task sees it and updates its status, the storekeeper can issue part of a site request, and a renewing agreement renews for the agreed term with a notice and a record'),
+  ('التنبيهات (0376): الجرس يخبر من ينتظره الآخرون ومن طلب بما صار، وينبه بإصابات العمل والصيانة المتأخرة، والمنشأة الموقوفة تعرف أنها موقوفة وماذا تفعل',
+   'Alerts (0376): the bell tells the person others are waiting for and the one who asked, announces work injuries and overdue maintenance, and a stopped company learns that it is stopped and what to do'),
+  ('الطباعة والشاشات: التقارير المطبوعة وملفات PDF لا تقص أي رقم والرسوم تظهر فيها، والجدول الزمني للمشروع يسير من اليمين إلى اليسار بالعربية، وما يكتبه المستخدم يبقى كما كتبه في الشاشات الإنجليزية',
+   'Printing and screens: printed reports and PDF files never cut a figure and show their charts, the project time line runs right to left in Arabic, and what a person types stays as typed on English screens'),
   ('أجهزة البصمة (0369): ألفا بصمة تُسجَّل في نحو ثانية، واليوم الذي حذفته الموارد البشرية لا يعود، وما حُسم غيابا عن رحلة عمل أو إجازة اعتُمدت لاحقا يظهر للموارد البشرية لرده (0370)',
    'Attendance devices (0369): two thousand punches are recorded in about a second and a day HR deleted does not come back. What was deducted as absence for a trip or leave approved later is shown to HR to pay back (0370)'),
   ('المخالصة النهائية (0370): بعد اعتمادها مبلغ واحد في الشاشة والطباعة والقيد والصرف، ولا تتغير إلا بإعادة فتحها بسبب، والاستقالة تتبع نوع العقد وما اتُّفق عليه في مهلة الإشعار',
