@@ -28,6 +28,6 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetool
 cd "$W"
 npm ci --no-audit --no-fund --loglevel=error   # exactly the versions in package-lock.json
 if [ -d android ]; then npx cap sync android; else npx cap add android; fi
-python3 "$ROOT/mobile/prepare.py" android "$W" "$DOMAIN" "$PKG"
+python3 "$ROOT/mobile/prepare.py" android "$W" "$DOMAIN" "$APP_PATH" "$PKG"
 (cd android && ./gradlew -q assembleDebug)
 echo "== APK: $W/android/app/build/outputs/apk/debug/app-debug.apk"

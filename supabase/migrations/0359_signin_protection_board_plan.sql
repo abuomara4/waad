@@ -6,8 +6,13 @@
 --   1. a lock belongs to the ADDRESS the failures came from (IPv6: its /64 network): failures from elsewhere never touch a sign-in here;
 --   2. only failures BEFORE the session began count: an open session is never interrupted, and later failures never lengthen its lock;
 --   3. a sign-in that did not rest on the password alone is not locked: two-step verification (aal2), the link sent to the person's own
---      e-mail («نسيت كلمة المرور»), Google / Microsoft. So a colleague behind the same office address cannot keep anyone out either;
---   4. the caps on recorded failures are per person AND address, so filling one address's cap does not hide another's failures.
+--      e-mail («نسيت كلمة المرور»), Google / Microsoft;
+--   4. a lock closes ONE company's data: the company whose rule it is. The owner of A who also manages B, locked by B, keeps A.
+-- What a colleague behind the same address can still do: lock new password sign-ins of a manager who signs in by staff number (no mailbox)
+-- and has no two-step verification, until the owner or an admin unlocks him. After an unlock no failure counts for 24 hours, so the
+-- colleague cannot do it again that day; two-step verification ends it for good (the settings page says so).
+-- Recorded failures are capped per person and network, and per person over all networks (the check reads them on every request): somebody
+-- reporting from five networks can fill the second cap, and later failures of that hour are not recorded.
 -- What it does not do: a program that talks to the sign-in service directly never reports its failures here. Those are stopped by the
 -- service's own rate limits and the robot check (docs/ops/login-protection.md); the hook that could count them in the database
 -- (password verification hook) is not in Supabase's free plan.
@@ -51,7 +56,7 @@ revoke all on function public.login_fail_note(text) from public;
 grant execute on function public.login_fail_note(text) to anon, authenticated;
 
 -- until when a sign-in made at p_before from network p_net is locked by this company's rule (null = not locked): the last failure from
--- that network before the sign-in, if the failures of the lock_minutes before it reach the limit
+-- that network before the sign-in, if the failures of the lock_minutes before it reach the limit. After an unlock none counts for 24 hours
 create or replace function public.lock_from(p_user uuid, p_company uuid, p_net text, p_before timestamptz) returns timestamptz
 language sql stable security definer set search_path = public as $$
   select case when public.lock_hit((select count(*)::int from public.login_events l
@@ -60,7 +65,7 @@ language sql stable security definer set search_path = public as $$
               then x.last_at + make_interval(mins => c.lock_minutes) end
     from public.companies c
     cross join lateral (select max(l.at) as last_at, un.since
-        from (select coalesce(max(u.at), '-infinity') as since from public.acct_unlocks u where u.user_id = p_user and u.company_id = c.id) un
+        from (select coalesce(max(u.at) + interval '24 hours', '-infinity') as since from public.acct_unlocks u where u.user_id = p_user and u.company_id = c.id) un
         join public.login_events l on l.user_id = p_user and not l.ok and public.ip_net(l.ip) is not distinct from p_net and l.at <= p_before
              and l.at > greatest(now() - make_interval(mins => c.lock_minutes), un.since)
        group by un.since) x
@@ -68,43 +73,92 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.lock_from(uuid, uuid, text, timestamptz) from public, anon, authenticated;
 
--- my own lock: the latest end over the companies I help manage (never as the owner, never a plain employee); null = not locked
-create or replace function public.lock_mine() returns timestamptz
+-- my own locks, one row for each company that locks me (never one I own, never as a plain employee)
+create or replace function public.lock_mine() returns table(company_id uuid, until timestamptz)
 language plpgsql stable security definer set search_path = public as $$
-declare u uuid := auth.uid(); j jsonb := auth.jwt(); amr jsonb := auth.jwt()->'amr'; sid text := auth.jwt()->>'session_id'; started timestamptz; net text; r timestamptz;
+#variable_conflict use_column
+declare u uuid := auth.uid(); j jsonb := auth.jwt(); amr jsonb := auth.jwt()->'amr'; sid text := auth.jwt()->>'session_id'; started timestamptz; net text;
 begin
-  if u is null then return null; end if;
+  if u is null then return; end if;
   -- the usual case ends here: no failure in the last day (the longest lock)
-  if not exists(select 1 from public.login_events l where l.user_id = u and not l.ok and l.at > now() - interval '1 day') then return null; end if;
-  if coalesce(j->>'aal', '') = 'aal2' then return null; end if;
+  if not exists(select 1 from public.login_events l where l.user_id = u and not l.ok and l.at > now() - interval '1 day') then return; end if;
+  if coalesce(j->>'aal', '') = 'aal2' then return; end if;
   if jsonb_typeof(amr) = 'array' and jsonb_array_length(amr) > 0
-     and not exists(select 1 from jsonb_array_elements(amr) e where coalesce(e->>'method', e #>> '{}') = 'password') then return null; end if;
+     and not exists(select 1 from jsonb_array_elements(amr) e where coalesce(e->>'method', e #>> '{}') = 'password') then return; end if;
   if sid ~ '^[0-9a-f-]{36}$' then select s.created_at into started from auth.sessions s where s.id = sid::uuid and s.user_id = u; end if;
   net := public.ip_net(public.req_ip());
-  select max(public.lock_from(u, m.company_id, net, coalesce(started, now()))) into r
-    from public.members m join public.companies c on c.id = m.company_id
-   where m.user_id = u and c.lock_after is not null and m.role <> 'owner' and (m.role <> 'employee' or cardinality(coalesce(m.extra_roles, '{}')) > 0);
-  return case when r > now() then r end;
+  return query select x.company_id, x.until from (
+    select m.company_id, public.lock_from(u, m.company_id, net, coalesce(started, now())) as until
+      from public.members m join public.companies c on c.id = m.company_id
+     where m.user_id = u and c.lock_after is not null and m.role <> 'owner' and (m.role <> 'employee' or cardinality(coalesce(m.extra_roles, '{}')) > 0)) x
+   where x.until > now();
 end $$;
 revoke all on function public.lock_mine() from public, anon, authenticated;
 
-create or replace function public.acct_lock_me() returns boolean
+-- does this company lock me now? The list of my locks is worked out once per statement (as the check of 0339 was)
+create or replace function public.lock_on(p_company uuid) returns boolean
 language plpgsql stable security definer set search_path = public as $$
-declare u uuid := auth.uid(); k text; c text; r boolean;
+declare u uuid := auth.uid(); k text; c text;
 begin
-  if u is null then return false; end if;
-  k := u::text || '|' || statement_timestamp()::text || '=';   -- answered once per statement, as before
+  if u is null or p_company is null then return false; end if;
+  k := u::text || '|' || statement_timestamp()::text || '=';
   c := current_setting('waad.lockblk', true);
-  if c is not null and left(c, length(k)) = k then return substr(c, length(k) + 1) = 't'; end if;
-  r := public.lock_mine() is not null;
-  perform set_config('waad.lockblk', k || case when r then 't' else 'f' end, true);
-  return r;
+  if c is null or left(c, length(k)) <> k then
+    c := k || coalesce((select string_agg(l.company_id::text, ',') from public.lock_mine() l), '');
+    perform set_config('waad.lockblk', c, true);
+  end if;
+  return strpos(c, p_company::text) > length(k);
 end $$;
-revoke all on function public.acct_lock_me() from public, anon, authenticated;
+revoke all on function public.lock_on(uuid) from public, anon, authenticated;
+
+-- aal_ok() is about the person (second factor, e-mail domain, address); aal_ok_in(company) adds that company's own lock. Whatever opens a
+-- company's data asks the second one
+create or replace function public.aal_ok() returns boolean
+language sql stable security definer set search_path = public as $$
+  select (coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+      or (not exists(select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified') and not public.mfa_required_me()))
+     and not public.domain_block_me() and not public.ip_block_me()
+$$;
+create or replace function public.aal_ok_in(p_company uuid) returns boolean
+language sql stable security definer set search_path = public as $$ select public.aal_ok() and not public.lock_on(p_company) $$;
+revoke all on function public.aal_ok_in(uuid) from public, anon, authenticated;   -- asked only inside definer functions: alone it says nothing about membership
+
+do $$
+declare r record; m record; src text; n int := 0;
+begin
+  for m in select * from (values
+      ('has_role','p_company'), ('is_member','p_company'), ('fin_can','p_company'), ('my_employee','p_company'), ('my_role','p_company'), ('adm_member','p_company'),
+      ('api_key_create','p_company'), ('api_key_revoke','c'), ('audit_acc','company_id'), ('audit_cos','a.company_id'), ('my_audit_access','a.company_id'), ('auditor_read','company_id'),
+      ('audit_indep_sign','p_company'), ('audit_qa_feedback','e.company_id'), ('audit_qa_mine','p_company'), ('auto_my','p_company'), ('budget_sub_mine','p_sub.company_id'),
+      ('cs_agent','p_company'), ('cs_my_team_ids','tm.company_id'), ('csa_answer','i.company_id'), ('csa_mine','p_company'), ('gov_cos','m.company_id'),
+      ('gov_eval_answer','(select v.company_id from public.gov_evaluations v where v.id = p_eval)'), ('gov_minutes_act','g.company_id'), ('gov_remun_approve','r.company_id'),
+      ('gov_vote_cast','(select v.company_id from public.gov_resolutions v where v.id = p_res)'), ('legal_cos','m.company_id'), ('my_assisted_emps','m.company_id'),
+      ('my_corr_ids','m.company_id'), ('my_mtg_ids','m.company_id'), ('my_tender_ids','rfq_committee.company_id'), ('my_tender_quote_ids','q.company_id'),
+      ('po_step_mine','s.company_id'), ('pos_sup_pin_set','p_company'), ('proj_can','p_company'), ('prq_save','p_company'), ('quality_team_cos','t.company_id'),
+      ('rebate_decide','s.company_id'), ('strat_approve','p.company_id'), ('tender_close_tech','r.company_id'), ('tender_score','r.company_id'),
+      ('tender_sheet','(select v.company_id from public.rfqs v where v.id = p_rfq)'), ('wb_indep_cos','s.company_id'),
+      ('zatca_onboard_info','p_company'), ('zatca_unit_off','p_company'), ('zatca_unit_onboard_info','p_company')) v(fn, co) loop
+    n := 0;
+    for r in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = m.fn loop
+      src := pg_get_functiondef(r.oid); n := n + 1;
+      if position('public.aal_ok()' in src) > 0 then execute replace(src, 'public.aal_ok()', 'public.aal_ok_in(' || m.co || ')');
+      elsif position('aal_ok_in(' in src) = 0 then raise exception '0359: % does not check aal_ok', m.fn; end if;
+    end loop;
+    if n = 0 then raise exception '0359: % not found', m.fn; end if;
+  end loop;
+  -- a group's report holds every company of the group: a lock in any of them closes it for the group's reader
+  src := pg_get_functiondef('public.group_reader_can(uuid)'::regprocedure);
+  if position('lock_on(' in src) = 0 then
+    if position('coalesce(public.aal_ok(), false)' in src) = 0 then raise exception '0359: group_reader_can'; end if;
+    execute replace(src, 'coalesce(public.aal_ok(), false)', 'coalesce(public.aal_ok(), false) and not exists(select 1 from public.companies lc where lc.group_id = p_group and public.lock_on(lc.id))');
+  end if;
+end $$;
+drop function if exists public.acct_lock_me();   -- 0339: one answer for all my companies
 
 create or replace function public.lock_state() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('locked', u is not null, 'until', u, 'minutes', ceil(extract(epoch from u - now()) / 60)::int) from (select public.lock_mine() as u) x
+  select jsonb_build_object('locked', count(*) > 0, 'until', max(until), 'minutes', ceil(extract(epoch from max(until) - now()) / 60)::int,
+                            'companies', coalesce(jsonb_object_agg(company_id, ceil(extract(epoch from until - now()) / 60)::int), '{}')) from public.lock_mine()
 $$;
 -- who is locked now (from any network), for the owner / admins
 create or replace function public.company_locks(p_company uuid) returns jsonb
@@ -128,7 +182,7 @@ create or replace function public.mfa_state() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('enrolled', exists(select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'),
                             'aal', coalesce(auth.jwt()->>'aal', 'aal1'), 'required', public.mfa_required_me())
-         || case when public.acct_lock_me() then jsonb_build_object('lock', public.lock_state()) else '{}'::jsonb end
+         || case when exists(select 1 from public.lock_mine()) then jsonb_build_object('lock', public.lock_state()) else '{}'::jsonb end
 $$;
 revoke all on function public.mfa_state() from public, anon;
 grant execute on function public.mfa_state() to authenticated;

@@ -23,13 +23,15 @@ function shellName(name, mime) {
   if (!/\.[a-z0-9]{1,5}$/i.test(n) && ext) n += '.' + ext;
   const m = /^(.*?)(\.[a-z0-9]{1,5})?$/i.exec(n); return m[1].slice(0, 80) + (m[2] || '');
 }
-// a link that opened the app (sa.waad.app://open#/requests, or the system's own address once the domain is linked): only a screen
-// of the system, never a sign-in token (#access_token=…) or another page. Returns { hash, search } or null
+// a link that opened the app (sa.waad.app://open#/requests, or the system's own address once the domain is linked): a screen's route and
+// a company code are taken, everything else is dropped. A link of our own address that carries a token (a password e-mail, a private
+// link) belongs in the browser, as without the app: { outside }. Returns { hash, search }, { outside } or null
 function shellDeep(url, page, scheme) {
   let u; try { u = new URL(String(url)); } catch (e) { return null; }
   const p = new URL(page), own = u.protocol === scheme + ':', web = u.origin === p.origin && u.pathname.replace(/[^/]*$/, '') === p.pathname.replace(/[^/]*$/, '');
   if (!own && !(web && u.protocol === 'https:')) return null;
-  const hash = /^#\/[\w\/?=&.-]*$/.test(u.hash) ? u.hash : '', c = u.searchParams.get('c'), search = c && /^[A-Za-z0-9]{4,10}$/.test(c) ? '?src=app&c=' + c.toUpperCase() : '';
+  if (/(token|error|error_code|code|type)=/i.test(u.hash) || /&/.test(u.hash) || /\/[0-9a-f]{32,}(\/|\?|$)/i.test(u.hash)) return web ? { outside: u.href } : null;
+  const hash = (/^#\/[\w-]+(\/[\w-]+)*(?=\?|$)/.exec(u.hash) || [''])[0], c = u.searchParams.get('c'), search = c && /^[A-Za-z0-9]{4,10}$/.test(c) ? '?src=app&c=' + c.toUpperCase() : '';
   return hash || search ? { hash, search } : null;
 }
 const shellNative = () => { try { return !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform()); } catch (e) { return false; } };
@@ -98,7 +100,7 @@ function shellStart() {
   bar(); new MutationObserver(bar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', bar);
   // links that open the app
-  const app = Capacitor.Plugins && Capacitor.Plugins.App, deep = url => { const d = shellDeep(url, location.href, scheme); if (!d) return;
+  const app = Capacitor.Plugins && Capacitor.Plugins.App, deep = url => { const d = shellDeep(url, location.href, scheme); if (!d) return; if (d.outside) return outside(d.outside);
     if (d.search) location.replace(page().split('?')[0] + d.search + (d.hash || location.hash)); else location.hash = d.hash; };
   if (app && app.addListener) { app.addListener('appUrlOpen', e => deep(e && e.url));
     let first = true; try { first = !sessionStorage.getItem('waad.launch'); sessionStorage.setItem('waad.launch', '1'); } catch (e) { /* no storage */ }

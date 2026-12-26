@@ -64,6 +64,8 @@ try:
 
     # ---------- 1. e-mail settings: secrets only ----------
     import mailer
+    from email.mime.text import MIMEText as _M; _m = _M('x'); _m['Subject'] = 's'; _m['To'] = 'deleted-1@deleted.invalid'; _g = []
+    ok(mailer.send(_m, smtp=lambda *a: _g.append(a)) is True and not _g, 'mail: an emptied account (0363) is never written to')
     s = mailer.settings({'NOTIFY_GMAIL_USER': 'waad.erp@gmail.com', 'NOTIFY_GMAIL_APP_PASSWORD': 'abcd efgh ijkl mnop'})
     from email.header import decode_header, make_header; from email.utils import parseaddr
     who = lambda h: (str(make_header(decode_header(parseaddr(h)[0]))), parseaddr(h)[1])   # the name may be encoded, the address never is

@@ -7,6 +7,8 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +37,12 @@ import java.io.OutputStream;
 
 @CapacitorPlugin(name = "WaadShell")
 public class WaadShellPlugin extends Plugin {
+
+    // the last file shown (a payslip, say) goes when the app starts again
+    @Override
+    public void load() { clear(); }
+    private File folder() { return new File(getContext().getCacheDir(), "waad-files"); }
+    private void clear() { File[] old = folder().listFiles(); if (old != null) for (File f : old) f.delete(); }
 
     // { name, data (base64), show }: show = open it in the phone's viewer; otherwise save it in Downloads (Android 10+) or offer to share it
     @PluginMethod
@@ -71,9 +79,8 @@ public class WaadShellPlugin extends Plugin {
                 call.resolve(r);
                 return;
             }
-            File dir = new File(getContext().getCacheDir(), "waad-files");
-            File[] old = dir.listFiles();   // one file at a time: salaries do not stay in the app's folder
-            if (old != null) for (File f : old) f.delete();
+            File dir = folder();
+            clear();   // one file at a time: salaries do not stay in the app's folder
             dir.mkdirs();
             File f = new File(dir, name);
             try (FileOutputStream out = new FileOutputStream(f)) { out.write(data); }
@@ -117,7 +124,12 @@ public class WaadShellPlugin extends Plugin {
     public void openOutside(PluginCall call) {
         String url = call.getString("url", "");
         if (!url.startsWith("https://")) { call.reject("https only"); return; }
-        try { getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); call.resolve(); } catch (ActivityNotFoundException e) { call.reject("not opened"); }
+        // the browser by name: a link of the system's own address would otherwise open this app again
+        Intent go = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
+        ResolveInfo b = getContext().getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY);
+        if (b != null && !"android".equals(b.activityInfo.packageName)) go.setPackage(b.activityInfo.packageName);
+        else go = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER).setData(Uri.parse(url));
+        try { getActivity().startActivity(go); call.resolve(); } catch (ActivityNotFoundException e) { call.reject("not opened"); }
     }
 
     // light clock and icons on the dark theme, dark ones on the light theme; the strip behind them takes the page's colour

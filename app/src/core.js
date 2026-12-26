@@ -810,11 +810,19 @@ function changePasswordView(forced = true) {
 }
 
 /* ===== onboarding: create a company or join with an invite code ===== */
-function endedView() {
+// 0363: «حذف حسابي» for a person with no menu: his service ended (co = that company), or he is in no company (co = null)
+async function accountDeleteBox(co) {
+  const me = await db.rpc('account_delete_mine', { p_company: co }).catch(e => { toast(e.message); }), rq = me && me.req, live = rq && ['open', 'approved'].includes(rq.status); if (!me) return;
+  modal(tr('حذف حسابي'), live ? `<p>${esc(tr('وصل طلبك وهو قيد المعالجة'))}${rq.run ? ` · ${esc(tr('يُحذف في'))}: ${fdate(rq.run)}` : ''}</p>`
+    : `<p>${esc(tr('يُمسح بريدك واسمك وكلمة مرورك وجلساتك من حساب الدخول بعد 7 أيام، وتستطيع التراجع قبلها.'))}</p>${co ? `<p class="small muted">${esc(tr('توافق منشأتك أولا، وتبقى سجلات عملك واسمك فيها ما دام النظام يلزمها بحفظها.'))}</p>` : ''}`,
+    { ok: live ? 'التراجع عن الطلب' : 'طلب حذف حسابي', onOk: async () => { await db.rpc(live ? 'account_delete_cancel' : 'account_delete_request', { p_company: co }); toast(tr(live ? 'أُلغي الطلب' : 'أُرسل طلبك')); } });
+}
+function endedView(co) {
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('انتهت خدمتك في المنشأة'))}</h2>
     <p>${esc(tr('أُغلق دخولك إلى النظام بعد آخر يوم عمل لك. للاستفسار تواصل مع الموارد البشرية في منشأتك.'))}</p>
-    <button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button></div></div></div>`;
+    <button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button>${co ? ` <a href="#" id="adb" class="small">${esc(tr('حذف حسابي'))}</a>` : ''}</div></div></div>`;
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
+  if ($('#adb')) $('#adb').onclick = e => { e.preventDefault(); accountDeleteBox(co); };
 }
 function onboardView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox" style="max-width:520px">${brand()}
@@ -829,7 +837,8 @@ function onboardView() {
         <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr(/*KSA_ON*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي داخل المملكة العربية السعودية، وأتحمّل إبلاغهم بذلك، كما في'||/*KSA_OFF*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'/*KSA_END*/))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label>
         <div class="wide"><div id="cerr"></div><button class="btn pri" id="cb">إنشاء المنشأة</button></div>
       </form><p class="muted small">ستكون مالك المنشأة، ويُنشأ دليل الحسابات تلقائيا.</p></div>
-    <p class="muted small" style="text-align:center">${esc(S.session.user.email)} · <a href="#" id="lo">تسجيل الخروج</a></p></div></div>`;
+    <p class="muted small" style="text-align:center">${esc(S.session.user.email)} · <a href="#" id="lo">تسجيل الخروج</a> · <a href="#" id="adb">${esc(tr('حذف حسابي'))}</a></p></div></div>`;
+  $('#adb').onclick = e => { e.preventDefault(); accountDeleteBox(null); };
   let newco = null; try { newco = sessionStorage.getItem('waad.newco'); } catch (e) { /* private mode */ }
   if (newco) { $('#ncard h2').textContent = tr('أنشئ منشأتك'); $('#jcard h2').textContent = tr('أو انضم إلى منشأة موجودة'); $('#jcard').before($('#ncard')); }
   $('#lo').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
@@ -1094,7 +1103,9 @@ async function boot() {
     }
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
-    if (!ADMIN && mfa && mfa.lock && mfa.lock.locked) return lockedView(mfa.lock);   // 0359
+    // 0359: the lock is one company's: only the company about to open counts, and my other companies stay a tap away
+    if (!ADMIN && mfa && mfa.lock && mfa.lock.locked) { const by = mfa.lock.companies || {}, all = comps || [], cur = all.find(x => x.company_id === S.cid) || all[0];
+      if (cur && by[cur.company_id]) return lockedView({ minutes: by[cur.company_id], name: cur.name, others: all.filter(x => !by[x.company_id]) }); }
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { S.termsJust = LS.get('waad.terms'); db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
@@ -1110,7 +1121,7 @@ async function boot() {
       const fm = await db.rpc('law_firm_me').catch(() => null);
       if (!fm) { await authApi.signOut().catch(() => {}); return authView('firm', tr('هذا الحساب موقوف، تواصل مع مدير مكتبك')); }
       return fm.must_change ? changePasswordView(true) : firmPortal(fm); }
-    if (!(comps || []).length && await db.rpc('my_ended').catch(() => false)) return endedView();
+    if (!(comps || []).length && await db.rpc('my_ended').catch(() => false)) return endedView(await db.rpc('account_delete_ended').catch(() => null));
     // an external auditor (0208) has no company of his own: his read-only portal instead of creating a company
     if (!(comps || []).length && typeof auditorPortal === 'function') { const au = await db.rpc('my_audit_access').catch(() => []); if (au && au.length) return auditorPortal(au); }
     if (!(await (ctxP || loadContext(comps)))) return onboardView();
@@ -1689,7 +1700,7 @@ async function loadNotifs() {
     const sh = await safe(db.get('store_orders', { company_id: 'eq.' + S.cid, or: '(status.eq.held,attention.not.is.null)', select: 'id' })); if (sh && sh.length) add(sh.length + ' ' + tr('طلبات من المتجر المربوط تنتظر المراجعة'), '#/storelinks?t=orders', { hot: 1 }); }   // 0361
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
-  if (has('owner', 'admin')) { const ad = await safe(db.rpc('account_delete_list', { p_company: S.cid })), k = (ad || []).filter(r => r.status === 'open' && !r.mine).length; if (k) add(k + ' ' + tr('طلبات حذف حسابات بانتظارك'), '#/deleteaccount', { hot: 1 }); }   // 0363
+  if (has('owner', 'admin')) { const ad = await safe(db.rpc('account_delete_list', { p_company: S.cid })), k = (ad || []).filter(r => r.status === 'open' && r.may).length; if (k) add(k + ' ' + tr('طلبات حذف حسابات بانتظارك'), '#/deleteaccount', { hot: 1 }); }   // 0363
   if (typeof purchNotifs === 'function') await purchNotifs(add, safe);
   if (typeof phishNotifs === 'function') await phishNotifs(add, safe);
   if (typeof secNotifs === 'function') await secNotifs(add, safe);
@@ -1878,16 +1889,18 @@ function lockedView(lk) {
   const until = Date.now() + Math.max(1, +lk.minutes || 1) * 60000, staff = /@staff\.waad\.app$/i.test(((S.session || {}).user || {}).email || '');
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('حسابك مقفل مؤقتا'))}</h2>
     <p>${esc(tr('تكررت محاولات دخول بكلمة مرور خاطئة من الشبكة التي تستخدمها الآن، فأوقفنا الدخول منها لحماية بيانات منشأتك.'))}</p>
-    <p role="status">${esc(tr('الدقائق المتبقية'))}: <b class="num" id="lkleft"></b></p>
+    ${lk.others.length ? `<p>${esc(tr('المنشأة'))}: <b data-nt>${esc(lk.name)}</b></p>` : ''}<p role="status">${esc(tr('الدقائق المتبقية'))}: <b class="num" id="lkleft"></b></p>
     <h3>${esc(tr('ماذا تفعل؟'))}</h3><ul class="small" style="margin:0;padding-inline-start:18px;line-height:1.9">
       <li>${esc(tr('انتظر انتهاء المدة، وتفتح الصفحة وحدها.'))}</li>
       <li>${esc(tr('أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات، قسم «الأمان والدخول».'))}</li>
       ${staff ? '' : `<li>${esc(tr('أو سجّل الخروج واضغط «نسيت كلمة المرور؟»: الرابط الذي يصل إلى بريدك يفتح حسابك مباشرة.'))}</li>`}</ul>
     <p class="muted small">${esc(tr('إذا لم تكن أنت من أخطأ في كلمة المرور فأخبر مدير النظام، وفعّل التحقق بخطوتين لحسابك: الدخول به لا يُقفل.'))}</p>
-    <button class="btn pri full" id="lktry">${esc(tr('إعادة المحاولة'))}</button></div>
+    <button class="btn pri full" id="lktry">${esc(tr('إعادة المحاولة'))}</button>
+    ${lk.others.length ? `<h3>${esc(tr('منشآتك الأخرى غير مقفلة'))}</h3>` + lk.others.map(c => `<button type="button" class="btn full" style="margin-top:6px" data-lkc="${esc(c.company_id)}">${esc(tr('فتح'))} <b data-nt>${esc(c.name)}</b></button>`).join('') : ''}</div>
     <p class="muted small" style="text-align:center"><a href="#" id="lko">${esc(tr('تسجيل الخروج'))}</a></p></div></div>`;
   const el = $('#lkleft'), tick = () => { if (!el.isConnected) return clearInterval(t); const m = Math.ceil((until - Date.now()) / 60000); if (m <= 0) { clearInterval(t); boot(); } else if (el.textContent !== String(m)) el.textContent = m; }, t = setInterval(tick, 5000); tick();
   $('#lktry').onclick = ev => busy(ev.target, boot);
+  $$('[data-lkc]').forEach(b => b.onclick = () => busy(b, () => { S.cid = b.dataset.lkc; LS.set('waad.cid', S.cid); history.replaceState(null, '', '#/home'); return boot(); }));
   $('#lko').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
 }
 function mfaChallengeView() {

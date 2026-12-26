@@ -2601,7 +2601,7 @@ with sync_playwright() as pw:
     o.fill('#dlg #whoq', 'لا يوجد أحد بهذا'); o.wait_for_timeout(200); ok('لا توجد نتائج' in o.inner_text('#dlg select[name=who]'), 'forms: a search with no match says so'); o.click('#mx'); o.wait_for_timeout(300)
     o.evaluate("window.__print=window.print;window.print=()=>{};0")
     fi0 = int(sql("select count(*) from form_issues"))
-    o.locator('.fcard', has_text='مباشرة عمل').click(); o.wait_for_selector('#dlg select[name=who]'); modal_ok(o); o.wait_for_selector('#fpv')
+    o.locator('.fcard', has_text='مباشرة عمل').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000)   # the preview dialog follows at once, so «closed» may never be seen
     ok(int(sql("select count(*) from form_issues")) == fi0, 'forms: a preview inside the system comes first; nothing is numbered until printing'); modal_ok(o); o.wait_for_timeout(800)
     sheet = o.evaluate("document.getElementById('printarea').innerText")
     ok('مباشرة عمل' in sheet and re.search(r'F-\d{4}-\d{4}', sheet) is not None and 'التوقيع' in sheet, 'forms: the sheet is filled, numbered and has signature lines')
@@ -2619,7 +2619,7 @@ with sync_playwright() as pw:
     ok('لفت نظر' in sheet2 and 'Notice of Attention' in sheet2 and o.locator('#printarea .gtx .gxe').count() == 1 and o.locator('#printarea .gnotes').count() == 1 and fill_h > 900, 'forms: an ordinary form prints Arabic and English side by side on a full A4 page (%d px)' % fill_h)
     ok('تم إبلاغ الموظف شفهيا قبل التسليم' in o.inner_text('#printarea .gnotes'), 'forms: what is typed in «Notes» is printed on the lined notes area')
     o.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); modal_ok(o); o.wait_for_selector('#fpv'); modal_ok(o); o.wait_for_timeout(800)
+    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000)   # the preview dialog follows at once, so «closed» may never be seen; modal_ok(o); o.wait_for_timeout(800)
     sheet = o.evaluate("document.getElementById('printarea').innerText")
     ok('Clearance data' in sheet and sheet.count('Not cleared') == 6, 'forms: the clearance form has an approve / not-approve row per department')
     o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
@@ -4609,6 +4609,13 @@ with sync_playwright() as pw:
     ok(o59.input_value('#lka') == '10' and o59.input_value('#lkm') == '30' and 'أن يمنعه من الدخول' in o59.inner_text('#f3lk'), 'lock (0359): on by default and explained in the settings'); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_1280')
     o59.click('[data-ulk]'); o59.wait_for_function("!document.querySelector('[data-ulk]')"); n59.click('#lktry'); n59.wait_for_selector('#nav', state='attached')
     ok(True, 'lock (0359): the owner unlocks and the manager goes in')
+    # the lock is one company's: an owner who is also an admin here keeps his own company a tap away
+    w59 = new_page(b); signup(w59, 'two359@waad.test'); w59.wait_for_selector('#cf'); d59 = w59.evaluate("db.rpc('create_company', { p_name: 'شركته الخاصة 359' })")
+    sqlx("insert into public.members(company_id, user_id, role) select '%s', id, 'admin' from auth.users where email = 'two359@waad.test'" % c59)
+    sqlx("insert into public.login_events(user_id, ok, method) select id, false, 'password' from auth.users, generate_series(1, 10) where email = 'two359@waad.test'")
+    w59.evaluate("id => LS.set('waad.cid', id)", d59); w59.reload(); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59, 'lock (0359): his own company opens as usual')
+    w59.evaluate("id => LS.set('waad.cid', id)", c59); w59.reload(); w59.wait_for_selector('[data-lkc]'); ok('شركة الحماية 359' in w59.inner_text('.auth') and 'شركته الخاصة 359' in w59.inner_text('[data-lkc]'), 'lock (0359): the locked company is named and the others are offered'); shot59(w59, 'locked_two')
+    w59.click('[data-lkc]'); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59 and w59.evaluate("has('owner')") and not w59.errors, 'lock (0359): the other company opens from the locked page'); w59.context.close()
     o59.select_option('#lka', ''); o59.click('#lks'); o59.wait_for_timeout(900); ok(sql("select lock_after is null from public.companies where id = '%s'" % c59) == 'true', 'lock (0359): the owner may switch it off')
     o59.set_viewport_size({'width': 390, 'height': 844}); o59.wait_for_timeout(300); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_390'); o59.set_viewport_size({'width': 1280, 'height': 900})
     # a busy sign-in service (429) never signs anyone out
@@ -4679,6 +4686,7 @@ with sync_playwright() as pw:
     # readiness before the law
     go(g60, '#/consumer'); g60.wait_for_selector('#cnb table'); t60 = g60.inner_text('#page'); shot60('ready_before')
     ok('لم يسر بعد' in t60 and '2027-05-27' in g60.evaluate("CP6.CPL") + t60 and 'ينتظر اللائحة' in t60 and g60.locator('#cnb a[href*="4002491"]').count() > 10, 'consumer (0360): the readiness list says the law is not in force yet, each duty with its article and official link')
+    ok('يطبقه وعد' not in g60.locator('#cnb tr', has_text='إبلاغ العميل بأعمال الإصلاح').first.inner_text() and 'من سريان النظام' in t60 and 'يُستكمل قبل السريان' in t60 and g60.locator('#cnb .badge.bad').count() == 0, 'consumer (0360): before the law the list does not say Waad applies it, nor call preparation a breach')
     ok(inmenu(g60, '#/consumer'), 'consumer (0360): the screen is in the menu')
     # settings: early start and the texts
     go(g60, '#/consumer?t=set'); g60.wait_for_selector('#cnsf'); g60.fill('#cnsf input[name=complaints_email]', 'x'); g60.fill('#cnsf input[name=cpl_early]', ksa_today().isoformat()); g60.fill('#cnsf input[name=ctl_early]', ksa_today().isoformat())
@@ -4698,7 +4706,19 @@ with sync_playwright() as pw:
     v60.locator('.it', has_text='مروحة 360').locator('.add').click(); v60.click('#cartb'); v60.wait_for_selector('#cpl'); t60 = v60.inner_text('#cpl'); ok('خلال 7 أيام' in t60 and '14 يوما' in t60 and 'يلزمك بالدفع' in t60 and 'رسالة إلى بريد المتجر' in t60, 'shop (0360): the right to cancel, how, and that the order obliges payment, before sending'); shot60('shop_cart', v60)
     v60.fill('#dl input[name=n]', 'سارة المستهلكة'); v60.fill('#dl input[name=p]', '0550000360'); v60.click('#dl button[type=submit]'); expect(v60.locator('#dl .err')).to_contain_text('حقك في الفسخ'); ok(True, 'shop (0360): the order waits for the acknowledgement')
     v60.locator('#cpl input[type=checkbox]').last.check(); v60.click('#dl button[type=submit]'); v60.wait_for_selector('#dl .ok'); ok('24 ساعة' in v60.inner_text('#dl') and sql("select buyer || '/' || (cpl_ok_at is not null) || '/' || (deliver_by - public.riyadh_today()) from public.shop_orders where company_id = '%s'" % c60) == 'consumer/true/15', 'shop (0360): the acknowledgement is kept and delivery defaults to 15 days')
-    ok(v60.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'shop (0360): fits a phone'); v60.close()
+    ok(v60.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'shop (0360): fits a phone')
+    # the page published before the database: a function without p_cpl answers PGRST202, the order goes once more without it; any other error does not repeat
+    seen60 = []; old60 = [True]
+    def oldb60(rt):
+        d = json.loads(rt.request.post_data); seen60.append('p_cpl' in d)
+        if old60[0] and 'p_cpl' in d: rt.fulfill(status=404, content_type='application/json', body=json.dumps({'code': 'PGRST202', 'message': 'Could not find the function public.shop_order in the schema cache'}))
+        elif old60[0]: rt.fulfill(status=200, content_type='application/json', body='"WEB-OLD"')
+        else: rt.fulfill(status=400, content_type='application/json', body=json.dumps({'code': 'P0001', 'message': 'السلة فارغة'}))
+    v60.route('**/rest/v1/rpc/shop_order', oldb60)
+    def buy60():
+        v60.reload(); v60.wait_for_selector('.it .add'); v60.locator('.it', has_text='مروحة 360').locator('.add').click(); v60.click('#cartb'); v60.wait_for_selector('#cpl'); v60.fill('#dl input[name=n]', 'سارة المستهلكة'); v60.fill('#dl input[name=p]', '0550000360'); v60.locator('#cpl input[type=checkbox]').last.check(); v60.click('#dl button[type=submit]')
+    buy60(); v60.wait_for_selector('#dl .ok'); ok('WEB-OLD' in v60.inner_text('#dl') and seen60 == [True, False], 'shop (0360): the page also orders from a database that does not know the new argument yet %s' % seen60)
+    seen60.clear(); old60[0] = False; buy60(); expect(v60.locator('#dl .err')).to_contain_text('السلة فارغة'); ok(seen60 == [True], 'shop (0360): any other refusal is shown and not sent again %s' % seen60); v60.close()
     # delivery and rescission
     go(g60, '#/shoporders'); g60.wait_for_selector('#page tr[data-row]'); g60.click('#page tr[data-row]'); modal_ok(g60); g60.wait_for_timeout(400); go(g60, '#/consumer?t=del'); g60.wait_for_selector('[data-cnd]'); shot60('delivery'); g60.click('[data-cnd]'); g60.wait_for_selector('#dlg input[name=new_date]')
     g60.fill('#dlg input[name=new_date]', (ksa_today() + datetime.timedelta(days=20)).isoformat()); g60.fill('#dlg input[name=reason]', 'تأخر الشحنة'); modal_ok(g60); wf60("document.querySelector('#cnb').innerText.includes('أُبلغ')"); ok(True, 'delivery (0360): telling the customer of a delay is recorded')
@@ -4709,12 +4729,14 @@ with sync_playwright() as pw:
     # repair: the statutory warranty, the estimate, the customer's own answer
     r60 = g60.evaluate("([c, d]) => db.rpc('cs_rma_save', { p_company: c, p_id: null, p_doc: { party: d.sara, item: d.fan, fault: 'لا تدور' } })", [c60, d60]); go(g60, '#/rma?id=' + r60); g60.wait_for_selector('#cps'); g60.click('#cps'); g60.wait_for_selector('#dlg select[name=invoice] option:nth-child(2)', state='attached'); g60.select_option('#dlg select[name=invoice]', d60['inv']); modal_ok(g60)
     wf60("document.querySelector('#rmcp').innerText.includes('ضمن الضمان النظامي')"); shot60('rma_free'); ok(True, 'repair (0360): inside the statutory warranty, free for the consumer')
-    g60.click('#cps'); g60.wait_for_selector('#dlg textarea[name=misuse]'); g60.fill('#dlg textarea[name=misuse]', 'كسر ظاهر في المحرك بسبب السقوط'); modal_ok(g60); g60.wait_for_selector('#cpq'); g60.evaluate("async ([c, r]) => { await db.rpc('cs_rma_save', { p_company: c, p_id: r, p_doc: { in_warranty: false, labor: 100 } }); await db.rpc('cs_rma_move', { p_rma: r, p_status: 'received', p_note: null }); }", [c60, r60])
+    g60.click('#cps'); g60.wait_for_selector('#dlg textarea[name=misuse]'); g60.fill('#dlg textarea[name=misuse]', 'كسر ظاهر في المحرك بسبب السقوط'); modal_ok(g60); g60.wait_for_selector('#cpq'); g60.evaluate("async ([c, r]) => { await db.rpc('cs_rma_save', { p_company: c, p_id: r, p_doc: { labor: 100 } }); await db.rpc('cs_rma_move', { p_rma: r, p_status: 'received', p_note: null }); }", [c60, r60])
     go(g60, '#/home'); go(g60, '#/rma?id=' + r60); g60.wait_for_selector('#rminv'); g60.click('#rminv'); g60.wait_for_timeout(500); ok(sql("select count(*) from public.cs_rma where id = '%s' and invoice_id is not null" % r60) == '0', 'repair (0360): no invoice before the customer agrees')
     g60.click('#cpq'); g60.fill('#dlg textarea[name=work]', 'تغيير المحرك'); g60.fill('#dlg input[name=days]', '3'); g60.fill('#dlg input[name=amount]', '115'); modal_ok(g60); g60.wait_for_selector('#cpw'); shot60('rma_quote'); g60.click('#cpw'); g60.wait_for_selector('#cpm'); m60 = g60.input_value('#cpm'); shot60('rma_send'); tk60 = m60.split('#/portal/')[1].split('\n')[0]
     a60 = new_page(b, mobile=True); a60.goto([l for l in m60.split('\n') if '#/portal/' in l][0]); a60.reload(); a60.wait_for_selector('[data-cpy]'); ok('تغيير المحرك' in a60.inner_text('#cprep'), 'portal (0360): the customer reads the work, the days and the cost'); shot60('portal', a60); a60.click('[data-cpy]'); a60.fill('#dlg input[name=n]', 'سارة أحمد'); a60.click('#mok'); wf60("document.querySelector('#cprep').innerText.includes('وافقتم')", a60); a60.context.close()
     go(g60, '#/home'); go(g60, '#/rma?id=' + r60); g60.wait_for_selector('#rmcp h3'); ok('وافق العميل' in g60.inner_text('#rmcp') and 'سارة أحمد' in g60.inner_text('#rmcp') and 'من رابط العميل' in g60.inner_text('#rmcp'), 'repair (0360): who agreed, when and how'); shot60('rma_ok'); g60.click('#rminv'); wf60("[...document.querySelectorAll('#dlg a')].some(a => a.hash.startsWith('#/sales/'))")
     ok(sql("select s.total || '/' || (s.note like '%%تغيير المحرك%%') from public.cs_rma r join public.sales_invoices s on s.id = r.invoice_id where r.id = '%s'" % r60) == '115.00/true', 'repair (0360): billed at the approved amount, the work on the invoice')
+    n60 = g60.evaluate("([c, d]) => db.rpc('cs_rma_save', { p_company: c, p_id: null, p_doc: { item: d.fan, fault: 'من مخزوننا' } })", [c60, d60]); go(g60, '#/home'); go(g60, '#/rma?id=' + n60); g60.wait_for_selector('#cpc'); ok(not g60.is_visible('#cpq'), 'repair (0360): no estimate while there is no customer')
+    g60.click('#cpc'); g60.wait_for_selector('#dlg select[name=party]'); g60.select_option('#dlg select[name=party]', d60['sara']); modal_ok(g60); g60.wait_for_selector('#cpq:visible'); ok(sql("select party_id from public.cs_rma where id = '%s'" % n60) == d60['sara'], 'repair (0360): the customer is set on an order opened without one')
     # the invoice and the receipt
     g60.evaluate("window.__pw = window.printWith; window.printWith = n => { window.__p60 = n.outerHTML; }; 0"); go(g60, '#/sales/' + d60['inv']); g60.wait_for_selector('#dprint'); g60.click('#dprint'); wf60("window.__p60"); h60 = g60.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = window.__p60; return d.textContent; })()")
     ok('0112223360' in h60 and 'care360@test.sa' in h60 and 'المسدد' in h60 and 'الضمان النظامي سنتان' in h60, 'invoice (0360): the seller\'s phone and e-mail, what was paid and the company\'s warranty text')
@@ -4817,7 +4839,7 @@ with sync_playwright() as pw:
         mock61('/_put', {'p': 'salla', 'k': 'products', 'v': [{'id': 11, 'sku': 'SL-1', 'name': 'صنف أول', 'skus': []}, {'id': 12, 'sku': 'XX', 'name': 'صنف آخر', 'skus': []}]})
         lid61 = sql("select id from public.store_links where company_id = '%s' and platform = 'salla'" % c61); go(p61, '#/storelinks?t=items&l=' + lid61); p61.wait_for_selector('#s6it'); p61.click('#s6it'); wf61("document.querySelector('#s6i').innerText.includes('XX')")
         p61.locator('#s6i tr[data-row]').filter(has_text='SL-1').click(); p61.wait_for_selector('#dlg [name=ss]'); p61.check('#dlg [name=ss]'); p61.check('#dlg [name=sp]'); shot61('item_send'); modal_ok(p61)
-        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=sync]'); p61.locator('[data-link]').filter(has_text='سلة').locator('[data-s6=sync]').click(); ok(until61(lambda: mock61('/_state')['stock'].get('11') == 17), 'stores (0361): 20 on hand less 3 kept: 17 sent to the store'); s61 = mock61('/_state'); ok(s61['price'] == {'11': 115} and '12' not in s61['stock'], 'stores (0361): the price with VAT, and nothing for an item not chosen')
+        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=sync]'); p61.locator('[data-link]').filter(has_text='سلة').locator('[data-s6=sync]').click(); ok(until61(lambda: mock61('/_state')['stock'].get('11') == 13), 'stores (0361): 20 on hand, less 3 kept and 4 sold in the store and not yet handed over: 13 sent'); s61 = mock61('/_state'); ok(s61['price'] == {'11': 115} and '12' not in s61['stock'], 'stores (0361): the price with VAT, and nothing for an item not chosen')
         go(p61, '#/storelinks?t=items&s=send&l=' + lid61); p61.wait_for_selector('#s6i tr[data-row]'); shot61('items')
         # accepted with its invoice, then cancelled in the store; the job catches an order whose webhook never came
         mock61('/_put', {'p': 'salla', 'k': 'orders', 'v': {'1': so61(1, status={'slug': 'canceled'}), '3': so61(3)}}); sqlx("update public.store_link_state set next_sync_at = now() where company_id = '%s'" % c61)
@@ -4836,6 +4858,8 @@ with sync_playwright() as pw:
         # disconnect, then a late webhook
         go(p61, '#/home'); go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=off]'); p61.locator('[data-link]').filter(has_text='زد 6001').locator('[data-s6=off]').click(); p61.wait_for_selector('#dlg[open] #mok'); p61.click('#mok'); wf61("document.querySelectorAll('[data-s6=off]').length === 1")
         ok(mock61('/_state')['zid']['hooks'] == [] and zh61(hk61[0]['password']) == 401 and sql("select count(*) from public.store_link_secrets where company_id = '%s'" % c61) == '1', 'stores (0361): disconnected: webhooks and keys gone, a late message refused')
+        z61 = p61.locator('[data-link]').filter(has_text='زد 6001'); shot61('off_card'); z61.locator('[data-s6=inv]').click(); p61.check('#dlg [name=invoice_by][value=waad]'); modal_ok(p61); wf61("document.querySelectorAll('[data-s6=inv]').length === 1")
+        ok(sql("select status || invoice_by from public.store_links where company_id = '%s' and platform = 'zid'" % c61) == 'offwaad', 'stores (0361): who invoices the disconnected store\'s orders can still be said')
         ok(all(inmenu(p61, h) for h in ['#/storelinks', '#/channels']), 'stores (0361): the screen is in the menu')
         shot61('links_after'); p61.set_viewport_size({'width': 360, 'height': 780}); wide61 = []
         for h61 in ['#/storelinks', '#/storelinks?t=orders&s=all', '#/storelinks?t=items&s=all']:
@@ -4875,11 +4899,15 @@ with sync_playwright() as pw:
     e62 = sql(f"select id from employees where company_id='{c62}' and emp_no='1'"); req62 = []; fe62.on('request', lambda r: req62.append(r.url))
     # nothing until the company turns it on
     in62(fe62, '#/myface'); fe62.wait_for_selector('#fask'); ok('غير مفعّلة لك' in fe62.inner_text('#page') and fe62.locator('#fyes').count() == 0, 'face (0362): off by default, the employee is offered nothing')
-    fe62.click('#fask'); fe62.wait_for_selector('#fask[data-on=""]'); ok(sql(f"select count(*) from att_photo_asks where employee_id='{e62}'") == '1', 'face (0362): an employee asks for a punch without a photo, no reason asked'); shot62(fe62, 'ask_390')
+    fe62.click('#fask'); fe62.wait_for_selector('#fask[data-on=""]'); t62 = fe62.inner_text('#fph')
+    ok(sql(f"select att_selfie::text || (select count(*) from att_photo_free where employee_id = e.id) from employees e where id='{e62}'") == 'false1' and 'بصمتك الآن بلا صورة' in t62 and 'من الجوال' in t62, 'face (0362): the employee chooses to punch without a photo and it holds at once, no reason asked, with the ways left to him'); shot62(fe62, 'ask_390')
+    in62(fo62, '#/home'); ok('اختاروا البصمة بلا صورة' in fo62.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"), 'face (0362): the bell tells HR')
     in62(fo62, '#/facecfg'); fo62.wait_for_selector('#ff'); fo62.select_option('#ff select[name=en]', 'true'); fo62.click('#fsv'); fo62.wait_for_selector('#fer .err'); ok('اقرأ التنبيه' in fo62.inner_text('#fer'), 'face (0362): the notice comes before the switch')
     fo62.check('#ff input[name=notice]'); fo62.click('#fsv'); fo62.wait_for_function("document.querySelector('#page .head')?.innerText.includes('مفعّلة لمن وافق')"); ok(sql(f"select enabled from face_settings where company_id='{c62}'").lower() in ('true', 't'), 'face (0362): the owner turns it on')
     t62 = fo62.inner_text('#fpl'); ok(t62.count('لا يستخدم مطابقة الوجه') == 2 and 'رفض' not in fo62.inner_text('#page'), 'face (0362): everyone reads the same neutral state')
-    fo62.click('[data-pl]'); fo62.wait_for_function("!document.querySelector('[data-pl]')"); ok(sql(f"select att_selfie::text || (select count(*) from att_photo_asks) from employees where id='{e62}'") == 'false0', 'face (0362): HR lifts the photo for one person')
+    ok(fo62.locator('[data-pl]').count() == 0, 'face (0362): HR has no button to ask for the photo'); fo62.click('[data-pw]'); fo62.wait_for_selector('#dlg select[name=w]'); t62 = fo62.inner_text('#dlg'); shot62(fo62, 'way_1280')
+    ok('أنشئ كشك حضور' in t62 and 'أضف موقع عمل' in t62 and fo62.locator('#dlg select[name=w] option').count() == 1, 'face (0362): HR sees the way that works, and what to switch on for the others'); modal_ok(fo62); fo62.wait_for_function("document.querySelector('#fpl')?.innerText.includes('جوال الموظف')")
+    ok(sql(f"select way from att_photo_free where employee_id='{e62}'") == 'phone' and 'بلا صورة' in fo62.evaluate("e => db.upd('employees', { id: 'eq.' + e }, { att_selfie: true }).then(() => 'forced', x => x.message)", e62), 'face (0362): HR chooses another way and cannot force the photo')
     fo62.click('#frv'); fo62.select_option('#dlg select[name=u]', label='مراجعة الصور'); fo62.select_option('#dlg select[name=c]', 'f'); modal_ok(fo62); fo62.wait_for_selector('[data-rx]'); shot62(fo62, 'cfg_1280')
     # consent, a bad photo, a good one
     in62(fe62, '#/myface'); fe62.wait_for_selector('#fyes'); ok(fe62.is_disabled('#fyes') and 'مراجعة الصور' in fe62.inner_text('#page') and 'اختيارية' in fe62.inner_text('#page'), 'face (0362): the notice names who sees the photo; no consent without the tick'); shot62(fe62, 'consent_390')
@@ -4910,7 +4938,9 @@ with sync_playwright() as pw:
     for d62, bad62, why62 in ((1, 'cam', 'no_photo'), (2, 'net', 'model')):
         sqlx(f"update attendance set day = day - {d62}, check_in = check_in - interval '{d62} day', check_out = check_out - interval '{d62} day' where employee_id='{e62}' and day = riyadh_today()"); in62(fe62, '#/attendance'); fe62.wait_for_selector('#facelnk')
         if bad62 == 'net': fe62.context.route('**/face/1.7.15/**', lambda r: r.abort())
-        cam62(fe62, None if bad62 == 'cam' else ONE62); fe62.click('#clk'); w62 = ''
+        if bad62 == 'cam': fe62.evaluate("HTMLInputElement.prototype.click = function () { if (this.type === 'file') setTimeout(() => this.dispatchEvent(new Event('cancel')), 50); }")   # the camera is closed without a photo and the page never lost its focus
+        else: cam62(fe62, ONE62)
+        fe62.click('#clk'); w62 = ''
         for _ in range(80):
             w62 = sql(f"select u.result || u.why from att_face_auto u join attendance a on a.id = u.att_id where u.employee_id='{e62}' and a.day = riyadh_today() and u.side='in'")
             if w62 == 'unchecked' + why62: break

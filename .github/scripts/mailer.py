@@ -43,6 +43,7 @@ def from_header(s=None):
 def send(msg, s=None, smtp=None):
     """msg: an email.message with Subject and To set; adds From (and Reply-To); True when the server accepted it"""
     s = s or S
+    if str(msg['To'] or '').strip().rstrip('>').lower().endswith('.invalid'): return True   # an emptied account (0363): there is nobody to write to
     msg['From'] = from_header(s)
     if s['reply_to'] and 'Reply-To' not in msg: msg['Reply-To'] = s['reply_to']
     if smtp is not None:   # the tests' stand-in

@@ -4,7 +4,7 @@ generates (so nothing is ever done by hand in Xcode or Android Studio). Works on
 
   prepare.py config  WORK DOMAIN APP_PATH PACKAGE ios|android     package files, the «no connection» page, capacitor.config.json
   prepare.py ios     WORK DOMAIN PACKAGE                          the Xcode project in WORK/ios
-  prepare.py android WORK DOMAIN PACKAGE                          the Android project in WORK/android"""
+  prepare.py android WORK DOMAIN APP_PATH PACKAGE                      the Android project in WORK/android"""
 import json, os, plistlib, re, shutil, subprocess, sys
 M = os.path.dirname(os.path.abspath(__file__)); IOS = os.path.join(M, 'ios'); AND = os.path.join(M, 'android')
 VERSION, BUILD = '1.0.0', 1     # the shell's own version: raise BUILD for every upload to a store
@@ -74,7 +74,7 @@ def resize(src, n, dst):
         from PIL import Image
         Image.open(src).convert('RGB').resize((n, n), Image.LANCZOS).save(dst)
 
-def android(w, dom, pkg):
+def android(w, dom, path, pkg):
     a = os.path.join(w, 'android'); main = os.path.join(a, 'app', 'src', 'main'); res = os.path.join(main, 'res')
     v = os.path.join(a, 'variables.gradle'); s = read(v)
     for k in ('compileSdkVersion', 'targetSdkVersion'):
@@ -96,11 +96,13 @@ def android(w, dom, pkg):
         if 'android.permission.' + x + '"' not in s: s = once(s, '</manifest>', '    <uses-permission android:name="android.permission.%s" />\n</manifest>' % x, 'manifest')
     for x in ('camera', 'microphone', 'location', 'location.gps'):
         if 'android.hardware.' + x + '"' not in s: s = once(s, '</manifest>', '    <uses-feature android:name="android.hardware.%s" android:required="false" />\n</manifest>' % x, 'manifest')
+    if '<queries>' not in s:   # openOutside looks up the phone's browser by name, so our own links do not come back to the app
+        s = once(s, '</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.VIEW" />\n            <category android:name="android.intent.category.BROWSABLE" />\n            <data android:scheme="https" />\n        </intent>\n    </queries>\n</manifest>', 'manifest')
     s = once(s, 'android:allowBackup="true"', 'android:allowBackup="false"', 'manifest')
-    if 'android:scheme' not in s:
+    if 'android:scheme="%s"' % pkg not in s:
         link = '\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="%s" />\n            </intent-filter>\n' % pkg
         if not dom.endswith('github.io'):   # the system's own links open the app once the ownership file is on the domain (setup.py --sha256)
-            link += '            <intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="https" android:host="%s" />\n            </intent-filter>\n' % dom
+            link += '            <intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="https" android:host="%s" android:pathPrefix="%s" />\n            </intent-filter>\n' % (dom, path)   # the system only: the website and the admin site stay in the browser
         s = once(s, '</intent-filter>\n', '</intent-filter>\n' + link, 'manifest')
     write(p, s)
     # the icon at every density (the adaptive icon xml is dropped so these are used as they are), the launch pictures, Android 12's own launch screen
@@ -120,5 +122,5 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['config'] and len(a) == 6 and a[5] in ('ios', 'android'): config(*a[1:])
     elif a[:1] == ['ios'] and len(a) == 4: ios(*a[1:])
-    elif a[:1] == ['android'] and len(a) == 4: android(*a[1:])
+    elif a[:1] == ['android'] and len(a) == 5: android(*a[1:])
     else: sys.exit(__doc__)

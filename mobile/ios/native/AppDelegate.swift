@@ -68,6 +68,7 @@ public class WaadShellPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDa
         CAPPluginMethod(name: "bar", returnType: CAPPluginReturnPromise)
     ]
     private var shown: URL?
+    override public func load() { try? FileManager.default.removeItem(at: folder) }   // the last file shown (a payslip, say) goes when the app starts again
     private var folder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("waad-files", isDirectory: true) }
 
     // { name, data (base64), show }: show = open it on the screen (PDF, picture); otherwise the share sheet («Save to Files», WhatsApp, Mail…)

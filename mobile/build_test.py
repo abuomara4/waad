@@ -39,6 +39,21 @@ pt = json.loads(rd(M, 'ios', 'permissions.json')); ok(set(pt) >= {'NSCameraUsage
 page = rd(ROOT, 'app', 'src', 'shell.js'); used = set(re.findall(r'\bsp\.(\w+)\(', page))
 ok(used == set(re.findall(r'CAPPluginMethod\(name: "(\w+)"', swift)) == set(re.findall(r'@PluginMethod\s+public void (\w+)\(', java)), 'the same plugin methods in the page, the iPhone and Android: %s' % sorted(used))
 ok('SceneDelegate' in swift and 'capacitorDidRegisterForRemoteNotifications' in swift, 'iPhone: scene life cycle, and the notifications token is passed on')
+# the Android project, on a copy of what Capacitor generates (the parts prepare.py touches): only the system's own folder opens the app
+with tempfile.TemporaryDirectory() as w:
+    a = os.path.join(w, 'android'); mn = os.path.join(a, 'app', 'src', 'main')
+    prepare.write(os.path.join(a, 'variables.gradle'), 'ext {\n    compileSdkVersion = 35\n    targetSdkVersion = 35\n}\n'); prepare.write(os.path.join(a, 'build.gradle'), "classpath 'com.android.tools.build:gradle:8.7.2'\n")
+    prepare.write(os.path.join(a, 'app', 'build.gradle'), 'versionCode 1\nversionName "1.0"\n'); prepare.write(os.path.join(mn, 'res', 'values', 'styles.xml'), '<item name="android:background">@drawable/splash</item>\n')
+    prepare.write(os.path.join(mn, 'AndroidManifest.xml'), '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:allowBackup="true">\n<intent-filter>\n</intent-filter>\n</application>\n</manifest>')
+    rs = prepare.resize; prepare.resize = lambda *x: None
+    try: prepare.android(w, 'waad.example', '/app/', 'sa.waad.app'); prepare.android(w, 'waad.example', '/app/', 'sa.waad.app')
+    finally: prepare.resize = rs
+    import xml.dom.minidom; mf = rd(mn, 'AndroidManifest.xml'); xml.dom.minidom.parseString(mf)
+    ok(mf.count('android:host="waad.example" android:pathPrefix="/app/"') == 1 and mf.count('android:host=') == 1, 'Android: only the system\'s folder opens the app, not the website or the admin site')
+    ok('allowBackup="false"' in mf and mf.count('<queries>') == 1 and '= 36' in rd(a, 'variables.gradle'), 'Android: no cloud backup of the session, API 36')
+    ok('{{' not in rd(mn, 'java', 'sa', 'waad', 'app', 'WaadShellPlugin.java'), 'Android: the native code is in place')
+ok('public void load() { clear(); }' in java and 'func load() { try? FileManager.default.removeItem' in swift, 'the last file shown goes when the app starts')
+ok('go.setPackage' in java, 'Android: our own links opened outside do not come back to the app')
 # nothing secret in the folder
 bad = [f for f in subprocess.run(['git', '-C', ROOT, 'ls-files', 'mobile'], capture_output=True, text=True).stdout.split() if re.search(r'\.(keystore|jks|p8|p12|mobileprovision)$|google-services\.json$', f)]
 ok(not bad, 'no signing key or service file in the repository')

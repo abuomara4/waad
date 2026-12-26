@@ -2,6 +2,24 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('26 ديسمبر 2026', '26 December 2026', [
+  ('حماية المستهلك والتجار (0360): شاشة جاهزية للنظامين الجديدين بالمواد والروابط الرسمية وتواريخ السريان في مايو 2027، ومتابعة فسخ العقود ورد المبالغ ومواعيد التسليم، وعداد إخطار المورد بالنقص أو العيب مع خطاب جاهز',
+   'Consumers and traders (0360): a readiness screen for the two new laws with their articles, official links and dates in May 2027, follow-up of cancelled contracts, refunds and delivery dates, and a countdown for telling a supplier about a shortage or defect with a ready letter'),
+  ('مراكز الخدمة (0360): تقدير الإصلاح وموافقة العميل من رابطه الخاص، والضمان النظامي يُحسب من تاريخ التسليم، وضمان المنشأة الأطول يظهر باسم «ضمان إضافي»',
+   'Service centres (0360): a repair estimate the customer approves from a private link, the statutory warranty counted from delivery, and the company\'s longer warranty shown as an additional warranty'),
+  ('المتجر والفاتورة (0360): يعرض المتجر حق الفسخ وسياسة الشكاوى وبلد المنشأ والعلامة قبل الطلب، ويظهر هاتف المنشأة وبريدها والمبلغ المدفوع على الفاتورة وإيصال نقطة البيع',
+   'Shop and invoice (0360): the shop shows the right to cancel, the complaints policy, the country of origin and the brand before ordering, and the invoice and till receipt show the company\'s phone, e-mail and the amount paid'),
+  ('قفل الحساب (0359): بعد عشر محاولات دخول خاطئة يُقفل حساب الإدارة ثلاثين دقيقة في منشأته فقط، ويرى صاحبه الوقت المتبقي وماذا يفعل، ولكل منشأة تغيير العدد أو إيقافه',
+   'Account lock (0359): after ten wrong passwords a management account is locked for thirty minutes in that company only, its owner sees the time left and what to do, and each company may change the number or switch it off'),
+  ('مجلس الإدارة من باقة «ريادة» (0359): المجلس ولجانه واجتماعاته وقراراته والتصويت، بالسعر نفسه',
+   'The board of directors from the Riyada plan (0359): the board, its committees, meetings, resolutions and voting, at the same price'),
+  ('مطابقة الوجه عند البصمة (0362)، ميزة تجريبية: خيار تقرره كل منشأة ومتوقف حتى تشغّله، ولا يعمل إلا لموظف وافق عليه بنفسه، وتُحذف بيانات وجهه فور رجوعه. المقارنة داخل جواله، ولا تمنع بصمة ولا تخصم أجرا',
+   'Face matching at the punch (0362), a trial feature: each company decides and it is off until switched on. It works only for an employee who agreed, and the face data is deleted as soon as that person withdraws. The comparison runs on the phone and never blocks a punch or deducts pay'),
+  ('صور البصمة (0362): يختار الموظف البصمة بلا صورة دون ذكر سبب، وتحدد المنشأة من يرى الصور ومدة حفظها، وكل عرض لصورة يُكتب في السجل',
+   'Punch photos (0362): an employee may choose to punch without a photo and gives no reason, the company sets who sees the photos and how long they are kept, and every viewing is recorded'),
+  ('إصلاحات: إيصال نقطة البيع يطبع توقيت الرياض، وازدحام خدمة الدخول لا يُخرج أحدا من النظام',
+   'Fixes: the till receipt prints Riyadh time, and a busy sign-in service no longer signs anyone out'),
+ ]),
  ('25 ديسمبر 2026', '25 December 2026', [
   ('من يرى الهوية والآيبان والأجور (0358): يختار المالك من يراها كاملة، ومن تظهر له مخفية، ومن يُظهرها لموظف واحد مع تسجيل ذلك. الإخفاء من قاعدة البيانات نفسها، ولا يتغير شيء حتى يختار المالك',
    'Who sees IDs, IBANs and pay (0358): the owner chooses who sees them in full, who sees them hidden, and who may reveal them for one employee with a record of it. The hiding happens in the database itself, and nothing changes until the owner chooses'),
