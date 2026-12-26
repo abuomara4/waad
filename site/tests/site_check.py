@@ -36,6 +36,12 @@ ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailt
 xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
 ok(xl.count('<sheet ') == 6 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA, PDPL and providers sheets')
 
+def until(p, js, arg=None, ms=30000):   # wait_for_function polls with eval, which the page's own policy refuses: ask from outside instead
+    for _ in range(ms // 100):
+        if p.evaluate(js, arg=arg) if arg is not None else p.evaluate(js): return
+        p.wait_for_timeout(100)
+    raise AssertionError('never came true: ' + js[:160])
+
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
     c = b.new_context(locale='ar-SA')
@@ -156,7 +162,7 @@ with sync_playwright() as pw:
     for l in LANGS:
         base = 'https://site.test/' + (l + '/' if l else '')
         gone.clear(); h.goto(base + 'status.html', wait_until='domcontentloaded')
-        h.wait_for_function("document.querySelectorAll('#sttab .badge').length === 3")
+        until(h, "document.querySelectorAll('#sttab .badge').length === 3")
         t = h.inner_text('#stall').strip(); clock = h.inner_text('#stat')
         if h.locator('#sttab .badge.bad').count() or t != (word.get(l) or xl[l]['كل الخدمات تعمل']) or not re.fullmatch(r'\d\d:\d\d:\d\d', clock) or re.search('[٠-٩]', clock) or gone: wrong.append((l or 'ar', t, clock, gone[:2]))
         # «Ask Rasheed» on the same page: it opens, answers in the page's language (English in the five more), and its links exist
@@ -186,7 +192,7 @@ with sync_playwright() as pw:
     c3 = b.new_context(locale='ar-SA'); c3.route(re.compile(r'^https?://'), lambda r: r.abort()); c3.route(re.compile(r'https://[^/]*supabase\.co/'), pub)
     v = c3.new_page(); v.goto('file://' + os.path.join(SITE, 'lead.html') + '?k=' + key); v.wait_for_selector('#f input[name=phone]'); v.press_sequentially('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧') if hasattr(v, 'press_sequentially') else v.type('#f input[name=phone]', '٠٥٥١٢٣٤٥٦٧')
     ok(v.input_value('#f input[name=phone]') == '0551234567', 'lead form: Arabic digits become 0-9 while typing')
-    v.click('#f button'); v.wait_for_function("document.querySelector('#f .err').textContent"); t1 = v.inner_text('#f .err'); v.click('#f button'); v.wait_for_function("t => document.querySelector('#f .err').textContent && document.querySelector('#f .err').textContent !== t", arg=t1); t2 = v.inner_text('#f .err')
+    v.click('#f button'); until(v, "document.querySelector('#f .err').textContent"); t1 = v.inner_text('#f .err'); v.click('#f button'); until(v, "t => document.querySelector('#f .err').textContent && document.querySelector('#f .err').textContent !== t", arg=t1); t2 = v.inner_text('#f .err')
     ok('تعذر الإرسال' in t1 and 'relation' not in t1 and t2 == 'رقم الجوال غير صحيح', 'lead form: a technical refusal is said in plain words, the form\'s own words stay %s' % [t1, t2])
     ok(all('var say = function' in open(os.path.join(SITE, x), encoding='utf-8').read() and 'textContent = x.message' not in open(os.path.join(SITE, x), encoding='utf-8').read() for x in ('shop.html', 'lead.html', 'chat.html')), 'shop, lead form and chat: every refusal goes through the same words')
     # every language folder served as on the live site (/en/, /ur/ …): a script's own address that forgets the folder answers 404 (C13)
@@ -208,7 +214,7 @@ with sync_playwright() as pw:
     for l in LANGS:
         base = 'https://site.test/' + (l + '/' if l else '')
         gone.clear(); h.goto(base + 'status.html', wait_until='domcontentloaded')
-        h.wait_for_function("document.querySelectorAll('#sttab .badge').length === 3")
+        until(h, "document.querySelectorAll('#sttab .badge').length === 3")
         t = h.inner_text('#stall').strip(); clock = h.inner_text('#stat')
         if h.locator('#sttab .badge.bad').count() or t != (word.get(l) or xl[l]['كل الخدمات تعمل']) or not re.fullmatch(r'\d\d:\d\d:\d\d', clock) or re.search('[٠-٩]', clock) or gone: wrong.append((l or 'ar', t, clock, gone[:2]))
         # «Ask Rasheed» on the same page: it opens, answers in the page's language (English in the five more), and its links exist
