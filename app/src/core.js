@@ -68,7 +68,7 @@ function trTo(s) {
   s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
   if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   // a bilingual print in the first seconds: ask for it (safe before needChunk's state exists)
   if (/[\d٠-٩]/.test(s) && !s.includes(XM)) { const w = trNum(s); if (w != null) return w; }
-  return s.replace(AR_SEG, m => m[0] === XM ? m : AR_PUNCT[m] ? (XL === 'ur' ? m : AR_PUNCT[m]) : /^[٠-٩]$/.test(m) ? String(m.charCodeAt(0) - 0x660) : xMark(trRun(m))).replace(/Art\.(\d)/g, 'Art. $1');
+  return s.replace(AR_SEG, m => m[0] === XM ? m : AR_PUNCT[m] ? (XL === 'ur' ? m : AR_PUNCT[m]) : /^[٠-٩]$/.test(m) ? String(m.charCodeAt(0) - 0x660) : (w => w === m ? m : xMark(w))(trRun(m))).replace(/Art\.(\d)/g, 'Art. $1');
 }
 const tr = s => LANG === 'en' ? trTo(s) : s;
 // the names of days and months in the language on the screen (0369: they stayed English for the workers' languages)

@@ -109,7 +109,7 @@ begin
     select q.*, s0.sid, s0.se, s1.ss nx from q left join b s0 on s0.e = q.e and s0.day = q.d left join b s1 on s1.e = q.e and s1.day = q.d + 1 order by q.e, q.t
   loop
     d := r.d;
-    if e = r.e and d = g + 1 and r.t < f + interval '20 hours' and (r.t <= se1 + interval '1 hour' or r.t < coalesce(ss2 - interval '4 hours', public.riyadh_ts(d, '05:00'))) then
+    if e = r.e and d = g + 1 and r.t < f + interval '20 hours' and (r.t <= se1 + interval '1 hour' or r.t < coalesce(ss2 - interval '4 hours', case when se1 is not null then public.riyadh_ts(d, '05:00') end)) then
       if r.t > f and ss2 <= se1 + interval '30 minutes' and r.t >= ss2 - interval '2 hours' then carry := r.t; cn := r.n; end if;
       d := g; end if;
     if e is distinct from r.e or g is distinct from d then
@@ -193,7 +193,8 @@ begin
         t.source = 'hr' and (coalesce(t.note, '') like 'جهاز البصمة%' or coalesce(t.note, '') = 'استيراد من جهاز البصمة') dev from public.attendance t join k on k.e = t.employee_id and t.day between k.a and k.z)
     select coalesce(g.emp, a.employee_id) emp, coalesce(g.day, a.day) as day, g.ti, g.tout, g.sid, coalesce(g.fresh, false) fresh, a.id aid, a.source, a.check_in, a.check_out, a.note, a.mine_in, a.mine_out, a.dev, em.company_id, em.hire_date, em.end_date
       from g full join a on a.employee_id = g.emp and a.day = g.day join public.employees em on em.id = coalesce(g.emp, a.employee_id)
-     where g.fresh or (a.dev and coalesce(a.note, '') like 'جهاز البصمة: %') order by 1, 2
+     -- a group is also made when its punch was, until now, the check-out of a device's row that this call shortens
+     where g.fresh or (a.id is null and exists(select 1 from a a2 join g g2 on g2.emp = a2.employee_id and g2.day = a2.day where a2.employee_id = g.emp and a2.dev and a2.check_out >= g.ti and coalesce(g2.tout, g2.ti) < g.ti)) or (a.dev and coalesce(a.note, '') like 'جهاز البصمة: %') order by 1, 2
   loop
     if r.ti is null then
       if r.mine_in and not public.att_day_locked(r.emp, r.day) then delete from public.attendance where id = r.aid; end if;

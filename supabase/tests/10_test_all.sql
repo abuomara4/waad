@@ -24572,6 +24572,19 @@ select t.ok(t.row69('P5', 4) = t.day69(4) || ' 22:58 ' || t.day69(3) || ' 07:02 
 update public.employees set end_date = public.riyadh_today() - 3, end_reason = 'resign' where id = t.e69('P4');
 select t.pu69('ZK69B', :'db69', 'P4', '3 22:55', '2 07:01', '2 14:00') as x69 \gset
 select t.ok(t.row69('P4', 3) = t.day69(3) || ' 22:55 ' || t.day69(2) || ' 07:01 0' and (:'x69'::jsonb->>'unknown')::int = 1 and t.row69('P4', 2) is null, 'device (0369): his last night ends in the morning after his last day', t.row69('P4', 3) || :'x69');
+-- without a shift the calendar day holds, in whatever order the batches come (finding 12 of the review)
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c69', 'W1', 'بلا وردية', '2020-01-01', 4000), (:'c69', 'W2', 'بلا وردية بالترتيب', '2020-01-01', 4000), (:'c69', 'W3', 'إضافي بعد الدوام', '2020-01-01', 4000);
+select t.pu69('ZK69B', :'db69', 'W1', '4 09:20', '3 04:41') as x69 \gset
+select t.pu69('ZK69B', :'db69', 'W1', '4 04:50') as x69 \gset
+select t.pu69('ZK69B', :'db69', 'W2', '4 04:50', '4 09:20', '3 04:41') as x69 \gset
+select t.ok(t.row69('W1', 4) like t.day69(4) || ' 04:50 ' || t.day69(4) || ' 09:20%' and t.row69('W1', 3) like t.day69(3) || ' 04:41%' and t.row69('W1', 4) = t.row69('W2', 4) and t.row69('W1', 3) = t.row69('W2', 3), 'device (0369): a late batch loses no day of somebody without a shift', concat_ws(' / ', t.row69('W1', 4), t.row69('W1', 3)));
+-- the same where there is a shift: 02:00 closed the evening before; the check-out that comes late takes the row back, the 02:00 beyond twenty hours keeps a row of its own
+update public.employees set shift_id = :'d8_69' where id = t.e69('W3');
+insert into public.shift_roster(company_id, employee_id, day, shift_id, off) select :'c69', t.e69('W3'), public.riyadh_today() - g, null, true from generate_series(2, 3) g;
+select t.pu69('ZK69B', :'db69', 'W3', '4 09:20', '3 04:41') as x69 \gset
+select t.pu69('ZK69B', :'db69', 'W3', '4 04:50', '4 08:40') as x69 \gset
+select t.pu69('ZK69B', :'db69', 'W3', '4 08:30') as x69 \gset
+select t.ok(t.row69('W3', 4) like t.day69(4) || ' 04:50 ' || t.day69(4) || ' 09:20%' and t.row69('W3', 3) like t.day69(3) || ' 04:41%', 'device (0369): a check-out that a late batch cuts off keeps a day of its own', concat_ws(' / ', t.row69('W3', 4), t.row69('W3', 3)));
 -- 2,000 punches in one call: the shifts are worked out once for all, each day written once
 insert into public.employees(company_id, emp_no, full_name, hire_date, basic, shift_id) select :'c69', 'M' || g, 'كثير ' || g, '2020-01-01', 4000, case when g % 3 = 0 then :'n69'::uuid else :'d8_69'::uuid end from generate_series(1, 40) g;
 select clock_timestamp() as t1_69 \gset

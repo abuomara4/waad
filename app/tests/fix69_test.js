@@ -38,6 +38,10 @@ for (const l of ['ur', 'hi', 'tl', 'bn', 'zh']) { T.set(l); const w = T.xClean(T
 { // every sentence of the dictionary with numbers still stands in the code
   const code = fs.readdirSync(path.join(__dirname, '../src')).filter(f => !/i18n|assistant/.test(f)).map(f => src(f)).join('\n'), miss = Object.keys(D.ur).filter(k => /\{\d\}/.test(k)).filter(k => { const parts = k.split(/\{\d\}/).map(x => x.trim()).filter(x => x.length > 3); return !parts.every(p => code.includes(p)); });
   ok(!miss.length, 'the sentences with numbers are those on the screens', miss); }
+{ // the calculators (#/tools) in the workers' languages: every Arabic half of the markup, and what the HR calculators write; the unknown stays English, never Arabic
+  const h = fs.readFileSync(path.join(__dirname, '../../site/pages/tools.html'), 'utf8'), pairs = [...h.matchAll(/<span class="ar">([^<]*)<\/span><span class="en">/g)].map(m => m[1].trim()), js = [...h.matchAll(/(?:row|WX)\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'/g)];
+  for (const l of ['ur', 'hi', 'tl', 'bn', 'zh']) { T.set(l); const miss = pairs.filter(k => !D[l][k]); ok(pairs.length > 200 && !miss.length, l + ': every note and label of the calculators', miss);
+    const ar = js.filter(([, a, e]) => { const w = T.xClean(T.xT(a, e)); return w === a || /[أإ]/.test(w); }).map(m => m[1]); ok(!ar.length, l + ': no Arabic left where the calculators write', ar.slice(0, 4)); } }
 T.set(''); ok(T.tr('المبلغ') === EN['المبلغ'] && !T.tr(R).includes('\u2060') && /within 7 days/.test(T.tr(R)), 'English: no marks, whole sentences too', T.tr(R));
 // ---------- the punches of devices in calls the server finishes
 { const P = Array.from({ length: 40 }, (_, i) => ({ no: i, at: Array(i === 3 ? 1500 : 70).fill('x') })), c = I.punchCalls(P); ok(c.flat().length === 40 && c.every(x => x.length === 1 || x.reduce((a, p) => a + p.at.length, 0) <= 1000) && c.length === 5, 'file: about 1,000 punches a call, nobody cut in two', c.map(x => x.length)); }
