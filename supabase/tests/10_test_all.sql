@@ -3767,6 +3767,7 @@ select t.ok(exists(select 1 from public.journal_entries where reverses = :'vfe')
 
 -- finance phase one (0121): bank statement matching, one payment over several invoices, prepaid, journal drafts, month-end
 select (select l.id from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where l.company_id = :'cid' and l.account_code = '1120' and l.debit > 0
+   and e.reverses is null and not exists(select 1 from public.journal_entries rv where rv.reverses = e.id)   -- 0374: a reversed entry is not proposed
    and not exists(select 1 from public.bank_lines b where b.journal_line_id = l.id) order by e.date desc limit 1) as bjl \gset
 select (select e.date from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where l.id = :'bjl') as bjd, (select debit from public.journal_lines where id = :'bjl') as bja \gset
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
@@ -26390,7 +26391,7 @@ select t.ok((select sum((v->>'open')::numeric) from jsonb_each(public.fin_statem
 
 -- ---------- F15, F16, F17: the bank ----------
 select t.err($$select public.bank_quick_post((select id from public.bank_lines where company_id = '$$ || :'c80' || $$' limit 1), '1200', 'إيداع')$$, 'غير موجودة|لا يقبل', 'bank (0374): no line yet');
-select public.bank_lines_import(:'c80', '1120', jsonb_build_array(jsonb_build_object('day', :'td80', 'amount', 431.25, 'description', 'إيداع 374'), jsonb_build_object('day', :'td80', 'amount', -5025, 'description', 'حوالة برسومها'), jsonb_build_object('day', :'td80', 'amount', -703, 'description', 'حوالة 700 مع رسم'))) \g /dev/null
+select public.bank_lines_import(:'c80', '1120', jsonb_build_array(jsonb_build_object('day', :'td80', 'amount', 431.25, 'desc', 'إيداع 374'), jsonb_build_object('day', :'td80', 'amount', -5025, 'desc', 'حوالة برسومها'), jsonb_build_object('day', :'td80', 'amount', -703, 'desc', 'حوالة 700 مع رسم'))) \g /dev/null
 select id as bd80 from public.bank_lines where company_id = :'c80' and amount = 431.25 \gset
 select id as bf80 from public.bank_lines where company_id = :'c80' and amount = -5025 \gset
 select id as bg80 from public.bank_lines where company_id = :'c80' and amount = -703 \gset

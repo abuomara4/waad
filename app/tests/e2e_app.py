@@ -5598,7 +5598,7 @@ with sync_playwright() as pw:
       await db.rpc('record_payment', { p_company: c, p_doc: { direction: 'in', party: r.cu, invoice: r.inv, amount: 1150, date: day(0), account: '1110' } });
       const [l] = await db.get('sales_invoice_lines', { invoice_id: 'eq.' + r.inv }); r.cn = await db.rpc('post_credit_note_cc', { p_company: c, p_doc: { kind: 'sales', doc: r.inv, reason: 'فسخ العقد', lines: [{ line: l.id, qty: 3 }] } });
       r.fa = await db.rpc('asset_save', { p_company: c, p_doc: { name: 'شاحنة 374', asset_account: '1700', acquire_date: day(0), cost: 90000, salvage: 0, life_months: 60, pay_account: '1120' } });
-      await db.rpc('bank_lines_import', { p_company: c, p_account: '1120', p_rows: [{ day: day(0), amount: -703, description: 'حوالة 374 مع رسمها' }] });
+      await db.rpc('bank_lines_import', { p_company: c, p_account: '1120', p_rows: [{ day: day(0), amount: -703, desc: 'حوالة 374 مع رسمها' }] });
       await db.rpc('post_manual_journal', { p_company: c, p_date: day(0), p_memo: 'حوالة سبعمئة 374', p_lines: [{ a: '5500', d: 700 }, { a: '1120', c: 700 }] }); return r; }""")
     sqlx(f"insert into stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, batch, expiry) select '{c74}', '{d74['x']}', wh_default('{c74}'), current_date - 20, 5, 50, 'count', b, e from (values ('OLD', current_date - 6), ('NEW', current_date + 60)) v(b, e)")
     # F5: an export from the invoice form
