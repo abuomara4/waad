@@ -2032,7 +2032,7 @@ function tabShow(page, key) {
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
 // figures of the whole company (need_all_branches in the database): not for someone limited to branches
-const WHOLE_ROUTES = ['#/bankmatch', '#/segments', '#/eps', '#/subledger', '#/books', '#/budgetctl', '#/treasury', '#/custgroups', '#/fcacc', '#/safetystock'];
+const WHOLE_ROUTES = ['#/bankmatch', '#/segments', '#/eps', '#/subledger', '#/books', '#/budgetctl', '#/treasury', '#/custgroups', '#/fcacc', '#/safetystock', '#/acctfirm'];
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;

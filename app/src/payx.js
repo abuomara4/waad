@@ -138,6 +138,7 @@ VIEWS['#/retro'] = async page => {
 
 // on #/retro: what approved payrolls counted twice, and fines cancelled before Waad gave them back by itself. Both are read only until HR decides
 async function s88Look(page) {
+  if (!payPrep()) return;   // the server answers only who prepares pay (pay_prep_ok); a finance reader of this screen has nothing to decide here
   const em = await employeesMap(true), np = Math.max(1, Math.ceil(Object.keys(em).length / 1000)), twice = async () => { let o = []; for (let i = 0; i < np; i++) o = o.concat(await db.rpc('payroll_twice', np > 1 ? { p_company: S.cid, p_part: i, p_parts: np } : { p_company: S.cid })); return o; };
   const [tw0, fi0] = await Promise.all([twice().catch(() => null), db.rpc('fines_unreturned', { p_company: S.cid }).catch(() => null)]), tw = tw0 || [], fi = fi0 || []; if (!page.isConnected) return;
   // not checked is not the same as nothing found
