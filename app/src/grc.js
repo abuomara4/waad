@@ -108,7 +108,7 @@ async function grcView(page, arg, q, sect) {
   const owner = has('owner'), adm = has('owner', 'admin'), named = owner && !grcIs('cases') ? await db.get('grc_team', { company_id: 'eq.' + S.cid, area: 'eq.cases', select: 'user_id' }).catch(() => []) : [];
   const canCases = direct || grcIs('cases') || (owner && !named.length);   // the owner handles reports only while no handler is named
   const TABS0 = !grcAny() ? [['cases', 'البلاغات']] : [['dash', grcAC('اللوحة وتقرير لجنة المراجعة')], ['creport', grcAC('تقارير لجنة المراجعة')], ['find', 'كل الملاحظات'], ['risk', 'سجل المخاطر وشهيتها'], ['losses', 'الحوادث والخسائر'], ['controls', 'الضوابط واختبارها'], ['csa', 'التقييم الذاتي للضوابط'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'], ['charter', 'ميثاق التدقيق والجودة'],
-    ['eng', 'ملف عمل التدقيق'], ['lists', 'قوائم التدقيق'], ['hours', 'ساعات المدققين'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ethics', 'الهدايا وتعارض المصالح'],
+    ['eng', 'ملف عمل التدقيق'], ['lists', 'قوائم التدقيق'], ['hours', 'ساعات المدققين'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ai', 'أنظمة الذكاء الاصطناعي'], ['ethics', 'الهدايا وتعارض المصالح'],
     ...(canCases ? [['cases', 'البلاغات']] : []), ...(adm ? [['team', 'الفرق والإعدادات']] : [])];
   const TABS = !grcAny() ? TABS0 : TABS0.filter(([k]) => GRC_BOTH.has(k) || (sect === 'audit') === GRC_AUD.has(k));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(sect === 'audit' ? 'التدقيق الداخلي' : 'المخاطر والالتزام'))}</h1><div class="muted">${esc(tr(sect === 'audit' ? 'خطة التدقيق السنوية وميثاقه، وملفات المهام وأوراق العمل والعينات، والملاحظات ومتابعتها، والمراقبة المستمرة، وتقارير اللجنة.' : 'سجل المخاطر وشهيتها، والحوادث والخسائر، والضوابط، والالتزامات التنظيمية، وحماية البيانات، واستمرارية الأعمال، والموردون، والبلاغات السرية.'))}</div></div>
@@ -124,6 +124,7 @@ async function grcView(page, arg, q, sect) {
 }
 
 const GRC_TABS = {
+  async ai(box, q) { return VIEWS['#/aireg'](box, 'tab', q); },   // 0377: the register of AI systems (aireg.js)
   // «زائدة» 2026-12-22: the risk register with its heat map and the external auditor's access (extras7.js, was #/audit);
   // 0338: one risk page — the register on top, then appetite, residual risk and KRIs (riskAp)
   async reg(box, q) { return GRC_TABS.risk(box, q); },
@@ -159,7 +160,8 @@ const GRC_TABS = {
           <p class="small">${esc(tr('موردون حرجون'))} <b class="num">${(d.vendors || {}).critical || 0}</b> · ${esc(tr('حان إعادة تقييمهم'))} <b class="num">${(d.vendors || {}).review_due || 0}</b> · ${esc(tr('شهادات تنتهي خلال 30 يوما'))} <b class="num">${(d.vendors || {}).certs_expiring || 0}</b></p>
           <p class="small">${esc(tr('عمليات حرجة'))} <b class="num">${(d.bcm || {}).critical || 0}</b> · ${esc(tr('خطط استمرارية'))} <b class="num">${(d.bcm || {}).plans || 0}</b> · ${esc(tr('تمارين حان موعدها'))} <b class="num">${(d.bcm || {}).exercises_due || 0}</b></p>
           <p class="small">${esc(tr('هدايا بانتظار القرار'))} <b class="num">${(d.ethics || {}).gifts_pending || 0}</b> · ${esc(tr('إفصاحات لم تُقدّم'))} <b class="num">${(d.ethics || {}).coi_missing || 0}</b> · ${esc(tr('استثناءات سياسات بانتظار القرار'))} <b class="num">${(d.ethics || {}).policy_exceptions || 0}</b></p>`)}
-      </div></div>`;
+      <div id="gdaib" style="grid-column:1/-1"></div></div></div>`;
+    VIEWS['#/aireg']($('#gdaib', box), 'dash').catch(() => {});
     $('#gdp', box).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<p>${esc(tr('بتاريخ'))} <span class="num">${esc(d.as_of)}</span></p>` + $('#gdr', box).innerHTML; printBlock(n, tr(grcAC('تقرير لجنة المراجعة'))); };
   },
 
@@ -659,6 +661,7 @@ VIEWS['#/mygrc'] = async page => {
   $('#mgxn', page).onclick = () => policyExceptionForm(pols);
   await myGrc7(page);   // 0307
   if (typeof myGrc8 === 'function') await myGrc8(page);   // 0335: controls to confirm, engagements to rate
+  { const el = document.createElement('div'); page.append(el); await VIEWS['#/aireg'](el, 'mine').catch(e => { el.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }   // 0377
 };
 function policyExceptionForm(pols, pid) {
   if (!pols.length) return toast(tr('لا توجد سياسة منشورة لطلب استثناء منها'));
@@ -722,10 +725,11 @@ async function grcNotifs(add, safe) {
   if (!S.cid || !S.session) return;
   const r = await safe(db.rpc('grc_bell', { p_company: S.cid })); if (!r) return;
   // «زائدة» 2026-12-22: «مهامي في الحوكمة والالتزام» is in the menu only while it holds a task
-  const mine = (+r.findings || 0) + (+r.doc_requests || 0) + (+r.draft_votes || 0) + (r.coi_due ? 1 : 0); if (mine !== (S.grcMine || 0)) { S.grcMine = mine; if (typeof drawNav === 'function' && $('#nav')) drawNav(); }
+  const mine = (+r.findings || 0) + (+r.doc_requests || 0) + (+r.draft_votes || 0) + (r.coi_due ? 1 : 0) + (+r.ai_review || 0) + (+r.ai_cancel || 0); if (mine !== (S.grcMine || 0)) { S.grcMine = mine; if (typeof drawNav === 'function' && $('#nav')) drawNav(); }
   const a = (n, t, h, hot) => { if (n) add(n + ' ' + tr(t), h, hot ? { hot: 1 } : undefined); };
   a(r.findings, 'ملاحظات تدقيق مسندة إليك', '#/mygrc', r.findings_late); a(r.doc_requests, 'طلبات مستندات من المدققين', '#/mygrc', 1); a(r.draft_votes, 'مسودات سياسات بانتظار اعتمادك', '#/mygrc', 1);
   a(r.minutes, 'محاضر بانتظار اعتمادك وتوقيعك', '#/board', 1); if (r.coi_due) add(tr('مطلوب منك إفصاح تعارض المصالح لهذه السنة'), '#/mygrc', { hot: 1 });
+  a(r.ai_review, 'أنظمة ذكاء اصطناعي حان موعد مراجعتها', '#/mygrc', 1); a(r.ai_cancel, 'أنظمة ذكاء اصطناعي أُلغي اعتمادها وأنت المسؤول عنها', '#/mygrc', 1); a(r.ai_lone, 'أنظمة ذكاء اصطناعي بلا مسؤول تحتاج مراجعة', '#/grc?t=ai', 1); a(r.ai_peer, 'أنظمة ذكاء اصطناعي تحتاج مراجعة شخص آخر', '#/grc?t=ai', 1); a(r.ai_new, 'أدوات ذكاء اصطناعي أبلغ عنها الموظفون', '#/grc?t=ai');   // 0377
   a(r.wb_new, 'بلاغات جديدة', '#/grc?t=cases', 1); a(r.wb_waiting, 'رسائل من مبلّغين', '#/grc?t=cases', 1); a(r.wb_late, 'بلاغات تجاوزت هدف المعالجة', '#/grc?t=cases', 1);
   a(r.verify, 'ملاحظات بانتظار تحقق المدقق', '#/iaudit?t=eng'); a(r.extensions, 'طلبات تمديد ملاحظات', '#/iaudit?t=eng', 1); a(r.requests_answered, 'ردود على طلبات المستندات', '#/iaudit?t=eng');
   a(r.dsr_due, 'طلبات أصحاب بيانات تقترب مهلتها', '#/grc?t=pdpl', 1); a(r.breach_notify, 'حوادث تسرب لم تُبلّغ الجهة المختصة عنها', '#/grc?t=pdpl', 1); a(r.gifts, 'هدايا بانتظار القرار', '#/grc?t=ethics');
@@ -761,7 +765,7 @@ async function policySettingsDlg(p) {
     if (quiz.some(qq => qq.answer < 0)) throw new Error(tr('حدد الإجابة الصحيحة لكل سؤال'));
     await db.rpc('policy_settings_set', { p_policy: p.id, p_depts: ds, p_yearly: !!f.y, p_quiz: quiz }); toast(tr('تم الحفظ')); }, { wide: true });
 }
-async function policyDraftsDlg(pols) {
+async function policyDraftsDlg(pols, seed) {   // seed: a ready text to start a new draft from (aipol.js)
   const [ds, vs] = await Promise.all([db.get('policy_drafts', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('policy_draft_votes', { company_id: 'eq.' + S.cid })]);
   GRC_US = GRC_US.length ? GRC_US : await memberNames();
   const D_ST = { draft: 'مسودة', in_review: 'قيد الاعتماد', approved: 'معتمدة، جاهزة للنشر', rejected: 'مرفوضة', published: 'منشورة' };
@@ -769,8 +773,8 @@ async function policyDraftsDlg(pols) {
     ${tbl([{ t: 'المسودة', h: x => esc(uT(x.title)) + `<div class="small muted">${x.policy_id ? esc(tr('تعديل')) + ': ' + esc(uT((pols.find(p => p.id === x.policy_id) || {}).title) || '') : esc(tr('سياسة جديدة'))}</div>` },
       { t: 'المعتمدون', h: x => (x.approvers || []).map(u => { const v = vs.find(z => z.draft_id === x.id && z.user_id === u); return esc(uName(u) || '') + (v ? ' ' + (v.decision === 'approve' ? '✓' : '✗') : ''); }).join('، ') || '—' },
       { t: 'الحالة', h: x => bdg(D_ST[x.status], x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'wait') }], ds, { onRow: true, empty: 'لا توجد مسودات' })}
-    <div class="row" style="margin-top:8px">${grcBtn('pdn', '+ مسودة', 1)}</div>`, { wide: true });
-  const form = x => { d.close(); const v = x || {};
+    <div class="row" style="margin-top:8px">${grcBtn('pdn', '+ مسودة', 1)} ${grcBtn('pdai', 'قالب: سياسة استخدام الذكاء الاصطناعي')}</div>`, { wide: true });
+  const form = (x, sd) => { d.close(); const v = x || sd || {};
     dlg(x ? uT(x.title) : tr('مسودة سياسة'), `<div class="fg">${field('السياسة', `<select name="p">${none(v.policy_id || '', tr('سياسة جديدة'))}${pols.map(p => opt(p.id, uT(p.title), v.policy_id || '')).join('')}</select>`)}
         ${field('العنوان', inp('title', v.title || '', 'required maxlength="200"'))}${field('العنوان بالإنجليزية', inp('title_en', v.title_en || '', 'dir="ltr" maxlength="200"'))}
         ${field('النص', `<textarea name="body" rows="8">${esc(v.body || '')}</textarea>`, 'wide')}${field('النص بالإنجليزية (اختياري)', `<textarea name="body_en" rows="4" dir="ltr">${esc(v.body_en || '')}</textarea>`, 'wide')}
@@ -781,7 +785,7 @@ async function policyDraftsDlg(pols) {
       async f => { if (x && x.status === 'approved' && f.pub) { await db.rpc('policy_draft_publish', { p_draft: x.id }); toast(tr('نُشرت السياسة')); return; }
         const id = await db.rpc('policy_draft_save', { p_company: S.cid, p_draft: x ? x.id : null, p_policy: blank(f.p), p_title: f.title, p_title_en: blank(f.title_en), p_body: f.body, p_body_en: blank(f.body_en), p_note: blank(f.note) });
         if (f.send) await db.rpc('policy_draft_submit', { p_draft: id, p_approvers: GRC_US.filter(u => f['a_' + u.user_id]).map(u => u.user_id) }); toast(tr('تم الحفظ')); }, { wide: true }); };
-  $('#pdn', d).onclick = () => form(null);
+  $('#pdn', d).onclick = () => form(null); on7(d, '#pdai', () => form(null, AI_POLICY)); if (seed) return form(null, seed);
   bindRows(d, ds, x => x.status === 'published' ? null : form(x));
 }
 async function policyExceptionsDlg(pols) {

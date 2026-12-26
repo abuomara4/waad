@@ -27924,6 +27924,256 @@ select t.ok(public.quick_find_more(:'c82', 'عقد يتجدد')->'agr' = '[]'::j
 reset role; select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0376 END =====
 
+-- ===== 0377 START: the register of AI systems (#/grc?t=ai; own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000377' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@377.test' from generate_series(1, 9) g on conflict do nothing;
+\set o88 '00000000-0000-0000-0000-000000037701'
+\set a88 '00000000-0000-0000-0000-000000037702'
+\set c88u '00000000-0000-0000-0000-000000037703'
+\set e88 '00000000-0000-0000-0000-000000037704'
+\set x88 '00000000-0000-0000-0000-000000037705'
+\set b88 '00000000-0000-0000-0000-000000037706'
+\set d88 '00000000-0000-0000-0000-000000037707'
+create function pg_temp.as88(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as88(:'x88') \g /dev/null
+set role authenticated;
+select public.create_company('منشأة أخرى 377', '300000000037783', '1010037782') as x_88 \gset
+insert into public.ai_systems(company_id, name) values (:'x_88', 'نظام الأخرى') returning id as xs88 \gset
+insert into public.risks(company_id, title, category, likelihood, impact) values (:'x_88', 'خطر الأخرى', 'it', 2, 2) returning id as xr88 \gset
+select pg_temp.as88(:'o88') \g /dev/null
+select public.create_company('منشأة 377', '300000000037703', '1010037701') as c88 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c88', 'RUH', 'الرياض 377') returning id as br88 \gset
+insert into public.branches(company_id, code, name) values (:'c88', 'JED', 'جدة 377') returning id as bj88 \gset
+insert into public.departments(company_id, name) values (:'c88', 'خدمة العملاء 377') returning id as dp88 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id, department_id) select :'c88', '77' || lpad(g::text, 2, '0'), 'زميل 377 رقم ' || g, '2024-01-01', 5000, case when g = 6 then :'bj88'::uuid else :'br88'::uuid end, :'dp88' from generate_series(2, 7) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c88', ('00000000-0000-0000-0000-0000000377' || v.u)::uuid, v.r, e.id
+  from (values ('02','admin','7702'), ('03','employee','7703'), ('04','employee','7704'), ('07','employee','7707')) v(u, r, n) join public.employees e on e.company_id = :'c88' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role, employee_id, branches) select :'c88', :'b88', 'manager', id, array[:'bj88']::uuid[] from public.employees where company_id = :'c88' and emp_no = '7706';
+insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'), (:'c88', :'b88', 'risk'), (:'c88', :'d88', 'audit');
+insert into public.parties(company_id, kind, name) values (:'c88', 'supplier', 'مورد الذكاء 377') returning id as su88 \gset
+insert into public.parties(company_id, kind, name) values (:'c88', 'customer', 'عميل 377') returning id as cu88 \gset
+insert into public.pdpl_ropa(company_id, activity) values (:'c88', 'محادثات العملاء 377') returning id as ro88 \gset
+insert into public.it_systems(company_id, name) values (:'c88', 'نظام التذاكر 377') returning id as it88 \gset
+insert into public.policies(company_id, title, body) values (:'c88', 'سياسة 377', 'نص السياسة') returning id as po88 \gset
+insert into public.risks(company_id, title, category, likelihood, impact, treatment) values (:'c88', 'إجابة خاطئة لعميل', 'it', 3, 4, 'reduce') returning id as rk88 \gset
+
+-- the compliance team keeps the register
+set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((select x->'suppliers'->0->>'name' = 'مورد الذكاء 377' and jsonb_array_length(x->'suppliers') = 1 and x->'systems' @> '[{"name":"نظام التذاكر 377"}]' from (select public.ai_lookups(:'c88') x) z), 'AI (0377): the compliance team picks a supplier and a system by name, no customers');
+insert into public.ai_systems(company_id, name, purpose, party_id, it_system_id, department_id, owner_user, status, decides_people, decides_on, human_review, personal_data, leaves_ksa, ropa_id)
+  values (:'c88', ' مساعد الردود 377 ', 'يقترح ردا على العميل', :'su88', :'it88', :'dp88', :'e88', 'study', true, '{discipline}', true, true, false, :'ro88') returning id as s88 \gset
+select t.ok((select no like 'AI-%' and name = 'مساعد الردود 377' and created_by = :'c88u' and decision is null from public.ai_systems where id = :'s88'), 'AI (0377): numbered, signed by who registered it, not decided');
+select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'مباشرة', 'use')$$, 'ثم يُعتمد', 'AI (0377): not in use on the day it is registered');
+select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'s88' || $$'$$, 'قبل اعتماده', 'AI (0377): nor before the decision');
+select t.err($$update public.ai_systems set decision = 'approved' where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): the decision is not written by hand');
+select t.err($$insert into public.ai_systems(company_id, name, reported_by) values ('$$ || :'c88' || $$', 'اسم', '$$ || :'e88' || $$')$$, '42501|permission denied', 'AI (0377): nor who reported it');
+select t.err($$delete from public.ai_systems where id = '$$ || :'s88' || $$'$$, '42501|permission denied', 'AI (0377): stopped, never deleted');
+select t.err($$insert into public.ai_systems(company_id, name, party_id) values ('$$ || :'c88' || $$', 'عميل لا مورد', '$$ || :'cu88' || $$')$$, 'اختر موردا', 'AI (0377): the supplier is a supplier');
+select t.err($$insert into public.ai_systems(company_id, name, owner_user) values ('$$ || :'c88' || $$', 'مسؤول غريب', '$$ || :'x88' || $$')$$, 'ليس من مستخدمي', 'AI (0377): the person answerable is of the company');
+select t.err($$insert into public.ai_systems(company_id, name, decides_people, decides_on) values ('$$ || :'c88' || $$', 'نوع خاطئ', true, '{anything}')$$, 'check', 'AI (0377): a decision outside the list is refused');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): who registered it does not approve it');
+-- the guiding questions, with a document
+select public.ai_answers_save(:'s88', jsonb_build_array(jsonb_build_object('q', 'infra1', 'a', 'yes', 'dk', 'policy', 'di', :'po88'), jsonb_build_object('q', 'gov2', 'a', 'no', 'note', 'لم تُنشر بعد')));
+select public.ai_answers_save(:'s88', '[{"q":"gov2","a":"partly","note":"نُشرت لإدارة واحدة"},{"q":"infra2","a":""}]');
+select t.ok((select count(*) = 2 and bool_or(q = 'gov2' and answer = 'partly') and bool_or(doc_id = :'po88') from public.ai_answers where system_id = :'s88'), 'AI (0377): answers kept once a question, with their document');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"other9","a":"yes"}]')$$, 'غير صحيحة', 'AI (0377): an unknown question is refused');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"maybe"}]')$$, 'غير صحيحة', 'AI (0377): an unknown answer is refused');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"control","di":"$$ || :'po88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): a document of another kind is refused');
+-- risks of the register itself
+select public.ai_risk_link(:'s88', :'rk88', true); select public.ai_risk_link(:'s88', :'rk88', true);
+select t.ok((select count(*) = 1 from public.ai_system_risks where system_id = :'s88'), 'AI (0377): a risk of the register is linked once');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'xr88' || $$', true)$$, 'ليس في منشأتك', 'AI (0377): not a risk of another company');
+select t.err($$select public.ai_risk_link('$$ || :'xs88' || $$', '$$ || :'rk88' || $$', true)$$, '42501|غير مصرح', 'AI (0377): nor a system of another company');
+
+-- an employee reports what he uses
+select pg_temp.as88(:'e88') \g /dev/null
+select t.ok(public.ai_tool_report(:'c88', '{"name":"مترجم 377","purpose":"ترجمة الرسائل","personal":"yes"}') like 'AI-%', 'AI (0377): an employee reports a tool and gets its number');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"مترجم 377","purpose":"مرة أخرى"}')$$, 'من قبل', 'AI (0377): once while it is studied');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"","purpose":"شيء"}')$$, 'اسم الأداة', 'AI (0377): with its name');
+select t.err($$select public.ai_tool_report('$$ || :'x_88' || $$', '{"name":"أداة","purpose":"شيء"}')$$, '42501|غير مصرح', 'AI (0377): not in another company');
+select t.ok((select x->'owned' = '[]' and x->'reported'->0->>'name' = 'مترجم 377' and x->'reported'->0->>'status' = 'study' from (select public.ai_mine(:'c88') x) z), 'AI (0377): he sees what he reported; the system he will answer for is not in use yet');
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): but not the register');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'من موظف')$$, 'row-level|42501', 'AI (0377): nor writes in it');
+select t.err($$select public.ai_lookups('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor reads the suppliers');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, '42501|غير مصرح', 'AI (0377): nor decides');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor answers the questions');
+
+-- the decision by another person
+select pg_temp.as88(:'a88') \g /dev/null
+select id as r88, (department_id = :'dp88' and personal_data and status = 'study' and reported_by = :'e88')::text as rok from public.ai_systems where name = 'مترجم 377' \gset
+select t.ok(:'rok'::boolean and (public.grc_bell(:'c88')->>'ai_new')::int = 1, 'AI (0377): it enters under study with his department, and the team''s bell says so');
+select t.err($$select public.ai_decide('$$ || :'r88' || $$', true, null)$$, 'أكمل الغرض', 'AI (0377): not approved with its questions open');
+select t.err($$select public.ai_decide('$$ || :'r88' || $$', false, '')$$, 'سبب الرفض', 'AI (0377): refused with a reason only');
+select public.ai_decide(:'r88', false, 'يرسل بيانات العملاء إلى الخارج');
+select t.ok((select status = 'stopped' and decision = 'rejected' from public.ai_systems where id = :'r88') and (public.grc_bell(:'c88')->>'ai_new')::int = 0, 'AI (0377): refused, stopped, and the bell is quiet');
+select public.ai_decide(:'s88', true, null);
+select t.ok((select status = 'use' and decision = 'approved' and review_on = (public.riyadh_today() + interval '12 months')::date and decided_by = :'a88' from public.ai_systems where id = :'s88'), 'AI (0377): approved, in use, its review in a year');
+select t.ok((select (x->>'v')::int = 1 from jsonb_array_elements(public.my_report(:'c88', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'df'->'grc'->'k') x where x->>'en' = 'AI systems in use'), 'AI (0377): the report counts it', (public.my_report(:'c88', 'custom', public.riyadh_today() - 6, public.riyadh_today())->'df'->'grc')::text);
+update public.ai_systems set used_by = 'خدمة العملاء' where id = :'s88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): a small correction keeps the decision');
+update public.ai_systems set leaves_ksa = true where id = :'s88';
+select t.ok((select decision is null and decided_by is null and status = 'use' and not cancel_told from public.ai_systems where id = :'s88'), 'AI (0377): what it was decided on has changed: a new decision is asked');
+reset role;
+select t.ok((select used = 1 and attention = 1 from public.ai_counts(:'c88')), 'AI (0377): and it is counted among those needing attention');
+set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): not by the one who changed it'); select pg_temp.as88(:'o88') \g /dev/null
+select public.ai_decide(:'s88', true, 'بعد مراجعة مكان الحفظ');
+select t.ok((select leaves_ksa and decision = 'approved' from public.ai_systems where id = :'s88'), 'AI (0377): decided again');
+select t.ok((select count(*) >= 1 from jsonb_array_elements(to_jsonb(array(select l.entity from public.audit_log l where l.company_id = :'c88' and l.entity = 'ai_systems'))) x), 'AI (0377): every change is in the change log');
+
+-- the review: one line for the person answerable, gone when done
+reset role; update public.ai_systems set review_on = public.riyadh_today() - 1 where id = :'s88'; set role authenticated;
+select pg_temp.as88(:'e88') \g /dev/null
+select t.ok((public.grc_bell(:'c88')->>'ai_review')::int = 1 and not public.grc_bell(:'c88') ? 'ai_new' and (public.ai_mine(:'c88')->'owned'->0->>'due')::boolean, 'AI (0377): the review is due: his bell says it once');
+select t.err($$select public.ai_review_done('$$ || :'s88' || $$', '')$$, 'نتيجة المراجعة', 'AI (0377): reviewed with words');
+select t.err($$select public.ai_review_done('$$ || :'s88' || $$', 'لا تغيير', public.riyadh_today())$$, 'بعد اليوم', 'AI (0377): the next one is later than today');
+select public.ai_review_done(:'s88', 'لا تغيير في الاستخدام') as nx88 \gset
+select t.ok(:'nx88' = (public.riyadh_today() + interval '12 months')::date and (public.grc_bell(:'c88')->>'ai_review')::int = 0, 'AI (0377): done, the bell is quiet for a year');
+select t.err($$select public.ai_review_done('$$ || :'r88' || $$', 'ليست له')$$, '42501|غير مصرح', 'AI (0377): not of a system he does not answer for');
+-- the audit team reads and does not write
+select pg_temp.as88(:'d88') \g /dev/null
+select t.ok((select count(*) = 2 from public.ai_systems), 'AI (0377): the audit team reads the register');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'من المدقق')$$, 'row-level|42501', 'AI (0377): and does not write it');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, '42501|غير مصرح', 'AI (0377): nor its links');
+-- somebody limited to a branch
+select pg_temp.as88(:'b88') \g /dev/null
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers) and (select count(*) = 0 from public.ai_system_risks), 'AI (0377): the risk officer of one branch sees neither the system nor the report of another branch, nor the answers');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor acts on it');
+insert into public.ai_systems(company_id, name, owner_user) values (:'c88', 'نظام فرع جدة', :'b88');
+select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): his own he registers and sees');
+-- a name of another branch is not told: a report of the other branch that he answers for
+reset role; update public.ai_systems set owner_user = :'b88' where id = :'r88'; set role authenticated;
+select t.ok((select count(*) = 1 from public.ai_systems where id = :'r88') and x::text !~ 'زميل 377 رقم (2|4)' and x->'log' @> '[{"kind":"reported","hid":true,"by":null}]' and jsonb_typeof(x->'people') = 'array', 'AI (0377): somebody of one branch reads the history without the names of the others', x::text) from (select public.ai_log(:'c88', :'r88') x) z;
+select t.err($$select * from public.ai_history$$, '42501|permission denied', 'AI (0377): the history is read through its function only');
+select t.ok(public.ai_log(:'c88', :'s88')->'log' = '[]', 'AI (0377): nor the history of a system he does not see');
+-- ===== whoever is or was tied to a system never decides on it =====
+select pg_temp.as88(:'c88u') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الترجمة', 'ترجمة', :'a88', false, true, true) returning id as n88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+update public.ai_systems set owner_user = :'e88' where id = :'n88';
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): he gives his own system another name and still does not approve it');
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', false, 'سبب')$$, 'لا يقرر فيه', 'AI (0377): nor refuses it');
+-- a trial with personal data or data going abroad takes the same decision
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): personal data: no trial without a decision');
+select t.err($$insert into public.ai_systems(company_id, name, status) values ('$$ || :'c88' || $$', 'بلا إجابات', 'trial')$$, 'تحتاج التجربة قرارا', 'AI (0377): nor with its questions open');
+insert into public.ai_systems(company_id, name, status, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة رسم', 'trial', false, false, false) returning id as f88 \gset
+select t.ok((select status = 'trial' from public.ai_systems where id = :'f88'), 'AI (0377): a harmless trial starts freely');
+select t.err($$update public.ai_systems set decides_people = true where id = '$$ || :'f88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and is free no longer when it decides about people');
+select pg_temp.as88(:'o88') \g /dev/null
+select public.ai_decide(:'n88', true, null, 'trial');
+select t.ok((select status = 'trial' and decision = 'approved' and decided_for = 'trial' from public.ai_systems where id = :'n88'), 'AI (0377): approved for a trial');
+select t.err($$update public.ai_systems set status = 'use' where id = '$$ || :'n88' || $$'$$, 'قبل اعتماده', 'AI (0377): which is not an approval for use');
+-- a refusal holds
+select public.ai_decide(:'n88', false, 'يرسل بيانات إلى الخارج');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): a refused system does not go back to a trial by hand');
+update public.ai_systems set status = 'study', personal_data = false, leaves_ksa = false where id = :'n88';
+select t.ok((select decision is null and refused_note = 'يرسل بيانات إلى الخارج' from public.ai_systems where id = :'n88'), 'AI (0377): back to study, the refusal and its reason stay on it');
+select t.err($$update public.ai_systems set status = 'trial' where id = '$$ || :'n88' || $$'$$, 'تحتاج التجربة قرارا', 'AI (0377): and a harmless answer does not free it: a new decision');
+select t.err($$update public.ai_systems set refused_on = null where id = '$$ || :'n88' || $$'$$, '42501|permission denied', 'AI (0377): the refusal is not wiped by hand');
+select public.ai_decide(:'n88', true, null);
+select t.ok((select status = 'use' and refused_on is null from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"rejected","note":"يرسل بيانات إلى الخارج"}]', 'AI (0377): decided anew, the old refusal is in the history');
+-- the owner after the approval, the name, the date
+update public.ai_systems set owner_user = :'a88' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log' @> '[{"kind":"owner","from":"زميل 377 رقم 4","to":"زميل 377 رقم 2"}]', 'AI (0377): a change of owner after the approval is recorded, from whom to whom');
+update public.ai_systems set name = '  أداة الترجمة ' where id = :'n88';
+select t.ok((select decision = 'approved' from public.ai_systems where id = :'n88'), 'AI (0377): the same name keeps the approval');
+update public.ai_systems set name = 'أداة أخرى' where id = :'n88';
+select t.ok((select decision is null and status = 'use' from public.ai_systems where id = :'n88') and public.ai_log(:'c88', :'n88')->'log'->0->>'kind' = 'cancelled', 'AI (0377): another name cancels it');
+select t.err($$update public.ai_systems set review_on = '2999-01-01' where id = '$$ || :'n88' || $$'$$, 'ثلاث سنوات', 'AI (0377): a review within three years');
+select pg_temp.as88(:'a88') \g /dev/null
+select t.err($$select public.ai_decide('$$ || :'n88' || $$', true, null)$$, 'لا يقرر فيه|مرتبط بهذا النظام', 'AI (0377): the owner asks for no approval of his own');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 1, 'AI (0377): the bell tells the person answerable that the approval fell');
+select public.ai_cancel_seen(:'c88');
+select t.ok((public.grc_bell(:'c88')->>'ai_cancel')::int = 0 and (select decision is null from public.ai_systems where id = :'n88'), 'AI (0377): once');
+select t.err($$select public.ai_review_done('$$ || :'n88' || $$', 'مراجعة', '2999-01-01')$$, 'ثلاث سنوات', 'AI (0377): nor by the review');
+-- whoever writes what is decided on does not decide on it (n88 waits for a decision again; its owner is the admin)
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'ملخص الاجتماعات', 'تلخيص', :'e88', true, true, true) returning id as k88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): the admin may decide on it');
+update public.ai_systems set used_by = 'الإدارة' where id = :'k88';
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'yes', 'AI (0377): a small correction does not tie him');
+update public.ai_systems set decides_people = false, personal_data = false, leaves_ksa = false where id = :'k88';
+select t.err($$select public.ai_decide('$$ || :'k88' || $$', true, null)$$, 'غيّر إجاباته', 'AI (0377): he made its answers harmless, so he does not approve them');
+select t.ok(public.ai_log(:'c88', :'k88')->>'may' = 'other', 'AI (0377): and the screen knows that somebody else decides');
+select pg_temp.as88(:'c88u') \g /dev/null
+select public.ai_decide(:'k88', true, null);
+select t.ok((select status = 'use' and editors = '{}' and not decided_alone from public.ai_systems where id = :'k88'), 'AI (0377): the compliance officer does, and the list of editors starts again');
+-- the decider becomes the person responsible: the approval stays, the next review is not his
+select pg_temp.as88(:'o88') \g /dev/null
+update public.ai_systems set owner_user = :'c88u' where id = :'k88';
+select t.ok((select decision = 'approved' and peer_due from public.ai_systems where id = :'k88') and (public.grc_bell(:'c88')->>'ai_peer')::int = 1, 'AI (0377): the decider answers for it now: approved still, flagged, the team is told');
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'k88'; set role authenticated;
+select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((public.grc_bell(:'c88')->>'ai_review')::int = 0 and (public.grc_bell(:'c88')->>'ai_peer')::int = 0, 'AI (0377): he is not asked for the review');
+select t.err($$select public.ai_review_done('$$ || :'k88' || $$', 'راجعته بنفسي')$$, 'شخص آخر', 'AI (0377): nor may he do it');
+select pg_temp.as88(:'a88') \g /dev/null
+select public.ai_review_done(:'k88', 'راجعه غير من اعتمده') \g /dev/null
+select t.ok((select not peer_due and decision = 'approved' from public.ai_systems where id = :'k88'), 'AI (0377): another person reviewed it, the flag goes');
+-- nobody else can decide: said, and the company's owner may, with that recorded
+reset role; update public.members set role = 'employee' where company_id = :'c88' and user_id = :'b88'; delete from public.grc_team where company_id = :'c88' and user_id in (:'c88u', :'b88') and area in ('compliance', 'risk'); set role authenticated;
+select pg_temp.as88(:'o88') \g /dev/null
+insert into public.ai_systems(company_id, name, purpose, owner_user, decides_people, personal_data, leaves_ksa) values (:'c88', 'أداة الاثنين', 'كتابة', :'a88', false, true, false) returning id as w88 \gset
+select pg_temp.as88(:'a88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'none', 'AI (0377): owner and admin both tied: the admin is told that nobody can decide');
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'أضف شخصا', 'AI (0377): and how out of it');
+select pg_temp.as88(:'o88') \g /dev/null
+select t.ok(public.ai_log(:'c88', :'w88')->>'may' = 'alone', 'AI (0377): the owner of the company may');
+reset role; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'); set role authenticated;
+select t.err($$select public.ai_decide('$$ || :'w88' || $$', true, null)$$, 'لا يقرر فيه', 'AI (0377): not while somebody else can');
+reset role; delete from public.grc_team where company_id = :'c88' and user_id = :'c88u'; set role authenticated;
+select public.ai_decide(:'w88', true, null);
+select t.ok((select status = 'use' and decided_alone from public.ai_systems where id = :'w88') and public.ai_log(:'c88', :'w88')->'log' @> '[{"kind":"approved","alone":true}]', 'AI (0377): and the history says he decided alone');
+reset role; update public.members set role = 'manager' where company_id = :'c88' and user_id = :'b88'; insert into public.grc_team(company_id, user_id, area) values (:'c88', :'c88u', 'compliance'), (:'c88', :'b88', 'risk');
+select t.ok((select x->'tables' ? 'ai_systems' and x->'tables' ? 'ai_answers' and x->'tables' ? 'ai_system_risks' and jsonb_array_length(x->'tables'->'ai_history') > 5 from (select public.company_export_data(:'c88', false) x) z), 'AI (0377): the company''s own copy holds the register and its history');
+set role authenticated;
+-- a stopped tool is reported again
+select pg_temp.as88(:'e88') \g /dev/null
+select public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') as again88 \gset
+reset role; update public.ai_systems set status = 'stopped' where company_id = :'c88' and no = :'again88'; set role authenticated;
+select t.ok(public.ai_tool_report(:'c88', '{"name":"أداة موقوفة","purpose":"تجربة"}') > :'again88', 'AI (0377): stopped without a decision, it can be reported again');
+-- evidence and links of another company
+reset role; insert into public.policies(company_id, title, body) values (:'x_88', 'سياسة الأخرى', 'نص السياسة') returning id as xp88 \gset
+insert into public.company_documents(company_id, doc_type, title) values (:'x_88', 'other', 'سجل الأخرى') returning id as xd88 \gset
+set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"policy","di":"$$ || :'xp88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): no evidence from a policy of another company');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[{"q":"sec1","a":"yes","dk":"company_doc","di":"$$ || :'xd88' || $$"}]')$$, 'ليس في منشأتك', 'AI (0377): nor from its documents');
+-- the owner leaves: nobody answers for it, the team is told
+reset role; update public.ai_systems set review_on = public.riyadh_today() where id = :'s88'; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c88' and emp_no = '7704';
+select t.ok((select attention = 3 from public.ai_counts(:'c88')), 'AI (0377): an owner who left counts as nobody in the report', (select attention::text from public.ai_counts(:'c88')));
+set role authenticated;
+select t.ok((public.grc_bell(:'c88')->>'ai_lone')::int = 1 and public.ai_log(:'c88')->'gone' = jsonb_build_array(:'s88'::uuid), 'AI (0377): its review goes to the team', public.grc_bell(:'c88')::text);
+-- two-step verification: the password alone opens nothing
+reset role; insert into auth.mfa_factors(id, user_id, status, factor_type, created_at, updated_at) values (gen_random_uuid(), :'c88u', 'verified', 'totp', now(), now());
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated; select pg_temp.as88(:'c88u') \g /dev/null
+select t.ok((select count(*) = 0 from public.ai_systems) and (select count(*) = 0 from public.ai_answers), 'AI (0377): two-step verification on: the password alone reads nothing');
+select t.err($$select public.ai_log('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor the history'); select t.err($$select public.ai_mine('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): nor his own part');
+select t.err($$select public.ai_answers_save('$$ || :'s88' || $$', '[]')$$, '42501|غير مصرح', 'AI (0377): nor writes'); select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة","purpose":"شيء ما"}')$$, '42501|غير مصرح', 'AI (0377): nor reports');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false); select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): the code opens it');
+select set_config('request.jwt.claims', '', false);
+-- a company whose subscription ended: read, not written
+reset role; select after_grace as ag88 from public.platform_settings \gset
+update public.platform_settings set after_grace = 'readonly'; update public.company_subscriptions set status = 'active', trial_ends = public.riyadh_today() - 400, sub_ends = public.riyadh_today() - 90, contract_end = null where company_id = :'c88'; select set_config('waad.ro_' || replace(:'c88', '-', ''), '', false);
+select t.ok(public.co_readonly(:'c88'), 'AI (0377): (the test company is read-only)');
+set role authenticated; select pg_temp.as88(:'a88') \g /dev/null
+select t.ok((select count(*) > 3 from public.ai_systems), 'AI (0377): read-only: the register is read');
+select t.err($$insert into public.ai_systems(company_id, name) values ('$$ || :'c88' || $$', 'جديد')$$, 'القراءة فقط', 'AI (0377): and takes no new system');
+select t.err($$select public.ai_tool_report('$$ || :'c88' || $$', '{"name":"أداة ثالثة","purpose":"شيء ما"}')$$, 'القراءة فقط', 'AI (0377): no report');
+select t.err($$select public.ai_risk_link('$$ || :'s88' || $$', '$$ || :'rk88' || $$', false)$$, 'القراءة فقط', 'AI (0377): no link');
+reset role; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 14, sub_ends = null where company_id = :'c88'; update public.platform_settings set after_grace = :'ag88'; update public.employees set end_date = null where company_id = :'c88' and emp_no = '7704'; set role authenticated;
+-- another company, and nobody
+select pg_temp.as88(:'x88') \g /dev/null
+select t.ok((select count(*) = 1 from public.ai_systems), 'AI (0377): another company sees its own only');
+select t.err($$select public.ai_mine('$$ || :'c88' || $$')$$, '42501|غير مصرح', 'AI (0377): an outsider asks in vain');
+select t.err($$select public.ai_decide('$$ || :'s88' || $$', false, 'من الخارج')$$, '42501|غير مصرح', 'AI (0377): and decides nothing');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ai\_%' and has_function_privilege('anon', p.oid, 'execute')) and not has_table_privilege('anon', 'public.ai_systems', 'select')
+  and not has_function_privilege('authenticated', 'public.ai_scope_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.ai_counts(uuid)', 'execute'), 'AI (0377): nothing for a visitor, the inner steps are closed');
+select t.ok((public.account_uses(:'c88', :'e88')->>'ai')::int = 1, 'AI (0377): whoever leaves is asked to hand it over');
+select set_config('request.jwt.claim.sub', '', false);
+-- ===== 0377 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
