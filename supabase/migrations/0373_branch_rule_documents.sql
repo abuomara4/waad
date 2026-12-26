@@ -25,11 +25,6 @@ $$;
 create or replace function public.my_ship_whs() returns setof uuid language sql stable security definer set search_path = public as $$
   select w.id from public.members m join public.warehouses w on w.company_id = m.company_id and w.branch_id = any(m.branches) where m.user_id = (select auth.uid()) and coalesce(public.fin_can(m.company_id, 'stock'), false)
 $$;
--- his tasks and risks as they stood before the statement that is changing them (a stable function does not see its changes)
-create or replace function public.my_named_rows(p_table text) returns table(id uuid, project_id uuid) language sql stable security definer set search_path = public as $$
-  select t.id, t.project_id from public.project_tasks t where p_table = 'project_tasks' and t.assignee_id in (select public.my_emp_ids())
-  union all select t.id, t.project_id from public.project_risks t where p_table = 'project_risks' and t.owner_id in (select public.my_emp_ids())
-$$;
 -- the documents of a table that are his to see, whatever his permissions there: asked once per statement by the rules of the lines, with an id by
 -- the functions below. The same conditions as the rules of these tables
 create or replace function public.scoped_docs(p_table text, p_id uuid default null) returns setof uuid language plpgsql stable security definer set search_path = public as $$
@@ -297,6 +292,13 @@ begin
     else return query select x.id from public.work_permits x where x.company_id = any(c) and x.id = p_id and ((project_id is null or (x.project_id is not null and exists(select 1 from public.scoped_docs('projects', x.project_id)))) or requested_by in (select public.my_emp_ids()) or approved_by in (select public.my_emp_ids()) or created_by = (select auth.uid())); end if;
   else raise exception 'scoped_docs: %', p_table; end if;
 end $$;
+-- his tasks and risks as they stood before the statement that is changing them (a stable function does not see its changes); away: in a project
+-- of another branch, where only the name lets him in
+create or replace function public.my_named_rows(p_table text) returns table(id uuid, project_id uuid, away boolean) language sql stable security definer set search_path = public as $$
+  with r as (select t.company_id, t.id, t.project_id from public.project_tasks t where p_table = 'project_tasks' and t.assignee_id in (select public.my_emp_ids())
+    union all select t.company_id, t.id, t.project_id from public.project_risks t where p_table = 'project_risks' and t.owner_id in (select public.my_emp_ids()))
+  select r.id, r.project_id, not (r.company_id in (select public.unscoped_cos()) or coalesce(r.project_id in (select public.scoped_docs('projects')), true)) from r
+$$;
 revoke all on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.my_named_rows(text), public.scoped_docs(text, uuid) from public, anon;
 grant execute on function public.scoped_cc_ids(), public.member_projects(), public.my_till_notes(), public.my_ship_whs(), public.my_named_rows(text), public.scoped_docs(text, uuid) to authenticated;
 
@@ -480,9 +482,15 @@ begin
   ) v(t, who) loop
     select replace(replace(p.with_check, chr(10), ' '), '  ', ' ') into strict x from pg_policies p where p.schemaname = 'public' and p.tablename = r.t and p.policyname = 'branch_scope';
     execute format('drop policy branch_scope on public.%I', r.t);
-    execute format('create policy branch_scope on public.%I as restrictive for all to authenticated using (%s or %s) with check (%s%s)', r.t, x, r.who, x,
-      -- these two are saved straight from the screen: he keeps his task or risk up to date as long as it stays in its project
-      case when r.t in ('project_tasks', 'project_risks') then format(' or (id, project_id) in (select z.id, z.project_id from public.my_named_rows(%L) z)', r.t) else '' end);
+    if r.t in ('project_tasks', 'project_risks') then
+      -- these two are saved straight from the screen: he keeps his task or risk up to date in the project it is in; he neither carries it off
+      -- to another project nor deletes it
+      execute format('create policy branch_scope on public.%1$I as restrictive for all to authenticated using (%2$s or %3$s) with check ((%2$s and id not in (select z.id from public.my_named_rows(%1$L) z where z.away)) or (id, project_id) in (select z.id, z.project_id from public.my_named_rows(%1$L) z))', r.t, x, r.who);
+      execute format('drop policy if exists branch_scope_delete on public.%I', r.t);
+      execute format('create policy branch_scope_delete on public.%I as restrictive for delete to authenticated using (%s)', r.t, x);
+    else
+      execute format('create policy branch_scope on public.%I as restrictive for all to authenticated using (%s or %s) with check (%s)', r.t, x, r.who, x);
+    end if;
   end loop;
   -- an order of any branch is seen by who works with stock in the store it is delivered from
   alter policy branch_scope on public.sales_orders using (company_id in (select public.unscoped_cos()) or branch_id in (select public.scoped_branch_ids())
@@ -528,6 +536,11 @@ create or replace function public.member_sees(m public.members, p_emp uuid) retu
   select coalesce((select (e.branch_id is not null and public.member_sees_branch(m, e.branch_id)) or public.member_sees_branch(m, gen_random_uuid()) or coalesce(e.manager_id = m.employee_id, false) from public.employees e where e.id = p_emp), true)
 $$;
 revoke all on function public.member_sees_branch(public.members, uuid), public.member_sees(public.members, uuid) from public, anon, authenticated;
+-- somebody of the company today: he has an account in it and his service has not ended
+create or replace function public.member_now(p_company uuid, p_user uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.members m where m.company_id = p_company and m.user_id = p_user and public.member_live(m.employee_id, m.role))
+$$;
+revoke all on function public.member_now(uuid, uuid) from public, anon, authenticated;
 -- an order of another branch is picked and shipped by who works with stock in the store it is delivered from (p_wh: the store he picks from)
 create or replace function public.ship_scope_need(p_order uuid, p_wh uuid default null) returns void language plpgsql stable security definer set search_path = public as $$
 declare o public.sales_orders; w uuid;
@@ -1136,6 +1149,12 @@ begin
     ('post_credit_note', 'jsonb_build_object(''a'',''1300'',''d'',cogs),', 'jsonb_build_object(''a'',''1300'',''d'',cogs) || coalesce((select jsonb_build_object(''br'', w.branch_id) from public.warehouses w where w.id = nullif(current_setting(''waad.pos_ret_wh'', true), '''')::uuid), ''{}''),'),
     -- whoever covers for the owner decides the owner's own request in his place
     ('can_act', 'ok := public.can_act_self(r, p);', 'perform set_config(''waad.deputy'', txid_current()::text, true); ok := public.can_act_self(r, p); perform set_config(''waad.deputy'', '''', true);'),
+    -- a delegation counts while both are in the company, the deputy and the one he stands for; it needs no ending by hand (is_member asks for the
+    -- second factor as before). Nor does a step wait for a named person who left: the owner decides it
+    ('can_act', 'if not coalesce(public.aal_ok_in(r.company_id), false) then return false; end if;', 'if not coalesce(public.is_member(r.company_id), false) then return false; end if; continue when not public.member_now(r.company_id, d.from_user);'),
+    ('appr_acts_for', 'if p.maker = me then return null; end if;', 'if p.maker = me or not coalesce(public.is_member(p.company_id), false) then return null; end if;'),
+    ('appr_acts_for', 'where dl.company_id = p.company_id and dl.to_user = me and', 'where dl.company_id = p.company_id and public.member_now(dl.company_id, dl.from_user) and dl.to_user = me and'),
+    ('delegation_set', 'if not exists(select 1 from public.members where company_id = p_company and user_id = who) or not exists(select 1 from public.members where company_id = p_company and user_id = p_to) then', 'if not public.member_now(p_company, who) or not public.member_now(p_company, p_to) then'),
     ('appr_acts_for', 'if public.has_role(p.company_id, array[r]) then', 'if public.has_role(p.company_id, array[r]) and public.branches_scope_ok(array_remove(array[p.branch_id], null)) then'),
     ('appr_acts_for', 'if public.appr_user_has_role(p.company_id, u::uuid, r) then', 'if public.appr_user_has_role(p.company_id, u::uuid, r) and (select public.member_sees_branch(zm, p.branch_id) from public.members zm where zm.company_id = p.company_id and zm.user_id = u::uuid) then'),
     ('wht_month', 'from public.wht_records where company_id = p_company and', 'from public.wht_records where company_id = p_company and ((select auth.uid()) is null or p_company in (select public.unscoped_cos()) or id in (select public.scoped_docs(''wht_records''))) and'),

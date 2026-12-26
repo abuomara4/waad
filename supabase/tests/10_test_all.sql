@@ -26454,6 +26454,14 @@ select t.err($$insert into public.project_members(company_id, project_id, employ
 update public.project_tasks set status = 'done' where id = t.k86('flo');
 select t.ok((select status = 'done' from public.project_tasks where id = t.k86('flo')) and (select count(*) = 1 from public.projects where company_id = t.k86('co') ), 'named (0373 D): he closes the task he has there, and its project stays closed to him');
 select t.err($$update public.project_tasks set project_id = t.k86('prj2') where id = t.k86('flo')$$, 'row-level', 'named (0373 D): ... which stays in its project');
+reset role; insert into public.project_risks(id, company_id, project_id, title, probability, impact, owner_id) values (t.k86('risk'), t.k86('co'), t.k86('prj'), 'خطر هناك', 1, 1, t.k86('e_nm')), (t.k86('book'), t.k86('co'), t.k86('prjj'), 'خطر هنا', 1, 1, t.k86('e_nm')); set role authenticated;
+select t.err($$update public.project_tasks set project_id = t.k86('prjj') where id = t.k86('flo')$$, 'row-level', 'named (0373 D): he does not carry it off to his own project');
+select t.err($$update public.project_risks set project_id = t.k86('prjj') where id = t.k86('risk')$$, 'row-level', 'named (0373 D): nor the risk');
+delete from public.project_tasks where id = t.k86('flo'); delete from public.project_risks where id = t.k86('risk');
+update public.project_risks set mitigation = 'عولج' where id = t.k86('risk');
+delete from public.project_risks where id = t.k86('book'); update public.project_tasks set title = 'مهمته هنا أيضا' where id = t.k86('mo');
+reset role; select t.ok((select count(*) = 1 from public.project_tasks where id = t.k86('flo')) and (select mitigation = 'عولج' from public.project_risks where id = t.k86('risk')), 'named (0373 D): nor deletes them; he updates them where they are');
+select t.ok((select count(*) = 0 from public.project_risks where id = t.k86('book')) and (select title = 'مهمته هنا أيضا' from public.project_tasks where id = t.k86('mo')), 'named (0373 D): in his own project he does as before');
 reset role;
 
 -- C: every step has someone, and nobody decides his own
@@ -26492,6 +26500,35 @@ select t.as86('o') \g /dev/null
 select t.ok((select string_agg(full_name, ',') = 'المالك' from public.request_waiting_on(t.k86('rq_f'))) and t.k86('rq_f') = any(public.my_actionable_requests(t.k86('co'))), 'the only owner (0373 C): it is in his list');
 select public.decide_request(t.k86('rq_f'), false, 'لم أعد أحتاجها') \g /dev/null
 reset role; select t.ok((select string_agg(coalesce(note, '-'), ' | ' order by id) = '- | قرر المالك في طلبه بنفسه، ولا يوجد غيره من يبت فيه · لم أعد أحتاجها' from public.request_actions where request_id = t.k86('rq_f')), 'the only owner (0373 C): the record says he decided himself', (select string_agg(coalesce(note, '-'), ' | ' order by id) from public.request_actions where request_id = t.k86('rq_f')));
+
+-- a delegation counts while both are in the company: for requests and for documents
+reset role; begin; set local session_replication_role = replica;
+insert into public.members(company_id, user_id, role, employee_id) values (t.k86('co'), t.k86('out'), 'employee', t.k86('e_mgr'));
+insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (t.k86('co'), t.k86('hx'), t.k86('out'), public.riyadh_today() - 1, public.riyadh_today() + 5);
+update public.requests set route = array['p'], step = 0, status = 'pending', employee_id = t.k86('e_r') where id = t.k86('rq_p');
+insert into public.appr_requests(id, company_id, no, doc_type, rpc, args, amount, title, maker, maker_name, steps, step, status) values (t.k86('cand'), t.k86('co'), 'AP86a', 'purchase', 'x', '{}', 1, 'بالاسم', t.k86('o'), 'المالك', jsonb_build_array(jsonb_build_object('users', jsonb_build_array(t.k86('hx')), 'roles', '[]'::jsonb)), 0, 'pending'),
+  (t.k86('op'), t.k86('co'), 'AP86b', 'purchase', 'x', '{}', 1, 'بالدور', t.k86('o'), 'المالك', '[{"users":[],"roles":["hr"]}]', 0, 'pending'); commit;
+create function pg_temp.dep86(u text) returns text language plpgsql as $$ declare a boolean; b boolean; c boolean; n int; l int; begin perform t.as86(u); select public.can_act(r, 'p') into a from public.requests r where id = t.k86('rq_p');
+  select public.appr_can_act(p) into b from public.appr_requests p where id = t.k86('cand'); select public.appr_can_act(p) into c from public.appr_requests p where id = t.k86('op');
+  select count(*) into n from public.delegated_pending(t.k86('co')); l := case when public.is_member(t.k86('co')) then jsonb_array_length(public.appr_inbox(t.k86('co'))) else 0 end;
+  perform t.as86(''); return concat_ws(' ', a, b, c, n > 0, l); end $$;
+select t.ok(pg_temp.dep86('out') = 't t t t 2', 'delegation (0373): the deputy decides requests and documents, and has them in his lists', pg_temp.dep86('out'));
+update public.employees set end_date = public.riyadh_today() - 1 where id = t.k86('e_mgr');
+select t.ok(pg_temp.dep86('out') = 'f f f f 0', 'delegation (0373): the day he leaves it opens nothing, nobody having ended it', pg_temp.dep86('out'));
+set role authenticated; select t.as86('out') \g /dev/null
+select t.err($$select public.decide_request(t.k86('rq_p'), true, null)$$, 'مصرح', 'delegation (0373): ... a request by its number');
+select t.err($$select public.appr_act(t.k86('cand'), true, null)$$, 'ليست خطوتك', 'delegation (0373): ... nor a document');
+reset role; update public.employees set end_date = null where id = t.k86('e_mgr'); update public.employees set end_date = public.riyadh_today() - 1 where id = t.k86('e_hx');
+select t.ok(pg_temp.dep86('out') = 'f f f f 0' and pg_temp.dep86('hx') = 'f f f f 0', 'delegation (0373): when the one he stands for leaves, his deputy stops too, and he himself where he was named', pg_temp.dep86('out') || ' / ' || pg_temp.dep86('hx'));
+set role authenticated; select t.as86('o') \g /dev/null
+select t.err($$select public.delegation_set(t.k86('co'), t.k86('buy'), public.riyadh_today(), public.riyadh_today() + 1, null, t.k86('hx'))$$, 'اختر زميلا', 'delegation (0373): none is given for somebody who left');
+select t.ok(public.appr_act(t.k86('cand'), true, null) = 'approved', 'delegation (0373): a step that names somebody who left is the owner''s');
+reset role; update public.employees set end_date = null where id = t.k86('e_hx');
+select t.ok(pg_temp.dep86('out') like 't%', 'delegation (0373): both back, it goes on', pg_temp.dep86('out'));
+begin; set local session_replication_role = replica; delete from public.members where company_id = t.k86('co') and user_id = t.k86('out'); commit;
+select t.ok(pg_temp.dep86('out') = 'f f f 0' or pg_temp.dep86('out') = 'f f f f 0', 'delegation (0373): an account taken out of the company, the same', pg_temp.dep86('out'));
+select t.ok((select count(*) = 1 and bool_and(to_date > public.riyadh_today()) from public.approval_delegations where company_id = t.k86('co') and to_user = t.k86('out')), 'delegation (0373): its row stays as it was written');
+begin; set local session_replication_role = replica; delete from public.appr_requests where company_id = t.k86('co'); commit;
 
 -- B: a job has no user and sees the whole company; a visitor and an outsider see nothing
 reset role; select t.as86('') \g /dev/null
