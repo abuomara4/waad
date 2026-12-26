@@ -585,7 +585,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **it.js**: itCatalogOrder, itDT, itFormK, itKbList, itKbOpen, itLevel, itPermW, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
 - **law82pure.js**: LAW82
-- **law82v.js**: tdGaps, tdNum, tdOut, tdV
+- **law82v.js**: tdLeft, tdNum, tdShare, tdV, tdWage
 - **law82w.js**: l82Help, l82Link, law82Bid, law82Bind, law82Fields, law82Notifs, law82Row, law82Wave
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView, lfW
 - **legal.js**: legalHash, legalHtml, legalView, termsDialog, termsGate, termsT

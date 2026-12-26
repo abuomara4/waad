@@ -697,6 +697,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أسئلة ومشاكل واقتراحات من مدراء المنشآت	Questions, problems and suggestions from company managers
 أسابيع	weeks
 أسابيع بضغط أكثر من	Weeks loaded above
+أسابيع لعمال يوميين بلا أجر معتمد	Weeks of daily workers without approved pay
 أساس	Asas
 أساس الأجر اليومي للغرامات	Day's wage basis for fines
 أساس الأيام	Day-count basis
@@ -5660,7 +5661,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأجور مخفية عنك	Pay is hidden from you
 الأجور مخفية عنك بإعداد المالك	Pay is hidden from you by the owner's setting
 الأجور مقارنة بالسوق	Pay compared with the market
-الأجور من الأجر الإجمالي في المسيرات الشهرية والأسبوعية المعتمدة لكل المجموعات	Wages are the gross pay in the approved monthly and weekly payrolls of every group
+الأجور من المسيرات الشهرية والأسبوعية المعتمدة كما تُقيد في الدفاتر	Wages come from the approved monthly and weekly payrolls as entered in the books
 الأحد	Sunday
 الأحداث	Events
 الأحداث اللاحقة	subsequent events
@@ -12736,6 +12737,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بعد تكاليف البيع	after selling costs
 بعد حادث	After an incident
 بعد حد الاعتماد بالمبلغ إن تجاوزه	After the amount-approval limit if exceeded
+بعد خصم أيام الغياب والإجازة بلا راتب	less days of absence and unpaid leave
 بعد خصم رصيد لكم	After taking off your credit
 بعد خمس سنوات	After five years
 بعد خمس سنوات لا تقل عن	After five years, not less than
@@ -18723,6 +18725,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رقم فاتورته	Its invoice number
 رقم في كل سطر	one per line
 رقم قرار لجنة المراجعة	Audit committee resolution number
+رقم كتبته المنشأة	Written by the company
 رقم لكل قطعة	one number per piece
 رقم لوحة المركبة	Vehicle plate number
 رقم مرجعي يجمع أسطر القيد الواحد	a reference grouping the lines of one entry
@@ -22055,6 +22058,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 غير مفوتر	non-billable
 غير مفيدة	Not helpful
 غير مقبول	Not acceptable
+غير مكتمل	Incomplete
 غير مكتملة	Not complete
 غير ملائم	unfavourable
 غير ملتزم	Non-compliant
@@ -24835,6 +24839,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا تُحذف	it cannot be deleted
 لا تُحذف القضايا والمسائل	Cases and matters are not deleted
 لا تُحذف ملاحظاته	its findings cannot be deleted
+لا تُحسب	Not worked out
 لا تُحسب أيام الراحة	rest days do not count
 لا تُحسب حتى تُعتمد	not counted until approved
 لا تُحسب من المبيعات	not counted among the sales
@@ -26183,6 +26188,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم يدخل بعد	Not signed in yet
 لم يدخل في الدرجة	did not count in the score
 لم يدخل في المخالصة	Not in the settlement
+لم يدخل فيه	Left out
 لم يدخل هذا الرقم في أمر إنتاج	This number did not go into a production order
 لم يدخلوا	Never signed in
 لم يدخلوا أبدا	Never signed in
@@ -26710,6 +26716,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ما لم تختره يبقى كما كان	what you do not choose stays as it was.
 ما لم تكن للشخص صلاحيات خاصة	unless the person has personal permissions
 ما لم تنص لائحة المنشأة على تقاعد مبكر	unless the company's work rules provide for early retirement
+ما لم يدخل في الأجور	What is left out of the wages
 ما لم يصل يبقى	What has not arrived stays
 ما لم يصلنا	What we have not received
 ما لم يُذكر في السيرة	Not found in the CV
@@ -27349,7 +27356,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مخاطر عالية	High risk
 مخاطر مفتوحة	Open risks
 مخالصات تعتمد على هذا المسير وأصحابها ليسوا فيه	Settlements that count on this payroll, of people who are not in it
-مخالصات فيها أجر الشهر الأخير لم يُجمع مع الأجور	Settlements holding the last month's wage, not added to the wages
+مخالصات لم تُعتمد	Settlements not approved
+مخالصات معتمدة	Approved settlements
 مخالصات نهائية	Final settlements
 مخالصة	Final settlement
 مخالصة في المنشأة الأولى وبداية جديدة	Final settlement at the first company and a fresh start
@@ -28119,11 +28127,15 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مسير هذا الشهر معتمد	This month's payroll is approved
 مسيرات	payrolls
 مسيرات أسبوعية	Weekly payrolls
+مسيرات أسبوعية لم تُعتمد	Weekly payrolls not approved
 مسيرات الرواتب	Payroll runs
 مسيرات الرواتب المعتمدة	Approved payroll runs
 مسيرات خارج الدورة	Off-cycle payroll runs
-مسيرات خارج الدورة معتمدة لم تُجمع مع الأجور	Approved off-cycle payrolls, not added to the wages
+مسيرات خارج الدورة لم تُعتمد	Off-cycle payrolls not approved
+مسيرات خارج الدورة معتمدة	Approved off-cycle payrolls
 مسيرات رواتب معتمدة	Approved payroll runs
+مسيرات لم تُعتمد	Payrolls not approved
+مسيرات لم تُعد	Payrolls not prepared
 مسيرات مكافآت الأعضاء	Members' remuneration runs
 مسيرات مكافآت المجلس بانتظار اعتمادك	board remuneration runs awaiting your approval
 مسيره ما زال مسودة	its payroll is still a draft
@@ -29091,6 +29103,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من اليوم التالي للتبليغ	from the day after the notice
 من اليومي إلى السنوي	daily to yearly
 من انتهاء العلاقة	of the end of employment
+من بدأ أو غادر خلال الشهر بلا أجر معتمد	Started or left in the month without approved pay
 من بداية السطر	From the line start
 من برنامج الجهاز أو ذاكرة	From the device software or a
 من بريد المنشأة	from the company's mailbox
@@ -29671,6 +29684,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موظفون بالصورة بلا صورة مرجعية	Employees with photo punches but no reference photo
 موظفون بزيادة	Employees with a raise
 موظفون بسكن عيني	Employees in company housing
+موظفون بلا أجر معتمد	Employees without approved pay
 موظفون بلا تأمين طبي أو وثيقة تقترب من نهايتها	Employees without medical insurance or with a policy ending soon
 موظفون بلا تغطية سارية	Employees without active cover
 موظفون بلا دخول	Employees without sign-in
@@ -29691,7 +29705,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موظفون لكل مدير	Employees per manager
 موظفون لم يُسجّل توثيق عقودهم في منصة قوى	Employees whose contracts have no Qiwa authentication on record
 موظفون لهم تذاكر بلا سعر تقديري في ملفهم	Employees with tickets but no estimated price in their file
-موظفون ليسوا في أي مسير	Employees in no payroll
 موظفون مؤشر تركهم للعمل مرتفع	Employees with a high leaving indicator
 موظفون مربوطون	Linked employees
 موظفون هو مديرهم المباشر	Employees they manage directly
@@ -31429,7 +31442,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والمطلوب	and the quantity needed is
 والمطلوب منه في اليوم لا يزيد على	and what is required of him in a day is no more than
 والمعاملات المحالة إليك	and items referred to you
-والمعتمد منها حتى الآن	approved so far
 والمغادرون بإجراءات نهاية الخدمة	and leavers through end-of-service steps
 والمفاتيح وبطاقات الدخول	and keys and access cards
 والمفوتر قبل الضريبة وبعد المرتجع	the invoiced amount is before VAT and after returns

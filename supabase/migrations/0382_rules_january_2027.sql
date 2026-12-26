@@ -173,31 +173,41 @@ begin
   return public.train_due_core(p_company, public.riyadh_today());
 end $$;
 
--- the wages of a year. A month may have several payrolls (one for each pay group, 0337: the database lets nobody stand in two of them) and daily workers are
--- paid by the week (0179): every approved one is added, a week in the year it ends. Named as missing: a payroll still a draft, a group without a
--- payroll while one of its people is in no payroll of that month, and a week not approved. Whoever changed his group stays covered by the payroll he is in.
-create or replace function public.train_wages(p_company uuid, p_year int, p_to date) returns table(total numeric, gaps jsonb, outside jsonb) language sql stable security definer set search_path = public as $$
+-- the wages of a year and ONE answer about them: complete, or what is left out. Complete = nothing at all is left out.
+-- Added: every approved payroll of a month (one for each pay group, 0337: nobody stands in two of them), at the amount its journal entry takes to wages, and approved
+-- weekly pay (0179), a week in the year it ends. Left out, and so named: a payroll or a week still a draft; a person employed on any day of a month (a daily worker: of a week)
+-- without approved pay for it, by group when the group has no payroll at all; every settlement and off-cycle payroll, approved or draft. Not left out, because no wage was
+-- due: a stretch wholly on approved unpaid leave, and a week without work. A joiner paid in the next month's payroll of the same year (arrears) has his pay in the total.
+create or replace function public.train_wages(p_company uuid, p_year int, p_to date) returns table(total numeric, left_out jsonb) language sql stable security definer set search_path = public as $$
   with runs as materialized (select r.id, r.month m, r.group_id g, r.status <> 'draft' ok from public.payroll_runs r where r.company_id = p_company and r.year = p_year and r.month <= extract(month from p_to)),
-  paid as materialized (select r.m, l.employee_id, l.gross, r.ok from runs r join public.payroll_lines l on l.run_id = r.id),
-  weeks as materialized (select w.id, w.week_start, w.status <> 'draft' ok, (select coalesce(sum(l.gross), 0) from public.wage_week_lines l where l.week_id = w.id) gross from public.wage_weeks w
-      where w.company_id = p_company and w.week_end between make_date(p_year, 1, 1) and p_to),
-  mon as (select m, make_date(p_year, m, 1) ms, (make_date(p_year, m, 1) + interval '1 month - 1 day')::date me from generate_series(1, extract(month from p_to)::int) m),
-  staff as materialized (select e.id, e.pay_group_id g, e.pay_basis b, e.hire_date h, e.end_date x from public.employees e where e.company_id = p_company),
-  -- the months with no payroll at all, by group
-  none as (select distinct mon.m, s.g from mon join staff s on s.b = 'monthly' and s.h <= mon.me and (s.x is null or s.x >= mon.ms)
-      where not exists(select 1 from runs r where r.m = mon.m and r.g is not distinct from s.g) and not exists(select 1 from paid p where p.m = mon.m and p.employee_id = s.id) and not (s.x between mon.ms and mon.me and public.fs_covers(s.id, mon.ms))),
-  -- employed the whole month, in no payroll of it, though his group has one
-  lost as (select mon.m, count(*)::int n from mon join staff s on s.b = 'monthly' and s.h <= mon.ms and (s.x is null or s.x >= mon.me) and mon.me <= p_to
-      where exists(select 1 from runs r where r.m = mon.m and r.g is not distinct from s.g) and not exists(select 1 from paid p where p.m = mon.m and p.employee_id = s.id) and not (s.x is not null and public.fs_covers(s.id, mon.ms)) group by mon.m),
-  wk as (select extract(month from d + 6)::int m, coalesce(w.id is not null, false) draft from generate_series(make_date(p_year, 1, 1) - extract(dow from make_date(p_year, 1, 1))::int, p_to - 6, interval '7 days') gs cross join lateral (select gs::date d) z
-      left join weeks w on w.week_start = d where not coalesce(w.ok, false) and (w.id is null or w.gross > 0) and d + 6 >= make_date(p_year, 1, 1)
-       and exists(select 1 from staff s where s.b = 'daily' and s.h <= d + 6 and (s.x is null or s.x >= d) and not exists(select 1 from paid p where p.m = extract(month from d + 6) and p.employee_id = s.id))),
-  gap as (select r.m, 'draft' st, r.g, 1 n, false week from runs r where not r.ok union all select m, 'none', g, 1, false from none union all select m, 'out', null, n, false from lost union all select m, case when draft then 'draft' else 'none' end, null, count(*)::int, true from wk group by m, draft)
-  select (select coalesce(sum(gross), 0) from paid where ok) + (select coalesce(sum(gross), 0) from weeks where ok),
-    coalesce((select jsonb_agg(jsonb_build_object('m', q.m, 'st', q.st, 'week', q.week, 'n', q.n, 'group', g.name, 'group_en', g.name_en) order by q.m, q.week, g.name nulls first, q.st) from gap q left join public.pay_groups g on g.id = q.g), '[]'::jsonb),
-    -- approved pay that is in neither: told, not added
-    jsonb_build_object('oc', (select count(*) from public.pay_oc_runs o where o.company_id = p_company and o.year = p_year and o.month <= extract(month from p_to) and o.status <> 'draft'),
-      'fs', (select count(*) from public.final_settlements f where f.company_id = p_company and f.wage_in and f.status in ('approved', 'paid') and f.end_date between make_date(p_year, 1, 1) and p_to)) $$;
+  paid as materialized (select r.m, l.employee_id e, r.ok, l.arrears_days ad, l.gross + l.arrears + l.overtime + l.bonus - l.absence - l.att_absence - l.late_deduction - l.sick_deduction - l.damages amt
+      from runs r join public.payroll_lines l on l.run_id = r.id),
+  wks as materialized (select w.id, w.week_start d, extract(month from w.week_end)::int m, w.status <> 'draft' ok from public.wage_weeks w where w.company_id = p_company and w.week_end between make_date(p_year, 1, 1) and p_to),
+  wl as materialized (select w.d, w.m, w.ok, l.employee_id e, l.gross from wks w join public.wage_week_lines l on l.week_id = w.id),
+  mon as (select m, make_date(p_year, m, 1) ms, least((make_date(p_year, m, 1) + interval '1 month - 1 day')::date, p_to) me from generate_series(1, extract(month from p_to)::int) m),
+  staff as materialized (select e.id, e.pay_group_id g, e.pay_basis = 'daily' daily, e.hire_date h, e.end_date x from public.employees e
+      where e.company_id = p_company and e.hire_date <= p_to and (e.end_date is null or (e.end_date >= make_date(p_year, 1, 1) and e.end_date >= e.hire_date))),
+  st as materialized (select f.employee_id e, f.end_date, f.status = 'draft' dr from public.final_settlements f where f.company_id = p_company and f.status <> 'cancelled' and f.end_date between make_date(p_year, 1, 1) and p_to),
+  ul as materialized (select q.employee_id e, range_agg(daterange(q.from_date, q.to_date, '[]')) r from public.requests q where q.company_id = p_company and q.kind = 'leave' and q.sub = 'unpaid' and q.status = 'approved'
+      and q.from_date <= q.to_date and q.from_date <= p_to and q.to_date >= make_date(p_year, 1, 1) group by 1),
+  -- a month of a person: from his first to his last day in it, without a line in any payroll of it
+  pm as (select s.id, s.g, mon.m, greatest(s.h, mon.ms) a, least(coalesce(s.x, mon.me), mon.me) z, s.h > mon.ms or s.x < mon.me part from staff s join mon on s.h <= mon.me and (s.x is null or s.x >= mon.ms) where not s.daily),
+  miss as materialized (select pm.* from pm left join ul on ul.e = pm.id where not exists(select 1 from paid p where p.m = pm.m and p.e = pm.id) and not exists(select 1 from paid p where p.m = pm.m + 1 and p.e = pm.id and p.ok and p.ad > 0)
+      and not exists(select 1 from wl where wl.m = pm.m and wl.e = pm.id) and not exists(select 1 from st where st.e = pm.id and st.end_date between pm.a and pm.z) and not coalesce(ul.r @> daterange(pm.a, pm.z, '[]'), false)),
+  -- a week of a daily worker, the same
+  wd as (select gs::date d from generate_series(make_date(p_year, 1, 1) - extract(dow from make_date(p_year, 1, 1))::int, p_to - 6, interval '7 days') gs where gs::date + 6 >= make_date(p_year, 1, 1)),
+  wm as (select distinct wd.d from wd join staff s on s.daily and s.h <= wd.d + 6 and (s.x is null or s.x >= wd.d) left join ul on ul.e = s.id where not exists(select 1 from wl where wl.d = wd.d and wl.e = s.id)
+      and not exists(select 1 from paid p where p.m = extract(month from wd.d + 6)::int and p.e = s.id) and not exists(select 1 from st where st.e = s.id and st.end_date between wd.d and wd.d + 6)
+      and not coalesce(ul.r @> daterange(greatest(s.h, wd.d), least(coalesce(s.x, wd.d + 6), wd.d + 6), '[]'), false)),
+  o as (select 1 k, r.m, 'draft' st, r.g, 1 n from runs r where not r.ok
+    union all select 2, q.m, 'none', q.g, 1 from (select distinct miss.m, miss.g from miss where not exists(select 1 from runs r where r.m = miss.m and r.g is not distinct from miss.g)) q
+    union all select 3, miss.m, case when miss.part then 'part' else 'out' end, null, count(*)::int from miss where exists(select 1 from runs r where r.m = miss.m and r.g is not distinct from miss.g) group by miss.m, miss.part
+    union all select 4, w.m, 'wdraft', null, count(distinct w.d)::int from wl w where not w.ok and w.gross > 0 group by w.m
+    union all select 5, extract(month from wm.d + 6)::int, 'wnone', null, count(*)::int from wm group by 2
+    union all select 6, null, case when st.dr then 'fsdraft' else 'fs' end, null, count(*)::int from st group by st.dr
+    union all select 7, null, case when c.status = 'draft' then 'ocdraft' else 'oc' end, null, count(*)::int from public.pay_oc_runs c where c.company_id = p_company and c.year = p_year and c.month <= extract(month from p_to) group by c.status = 'draft')
+  select (select coalesce(sum(amt), 0) from paid where ok) + (select coalesce(sum(gross), 0) from wl where ok),
+    coalesce((select jsonb_agg(jsonb_build_object('m', o.m, 'st', o.st, 'n', o.n, 'group', g.name, 'group_en', g.name_en) order by o.m nulls last, o.k, g.name nulls first, o.st) from o left join public.pay_groups g on g.id = o.g), '[]'::jsonb) $$;
 
 create or replace function public.train_disclosure(p_company uuid, p_year int) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare td date := public.riyadh_today(); d1 date; d2 date; av numeric; pay boolean;
@@ -212,7 +222,9 @@ begin
     per as (select att.employee_id, att.is_saudi, sum(case when att.kind = 'study' and not att.is_saudi then 0 else att.u end) u, bool_or(att.u is null and (att.kind is distinct from 'study' or att.is_saudi)) unk from att where att.status = 'completed' group by 1, 2),
     el as (select distinct c.employee_id, e.is_saudi from public.course_attempts c join public.employees e on e.id = c.employee_id and e.company_id = p_company where c.company_id = p_company and c.passed and (c.taken_at at time zone 'Asia/Riyadh')::date between d1 and d2),
     opn as (select att.training_id, count(*) n from att where att.status = 'enrolled' group by 1),
-    wag as materialized (select w.* from public.train_wages(p_company, p_year, d2) w where pay),
+    own as (select nullif(m.detail->>'wages', '')::numeric v from public.rule_marks m where m.company_id = p_company and m.rule = 'train' and m.year = p_year and pay),
+    -- the one answer: the figure to use is the user's own, else Waad's when nothing is left out of it; without one no share is worked out
+    wag as materialized (select w.total, w.left_out, w.left_out = '[]' ok, (select v from own) own, coalesce((select v from own), case when w.left_out = '[]' then w.total end) used from public.train_wages(p_company, p_year, d2) w where pay),
     pl as (select * from public.training_plans p where p.company_id = p_company and p.year = p_year + 1 and p.status <> 'cancelled')
     select jsonb_build_object('year', p_year, 'from', d1, 'to', d2, 'ended', d2 = make_date(p_year, 12, 31), 'avg', round(av, 1), 'over', av >= 50, 'pay', pay,
       'saudi', (select count(*) from per where is_saudi), 'other', (select count(*) from per where not is_saudi),
@@ -226,7 +238,7 @@ begin
       'gaps', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'title_en', t.title_en, 'kind', t.kind is null, 'hours', t.hours is null, 'measure', t.kind in ('study', 'ojt', 'rotation') and t.measure is null, 'cost', t.cost = 0,
           'open', coalesce(o.n, 0)) order by t.start_date)
         from t left join opn o on o.training_id = t.id where t.kind is null or t.hours is null or (t.kind in ('study', 'ojt', 'rotation') and t.measure is null) or t.cost = 0 or o.n > 0), '[]'::jsonb),
-      'wages', (select w.total from wag w), 'wage_gaps', (select w.gaps from wag w), 'wage_out', (select w.outside from wag w),
+      'wage', (select jsonb_build_object('total', w.total, 'complete', w.ok, 'left', w.left_out, 'own', w.own, 'used', w.used, 'pct', case when w.used > 0 then round((select coalesce(sum(t.cost), 0) from t) * 100 / w.used, 2) end) from wag w),
       'tamheer', (select count(*) from public.support_programs s where s.company_id = p_company and s.program = 'tamheer' and s.start_on <= d2 and s.end_on >= d1),
       'plan', (select jsonb_build_object('n', count(*), 'people', sum(participants), 'no_people', count(*) filter (where participants is null), 'budget', sum(budget), 'no_budget', count(*) filter (where budget is null),
           'titles', coalesce(jsonb_agg(jsonb_build_object('t', title, 'e', title_en) order by quarter nulls last, title), '[]'::jsonb)) from pl),

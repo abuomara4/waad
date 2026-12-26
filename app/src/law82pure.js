@@ -18,15 +18,16 @@ const LAW82 = (() => {
   // the sheet: d = the database's figures (train_disclosure), f = what the user filled in
   const sheet = (d, f = {}) => {
     const g = d.gaps || [], cnt = k => g.filter(x => x[k]).length, miss = [], need = (v, name) => { if (v == null) miss.push(name); return v; };
-    const noHours = cnt('hours'), wagesAll = n(f.wages) != null ? n(f.wages) : d.pay && !(d.wage_gaps || []).length && +d.wages > 0 ? +d.wages : null;
+    const w = d.wage || {};   // the database decides whether the wages are complete, which figure is used and the share (0382 train_disclosure)
+   
     const p = d.plan || {}, budget = n(f.n_budget) != null ? n(f.n_budget) : p.n && !p.no_budget ? n(p.budget) : null, nw = n(f.n_wages), pct = (a, b) => a == null || !b ? null : r2(a * 100 / b);
     const now = {
       workers: [d.saudi, d.other], students: [need(n(f.st_s), 'st_s'), need(n(f.st_o), 'st_o')], graduates: [need(n(f.gr_s), 'gr_s'), need(n(f.gr_o), 'gr_o')],
-      hours: +d.avg > 0 ? r2(+d.hours / +d.avg) : null, cost: n(d.cost), wages: need(wagesAll, 'wages'), pct: pct(n(d.cost), wagesAll) };
+      hours: +d.avg > 0 ? r2(+d.hours / +d.avg) : null, cost: n(d.cost), wages: need(n(w.used), 'wages'), pct: n(w.pct) };
     const next = {
       workers: [need(n(f.n_wk_s), 'n_wk_s'), need(n(f.n_wk_o), 'n_wk_o')], students: [need(n(f.n_st_s), 'n_st_s'), need(n(f.n_st_o), 'n_st_o')], graduates: [need(n(f.n_gr_s), 'n_gr_s'), need(n(f.n_gr_o), 'n_gr_o')],
       budget: need(budget, 'n_budget'), wages: need(nw, 'n_wages'), pct: pct(budget, nw), kinds: need((f.n_kinds || '').trim() || (p.titles || []).map(x => x.t).join('، ') || null, 'n_kinds') };
-    const fix = [noHours && ['hours', noHours], cnt('kind') && ['kind', cnt('kind')], cnt('measure') && ['measure', cnt('measure')], cnt('cost') && ['cost', cnt('cost')], g.filter(x => +x.open > 0).length && ['open', g.filter(x => +x.open > 0).length]].filter(Boolean);
+    const fix = [cnt('hours') && ['hours', cnt('hours')], cnt('kind') && ['kind', cnt('kind')], cnt('measure') && ['measure', cnt('measure')], cnt('cost') && ['cost', cnt('cost')], g.filter(x => +x.open > 0).length && ['open', g.filter(x => +x.open > 0).length]].filter(Boolean);
     return { now, next, miss, fix }; };
 
   // Art. 15(1): [item, paper, when it is asked for (null = of everybody the law obliges)]
