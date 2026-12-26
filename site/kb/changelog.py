@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('26 ديسمبر 2026', '26 December 2026', [
+  ('أجهزة البصمة (0369): ألفا بصمة تُسجَّل في نحو ثانية، واليوم الذي حذفته الموارد البشرية لا يعود، وما حُسم غيابا عن رحلة عمل أو إجازة اعتُمدت لاحقا يظهر للموارد البشرية لرده (0370)',
+   'Attendance devices (0369): two thousand punches are recorded in about a second and a day HR deleted does not come back. What was deducted as absence for a trip or leave approved later is shown to HR to pay back (0370)'),
   ('المخالصة النهائية (0370): بعد اعتمادها مبلغ واحد في الشاشة والطباعة والقيد والصرف، ولا تتغير إلا بإعادة فتحها بسبب، والاستقالة تتبع نوع العقد وما اتُّفق عليه في مهلة الإشعار',
    'Final settlement (0370): once approved it is one amount on screen, on paper, in the books and in the payment, and changes only when reopened with a reason. A resignation follows the type of contract and what was agreed about notice'),
   ('الإجازات (0370): إلغاء الإجازة المعتمدة أو إنهاؤها قبل موعدها بطلب من الموظف ويعود الباقي إلى رصيده، والمرض أثناء الإجازة السنوية يوقفها، وساعة الرضاعة تُحسب في الحضور 24 شهرا من تاريخ الوضع',
