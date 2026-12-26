@@ -1622,6 +1622,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
 أو اكتب البيانات بنفسك	or type the details yourself
 أو اكتب خط العرض ثم خط الطول	or write the latitude then the longitude
+أو اكتب في	or write in
 أو الإدارة	or the department
 أو الاحتساب العكسي	or reverse charge
 أو البنك	or the bank
@@ -18340,6 +18341,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رُدّ مبلغ في المتجر بعد القبول	An amount was refunded in the store after acceptance
 رُدّ مبلغه في المتجر	Refunded in the store
 رُدّ نقدا	Refunded in cash
+رُدّها بسند صرف	pay it back with a payment voucher
 رُسمل الأصل	Asset capitalised
 رُسملت التكاليف حتى	Costs are already capitalised up to
 رُسملت تكاليف من مرحلة التطوير	Costs from the development phase were capitalised
@@ -25086,6 +25088,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 للعميل المحتمل	for a prospect
 للعميل رصيد لم يُرد	The customer has a credit not yet paid back
 للعميل زيارة أخرى في هذا اليوم مع المندوب نفسه	The customer has another visit on this day with the same representative
+للعميل على الحساب	the customer has on account
 للعميل على هذه الفاتورة رصيد	The customer has a credit on this invoice
 للفاتورة الإلكترونية حتى يُسجّل الرقم الضريبي للمنشأة في الإعدادات	for the e-invoice until the company VAT number is set in Settings
 للفتح	to open
@@ -25492,6 +25495,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لماذا زادت المبيعات	Why did sales rise
 لماذا لم يجددوا	Why they did not renew
 لماذا لم يُحل	Why it was not resolved
+لماذا ليست لهذا العقد	why it is not for this contract
 لماذا نحتاج هذا المشروع الآن	Why do we need this project now
 لماذا نقص الربح	Why did profit fall
 لماذا نقصت المبيعات	Why did sales fall

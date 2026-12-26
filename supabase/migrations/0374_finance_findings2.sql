@@ -241,7 +241,7 @@ begin
     if av <= 0.004 then raise exception 'لا رصيد للعميل على الفاتورة %: أصدر الإشعار الدائن أولا', s.no; end if;
   else
     if public.branch_scope(p_company) is not null then raise exception 'رد دفعة على الحساب لمن يرى كل الفروع: اختر الفاتورة' using errcode = '42501'; end if;
-    av := least(public.party_loose(pid), -public.party_balance(pid));   -- what he paid on account and does not owe on his invoices
+    av := public.party_loose(pid);   -- what he paid on account and no invoice took; what he owes elsewhere is not set off against it without him
     select max(date) into ls from public.payments where party_id = pid and invoice_id is null and direction = 'in';
     if av <= 0.004 then raise exception 'لا رصيد على الحساب لهذا العميل: اختر الفاتورة التي عليها الإشعار الدائن'; end if;
   end if;
@@ -278,7 +278,7 @@ begin
          and s.id in (select n.doc_id from public.credit_notes n where n.company_id = p_company and n.kind = 'sales' and (p_party is null or n.party_id = p_party))
          and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id))) x where x.cr > 0.004), '[]'),
     'account', case when p_company in (select public.unscoped_cos()) then coalesce((select jsonb_object_agg(z.id, z.v) from (
-      select p.id, round(least(public.party_loose(p.id), -public.party_balance(p.id)), 2) v from public.parties p
+      select p.id, round(public.party_loose(p.id), 2) v from public.parties p
        where p.company_id = p_company and p.kind = 'customer' and (p_party is null or p.id = p_party) and exists(select 1 from public.payments y where y.party_id = p.id and y.invoice_id is null and y.direction = 'in')) z where z.v > 0.004), '{}') else '{}' end,
     'refunds', coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'no', y.no, 'date', y.date, 'amount', y.amount, 'party', y.party_id, 'invoice', y.invoice_id, 'account', y.account_code) order by y.date desc, y.no desc)
       from public.payments y join public.parties p on p.id = y.party_id and p.kind = 'customer'
@@ -304,7 +304,9 @@ select public.zz_p374('rescission_refund', 'if d < r.notice_on or d >', 'if null
       select sum(z.amount) into a from public.payments z where z.invoice_id = r.invoice_id and z.direction = ''out'' and z.date >= r.notice_on;
     end if;
   elsif (cn is not null or r.invoice_id is null) and (coalesce(a, 0) <> 0 or exists(select 1 from public.sales_invoices s where s.id = r.invoice_id and public.paid_on(s.id) - s.total > 0.004)) then
-    raise exception ''يُغلق الرد بسند صرف للعميل: سجّل السند أولا ثم اختره هنا (أو صفر إن لم يكن العميل قد دفع شيئا)''; end if;
+    raise exception ''يُغلق الرد بسند صرف للعميل: سجّل السند أولا ثم اختره هنا (أو صفر إن لم يكن العميل قد دفع شيئا)'';
+  elsif r.invoice_id is null and r.party_id is not null and public.party_loose(r.party_id) > 0.004 and length(btrim(coalesce(p->>''alt_note'', ''''))) < 5 then
+    raise exception ''للعميل على الحساب %: رُدّها بسند صرف، أو اكتب في «ما يثبت ذلك» لماذا ليست لهذا العقد'', round(public.party_loose(r.party_id), 2); end if;
   if d < r.notice_on or d >');
 select public.zz_p374('rescission_refund', 'credit_note_id = cn, closed_by', 'credit_note_id = cn, payment_id = y.id, closed_by');
 -- a voucher cancelled later: the money did not go back after all, so the refund is due again

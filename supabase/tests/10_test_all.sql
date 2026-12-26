@@ -9650,6 +9650,7 @@ select t.err($$select public.account_meta_set('$$ || :'c276' || $$', '550010', '
 select public.account_add2(:'c276', '{"code":"550020","name":"حساب قديم","parent":"5000"}');
 select public.account_meta_set(:'c276', '550020', '{"inactive":true}');
 select t.err($$select public.post_manual_journal('$$ || :'c276' || $$', current_date, 'قيد', '[{"a":"550020","d":5},{"a":"1120","c":5}]')$$, 'موقوف', 'chart (0286): an inactive account takes no entry');
+select public.account_meta_set(:'c276', '1200', '{"control":false}');   -- 0374: protected from the first day
 select public.post_manual_journal(:'c276', current_date - 299, 'تسوية يدوية للعملاء', jsonb_build_array(jsonb_build_object('a','1200','d',50,'br',:'b276a'), jsonb_build_object('a','4900','c',50,'br',:'b276a'))) as je276m \gset
 select public.control_accounts_protect(:'c276', true);
 select t.err($$select public.post_manual_journal('$$ || :'c276' || $$', current_date, 'قيد', '[{"a":"1200","d":5},{"a":"4900","c":5}]')$$, 'حساب رقابة', 'control accounts (0286): customers 1200 take no manual entry once protected');
@@ -20889,7 +20890,7 @@ reset role;
 select t.ok((:'am342'::jsonb->>'v')::numeric = (select coalesce(sum(subtotal + adv_net), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not no_rev and date between current_date - 3650 and current_date)
   and (:'am342'::jsonb->>'n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and not no_rev and date between current_date - 3650 and current_date)
   and (:'am342'::jsonb->>'net')::numeric = (:'am342'::jsonb->>'v')::numeric - (:'am342'::jsonb->>'returns')::numeric
-  and (:'am342'::jsonb->>'returns')::numeric = (select coalesce(sum(c.subtotal), 0) from public.credit_notes c where c.company_id = :'cid' and c.kind = 'sales' and c.date between current_date - 3650 and current_date),
+  and (:'am342'::jsonb->>'returns')::numeric = (select coalesce(sum(case when i.no_rev then 0 else round(c.subtotal * (i.subtotal + i.adv_net) / i.subtotal, 2) end), 0) from public.credit_notes c join public.sales_invoices i on i.id = c.doc_id where c.company_id = :'cid' and c.kind = 'sales' and c.date between current_date - 3650 and current_date),
   'Rasheed (0342): sales summed in the database before VAT, every invoice counted, the returns taken off for the net');
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.ask_money_sum('$$ || :'cid' || $$', 'sales', current_date - 30, current_date, null, null)$$, '42501|مصرح', 'Rasheed (0342): an employee without sales gets no figure');
@@ -26280,7 +26281,7 @@ select t.ok((select status = 'refunded' and refund_amount = 345 and refund_on = 
 select public.payment_void(:'rf2', :'td80', 'لم يستلم العميل المبلغ') \g /dev/null
 select t.ok((select status = 'open' and payment_id is null from public.rescissions where id = :'rs80') and t.cr80(:'i80') = 245, 'refund (0374): the voucher cancelled, the refund is due again');
 select public.record_payment(:'c80', jsonb_build_object('direction', 'in', 'party', :'ae80', 'amount', 500, 'account', '1120')) \g /dev/null
-select t.err($$select public.record_payment('$$ || :'c80' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'ae80' || $$', 'amount', 1, 'account', '1120'))$$, 'لا رصيد', 'refund (0374): money on account is not paid back while he owes more on his invoices');
+select t.err($$select public.record_payment('$$ || :'c80' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'ae80' || $$', 'amount', 500.01, 'account', '1120'))$$, 'أكبر من رصيد', 'refund (0374): of money on account, not more than was paid');
 insert into public.parties(company_id, kind, name) values (:'c80', 'customer', 'عميل دفعة 374') returning id as oa80 \gset
 select public.record_payment(:'c80', jsonb_build_object('direction', 'in', 'party', :'oa80', 'amount', 500, 'account', '1120')) \g /dev/null
 select public.record_payment(:'c80', jsonb_build_object('direction', 'out', 'party', :'oa80', 'amount', 200, 'account', '1120')) \g /dev/null
