@@ -200,7 +200,7 @@ select public.zz_p374('quote_convert', 'amount, vat, fx_price, section, config, 
   select nid, item_id, description, qty, unit_price, disc_pct, net_price, vat_rate, amount, vat, fx_price, section', 'amount, vat, fx_price, vat_code, section, config, cfg_add)
   select nid, item_id, description, qty, unit_price, disc_pct, net_price, vat_rate, amount, vat, fx_price, vat_code, section');
 select public.zz_p374('order_invoice', '''price'', ol.net_price, ''vat'', ol.vat_rate)', '''price'', ol.net_price, ''vat'', ol.vat_rate, ''vx'', ol.vat_code)');
-select public.zz_p374('order_invoice', '''note'', ''أمر بيع '' || o.no, ''lines'', inv)', '''note'', ''أمر بيع '' || o.no, ''export_to'', coalesce(p_doc->>''export_to'', case when o.address->>''country'' ~* ''^[a-z]{2}$'' and upper(o.address->>''country'') <> ''SA'' then o.address->>''country'' end), ''lines'', inv)');
+select public.zz_p374('order_invoice', '''note'', ''أمر بيع '' || o.no, ''lines'', inv)', '''note'', ''أمر بيع '' || o.no, ''export_to'', coalesce(p_doc->>''export_to'', case when public.country_ok(o.address->>''country'') and upper(btrim(o.address->>''country'')) <> ''SA'' then o.address->>''country'' end), ''lines'', inv)');
 
 -- the evidence of an export: customs declaration, transport document, place of delivery (VAT IR 32(3)); the files hang on the invoice as before
 create or replace function public.export_proof_save(p_invoice uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$

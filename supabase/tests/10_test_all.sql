@@ -26951,7 +26951,9 @@ select public.sales_doc_save_wh(:'c80', jsonb_build_object('kind', 'quote', 'par
 select set_config('request.jwt.claim.sub', :'b80', false);
 select public.quote_to_order(:'q80') as so80 \gset
 select set_config('request.jwt.claim.sub', :'f80', false);
+reset role; update public.sales_orders set address = coalesce(address, '{}') || '{"country": "UK"}' where id = :'so80'; set role authenticated;
 select public.order_invoice(:'so80', '{}') as oi80 \gset
+select t.ok((select status is not null and total = 230 from public.sales_invoices where id = :'oi80'), 'export (0374): an address with a code that is no country (UK) does not stop an ordinary taxed invoice');
 select t.ok((select sales_rep_id = :'er80' from public.sales_orders where id = :'q80') and (select sales_rep_id = :'er80' from public.sales_orders where id = :'so80') and (select sales_rep_id = :'er80' from public.sales_invoices where id = :'oi80'), 'representative (0374): his quote, converted by the sales manager and billed by finance, stays his');
 select public.post_debit_note(:'c80', jsonb_build_object('ref', :'oi80', 'reason', 'فرق سعر', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv80', 'qty', 1, 'price', 10, 'vat', 15)))) as od80 \gset
 select t.ok((select sales_rep_id = :'er80' from public.sales_invoices where id = :'od80'), 'representative (0374): and the debit note on it');
