@@ -1778,6 +1778,7 @@ async function loadNotifs() {
     bs.filter(b => b.mine && ['todo', 'returned'].includes(b.status)).forEach(b => add(tr(b.status === 'returned' ? 'أعادت المالية موازنتك للتعديل' : 'ارفع موازنة قسمك') + ': ' + b.cc_name + (b.due ? ' · ' + b.due : ''), '#/mybudget?id=' + b.id, { hot: 1 }));
     const wb = has('owner', 'admin', 'finance') ? bs.filter(b => b.status === 'submitted').length : 0; if (wb) add(wb + ' ' + tr('موازنات أقسام بانتظار اعتمادك'), '#/budgetctl?t=sub', { hot: 1 }); }
   if (can('vat') || can('reports')) (await safe(db.rpc('tax_alerts', { p_company: S.cid })) || []).forEach(a => add(tr({ csid: 'شهادة الربط مع فاتورة تنتهي', assess: 'آخر موعد للاعتراض على ربط', whtcert: 'شهادة إقامة ضريبية لمورد تنتهي', zakatcert: 'الشهادة الزكوية تنتهي', export: 'مستندات تصدير ناقصة على الفاتورة' }[a.kind] || a.kind) + ' ' + (a.kind === 'export' ? a.name + ' ' : '') + a.due, a.kind === 'export' ? '#/sales/' + a.id : '#/tax', { hot: a.days <= 7 ? 1 : 0 }));   // 0283
+  if (typeof f74Notifs === 'function') await f74Notifs(add, safe);   // 0374
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));

@@ -34,6 +34,7 @@ declare o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end; n jsonb :
 begin
   if public.purging() or not exists(select 1 from public.vat_returns where company_id = cid) then return case when tg_op = 'DELETE' then old else new end; end if;
   od := (o->>dt)::date; nd := (n->>dt)::date;
+  if tg_table_name = 'petty_claims' then od := case when o->>'status' = 'approved' then coalesce((o->>'vat_on')::date, od) end; nd := case when n->>'status' = 'approved' then coalesce((n->>'vat_on')::date, nd) end; end if;   -- the day its VAT enters the return
   if coalesce((coalesce(n, o)->>'is_opening')::boolean, false) then return case when tg_op = 'DELETE' then old else new end; end if;
   if tg_table_name = 'petty_claims' then   -- counted once approved, and only with VAT
     if not exists(select 1 from jsonb_array_elements(coalesce(n, o)->'lines') x where coalesce(nullif(x->>'vat', '')::numeric, 0) > 0) then return case when tg_op = 'DELETE' then old else new end; end if;
@@ -65,6 +66,18 @@ do $$ declare t text; begin
   foreach t in array array['sales_invoices', 'purchase_bills', 'credit_notes', 'customs_vat', 'petty_claims', 'prepay_applications', 'vat_bad_debts', 'vat_adjustments'] loop
     execute format('drop trigger if exists vat_filed_guard on public.%I', t);
     execute format('create trigger vat_filed_guard before insert or update or delete on public.%I for each row execute function public.vat_filed_guard()', t); end loop; end $$;
+
+-- a petty cash claim still waiting when its month is filed (or closed in the books) is approved like a late supplier invoice: the entry and its VAT are of
+-- today, in the present return (VAT IR 49(8)); the claim keeps the date of its receipts
+alter table public.petty_claims add column if not exists vat_on date;   -- the day it entered the books and the return, when that is not its own date
+select public.zz_p374('petty_claim_decide', 'jl jsonb; eid uuid; emp text;', 'jl jsonb; eid uuid; emp text; pd date;');
+select public.zz_p374('petty_claim_decide', 'eid := public.post_journal(c.company_id, c.date, ''تسوية عهدة '' || c.no || '' — '' || emp,', 'pd := case when (c.vat > 0 and exists(select 1 from public.vat_returns vr where vr.company_id = c.company_id and c.date between vr.period_from and vr.period_to))
+      or c.date <= (select x.books_closed_through from public.companies x where x.id = c.company_id) then public.riyadh_today() else c.date end;
+  eid := public.post_journal(c.company_id, pd, ''تسوية عهدة '' || c.no || '' — '' || emp || case when pd <> c.date then '' (مستنداتها بتاريخ '' || c.date || '')'' else '''' end,');
+select public.zz_p374('petty_claim_decide', 'set status = ''approved'', entry_id = eid,', 'set status = ''approved'', entry_id = eid, vat_on = nullif(pd, c.date),');
+select public.zz_p374('vat_return_rows', '''petty'', c.id, c.id, c.no, c.date,', '''petty'', c.id, c.id, c.no, coalesce(c.vat_on, c.date),');
+select public.zz_p374('vat_docs', '''petty'', c.id, c.id, c.no, c.date,', '''petty'', c.id, c.id, c.no, coalesce(c.vat_on, c.date),');
+select public.zz_p374(f, 'c.status = ''approved'' and c.date between', 'c.status = ''approved'' and coalesce(c.vat_on, c.date) between') from unnest(array['vat_return_rows', 'vat_docs', 'vat_summary']) f;
 
 -- a return whose figures no longer equal its documents (changed before this rule, or filed again elsewhere) says so
 select public.zz_p374('vat_return', '''net'', f.net,', '''net'', f.net, ''now_net'', (public.vat_return_core(p_company, p_from, p_to, null, false)->>''net'')::numeric,');
@@ -138,11 +151,20 @@ drop trigger if exists cnl_vat_code on public.credit_note_lines;
 create trigger cnl_vat_code before insert on public.credit_note_lines for each row execute function public.cnl_vat_code();
 -- what is posted keeps the code its item has today (the only one known); from now on a change of the card changes no invoice
 update public.sales_invoice_lines l set vat_code = i.vat_exempt_code from public.items i where i.id = l.item_id and l.vat_rate = 0 and l.vat_code is null and i.vat_exempt_code is not null;
-update public.credit_note_lines l set vat_code = coalesce((select s.vat_code from public.sales_invoice_lines s where s.id = l.src_line), i.vat_exempt_code)
-  from public.items i, public.credit_notes n where i.id = l.item_id and n.id = l.note_id and n.kind = 'sales' and l.vat_rate = 0 and l.vat_code is null and i.vat_exempt_code is not null;
+-- the lines of the notes are append-only (cnl_immutable), so an older note is left as it is and its reason is read from the invoice line it returns
+create or replace function public.cnl_code(p public.credit_note_lines) returns text language sql stable set search_path = public as $$
+  select case when coalesce(p.vat_rate, 15) <> 0 then null when p.vat_code is not null then p.vat_code
+    when p.src_line is not null then (select z.vat_code from public.sales_invoice_lines z where z.id = p.src_line)
+    else coalesce((select min(z.vat_code) from public.credit_notes n join public.sales_invoice_lines z on z.invoice_id = n.doc_id where n.id = p.note_id and n.kind = 'sales' and z.item_id = p.item_id and z.vat_rate = 0),
+                  (select i.vat_exempt_code from public.items i where i.id = p.item_id)) end $$;
+revoke all on function public.cnl_code(public.credit_note_lines) from public, anon, authenticated;
 
 select public.zz_p374('vat_return_rows', 'public.vat_scat(l.vat_rate, it.vat_exempt_code)', 'public.vat_scat(l.vat_rate, l.vat_code)');
+select public.zz_p374('vat_return_rows', 'public.vat_scat(l.vat_rate, l.vat_code), ''credit''', 'public.vat_scat(l.vat_rate, public.cnl_code(l)), ''credit''');
 select public.zz_p374('zatca_doc_data', '''exemptCode'', i.vat_exempt_code, ''exemptReason'', i.vat_exempt_reason', '''exemptCode'', l.vat_code, ''exemptReason'', public.vatex_text(l.vat_code, i.vat_exempt_code, i.vat_exempt_reason)');
+select public.zz_p374('zatca_doc_data', '''exemptCode'', l.vat_code, ''exemptReason'', public.vatex_text(l.vat_code, i.vat_exempt_code, i.vat_exempt_reason)) order by l.id), ''[]'') into lines
+      from public.credit_note_lines l', '''exemptCode'', public.cnl_code(l), ''exemptReason'', public.vatex_text(public.cnl_code(l), i.vat_exempt_code, i.vat_exempt_reason)) order by l.id), ''[]'') into lines
+      from public.credit_note_lines l');
 select public.zz_p374('zatca_doc_data', 'if fl is null then fl := nullif(coalesce(p.zatca_flags, ''''), ''''); end if;',
   'if fl is null then fl := nullif(coalesce(p.zatca_flags, ''''), ''''); end if;
   if z.inv_type = ''standard'' and coalesce(fl, '''') !~ ''E'' and exists(select 1 from jsonb_array_elements(lines) x where x->>''exemptCode'' in (''VATEX-SA-32'', ''VATEX-SA-33'')) then fl := coalesce(fl, '''') || ''E''; end if;   -- 0374');
@@ -176,13 +198,14 @@ select public.zz_p374('order_invoice', '''note'', ''أمر بيع '' || o.no, ''
 
 -- the evidence of an export: customs declaration, transport document, place of delivery (VAT IR 32(3)); the files hang on the invoice as before
 create or replace function public.export_proof_save(p_invoice uuid, p jsonb) returns void language plpgsql security definer set search_path = public as $$
-declare s public.sales_invoices; dt date := nullif(p->>'decl_on', '')::date; st date := nullif(p->>'ship_on', '')::date; dest text := upper(btrim(coalesce(p->>'to', '')));
+declare s public.sales_invoices; dt date; st date; dest text := upper(btrim(coalesce(p->>'to', '')));
 begin
   select * into s from public.sales_invoices where id = p_invoice for update;
   if not found or not coalesce(public.branch_ok(s.company_id, s.branch_id), false) then raise exception 'الفاتورة غير موجودة'; end if;
   if not (public.fin_can(s.company_id, 'sales') or public.fin_can(s.company_id, 'vat')) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if not exists(select 1 from public.sales_invoice_lines where invoice_id = s.id and vat_code = 'VATEX-SA-32') then raise exception 'ليست فاتورة تصدير سلع'; end if;
   if dest !~ '^[A-Z]{2}$' or dest = 'SA' then raise exception 'اكتب بلد الوصول خارج المملكة، حرفان مثل AE'; end if;
+  begin dt := nullif(p->>'decl_on', '')::date; st := nullif(p->>'ship_on', '')::date; exception when others then raise exception 'التاريخ غير صحيح'; end;
   if dt > public.riyadh_today() or st > public.riyadh_today() then raise exception 'التاريخ لا يكون في المستقبل'; end if;
   update public.sales_invoices set export_doc = jsonb_strip_nulls(jsonb_build_object('to', dest, 'decl_no', left(nullif(btrim(coalesce(p->>'decl_no', '')), ''), 80), 'decl_on', dt, 'ship_no', left(nullif(btrim(coalesce(p->>'ship_no', '')), ''), 80),
     'ship_on', st, 'place', left(nullif(btrim(coalesce(p->>'place', '')), ''), 200), 'by', public.signer_name(s.company_id), 'at', now())) where id = s.id;
@@ -196,8 +219,8 @@ begin
     from public.sales_invoices s join public.parties p on p.id = s.party_id
     join lateral (select sum(l.amount) a from public.sales_invoice_lines l where l.invoice_id = s.id and l.vat_code = 'VATEX-SA-32') x on x.a is not null
    where s.company_id = p_company and s.status = 'posted' and not s.is_opening and not public.export_proof_ok(s.export_doc)
-     and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id))
-     and x.a > coalesce((select sum(cl.amount) from public.credit_note_lines cl join public.credit_notes n on n.id = cl.note_id where n.doc_id = s.id and cl.vat_code = 'VATEX-SA-32'), 0)), '[]');
+     and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id)) and (p_company not in (select public.rep_own_cos()) or s.sales_rep_id in (select public.my_emp_ids()))
+     and x.a > coalesce((select sum(cl.amount) from public.credit_note_lines cl join public.credit_notes n on n.id = cl.note_id where n.doc_id = s.id and public.cnl_code(cl) = 'VATEX-SA-32'), 0)), '[]');
 end $$;
 revoke all on function public.export_proof_save(uuid, jsonb), public.export_proof_ok(jsonb), public.exports_open(uuid) from public, anon, authenticated;
 grant execute on function public.export_proof_save(uuid, jsonb), public.export_proof_ok(jsonb), public.exports_open(uuid) to authenticated;
@@ -268,6 +291,9 @@ select public.zz_p374('aging_more', '0, 0, y.amount from', '0, 0, case when (y.d
 select public.zz_p374('company_analytics', 'or direction = ''out'' and invoice_id is null)', 'or direction = ''out'' and invoice_id is null and not exists(select 1 from public.parties q where q.id = payments.party_id and q.kind = ''customer''))');
 select public.zz_p374('ias24_note', 'coalesce((select sum(y.amount) from public.payments y where y.company_id = p_company and y.party_id = p.id and y.direction = ''in'' and y.invoice_id is null', 'coalesce((select sum(case when y.direction = ''in'' then y.amount else -y.amount end) from public.payments y where y.company_id = p_company and y.party_id = p.id and p.kind = ''customer'' and y.invoice_id is null');
 
+-- the credit note of an advance invoice takes the advance back from where it lies (2175), not from the income of the services (4200)
+select public.zz_p374('post_credit_note', 'a := case when it.type = ''service'' then ''4200'' else ''4100'' end;', 'a := case when exists(select 1 from public.sales_invoices zp where zp.id = did and zp.doc_type = ''prepay'') then ''2175'' when it.type = ''service'' then ''4200'' else ''4100'' end;');
+
 -- what may be paid back to a customer, for the voucher and the cancellation screens
 create or replace function public.customer_credits(p_company uuid, p_party uuid default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
@@ -276,15 +302,19 @@ begin
       select s.id, s.no, s.date, s.party_id, round(public.paid_on(s.id) - s.total, 2) cr from public.sales_invoices s
        where s.company_id = p_company and s.status = 'posted' and (p_party is null or s.party_id = p_party)
          and s.id in (select n.doc_id from public.credit_notes n where n.company_id = p_company and n.kind = 'sales' and (p_party is null or n.party_id = p_party))
-         and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id))) x where x.cr > 0.004), '[]'),
+         and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id)) and (p_company not in (select public.rep_own_cos()) or s.sales_rep_id in (select public.my_emp_ids()))) x where x.cr > 0.004), '[]'),
     'account', case when p_company in (select public.unscoped_cos()) then coalesce((select jsonb_object_agg(z.id, z.v) from (
       select p.id, round(public.party_loose(p.id), 2) v from public.parties p
-       where p.company_id = p_company and p.kind = 'customer' and (p_party is null or p.id = p_party) and exists(select 1 from public.payments y where y.party_id = p.id and y.invoice_id is null and y.direction = 'in')) z where z.v > 0.004), '{}') else '{}' end,
+       where p.company_id = p_company and p.kind = 'customer' and (p_party is null or p.id = p_party) and (p_company not in (select public.rep_own_cos()) or p.sales_rep_id in (select public.my_emp_ids())) and exists(select 1 from public.payments y where y.party_id = p.id and y.invoice_id is null and y.direction = 'in')) z where z.v > 0.004), '{}') else '{}' end,
+    -- what those with money on account still owe on their invoices: said on the voucher before the money goes back
+    'owes', case when p_company in (select public.unscoped_cos()) then coalesce((select jsonb_object_agg(z.id, z.v) from (
+      select p.id, (select round(sum(greatest(s.total - public.paid_on(s.id), 0)), 2) from public.sales_invoices s where s.party_id = p.id and s.status = 'posted') v from public.parties p
+       where p.company_id = p_company and p.kind = 'customer' and (p_party is null or p.id = p_party) and (p_company not in (select public.rep_own_cos()) or p.sales_rep_id in (select public.my_emp_ids())) and exists(select 1 from public.payments y where y.party_id = p.id and y.invoice_id is null and y.direction = 'in')) z where z.v > 0.004), '{}') else '{}' end,
     'refunds', coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'no', y.no, 'date', y.date, 'amount', y.amount, 'party', y.party_id, 'invoice', y.invoice_id, 'account', y.account_code) order by y.date desc, y.no desc)
       from public.payments y join public.parties p on p.id = y.party_id and p.kind = 'customer'
      where y.company_id = p_company and p_party is not null and y.party_id = p_party and y.direction = 'out' and y.void_of is null and public.pay_money(y.account_code) and not exists(select 1 from public.payments v where v.void_of = y.id)
        and not exists(select 1 from public.rescissions r where r.payment_id = y.id)
-       and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, y.branch_id))), '[]'));
+       and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, y.branch_id)) and (p_company not in (select public.rep_own_cos()) or p.sales_rep_id in (select public.my_emp_ids()))), '[]'));
 end $$;
 revoke all on function public.customer_credits(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.customer_credits(uuid, uuid) to authenticated;
@@ -363,10 +393,11 @@ language sql stable security definer set search_path = public set enable_nestloo
                             when n.cf in ('inv', 'fin') then n.cf else 'op' end, case when n.split and n.shr > 0 then n.amt - round(n.amt * n.shr, 2) else n.amt end) x
    where x.amt <> 0 $$;
 
--- (cf_cash and cf_indirect join only what cf_lines gave, and the planner cannot know how much that is: without nested loops 100,000 entries take seconds)
+-- (cf_engine and cf_indirect join only what cf_lines gave, and the planner cannot know how much that is: without nested loops 100,000 entries take seconds)
 -- the money itself: each event's cash, given to its activities. When an activity moves the other way (goods got on a lease or on credit) it is set against
 -- the others, so only money that really moved is shown, and the sum is always the change of the cash accounts
-create or replace function public.cf_cash(p_company uuid, p_from date, p_to date) returns table(gid uuid, act text, line text, code text, amount numeric)
+-- p_lines adds the lines behind it, summed by event (act '#'), for the indirect statement: the entries are read once, not twice
+create or replace function public.cf_engine(p_company uuid, p_from date, p_to date, p_lines boolean) returns table(gid uuid, act text, line text, code text, amount numeric, src text, cf text, pl boolean)
 language sql stable security definer set search_path = public set enable_nestloop = off as $$
   with l as materialized (select * from public.cf_lines(p_company, p_from, p_to)),
   c as (select l.gid, -sum(l.amt) c from l where l.act = 'cash' group by 1 having sum(l.amt) <> 0),
@@ -379,9 +410,12 @@ language sql stable security definer set search_path = public set enable_nestloo
                 case when l.act = 'op' then l.code end code, a3.v, sum(l.amt) n from l join a3 on a3.gid = l.gid and a3.act = l.act group by 1, 2, 3, 4, 5 having sum(l.amt) <> 0),
   k1 as materialized (select * from k0 where sign(k0.n) = sign(k0.v)),
   k2 as (select k1.*, sum(k1.n) over (partition by k1.gid, k1.act order by k1.line, k1.code nulls first) run, sum(k1.n) over (partition by k1.gid, k1.act) tot from k1)
-  select k2.gid, k2.act, k2.line, k2.code, round(k2.v * k2.run / k2.tot, 2) - round(k2.v * (k2.run - k2.n) / k2.tot, 2) from k2
-  union all select a3.gid, a3.act, 'OTHER', null, a3.v from a3 left join (select distinct k1.gid, k1.act from k1) y on y.gid = a3.gid and y.act = a3.act where y.gid is null $$;
-revoke all on function public.cf_accounts(uuid), public.cf_lines(uuid, date, date), public.cf_cash(uuid, date, date) from public, anon, authenticated;
+  select k2.gid, k2.act, k2.line, k2.code, round(k2.v * k2.run / k2.tot, 2) - round(k2.v * (k2.run - k2.n) / k2.tot, 2), null::text, null::text, null::boolean from k2
+  union all select a3.gid, a3.act, 'OTHER', null, a3.v, null, null, null from a3 left join (select distinct k1.gid, k1.act from k1) y on y.gid = a3.gid and y.act = a3.act where y.gid is null
+  union all select l.gid, '#', l.line, null, sum(l.amt), l.src, l.cf, l.type in ('rev', 'exp') from l where p_lines and l.act <> 'cash' group by l.gid, l.line, l.src, l.cf, l.type in ('rev', 'exp') $$;
+create or replace function public.cf_cash(p_company uuid, p_from date, p_to date) returns table(gid uuid, act text, line text, code text, amount numeric)
+language sql stable security definer set search_path = public as $$ select e.gid, e.act, e.line, e.code, e.amount from public.cf_engine(p_company, p_from, p_to, false) e $$;
+revoke all on function public.cf_accounts(uuid), public.cf_lines(uuid, date, date), public.cf_engine(uuid, date, date, boolean), public.cf_cash(uuid, date, date) from public, anon, authenticated;
 
 create or replace function public.cash_flow(p_company uuid, p_from date, p_to date) returns table(section text, line text, amount numeric)
 language plpgsql stable security definer set search_path = public as $$
@@ -415,8 +449,8 @@ end $$;
 -- is named by its cause (depreciation, sale of assets, interest added to a debt), and what was bought on credit leaves the change of the payables
 create or replace function public.cf_indirect(p_company uuid, p_from date, p_to date) returns jsonb
 language sql stable security definer set search_path = public set enable_nestloop = off as $$
-  with l as materialized (select * from public.cf_lines(p_company, p_from, p_to)), k as materialized (select * from public.cf_cash(p_company, p_from, p_to)),
-  isb as materialized (select l.gid, l.src, l.line, l.cf, l.type in ('rev', 'exp') pl, sum(l.amt) amt from l where l.act <> 'cash' group by 1, 2, 3, 4, 5),
+  with g as materialized (select * from public.cf_engine(p_company, p_from, p_to, true)), k as materialized (select * from g where g.act <> '#'),
+  isb as materialized (select g.gid, g.src, g.line, g.cf, g.pl, g.amount amt from g where g.act = '#'),
   res as materialized (select g.gid, sum(g.v) r from (select i.gid, i.amt v from isb i where not i.pl and i.cf in ('inv', 'fin') union all select k.gid, -k.amount from k where k.act <> 'op') g group by 1 having round(sum(g.v), 2) <> 0),
   -- first the causes in the results of the same event, then its working capital accounts
   w0 as (select i.gid, 1 lvl, case when i.src in ('asset', 'sales') then 'disposal' when i.line = 'DEPREC' or i.src = 'depreciation' then 'dep' when i.line = 'FIN_COST' then 'interest' when i.line = 'IMPAIR' then 'impair' else 'other' end k, sum(i.amt) n
@@ -453,19 +487,24 @@ end $$;
 /* ================= 5. expired goods are not sold without a word (F8) ================= */
 -- 0308 had a switch that stops them. Now a sale takes the valid batches, earliest expiry first; an expired one leaves only when somebody who may adjust
 -- stock says why (the reason stays on the stock movement), and with the switch on not even then
+-- a sale made at the till without a connection is already done: the customer has left with the goods. It is recorded, whatever the rules say today,
+-- and marked for review (pos_offline_sales.review)
+create or replace function public.pos_off() returns boolean language sql stable set search_path = public as $$ select coalesce(current_setting('waad.pos_off', true), '') = txid_current()::text $$;
 create or replace function public.expired_ok(p_company uuid) returns text language sql stable security definer set search_path = public as $$
-  select nullif(split_part(current_setting('waad.expired_ok', true), '|', 2), '') where split_part(coalesce(current_setting('waad.expired_ok', true), ''), '|', 1) = txid_current()::text and not (public.supply_cfg(p_company)).block_expired $$;
-revoke all on function public.expired_ok(uuid) from public, anon, authenticated;
+  select case when public.pos_off() then 'بيع تم دون اتصال، بانتظار المراجعة' else
+    (select nullif(split_part(current_setting('waad.expired_ok', true), '|', 2), '') where split_part(coalesce(current_setting('waad.expired_ok', true), ''), '|', 1) = txid_current()::text and not (public.supply_cfg(p_company)).block_expired) end $$;
+revoke all on function public.pos_off(), public.expired_ok(uuid) from public, anon, authenticated;
 select public.zz_p374('sm_before', 'if new.source in (''sale'',''production'') and (public.supply_cfg(new.company_id)).block_expired and exists(', 'if (new.source = ''sale'' or (new.source = ''production'' and (public.supply_cfg(new.company_id)).block_expired)) and exists(');
 select public.zz_p374('sm_before', 'if free - held - old_ + new.qty < -0.0005 then', 'if new.source = ''sale'' and old_ > 0 and free - held - old_ + new.qty < -0.0005 and free - held + new.qty >= -0.0005 then   -- 0374
       select name into nm from public.items where id = new.item_id;
       if public.expired_ok(new.company_id) is not null then
-        old_ := 0; new.note := left(coalesce(new.note || '' · '', '''') || ''بيع منتهي الصلاحية باعتماد '' || coalesce(public.signer_name(new.company_id), '''') || '': '' || public.expired_ok(new.company_id), 500);
+        old_ := 0; new.note := left(coalesce(new.note || '' · '', '''') || ''بيع منتهي الصلاحية'' || case when public.pos_off() then '''' else '' باعتماد '' || coalesce(public.signer_name(new.company_id), '''') end || '': '' || public.expired_ok(new.company_id), 500);
       elsif (public.supply_cfg(new.company_id)).block_expired then raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية، وبيعه ممنوع في إعدادات المخزون'', nm, trim_scale(greatest(free - held - old_, 0));
       else raise exception ''الصالح من «%» % فقط والباقي منتهي الصلاحية: لا يُباع إلا باعتماد من يملك تسوية المخزون وبسبب مكتوب'', nm, trim_scale(greatest(free - held - old_, 0)); end if;
     end if;
     if free - held - old_ + new.qty < -0.0005 then');
 select public.zz_p374('sm_batches', 'expiry is not distinct from coalesce(new.expiry, expiry)) desc, expiry nulls last', 'expiry is not distinct from coalesce(new.expiry, expiry)) desc, (new.source = ''sale'' and expiry is not null and expiry < new.date), expiry nulls last');
+select public.zz_p374('sm_batches', 'blk := new.source in (''sale'',''production'') and (public.supply_cfg(new.company_id)).block_expired;', 'blk := new.source in (''sale'',''production'') and (public.supply_cfg(new.company_id)).block_expired and not public.pos_off();');
 select public.zz_p374('post_sales_invoice', 'perform public.stock_lock(p_company);
   for l in', 'perform set_config(''waad.expired_ok'', '''', true);
   if length(btrim(coalesce(p_doc->>''expired_reason'', ''''))) > 0 then   -- 0374
@@ -475,16 +514,73 @@ select public.zz_p374('post_sales_invoice', 'perform public.stock_lock(p_company
   perform public.stock_lock(p_company);
   for l in');
 
+-- the same for a day whose VAT return is filed: the sale is dated today and enters the present return, as F4 says for an invoice; whether that is enough or
+-- the filed return is corrected with the Authority is decided by the amount of the tax (VAT IR 63), so finance is told the day, the period and the total
+alter table public.pos_offline_sales add column if not exists review jsonb;          -- {vat: {from, to}, books: day, expired: names}
+alter table public.pos_offline_sales add column if not exists reviewed_by uuid;
+alter table public.pos_offline_sales add column if not exists reviewed_at timestamptz;
+alter table public.pos_offline_sales add column if not exists review_note text;
+create index if not exists pos_offline_sales_review on public.pos_offline_sales(company_id) where review is not null and reviewed_at is null;
+select public.zz_p374('pos_sale_offline', 'inv uuid; r jsonb; sd date;', 'inv uuid; r jsonb; sd date; rv jsonb := ''{}''; fr public.vat_returns; ex text;');
+select public.zz_p374('pos_sale_offline', 'if c.books_closed_through is null or sd > c.books_closed_through then perform set_config(''waad.pos_date'', sd::text, true); end if;',
+  'select * into fr from public.vat_returns where company_id = p_company and sd between period_from and period_to limit 1;   -- 0374
+  if fr.id is not null then rv := jsonb_build_object(''vat'', jsonb_build_object(''from'', fr.period_from, ''to'', fr.period_to));
+  elsif sd <= c.books_closed_through then rv := jsonb_build_object(''books'', c.books_closed_through);
+  else perform set_config(''waad.pos_date'', sd::text, true); end if;
+  perform set_config(''waad.pos_off'', txid_current()::text, true);');
+select public.zz_p374('pos_sale_offline', 'perform set_config(''waad.pos_date'', '''', true);', 'perform set_config(''waad.pos_date'', '''', true); perform set_config(''waad.pos_off'', '''', true);');
+select public.zz_p374('pos_sale_offline', 'insert into public.pos_offline_sales(company_id, client_id, invoice_id, sold_at) values (p_company, p_client, (r->>''invoice'')::uuid, p_at);',
+  'select string_agg(distinct i.name, ''، '') into ex from public.stock_batch_moves b join public.items i on i.id = b.item_id where b.source_id = (r->>''invoice'')::uuid and b.source = ''sale'' and b.qty < 0 and b.expiry < b.date;
+  if ex is not null then rv := rv || jsonb_build_object(''expired'', ex); end if;
+  insert into public.pos_offline_sales(company_id, client_id, invoice_id, sold_at, review) values (p_company, p_client, (r->>''invoice'')::uuid, p_at, nullif(rv, ''{}''));');
+
+-- what waits for a look (or one invoice, looked at or not): finance sees the days, the stock manager the expired goods
+create or replace function public.pos_offline_review(p_company uuid, p_invoice uuid default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v boolean := coalesce(public.fin_can(p_company, 'vat'), false); k boolean := coalesce(public.fin_can(p_company, 'stockadj'), false);
+begin
+  if not (v or k) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('client', o.client_id, 'invoice', s.id, 'no', s.no, 'sold', (o.sold_at at time zone 'Asia/Riyadh')::date, 'date', s.date, 'total', s.total, 'vat', s.vat, 'review', o.review,
+      'late', case when o.review ? 'vat' then (select sum(y.vat) from public.pos_offline_sales z join public.sales_invoices y on y.id = z.invoice_id and y.status = 'posted' where z.company_id = p_company and z.review->'vat' = o.review->'vat') end,
+      'done', o.reviewed_at, 'note', o.review_note, 'mine', (v or not (o.review ?| array['vat', 'books'])) and (k or not o.review ? 'expired')) order by o.sold_at, o.client_id)
+    from public.pos_offline_sales o join public.sales_invoices s on s.id = o.invoice_id
+   where o.company_id = p_company and o.review is not null and case when p_invoice is null then o.reviewed_at is null else s.id = p_invoice end
+     and ((v and o.review ?| array['vat', 'books']) or (k and o.review ? 'expired'))
+     and (p_company in (select public.unscoped_cos()) or public.branch_ok(p_company, s.branch_id))), '[]');
+end $$;
+create or replace function public.pos_offline_done(p_company uuid, p_client text, p_note text default null) returns void language plpgsql security definer set search_path = public as $$
+declare o public.pos_offline_sales; br uuid;
+begin
+  if not (coalesce(public.fin_can(p_company, 'vat'), false) or coalesce(public.fin_can(p_company, 'stockadj'), false)) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  select * into o from public.pos_offline_sales where company_id = p_company and client_id = p_client and review is not null for update;
+  if not found then raise exception 'البيع غير موجود'; end if;
+  select s.branch_id into br from public.sales_invoices s where s.id = o.invoice_id;
+  if not (p_company in (select public.unscoped_cos()) or coalesce(public.branch_ok(p_company, br), false)) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if;
+  if (o.review ?| array['vat', 'books'] and not coalesce(public.fin_can(p_company, 'vat'), false)) or (o.review ? 'expired' and not coalesce(public.fin_can(p_company, 'stockadj'), false)) then
+    raise exception 'يراجعه من يملك صلاحية سببه: الضريبة للمالية، والمنتهي لمن يملك تسوية المخزون' using errcode = '42501'; end if;
+  if o.reviewed_at is not null then raise exception 'روجع هذا البيع من قبل'; end if;
+  if o.synced_by = (select auth.uid()) and not coalesce(public.has_role(p_company, array['owner', 'admin', 'finance']), false) then raise exception 'يراجع البيع شخص غير من باعه'; end if;
+  update public.pos_offline_sales set reviewed_by = (select auth.uid()), reviewed_at = now(), review_note = left(nullif(btrim(coalesce(p_note, '')), ''), 300) where company_id = p_company and client_id = p_client;
+end $$;
+revoke all on function public.pos_offline_review(uuid, uuid), public.pos_offline_done(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.pos_offline_review(uuid, uuid), public.pos_offline_done(uuid, text, text) to authenticated;
+
 /* ================= 6. the representative follows the sale (F9) ================= */
 select public.zz_p374('sales_rep_guard', 'if tg_op = ''INSERT'' and new.sales_rep_id is null and tg_table_name <> ''parties'' then', 'if tg_op = ''INSERT'' and new.sales_rep_id is null and tg_table_name = ''sales_orders'' then   -- 0374: whoever converts the quote
     if new.quote_id is not null then select q.sales_rep_id into new.sales_rep_id from public.sales_orders q where q.id = new.quote_id and q.company_id = new.company_id; end if;
   end if;
   if tg_op = ''INSERT'' and new.sales_rep_id is null and tg_table_name <> ''parties'' then');
+-- the sale of a fixed asset is no representative's sale: no commission on it, whoever looks after the buyer
+select public.zz_p374('sales_rep_guard', 'if new.sales_rep_id is not null and not exists(', 'if tg_table_name = ''sales_invoices'' then
+    if new.asset_id is not null then new.sales_rep_id := null; end if;   -- 0374
+  end if;
+  if new.sales_rep_id is not null and not exists(');
+select public.zz_p374('commission_calc', 'y.date between f and t and i.sales_rep_id = e.emp and', 'y.date between f and t and i.sales_rep_id = e.emp and i.asset_id is null and');
 create or replace function public.si_rep_follow() returns trigger language plpgsql security definer set search_path = public as $$
 declare r uuid;
 begin
   if new.order_id is not null and new.order_id is distinct from old.order_id then select o.sales_rep_id into r from public.sales_orders o where o.id = new.order_id and o.company_id = new.company_id;
-  elsif new.ref_id is not null and new.ref_id is distinct from old.ref_id then select o.sales_rep_id into r from public.sales_invoices o where o.id = new.ref_id and o.company_id = new.company_id; end if;
+  elsif new.ref_id is not null and new.ref_id is distinct from old.ref_id then select o.sales_rep_id into r from public.sales_invoices o where o.id = new.ref_id and o.company_id = new.company_id;
+    if exists(select 1 from public.sales_invoices o where o.id = new.ref_id and o.asset_id is not null) then new.sales_rep_id := null; return new; end if; end if;
   new.sales_rep_id := coalesce(r, new.sales_rep_id);
   return new;
 end $$;
@@ -623,20 +719,63 @@ select public.zz_p374('transfer_settle', 'if t.status <> ''transit'' then raise 
 alter table public.bank_lines add column if not exists jl_more bigint[];
 create index if not exists bank_lines_jl_more on public.bank_lines using gin (jl_more) where jl_more is not null;
 -- an entry that was cancelled, or its cancellation, is offered only when the bank shows both movements, and never before a live one
-create or replace function public.je_dead(p_entry uuid, p_company uuid, p_account text, p_amount numeric, p_day date) returns boolean language sql stable security definer set search_path = public as $$
-  select (e.reverses is not null or exists(select 1 from public.journal_entries r where r.reverses = e.id))
-     and not exists(select 1 from public.bank_lines x where x.company_id = p_company and x.account_code = p_account and x.amount = -p_amount and x.day between p_day - 35 and p_day + 35) from public.journal_entries e where e.id = p_entry $$;
-revoke all on function public.je_dead(uuid, uuid, text, numeric, date) from public, anon, authenticated;
-select public.zz_p374('bank_suggest', 'not exists(select 1 from public.bank_lines x where x.journal_line_id = l.id)', 'not exists(select 1 from public.bank_lines x where x.journal_line_id = l.id or (x.jl_more is not null and x.company_id = p_company and x.jl_more @> array[l.id]))');
-select public.zz_p374('bank_suggest', 'and e.date between b.day - 5 and b.day + 5', 'and e.date between b.day - 5 and b.day + 5 and not public.je_dead(e.id, p_company, p_account, b.amount, b.day)');
+-- (inside the query and after the amount, and the lines inside split matches read once: asked of every entry of those days, 300 bank lines took 11 seconds)
+select public.zz_p374('bank_suggest', 'begin
+  perform public.require_fin(p_company, ''je'');', 'declare sp bigint[];   -- 0374: the book lines inside split matches
+begin
+  perform public.require_fin(p_company, ''je'');');
+select public.zz_p374('bank_suggest', 'return query
+  select b.id,', 'sp := array(select unnest(x.jl_more) from public.bank_lines x where x.company_id = p_company and x.jl_more is not null);
+  return query
+  select b.id,');
+select public.zz_p374('bank_suggest', 'not exists(select 1 from public.bank_lines x where x.journal_line_id = l.id)', 'not exists(select 1 from public.bank_lines x where x.journal_line_id = l.id) and l.id <> all(sp)
+                              and (not (e.reverses is not null or exists(select 1 from public.journal_entries r where r.reverses = e.id))
+                                or exists(select 1 from public.bank_lines x where x.company_id = p_company and x.account_code = p_account and x.amount = -b.amount and x.day between b.day - 35 and b.day + 35))');
+select public.zz_p374('bank_suggest', 'where y.entry_id = l.entry_id and y.account_code = p_account)))', 'where y.entry_id = l.entry_id and y.account_code = p_account)
+                                and not exists(select 1 from public.journal_lines y where y.entry_id = l.entry_id and y.account_code = p_account and y.id = any(sp))
+                                and (not (e.reverses is not null or exists(select 1 from public.journal_entries r where r.reverses = e.id))
+                                or exists(select 1 from public.bank_lines x where x.company_id = p_company and x.account_code = p_account and x.amount = -b.amount and x.day between b.day - 35 and b.day + 35))))');
 select public.zz_p374('bank_suggest', 'order by abs(e.date - b.day), l.id limit 1', 'order by (e.reverses is not null or exists(select 1 from public.journal_entries r where r.reverses = e.id)), abs(e.date - b.day), l.id limit 1');
-select public.zz_p374('bank_unmatch', 'status = ''open'', journal_line_id = null', 'status = ''open'', journal_line_id = null, jl_more = null');
+-- one book line, one bank line: also the lines inside a split match. An entry matched by its sum holds all its lines of the account
+select public.zz_p374('bank_match', 'n int := 0;', 'n int := 0; ids bigint[];');
+select public.zz_p374('bank_match', 'for r in select * from jsonb_array_elements(p_lines) loop', 'perform pg_advisory_xact_lock(z.k) from (select distinct hashtext(''bankm:'' || x.company_id::text) k from public.bank_lines x
+     where x.id in (select (q->>''line'')::uuid from jsonb_array_elements(p_lines) q) and public.fin_can(x.company_id, ''je'') order by 1) z;   -- 0374
+  for r in select * from jsonb_array_elements(p_lines) loop');
+select public.zz_p374('bank_match', 'update public.bank_lines set status = ''matched'', journal_line_id = l.id where id = b.id;', 'ids := case when round(l.debit - l.credit, 2) = b.amount then array[l.id] else array(select y.id from public.journal_lines y where y.entry_id = l.entry_id and y.account_code = l.account_code order by y.id <> l.id, y.id) end;
+    if exists(select 1 from public.bank_lines x where x.company_id = b.company_id and (x.journal_line_id = any(ids) or x.jl_more && ids)) then raise exception ''أحد القيود ليس لهذا الحساب أو طوبق من قبل''; end if;
+    update public.bank_lines set status = ''matched'', journal_line_id = l.id, jl_more = nullif(ids[2:], ''{}'') where id = b.id;');
+-- a split match that is undone takes back the fee it booked, once: undone by hand, or because one of its entries or vouchers was cancelled
+create or replace function public.bank_fee_undo(p_company uuid, p_line uuid, p_entries uuid[], p_date date) returns int language plpgsql security definer set search_path = public as $$
+declare f record; n int := 0; js bigint[] := array(select l.id from public.journal_lines l where l.entry_id = any(p_entries));
+begin
+  for f in select e.id, e.no, e.memo, e.date from public.bank_lines b join public.journal_entries e on e.source_id = b.id and e.source = 'bank' and e.company_id = b.company_id and e.reverses is null
+            where b.company_id = p_company and b.status = 'matched' and (b.id = p_line or b.journal_line_id = any(js) or b.jl_more && js)
+              and exists(select 1 from public.journal_lines l where l.entry_id = e.id and (l.id = b.journal_line_id or l.id = any(b.jl_more)))
+              and not (e.id = any(coalesce(p_entries, '{}'))) and not exists(select 1 from public.journal_entries r where r.reverses = e.id) loop
+    perform public.post_journal(p_company, greatest(p_date, f.date), 'عكس ' || f.no || ' — ' || f.memo, 'reversal', null,
+      (select jsonb_agg(jsonb_build_object('a', l.account_code, 'd', l.credit, 'c', l.debit, 'cc', l.cost_center_id, 'br', l.branch_id) order by l.id) from public.journal_lines l where l.entry_id = f.id), f.id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.bank_fee_undo(uuid, uuid, uuid[], date) from public, anon, authenticated;
+select public.zz_p374('bank_unmatch', 'select * into b from public.bank_lines where id = p_line;', 'select * into b from public.bank_lines where id = p_line for update;');
+select public.zz_p374('bank_unmatch', 'update public.bank_lines set status = ''open'', journal_line_id = null where id = p_line;', 'if exists(select 1 from public.journal_entries e join public.journal_lines l on l.entry_id = e.id where e.source = ''bank'' and e.source_id = b.id and l.id = any(array_append(b.jl_more, b.journal_line_id))) then   -- 0374: its fee goes back too
+    perform public.require_fin(b.company_id, ''jepost'');
+    perform public.bank_fee_undo(b.company_id, b.id, null, case when b.day <= (select x.books_closed_through from public.companies x where x.id = b.company_id)
+      or exists(select 1 from public.module_locks k where k.company_id = b.company_id and k.module = any(public.je_module(''bank'')) and b.day <= k.through) then public.riyadh_today() else b.day end);
+  end if;
+  update public.bank_lines set status = ''open'', journal_line_id = null, jl_more = null where id = p_line;');
 select public.zz_p374('payment_void', 'status = ''open'', journal_line_id = null
      where company_id = x.company_id and journal_line_id in (select l.id from public.journal_lines l where l.entry_id = any(j));',
   'status = ''open'', journal_line_id = null, jl_more = null
      where company_id = x.company_id and (journal_line_id in (select l.id from public.journal_lines l where l.entry_id = any(j)) or jl_more && array(select l.id from public.journal_lines l where l.entry_id = any(j)));');
 select public.zz_p374('reverse_journal', 'status = ''open'', journal_line_id = null where company_id = j.company_id and journal_line_id in (select l.id from public.journal_lines l where l.entry_id = p_entry);',
   'status = ''open'', journal_line_id = null, jl_more = null where company_id = j.company_id and (journal_line_id in (select l.id from public.journal_lines l where l.entry_id = p_entry) or jl_more && array(select l.id from public.journal_lines l where l.entry_id = p_entry));');
+select public.zz_p374('reverse_journal', 'update public.bank_lines set status = ''open''', 'perform public.bank_fee_undo(j.company_id, null, array[p_entry], p_date);
+  update public.bank_lines set status = ''open''');
+select public.zz_p374('payment_void', 'update public.bank_lines set status = ''open''', 'perform public.bank_fee_undo(x.company_id, null, j, p_date);
+    update public.bank_lines set status = ''open''');
 select public.zz_p374('jl_replace', 'where b.journal_line_id = l.id)', 'where b.journal_line_id = l.id or b.jl_more @> array[l.id])');
 
 -- book lines of the account not matched yet, for choosing by hand
@@ -654,14 +793,15 @@ begin
      order by abs(e.date - b.day), e.no limit 200) q), '[]');
 end $$;
 create or replace function public.bank_match_many(p_line uuid, p_jls bigint[], p_rest text, p_memo text) returns numeric language plpgsql security definer set search_path = public as $$
-declare b public.bank_lines; ids bigint[] := array(select distinct unnest(coalesce(p_jls, '{}'))); s numeric; n int; d numeric; jid uuid; lid bigint;
+declare b public.bank_lines; ids bigint[] := array(select distinct unnest(coalesce(p_jls, '{}')) order by 1); s numeric; n int; d numeric; jid uuid; lid bigint;
 begin
-  select * into b from public.bank_lines where id = p_line for update;
+  select * into b from public.bank_lines where id = p_line;
   if not found then raise exception 'الحركة غير موجودة'; end if;
   perform public.require_fin(b.company_id, 'je'); perform public.need_all_branches(b.company_id);
+  perform pg_advisory_xact_lock(hashtext('bankm:' || b.company_id::text));   -- before the row, as bank_match does
+  select * into b from public.bank_lines where id = p_line for update;
   if b.status <> 'open' then raise exception 'الحركة مطابقة مسبقا'; end if;
   if cardinality(ids) = 0 then raise exception 'اختر قيدا واحدا على الأقل'; end if;
-  perform pg_advisory_xact_lock(hashtext('bankm:' || b.company_id::text));
   select count(*), coalesce(sum(l.debit - l.credit), 0) into n, s from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
    where l.id = any(ids) and l.company_id = b.company_id and l.account_code = b.account_code and e.reverses is null and not exists(select 1 from public.journal_entries r where r.reverses = e.id)
      and not exists(select 1 from public.bank_lines x where x.company_id = b.company_id and (x.journal_line_id = l.id or x.jl_more @> array[l.id]));

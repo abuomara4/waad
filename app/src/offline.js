@@ -4,7 +4,7 @@
 const netErr = e => !!e && e.status === 0;
 // 0356: not a refusal but no answer: the gateway is down or the sign-in ran out. The entry keeps waiting
 const offWait = e => netErr(e) || (!!e && [401, 502, 503, 504].includes(e.status));
-const offReady = () => offQ().filter(x => !x.err);   // a refused field entry (x.err) stays on the device until its owner corrects or deletes it
+const offReady = () => offQ().filter(x => !x.err);   // a refused field entry or sale (x.err) stays on the device until its owner corrects or deletes it
 const offUid = () => (S.session && S.session.user && S.session.user.id) || '';
 const offKey = () => 'waad.offq.' + (S.cid || '') + '.' + offUid();
 const offQ = () => LS.get(offKey()) || [];
@@ -53,7 +53,7 @@ async function offFlush(manual) {
   if (offBusy || !S.session || !S.cid) return;
   const q = offReady(); if (!q.length) return;
   if (!navigator.onLine) { if (manual) toast(tr('لا يوجد اتصال، يُرسل تلقائيا عند عودته')); return; }
-  offBusy = true; let sent = 0, bad = 0; const errs = LS.get(offKey() + '.err') || [];
+  offBusy = true; let sent = 0, bad = 0, refused = 0; const errs = LS.get(offKey() + '.err') || [];
   try {
     for (let i = 0; i < q.length; i++) {
       const x = q[i];
@@ -65,6 +65,7 @@ async function offFlush(manual) {
       } catch (e) {
         if (offWait(e)) return;   // still no answer: this one and the rest stay, in order
         if (x.kind === 'field') { offSave(offQ().map(y => y.id === x.id ? Object.assign({}, y, { err: e.message }) : y)); bad++; continue; }   // 0356: a refused order is not thrown away
+        if (x.kind === 'pos') { offSave(offQ().map(y => y.id === x.id ? Object.assign({}, y, { err: e.message }) : y)); refused++; continue; }   // 0374: the customer has the goods, so the sale is never thrown away
         errs.push({ kind: x.kind, at: x.at, msg: e.message });   // refused by the server: shown to the user, not retried
       }
       offSave(offQ().filter(y => y.id !== x.id || y.at !== x.at));   // by its id: what was added while this was being sent stays
@@ -74,7 +75,7 @@ async function offFlush(manual) {
     if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline|myvisits|mytrips)/.test(location.hash || '#/home')) route(); }
     else if (bad && /^#\/(myvisits|mytrips)/.test(location.hash)) route();
     if (bad) toast(tr('رُفض بعض ما سجّلته في الميدان: افتح الزيارة لترى السبب وتصححه'));
-    if (errs.length && manual !== 'silent') toast(tr('بعض ما سُجّل دون اتصال رُفض، راجع «العمل دون اتصال»'));
+    if (refused || (errs.length && manual !== 'silent')) toast(tr('بعض ما سُجّل دون اتصال رُفض، راجع «العمل دون اتصال»'));
   }
 }
 window.addEventListener('online', () => { if (document.getElementById('offv')) boot(); else offFlush(); });
@@ -137,7 +138,7 @@ const offLag = r => {
 async function offCard(box, kind) {
   const hrOk = kind === 'att' && has('owner', 'admin', 'hr'), finOk = kind === 'pos' && has('owner', 'admin', 'finance'), c = S.company || {};
   const punches = hrOk ? await db.get('attendance', { company_id: 'eq.' + S.cid, or: '(in_offline.is.true,out_offline.is.true)', order: 'day.desc', limit: 100 }).catch(() => []) : [];
-  const em = punches.length ? await employeesMap() : {}, q = offQ(), errs = LS.get(offKey() + '.err') || [];
+  const em = punches.length ? await employeesMap() : {}, q = offQ(), sales = q.filter(x => x.kind === 'pos' && x.err), errs = LS.get(offKey() + '.err') || [];
   const el = document.createElement('div'); el.className = 'offcard'; box.appendChild(el);
   el.innerHTML = `${hrOk || finOk ? `<div class="card"><h2>${esc(tr('العمل دون اتصال'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('عند انقطاع الإنترنت يستمر تسجيل الحضور والبيع في نقطة البيع، ويُحفظ على الجهاز ثم يُرسل تلقائيا عند عودة الاتصال، مع علامة «دون اتصال» للمراجعة.'))}</p>
       ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال'))}</label>
@@ -145,9 +146,10 @@ async function offCard(box, kind) {
         <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p>` : ''}
       ${finOk ? `<label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="ofp" style="width:auto" ${c.pos_offline ? 'checked' : ''}> ${esc(tr('السماح بالبيع دون اتصال في نقطة البيع (نقدا أو شبكة، حتى 72 ساعة)'))}</label>
         <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}</div>` : ''}
-    <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button> <button type="button" class="btn sm" id="ofbk">${esc(tr('تنزيل نسخة احتياطية'))}</button>` : ''}
+    <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length - sales.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button> <button type="button" class="btn sm" id="ofbk">${esc(tr('تنزيل نسخة احتياطية'))}</button>` : ''}
       <label class="btn sm" style="margin:0">${esc(tr('استيراد نسخة احتياطية'))}<input type="file" id="ofrs" accept=".json,application/json" hidden></label></p>
       <p class="small muted">${esc(tr('ما يُسجّل دون اتصال يُحفظ في مكانين على هذا الجهاز. لا تمسح بيانات المتصفح قبل الإرسال، ونزّل نسخة احتياطية إن طال الانقطاع؛ استيرادها لا يكرر بيعا أُرسل.'))}</p>
+      ${sales.length ? `<h3>${esc(tr('مبيعات لم يقبلها الخادم'))}</h3><p class="small muted">${esc(tr('تبقى على الجهاز حتى تُسجّل: عالج السبب ثم أعد إرسالها.'))}</p><ul class="small">${sales.map(x => `<li style="margin-bottom:8px"><span class="num">${esc(saT(x.at))}</span> · <b class="num">${money(n0(x.cash) + n0(x.card))}</b>: <span class="bad">${esc(x.err)}</span><div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-ofg="${esc(x.id)}">${esc(tr('إعادة الإرسال'))}</button><button type="button" class="btn sm" data-ofd="${esc(x.id)}">${esc(tr('سُجّل بفاتورة أخرى'))}</button></div></li>`).join('')}</ul>` : ''}
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(saT(x.at))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
@@ -161,6 +163,9 @@ async function offCard(box, kind) {
   if ($('#ofs', el)) $('#ofs', el).onclick = () => offFlush(true);
   if ($('#ofbk', el)) $('#ofbk', el).onclick = () => offBackup();
   if ($('#ofrs', el)) $('#ofrs', el).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const n = await offRestore(f); toast(tr('أُضيف من النسخة') + ': ' + n); el.remove(); offCard(box, kind); } catch (e) { toast(e.message); } };
+  $$('[data-ofg]', el).forEach(b => b.onclick = () => busy(b, async () => { offSave(offQ().map(y => { if (y.id !== b.dataset.ofg) return y; const z = Object.assign({}, y); delete z.err; return z; })); await offFlush(true); if (el.isConnected) { el.remove(); offCard(box, kind); } }));
+  $$('[data-ofd]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('حذف البيع من الجهاز'), tr('احذفه فقط إن سجّلت له فاتورة بطريقة أخرى. لا يمكن استعادته بعد الحذف.'), 'حذف')) return; offSave(offQ().filter(y => y.id !== b.dataset.ofd)); el.remove(); offCard(box, kind); });
+  if (kind !== 'att' && typeof f74OffList === 'function') f74OffList(el).catch(() => {});   // 0374: sales sent later that somebody has to look at
   if ($('#ofe', el)) $('#ofe', el).onclick = () => { LS.set(offKey() + '.err', null); el.remove(); offCard(box, kind); };
 }
 // where #/offline lands now (core.js ROUTE_MOVED): null = the device queue below
