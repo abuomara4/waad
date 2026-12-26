@@ -976,9 +976,11 @@ function accessDialog(m, who, myPerms) {
 VIEWS['#/users'] = async page => {
   if (!has('owner', 'admin', 'hr', 'itadmin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
   // one round (speed review 2026-12-19: activity, permissions and branches came one after the other after it)
-  const [mem, inv, em, act0, mpr, br0] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('invites', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap(),
+  const [mem0, inv0, em, act0, mpr, br0, sc0] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('invites', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap(),
     db.rpc('members_activity', { p_company: S.cid }).catch(() => []), isHR() ? db.get('member_perms', { company_id: 'eq.' + S.cid }).catch(() => []) : [],
-    typeof branchesList === 'function' ? branchesList() : []]);
+    typeof branchesList === 'function' ? branchesList() : [], brScope()]);
+  // limited to branches: only the accounts of the people he sees (the others would be nameless rows, and every button refuses them)
+  const seen = x => !sc0.limited || !!(x.employee_id && em[x.employee_id]), mem = mem0.filter(m => m.user_id === S.session.user.id || seen(m)), inv = inv0.filter(seen);
   const mail = {}; inv.forEach(i => { if (i.accepted_by) mail[i.accepted_by] = i.email; }); mail[S.session.user.id] = S.session.user.email;
   const act = {}; act0.forEach(x => { act[x.user_id] = x; if (x.email && !/@staff\.|@admin\.waad\.app$/.test(x.email)) mail[x.user_id] = x.email; });
   const ended = m => m.employee_id && em[m.employee_id] && em[m.employee_id].end_date && em[m.employee_id].end_date < today();

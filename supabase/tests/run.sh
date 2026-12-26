@@ -14,3 +14,4 @@ for f in "$ROOT"/supabase/migrations/*.sql; do $PSQL -f "$f"; done
 $PSQL -f "$ROOT/supabase/tests/10_test_all.sql" 2>&1 >/dev/null  | sed -e "s/^psql:[^:]*:[0-9]*: //" -e "s/^NOTICE:  //"
 $PSQL -f "$ROOT/supabase/tests/20_pentest.sql" 2>&1 >/dev/null  | sed -e "s/^psql:[^:]*:[0-9]*: //" -e "s/^NOTICE:  //"
 $PSQL -f "$ROOT/supabase/tests/30_demo.sql" 2>&1 >/dev/null  | sed -e "s/^psql:[^:]*:[0-9]*: //" -e "s/^NOTICE:  //"
+$PSQL -f "$ROOT/supabase/tests/40_branch_probe.sql" 2>&1 >/dev/null  | sed -e "s/^psql:[^:]*:[0-9]*: //" -e "s/^NOTICE:  //"

@@ -370,22 +370,58 @@ grant execute on function public.employees_file_check(uuid, jsonb, boolean) to a
 /* ================= 5. a person limited to his branches changes people of his branches only ================= */
 -- The rules of the tables stop him, but a definer function writes past them: these took an employee's number or a record's number and never
 -- asked whose it is, so a limited HR officer could change the pay, contract, attendance or sign-in of someone he cannot even see.
--- p_mgr: the employee's own manager is not concerned (reviews, clearance).
+-- One indexed question per call, so that lists of thousands may ask it: branch_scope() written out (owner and admin see all; HR and finance
+-- are limited only when the owner said so; the others by the branches on their membership). A person without a branch is outside every branch.
+-- p_mgr: the employee's own manager is not concerned (reviews, clearance, balances, requests).
+create or replace function public.emps_scope_ok(p_emps uuid[], p_mgr boolean default false) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists(select 1 from public.members m join public.employees e on e.company_id = m.company_id
+     where m.user_id = (select auth.uid()) and cardinality(m.branches) > 0 and e.id = any(p_emps)
+       and not (m.role in ('owner','admin') or m.extra_roles && array['owner','admin'])
+       and (m.branch_strict or not (m.role in ('hr','finance') or m.extra_roles && array['hr','finance']))
+       and not coalesce(e.branch_id = any(m.branches), false) and e.id is distinct from m.employee_id and not (p_mgr and coalesce(e.manager_id = m.employee_id, false)))
+$$;
 create or replace function public.emps_scope_need(p_emps uuid[], p_mgr boolean default false) returns void
 language plpgsql stable security definer set search_path = public as $$
-declare c uuid; sc uuid[]; me uuid;
+begin if not public.emps_scope_ok(p_emps, p_mgr) then raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if; end $$;
+-- a user of the company, by the employee he is linked to; one who is linked to nobody belongs to no branch
+create or replace function public.users_scope_need(p_company uuid, p_users uuid[]) returns void
+language plpgsql stable security definer set search_path = public as $$
 begin
-  if (select auth.uid()) is null then return; end if;
-  for c in select distinct e.company_id from public.employees e where e.id = any(p_emps) loop
-    continue when not coalesce(public.is_member(c), false);   -- an outsider gets the function's own answer
-    sc := public.branch_scope(c); continue when sc is null;
-    me := public.my_employee(c);
-    if exists(select 1 from public.employees e where e.id = any(p_emps) and e.company_id = c and not coalesce(e.branch_id = any(sc), false)
-                and e.id is distinct from me and not (p_mgr and coalesce(e.manager_id = me, false))) then
-      raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
-  end loop;
+  if exists(select 1 from public.members m where m.company_id = p_company and m.user_id = (select auth.uid()) and cardinality(m.branches) > 0 and not (m.role in ('owner','admin') or m.extra_roles && array['owner','admin'])
+       and (m.branch_strict or not (m.role in ('hr','finance') or m.extra_roles && array['hr','finance']))
+       and exists(select 1 from public.members t left join public.employees e on e.id = t.employee_id where t.company_id = p_company and t.user_id = any(p_users) and t.user_id <> m.user_id and not coalesce(e.branch_id = any(m.branches), false))) then
+    raise exception 'المستخدم خارج فروعك' using errcode = '42501'; end if;
 end $$;
-revoke all on function public.emps_scope_need(uuid[], boolean) from public, anon, authenticated;
+-- a branch; none chosen (null) stays the function's own matter
+create or replace function public.branches_scope_ok(p_branches uuid[]) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists(select 1 from public.members m join public.branches b on b.company_id = m.company_id
+     where m.user_id = (select auth.uid()) and cardinality(m.branches) > 0 and b.id = any(p_branches) and not (m.role in ('owner','admin') or m.extra_roles && array['owner','admin'])
+       and (m.branch_strict or not (m.role in ('hr','finance') or m.extra_roles && array['hr','finance'])) and not b.id = any(m.branches))
+$$;
+create or replace function public.branches_scope_need(p_branches uuid[]) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin if not public.branches_scope_ok(p_branches) then raise exception 'الفرع خارج فروعك' using errcode = '42501'; end if; end $$;
+-- a record: by its employee, otherwise by its branch, as the rule of its table does; what is his own or in his hands stays open
+create or replace function public.rec_scope_need(p_table text, p_id uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+declare j jsonb; me uuid; u text := (select auth.uid())::text; k text;
+begin
+  if u is null or p_id is null or not exists(select 1 from public.members m where m.user_id = u::uuid and cardinality(m.branches) > 0) then return; end if;
+  execute format('select to_jsonb(t) from public.%I t where t.id = $1', p_table) into j using p_id;
+  if j is null then return; end if;
+  select m.employee_id into me from public.members m where m.user_id = u::uuid and m.company_id = (j->>'company_id')::uuid;
+  foreach k in array array['created_by','by_user','reported_by','user_id','inspector','guard_user','assignee_user','handler_user'] loop if j->>k = u then return; end if; end loop;
+  foreach k in array array['employee_id','emp_id','assignee_id','assignee_emp','agent_id','requester_emp','driver_id','host_id','recipient_emp','holder_emp'] loop if j->>k = me::text then return; end if; end loop;
+  if j->>'employee_id' is not null then perform public.emps_scope_need(array[(j->>'employee_id')::uuid], true);
+  elsif j->>'branch_id' is not null then perform public.branches_scope_need(array[(j->>'branch_id')::uuid]); end if;
+end $$;
+-- a run over many people (payroll, reviews, bonuses): only by someone who sees all of them
+create or replace function public.all_scope_need(p_emps uuid[]) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin if not public.emps_scope_ok(p_emps) then raise exception 'هذه العملية على مستوى المنشأة كلها وتحتاج مستخدما يرى كل الفروع' using errcode = '42501'; end if; end $$;
+revoke all on function public.emps_scope_ok(uuid[], boolean), public.emps_scope_need(uuid[], boolean), public.all_scope_need(uuid[]), public.users_scope_need(uuid, uuid[]), public.branches_scope_ok(uuid[]), public.branches_scope_need(uuid[]), public.rec_scope_need(text, uuid) from public, anon, authenticated;
 
 do $$
 declare r record; d text; body int; o oid; rec text := 'array(select zq.employee_id from public.%s zq where zq.id = %s)';
@@ -404,9 +440,6 @@ begin
     ('transfer_save', 'array[nullif(p->>''employee'', '''')::uuid] || array(select zq.employee_id from public.sponsor_transfers zq where zq.id = p_id)', false),
     -- his account
     ('link_staff_login', 'array[p_employee]', false), ('staff_login_prepare', 'array[p_employee]', false), ('invite_member', 'array[p_employee]', false), ('reset_staff_password', 'array[p_employee]', false),
-    ('set_member_access', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
-    ('custom_role_assign', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
-    ('member_branch_set', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
     ('staff_password_dismiss', format(rec, 'staff_password_requests', 'p_id'), false),
     -- by a record of his
     ('att_approve_ot', format(rec, 'attendance', 'p_id'), false), ('att_ot_to_comp', format(rec, 'attendance', 'p_att'), false),
@@ -444,5 +477,110 @@ begin
     d := regexp_replace(d, '\mdeclare ', 'declare sc uuid[] := public.branch_scope(p_company); mine uuid := public.my_employee(p_company); ');
     execute regexp_replace(d, '(select \* into e from public\.employees where company_id = p_company and emp_no = trim\(coalesce\(r->>''emp_no'', ''''\)\))', '\1 and (sc is null or branch_id = any(sc) or id = mine)');
   end loop;
+end $$;
+-- reading a person, a user, a branch or a record by its number: the same question first
+do $$
+declare r record; d text; body int; o oid; l text;
+begin
+  for r in select * from (values
+    ('annual_leave_balance', 'emps_scope_need(array[p_emp], true)'), ('clearance_status', 'emps_scope_need(array[p_emp], true)'), ('comp_balance', 'emps_scope_need(array[p_emp], true)'), ('emp_annual_days', 'emps_scope_need(array[p_emp], true)'),
+    ('ot_year_hours', 'emps_scope_need(array[p_emp], true)'), ('sick_preview', 'emps_scope_need(array[p_emp], true)'), ('per_diem_rate', 'emps_scope_need(array[p_emp], true)'), ('staff_email', 'emps_scope_need(array[p_employee], true)'),
+    ('eos_for_employee', 'emps_scope_need(array[p_emp])'), ('pen_preview', 'emps_scope_need(array[p_emp])'), ('petty_open', 'emps_scope_need(array[p_employee])'), ('issue_letter', 'emps_scope_need(array[p_emp])'), ('kiosk_pin_set', 'emps_scope_need(array[p_emp])'),
+    ('key_issue', 'emps_scope_need(array[p_emp])'), ('vehicle_out', 'emps_scope_need(array[nullif(p->>''employee'', '''')::uuid])'), ('support_save', 'emps_scope_need(array[nullif(p->>''employee_id'', '''')::uuid])'),
+    ('set_member_access', 'users_scope_need(p_company, array[p_user])'), ('custom_role_assign', 'users_scope_need(p_company, array[p_user])'), ('member_branch_set', 'users_scope_need(p_company, array[p_user])'),
+    ('att_device_save', 'branches_scope_need(array[p_branch] || array(select zq.branch_id from public.att_devices zq where zq.id = p_id))'), ('att_device_delete', 'rec_scope_need(''att_devices'', p_id)'),
+    ('ground_end', 'rec_scope_need(''guard_rounds'', p_round)'), ('housing_ticket_act', 'rec_scope_need(''housing_tickets'', p_id)'), ('hse_act', 'rec_scope_need(''hse_assess'', p_id)'), ('hse_done', 'rec_scope_need(''hse_assess'', p_id)'), ('hse_review', 'rec_scope_need(''hse_assess'', p_id)'),
+    ('maint_part_issue', 'rec_scope_need(''maint_orders'', p_order)'), ('mpass_cancel', 'rec_scope_need(''material_passes'', p_id)'), ('pen_grievance_dates', 'rec_scope_need(''penalties'', p_id)'), ('support_claim_save', 'rec_scope_need(''support_programs'', p_program)'),
+    ('early_disc_info', 'branches_scope_need(array(select zq.branch_id from public.sales_invoices zq where zq.id = p_doc) || array(select zq.branch_id from public.purchase_bills zq where zq.id = p_doc))'),
+    ('pay_with_discount', 'branches_scope_need(array(select zq.branch_id from public.sales_invoices zq where zq.id = p_doc) || array(select zq.branch_id from public.purchase_bills zq where zq.id = p_doc))'),
+    ('void_sales_invoice', 'rec_scope_need(''sales_invoices'', p_id)'), ('prepay_apply', 'branches_scope_need(array(select zq.branch_id from public.sales_invoices zq where zq.id in (p_invoice, p_prepay)))'), ('void_purchase_bill', 'rec_scope_need(''purchase_bills'', p_id)'),
+    ('dropship_deliver', 'rec_scope_need(''purchase_orders'', p_po)'), ('grn_post', 'rec_scope_need(''purchase_orders'', p_order)'), ('po_cancel', 'rec_scope_need(''purchase_orders'', p_id)'), ('po_confirm', 'rec_scope_need(''purchase_orders'', p_order)'), ('catalog_po', 'rec_scope_need(''requests'', p_request)'),
+    ('blanket_close', 'rec_scope_need(''sales_blankets'', p_blanket)'), ('blanket_release', 'rec_scope_need(''sales_blankets'', p_blanket)'), ('capa_from_ticket', 'rec_scope_need(''service_tickets'', p_ticket)'), ('ticket_asset_set', 'rec_scope_need(''service_tickets'', p_ticket)'),
+    ('cs_rma_invoice', 'rec_scope_need(''cs_rma'', p_rma)'), ('cs_rma_replace', 'rec_scope_need(''cs_rma'', p_rma)'), ('consign_set', 'rec_scope_need(''warehouses'', p_wh)'), ('warehouse_set_default', 'rec_scope_need(''warehouses'', p_id)'),
+    -- whoever the request is waiting for, or who already decided on it, reads its steps
+    ('request_timeline', 'emps_scope_need(array(select zq.employee_id from public.requests zq where zq.id = p_id and not coalesce(public.can_act(zq, zq.route[zq.step + 1]), false) and not exists(select 1 from public.request_actions za where za.request_id = zq.id and za.actor = (select auth.uid()))), true)'),
+    ('payroll_prepare_continue', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_ot_fill', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_ot_requests', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_sign', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_return', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_solo_approve', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_approve', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payroll_mark_paid', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('commission_to_payroll', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('bonus_plan_pay', 'all_scope_need(array(select zq.employee_id from public.bonus_lines zq where zq.plan_id = p_plan))'),
+    ('review_approve', 'all_scope_need(array(select zq.employee_id from public.salary_review_lines zq where zq.review_id = p_review))'),
+    ('review_cycle_add', 'all_scope_need(array(select zq.id from public.employees zq where zq.company_id = (select zc.company_id from public.review_cycles zc where zc.id = p_cycle) and zq.end_date is null))'),
+    ('wage_week_approve', 'all_scope_need(array(select zq.employee_id from public.wage_week_lines zq where zq.week_id = p_week))'),
+    ('wage_week_mark_paid', 'all_scope_need(array(select zq.employee_id from public.wage_week_lines zq where zq.week_id = p_week))'),
+    ('payroll_prepare', 'all_scope_need(array(select zq.id from public.employees zq where zq.company_id = p_company and (zq.end_date is null or zq.end_date >= make_date(p_year, p_month, 1)) and (p_group is null or zq.pay_group_id = p_group)))'),
+    ('review_create', 'all_scope_need(array(select zq.id from public.employees zq where zq.company_id = p_company and zq.end_date is null))'),
+    ('start_review_cycle', 'all_scope_need(array(select zq.id from public.employees zq where zq.company_id = p_company and zq.end_date is null))'),
+    ('jd_approve', 'branches_scope_need(array(select nullif(zl->>''br'', '''')::uuid from public.journal_drafts zq, jsonb_array_elements(zq.lines) zl where zq.id = p_id and zq.created_by is distinct from (select auth.uid())))'),
+    ('jd_delete', 'branches_scope_need(array(select nullif(zl->>''br'', '''')::uuid from public.journal_drafts zq, jsonb_array_elements(zq.lines) zl where zq.id = p_id and zq.created_by is distinct from (select auth.uid())))'),
+    ('pay_oc_lock', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
+    ('pay_oc_approve', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
+    ('pay_oc_mark_paid', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
+    ('pay_oc_fill', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run))'),
+    ('payslip_mail_list', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payslip_mail_mark', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('payslip_mail_queue', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('gosi_recon', 'all_scope_need(array(select zq.employee_id from public.payroll_lines zq where zq.run_id = p_run))'),
+    ('bonus_plan_calc', 'all_scope_need(array(select zq.employee_id from public.bonus_lines zq where zq.plan_id = p_plan))'),
+    ('review_summary', 'all_scope_need(array(select zq.employee_id from public.salary_review_lines zq where zq.review_id = p_review))'),
+    ('pay_oc_fill_final', 'all_scope_need(array(select zq.employee_id from public.pay_oc_lines zq where zq.run_id = p_run) || array(select zq.employee_id from public.final_settlements zq where zq.id = p_settlement))'),
+    ('pay_oc_fill_settlement', 'emps_scope_need(array[p_emp])'),
+    ('order_cancel', 'rec_scope_need(''sales_orders'', p_id)'),
+    ('order_invoice', 'rec_scope_need(''sales_orders'', p_order)'),
+    ('quote_decide', 'rec_scope_need(''sales_orders'', p_id)'),
+    ('quote_link_get', 'rec_scope_need(''sales_orders'', p_id)'),
+    ('quote_to_order', 'rec_scope_need(''sales_orders'', p_id)'),
+    ('delivery_post', 'rec_scope_need(''sales_orders'', p_order)'),
+    ('crm_link_quote', 'rec_scope_need(''sales_orders'', p_quote)'),
+    ('po_budget', 'rec_scope_need(''purchase_orders'', p_order)'),
+    ('po_bill', 'rec_scope_need(''purchase_orders'', p_order)'),
+    ('consign_settle', 'rec_scope_need(''warehouses'', p_wh)'),
+    ('cs_rma_vendor', 'rec_scope_need(''cs_rma'', p_rma)'),
+    ('bad_debt_writeoff', 'rec_scope_need(''sales_invoices'', p_invoice)'),
+    ('grn_void', 'branches_scope_need(array(select zo.branch_id from public.goods_receipts zq join public.purchase_orders zo on zo.id = zq.order_id where zq.id = p_id))'),
+    ('trial_balance_full', 'branches_scope_need(case when p_branch is not null then array[p_branch] else array(select zq.id from public.branches zq where zq.company_id = p_company) end)'),
+    ('member_grant_set', 'users_scope_need(p_company, array[p_user])'),
+    ('it_asset_assign', 'emps_scope_need(array[p_emp])'),
+    ('it_asset_return', 'emps_scope_need(array(select zq.employee_id from public.it_assets zq where zq.id = p_asset))'),
+    ('fleet_fine_save', 'emps_scope_need(array[nullif(p->>''emp'', '''')::uuid])'),
+    ('fleet_acc_save', 'emps_scope_need(array[nullif(p->>''emp'', '''')::uuid])'),
+    ('leave_blackout_save', 'branches_scope_need(array[nullif(p_row->>''branch'', '''')::uuid])'),
+    ('metric_alert_save', 'branches_scope_need(array[nullif(p->>''branch_id'', '''')::uuid])'),
+    ('report_outsider_save', 'branches_scope_need(array[nullif(p->>''branch_id'', '''')::uuid])'),
+    ('blanket_save', 'branches_scope_need(array[nullif(p_doc->>''branch'', '''')::uuid])'),
+    ('onboard_template_save', 'branches_scope_need(array[nullif(p->>''branch_id'', '''')::uuid])'),
+    ('succession_save', 'emps_scope_need(array[nullif(p_doc->>''incumbent'', '''')::uuid] || array(select (zq->>''emp'')::uuid from jsonb_array_elements(coalesce(p_doc->''successors'', ''[]'')) zq))'),
+    ('opening_post', 'branches_scope_need(array(select zq.id from public.branches zq where zq.company_id = p_company))'),
+    ('expense_flags', 'emps_scope_need(array(select zq.employee_id from public.requests zq where zq.id = p_request and not coalesce(public.can_act(zq, zq.route[zq.step + 1]), false) and not exists(select 1 from public.request_actions za where za.request_id = zq.id and za.actor = (select auth.uid()))), true)'),
+    ('request_budget', 'emps_scope_need(array(select zq.employee_id from public.requests zq where zq.id = p_request and not coalesce(public.can_act(zq, zq.route[zq.step + 1]), false) and not exists(select 1 from public.request_actions za where za.request_id = zq.id and za.actor = (select auth.uid()))), true)'),
+    ('pr_budget', 'emps_scope_need(array(select zq.employee_id from public.requests zq where zq.id = p_request and not coalesce(public.can_act(zq, zq.route[zq.step + 1]), false) and not exists(select 1 from public.request_actions za where za.request_id = zq.id and za.actor = (select auth.uid()))), true)')
+  ) v(fn, st) loop
+    select p.oid, g.lanname into strict o, l from pg_proc p join pg_language g on g.oid = p.prolang where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
+    d := pg_get_functiondef(o); continue when d ~ '(emps|all|users|branches|rec)_scope_need\(';
+    body := position('AS $function$' in d);
+    if body = 0 or l = 'plpgsql' and substr(d, body) !~* '\mbegin\M' then raise exception '0366: % is not as expected', r.fn; end if;
+    if l = 'sql' then d := left(d, body + length('AS $function$') - 1) || E'\n  select public.' || r.st || ';   -- 0366' || substr(d, body + length('AS $function$'));
+    else d := left(d, body - 1) || regexp_replace(substr(d, body), '\mbegin\M', 'begin' || E'\n  perform public.' || replace(r.st, '\', '\\') || ';   -- 0366', 'i'); end if;
+    execute d;
+  end loop;
+  -- the dashboard of HR: the lists by name (leave balances, overtime near the limit, compensatory hours) are of his branches
+  d := pg_get_functiondef('public.hr_dashboard(uuid)'::regprocedure);
+  if d !~ 'sc uuid' then
+    if (length(d) - length(replace(d, 'where e.company_id = p_company and (e.end_date is null or e.end_date >= td) and ', ''))) / length('where e.company_id = p_company and (e.end_date is null or e.end_date >= td) and ') <> 3 then raise exception '0366: hr_dashboard is not as expected'; end if;
+    execute replace(regexp_replace(d, '\mdeclare ', 'declare sc uuid[] := public.branch_scope(p_company); '), 'where e.company_id = p_company and (e.end_date is null or e.end_date >= td) and ', 'where e.company_id = p_company and (sc is null or e.branch_id = any(sc)) and (e.end_date is null or e.end_date >= td) and '); end if;
+  -- the gate of the customer tickets, and the files of a request (asked inside a rule: an answer, not a refusal)
+  d := pg_get_functiondef('public.cs_can_ticket(uuid)'::regprocedure);
+  if d !~ 'branches_scope_ok' then
+    if d !~ 'select public\.fin_can\(t\.company_id, ''sales''\)' then raise exception '0366: cs_can_ticket is not as expected'; end if;
+    execute replace(replace(d, 'select public.fin_can(t.company_id, ''sales'')', 'select public.branches_scope_ok(array[t.branch_id]) and (public.fin_can(t.company_id, ''sales'')'), 'public.cs_my_team_ids()))', 'public.cs_my_team_ids())))'); end if;
+  d := pg_get_functiondef('public.request_files_can(uuid)'::regprocedure);
+  if d !~ 'emps_scope_ok' then
+    if d !~ 'q\.kind <> ''leave''\s+and' then raise exception '0366: request_files_can is not as expected'; end if;
+    execute regexp_replace(d, 'q\.kind <> ''leave''\s+and', 'q.kind <> ''leave'' and (public.emps_scope_ok(array[q.employee_id], true) or coalesce(public.can_act(q, q.route[q.step + 1]), false)) and'); end if;
 end $$;
 notify pgrst, 'reload schema';

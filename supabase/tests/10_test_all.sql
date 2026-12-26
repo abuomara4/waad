@@ -15565,7 +15565,8 @@ select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_objec
 reset role; update public.employee_documents set expiry_date = current_date + 200 where id = :'dl9'; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
 select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'em9' || $$', 'km', 9000))$$, 'أقل من آخر قراءة', 'vehicles (0309): the odometer does not go back');
 select public.vehicle_out(:'vh9', jsonb_build_object('employee', :'em9', 'km', 10050, 'note', 'خدش في الباب الخلفي')) as vho9 \gset
-select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'ek9' || $$'))$$, 'مسلّمة', 'vehicles (0309): one holder at a time');
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'em9' || $$'))$$, 'مسلّمة', 'vehicles (0309): one holder at a time');
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'ek9' || $$'))$$, 'خارج فروعك', 'vehicles (0366): nor to a person of another branch');
 reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
 select t.err($$select public.vehicle_ack('$$ || :'vho9' || $$')$$, 'بانتظار إقرارك', 'vehicles (0309): only the holder acknowledges');
 reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
@@ -24403,7 +24404,7 @@ reset role;
 -- rounds of the whole company, things rather than people (rooms, keys, cars), the caller's own record, and what checks inside the function it calls.
 select t.ok(x.l is null, 'limited HR (0366): every HR function that writes an employee''s record asks whose branch he is in', x.l) from (
   select string_agg(p.proname, ' ' order by p.proname) l from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.prosrc ~ '''hr''' and p.prosrc !~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branches|unscoped_cos|emps_scope_need'
+    and p.prosrc ~ '''hr''' and p.prosrc !~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branches|unscoped_cos|_scope_need|_scope_ok'
     and p.proname <> all('{apply_deemed_resignations,bonus_plan_pay,commission_to_payroll,field_privacy_set,grievance_submit,hire_candidate,ins_class_apply,key_issue,key_return,offer_hire,owner_password_reset,payroll_ot_fill,payroll_prepare,payroll_prepare_continue,pool_purge,review_create,review_cycle_add,room_cancel,start_review_cycle,vehicle_in,vehicle_out}'::text[])
     and exists(select 1 from regexp_matches(p.prosrc, '(?:update|insert into|delete from)\s+(?:public\.)?([a-z_0-9]+)', 'g') w join pg_class c on c.relname = w[1] and c.relnamespace = 'public'::regnamespace
                  where c.relname = 'employees' or exists(select 1 from pg_attribute a where a.attrelid = c.oid and a.attname in ('employee_id','emp_id','emp') and not a.attisdropped))) x;
