@@ -1346,7 +1346,7 @@ function navItems() {
     if (can('coa') || can('ledger')) it.push({ h: '#/coa', t: 'دليل الحسابات' });
     if (can('je')) it.push({ h: '#/bankrec', t: 'التسوية البنكية' });
     if (can('je') || can('reports')) it.push({ h: '#/assets', t: 'الأصول الثابتة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' });   // «زائدة» 2026-12-22: maintenance sits with the assets (manufacturing links to it)
-    if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }, { h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
+    if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }); if (can('reports')) it.push({ h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
     if (can('sales') || can('purch')) it.push({ h: '#/cheques', t: 'الشيكات' });
     if (can('je')) it.push({ h: '#/petty', t: 'العُهد النقدية' });
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
@@ -1355,12 +1355,12 @@ function navItems() {
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     // 0286: the finance gaps (statements, provisions, assets, budgets, close, treasury, netting, controls, auditor pack)
-    if (can('reports') || can('coa')) it.push({ h: '#/fs', t: 'القوائم المالية' }, { h: '#/segments', t: 'التقارير القطاعية' }, { h: '#/eps', t: 'ربحية السهم' });   // 0320: IFRS 8, IAS 33
+    if (can('reports')) it.push({ h: '#/fs', t: 'القوائم المالية' }, { h: '#/segments', t: 'التقارير القطاعية' }, { h: '#/eps', t: 'ربحية السهم' });   // 0320: IFRS 8, IAS 33
     if (can('je')) it.push({ h: '#/cards', t: 'بطاقات الشركة الائتمانية' });   // 0320
     if (can('sales') || can('je')) it.push({ h: '#/lessor', t: 'عقود التأجير (المؤجر)' });   // 0320
     if (can('je') || has('owner', 'admin', 'finance')) it.push({ h: '#/eosprov', t: 'مخصص مكافأة نهاية الخدمة' });
     if (can('je') || can('reports')) it.push({ h: '#/assetops', t: 'عمليات الأصول' }, { h: '#/closetasks', t: 'مهام الإقفال والتسويات' });
-    if (can('reports')) it.push({ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }, { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
+    if (can('reports')) it.push(...(can('sales') && can('purch') ? [{ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }] : []), { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
     if (can('reports') || can('coa')) it.push({ h: '#/budgetctl', t: 'رقابة الموازنة' });
     if (can('reports') || can('je')) it.push({ h: '#/treasury', t: 'الخزينة والسيولة' });
     if (can('jepost')) it.push({ h: '#/bankrules', t: 'قواعد المطابقة البنكية' });
@@ -1859,8 +1859,8 @@ const ROUTE_ALSO = { '#/crmlost': ['mkt'], '#/leadforms': ['mkt'], '#/agreements
 // 0371: pages that ask for more than their department's permission. Used for the links inside other pages: a link to a page the person cannot
 // open is no link for him (dashboards and reports sent marketing to the bank matching, sales to the profit and loss)
 const ROUTE_ONLY = { '#/swot': () => has('owner', 'admin'), '#/limits': () => has('owner', 'admin'), '#/branches': () => has('owner', 'admin', 'hr', 'finance'), '#/restsetup': () => has('owner', 'admin', 'finance'),
-  '#/bankmatch': () => can('je'), '#/bankrec': () => can('je'), '#/journal': () => can('je') || can('ledger') || can('reports'), '#/monthclose': () => can('reports'), '#/spend': () => can('reports'), '#/periods': () => has('owner', 'admin', 'finance'),
-  '#/employees': () => isHR() || hrCan('hr_emp'), '#/payroll': () => isHR() || has('finance') || hrCan('hr_pay'), '#/predict/finance': () => can('reports'), '#/audit': () => typeof grcAny === 'function' && grcAny(), '#/dash/branches': () => can('reports'), '#/report': q => /(^|&)v=an(&|$)/.test(q) || (typeof dashKeys === 'function' && dashKeys().length > 0),
+  '#/bankmatch': () => can('je'), '#/dims': () => can('je'), '#/subledger': () => can('reports') && can('sales') && can('purch'), '#/bankrec': () => can('je'), '#/journal': () => can('je') || can('ledger') || can('reports'), '#/monthclose': () => can('reports'), '#/spend': () => can('reports'), '#/periods': () => has('owner', 'admin', 'finance'),
+  '#/employees': () => isHR() || hrCan('hr_emp'), '#/penalties': () => isHR() || has('finance') || hrCan('hr_disc'), '#/companydocs': () => typeof coCan === 'function' && coCan(), '#/payroll': () => isHR() || has('finance') || hrCan('hr_pay'), '#/predict/finance': () => can('reports'), '#/audit': () => typeof grcAny === 'function' && grcAny(), '#/dash/branches': () => can('reports'), '#/report': q => /(^|&)v=an(&|$)/.test(q) || (typeof dashKeys === 'function' && dashKeys().length > 0),
   '#/reports': q => /(^|&)r=(is|bs|cf|tb)(&|$)/.test(q) ? can('reports') : can('reports') || can('vat') || can('ledger') || can('sales') || can('purch') };
 function mayOpen(href) {
   const [path, q = ''] = String(href).split('?'), key = path.split('/').slice(0, 2).join('/'), only = ROUTE_ONLY[path] || ROUTE_ONLY[key], tk = TIER_ROUTES[key];

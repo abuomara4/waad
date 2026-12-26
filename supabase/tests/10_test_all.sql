@@ -24358,6 +24358,166 @@ reset role;
 select t.ok(not has_function_privilege('anon', 'public.scoped_emps()', 'execute') and not has_function_privilege('anon', 'public.scoped_branches()', 'execute') and not has_function_privilege('anon', 'public.employees_file_check(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.employees_one_id()', 'execute'), 'stage (0366): closed to the public');
 
+-- ---------- 0371 START: what the trial company found in marketing, service, IT, legal, projects and the public pages (own company) ----------
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000071' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@371.test' from generate_series(1, 14) g on conflict do nothing;
+\set o71 '00000000-0000-0000-0000-000000007101'
+\set ad71 '00000000-0000-0000-0000-000000007102'
+\set it71 '00000000-0000-0000-0000-000000007103'
+\set lg71 '00000000-0000-0000-0000-000000007104'
+\set cs71 '00000000-0000-0000-0000-000000007105'
+\set mk71 '00000000-0000-0000-0000-000000007106'
+\set pj71 '00000000-0000-0000-0000-000000007107'
+\set e71 '00000000-0000-0000-0000-000000007108'
+\set bm71 '00000000-0000-0000-0000-000000007109'
+\set x71 '00000000-0000-0000-0000-000000007110'
+\set sl71 '00000000-0000-0000-0000-000000007111'
+\set au71 '00000000-0000-0000-0000-000000007112'
+create function pg_temp.as71(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as71(:'x71') \g /dev/null
+set role authenticated;
+select public.create_company('منشأة أخرى 371', '300000000037103', '1010037102') as x_71 \gset
+select pg_temp.as71(:'o71') \g /dev/null
+select public.create_company('منشأة التجربة 371', '300000000037113', '1010037101') as c71 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) select :'c71', '71' || lpad(g::text, 2, '0'), 'زميل تجربة ' || g, '2024-01-01', 5000 from generate_series(1, 30) g;
+insert into public.members(company_id, user_id, role, employee_id) select :'c71', ('00000000-0000-0000-0000-0000000071' || v.u)::uuid, v.r, e.id
+  from (values ('02','itadmin','7102'), ('03','employee','7103'), ('04','employee','7104'), ('05','employee','7105'), ('06','accountant','7106'), ('07','accountant','7107'), ('08','employee','7108'), ('11','accountant','7111')) v(u, r, n)
+  join public.employees e on e.company_id = :'c71' and e.emp_no = v.n;
+insert into public.members(company_id, user_id, role) values (:'c71', :'bm71', 'employee');
+insert into public.member_perms(company_id, user_id, perm) values (:'c71', :'mk71', 'mkt'), (:'c71', :'pj71', 'proj'), (:'c71', :'sl71', 'sales');
+insert into public.it_team(company_id, user_id) values (:'c71', :'it71');
+insert into public.legal_team(company_id, user_id) values (:'c71', :'lg71');
+insert into public.cs_teams(company_id, name) values (:'c71', 'فريق الخدمة') returning id as ct71 \gset
+insert into public.cs_team_members(company_id, team_id, employee_id) select :'c71', :'ct71', id from public.employees where company_id = :'c71' and emp_no = '7105';
+insert into public.gov_bodies(company_id, name, kind) values (:'c71', 'مجلس الإدارة', 'board') returning id as gb71 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c71', :'gb71', 'عضو من الخارج', 'member', :'bm71');
+insert into public.parties(company_id, kind, name, phone) values (:'c71', 'customer', 'عميل الحملة', '0551237788'), (:'c71', 'supplier', 'مورد القطع', null);
+select id as cu71 from public.parties where company_id = :'c71' and name = 'عميل الحملة' \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c71', 'SV71', 'خدمة 371', 'service', 100, 15) returning id as sv71 \gset
+set role authenticated;
+-- names only
+select pg_temp.as71(:'it71') \g /dev/null
+select t.ok((select count(*) = 1 from public.employees where company_id = :'c71') and (select count(*) = 30 and count(user_id) = 8 from public.staff_names(:'c71') where id is not null), 'names (0371): IT reads his own file only, and everybody by name');
+select t.ok((select string_agg(full_name, ',' order by full_name) = 'المالك,عضو من الخارج' from public.staff_names(:'c71') where id is null), 'names (0371): the owner and an outside board member by name, not by a code');
+select t.ok((select array_agg(user_id order by user_id) = array[:'o71', :'ad71', :'it71']::uuid[] from public.staff_names(:'c71') where it), 'names (0371): who works at the IT desk');
+select pg_temp.as71(:'lg71') \g /dev/null
+select t.ok((select count(*) = 32 from public.staff_names(:'c71')), 'names (0371): legal');
+select pg_temp.as71(:'cs71') \g /dev/null
+select t.ok((select count(*) = 32 from public.staff_names(:'c71')), 'names (0371): customer service');
+select pg_temp.as71(:'mk71') \g /dev/null
+select t.ok((select count(*) = 32 from public.staff_names(:'c71')), 'names (0371): marketing');
+select pg_temp.as71(:'pj71') \g /dev/null
+select t.ok((select count(*) = 32 from public.staff_names(:'c71')) and (select count(*) = 30 from public.project_people(:'c71')), 'names (0371): projects');
+select pg_temp.as71(:'e71') \g /dev/null
+select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501', 'names (0371): not for a plain employee');
+select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): nor the customers');
+select t.err($$select public.it_replies('$$ || :'c71' || $$')$$, '42501', 'IT desk (0371): nor the count of replies');
+select pg_temp.as71(:'x71') \g /dev/null
+select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501', 'names (0371): not for another company');
+select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): not for another company');
+select t.err($$select * from public.marketing_summary('$$ || :'c71' || $$')$$, '42501|غير مشمول', 'marketing (0371): not for another company');
+select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"rma":[],"case":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
+-- the service agent
+select pg_temp.as71(:'cs71') \g /dev/null
+select t.ok((select x->'customers'->0->>'name' = 'عميل الحملة' and x->'customers'->0->>'tail' = '7788' and x::text !~ '0551237788' and x->'suppliers'->0->>'name' = 'مورد القطع' and x->'items' @> '[{"code":"SV71"}]' from public.cs_pick(:'c71') x)
+  and (select count(*) = 0 from public.parties where company_id = :'c71'), 'service (0371): an agent picks the customer, the item and the supplier by name, without their files or the whole phone');
+select t.ok((select count(*) filter (where (x->>'cs')::boolean) = 1 and count(*) = 30 from jsonb_array_elements(public.cs_people(:'c71')) x), 'service (0371): the team is marked in the list of assignees');
+select public.ticket_save(:'c71', null, jsonb_build_object('party', :'cu71', 'subject', 'جهاز لا يعمل 371', 'kind', 'repair', 'assigned', (select id from public.staff_names(:'c71') where emp_no = '7105'))) as tk71 \gset
+select t.ok((select party_id = :'cu71' from public.service_tickets where id = :'tk71') and (public.cs_alerts(:'c71')->>'mine_new')::int = 1, 'service (0371): the ticket carries the customer, and the agent is told of it');
+-- the IT desk
+select pg_temp.as71(:'e71') \g /dev/null
+select public.it_ticket_new(:'c71', 'access', 'low', 'medium', 'كلمة المرور لا تعمل 371', 'x') as ti71 \gset
+select pg_temp.as71(:'ad71') \g /dev/null
+select t.ok((select count(*) = 1 from public.it_tickets where id = :'ti71'), 'IT desk (0371): the IT manager sees the tickets');
+select public.it_ticket_update(:'ti71', 'waiting', :'it71', null) \g /dev/null
+select t.ok((select first_response_at is not null and paused_at is not null from public.it_tickets where id = :'ti71') and public.it_replies(:'c71') = 0, 'IT desk (0371): his first answer stops the response clock');
+select public.it_ticket_note(:'ti71', 'جرب الآن') \g /dev/null
+select t.ok((select status = 'waiting' from public.it_tickets where id = :'ti71'), 'IT desk (0371): a note of the team wakes nothing');
+select pg_temp.as71(:'e71') \g /dev/null
+select public.it_ticket_note(:'ti71', 'ما زالت لا تعمل') \g /dev/null
+select t.ok((select status = 'in_progress' and paused_at is null from public.it_tickets where id = :'ti71'), 'IT desk (0371): the employee answers: the ticket goes back to work and its clock runs');
+select pg_temp.as71(:'it71') \g /dev/null
+select t.ok(public.it_replies(:'c71') = 1, 'IT desk (0371): and whoever has it is told');
+select public.it_ticket_note(:'ti71', 'نعمل عليها') \g /dev/null
+select t.ok(public.it_replies(:'c71') = 0, 'IT desk (0371): until he answers');
+-- the search of the whole system reads as the person himself
+select t.ok((select x->'it'->0->>'id' = :'ti71' and (x->'it'->0->>'desk')::boolean from public.quick_find_more(:'c71', 'كلمه المرور') x), 'search (0371): IT finds a ticket, whatever the spelling of its last letter');
+select pg_temp.as71(:'lg71') \g /dev/null
+insert into public.legal_cases(company_id, no, title, kind, our_role, employee_id) select :'c71', 'CASE-7101', 'دعوى عمالية 371', 'labor', 'defendant', id from public.staff_names(:'c71') where emp_no = '7120' returning id as lc71 \gset
+select t.ok((select x->'case'->0->>'id' = :'lc71' and jsonb_array_length(x->'it') = 0 from public.quick_find_more(:'c71', '371') x), 'search (0371): legal finds the case and no ticket');
+select pg_temp.as71(:'cs71') \g /dev/null
+select t.ok((select x->'ticket'->0->>'id' = :'tk71' and jsonb_array_length(x->'case') = 0 from public.quick_find_more(:'c71', '٣٧١') x), 'search (0371): service finds its ticket by Arabic digits, and no legal case');
+select t.ok(public.quick_find_more(:'c71', 'x') = '{}'::jsonb, 'search (0371): one letter is no question');
+-- marketing
+select pg_temp.as71(:'mk71') \g /dev/null
+insert into public.marketing_campaigns(company_id, name, channel, status, spent) values (:'c71', 'حملة 371', 'google', 'active', 400) returning id as cp71 \gset
+select public.lead_form_save(:'c71', jsonb_build_object('name', 'نموذج 371', 'campaign', :'cp71', 'owner', :'sl71', 'consent', 'أوافق على التواصل')) as lf71 \gset
+select t.err($$select public.lead_form_save('$$ || :'c71' || $$', '{"name":"x y","campaign":"$$ || :'c71' || $$"}')$$, 'الحملة غير موجودة', 'lead form (0371): a campaign of the company only');
+select t.err($$select public.lead_form_save('$$ || :'c71' || $$', '{"name":""}')$$, 'اكتب اسم النموذج', 'lead form (0371): the empty name in words');
+select public.lead_form_save(:'c71', jsonb_build_object('id', :'lf71', 'name', 'نموذج 371', 'owner', :'sl71', 'consent', 'أوافق على التواصل')) \g /dev/null
+select t.ok((select campaign_id = :'cp71' from public.lead_forms where id = :'lf71'), 'lead form (0371): a page from before this release does not empty the campaign');
+select key as lk71 from public.lead_forms where id = :'lf71' \gset
+reset role; set role anon; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select t.ok(public.lead_form_submit(:'lk71', '{"name":"زائر 371","phone":"٠٥٥١٢٣٤٥٦٧","consent":true}') is not null, 'lead form (0371): a mobile typed in Arabic digits is taken');
+select t.err($$select public.lead_form_submit('$$ || :'lk71' || $$', '{"name":"زائر","phone":"هاتف","consent":true}')$$, 'رقم الجوال غير صحيح', 'lead form (0371): letters are not a mobile');
+reset role; select pg_temp.as71(:'sl71') \g /dev/null
+set role authenticated;
+select t.ok((select phone = '0551234567' and campaign_id = :'cp71' and owner_id = :'sl71' and consent_at is not null from public.crm_leads where company_id = :'c71' and prospect = 'زائر 371'), 'lead form (0371): the lead carries its campaign and the person in charge');
+-- expected, invoiced, collected
+insert into public.crm_leads(company_id, title, party_id, campaign_id, value, stage) values (:'c71', 'فرصة أولى', :'cu71', :'cp71', 18000, 'won'), (:'c71', 'فرصة ثانية لنفس العميل', :'cu71', :'cp71', 500, 'new');
+select t.ok((select revenue = 18000 and invoiced = 0 and collected = 0 and roi_real = -100 from public.marketing_summary(:'c71')), 'campaign (0371): a guess of 18,000 is not income');
+select public.post_sales_invoice(:'c71', jsonb_build_object('party', :'cu71', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'sv71', 'qty', 10, 'price', 100)))) as in71 \gset
+select public.record_payment(:'c71', jsonb_build_object('direction', 'in', 'party', :'cu71', 'invoice', :'in71', 'amount', 650, 'date', public.riyadh_today(), 'account', '1120')) \g /dev/null
+select pg_temp.as71(:'mk71') \g /dev/null
+select t.ok((select invoiced = 1000 and collected = 650 and roi_real = 150 and leads = 3 from public.marketing_summary(:'c71')), 'campaign (0371): marketing sees 1,000 invoiced without VAT and 650 collected, once for two leads of one customer', (select row_to_json(m)::text from public.marketing_summary(:'c71') m));
+select t.ok((select sum(n) = 3 from public.crm_summary(:'c71')), 'marketing (0371): the opportunities page opens with the marketing permission');
+select t.err($$select public.crm_summary('$$ || :'x_71' || $$')$$, '42501|غير مشمول', 'marketing (0371): only of his own company');
+-- a repair is billed up to what was approved, for a company too
+select pg_temp.as71(:'sl71') \g /dev/null
+select public.cs_rma_save(:'c71', null, jsonb_build_object('party', :'cu71', 'item', :'sv71', 'qty', 1, 'kind', 'repair', 'fault', 'x')) as rm71 \gset
+reset role; update public.parties set buyer_type = 'business' where id = :'cu71'; set role authenticated;
+select public.cs_rma_quote_send(:'rm71', '{"work":"تغيير لوحة","days":3,"amount":345}') as rq71 \gset
+select public.cs_rma_quote_decide(:'rq71', true, 'phone', 'المسؤول', null) \g /dev/null
+reset role; update public.cs_rma set labor_charge = 400 where id = :'rm71'; set role authenticated;
+select t.err($$select public.cs_rma_invoice('$$ || :'rm71' || $$')$$, 'أعلى مما وافق عليه العميل', 'repair (0371): 460 is not billed on an approval of 345');
+select t.ok((select invoice_id is null from public.cs_rma where id = :'rm71') and (select count(*) = 1 from public.sales_invoices where company_id = :'c71'), 'repair (0371): and nothing was posted');
+reset role; update public.cs_rma set labor_charge = 300 where id = :'rm71'; set role authenticated;
+select public.cs_rma_invoice(:'rm71') as iv71 \gset
+select t.ok((select total = 345 from public.sales_invoices where id = :'iv71'), 'repair (0371): 300 and its VAT is');
+-- the shop
+select pg_temp.as71(:'o71') \g /dev/null
+reset role; update public.items set shop = true where id = :'sv71'; update public.companies set shop_key = md5('371') where id = :'c71'; set role anon; select pg_temp.as71('') \g /dev/null
+\set ln71 '[{"item":"' :sv71 '","qty":1}]'
+select t.err($$select public.shop_order(md5('371'), '', '0559876543', '', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^اكتب اسمك$', 'shop (0371): the empty name in words');
+select t.err($$select public.shop_order(md5('371'), 'مشتر', '12', '', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^رقم الجوال غير صحيح$', 'shop (0371): a wrong mobile in words');
+select t.err($$select public.shop_order(md5('371'), 'مشتر', '0559876543', 'abc', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^البريد الإلكتروني غير صحيح$', 'shop (0371): a wrong e-mail in words');
+select t.ok(public.shop_order(md5('371'), 'مشتر', '٠٥٥-٩٨٧ ٦٥٤٣', '', '', '', '', :'ln71', true, null, '{"buyer":"business"}') like 'WEB-%', 'shop (0371): Arabic digits and dashes are taken');
+reset role;
+select t.ok((select phone = '055 987 6543' from public.shop_orders where company_id = :'c71'), 'shop (0371): and kept as digits');
+-- the training copy, the legal request, the auditor whose access ended
+insert into public.shifts(company_id, name, start_time, end_time, break_min, flex, core_start, core_end, req_min) values (:'c71', 'مرنة 371', '07:00', '19:00', 60, true, '10:00', '14:00', 480);
+insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days, std) select :'c71', 'أسبوع مضغوط 371', '08:00', '18:30', 30, work_days[1:4], 'w' from public.shifts where company_id = :'c71' and cardinality(work_days) >= 4 limit 1;
+set role authenticated; select pg_temp.as71(:'o71') \g /dev/null
+select public.sandbox_create(:'c71') is not null as sb71 \gset
+reset role;
+select t.ok((select flex and core_start = '10:00' and req_min = 480 from public.shifts s join public.companies c on c.id = s.company_id where c.sandbox_of = :'c71' and s.name = 'مرنة 371')
+  and (select std = 'w' from public.shifts s join public.companies c on c.id = s.company_id where c.sandbox_of = :'c71' and s.name = 'أسبوع مضغوط 371'), 'training copy (0371): a flexible shift and a compressed week come as they are');
+insert into public.audit_access(company_id, auditor, email, from_date, to_date, expires_on, active) values (:'c71', 'مكتب مراجعة', 'u12@371.test', '2026-01-01', '2026-12-31', public.riyadh_today() + 30, false);
+update auth.users set email_confirmed_at = now() where id = :'au71';
+select set_config('request.jwt.claims', json_build_object('sub', :'au71', 'email', 'u12@371.test')::text, false), pg_temp.as71(:'au71') \g /dev/null
+set role authenticated;
+select t.ok(public.my_audit_access() = '[]'::jsonb and public.my_audit_ended() = 'منشأة التجربة 371', 'outside auditor (0371): told that his access has ended, and nothing else');
+select set_config('request.jwt.claims', '', false), pg_temp.as71(:'e71') \g /dev/null
+select t.ok(public.my_audit_ended() is null, 'outside auditor (0371): nobody else is told');
+select t.err($$select public.legal_request_open('$$ || :'c71' || $$', 'consultation', 'مراجعة عقد', 'x', public.riyadh_today() - 1)$$, 'مضى', 'legal request (0371): not needed yesterday');
+select t.ok(public.legal_request_open(:'c71', 'consultation', 'مراجعة عقد', 'x', public.riyadh_today()) is not null, 'legal request (0371): today is fine');
+reset role;
+select t.ok(not exists(select 1 from unnest(array['staff_names','cs_pick','it_replies','quick_find_more','my_audit_ended','marketing_summary','names_ok','require_fin_any','lat_digits']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('anon', p.oid, 'execute'))
+  and not has_function_privilege('authenticated', 'public.names_ok(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.require_fin_any(uuid, text[])', 'execute')
+  and not exists(select 1 from pg_proc where proname = 'c71_patch'), 'trial findings (0371): closed to visitors, the helpers to everybody');
+-- ---------- 0371 END ----------
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

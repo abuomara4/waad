@@ -327,7 +327,7 @@ async function assetActions(a, box) {
 VIEWS['#/budgetctl'] = async (page, arg, q) => {
   if (!(can('reports') || can('coa'))) return fgDeny(page);
   const t = q.get('t') || 'ctl', y = +(q.get('y') || today().slice(0, 4)), acc = await accounts(), an = {}; acc.forEach(a => an[a.code] = a.name);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('رقابة الموازنة'))}</h1></div></div>${fgSeg([['ctl', 'المستهلك والالتزامات'], ['rev', 'المناقلات والتعديلات'], ['br', 'موازنة الفروع'], ['dim', 'موازنة الأبعاد التحليلية'], ['sub', 'موازنات الأقسام'], ['cap', 'الموازنة الرأسمالية']], t, '#/budgetctl')}<div id="bcb"></div>`;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('رقابة الموازنة'))}</h1></div></div>${fgSeg([['ctl', 'المستهلك والالتزامات'], ['rev', 'المناقلات والتعديلات'], ...(can('reports') ? [['br', 'موازنة الفروع']] : []), ['dim', 'موازنة الأبعاد التحليلية'], ['sub', 'موازنات الأقسام'], ['cap', 'الموازنة الرأسمالية']], t, '#/budgetctl')}<div id="bcb"></div>`;
   const b = $('#bcb', page), ccs = await ccList(), cn = id => id ? ccName(ccs.find(c => c.id === id)) : tr('المنشأة');
   try {
     if (t === 'ctl') { const x = await db.rpc('budget_control', { p_company: S.cid, p_date: today() }), mgr = has('owner', 'admin', 'finance');
@@ -622,7 +622,7 @@ VIEWS['#/auditpack'] = async (page, arg, q) => {
   if (!(can('reports') || has('owner', 'admin', 'finance'))) return fgDeny(page);
   const t = q.get('t') || 'req';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('حزمة المدقق الخارجي'))}</h1><div class="muted small">${esc(tr('طلبات المدقق ومستنداتها، والقيود التي يقترحها، والجداول التفصيلية لكل بند، وخطابات المصادقة. صلاحية اطلاع المدقق تُمنح من صفحة المدقق الخارجي.'))}</div></div><a class="btn" href="#/audit">${esc(tr('المدقق الخارجي'))}</a></div>
-    ${fgSeg([['req', 'طلبات المدقق'], ['adj', 'القيود المقترحة'], ['lead', 'الجداول التفصيلية'], ['conf', 'خطابات المصادقة']], t, '#/auditpack')}<div id="apb"></div>`;
+    ${fgSeg([['req', 'طلبات المدقق'], ['adj', 'القيود المقترحة'], ['lead', 'الجداول التفصيلية'], ...(can('sales') && can('purch') ? [['conf', 'خطابات المصادقة']] : [])], t, '#/auditpack')}<div id="apb"></div>`;
   const b = $('#apb', page);
   try {
     if (t === 'req') { const [rs, mem] = await Promise.all([db.get('audit_requests', { company_id: 'eq.' + S.cid, order: 'created_at' }), memberNames()]); const un = id => { const x = (mem || []).find(u => u.user_id === id); return x ? (x.name || x.email) : ''; };

@@ -2090,7 +2090,7 @@ with sync_playwright() as pw:
     o.fill('#dlg input[name=title]', 'عميل من المعرض'); o.fill('#dlg input[name=prospect]', 'شركة النور'); o.fill('#dlg input[name=value]', '24000')
     o.select_option('#dlg select[name=campaign_id]', label='حملة معرض الرياض'); modal_ok(o)
     o.wait_for_selector('#cwon'); ok(sql("select source from crm_leads where title='عميل من المعرض'") == 'campaign', 'attributing a lead to a campaign sets its source to «campaign»')
-    o.click('#cwon'); o.wait_for_timeout(500)
+    o.click('#cwon'); modal_ok(o); o.wait_for_timeout(500)   # 0371: asks for the deal's value first
     res = sql("select count(*)||'|'||count(*) filter (where stage='won')||'|'||coalesce(sum(value) filter (where stage='won'),0) from crm_leads where campaign_id=(select id from marketing_campaigns where name='حملة معرض الرياض')")
     ok(res == '1|1|24000.00', 'campaign results roll up leads, won deals and revenue from the pipeline: ' + str(res))
     go(o, '#/marketing'); o.wait_for_selector('#app tbody'); ok('حملة معرض الرياض' in o.inner_text('#page'), 'the campaign and its results show on the marketing page')
@@ -5099,6 +5099,90 @@ with sync_playwright() as pw:
     o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.evaluate('drawBell()'); o66.wait_for_timeout(1500); ok(not [x for x in bad66 if 'price_pending' in x], 'stage (0366): an accountant\'s home asks nothing it is refused'); sqlx(f"update members set role='owner' where company_id='{c66}' and role='accountant'")
     ok(not o66.errors, 'stage (0366): no page errors ' + '; '.join(o66.errors)[:300]); o66.context.close()
     # ---------- 0366 END ----------
+    # ---------- 0371 START: marketing, service, IT, legal, projects: every ready permission opens its own pages (own company) ----------
+    shots71 = os.environ.get('SHOTS71')
+    def shot71(p, n):
+        if shots71: p.wait_for_timeout(250); p.screenshot(path=os.path.join(shots71, n + '.png'), full_page=False)
+    o71 = new_page(b); signup(o71, 'o371@test.sa'); o71.wait_for_selector('#cf', timeout=45000)
+    c71 = o71.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 371', p_vat: '300000000037113', p_cr: '1010037111' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c71}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) select '{c71}', '71' || lpad(g::text, 2, '0'), 'زميل تجربة ' || g, '2024-01-01', 5000 from generate_series(1, 30) g")
+    p71 = new_page(b); signup(p71, 'p371@test.sa'); p71.wait_for_selector('#cf', timeout=45000); u71 = sql("select id from auth.users where email='p371@test.sa'"); em71 = lambda n: sql(f"select id from employees where company_id='{c71}' and emp_no='{n}'")
+    ou71 = sql("select id from auth.users where email='o371@test.sa'"); sqlx(f"insert into members(company_id, user_id, role, employee_id) values ('{c71}', '{u71}', 'employee', '{em71('7102')}')")
+    sqlx(f"insert into cs_teams(company_id, name) values ('{c71}', 'فريق الخدمة')"); sqlx(f"insert into parties(company_id, kind, name, phone) values ('{c71}', 'customer', 'عميل 371', '0551237788'), ('{c71}', 'supplier', 'مورد 371', null)")
+    def as71(roles, perms=(), team=None):   # the same account in another job
+        sqlx(f"update members set role='{roles[0]}', extra_roles=array[{','.join(repr(r) for r in roles[1:])}]::text[] where company_id='{c71}' and user_id='{u71}'"); sqlx(f"delete from member_perms where company_id='{c71}' and user_id='{u71}'")
+        for t in ('it_team', 'legal_team', 'gov_team', 'grc_team'): sqlx(f"delete from {t} where company_id='{c71}' and user_id='{u71}'")
+        sqlx(f"delete from cs_team_members where company_id='{c71}'")
+        for x in perms: sqlx(f"insert into member_perms(company_id, user_id, perm) values ('{c71}', '{u71}', '{x}')")
+        if team == 'cs': sqlx(f"insert into cs_team_members(company_id, team_id, employee_id) select '{c71}', id, '{em71('7102')}' from cs_teams where company_id='{c71}'")
+        elif team: sqlx(f"insert into {team}(company_id, user_id) values ('{c71}', '{u71}')")
+        p71.goto(BASE + '/waad-app.html'); p71.wait_for_selector('#nav', state='attached', timeout=40000); p71.evaluate("waadReady()"); p71.wait_for_timeout(300)
+    OPEN71 = '''async h => { history.replaceState(null, '', location.pathname + '#' + h.slice(1)); await Promise.race([route(), new Promise(r => setTimeout(r, 15000))]); await new Promise(r => setTimeout(r, 60));
+      const pg = document.querySelector('#page'), t = pg.innerText.trim(), no = t.split('\\n').map(x => x.trim()).find(x => /^(هذه الصفحة ل|غير مصرح|لا تملك|هذه الشاشة ل|هذا القسم غير مشمول)/.test(x)) || (pg.querySelector('.err') && t.length < 400 ? t.slice(0, 150) : '');
+      return { no, l: [...new Set([...pg.querySelectorAll('a[href^="#/"]')].filter(a => a.offsetParent).map(a => a.getAttribute('href')))] }; }'''
+    TPL71 = o71.evaluate("ACCESS_TPL"); jobs71 = [(k, v[0], v[1], None) for k, v in TPL71.items()] + [('itadmin', ['employee', 'itadmin'], [], None), ('cs team', ['employee'], [], 'cs'), ('IT team', ['employee'], [], 'it_team'), ('legal team', ['employee'], [], 'legal_team'), ('board secretariat', ['employee'], [], 'gov_team')]
+    ok(len(jobs71) >= 15 and 'marketing' in TPL71, 'permissions (0371): every ready template is tried'); common71 = set()
+    for nm71, rl71, pm71, tm71 in jobs71:
+        as71(rl71, pm71, tm71); q71 = p71.evaluate("[...new Set(navItems().filter(i => i.h && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))).map(i => i.h))]"); bad71 = []; done71 = set(); links71 = []
+        for h in q71:
+            if nm71 != 'employee' and h in common71: continue
+            r = p71.evaluate(OPEN71, h); done71.add(h.split('?')[0])
+            if r['no']: bad71.append(h + ': ' + r['no'])
+            if re.match(r'#/(dash|report|mydash|crm|marketing|it|rma|tickets|idp|scmkpi|consumer)\b', h): links71 += [x for x in r['l'] if not re.search(r'[0-9a-f]{8}-|\d{4}-', x)]
+        for h in dict.fromkeys(links71):
+            if h.split('?')[0] in done71 or h.split('?')[0] in common71: continue
+            r = p71.evaluate(OPEN71, h); done71.add(h.split('?')[0])
+            if r['no']: bad71.append(h + ' (link): ' + r['no'])
+        if nm71 == 'employee': common71 = set(q71) | done71
+        ok(not bad71, 'permissions (0371): %s opens all %d pages of his menu and what they link to %s' % (nm71, len(q71), ' | '.join(bad71)[:500]))
+    # marketing: its own pages by address, the summary, and what was guessed beside what was invoiced
+    as71(['employee', 'accountant'], ['mkt']); sqlx(f"insert into marketing_campaigns(company_id, name, channel, status, spent) values ('{c71}', 'حملة 371', 'google', 'active', 400)"); cp71 = sql(f"select id from marketing_campaigns where company_id='{c71}'")
+    for h in ('#/crmlost', '#/leadforms', '#/marketing/' + cp71): ok(not p71.evaluate(OPEN71, h)['no'], 'marketing (0371): opens ' + h.split('/')[1])
+    ok(p71.evaluate("!dashKeys().includes('finance')") and 'هذه الصفحة' in p71.evaluate(OPEN71, '#/sales')['no'], 'marketing (0371): no empty finance dashboard, and the invoices stay closed')
+    go(p71, '#/leadforms'); p71.click('#s9ln'); p71.fill('#dlg input[name=name]', 'نموذج 371'); p71.select_option('#dlg select[name=campaign]', cp71); ok(p71.locator('#dlg select[name=owner] option').count() >= 3, 'lead form (0371): the person in charge is chosen among the users'); p71.select_option('#dlg select[name=owner]', u71); shot71(p71, 'leadform'); modal_ok(p71)
+    ok(sql(f"select campaign_id::text || owner_id from lead_forms where company_id='{c71}'") == cp71 + u71, 'lead form (0371): saved with its campaign and its person')
+    k71 = sql(f"select key from lead_forms where company_id='{c71}'"); sql(f"select lead_form_submit('{k71}', '{{\"name\":\"زائر 371\",\"phone\":\"٠٥٥١٢٣٤٥٦٧\"}}')")
+    ok('نماذج الموقع: 1' in p71.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"), 'lead form (0371): the bell tells of the new request')
+    go(p71, '#/crm'); p71.locator('#page tbody tr, #page [data-lead], #page .kcard').filter(has_text='زائر 371').first.click(); p71.wait_for_selector('#cwon'); p71.click('#cwon'); p71.fill('#dlg input[name=value]', '18000'); modal_ok(p71); p71.wait_for_timeout(400)
+    ok(sql(f"select stage || value::int from crm_leads where company_id='{c71}'") == 'won18000', 'opportunity (0371): winning it asks for its value first')
+    go(p71, '#/marketing'); t71 = p71.inner_text('#page'); shot71(p71, 'marketing'); ok('القيمة المتوقعة' in t71 and 'المفوتر' in t71 and 'المحصل' in t71 and '-100' in t71, 'campaign (0371): 18,000 expected, nothing invoiced, the return is worked out from the invoices')
+    # the service agent
+    as71(['employee'], [], 'cs'); go(p71, '#/tickets'); p71.click('#tkn'); p71.wait_for_selector('#dlg #tkp'); ok('عميل 371' in p71.inner_text('#dlg #tkp'), 'service (0371): an agent chooses the customer'); shot71(p71, 'ticket_new')
+    p71.select_option('#dlg #tkp', label='عميل 371'); p71.fill('#dlg input[name=s]', 'جهاز لا يعمل'); modal_ok(p71); p71.wait_for_selector('#tkf2'); t71 = p71.inner_text('#page'); ok('عميل 371' in t71 and 'staff' not in t71 and 'من موظف' in t71, 'service (0371): the ticket names him, and its log is in words')
+    go(p71, '#/rma'); ok(p71.evaluate("(() => { const a = document.querySelector('#page nav.tabs:not(.ctabs) a'), s = getComputedStyle(a); return parseFloat(s.paddingLeft) >= 8 && getComputedStyle(document.querySelector('#page nav.tabs:not(.ctabs) a.on')).fontWeight >= 600; })()"), 'service (0371): the filters look like tabs, the chosen one marked')
+    # the IT desk: names, the lost buttons, the lists that kept nothing
+    as71(['employee']); it71 = p71.evaluate("db.rpc('it_ticket_new', { p_company: S.cid, p_category: 'access', p_impact: 'low', p_urgency: 'medium', p_subject: 'كلمة المرور 371', p_body: 'x' })")
+    sqlx(f"update it_tickets set status='resolved', resolution='أعيدت كلمة المرور', resolved_at=now() where id='{it71}'"); go(p71, '#/myit?id=' + it71); p71.wait_for_selector('#dlg[open] #itro'); shot71(p71, 'it_reopen'); ok(location_hash(p71) == '#/myit', 'IT desk (0371): a link to one ticket opens it once')
+    p71.click('#itro'); p71.wait_for_selector('#dlg input[name=why]'); p71.fill('#dlg input[name=why]', 'ما زالت لا تعمل'); modal_ok(p71); ok(sql(f"select status from it_tickets where id='{it71}'") == 'open', 'IT desk (0371): the employee reopens his ticket from its dialog')
+    sqlx(f"insert into it_software(company_id, name, kind, owner_emp) values ('{c71}', 'برنامج 371', 'subscription', '{em71('7120')}')"); as71(['employee', 'itadmin']); go(p71, '#/it?id=' + it71); p71.wait_for_selector('#dlg[open] #ita')
+    a71 = p71.evaluate("[...document.querySelectorAll('#dlg #ita option')].map(o => o.textContent)"); shot71(p71, 'it_ticket'); ok(len(a71) == 3 and not [x for x in a71 if re.fullmatch(r'[0-9a-f]{8}', x)] and 'زميل تجربة 2' in a71, 'IT desk (0371): assigned to the people of IT, by name %s' % a71); p71.keyboard.press('Escape')
+    go(p71, '#/it?t=software'); p71.locator('#page tr[data-row]').filter(has_text='برنامج 371').first.click(); p71.wait_for_selector('#dlg select[name=own]'); ok(p71.evaluate("document.querySelector('#dlg select[name=own]').selectedOptions[0].textContent.includes('زميل تجربة 20')") and p71.locator('#dlg select[name=own] option').count() >= 30, 'IT desk (0371): a colleague outside the team is in the list'); p71.fill('#dlg [name=notes]', 'x'); modal_ok(p71)
+    ok(sql(f"select owner_emp from it_software where company_id='{c71}'") == em71('7120'), 'data loss (0371): saving a licence keeps the person responsible')
+    # the same when his name cannot be read at all, and when a list arrives empty
+    as71(['employee'], [], 'legal_team'); p71.evaluate("db.ins('legal_cases', { company_id: S.cid, no: 'CASE-7101', title: 'دعوى 371', kind: 'labor', our_role: 'defendant' })"); sqlx(f"update legal_cases set employee_id='{em71('7125')}', party_id=(select id from parties where company_id='{c71}' and kind='customer') where company_id='{c71}'")
+    p71.route('**/rpc/staff_names', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); go(p71, '#/home'); p71.evaluate("delete cache.names"); go(p71, '#/legal?t=cases'); p71.locator('#page tr[data-row]').filter(has_text='CASE-7101').first.click(); p71.wait_for_selector('#dlg[open] textarea'); shot71(p71, 'case_kept')
+    ok('خارج قائمتك' in p71.evaluate("[...document.querySelectorAll('#dlg select')].map(s => (s.selectedOptions[0] || {}).textContent).join('|')"), 'data loss (0371): a person the reader may not name is said to be saved, not shown as «—»'); p71.locator('#dlg textarea').last.fill('ملاحظة 371'); modal_ok(p71)
+    ok(sql(f"select employee_id::text || (party_id is not null) from legal_cases where company_id='{c71}'") == em71('7125') + 'true', 'data loss (0371): saving a note keeps the employee and the customer of a legal case'); p71.unroute('**/rpc/staff_names')
+    k71 = p71.evaluate("(() => { const d = document.createElement('div'), u = 'aaaaaaaa-0000-4000-8000-000000000001'; d.innerHTML = '<select>' + none(u) + '</select><select>' + opt('x', 'أول', u) + '</select><select>' + none('') + opt('x', 'أول', '') + '</select>'; document.body.append(d); return new Promise(r => setTimeout(() => { r([...d.querySelectorAll('select')].map(s => s.value)); d.remove(); }, 30)); })()")
+    ok(k71 == ['aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', ''], 'data loss (0371): an empty list and a list without the saved value both keep it, a new form stays empty %s' % k71)
+    # the search
+    o71.reload(); o71.wait_for_selector('#nav', state='attached', timeout=25000); sqlx(f"insert into it_team(company_id, user_id) values ('{c71}', '{ou71}') on conflict do nothing"); sqlx(f"insert into projects(company_id, no, name) values ('{c71}', 'PRJ-7101', 'مشروع برج التلال')")
+    def find71(q): o71.keyboard.press('Control+k'); o71.wait_for_selector('#dlg[open] #gsq'); o71.fill('#gsq', q); o71.wait_for_timeout(900); t = o71.inner_text('#gsr'); o71.keyboard.press('Escape'); o71.wait_for_timeout(150); return t
+    ok('مشروع برج التلال' in find71('برج') and 'كلمة المرور 371' in find71('كلمه المرور') and 'الرواتب' in find71('payroll'), 'search (0371): finds a project, an IT ticket and a page by its English name')
+    # projects: the booking of people has its own page, and everybody can be chosen
+    as71(['employee', 'accountant'], ['proj']); go(p71, '#/resbook'); p71.wait_for_selector('#bkn'); ok('حجز الموارد والسعة' in p71.inner_text('#page h1'), 'projects (0371): the booking of people opens'); go(p71, '#/bookings'); ok(p71.locator('#bkb').count() == 0, 'projects (0371): apart from the customers\' appointments')
+    go(p71, '#/projects'); p71.wait_for_selector('#nprj'); p71.click('#nprj'); p71.wait_for_selector('#dlg select[name=manager_id]'); ok(p71.locator('#dlg select[name=manager_id] option').count() >= 30, 'projects (0371): the manager is chosen among all 30 people'); p71.keyboard.press('Escape')
+    # the outside board member, and nothing declared for him
+    sqlx(f"insert into gov_bodies(company_id, name, kind) values ('{c71}', 'مجلس الإدارة', 'board')"); as71(['employee']); sqlx(f"update members set employee_id=null where company_id='{c71}' and user_id='{u71}'"); sqlx(f"insert into gov_members(company_id, body_id, name, role, user_id) select '{c71}', id, 'عضو من الخارج', 'member', '{u71}' from gov_bodies where company_id='{c71}'")
+    p71.reload(); p71.wait_for_selector('#nav', state='attached', timeout=25000); go(p71, '#/home'); p71.wait_for_selector('#bmhome'); shot71(p71, 'board_home'); ok(p71.locator('#nav a[href="#/board"]').count() == 1, 'board (0371): an outside member finds his portal in the menu and at home')
+    go(p71, '#/board'); p71.wait_for_selector('[data-dsc]'); p71.click('[data-dsc]'); p71.wait_for_selector('#dlg input[name=c]'); ok(p71.locator('#dlg input[name=c]:checked').count() == 0, 'board (0371): the disclosure opens with nothing chosen'); p71.click('#mok'); p71.wait_for_selector('#merr .err'); ok('اختر' in p71.inner_text('#merr') and sql(f"select count(*) from gov_disclosures where company_id='{c71}'") == '0', 'board (0371): and is not signed empty'); p71.keyboard.press('Escape')
+    # the owner beside a named audit team; words, not the database's English; a tapped tab on a small phone
+    sqlx(f"insert into grc_team(company_id, user_id, area) values ('{c71}', '{u71}', 'audit')"); go(o71, '#/iaudit?t=plan'); o71.wait_for_selector('#gpu, #grcb .card'); ok('دون تعديل' in o71.inner_text('#page') and o71.locator('#page #grcb .btn.pri:visible').count() == 0, 'internal audit (0371): the owner reads, and no form is offered that would be refused')
+    w71 = o71.evaluate("['null value in column \"title\" of relation \"it_vulns\" violates not-null constraint', 'new row for relation \"shop_orders\" violates check constraint \"shop_orders_name_check\"', 'function public.x(uuid) does not exist', 'numeric field overflow'].map(arMsg)"); ok(all(re.search('[ء-ي]', x) and not re.search('[a-z]{3}', x) for x in w71), 'errors (0371): the database\'s English never reaches the screen')
+    m71 = o71; m71.set_viewport_size({'width': 320, 'height': 568}); go(m71, '#/it'); m71.wait_for_timeout(600); m71.evaluate("scrollTo(0, 0)"); go(m71, '#/it?t=software'); m71.wait_for_timeout(900); shot71(m71, 'it_320'); ok(m71.evaluate("scrollY > 300 && document.querySelector('#itbody').getBoundingClientRect().top < innerHeight"), 'phone (0371): a tapped tab shows its content at 320 px'); ok(m71.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'phone (0371): nothing sticks out sideways')
+    ok(not (o71.errors + [x for x in p71.errors if '404' not in x]), 'services (0371): no page errors ' + '; '.join(o71.errors + p71.errors)[:400]); [x.context.close() for x in (o71, p71)]
+    # ---------- 0371 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
