@@ -28446,6 +28446,323 @@ delete from auth.users where id = :'k80';
 select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false) \g /dev/null
 -- ===== 0380 END =====
 
+-- ---------- 0378 START ----------
+-- ================= 0378: payrolls of two months open at once: each day, fine, earlier unpaid day and advance once, in any order; what is entered after the draft is said (findings H) =================
+create function t.run88(p_co uuid, p_m date) returns uuid language sql as $$ select public.payroll_prepare(p_co, extract(year from p_m)::int, extract(month from p_m)::int) $$;
+create function t.ok88(p_run uuid) returns void language plpgsql as $$ begin update public.payroll_runs set hr_ok_at = now(), hr_ok_by = (select auth.uid()), fin_ok_at = now(), fin_ok_by = (select auth.uid()) where id = p_run; perform public.payroll_approve(p_run); update public.payroll_runs set approved_at = clock_timestamp() where id = p_run; end $$;
+-- one employee over three months (z closed; a, b by the order given): overtime, lateness, absence, two unpaid days of z entered late, a fine, leave paid in advance.
+-- The order: p = prepared, a = approved, m = marked paid, f = the person recalculated, x = approved the way it was before 0378 (no check). Undone afterwards; it answers through an exception
+create function t.mx88(p_cut int, p_ord text) returns jsonb language plpgsql as $f$
+declare u uuid := gen_random_uuid(); c uuid; e uuid; s uuid; q uuid; r uuid; ra uuid; rb uuid; op text; n int := 0; v int := 0; er text := ''; d text; a date := (date_trunc('month', public.riyadh_today()) - interval '2 months')::date; b date := (date_trunc('month', public.riyadh_today()) - interval '1 month')::date; z date := (date_trunc('month', public.riyadh_today()) - interval '3 months')::date;
+begin
+  insert into auth.users(id, email) values (u, u || '@test'); perform set_config('request.jwt.claim.sub', u::text, true);
+  c := public.create_company('منشأة ' || left(u::text, 8), '3' || lpad((abs(hashtext(u::text)))::text, 13, '0') || '3', '1' || lpad((abs(hashtext(u::text)) % 1000000000)::text, 9, '0'));
+  update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = c;
+  update public.companies set payroll_cutoff = p_cut, att_enabled = true, att_start = z, att_deduct_late = true where id = c;
+  insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (c, 'مكتب', '08:00', '17:00', '{0,1,2,3,4}', 10, 60, true) returning id into s;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (c, '1', 'موظف الترتيب', '1000003781', true, 'm', '2023-01-01', 6000, 1500, 500) returning id into e;
+  insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) select c, e, g::date, s, public.riyadh_ts(g::date, '08:00'), public.riyadh_ts(g::date, '17:00'), 'hr' from generate_series(z, public.riyadh_today() - 1, interval '1 day') g where extract(dow from g) between 0 and 4;
+  r := t.run88(c, z); perform t.ok88(r);
+  update public.attendance set ot_min = 90, extra_min = 90 where employee_id = e and day in (t.day81(a, 1), t.day81(a, 2), t.day81(a + 21, 1)); update public.attendance set late_min = 35 where employee_id = e and day in (t.day81(a + 12, 1), t.day81(a + 12, 2)); update public.attendance set ot_min = 60, extra_min = 60, late_min = 25 where employee_id = e and day = t.day81(b, 3);
+  delete from public.attendance where employee_id = e and day in (t.day81(a + 6, 1), t.day81(b + 9, 1), t.day81(z, 4), t.day81(z, 5));
+  insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, decided_at) select c, e, 'leave', 'unpaid', 'approved', k, k, 1, now() - interval '1 day' from unnest(array[t.day81(z, 4), t.day81(z, 5)]) k;
+  insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) values (c, e, 'O08', a, a, 2, 'd2', 333.33, 'applied', a + 1);
+  insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, decided_at) values (c, e, 'leave', 'annual', 'approved', t.day81(a + 2, 1), t.day81(a + 2, 1), 1, now() - interval '1 day') returning id into q;
+  insert into public.leave_advances(company_id, employee_id, request_id, from_date, to_date, days, daily, amount, status) values (c, e, q, t.day81(a + 2, 1), t.day81(a + 2, 1), 1, 266.67, 266.67, 'paid');
+  foreach op in array string_to_array(p_ord, ' ') loop
+    r := case when right(op, 1) = 'A' then ra else rb end;
+    begin
+      if op = 'pA' then ra := t.run88(c, a); update public.payroll_runs set prepared_at = clock_timestamp() where id = ra; elsif op = 'pB' then rb := t.run88(c, b); update public.payroll_runs set prepared_at = clock_timestamp() where id = rb;
+      elsif op like 'a_' then perform t.ok88(r); elsif op like 'm_' then perform public.payroll_mark_paid(r); elsif op like 'f_' then perform public.payroll_refresh(r, array[e]);
+      elsif op like 'x_' then update public.payroll_runs set hr_ok_at = now(), hr_ok_by = u, fin_ok_at = now(), fin_ok_by = u where id = r; update public.payroll_runs set status = 'approved', approved_at = clock_timestamp(), att_from = (select ps from public.payroll_period(c, year, month)), att_to = (select pe from public.payroll_period(c, year, month)) where id = r; end if;
+      if left(op, 1) in ('p', 'f') then v := v + jsonb_array_length(public.payroll_check(case when right(op, 1) = 'A' then ra else rb end)->'changed') + jsonb_array_length(public.payroll_check(case when right(op, 1) = 'A' then ra else rb end)->'stale'); end if;
+    exception when others then if sqlerrm like '%إعادة الاحتساب%' then n := n + 1; else er := er || op || ':' || sqlerrm || ' '; end if; end;
+  end loop;
+  select jsonb_build_object('sum', jsonb_build_array(sum(l.late_deduction), sum(l.att_absence), sum(l.absence), sum(l.penalty_fine), sum(l.leave_paid)), 'ot', sum(l.overtime), 'net', sum(l.net), 'refused', n, 'fresh', v, 'err', er,
+    'twice', (select coalesce(jsonb_object_agg(w.kind, w.amount), '{}') from public.payroll_twice(c) w)) into er from public.payroll_lines l join public.payroll_runs y on y.id = l.run_id where l.employee_id = e and y.status <> 'draft';
+  raise exception 'undo' using errcode = 'P0098', detail = er;
+exception when sqlstate 'P0098' then get stacked diagnostics d = pg_exception_detail; return d::jsonb;
+end $f$;
+create table t.mxr88 as select k cut, o ord, t.mx88(k, o) x from unnest(array[null, 21]) k, unnest(array['pA aA pB aB', 'pA aA mA pB aB', 'pA pB aA aB fB aB', 'pA pB aA mA aB pB aB', 'pB pA aA fB aB', 'pA pB aB aA fA aA', 'pB aB pA aA', 'pA pB fA fB aA aB fB aB']) o;
+select t.ok(count(*) = 16 and bool_and(m.x->'sum' is not distinct from r.x->'sum' or (select max(abs(p.v::numeric - q.v::numeric)) from jsonb_array_elements_text(m.x->'sum') with ordinality p(v, i) join jsonb_array_elements_text(r.x->'sum') with ordinality q(v, i) using (i)) <= 0.02) and bool_and(abs((m.x->>'net')::numeric - (r.x->>'net')::numeric) <= 0.03 and abs((m.x->>'ot')::numeric - (r.x->>'ot')::numeric) <= 0.02 and m.x->>'err' = ''),
+  'two payrolls (0378): in eight orders, with a cutoff day and without, each amount is taken once, as when one month closes before the next begins', string_agg(coalesce(m.cut::text, '') || m.ord || m.x::text, ' ')) from t.mxr88 m join t.mxr88 r on r.cut is not distinct from m.cut and r.ord = 'pA aA pB aB';
+select t.ok(bool_and((x->>'refused')::int = case when ord in ('pA pB aA aB fB aB', 'pA pB aA mA aB pB aB', 'pA pB aB aA fA aA', 'pA pB fA fB aA aB fB aB') then 1 else 0 end), 'two payrolls (0378): refused once where a line holds what another has counted, and only there', string_agg(ord || x::text, ' ')) from t.mxr88;
+select t.ok(bool_and((x->>'fresh')::int = 0 and x->'twice' = '{}'), 'two payrolls (0378): a line just worked out is never named, and nothing is listed as counted twice', string_agg(ord || x::text, ' ')) from t.mxr88;
+-- the way it was: December's figures again in January. The list for HR finds exactly the difference
+create table t.mxo88 as select k cut, o ord, t.mx88(k, o) x from unnest(array[null, 21]) k, unnest(array['pA pB xA xB', 'pA pB xB xA', 'pB pA xA mA xB']) o;
+select t.ok(bool_and((r.x->>'net')::numeric - (m.x->>'net')::numeric > 500 and m.x->'twice' ?& array['ot', 'late', 'absent', 'unpaid', 'fine', 'adv']
+   and abs((r.x->>'net')::numeric - (m.x->>'net')::numeric - (select sum(case when key = 'ot' then -value::numeric else value::numeric end) from jsonb_each_text(m.x->'twice'))) <= 0.05), 'counted twice (0378): six kinds, and together they are the difference to the halala', string_agg(m.ord || m.x::text, ' ')) from t.mxo88 m join t.mxr88 r on r.cut is not distinct from m.cut and r.ord = 'pA aA pB aB';
+
+-- one company, step by step
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037801', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000037801', 'o378@test'), ('00000000-0000-0000-0000-000000037802', 'e378@test'), ('00000000-0000-0000-0000-000000037803', 'x378@test'), ('00000000-0000-0000-0000-000000037804', 'h378@test');
+select public.create_company('منشأة 378', '300000000037813', '1010037801') as c88 \gset
+update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = :'c88';
+select (date_trunc('month', public.riyadh_today()) - interval '2 months')::date a88, (date_trunc('month', public.riyadh_today()) - interval '1 month')::date b88 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+  select :'c88', i::text, 'موظف رقم ' || i, '100000378' || i, true, 'm', '2023-01-01', 6000, 1500, 500 from generate_series(1, 8) i;
+create function t.e88(p_n text) returns uuid language sql as $$ select e.id from public.employees e join public.companies c on c.id = e.company_id where c.name = 'منشأة 378' and e.emp_no = p_n $$; grant execute on all functions in schema t to authenticated;
+insert into public.members(company_id, user_id, role, employee_id) values (:'c88', '00000000-0000-0000-0000-000000037802', 'employee', t.e88('8')), (:'c88', '00000000-0000-0000-0000-000000037804', 'hr', t.e88('7'));
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) values (:'c88', t.e88('1'), 'O08', :'a88', :'a88', 2, 'd2', 533.33, 'applied', :'a88');
+select t.run88(:'c88', :'a88') ra88 \gset
+select t.ok88(:'ra88'); select public.payroll_mark_paid(:'ra88') is not null z \gset
+select t.run88(:'c88', :'b88') rb88 \gset
+select t.ok((select penalty_fine from public.payroll_lines where run_id = :'ra88' and employee_id = t.e88('1')) = 533.33 and (select penalty_fine from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('1')) = 0, 'fine (0378): taken by a payroll that is marked paid, it is not taken again by the next');
+-- entered after the draft was prepared: a last day, a leave without pay, a first day, somebody new, a last day before the month
+select public.payroll_set_line(:'rb88', t.e88('2'), 3, 250, 0) \gset
+update public.employees set end_date = :'b88'::date + 9, end_reason = 'agree' where id = t.e88('2');
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, decided_at) values (:'c88', t.e88('3'), 'leave', 'unpaid', 'approved', :'b88'::date + 3, :'b88'::date + 4, 2, clock_timestamp());
+update public.employees set hire_date = :'b88'::date + 14 where id = t.e88('4');
+update public.employees set end_date = :'a88'::date + 20, end_reason = 'agree' where id = t.e88('6');
+insert into public.salary_history(company_id, employee_id, effective_on, basic, housing, transport, gross, wage_change, reason) values (:'c88', t.e88('5'), :'b88'::date + 10, 9000, 1500, 500, 11000, true, 'زيادة');
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'c88', '9', 'موظف رقم 9', '1000003789', true, 'm', '2023-01-01', 6000, 1500, 500);
+select t.ok((select jsonb_object_agg(e.emp_no, y->'why') = '{"2": ["end"], "3": ["leave"], "4": ["hire"], "5": ["wage"], "6": ["end"], "9": ["new"]}' from jsonb_array_elements(x->'changed') y join public.employees e on e.id = (y->>'emp')::uuid) and x->'stale' = '[]', 'after the draft (0378): six people named, each with what changed', x::text) from (select public.payroll_check(:'rb88') x) z;
+select t.ok((select net from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('2')) > 7000, 'after the draft (0378): and no amount changes by itself');
+select t.eq(public.payroll_refresh(:'rb88', array[t.e88('2'), t.e88('3'), t.e88('4'), t.e88('5'), t.e88('6')]), 5, 'after the draft (0378): recalculated on request');
+select t.ok((select paid_days = 10 and gross = 2666.67 and overtime_hours = 3 and bonus = 250 from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('2')) and (select absence_days = 2 and absence = 533.33 from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('3'))
+  and (select paid_days = 16 from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('4')) and (select gross = round((8000 * 10 + 11000 * 20) / 30.0, 2) from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('5')) and not exists(select 1 from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('6')),
+  'after the draft (0378): ten days of 8,000 and what was typed kept; who left before the month is out of it', (select string_agg(row_to_json(l)::text, ' ') from public.payroll_lines l where run_id = :'rb88'));
+select t.run88(:'c88', :'b88') z \gset
+select t.ok(public.payroll_check(:'rb88')->'changed' = jsonb_build_array(jsonb_build_object('emp', t.e88('9'), 'why', jsonb_build_array('gap'))) and exists(select 1 from public.payroll_lines where run_id = :'rb88' and employee_id = t.e88('9')), 'after the draft (0378): prepared again, the new one is in, and only his month before without a payroll is named', public.payroll_check(:'rb88')::text);
+-- a signature is refused too, not only the approval
+select t.run88(:'c88', :'b88'::date + 40) rc88 \gset
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) values (:'c88', t.e88('3'), 'O08', :'b88', :'b88', 2, 'd2', 200, 'applied', :'b88');
+select t.run88(:'c88', :'b88') z \gset
+select t.run88(:'c88', :'b88'::date + 40) z \gset
+select t.ok88(:'rb88');
+select t.ok((select jsonb_array_length(y) = 1 and y->0->>'emp' = t.e88('3')::text and y->0->'why' = '["fine"]' and (y->0->'items'->0->>'amount')::numeric = 200 from (select public.payroll_check(:'rc88')->'stale' y) q), 'two payrolls (0378): the check names him and why', public.payroll_check(:'rc88')::text);
+select t.err($$select public.payroll_sign('$$ || :'rc88' || $$')$$, 'إعادة الاحتساب', 'two payrolls (0378): no signature on a payroll that takes a fine again');
+select t.err($$select public.payroll_solo_approve('$$ || :'rc88' || $$')$$, 'إعادة الاحتساب|مسؤولون', 'two payrolls (0378): nor in one step');
+select public.payroll_refresh(:'rc88', array[t.e88('3')]) z \gset
+select t.ok(public.payroll_sign(:'rc88') = 'hr', 'two payrolls (0378): recalculated, it is signed');
+-- fines cancelled before 0375
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on, griev_result) values (:'c88', t.e88('5'), 'O08', :'a88', :'a88', 2, 'd2', 253.34, 'overturned', :'a88', 'overturned') returning id as pf88 \gset
+alter table public.penalty_deductions disable trigger user; insert into public.penalty_deductions(run_id, penalty_id, amount) values (:'ra88', :'pf88', 253.34); alter table public.penalty_deductions enable trigger user;
+select t.ok(count(*) = 1 and max(amount) = 253.34 and not exists(select 1 from public.pay_retro_items where company_id = :'c88'), 'old fines (0378): listed for HR, and nothing given back by itself') from public.fines_unreturned(:'c88');
+select t.eq(public.fine_return_set(:'ra88', t.e88('5'), true), 253.34, 'old fines (0378): given back on HR''s word');
+select t.ok((select retro = 253.34 from public.payroll_lines where run_id = :'rc88' and employee_id = t.e88('5')) and not exists(select 1 from public.fines_unreturned(:'c88')), 'old fines (0378): in his next payroll, once');
+select t.err($$select public.fine_return_set('$$ || :'ra88' || $$', t.e88('5'), true)$$, 'اختيار غير صحيح', 'old fines (0378): not a second time');
+-- E3: a short shift while nobody has chosen how the hour is worked out; H3: the names of the cost centres for HR
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (:'c88', 'دوام كامل', '08:00', '17:00', '{0,1,2,3,4}', 10, 60, true);
+insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min) values (:'c88', 'مسائي قصير', '16:00', '20:00', '{0,1,2,3,4}', 10, 0) returning id as sh88 \gset
+update public.employees set shift_id = :'sh88' where id = t.e88('7');
+select t.eq((public.payroll_ready(:'rc88')->>'short_day')::int, 1, 'hour (0378): one person of a four-hour shift: the choice is pointed to');
+select public.hour_basis_set(:'c88', 'day8'); select t.eq((public.payroll_ready(:'rc88')->>'short_day')::int, 0, 'hour (0378): chosen, even the same: not said again');
+insert into public.cost_centers(company_id, code, name) values (:'c88', 'CC88', 'مركز الفرع');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037804', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.cost_center_names(:'c88') where code = 'CC88') and not exists(select 1 from public.cost_centers where company_id = :'c88'), 'cost centres (0378): HR picks one by name, the table stays closed');
+select t.err(q, '42501|مصرح|صلاحية|نفسك|بنفس', 'closed (0378): his own, ' || n) from (values ($$select public.fine_return_set('$$ || :'ra88' || $$', t.e88('7'), true)$$, 'a fine')) v(q, n);
+reset role;
+select t.err(q, '42501|مصرح|صلاحية', 'closed (0378): ' || w || ', ' || n) from (values ('00000000-0000-0000-0000-000000037802', 'a plain employee'), ('00000000-0000-0000-0000-000000037803', 'another company')) p(u, w) cross join lateral (select set_config('request.jwt.claim.sub', p.u, false)) s cross join (values
+  ($$select * from public.payroll_twice('$$ || :'c88' || $$')$$, 'counted twice'), ($$select * from public.fines_unreturned('$$ || :'c88' || $$')$$, 'old fines'), ($$select public.fine_return_set('$$ || :'ra88' || $$', t.e88('5'), true)$$, 'giving one back'), ($$select public.payroll_refresh('$$ || :'rc88' || $$', array[t.e88('5')])$$, 'recalculating'),
+  ($$select * from public.cost_center_names('$$ || :'c88' || $$')$$, 'the centres')) v(q, n);
+-- ---- the second review: a way out for one person, and every other door through which an amount went twice or was lost
+create function t.co88(p_cut int, p_n int) returns uuid language plpgsql as $f$
+declare u uuid := gen_random_uuid(); c uuid; s uuid; z date := (date_trunc('month', public.riyadh_today()) - interval '4 months')::date;
+begin
+  insert into auth.users(id, email) values (u, u || '@test'); perform set_config('request.jwt.claim.sub', u::text, false);
+  c := public.create_company('منشأة ' || left(u::text, 8), '3' || lpad((abs(hashtext(u::text)))::text, 13, '0') || '3', '1' || lpad((abs(hashtext(u::text)) % 1000000000)::text, 9, '0'));
+  update public.company_subscriptions set status = 'trial', modules = array['hr','finance'], plan = 'enterprise', max_employees = 500 where company_id = c; update public.companies set payroll_cutoff = p_cut, att_enabled = true, att_start = z, att_deduct_late = true where id = c;
+  insert into public.shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values (c, 'مكتب', '08:00', '17:00', '{0,1,2,3,4}', 10, 60, true) returning id into s;
+  insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport, created_at) select c, i::text, 'موظف رقم ' || i, '10000088' || lpad(i::text, 2, '0'), true, 'm', '2023-01-01', 6000, 1500, 500, now() - interval '1 year' from generate_series(1, p_n) i;
+  insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, source) select c, e.id, g::date, s, public.riyadh_ts(g::date, '08:00'), public.riyadh_ts(g::date, '17:00'), 'hr' from public.employees e, generate_series(z, public.riyadh_today() - 1, interval '1 day') g where e.company_id = c and extract(dow from g) between 0 and 4;
+  return c;
+end $f$;
+create function t.n88(p_co uuid, p_n text) returns uuid language sql as $$ select id from public.employees where company_id = p_co and emp_no = p_n $$;
+create function t.line88(p_run uuid, p_emp uuid) returns public.payroll_lines language sql as $$ select l from public.payroll_lines l where run_id = p_run and employee_id = p_emp $$;
+create function t.chk88(p_run uuid) returns text language sql as $$ select coalesce((select string_agg(e.emp_no || ':' || (y->>'why'), ' ' order by e.emp_no) from jsonb_array_elements(public.payroll_check(p_run)->'stale') y join public.employees e on e.id = (y->>'emp')::uuid), '') $$;
+select (:'a88'::date - interval '1 month')::date z88 \gset
+
+-- a last day inside a closed month (cutoff 21), withdrawn after it: his next line goes on from the day after, and the payroll is approved
+select t.co88(21, 3) d1 \gset
+update public.employees set end_date = :'b88'::date - 1, end_reason = 'resign' where id = t.n88(:'d1', '1');
+update public.attendance set late_min = 30 where employee_id = t.n88(:'d1', '1') and day in (t.day81(:'b88'::date - 9, 1), t.day81(:'b88', 2));
+insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, decided_at) values (:'d1', t.n88(:'d1', '1'), 'leave', 'unpaid', 'approved', :'b88'::date - 3, :'b88'::date - 2, 2, now());
+delete from public.attendance where employee_id = t.n88(:'d1', '1') and day between :'b88'::date - 3 and :'b88'::date - 2;
+select t.run88(:'d1', :'a88') r1 \gset
+select t.ok88(:'r1'); update public.employees set end_date = null, end_reason = null where id = t.n88(:'d1', '1');
+select t.run88(:'d1', :'b88') r2 \gset
+select t.ok((x).att_through = :'b88'::date - 1 and (x).late_min = 30 and (x).absence_days = 2 and (y).ot_from = :'b88' and (y).late_min = 30 and (y).absence_days = 0 and t.chk88(:'r2') = '', 'way out (0378): his last month ran to its end, then he stayed: the next line starts the day after, nothing twice', row_to_json(y)::text) from (select t.line88(:'r1', t.n88(:'d1', '1')) x, t.line88(:'r2', t.n88(:'d1', '1')) y) z;
+select t.ok88(:'r2'); select t.ok((select status from public.payroll_runs where id = :'r2') = 'approved', 'way out (0378): and everybody is paid');
+-- whatever stays named after the recalculation: HR's word with a reason, for the things shown only (a trigger here keeps 90 in his line that no item stands for)
+select t.co88(null, 3) d2 \gset
+select t.n88(:'d2', '2') k2 \gset
+create function t.keep88() returns trigger language plpgsql as $$ begin if new.employee_id = (select id from public.employees where company_id = (select company_id from public.payroll_runs where id = new.run_id) and emp_no = '2') and new.retro <> 90 and coalesce(current_setting('t.keep88', true), '') = new.run_id::text then new.arrears := new.arrears + 90; new.retro := 90; end if; return new; end $$;
+create trigger aa_keep88 before update on public.payroll_lines for each row execute function t.keep88();
+select t.run88(:'d2', :'b88') r3 \gset
+select t.run88(:'d2', :'b88'::date + 40) r4 \gset
+select set_config('t.keep88', :'r3', false); select public.payroll_refresh(:'r3', array[:'k2']::uuid[]) z \gset
+select x->'stale'->0->'items' i2 from (select public.payroll_check(:'r3') x) z \gset
+select t.ok(t.chk88(:'r3') = '2:["retro"]' and (:'i2'::jsonb->0->>'amount')::numeric = 90, 'way out (0378): an amount without its item is named with its amount', public.payroll_check(:'r3')::text);
+select t.err($$select t.ok88('$$ || :'r3' || $$')$$, 'سبب اعتماد بنده', 'way out (0378): refused, and the refusal says both ways out');
+select t.err($$select public.payroll_line_accept('$$ || :'r3' || $$', '$$ || :'k2' || $$', ' ', '$$ || :'i2' || $$')$$, 'اكتب سبب', 'way out (0378): not without a reason'); select t.err($$select public.payroll_line_accept('$$ || :'r3' || $$', t.n88('$$ || :'d2' || $$', '1'), 'سبب واضح', '[]')$$, 'اختيار غير صحيح', 'way out (0378): nor for somebody it does not concern');
+select t.err($$select public.payroll_line_accept('$$ || :'r3' || $$', '$$ || :'k2' || $$', 'سبب واضح', '[{"why":"retro","ref":"-","amount":80}]')$$, 'راجعه من جديد', 'way out (0378): nor for another amount than the one there');
+select public.payroll_line_accept(:'r3', :'k2', 'اتفاق مكتوب مع الموظف', :'i2');
+select t.ok(t.chk88(:'r3') = '' and x->>'reason' = 'اتفاق مكتوب مع الموظف' and x->>'by' is not null and x->'items'->0->>'why' = 'retro' and (x->'items'->0->>'amount')::numeric = 90, 'way out (0378): whoever approves sees the thing, its amount, who gave the word and why', x::text) from (select public.payroll_check(:'r3')->'words'->0 x) z;
+-- the word is for that 90 only: a fine taken by another payroll afterwards asks again (the reviewer's 210)
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) values (:'d2', :'k2', 'O08', :'b88', :'b88', 2, 'd2', 210, 'applied', :'b88');
+select public.payroll_refresh(:'r3', array[:'k2']::uuid[]) z \gset
+select x->'stale'->0->'items' i2 from (select public.payroll_check(:'r3') x) z \gset
+select public.payroll_line_accept(:'r3', :'k2', 'اتفاق مكتوب مع الموظف', :'i2'); select t.ok(t.chk88(:'r3') = '', 'way out (0378): the word given again with the fine in the line');
+select public.payroll_refresh(:'r4', array[:'k2']::uuid[]) z \gset
+select t.ok88(:'r4');
+select t.ok((select penalty_fine = 210 from public.payroll_lines where run_id = :'r4' and employee_id = :'k2') and t.chk88(:'r3') = '2:["fine", "retro"]' and (select y->>'amount' = '210.00' or (y->>'amount')::numeric = 210 from jsonb_array_elements(public.payroll_check(:'r3')->'stale'->0->'items') y where y->>'why' = 'fine'), 'way out (0378): the same fine taken by another payroll: the earlier word does not cover it', public.payroll_check(:'r3')::text);
+select t.err($$select t.ok88('$$ || :'r3' || $$')$$, 'إعادة الاحتساب', 'way out (0378): 210 is not deducted a second time');
+select x->'stale'->0->'items' i2 from (select public.payroll_check(:'r3') x) z \gset
+select t.err($$select public.payroll_line_accept('$$ || :'r3' || $$', '$$ || :'k2' || $$', 'سبب واضح', '$$ || :'i2' || $$')$$, 'أعد احتساب بنده أولا', 'way out (0378): and no word for what a recalculation settles');
+select public.payroll_refresh(:'r3', array[:'k2']::uuid[]) z \gset
+select x->'stale'->0->'items' i2 from (select public.payroll_check(:'r3') x) z \gset
+select t.ok((select penalty_fine = 0 from public.payroll_lines where run_id = :'r3' and employee_id = :'k2') and jsonb_array_length(:'i2'::jsonb) = 1, 'way out (0378): recalculated, the fine is out and only the 90 is left');
+select public.payroll_line_accept(:'r3', :'k2', 'اتفاق مكتوب مع الموظف', :'i2'); select t.ok88(:'r3');
+select t.ok((select status from public.payroll_runs where id = :'r3') = 'approved' and (select sum(l.penalty_fine) = 210 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id and r.status <> 'draft' where l.employee_id = :'k2'), 'way out (0378): everybody is paid, the fine once');
+select t.ok(jsonb_array_length(x->'words') = 1 and x->'words'->0->>'reason' = 'اتفاق مكتوب مع الموظف' and (x->'words'->0->'items'->0->>'amount')::numeric = 90 and x->'stale' = '[]', 'way out (0378): after the approval the word stays readable on the payroll', x::text) from (select public.payroll_ready(:'r3') x) z;
+select t.ok(exists(select 1 from public.audit_log where company_id = :'d2' and entity = 'payroll_line_words' and action = 'insert' and data->>'reason' = 'اتفاق مكتوب مع الموظف'), 'way out (0378): and it is in the audit log');
+select t.ok((select count(*) = 1 from public.payroll_twice(:'d2') where kind = 'retro' and amount = 90), 'look back (0378): and the list keeps it', (select string_agg(w::text, ' ') from public.payroll_twice(:'d2') w));
+drop trigger aa_keep88 on public.payroll_lines; drop function t.keep88(); select set_config('t.keep88', '', false);
+
+-- monthly to a day inside the month, then daily: the first days are named, with their wage, and not paid by themselves
+select t.co88(null, 3) d12 \gset
+select t.n88(:'d12', '1') m1, (:'b88'::date + ((7 - extract(dow from :'b88'::date)::int) % 7) + 7) wk2 \gset
+select t.run88(:'d12', :'a88') ra \gset
+select t.ok88(:'ra'); select t.run88(:'d12', :'b88') rb \gset
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'m1';
+select public.wage_week_prepare(:'d12', :'wk2') kw \gset
+select public.wage_week_approve(:'kw') is not null z \gset
+select t.run88(:'d12', :'b88') rb \gset
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'rb' and employee_id = :'m1') and x->0->>'emp' = :'m1' and (x->0->>'from')::date = :'b88' and (x->0->>'to')::date = :'wk2'::date - 1 and (x->0->>'days')::int = :'wk2'::date - :'b88'::date and (x->0->>'amount')::numeric = round(8000 * (:'wk2'::date - :'b88'::date) / 30.0, 2), 'monthly to daily (0378): the days before his first week are named before the approval', x::text) from (select public.payroll_check(:'rb')->'basis' x) z;
+select t.ok88(:'rb'); select t.ok((select kind = 'missed' and qty = :'wk2'::date - :'b88'::date from public.payroll_twice(:'d12')), 'monthly to daily (0378): and stand on the look-back list after it', (select string_agg(w::text, ' ') from public.payroll_twice(:'d12') w));
+select public.wage_week_prepare(:'d12', :'wk2'::date - 7) kw \gset
+select t.ok(not exists(select 1 from public.payroll_twice(:'d12') where qty >= 7), 'monthly to daily (0378): weeks prepared for them later take them off the list');
+
+-- S1: a returned amount standing in the later draft, taken by the earlier one prepared after it
+select t.co88(null, 2) d3 \gset
+select t.run88(:'d3', :'z88') r0 \gset
+select t.ok88(:'r0'); insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, amount, status, note, decided_at) select :'d3', t.n88(:'d3', '1'), :'r0', year, month, 500, 'approved', 't', now() from public.payroll_runs where id = :'r0';
+select t.run88(:'d3', :'b88') rb \gset
+select t.run88(:'d3', :'a88') ra \gset
+select t.ok(t.chk88(:'rb') = '1:["retro"]', 'back pay (0378): moved to the earlier month, the later line is named', t.chk88(:'rb')); select t.ok88(:'ra');
+select t.err($$select public.payroll_sign('$$ || :'rb' || $$')$$, 'إعادة الاحتساب', 'back pay (0378): and not signed'); select public.payroll_refresh(:'rb', array[t.n88(:'d3', '1')]) z \gset
+select t.ok88(:'rb'); select t.eq((select sum(retro) from public.payroll_lines where employee_id = t.n88(:'d3', '1')), 500, 'back pay (0378): 500 once');
+
+-- S2: the first days of a joiner: after the cutoff, the later month approved first; and in a second pay group
+select t.co88(21, 3) d4 \gset
+select t.run88(:'d4', :'z88') r0 \gset
+select t.ok88(:'r0'); insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport) values (:'d4', '9', 'منضم متأخرا', '1000008899', true, 'm', :'a88'::date + 22, 6000, 1500, 500);
+select t.run88(:'d4', :'a88') ra \gset
+select t.run88(:'d4', :'b88') rb \gset
+select t.ok88(:'rb'); select t.ok88(:'ra');
+select t.ok((x).arrears_days = 8 and abs((x).arrears - 2133.33) <= 0.02, 'joiner (0378): eight days before a payroll that leaves him out, paid by the one after it, whichever is approved first', row_to_json(x)::text) from (select t.line88(:'rb', t.n88(:'d4', '9')) x) z;
+select t.co88(null, 3) d5 \gset
+select public.pay_group_save(:'d5', '{"name":"مجموعة ثانية"}') g5 \gset
+select public.pay_group_assign(:'d5', :'g5', array[t.n88(:'d5', '3')]) \g /dev/null
+select t.run88(:'d5', :'a88') r0 \gset
+select t.ok88(:'r0'); insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport, pay_group_id) values (:'d5', '9', 'منضم للمجموعة', '1000008898', true, 'm', :'a88'::date + 10, 6000, 1500, 500, :'g5');
+select public.payroll_prepare(:'d5', extract(year from :'b88'::date)::int, extract(month from :'b88'::date)::int, null, :'g5') rb \gset
+select public.payroll_prepare(:'d5', extract(year from :'a88'::date)::int, extract(month from :'a88'::date)::int, null, :'g5') ra \gset
+select t.ok(t.chk88(:'rb') = '9:["days"]', 'joiner (0378): his days are in two drafts: named', t.chk88(:'rb'));
+select t.err($$select t.ok88('$$ || :'rb' || $$')$$, 'إعادة الاحتساب', 'joiner (0378): the later one is refused while the earlier one has him');
+select public.payroll_refresh(:'rb', array[t.n88(:'d5', '9')]) z \gset
+select t.ok88(:'ra'); select t.ok88(:'rb');
+select t.ok((select sum(paid_days) filter (where run_id = :'ra') = 20 and sum(arrears_days) = 0 from public.payroll_lines where employee_id = t.n88(:'d5', '9')) and not exists(select 1 from public.payroll_twice(:'d5')), 'joiner (0378): twenty days once');
+
+-- S3: a draft worked out early in the month, a settlement approved from the next month on
+select t.co88(null, 3) d6 \gset
+update public.attendance set ot_min = 90, extra_min = 90 where employee_id = t.n88(:'d6', '1') and day = t.day81(:'a88'::date + 14, 1);
+select t.run88(:'d6', :'z88') r0 \gset
+select t.ok88(:'r0'); select t.run88(:'d6', :'a88') ra \gset
+alter table public.payroll_lines disable trigger user; update public.payroll_lines set att_through = :'a88'::date + 6, att_ot_hours = 0, overtime = 0 where run_id = :'ra'; alter table public.payroll_lines enable trigger user;
+update public.employees set end_date = :'b88'::date + 3, end_reason = 'employer' where id = t.n88(:'d6', '1');
+select t.n88(:'d6', '1') d6e \gset
+select public.settlement_save(:'d6e', :'b88'::date + 3, 'employer', null, :'z88') f6 \gset
+select public.settlement_act(:'f6', 'approve', null, 'سلّم كل شيء');
+select t.ok(public.payroll_check(:'ra')->'changed' = jsonb_build_array(jsonb_build_object('emp', :'d6e', 'why', jsonb_build_array('late'))), 'leaver (0378): attendance that neither would take is named before the approval', public.payroll_check(:'ra')::text);
+select public.payroll_refresh(:'ra', array[:'d6e']::uuid[]) z \gset
+select t.ok((x).att_ot_hours = 1.5 and (x).att_through = :'b88'::date - 1 and public.payroll_check(:'ra')->'changed' = '[]', 'leaver (0378): recalculated, his hour and a half is in it', row_to_json(x)::text) from (select t.line88(:'ra', :'d6e') x) z;
+
+-- a line that went on past its own period, up to a later month approved first, closes those days too
+select t.co88(null, 2) d13 \gset
+select t.run88(:'d13', :'b88') rb \gset
+select t.ok88(:'rb'); update public.companies set payroll_cutoff = 15 where id = :'d13';
+select t.run88(:'d13', :'a88') ra \gset
+select t.ok88(:'ra'); select t.ok((select att_to = :'a88'::date + 13 from public.payroll_runs where id = :'ra') and (x).att_through = :'b88'::date - 1 and public.att_day_locked(t.n88(:'d13', '1'), :'a88'::date + 20) and public.att_day_locked(t.n88(:'d13', '1'), :'b88'::date - 1), 'closed days (0378): days a line has counted are closed, also after the end of its period', row_to_json(x)::text) from (select t.line88(:'ra', t.n88(:'d13', '1')) x) z;
+
+-- S4: approved months from before 0375 (no first day on the line), the earlier one closed before its period was over
+select t.co88(null, 2) d7 \gset
+update public.attendance set ot_min = 60, extra_min = 60 where employee_id = t.n88(:'d7', '1') and day in (t.day81(:'a88'::date - 4, 1), t.day81(:'a88', 1), t.day81(:'a88', 2));
+select t.run88(:'d7', :'z88') r0 \gset
+alter table public.payroll_lines disable trigger user; update public.payroll_lines set att_through = :'a88'::date - 5 where run_id = :'r0'; alter table public.payroll_lines enable trigger user;
+select t.ok88(:'r0'); select t.run88(:'d7', :'a88') ra \gset
+select t.run88(:'d7', :'b88') rb \gset
+update public.payroll_runs set hr_ok_at = now(), hr_ok_by = (select auth.uid()), fin_ok_at = now(), fin_ok_by = (select auth.uid()) where id = :'rb'; update public.payroll_runs set status = 'approved', approved_at = clock_timestamp(), att_from = :'b88', att_to = (:'b88'::date + interval '1 month - 1 day')::date where id = :'rb';
+alter table public.payroll_lines disable trigger user; update public.payroll_lines set ot_from = null, calc_at = null where run_id in (:'ra', :'rb', :'r0'); alter table public.payroll_lines enable trigger user;
+select t.ok(t.chk88(:'ra') = '1:["att_ot"]', 'old months (0378): an open draft against an approved month that kept no first day: named', t.chk88(:'ra'));
+update public.payroll_runs set status = 'approved', approved_at = clock_timestamp(), att_from = :'a88', att_to = :'b88'::date - 1, hr_ok_at = now(), hr_ok_by = (select auth.uid()), fin_ok_at = now(), fin_ok_by = (select auth.uid()) where id = :'ra';
+select t.ok((select qty = 3 and kind = 'ot' from public.payroll_twice(:'d7')), 'old months (0378): all three hours are on the look-back list, not one', (select string_agg(w::text, ' ') from public.payroll_twice(:'d7') w));
+
+-- S5: two approvals at the same moment
+select t.co88(null, 4) d8 \gset
+select (select auth.uid()) u8 \gset
+update public.attendance set ot_min = 60, extra_min = 60 where company_id = :'d8' and day = t.day81(:'a88', 3);
+select t.run88(:'d8', :'z88') r0 \gset
+select t.ok88(:'r0'); select t.run88(:'d8', :'a88') ra \gset
+select t.run88(:'d8', :'b88') rb \gset
+select public.payroll_sign(r) from unnest(array[:'ra', :'ra', :'rb', :'rb']::uuid[]) r;
+create extension if not exists dblink with schema t;
+create function t.two88(p_name text, p_user1 text, p_sql1 text, p_user2 text, p_sql2 text, p_expect text) returns void language plpgsql set search_path = t, public as $$
+declare ci text := 'host=' || split_part(current_setting('unix_socket_directories'), ',', 1) || ' port=' || current_setting('port') || ' user=postgres dbname=' || current_database(); busy int; msg text; i int := 0;
+begin
+  perform t.dblink_connect('c1', ci); perform t.dblink_connect('c2', ci);
+  perform t.dblink_exec('c1', 'begin'); perform t.dblink_exec('c2', 'begin');
+  perform * from t.dblink('c1', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user1)) x(a text); perform * from t.dblink('c2', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user2)) x(a text);
+  perform t.dblink_exec('c1', 'set local role authenticated'); perform t.dblink_exec('c2', 'set local role authenticated');
+  perform * from t.dblink('c1', p_sql1) x(a text);
+  perform t.dblink_send_query('c2', p_sql2);
+  perform pg_sleep(0.4); busy := t.dblink_is_busy('c2');
+  perform t.dblink_exec('c1', 'commit');
+  while t.dblink_is_busy('c2') = 1 and i < 100 loop perform pg_sleep(0.05); i := i + 1; end loop;
+  begin perform * from t.dblink_get_result('c2') x(a text); exception when others then msg := sqlerrm; end;
+  perform t.dblink_disconnect('c1'); perform t.dblink_disconnect('c2');
+  perform t.ok(busy = 1 and coalesce(msg, '') ~ p_expect, p_name, 'waited ' || busy || ', answer: ' || coalesce(msg, 'accepted'));
+end $$;
+select t.two88('two at once (0378): the second approval waits for the first and is refused', :'u8', format('select public.payroll_approve(%L)::text', :'ra'), :'u8', format('select public.payroll_approve(%L)::text', :'rb'), 'إعادة الاحتساب');
+select t.eq((select sum(att_ot_hours) from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id and r.status <> 'draft' where r.company_id = :'d8'), 4, 'two at once (0378): four hours, once');
+drop function t.two88(text, text, text, text, text, text); drop extension dblink;
+
+-- S7: a daily worker paid a week, then made monthly; and the other way round
+select t.co88(null, 3) d9 \gset
+select t.n88(:'d9', '1') w1, t.n88(:'d9', '2') w2, (:'b88'::date + ((7 - extract(dow from :'b88'::date)::int) % 7)) wk \gset
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'w1';
+update public.attendance set ot_min = 60, extra_min = 60 where employee_id = :'w1' and day in (:'wk'::date + 1, :'wk'::date + 8);
+select public.wage_week_prepare(:'d9', :'wk') kw \gset
+select public.wage_week_approve(:'kw') is not null z \gset
+update public.employees set pay_basis = 'monthly' where id = :'w1';
+select t.run88(:'d9', :'b88') rb \gset
+select t.ok((x).paid_days = 23 and (x).att_ot_hours = 1 and (x).gross = round(8000 * 23 / 30.0, 2), 'weekly (0378): the seven days of the paid week, and its overtime, are not in the month', row_to_json(x)::text) from (select t.line88(:'rb', :'w1') x) z;
+select public.wage_week_prepare(:'d9', :'wk'::date + 7) kx \gset
+update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'w2'; select public.wage_week_prepare(:'d9', :'wk'::date + 7) kx \gset
+update public.employees set pay_basis = 'monthly' where id = :'w2'; select t.ok88(:'rb');
+select t.err($$select public.wage_week_approve('$$ || :'kx' || $$')$$, 'أعد إعداد مسير الأسبوع', 'weekly (0378): a week worked out before the month was approved is not paid on top of it');
+update public.employees set pay_basis = 'daily' where id = :'w2'; select public.wage_week_prepare(:'d9', :'wk'::date + 7) kx \gset
+select t.ok((select att_days = 0 and gross = 0 from public.wage_week_lines where week_id = :'kx' and employee_id = :'w2') and not exists(select 1 from public.payroll_twice(:'d9')), 'weekly (0378): prepared again, days the month has paid are not counted');
+
+-- S8: three loans over the monthly cap
+select t.co88(null, 2) d10 \gset
+insert into public.requests(company_id, employee_id, kind, status, amount, payload, decided_at) select :'d10', t.n88(:'d10', '1'), 'advance', 'approved', 800, '{"inst":"1"}', now() from generate_series(1, 3);
+select t.run88(:'d10', :'b88') rb \gset
+select t.ok((x).advance = 800 and (select count(*) = 1 and sum(amount) = 800 from public.advance_deductions where run_id = :'rb') and t.chk88(:'rb') = '', 'loans (0378): what is over the tenth waits, and the payroll is prepared', row_to_json(x)::text) from (select t.line88(:'rb', t.n88(:'d10', '1')) x) z;
+-- a last day withdrawn after a month was closed with part of it: the days no payroll has are on the list
+update public.employees set end_date = :'b88'::date + 14, end_reason = 'resign' where id = t.n88(:'d10', '2'); select t.run88(:'d10', :'b88') rb \gset
+select t.ok88(:'rb'); update public.employees set end_date = null, end_reason = null where id = t.n88(:'d10', '2');
+select t.ok((select kind = 'missed' and qty = 15 and amount = 4000 from public.payroll_twice(:'d10')), 'look back (0378): fifteen days that no payroll paid, 4,000', (select string_agg(w::text, ' ') from public.payroll_twice(:'d10') w));
+-- an earlier month still open is said
+select t.run88(:'d10', :'a88') ra \gset
+select t.run88(:'d10', :'b88'::date + 40) rc \gset
+select t.ok(public.payroll_check(:'rc')->'earlier' = jsonb_build_array(to_char(:'a88'::date, 'YYYY-MM')), 'order (0378): the earlier month still a draft is said');
+select t.err(q, '42501|مصرح|صلاحية', 'closed (0378): another company, ' || n) from (select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000037803', false)) s cross join (values ($$select public.payroll_line_accept('$$ || :'rc' || $$', t.n88('$$ || :'d10' || $$', '1'), 'سبب واضح', '[]')$$, 'HR''s word')) v(q, n);
+select t.ok(not exists(select 1 from unnest(array['pay_counted_to','pay_line_from','pay_later','payroll_stale_rows','payroll_changed_rows','payroll_stale_stop','pay_lock','pay_week_day','pay_taken','payroll_stale_items','payroll_words_data','payroll_words_keep','pay_basis_gap']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')), 'closed (0378): the helpers to everybody');
+select t.ok(not has_table_privilege('authenticated', 'public.payroll_line_words', 'select') and (select relrowsecurity from pg_class where oid = 'public.payroll_line_words'::regclass), 'closed (0378): and the table of HR''s words');
+-- ---------- 0378 END ----------
+
 -- ===== 0377 START: the register of AI systems (#/grc?t=ai; own company) =====
 reset role;
 insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000377' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@377.test' from generate_series(1, 9) g on conflict do nothing;
@@ -28929,9 +29246,12 @@ insert into public.payroll_runs(company_id, year, month, group_id) select :'cx93
 insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) select r.id, e.id, 1000, 0, 0, 1000, 900 from public.payroll_runs r join public.employees e on e.company_id = r.company_id and e.pay_group_id is not distinct from r.group_id where r.company_id = :'cx93' and r.year = 2024;
 alter table public.payroll_runs disable trigger user; update public.payroll_runs set status = 'approved' where company_id = :'cx93' and year = 2024; alter table public.payroll_runs enable trigger user;
 create function pg_temp.wg93(c uuid) returns text language sql as $$ select w.total::int || coalesce((select string_agg(' ' || coalesce(x->>'m', '-') || ':' || (x->>'st') || ':' || coalesce(x->>'group', '-') || ':' || (x->>'n'), '' order by n) from jsonb_array_elements(w.left_out) with ordinality z(x, n)), '') from public.train_wages(c, 2024, '2024-12-31') w $$;
--- one case at a time: done, read, undone
+-- the books: what the entries of the approved payrolls and weeks take to account 5200
+create function pg_temp.je93(c uuid) returns int language sql as $$ select (coalesce((select sum((x->>'d')::numeric) from public.payroll_runs r cross join lateral jsonb_array_elements(public.payroll_je_lines(r.id)) x where r.company_id = c and r.year = 2024 and r.status <> 'draft' and x->>'a' = '5200'), 0)
+  + coalesce((select sum(l.gross) from public.wage_weeks w join public.wage_week_lines l on l.week_id = w.id where w.company_id = c and w.status <> 'draft' and w.week_end between '2024-01-01' and '2024-12-31'), 0))::int $$;
+-- one case at a time: done, read, compared with the books, undone
 create function pg_temp.case93(c uuid, q text) returns text language plpgsql as $$ declare r text; begin
-  begin perform set_config('session_replication_role', 'replica', true); execute replace(q, '%C', quote_literal(c)); r := pg_temp.wg93(c); raise exception 'undo'; exception when others then if sqlerrm <> 'undo' then r := sqlerrm; end if; end; return r; end $$;
+  begin perform set_config('session_replication_role', 'replica', true); execute replace(q, '%C', quote_literal(c)); r := pg_temp.wg93(c); if split_part(r, ' ', 1)::int <> pg_temp.je93(c) then r := r || ' books ' || pg_temp.je93(c); end if; raise exception 'undo'; exception when others then if sqlerrm <> 'undo' then r := sqlerrm; end if; end; return r; end $$;
 create function pg_temp.is93(c uuid, q text, want text, nm text) returns void language plpgsql as $$ declare r text := pg_temp.case93(c, q); begin perform t.ok(r = want, 'wages (0382): ' || nm, r); end $$;
 create function pg_temp.r93(c uuid, m int, g text) returns uuid language sql as $$ select r.id from public.payroll_runs r left join public.pay_groups g2 on g2.id = r.group_id where r.company_id = c and r.year = 2024 and r.month = m and g2.name is not distinct from g $$;
 select t.ok(pg_temp.wg93(:'cx93') = '36000', 'wages (0382): three payrolls in every month, all approved: complete, nothing left out', pg_temp.wg93(:'cx93'));
@@ -28941,7 +29261,15 @@ select pg_temp.is93(:'cx93', v.q, v.w, v.n) from (values
   ('update public.employees set pay_group_id = (select id from public.pay_groups where company_id = %C and name = ''باء'') where company_id = %C and emp_no = ''W2''', '36000', 'who changed his group is counted once, where he was paid'),
   ('update public.employees set pay_group_id = (select id from public.pay_groups where company_id = %C and name = ''باء'') where company_id = %C and emp_no = ''W2''; delete from public.payroll_lines where run_id = pg_temp.r93(%C, 5, ''ألف''); delete from public.payroll_runs where id = pg_temp.r93(%C, 5, ''ألف'')', '35000 5:out:-:1', 'and named when the payroll of his old group is not there'),
   -- the three cases of the review
-  ('insert into public.final_settlements(company_id, employee_id, end_date, reason, data, total, status, due_on, wage_in) select %C, id, ''2024-12-31'', ''resign'', ''{}'', 9000, ''approved'', ''2025-01-07'', true from public.employees where company_id = %C and emp_no = ''W1''', '36000 -:fs:-:1', 'an approved settlement is left out'),
+  ('insert into public.final_settlements(company_id, employee_id, end_date, reason, data, total, status, due_on, wage_in) select %C, id, ''2024-12-31'', ''resign'', ''{}'', 9000, ''approved'', ''2025-01-07'', true from public.employees where company_id = %C and emp_no = ''W1''', '36000 -:fs:-:1', 'an approved settlement holding the last wage is left out'),
+  ('insert into public.final_settlements(company_id, employee_id, end_date, reason, data, total, status, due_on, wage_in) select %C, id, ''2024-12-31'', ''resign'', ''{}'', 9000, ''approved'', ''2025-01-07'', false from public.employees where company_id = %C and emp_no = ''W1''; update public.employees set end_date = ''2024-12-31'' where company_id = %C and emp_no = ''W1''', '36000', 'one without a wage, the last month paid in the payroll: complete'),
+  ('insert into public.final_settlements(company_id, employee_id, end_date, reason, data, total, status, due_on, wage_in) select %C, id, ''2024-12-15'', ''resign'', ''{}'', 9000, ''approved'', ''2024-12-22'', false from public.employees where company_id = %C and emp_no = ''W1''; update public.employees set end_date = ''2024-12-15'' where company_id = %C and emp_no = ''W1''; delete from public.payroll_lines where run_id = pg_temp.r93(%C, 12, null)', '35000 12:part:-:1', 'one without a wage and no payroll for the last month: named'),
+  ('insert into public.final_settlements(company_id, employee_id, end_date, reason, data, total, status, due_on, wage_in) select %C, id, ''2024-12-31'', ''resign'', ''{}'', 9000, ''paid'', ''2025-01-07'', false from public.employees where company_id = %C and emp_no = ''W1''; insert into public.pay_oc_runs(company_id, kind, title, year, month, status) values (%C, ''settlement'', ''مخالصة'', 2024, 12, ''paid''); insert into public.pay_oc_lines(run_id, company_id, employee_id, other, net) select r.id, r.company_id, e.id, 9000, 9000 from public.pay_oc_runs r join public.employees e on e.company_id = r.company_id and e.emp_no = ''W1'' where r.company_id = %C', '36000', 'the run that pays such a settlement is no wage either'),
+  ('update public.payroll_lines set arrears = 60, retro = 60 where run_id = pg_temp.r93(%C, 5, null); insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, amount, acc, status, settled_run) select %C, id, pg_temp.r93(%C, 4, null), 2024, 4, 60, ''2450'', ''approved'', pg_temp.r93(%C, 5, null) from public.employees where company_id = %C and emp_no = ''W1''', '36000', 'a fine given back is no wage, as in the books'),
+  ('update public.payroll_lines set arrears = 70, retro = 70 where run_id = pg_temp.r93(%C, 5, null)', '36070', 'a raise paid late is'),
+  ('delete from public.payroll_lines where run_id = pg_temp.r93(%C, 6, null); update public.payroll_lines set arrears = 70, arrears_days = 2 where run_id = pg_temp.r93(%C, 7, null)', '35070 6:out:-:1', 'two days paid late are not a month'),
+  ('delete from public.payroll_lines where run_id = pg_temp.r93(%C, 6, null); insert into public.wage_weeks(company_id, week_start, week_end, status) values (%C, ''2024-06-02'', ''2024-06-08'', ''approved''); insert into public.wage_week_lines(week_id, company_id, employee_id, days, rate, gross, net) select w.id, w.company_id, e.id, 5, 100, 500, 400 from public.wage_weeks w join public.employees e on e.company_id = w.company_id and e.emp_no = ''W1'' where w.company_id = %C', '35500 6:out:-:1', 'nor is one week paid by the week'),
+  ('delete from public.payroll_lines where run_id = pg_temp.r93(%C, 6, null); insert into public.wage_weeks(company_id, week_start, week_end, status) select %C, d::date, d::date + 6, ''approved'' from generate_series(date ''2024-05-26'', date ''2024-06-30'', interval ''7 days'') d; insert into public.wage_week_lines(week_id, company_id, employee_id, days, rate, gross, net) select w.id, w.company_id, e.id, 5, 100, 100, 100 from public.wage_weeks w join public.employees e on e.company_id = w.company_id and e.emp_no = ''W1'' where w.company_id = %C', '35600', 'every week of it is'),
   ('update public.employees set end_date = ''2024-06-15'' where company_id = %C and emp_no = ''W1''; delete from public.payroll_lines l using public.payroll_runs r where r.id = l.run_id and r.company_id = %C and r.month >= 6 and r.group_id is null', '29000 6:part:-:1', 'who left in mid-month without pay for it'),
   ('insert into public.pay_oc_runs(company_id, kind, title, year, month) values (%C, ''bonus'', ''مكافأة'', 2024, 9)', '36000 -:ocdraft:-:1', 'an off-cycle payroll still a draft'),
   -- the rest of the rule

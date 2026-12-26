@@ -176,24 +176,30 @@ end $$;
 -- the wages of a year and ONE answer about them: complete, or what is left out. Complete = nothing at all is left out.
 -- Added: every approved payroll of a month (one for each pay group, 0337: nobody stands in two of them), at the amount its journal entry takes to wages, and approved
 -- weekly pay (0179), a week in the year it ends. Left out, and so named: a payroll or a week still a draft; a person employed on any day of a month (a daily worker: of a week)
--- without approved pay for it, by group when the group has no payroll at all; every settlement and off-cycle payroll, approved or draft. Not left out, because no wage was
--- due: a stretch wholly on approved unpaid leave, and a week without work. A joiner paid in the next month's payroll of the same year (arrears) has his pay in the total.
+-- without approved pay for it, by group when the group has no payroll at all; every settlement that holds the last wage and every off-cycle payroll, approved or draft. Not left out, because no wage was
+-- due: a stretch wholly on approved unpaid leave, and a week without work. A joiner paid for those days in the next month's payroll of the same year (arrears) has his pay in the total.
+-- Pay of people abroad (0298) is outside: they are neither in the employee file nor in the average of workers.
 create or replace function public.train_wages(p_company uuid, p_year int, p_to date) returns table(total numeric, left_out jsonb) language sql stable security definer set search_path = public as $$
   with runs as materialized (select r.id, r.month m, r.group_id g, r.status <> 'draft' ok from public.payroll_runs r where r.company_id = p_company and r.year = p_year and r.month <= extract(month from p_to)),
-  paid as materialized (select r.m, l.employee_id e, r.ok, l.arrears_days ad, l.gross + l.arrears + l.overtime + l.bonus - l.absence - l.att_absence - l.late_deduction - l.sick_deduction - l.damages amt
-      from runs r join public.payroll_lines l on l.run_id = r.id),
+  -- a cancelled fine given back in a payroll is no wage (0375 fines_back, here for all lines at once)
+  back as materialized (select i.settled_run r, i.employee_id e, sum(i.amount) v from public.pay_retro_items i join runs on runs.id = i.settled_run where i.company_id = p_company and i.acc = '2450' and i.status = 'approved' group by 1, 2),
+  paid as materialized (select r.m, l.employee_id e, r.ok, l.arrears_days ad, l.gross + l.arrears + l.overtime + l.bonus - l.absence - l.att_absence - l.late_deduction - l.sick_deduction - l.damages - coalesce(b.v, 0) amt
+      from runs r join public.payroll_lines l on l.run_id = r.id left join back b on b.r = r.id and b.e = l.employee_id),
   wks as materialized (select w.id, w.week_start d, extract(month from w.week_end)::int m, w.status <> 'draft' ok from public.wage_weeks w where w.company_id = p_company and w.week_end between make_date(p_year, 1, 1) and p_to),
   wl as materialized (select w.d, w.m, w.ok, l.employee_id e, l.gross from wks w join public.wage_week_lines l on l.week_id = w.id),
   mon as (select m, make_date(p_year, m, 1) ms, least((make_date(p_year, m, 1) + interval '1 month - 1 day')::date, p_to) me from generate_series(1, extract(month from p_to)::int) m),
   staff as materialized (select e.id, e.pay_group_id g, e.pay_basis = 'daily' daily, e.hire_date h, e.end_date x from public.employees e
       where e.company_id = p_company and e.hire_date <= p_to and (e.end_date is null or (e.end_date >= make_date(p_year, 1, 1) and e.end_date >= e.hire_date))),
-  st as materialized (select f.employee_id e, f.end_date, f.status = 'draft' dr from public.final_settlements f where f.company_id = p_company and f.status <> 'cancelled' and f.end_date between make_date(p_year, 1, 1) and p_to),
+  st as materialized (select f.employee_id e, f.end_date, f.status = 'draft' dr from public.final_settlements f where f.company_id = p_company and f.status <> 'cancelled' and f.wage_in and f.end_date between make_date(p_year, 1, 1) and p_to),
   ul as materialized (select q.employee_id e, range_agg(daterange(q.from_date, q.to_date, '[]')) r from public.requests q where q.company_id = p_company and q.kind = 'leave' and q.sub = 'unpaid' and q.status = 'approved'
       and q.from_date <= q.to_date and q.from_date <= p_to and q.to_date >= make_date(p_year, 1, 1) group by 1),
+  -- the days a person was paid by the week, before he was put on a monthly wage
+  wr as materialized (select l.employee_id e, range_agg(daterange(coalesce(l.pay_from, w.week_start), coalesce(l.pay_to, w.week_end), '[]')) r from public.wage_weeks w join public.wage_week_lines l on l.week_id = w.id
+      where w.company_id = p_company and w.week_end >= make_date(p_year, 1, 1) and w.week_start <= p_to group by 1),
   -- a month of a person: from his first to his last day in it, without a line in any payroll of it
   pm as (select s.id, s.g, mon.m, greatest(s.h, mon.ms) a, least(coalesce(s.x, mon.me), mon.me) z, s.h > mon.ms or s.x < mon.me part from staff s join mon on s.h <= mon.me and (s.x is null or s.x >= mon.ms) where not s.daily),
-  miss as materialized (select pm.* from pm left join ul on ul.e = pm.id where not exists(select 1 from paid p where p.m = pm.m and p.e = pm.id) and not exists(select 1 from paid p where p.m = pm.m + 1 and p.e = pm.id and p.ok and p.ad > 0)
-      and not exists(select 1 from wl where wl.m = pm.m and wl.e = pm.id) and not exists(select 1 from st where st.e = pm.id and st.end_date between pm.a and pm.z) and not coalesce(ul.r @> daterange(pm.a, pm.z, '[]'), false)),
+  miss as materialized (select pm.* from pm left join ul on ul.e = pm.id left join wr on wr.e = pm.id where not exists(select 1 from paid p where p.m = pm.m and p.e = pm.id) and not exists(select 1 from paid p where p.m = pm.m + 1 and p.e = pm.id and p.ok and p.ad > 0 and p.ad >= least(pm.z - pm.a, 29))
+      and not exists(select 1 from st where st.e = pm.id and st.end_date between pm.a and pm.z) and not (coalesce(ul.r, '{}') + coalesce(wr.r, '{}')) @> daterange(pm.a, pm.z, '[]')),
   -- a week of a daily worker, the same
   wd as (select gs::date d from generate_series(make_date(p_year, 1, 1) - extract(dow from make_date(p_year, 1, 1))::int, p_to - 6, interval '7 days') gs where gs::date + 6 >= make_date(p_year, 1, 1)),
   wm as (select distinct wd.d from wd join staff s on s.daily and s.h <= wd.d + 6 and (s.x is null or s.x >= wd.d) left join ul on ul.e = s.id where not exists(select 1 from wl where wl.d = wd.d and wl.e = s.id)
@@ -205,7 +211,9 @@ create or replace function public.train_wages(p_company uuid, p_year int, p_to d
     union all select 4, w.m, 'wdraft', null, count(distinct w.d)::int from wl w where not w.ok and w.gross > 0 group by w.m
     union all select 5, extract(month from wm.d + 6)::int, 'wnone', null, count(*)::int from wm group by 2
     union all select 6, null, case when st.dr then 'fsdraft' else 'fs' end, null, count(*)::int from st group by st.dr
-    union all select 7, null, case when c.status = 'draft' then 'ocdraft' else 'oc' end, null, count(*)::int from public.pay_oc_runs c where c.company_id = p_company and c.year = p_year and c.month <= extract(month from p_to) group by c.status = 'draft')
+    union all select 7, null, case when c.status = 'draft' then 'ocdraft' else 'oc' end, null, count(*)::int from public.pay_oc_runs c where c.company_id = p_company and c.year = p_year and c.month <= extract(month from p_to)
+      -- a run that only pays settlements speaks through them
+      and (c.kind <> 'settlement' or exists(select 1 from public.pay_oc_lines l where l.run_id = c.id and not exists(select 1 from public.final_settlements f where f.employee_id = l.employee_id and f.status <> 'cancelled'))) group by c.status = 'draft')
   select (select coalesce(sum(amt), 0) from paid where ok) + (select coalesce(sum(gross), 0) from wl where ok),
     coalesce((select jsonb_agg(jsonb_build_object('m', o.m, 'st', o.st, 'n', o.n, 'group', g.name, 'group_en', g.name_en) order by o.m nulls last, o.k, g.name nulls first, o.st) from o left join public.pay_groups g on g.id = o.g), '[]'::jsonb) $$;
 
