@@ -1,7 +1,41 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وعد</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#131B2E;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وعد</title><style>body{margin:0;box-sizing:border-box;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#131B2E;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
 button{margin-top:16px;font:inherit;padding:10px 22px;border-radius:10px;border:0;background:#C9B27B;color:#131B2E;font-weight:700}</style></head>
-<body><div><h1>وعد</h1><p>لا يوجد اتصال بالإنترنت. تأكد من الاتصال ثم أعد المحاولة.</p><p dir="ltr">No internet connection. Check it and try again.</p>
-<button onclick="location.href='{{APP_URL}}'">إعادة المحاولة · Retry</button></div>
-<script>/* the logo screen would stay its full time over this page */
-try { Capacitor.Plugins.SplashScreen.hide({ fadeOutDuration: 200 }); } catch (e) {}</script></body></html>
+<body><div><h1>وعد</h1><p>لا يوجد اتصال بالإنترنت. يعود التطبيق وحده عند رجوع الاتصال.</p><p dir="ltr">No internet connection. The app comes back by itself when you are online.</p>
+<button id="again">إعادة المحاولة · Retry</button></div>
+<script>
+// the logo screen would stay its full time over this page. Android gives this page no Capacitor object, only the channel under it
+try {
+  if (window.Capacitor && Capacitor.Plugins) Capacitor.Plugins.SplashScreen.hide({ fadeOutDuration: 200 });
+  else androidBridge.postMessage(JSON.stringify({ type: 'message', callbackId: '-1', pluginId: 'SplashScreen', methodName: 'hide', options: { fadeOutDuration: 200 } }));
+} catch (e) {}
+// Back to the system by itself. The page is never opened to find out (that would fail and come back here, again and again): a small
+// question goes to the server first, at once, on «online», when the app is shown again, and on a timer (5 seconds growing to 30).
+// If the server answers but its page still fails, each automatic return waits longer than the one before (10 seconds to 5 minutes).
+(function () {
+  var URL_ = '{{APP_URL}}', KEY = 'waad.back', FIRST = 5000, wait = FIRST, timer = 0, asking = false, leaving = false, opened = Date.now();
+  function trips() { try { var t = JSON.parse(sessionStorage.getItem(KEY)); if (t && Date.now() - t.at < 600000 && t.at <= Date.now()) return t; } catch (e) {} return { n: 0, at: 0 }; }
+  // written down before leaving; a phone that keeps nothing waits half a minute on this page instead
+  function note(t) { try { sessionStorage.setItem(KEY, JSON.stringify({ n: t.n + 1, at: Date.now() })); return true; } catch (e) { return false; } }
+  function go() { if (leaving) return; leaving = true; clearTimeout(timer); setTimeout(function () { leaving = false; later(); }, 30000); location.replace(URL_); }
+  function later() { clearTimeout(timer); if (!leaving) timer = setTimeout(ask, wait); }
+  function ask() {
+    clearTimeout(timer);
+    if (asking || leaving) return;
+    if (document.hidden) return;   // asked again when the app is shown
+    asking = true;
+    var stop = window.AbortController ? new AbortController() : null, end = setTimeout(function () { if (stop) stop.abort(); }, 10000);
+    fetch(URL_, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: stop ? stop.signal : undefined }).then(function () { return true; }, function () { return false; }).then(function (ok) {
+      clearTimeout(end); asking = false;
+      var t = trips(), pause = t.n ? Math.min(300000, 5000 * Math.pow(2, t.n)) : 0;
+      if (ok && Date.now() - t.at >= pause && Date.now() - opened >= (note(t) ? 0 : 30000)) return go();
+      wait = Math.min(30000, wait * 1.5); later();
+    });
+  }
+  function soon() { wait = FIRST; ask(); if (!asking) later(); }
+  document.getElementById('again').onclick = go;
+  window.addEventListener('online', soon);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) soon(); });
+  ask(); if (!asking) later();
+})();
+</script></body></html>

@@ -51,9 +51,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 class WaadViewController: CAPBridgeViewController {
+    private var address: NSKeyValueObservation?
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WaadShellPlugin())
         webView?.allowsBackForwardNavigationGestures = true   // the screens are history entries: a swipe from the edge goes back
+        // the logo screen and the no-connection page are navy: light clock and battery there, whatever theme the system had before
+        setStatusBarStyle(.lightContent)
+        let own = bridge?.config.localURL.scheme
+        address = webView?.observe(\.url) { [weak self] web, _ in
+            if let s = web.url?.scheme, s == own { self?.setStatusBarStyle(.lightContent) }
+        }
     }
 }
 
