@@ -13,9 +13,16 @@ create or replace function public.scoped_people() returns setof uuid language sq
   select e.id from public.members m join public.employees e on e.company_id = m.company_id and e.manager_id = m.employee_id
    where m.user_id = (select auth.uid()) and m.employee_id is not null and public.branch_scope(m.company_id) is not null
 $$;
--- their accounts, and his own
-create or replace function public.scoped_users() returns setof uuid language sql stable security definer set search_path = public as $$
-  select m.user_id from public.members m where m.user_id = (select auth.uid()) or m.employee_id in (select public.scoped_people())
+-- their accounts, and his own, company by company. An account without an employee record belongs to the branches written on it
+create or replace function public.scoped_users() returns table(company_id uuid, user_id uuid) language sql stable security definer set search_path = public as $$
+  select m.company_id, m.user_id from public.members m where m.user_id = (select auth.uid()) or m.employee_id in (select public.scoped_people())
+  union
+  select t.company_id, t.user_id from public.members t join public.members me on me.company_id = t.company_id and me.user_id = (select auth.uid())
+   where t.employee_id is null and coalesce(nullif(t.branches, '{}'), array[t.branch_id]) && public.branch_scope(me.company_id)
+$$;
+-- the keys of his branches, whoever holds them
+create or replace function public.scoped_keys() returns setof uuid language sql stable security definer set search_path = public as $$
+  select k.id from public.key_register k where k.branch_id in (select public.scoped_branch_ids())
 $$;
 -- the records of his people in a table whose rows may be hidden from him for another reason (0358), for the papers and lines behind them
 create or replace function public.scoped_rows(p_table text) returns setof uuid language sql stable security definer set search_path = public as $$
@@ -26,17 +33,17 @@ create or replace function public.scoped_rows(p_table text) returns setof uuid l
   union all select t.id from public.vehicle_handovers t where p_table = 'vehicle_handovers' and t.company_id in (select id from c) and t.employee_id in (select id from p)
   union all select t.id from public.petty_funds t where p_table = 'petty_funds' and t.company_id in (select id from c) and t.employee_id in (select id from p)
 $$;
--- approvals that wait for him, or that he already decided, whatever the branch
+-- approvals of another branch that wait for him, or that he (or his deputy for him) already decided: those of his branches pass without asking
 create or replace function public.appr_my_ids() returns setof uuid language sql stable security definer set search_path = public as $$
-  select p.id from public.appr_requests p where p.status = 'pending' and p.company_id in (select m.company_id from public.members m where m.user_id = (select auth.uid())) and public.appr_can_act(p)
-  union select a.request_id from public.appr_actions a where a.actor = (select auth.uid())
+  select p.id from public.appr_requests p where p.status = 'pending' and p.company_id in (select m.company_id from public.members m where m.user_id = (select auth.uid())) and p.branch_id not in (select public.scoped_branch_ids()) and public.appr_can_act(p)
+  union select a.request_id from public.appr_actions a where (select auth.uid()) in (a.actor, a.for_user)
 $$;
 -- the projects he manages
 create or replace function public.led_projects() returns setof uuid language sql stable security definer set search_path = public as $$
   select p.id from public.projects p where p.manager_id in (select public.my_emp_ids()) and public.module_on(p.company_id, 'proj')
 $$;
-revoke all on function public.scoped_people(), public.scoped_users(), public.scoped_rows(text), public.appr_my_ids(), public.led_projects() from public, anon;
-grant execute on function public.scoped_people(), public.scoped_users(), public.scoped_rows(text), public.appr_my_ids(), public.led_projects() to authenticated;
+revoke all on function public.scoped_people(), public.scoped_users(), public.scoped_keys(), public.scoped_rows(text), public.appr_my_ids(), public.led_projects() from public, anon;
+grant execute on function public.scoped_people(), public.scoped_users(), public.scoped_keys(), public.scoped_rows(text), public.appr_my_ids(), public.led_projects() to authenticated;
 
 /* ================= 2. one rule per table ================= */
 do $$
@@ -49,7 +56,7 @@ begin
     ('course_assignments', 'employee_id in (select public.scoped_people())', 'all'), ('course_attempts', 'employee_id in (select public.scoped_people())', 'all'), ('custody', 'employee_id in (select public.scoped_people())', 'all'),
     ('exit_visas', 'employee_id in (select public.scoped_people())', 'all'), ('expat_recruits', 'employee_id is null or employee_id in (select public.scoped_people())', 'all'),
     ('fleet_accidents', 'emp_id is null or emp_id in (select public.scoped_people())', 'all'), ('fleet_fines', 'emp_id is null or emp_id in (select public.scoped_people())', 'all'),
-    ('job_offers', 'employee_id is null or employee_id in (select public.scoped_people())', 'all'), ('key_issues', 'employee_id in (select public.scoped_people())', 'all'), ('letters', 'employee_id in (select public.scoped_people())', 'all'),
+    ('job_offers', 'employee_id is null or employee_id in (select public.scoped_people())', 'all'), ('key_issues', 'employee_id in (select public.scoped_people()) or key_id in (select public.scoped_keys())', 'all'), ('letters', 'employee_id in (select public.scoped_people())', 'all'),
     ('mo_op_logs', 'employee_id is null or employee_id in (select public.scoped_people()) or by_user = (select auth.uid())', 'all'), ('onboarding_marks', 'employee_id in (select public.scoped_people())', 'all'),
     ('payroll_carry_waivers', 'employee_id in (select public.scoped_people())', 'all'), ('petty_funds', 'employee_id in (select public.scoped_people())', 'all'), ('policy_ack_log', 'employee_id in (select public.scoped_people())', 'all'),
     ('policy_exceptions', 'employee_id is null or employee_id in (select public.scoped_people()) or requested_by = (select auth.uid())', 'all'), ('safety_talk_att', 'employee_id in (select public.scoped_people())', 'all'),
@@ -61,8 +68,8 @@ begin
     -- an invitation not tied to an employee belongs to who sent it
     ('invites', 'employee_id in (select public.scoped_people()) or created_by = (select auth.uid())', 'all'),
     -- by the account
-    ('members', 'user_id = (select auth.uid()) or employee_id in (select public.scoped_people())', 'all'), ('member_perms', 'user_id in (select public.scoped_users())', 'all'), ('member_grants', 'user_id in (select public.scoped_users())', 'all'),
-    ('announcement_reads', 'user_id in (select public.scoped_users())', 'all'), ('guide_quiz_results', 'user_id in (select public.scoped_users())', 'all'), ('pos_parked', 'user_id in (select public.scoped_users())', 'all'),
+    ('members', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'), ('member_perms', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'), ('member_grants', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'),
+    ('announcement_reads', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'), ('guide_quiz_results', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'), ('pos_parked', '(company_id, user_id) in (select z.company_id, z.user_id from public.scoped_users() z)', 'all'),
     -- by the branch; without a branch it is the company's
     ('appr_requests', 'branch_id is null or branch_id in (select public.scoped_branch_ids()) or maker = (select auth.uid()) or id in (select public.appr_my_ids())', 'all'),
     ('key_register', 'branch_id is null or branch_id in (select public.scoped_branch_ids()) or id in (select i.key_id from public.key_issues i where i.employee_id in (select public.my_emp_ids()))', 'all'),
@@ -77,7 +84,7 @@ begin
     -- the papers and the lines behind such a row
     ('candidate_files', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('candidate_scores', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('candidate_checks', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
     ('candidate_tests', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('interview_slots', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
-    ('job_referrals', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('mail_applications', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
+    ('job_referrals', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates'')) or referrer_id in (select public.scoped_people())', 'all'), ('mail_applications', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
     ('fleet_files', '(fine_id is null or fine_id in (select public.scoped_rows(''fleet_fines''))) and (accident_id is null or accident_id in (select public.scoped_rows(''fleet_accidents'')))', 'all'),
     ('vehicle_files', 'handover_id is null or handover_id in (select public.scoped_rows(''vehicle_handovers''))', 'all'), ('petty_claims', 'fund_id in (select public.scoped_rows(''petty_funds''))', 'all'),
     ('supply_req_lines', 'req_id in (select q.id from public.supply_reqs q)', 'all'), ('appr_actions', 'request_id in (select q.id from public.appr_requests q)', 'all'),
@@ -132,7 +139,12 @@ begin
     ('offer_decide', 'rec_scope_need(''job_offers'', p_offer)'),
     ('offer_save', 'rec_scope_need(''job_offers'', p_id)'),
     ('expat_rec_save', 'rec_scope_need(''expat_recruits'', p_id)'),
-    ('key_return', 'rec_scope_need(''key_issues'', p_issue)'),
+    ('key_return', 'rec_scope_need(''key_issues'', (select zq.id from public.key_issues zq where zq.id = p_issue and zq.key_id not in (select public.scoped_keys())))'),
+    ('key_save', 'rec_scope_need(''key_register'', nullif(p->>''id'', '''')::uuid)'), ('cand_check_delete', 'rec_scope_need(''candidates'', (select zq.candidate_id from public.candidate_checks zq where zq.id = p_id))'),
+    ('fleet_fine_void', 'rec_scope_need(''fleet_fines'', p_id)'), ('fleet_fine_pay', 'rec_scope_need(''fleet_fines'', p_id)'), ('fleet_acc_step', 'rec_scope_need(''fleet_accidents'', p_id)'), ('fleet_acc_claim', 'rec_scope_need(''fleet_accidents'', p_id)'),
+    ('supply_req_decide', 'rec_scope_need(''supply_reqs'', (select zq.id from public.supply_reqs zq where zq.id = p_id and zq.requester is distinct from (select auth.uid()) and not coalesce(zq.warehouse_id in (select public.scoped_wh_ids()), false)))'),
+    ('referral_pay', 'emps_scope_need(array(select zc.employee_id from public.job_referrals zq join public.candidates zc on zc.id = zq.candidate_id where zq.id = p_id and not public.emps_scope_ok(array[zq.referrer_id], true)), true)'),
+    ('referral_void', 'emps_scope_need(array(select zc.employee_id from public.job_referrals zq join public.candidates zc on zc.id = zq.candidate_id where zq.id = p_id and not public.emps_scope_ok(array[zq.referrer_id], true)), true)'),
     ('leave_blackout_delete', 'rec_scope_need(''leave_blackouts'', p_id)'),
     ('onboard_template_save', 'rec_scope_need(''onboard_templates'', p_id)'),
     ('petty_claim_submit', 'rec_scope_need(''petty_funds'', p_fund)'),
@@ -167,6 +179,25 @@ begin
   if d !~ 'emps_scope_ok' then
     if position('y_i.sales_rep_id is not null) x loop' in d) = 0 then raise exception '0372: commission_calc is not as expected'; end if;
     execute replace(d, 'y_i.sales_rep_id is not null) x loop', 'y_i.sales_rep_id is not null) x where public.emps_scope_ok(array[x.emp], true) loop'); end if;
+  -- lists that answered for everybody, and hours approved in a batch: a project's manager keeps his team
+  for r in select * from (values
+    ('timesheets_pending', 'and (al or p.manager_id = me)', 'and (al and public.emps_scope_ok(array[t.employee_id], true) or p.manager_id = me)'),
+    ('timesheet_review', 'if t.employee_id = public.my_employee(t.company_id) and not', 'if not exists(select 1 from public.projects zp where zp.id = t.project_id and zp.manager_id = public.my_employee(t.company_id)) then perform public.emps_scope_need(array[t.employee_id], true); end if;
+    if t.employee_id = public.my_employee(t.company_id) and not'),
+    ('referral_list', 'where r.company_id = p_company)', 'where r.company_id = p_company and (public.emps_scope_ok(array[c.employee_id], true) or public.emps_scope_ok(array[r.referrer_id], true)))'),
+    ('petty_list', 'where f.company_id = p_company order by', 'where f.company_id = p_company and public.emps_scope_ok(array[f.employee_id], true) order by'),
+    ('pool_search', 'where c.company_id = p_company and c.pool and', 'where c.company_id = p_company and public.emps_scope_ok(array[c.employee_id], true) and c.pool and'),
+    ('fleet_alerts', 'where v.company_id = p_company and v.active and', 'where v.company_id = p_company and public.emps_scope_ok(array[v.driver_id], true) and v.active and'),
+    ('members_activity', 'where m.company_id = p_company and', 'where m.company_id = p_company and (p_company in (select public.unscoped_cos()) or (m.company_id, m.user_id) in (select z.company_id, z.user_id from public.scoped_users() z)) and'),
+    ('member_access', 'where m.company_id = p_company and', 'where m.company_id = p_company and (p_company in (select public.unscoped_cos()) or (m.company_id, m.user_id) in (select z.company_id, z.user_id from public.scoped_users() z)) and'),
+    -- an account without an employee record: by the branches written on it
+    ('users_scope_need', 'not coalesce(e.branch_id = any(m.branches), false)', 'not coalesce(case when t.employee_id is null then coalesce(nullif(t.branches, ''{}''), array[t.branch_id]) && m.branches else e.branch_id = any(m.branches) end, false)')
+  ) v(fn, st, nw) loop
+    select pg_get_functiondef(p.oid) into strict d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
+    continue when position(r.nw in d) > 0;
+    if (length(d) - length(replace(d, r.st, ''))) / length(r.st) <> 1 then raise exception '0372: % is not as expected', r.fn; end if;
+    execute replace(d, r.st, r.nw);
+  end loop;
   -- the travel page lists his people; objectives are managed for his people
   d := pg_get_functiondef('public.travel_board(uuid)'::regprocedure);
   if d !~ 'emps_scope_ok' then

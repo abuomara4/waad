@@ -88,7 +88,7 @@ create function pb.args(o oid, p_mode text, p_rec uuid) returns text language sq
   with v as (select v0.k, case when p_mode = 'far' or v0.k = 'co' then v0.id when p_mode = 'own' then (select o1.id from pb.v o1 where o1.k = case v0.k when 'et' then 'ec' when 'ut' then 'uc' when 'bt' then 'bm' else v0.k end) else md5(v0.k || 'none')::uuid end id from pb.v v0),
   js as (select p.prosrc s, (select 'jsonb_build_object(' || coalesce(string_agg(quote_literal(m) || ',' || case when m ~ '(^|_)(emp|employee|employee_id|emp_id|driver|holder|to_emp)$' then '(' || quote_literal((select id from v where k = 'et')) || ')'
         when m ~ '(^|_)(user|user_id|uid)$' then quote_literal((select id from v where k = 'ut')) when m ~ '(^|_)(branch|branch_id)$' then quote_literal((select id from v where k = 'bt')) when m = 'emp_no' then case p_mode when 'far' then '''PBET''' when 'own' then '''PBEC''' else '''PBNO''' end
-        when m in ('id', 'request', 'ticket') then quote_literal(coalesce(case when p_mode <> 'none' then p_rec else md5('rec')::uuid end, md5('rec')::uuid)) when m ~ '(on|date|from|to|due|start|end)$' then 'public.riyadh_today()::text' when m ~ '(amount|qty|days|hours|price|value|n|rate|min)$' then '''1''' else quote_literal('سبب كاف للتجربة') end, ','), '') || ')'
+        when m in ('id', 'request', 'ticket') or p.prosrc ~ ('''' || m || '''(\s*,\s*'''')?\s*\)*::uuid') then quote_literal(coalesce(case when p_mode <> 'none' then p_rec else md5('rec')::uuid end, md5('rec')::uuid)) when m ~ '(on|date|from|to|due|start|end)$' then 'public.riyadh_today()::text' when m ~ '(amount|qty|days|hours|price|value|n|rate|min)$' then '''1''' else quote_literal('سبب كاف للتجربة') end, ','), '') || ')'
         from (select distinct x[1] m from regexp_matches(p.prosrc, '->>?\s*''([a-z_]+)''', 'g') x limit 45) z) obj from pg_proc p where p.oid = o)
   select string_agg(case
      when t = 'uuid' and n ~ '^(p_company|p_co|c|p_c|p_cid)$' then quote_literal((select id from v where k = 'co')) || '::uuid'
@@ -101,29 +101,32 @@ create function pb.args(o oid, p_mode text, p_rec uuid) returns text language sq
      when t = 'uuid[]' and p_rec is not null and n !~ 'emp|staff|people|rater' then 'array[' || quote_literal(case when p_mode <> 'none' then p_rec else md5('rec')::uuid end) || ']::uuid[]' when t = 'uuid[]' then 'array[' || quote_literal((select id from v where k = 'et')) || ']::uuid[]'
      when t = 'jsonb' then case when (select s from js) ~ ('jsonb_array_(elements|length)\((coalesce\()?' || n || '\M') then 'jsonb_build_array(' || (select obj from js) || ')' else (select obj from js) end
      when t = 'date' and n ~ 'from|start' then '(public.riyadh_today() - 20)' when t = 'date' then 'public.riyadh_today()' when t ~ '^timestamp' then 'now()::' || t when t ~ '^time' then '''09:00''::' || t
-     when t = 'boolean' then 'true' when t = 'integer' and n ~ 'year' then extract(year from public.riyadh_today())::text when t = 'integer' and n ~ 'month' then extract(month from public.riyadh_today())::text when t in ('integer','bigint','numeric','smallint','double precision') then '1'
+     when t = 'boolean' then coalesce(nullif(current_setting('pb.yes', true), ''), 'true') when t = 'integer' and n ~ 'year' then extract(year from public.riyadh_today())::text when t = 'integer' and n ~ 'month' then extract(month from public.riyadh_today())::text when t in ('integer','bigint','numeric','smallint','double precision') then '1'
      when t = 'text' and n ~ 'email' then '''pb@probe.test''' when t = 'text' and n ~ 'pass' then '''Abcd-1234567''' when t = 'text' and n ~ 'pin' then '''4826''' when t = 'text' and n ~ '^p_role$' then '''employee''' when t = 'text' then quote_literal('سبب كاف للتجربة') else 'null::' || t end, ', ' order by i)
   from (select u.t, u.i, coalesce(p.proargnames[u.i], '') n from pg_proc p, lateral (select format_type(x.t, null) t, x.i from unnest(p.proargtypes::oid[]) with ordinality x(t, i)) u where p.oid = o) z $$;
 
 create table pb.out(fn text, who text, rec text, verdict text, got text, base text);
 create function pb.run(p_who text[] default array['uh','uf','um','ua'], p_like text default '.') returns void language plpgsql as $$
-declare f record; w text; r record; a text; b text; q text; set_ boolean; n int; ref boolean;
+declare f record; w text; r record; a text; b text; q text; ar text; raw text; yes text; ids text := (select string_agg(id::text, '|') from pb.v where k in ('et','ut')) || coalesce('|' || (select string_agg(id::text, '|') from pb.rec where not own and id is not null), '');
 begin
-  perform set_config('pb.re', (select string_agg(id::text, '|') from pb.v where k in ('et','ut','bt')), false);
+  perform set_config('pb.re', ids || '|' || (select id::text from pb.v where k = 'bt'), false);
   for f in select p.oid, p.proname, p.prosrc, p.proretset, pg_get_function_identity_arguments(p.oid) ar from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype
              and has_function_privilege('authenticated', p.oid, 'execute') and p.proname ~ p_like and exists(select 1 from unnest(p.proargtypes::oid[]) t where format_type(t, null) in ('uuid', 'uuid[]', 'jsonb')) order by p.proname loop
     foreach w in array p_who loop
       perform set_config('request.jwt.claim.sub', (select id::text from pb.v where k = w), false);
       perform set_config('pb.on', 'off', false);
-      n := 0;
+     foreach yes in array case when f.ar ~ '\mboolean\M' then array['true', 'false'] else array['true'] end loop   -- a refusal decides as much as an approval
+      perform set_config('pb.yes', yes, false);
       for r in select x.tbl, x.id from (select z.tbl, z.id, position(z.tbl in f.prosrc) o from pb.rec z where not z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M')
-                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 3) x union all select null, null where not exists(select 1 from pb.rec z where not z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M') and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb')) loop
+                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 5) x union all select null, null where not exists(select 1 from pb.rec z where not z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M') and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb')) loop
         q := 'select ' || case when f.proretset then 'string_agg(to_jsonb(x)::text, '','')' else 'max(to_jsonb(x)::text)' end || format(' from public.%I(', f.proname);
         perform set_config('pb.on', 'on', false);
-        a := pb.norm(pb.call(q || pb.args(f.oid, 'far', r.id) || ') x')); b := case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then '' else pb.norm(pb.call(q || pb.args(f.oid, 'none', r.id) || ') x')) end;
+        ar := pb.args(f.oid, 'far', r.id); raw := pb.call(q || ar || ') x'); a := pb.norm(raw); b := case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then '' else pb.norm(pb.call(q || pb.args(f.oid, 'none', r.id) || ') x')) end;
         perform set_config('pb.on', 'off', false);
-        insert into pb.out values (f.proname, w, r.tbl, case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then 'refused' when a ~ (select 'زاهر المستهدف|Zaher Target|\mPBET\M|' || national_id || '|' || iban || '|' || phone from public.employees where emp_no = 'PBET') then 'LISTS' when a ~ '^R:.* WROTE| WROTE' then 'OPEN' when a = 'R:' and b ~ '^(R:$|E:)' then 'empty' when a = b and a ~ '^E:' then 'same error' when a = b then 'same' else 'OPEN' end, case when a ~ 'زاهر|Zaher|PBET' then substr(a, greatest(1, regexp_instr(a, 'زاهر|Zaher|PBET') - 120), 260) else left(a, 300) end, left(b, 200));
+        insert into pb.out values (f.proname, w, r.tbl, case when a ~ '^E:42501' and r.id is null and f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' then 'unreached' when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then 'refused'
+          when raw ~ '^R:' and (raw ~ '\m[eu]t@probe\.test' or exists(select 1 from regexp_matches(regexp_replace(raw, ' WROTE.*$', ''), ids, 'g') m where position(m[1] in ar) = 0)) then 'LISTS' when a ~ (select 'زاهر المستهدف|Zaher Target|\mPBET\M|' || national_id || '|' || iban || '|' || phone from public.employees where emp_no = 'PBET') then 'LISTS' when a ~ '^R:.* WROTE| WROTE' then 'OPEN' when a = 'R:' and b ~ '^(R:$|E:)' then 'empty' when a = b and a ~ '^E:' then 'same error' when a = b then 'same' else 'OPEN' end, case when a ~ 'زاهر|Zaher|PBET' then substr(a, greatest(1, regexp_instr(a, 'زاهر|Zaher|PBET') - 120), 260) else left(a, 300) end, left(b, 200));
       end loop;
+     end loop;
     end loop;
   end loop;
 end $$;
@@ -138,7 +141,7 @@ begin
     foreach w in array p_who loop
       perform set_config('request.jwt.claim.sub', (select id::text from pb.v where k = w), false);
       for r in select x.tbl, x.id from (select z.tbl, z.id, position(z.tbl in f.prosrc) o from pb.rec z where z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M')
-                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 3) x union all select null, null loop
+                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 5) x union all select null, null loop
         a := pb.norm(pb.call('select ' || case when f.proretset then 'string_agg(to_jsonb(x)::text, '','')' else 'max(to_jsonb(x)::text)' end || format(' from public.%I(', f.proname) || coalesce(pb.args(f.oid, 'own', r.id), '') || ') x'));
         insert into pb.good values (f.proname, w, r.tbl, left(a, 300));
       end loop;
@@ -147,36 +150,6 @@ begin
     end loop;
   end loop;
 end $$;
-do $$ begin perform pb.run(); perform pb.run_own(); end $$;
--- open on purpose. Colleagues talk, meet and swap shifts across branches, anyone reports an incident anywhere; choosing a colleague by name;
--- «this number is taken» and «not found» in a file name the number he typed; the frame of a round (its name and settings), not its people;
--- a move the owner scheduled is applied on its day; the service times of all tickets follow the company's setting; salary raises by the matrix
--- and payroll differences look only at the people he sees, a round gets only his people added;
--- «may he manage these objectives» is answered with no; an approval he may not take names its number; anybody asks to join a training or leaves it, wherever it is held.
-select t.ok(x.l is null, 'branch probe (0366): no function answers or changes anything about a person, a user or a record of another branch', x.l) from (
-  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance,review_cycle_add,okr_can_manage,appr_act_many,train_enroll,train_withdraw,training_company}'::text[])) x;
-select t.ok(x.l is null, 'branch probe (0366): no list names him, except where colleagues are chosen', x.l) from (
-  select string_agg(distinct fn || ' (' || who || ')', ' ') l from pb.out where verdict = 'LISTS' and fn <> all('{chat_people,cs_people,delegation_people,member_names,project_people,tender_people,adm_team_list,member_grants_list,import_contracts,import_documents,import_employees,update_employees}'::text[])) x;
--- a call that stopped at another question before the branch (a made-up word, a number) proves nothing: there the text must ask for the branch
-select t.ok(x.l is null, 'branch probe (0366): and where the call could not get that far, the function asks for the branch', x.l) from (
-  with g as (select p.proname n, string_agg(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), ' ') s, string_agg(pg_get_function_identity_arguments(p.oid), ' ') a from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' group by 1),
-  sc as (select distinct tablename tn from pg_policies where schemaname = 'public' and qual ~ 'scoped_')
-  select string_agg(g.n, ' ' order by g.n) l from g where g.n in (select fn from pb.out where verdict in ('same error', 'same'))
-    and g.s !~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branch|unscoped_cos|_scope_need|_scope_ok|need_all_branches|scoped_wh|wh_ok'
-    and (g.a ~ '\mp_[a-z_]*(emp|employee|user|branch|manager|driver|assigned|member)[a-z_]* uuid' or g.s ~ '->>\s*''([a-z_]*_)?(emp|employee|employee_id|user|branch|branch_id|driver|to_emp|assigned)'''
-      or g.a ~ '\mp_(?!company)[a-z]+ uuid' and exists(select 1 from sc where g.s ~ ('(from|update|into|join)\s+public\.' || sc.tn || '\M')))
-    -- asked by a function, a view or a trigger they go through
-    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate,trial_balance_full,okr_progress}'::text[])
-    -- company-level records, a shop's own till, and those that only name a colleague as responsible, driver, approver or invited
-    and g.n <> all('{careers_apply,corr_refer,custom_role_save,delegation_set,event_followup,headcount_decide,it_catalog_order,it_ticket_update,pos_park,project_hours,project_invoice_hours,referral_submit,vehicle_ack,access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
--- the other half: with a colleague, a record and the branch of his own, or with nothing chosen (as a screen opens), nothing is refused for the
--- branch. Whole-company figures (need_all_branches) and the whole payroll are the exceptions; the rest ask him to name a branch of his.
-select t.ok(x.l is null, 'branch probe (0366): on his own branch nobody is told that it is not his', x.l) from (
-  select string_agg(distinct g.fn || ' (' || g.who || ': ' || left(g.got, 120) || ')', E'\n') l from pb.good g where g.got ~ 'خارج فروعك|خارج الفروع|على مستوى المنشأة كلها|من فروعك|ليس في فروعك'
-     and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = g.fn and p.prosrc ~ 'need_all_branches\(')
-     and g.fn <> all('{deferred_tax_calc,fx_acct_post,tax_dep_to_book,vat_apport_year_post,payroll_prepare,hse_save,ga_viol_save,member_branches_set}'::text[])) x;
-select t.ok((select count(distinct fn) > 400 from pb.good where who = 'uh' and got like 'R:%') and (select count(distinct fn) > 400 from pb.good where who = 'uf' and got like 'R:%'), 'branch probe (0366): and most functions do answer him',
-  (select string_agg(who || ' ' || n, ', ') from (select who, count(distinct fn) n from pb.good where got like 'R:%' group by 1) z));
 -- the column that says whose row it is: a person (e), a user (u) or a branch (b). Whoever is only named on it (a driver, a custodian, the one
 -- who wrote it) does not make it his
 create function pb.pcol(n text) returns text language sql immutable as $$
@@ -287,5 +260,69 @@ select t.ok(x.l is null, 'branch rule (0372): every table with an employee, a us
   select string_agg(r.tbl, ' ') l from (select tbl from pb.trow where not child group by tbl having bool_or(rid is null)) r
    where exists(select 1 from pg_policies z where z.schemaname = 'public' and z.tablename = r.tbl and z.permissive = 'PERMISSIVE') and not exists(select 1 from pg_policies z where z.schemaname = 'public' and z.tablename = r.tbl and coalesce(z.qual, '') ~ 'scoped_') and r.tbl <> all('{grc_settings,mfg_settings,pos_shifts}'::text[])) x;   -- one row a company, or one open shift
 select t.ok((select count(distinct tbl) > 240 from pb.tout where not own), 'branch rule (0372): the probe reached the tables', (select count(distinct tbl)::text from pb.tout where not own));
+-- ===== the functions, now that every ruled table has a row of the target =====
+-- a list answers only for a state it looks for: hours waiting, a candidate in the pool, a bonus due, a fine of the company
+do $$ declare r record; begin
+  set local session_replication_role = replica;
+  for r in select * from (values ('timesheets', $q$status = 'submitted', reviewed_by = null$q$), ('candidates', $q$pool = true, pool_until = public.riyadh_today() + 90, stage = 'hired'$q$),
+      ('job_referrals', $q$bonus_status = 'waiting', bonus = 1000, bonus_due_on = public.riyadh_today() - 1$q$), ('fleet_fines', $q$status = 'decided', bearer = 'company', paid_on = null, paid_log = null, loan_request = null$q$),
+      ('fleet_accidents', $q$status = 'open', claim_status = 'none', repair_order = null$q$), ('supply_reqs', $q$status = 'submitted'$q$), ('petty_funds', $q$status = 'active'$q$), ('key_register', $q$status = 'available'$q$), ('key_issues', $q$returned_at = null$q$),
+      ('vehicles', $q$active = true$q$), ('cheques', $q$status = 'pending'$q$), ('field_jobs', $q$status = 'open'$q$), ('stock_counts', $q$status = 'open'$q$), ('leases', $q$status = 'draft'$q$), ('rfqs', $q$status = 'open'$q$), ('project_claims', $q$status = 'draft'$q$)) v(t, x) loop
+    execute format('update public.%I set %s where company_id = (select id from pb.v where k = ''co'')', r.t, r.x); end loop; end $$;
+create temp table pbl as select w.tbl, (w.j->>'id')::uuid id, w.own from pb.trow w where w.rid is not null and w.j->>'id' ~ '^[0-9a-f]{8}-'
+   and (exists(select 1 from pg_policies z where z.schemaname = 'public' and z.tablename = w.tbl and z.policyname = 'branch_scope') or w.tbl in (select tbl from pb.rec));
+delete from pb.rec z using pbl w where w.tbl = z.tbl and w.own = z.own;   -- the row whose parents are his too
+insert into pb.rec select tbl, id, own from pbl;
+do $$ declare t text; begin for t in select distinct z.tbl from pb.rec z where z.id is not null and not exists(select 1 from pg_trigger g where g.tgrelid = to_regclass('public.' || z.tbl) and g.tgname = 'zzz_pb') loop
+  execute format('create trigger zzz_pb after insert or update or delete on public.%I for each row execute function pb.hit()', t); end loop; end $$;
+do $$ begin perform pb.run(); perform pb.run_own(); end $$;
+-- open on purpose. Colleagues talk, meet and swap shifts across branches, anyone reports an incident anywhere; choosing a colleague by name;
+-- «this number is taken» and «not found» in a file name the number he typed; the frame of a round (its name and settings), not its people;
+-- a move the owner scheduled is applied on its day; the service times of all tickets follow the company's setting; salary raises by the matrix
+-- and payroll differences look only at the people he sees, a round gets only his people added;
+-- «may he manage these objectives» is answered with no; an approval he may not take names its number; anybody asks to join a training or leaves it, wherever it is held.
+select t.ok(x.l is null, 'branch probe (0366): no function answers or changes anything about a person, a user or a record of another branch', x.l) from (
+  select string_agg(distinct fn || ' (' || who || ': ' || got || ')', E'\n') l from pb.out where verdict = 'OPEN' and fn <> all('{appt_request,chat_dm,chat_group_new,swap_ask,sec_report,bonus_plan_save,cal_session_create,perf_cycle_progress,job_changes_apply,cs_sla_reapply,merit_apply,payroll_variance,review_cycle_add,okr_can_manage,appr_act_many,train_enroll,train_withdraw,training_company}'::text[])) x;
+select t.ok(x.l is null, 'branch probe (0366): no list names him, except where colleagues are chosen', x.l) from (
+  select string_agg(distinct fn || ' (' || who || ')', ' ') l from pb.out where verdict = 'LISTS' and fn <> all('{chat_people,cs_people,delegation_people,member_names,project_people,tender_people,adm_team_list,member_grants_list,import_contracts,import_documents,import_employees,update_employees}'::text[])) x;
+-- a call that stopped at another question before the branch (a made-up word, a number) proves nothing: there the text must ask for the branch
+select t.ok(x.l is null, 'branch probe (0366): and where the call could not get that far, the function asks for the branch', x.l) from (
+  with g as (select p.proname n, string_agg(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), ' ') s, string_agg(pg_get_function_identity_arguments(p.oid), ' ') a from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' group by 1),
+  sc as (select distinct tablename tn from pg_policies where schemaname = 'public' and qual ~ 'scoped_')
+  select string_agg(g.n, ' ' order by g.n) l from g where g.n in (select fn from pb.out where verdict in ('same error', 'same', 'unreached'))
+    and g.s !~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branch|unscoped_cos|_scope_need|_scope_ok|need_all_branches|scoped_wh|wh_ok'
+    and (g.a ~ '\mp_[a-z_]*(emp|employee|user|branch|manager|driver|assigned|member)[a-z_]* uuid' or g.s ~ '->>\s*''([a-z_]*_)?(emp|employee|employee_id|user|branch|branch_id|driver|to_emp|assigned)'''
+      or g.a ~ '\mp_(?!company)[a-z]+ uuid' and exists(select 1 from sc where g.s ~ ('(from|update|into|join)\s+public\.' || sc.tn || '\M')))
+    -- asked by a function, a view or a trigger they go through
+    and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate,trial_balance_full,okr_progress}'::text[])
+    -- company-level records, a shop's own till, and those that only name a colleague as responsible, driver, approver or invited
+    and g.n <> all('{careers_apply,corr_refer,custom_role_save,delegation_set,event_followup,headcount_decide,it_catalog_order,it_ticket_update,pos_park,project_hours,project_invoice_hours,referral_submit,vehicle_ack,access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
+-- the class itself, by the text of every function whatever the calls above met: one that takes a document by its number (as an argument or
+-- inside its json) asks for the branch
+create view pb.f as select p.proname n, regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '\s+', ' ', 'g') s, regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branch|unscoped_cos|_scope_need|_scope_ok|need_all_branches|scoped_wh|wh_ok|scoped_docs' g
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute');
+create view pb.ruled as select distinct tablename t from pg_policies where schemaname = 'public' and policyname = 'branch_scope';
+-- his own paper, or a step that names him: decided inside by the maker, the approver, the deputy or the committee (appr_acts_for and can_act_self ask for the branch of a role); a colleague
+-- chosen by name; the supplier shared by all; the owner's settings; the central store that feeds every branch
+select t.ok(x.l is null, 'branch rule (0373): every function that takes a document by its number asks for the branch', x.l) from (
+  select string_agg(distinct f.n, ' ') l from pb.f, regexp_matches(f.s, 'public\.([a-z_0-9]+)(?: [a-z_]{1,4})?(?: set (?:(?!;| from public| where ).)*)? where (?:[a-z_]+\.)?id = (p_[a-z_]+)', 'g') m join pb.ruled on ruled.t = m[1]
+   where not f.g and f.n <> all('{appr_act,appr_act_solo,appr_cancel,appr_execute,pos_appr_complete,pos_appr_status,decide_request,request_clarify,request_return,trip_option_add,tender_score,vehicle_ack,trip_stop_done,swap_ask,train_enroll,train_withdraw,training_company,appt_request,assistant_set,careers_apply,kudos_send,member_live,policy_exception_request,probation_review_save,proj_mgr,referral_submit,request_file,fp_reveal,iban_change_request,ticket_status,face_photo_lift,gov_exec_set,grc_sensitive_set,group_fa_link,dist_plan}'::text[])) x;
+-- new papers (the branch of the maker), a colleague named as responsible, a public page or a link, and the set-up of a department
+select t.ok(x.l is null, 'branch rule (0373): or finds it inside what it is sent', x.l) from (
+  select string_agg(distinct f.n, ' ') l from pb.f where not f.g and f.s ~ '->>''[a-z_]+''(, *'''')?\)*::uuid' and exists(select 1 from pb.ruled where f.s ~ ('public\.' || ruled.t || '\M')) and f.n <> all('{appr_submit,audit_req_save,booking_save,branch_save,camp_meal_save,content_save,corr_refer,cs_esc_save,cs_problem_save,dir_issue,event_save,face_reviewers_set,field_op,gate_log_add,hr_link_act,lead_form_save,legal_hold_issue,mtg_save,org_plan_apply,org_plan_save,pos_sale_pts,post_purchase_bill,post_sales_invoice,post_sales_invoice_sn,post_sales_invoice_tax,prepay_invoice_post,program_save,purch_plan_save,qms_review_approve,rd_idea_move,request_file,sec_report,shop_order,supplier_portal_act,supply_req_submit,survey_action_save,swot_save,tender_score,timesheet_submit}'::text[])) x;
+-- periods, closing, the chart of accounts, the bank and the settings belong to the whole company
+-- not these: a document that opens the account it needs or releases its own bank line, a person's own notifications, the platform's settings
+select t.ok(x.l is null, 'branch rule (0373): the books and the settings of the company are changed by who sees every branch', x.l) from (
+  select string_agg(distinct f.n, ' ') l from pb.f, regexp_matches(f.s, '(?:insert into|update|delete from) public\.([a-z_0-9]+)', 'g') m
+   where m[1] ~ '(_settings|_locks|_closings)$|^(accounts|bank_lines|bank_recons|opening_batches|budget_rounds|budget_scenarios|budget_scenario_lines|fx_acct_revals|fx_revaluations|fx_runs|vat_returns|acct_recons|acct_unlocks|close_tasks|close_task_marks|dim_budgets|fin_segments)$'
+     and f.s !~ 'need_all_branches|all_scope_need' and f.n <> all('{cs_rma_part,cs_rma_replace,gift_card_issue,gov_fee_post,maint_part_issue,petty_open,pos_shift_close,project_equipment_post,stock_issue_project,supply_req_decide,ticket_pay,ticket_prov_post,sandbox_create,payment_void,reverse_journal,notif_prefs_set,platform_card_settings_set,platform_invoice_settings_set,platform_lawfirm_captcha_set,platform_renewal_settings_set,platform_set_settings,platform_tr_limit_set}'::text[])) x;
+-- the other half: with a colleague, a record and the branch of his own, or with nothing chosen (as a screen opens), nothing is refused for the
+-- branch. Whole-company figures (need_all_branches) and the whole payroll are the exceptions; the rest ask him to name a branch of his.
+select t.ok(x.l is null, 'branch probe (0366): on his own branch nobody is told that it is not his', x.l) from (
+  select string_agg(distinct g.fn || ' (' || g.who || ': ' || left(g.got, 120) || ')', E'\n') l from pb.good g where g.got ~ 'خارج فروعك|خارج الفروع|على مستوى المنشأة كلها|من فروعك|ليس في فروعك'
+     and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = g.fn and p.prosrc ~ 'need_all_branches\(')
+     and g.fn <> all('{deferred_tax_calc,fx_acct_post,tax_dep_to_book,vat_apport_year_post,payroll_prepare,hse_save,ga_viol_save,member_branches_set}'::text[])) x;
+select t.ok((select count(distinct fn) > 400 from pb.good where who = 'uh' and got like 'R:%') and (select count(distinct fn) > 400 from pb.good where who = 'uf' and got like 'R:%'), 'branch probe (0366): and most functions do answer him',
+  (select string_agg(who || ' ' || n, ', ') from (select who, count(distinct fn) n from pb.good where got like 'R:%' group by 1) z));
 select format('%s passed, %s failed', count(*) filter (where ok), count(*) filter (where not ok)) as summary from t.results \gset
 \warn :summary

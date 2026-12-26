@@ -589,11 +589,12 @@ function tempPassword() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(8));
   let p = ''; for (const x of r) p += A[x % A.length]; return p;
 }
-function createStaffLogin(e) {
+async function createStaffLogin(e) {
   if (!/^[A-Za-z0-9_-]{1,20}$/.test(e.emp_no)) return toast('الرقم الوظيفي يجب أن يكون أرقاما أو حروفا إنجليزية ليُستخدم في الدخول');
-  const roles = INVITABLE();
+  const roles = INVITABLE(), brs = (await branchesList()).filter(b => b.active !== false || b.id === e.branch_id);
   modal('إنشاء دخول: ' + e.full_name, `<p>سيدخل الموظف برمز المنشأة <b class="num">${esc(S.company.code)}</b> ثم <b>رقمه الوظيفي ${esc(e.emp_no)}</b> وكلمة مرور مؤقتة تظهر لك الآن، ويُطلب منه تغييرها عند أول دخول.</p>
     ${field('الصلاحية', `<select name="role">${roles.map(r => opt(r, ROLES[r], 'employee')).join('')}</select>`)}
+    ${brs.length ? field('الفرع', `<select name="branch"><option value="">—</option>${brs.map(b => opt(b.id, b.code + ' · ' + brName(b), e.branch_id)).join('')}</select>`) + `<p class="muted small" style="margin-top:0">${esc(tr('من سجل الموظف: تأخذ مستنداته هذا الفرع، وتفتح نقطة البيع والمخزون على مستودعه. لا يقيّد ما يراه.'))}</p>` : ''}
     <p class="muted small">${esc(tr('موظف مبيعات أو مشتريات أو تسويق أو مشاريع؟ أنشئ دخوله، ثم من «المستخدمون والدعوات» اضغط «الصلاحيات» واختر القالب المناسب.'))}</p>`, {
     ok: 'إنشاء الدخول', onOk: async f => {
       const pw = tempPassword();
@@ -606,6 +607,8 @@ function createStaffLogin(e) {
       const cr = await fetch(CFG.url + '/rest/v1/rpc/staff_login_claim', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + res.token }, body: JSON.stringify({ p_nonce: nonce }) });
       if (!cr.ok) throw new Error(tr('تعذّر تأكيد الحساب الجديد — أعد المحاولة'));
       await db.rpc('link_staff_login', { p_company: S.cid, p_employee: e.id, p_role: f.role });
+      // 0373: the server gives the branch of the employee record; another choice is written after it
+      if (brs.length && (f.branch || '') !== (e.branch_id || '')) await db.rpc('member_branch_set', { p_company: S.cid, p_user: (await db.get('members', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + e.id, select: 'user_id' }))[0].user_id, p_branch: blank(f.branch) }).catch(er => toast(er.message));
       cache.logins = null; route(); setTimeout(() => credentialsBox(e, pw, false), 60);
     }
   });
