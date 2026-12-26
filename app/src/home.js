@@ -4,7 +4,7 @@
    (announcements, kudos, the section dashboards, the activity's shortcuts, the setup steps, the policies) join when it lands.
    Everything named here is used by other files too (attendance, documents, requests). */
 const AT_ST = { present: ['حاضر', 'ok'], late: ['متأخر', 'wait'], open: ['داخل الدوام', 'info'], nocheckout: ['بدون انصراف', 'bad'], absent: ['غائب', 'bad'],
-  leave: ['إجازة', 'info'], holiday: ['عطلة رسمية', ''], off: ['راحة', ''], pending: ['لم يسجّل بعد', 'wait'], na: ['—', ''] };
+  leave: ['إجازة', 'info'], trip: ['رحلة عمل', 'info'], holiday: ['عطلة رسمية', ''], off: ['راحة', ''], pending: ['لم يسجّل بعد', 'wait'], na: ['—', ''] };
 const atBadge = s => `<span class="badge ${(AT_ST[s] || ['', ''])[1]}">${esc((AT_ST[s] || [s])[0])}</span>`;
 const rToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);          // Riyadh (UTC+3, no DST)
 const hm = ts => ts ? new Date(ts).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) : '—';

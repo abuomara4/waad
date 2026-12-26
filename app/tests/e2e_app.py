@@ -5099,6 +5099,85 @@ with sync_playwright() as pw:
     o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.evaluate('drawBell()'); o66.wait_for_timeout(1500); ok(not [x for x in bad66 if 'price_pending' in x], 'stage (0366): an accountant\'s home asks nothing it is refused'); sqlx(f"update members set role='owner' where company_id='{c66}' and role='accountant'")
     ok(not o66.errors, 'stage (0366): no page errors ' + '; '.join(o66.errors)[:300]); o66.context.close()
     # ---------- 0366 END ----------
+    # ---------- 0370 START: HR findings of the trial company (own company, 320 more people for the long lists) ----------
+    shots70 = os.environ.get('SHOTS70')
+    def shot70(p, n):
+        if shots70: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots70, n + '.png'), full_page=False)
+    d70 = lambda n: (ksa_today() + datetime.timedelta(days=n)).isoformat()
+    o70 = new_page(b); signup(o70, 'hr370@test.sa'); o70.wait_for_selector('#cf', timeout=45000)
+    c70 = o70.evaluate("db.rpc('create_company', { p_name: 'منشأة التجربة 370', p_vat: '300000000037073', p_cr: '1010037071' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance'], plan='enterprise', max_employees=5000 where company_id='{c70}'")
+    sqlx(f"insert into shifts(company_id, name, start_time, end_time, work_days, grace_min, break_min, is_default) values ('{c70}', 'صباحي 370', '07:00', '15:30', '{{0,1,2,3,4,6}}', 10, 30, true), ('{c70}', 'مسائي 370', '15:30', '23:59', '{{0,1,2,3,4,6}}', 10, 30, false)")
+    sqlx(f"update companies set att_enabled=true, att_start='{d70(-60)}' where id='{c70}'")
+    sqlx(f"""insert into employees(company_id, emp_no, full_name, gender, is_saudi, nationality, hire_date, basic, housing, transport, phone) select '{c70}', v.no, v.nm, v.g, true, 'SA', '{d70(-1500)}', 6000, 1500, 500, '0550000370'
+      from (values ('A1', 'المستقيل', 'm'), ('A2', 'المفصول', 'm'), ('A3', 'صاحبة الطلب', 'f'), ('A4', 'المغادر', 'm')) v(no, nm, g)""")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, gender, hire_date, basic) select '{c70}', 'L' || lpad(g::text, 3, '0'), 'عامل عدد ' || g, 'm', '2023-01-01', 4000 from generate_series(1, 320) g")
+    id70 = {n: sql(f"select id from employees where company_id='{c70}' and emp_no='{n}'") for n in ('A1', 'A2', 'A3', 'A4', 'L310', 'L311')}
+    sqlx(f"insert into contracts(company_id, employee_id, contract_type, start_date, end_date, first_start, status) values ('{c70}', '{id70['A1']}', 'indefinite', '{d70(-1500)}', null, '{d70(-1500)}', 'active'), ('{c70}', '{id70['A2']}', 'fixed', '{d70(-400)}', '{d70(300)}', '{d70(-400)}', 'active')")
+    sqlx(f"insert into requests(company_id, employee_id, kind, status, from_date, to_date, created_at, decided_at) values ('{c70}', '{id70['A1']}', 'resign', 'approved', '{d70(-3)}', '{d70(0)}', now() - interval '3 days', now())")
+    sqlx(f"update employees set end_date='{d70(0)}', end_reason='resign' where id='{id70['A1']}'"); sqlx(f"update employees set end_date='{d70(-4)}', end_reason='agree' where id='{id70['A4']}'")
+    o70.reload(); o70.wait_for_selector('#nav', state='attached', timeout=25000); o70.evaluate("(() => { window.print = () => { window.__pr = document.getElementById('printarea').innerText; }; })()")
+    num70 = lambda t: float(re.sub(r'[^0-9.]', '', amt(t)) or 0)
+    # D7: the buttons of rows drawn after a search, after «all», and a tick that stays
+    go(o70, '#/kiosks'); o70.wait_for_selector('[data-tmq]'); ok(o70.evaluate("document.querySelector('[data-tmq]').getBoundingClientRect().top < document.querySelector('.tw[data-tm]').getBoundingClientRect().top"), 'long lists (0370): the search stands above the list'); shot70(o70, 'long_list')
+    o70.fill('[data-tmq]', 'L310'); o70.wait_for_function("document.querySelectorAll('.tw[data-tm] tbody tr').length === 1"); o70.locator('.tw[data-tm] tbody tr button').first.click(); o70.wait_for_selector('#dlg[open]'); ok('عامل عدد 310' in o70.inner_text('#dlg'), 'long lists (0370): the button of somebody found by the search works')
+    o70.fill('#dlg input[name=pin]', '4826') if o70.locator('#dlg input[name=pin]').count() else None; o70.click('#mok'); o70.wait_for_timeout(700)
+    ok(sql(f"select count(*) from kiosk_pins where employee_id='{id70['L310']}'") in ('1', 1), 'long lists (0370): and his PIN is saved')
+    if o70.locator('#dlg[open]').count(): o70.keyboard.press('Escape'); o70.wait_for_timeout(200)
+    go(o70, '#/inkind'); o70.wait_for_selector('#ikt [data-tmall]'); o70.click('#ikt [data-tmall]'); o70.wait_for_function("document.querySelectorAll('#ikt tbody tr').length > 300"); o70.locator(f"#ikt [data-ik='{id70['L311']}']").check(); o70.wait_for_timeout(600)
+    ok(sql(f"select housing_in_kind::text from employees where id='{id70['L311']}'") == 'true', 'long lists (0370): a tick beyond the first 200 rows is saved')
+    o70.fill('#ikt [data-tmq]', 'L311'); o70.wait_for_function("document.querySelectorAll('#ikt tbody tr').length === 1"); ok(o70.locator(f"#ikt [data-ik='{id70['L311']}']").is_checked(), 'long lists (0370): and still there when the list is drawn again')
+    # D1, D2, D3, D16: the settlement
+    go(o70, '#/eos?e=' + id70['A1']); o70.wait_for_selector('#er .tw'); t70 = o70.inner_text('#er')
+    ok('قُبلت استقالته' in t70 and 'التي لم تُراعَ' not in t70 and o70.locator('#epost').count() == 0 and 'طباعة مسودة' in t70, 'settlement (0370): an accepted resignation owes no notice, and a draft is not posted'); shot70(o70, 'eos_draft')
+    g70 = num70(o70.inner_text('#er tfoot td.r')); o70.click('#esave'); o70.wait_for_function("document.querySelector('#er').innerText.includes('المخالصة المحفوظة')")
+    go(o70, '#/dues'); o70.wait_for_selector('[data-dap]'); o70.click('[data-dap]'); o70.wait_for_selector('#dlg textarea[name=n]'); ok('إخلاء الطرف غير مكتمل' in o70.inner_text('#dlg'), 'settlement (0370): the approval names the open steps'); shot70(o70, 'dues_approve')
+    o70.fill('#dlg textarea[name=n]', 'سلّم عهدته اليوم'); modal_ok(o70); o70.wait_for_timeout(500); sqlx(f"update employees set basic = 9000 where id='{id70['A1']}'")
+    o70.evaluate("cache.emps = null"); go(o70, '#/eos?e=' + id70['A1']); o70.wait_for_selector('[data-eosfix]'); ok(num70(o70.inner_text('#er tfoot td.r')) == g70 and o70.locator('#esave').count() == 0, 'settlement (0370): opened again after a raise, it shows the approved sum'); shot70(o70, 'eos_approved')
+    o70.click('#eprint'); o70.wait_for_function("window.__pr"); ok(('%.2f' % g70) in amt(o70.evaluate("window.__pr")).replace(',', ''), 'settlement (0370): the printed sheet too'); o70.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    o70.evaluate("db.rpc('pay_oc_create', { p_company: S.cid, p_kind: 'settlement', p_title: 'مخالصات 370', p_year: +today().slice(0, 4), p_month: +today().slice(5, 7), p_pay_date: today(), p_note: null }).then(id => { window.__oc = id; })"); o70.wait_for_function("window.__oc"); oc70 = o70.evaluate("window.__oc")
+    go(o70, '#/offcycle/' + oc70); o70.wait_for_selector('#ocl'); o70.click('#ocl'); o70.wait_for_selector('#dlg [data-ocf]'); ok(o70.locator('#dlg select, #dlg input[type=number]').count() == 0, 'settlement (0370): the run offers approved settlements, with nothing to type'); shot70(o70, 'oc_pick')
+    o70.check('#dlg [data-ocf]'); modal_ok(o70); o70.wait_for_selector('#oct tbody tr[data-row]'); ok(num70(sql(f"select net::text from pay_oc_lines where run_id='{oc70}'")) == g70, 'settlement (0370): and pays the approved sum')
+    o70.click('#oct tbody tr[data-row]'); o70.wait_for_selector('#dlg #ocrm'); ok(o70.locator('#dlg input').count() == 0, 'settlement (0370): the line is read, not retyped'); o70.click('#ocrm'); o70.wait_for_timeout(600)
+    go(o70, '#/eos?e=' + id70['A1']); o70.wait_for_selector('#ereopen'); o70.click('#ereopen'); o70.fill('#dlg textarea[name=n]', 'زاد أجره قبل آخر يوم'); modal_ok(o70); o70.wait_for_selector('#esave'); ok(num70(o70.inner_text('#er tfoot td.r')) > g70, 'settlement (0370): reopened with a reason, it is worked out again')
+    # D8
+    go(o70, '#/eos'); o70.wait_for_selector('#ef'); o70.select_option('#ef select[name=e]', id70['A2']); o70.fill('#ef input[name=t]', d70(0)); o70.select_option('#ef select[name=r]', 'noreason'); o70.click('#eb'); o70.wait_for_selector('#er .tw')
+    ok('80,000.00' in amt(o70.inner_text('#er')) and d70(300) in o70.inner_text('#er'), 'Art. 77 (0370): the 300 days left are read from his contract: 80,000')
+    # D15: the link of whoever has left
+    o70.evaluate(f"db.rpc('settlement_save', {{ p_emp: '{id70['A4']}', p_end: '{d70(-4)}', p_reason: 'agree' }}).then(i => db.rpc('settlement_act', {{ p_id: i, p_act: 'approve', p_note: 'سلّم كل شيء' }})).then(() => {{ window.__s4 = 1; }})"); o70.wait_for_function("window.__s4")
+    go(o70, '#/eos?e=' + id70['A4']); o70.wait_for_selector('#elink'); ok(o70.locator('#esign').count() == 0, 'link (0370): no request inside the system for somebody who cannot sign in'); o70.click('#elink'); o70.wait_for_selector('#dlg input[readonly]'); l70 = o70.input_value('#dlg input[readonly]'); shot70(o70, 'link'); o70.keyboard.press('Escape'); o70.wait_for_timeout(200)
+    q70 = new_page(b, mobile=True); q70.goto(BASE + '/waad-app.html#/sl/' + l70.split('#/sl/')[1]); q70.wait_for_selector('#slk', timeout=25000); ok('المغادر' in q70.inner_text('.portal') and q70.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'link (0370): he reads his settlement on the phone without signing in'); shot70(q70, 'link_phone')
+    q70.fill('#sln', 'المغادر بن علي'); bx = q70.locator('.sigpad').bounding_box(); q70.locator('.sigpad').scroll_into_view_if_needed(); bx = q70.locator('.sigpad').bounding_box(); q70.mouse.move(bx['x'] + 30, bx['y'] + 40); q70.mouse.down(); q70.mouse.move(bx['x'] + 160, bx['y'] + 80, steps=6); q70.mouse.move(bx['x'] + 60, bx['y'] + 90, steps=6); q70.mouse.up()
+    q70.click('#slk'); q70.wait_for_selector('.note.ok'); ok(sql(f"select status from signature_requests where employee_id='{id70['A4']}'") == 'signed', 'link (0370): and signs it'); q70.context.close()
+    # D5, D28: the rotation
+    go(o70, '#/roster'); o70.wait_for_selector('#rnew'); o70.click('#rnew'); o70.wait_for_selector('#rse'); ok(o70.input_value('#dlg input[name=from]') >= d70(0) and o70.locator('#dlg input[name=norest]').count() == 1 and not o70.is_checked('#dlg input[name=norest]'), 'rest (0370): a new roster starts today, not on the days already worked'); shot70(o70, 'roster_new')
+    s70 = sql(f"select string_agg(id::text, ',' order by name) from shifts where company_id='{c70}'").split(','); o70.select_option('#dlg select[name=s0]', s70[0]); o70.select_option('#dlg select[name=s1]', s70[1]); o70.check(f"#dlg input[name=e_{id70['L310']}]"); modal_ok(o70); o70.wait_for_timeout(700)
+    ok(sql(f"select count(*) || '|' || count(*) filter (where off) || '|' || bool_and(off = (extract(dow from day) = 5)) from shift_roster where employee_id='{id70['L310']}'") == '28|4|true', 'rest (0370): four weeks, the four Fridays off')
+    sqlx(f"insert into shift_roster(company_id, employee_id, day, shift_id, off) select '{c70}', '{id70['L311']}', g::date, '{s70[0]}', false from generate_series('{d70(-10)}'::date, '{d70(20)}'::date, interval '1 day') g")
+    go(o70, '#/home'); go(o70, '#/roster'); o70.wait_for_selector('#rstb'); o70.click('#rstb'); o70.wait_for_selector('#dlg [data-rst]'); shot70(o70, 'roster_fix'); modal_ok(o70); o70.wait_for_timeout(700)
+    ok(sql(f"select bool_and(off = (extract(dow from day) = 5))::text from shift_roster where employee_id='{id70['L311']}'") == 'true' and o70.locator('#rstb').count() == 0, 'rest (0370): an older roster is shown and put right')
+    # D9, D10, D13: the employee's side
+    w70 = new_page(b, mobile=True); signup(w70, 'emp370@test.sa'); w70.wait_for_timeout(1200); uw = sql("select id from auth.users where email='emp370@test.sa'"); sqlx(f"insert into members(company_id, user_id, role, employee_id) values ('{c70}', '{uw}', 'employee', '{id70['A3']}')")
+    sqlx(f"insert into requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step, created_by) values ('{c70}', '{id70['A3']}', 'leave', 'annual', 'approved', '{d70(5)}', '{d70(14)}', 10, '{{hr}}', 1, '{uw}'), ('{c70}', '{id70['A3']}', 'leave', 'maternity', 'approved', '{d70(-200)}', '{d70(-117)}', 84, '{{hr}}', 1, '{uw}')")
+    w70.goto(BASE + '/waad-app.html'); w70.wait_for_selector('#nav', state='attached', timeout=25000); go(w70, '#/requests'); w70.wait_for_selector('#nurmb'); w70.click('#nurmb'); w70.fill('#dlg input[name=b]', d70(-200)); w70.select_option('#dlg select[name=at]', 'end'); shot70(w70, 'nursing_phone'); modal_ok(w70); w70.wait_for_timeout(600)
+    ok(sql(f"select at || '|' || (to_date = ('{d70(-200)}'::date + interval '24 months')::date - 1) from nursing_hours where employee_id='{id70['A3']}'") == 'end|true', 'nursing (0370): she chooses the hour herself, for two years from the birth')
+    w70.locator('#page tbody tr', has_text='سنوية').first.click(); w70.wait_for_selector('#lvb'); w70.click('#lvb'); w70.wait_for_selector('#dlg select[name=a]'); w70.select_option('#dlg select[name=a]', 'shorten'); w70.fill('#dlg input[name=to]', d70(8)); w70.dispatch_event('#dlg input[name=to]', 'change'); w70.wait_for_function("/يعود إلى الرصيد/.test(document.querySelector('#lvp').innerText) && /6/.test(document.querySelector('#lvp').innerText)")
+    ok(w70.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'leave (0370): six days go back, said before she sends it'); shot70(w70, 'leave_change_phone'); w70.fill('#dlg textarea[name=n]', 'ظرف عائلي'); modal_ok(w70); w70.wait_for_timeout(500)
+    go(w70, '#/home'); go(w70, '#/requests'); w70.wait_for_selector('#nr'); w70.click('#nr'); w70.wait_for_selector('#lvfx', state='attached'); w70.select_option('#dlg select[name=sub]', 'maternity'); w70.wait_for_timeout(200)
+    ok('84' in w70.inner_text('#lvfx') and w70.input_value('#dlg input[name=to]') == d70(83) and w70.is_visible('#dlg input[name=event]'), 'maternity (0370): the form says 84 days and fills the end'); shot70(w70, 'maternity_phone'); w70.click('#mx')
+    go(o70, '#/home'); go(o70, '#/leavecal?m=' + d70(5)[:7]); o70.wait_for_selector('#lvcw tbody tr'); shot70(o70, 'leavecal'); o70.click('#lvcw tbody tr'); o70.wait_for_selector('#lvk'); o70.click('#lvk'); o70.wait_for_timeout(900)
+    ok(sql(f"select to_date || '|' || days from requests where employee_id='{id70['A3']}' and sub='annual'") == d70(8) + '|4', 'leave (0370): HR accepts and the leave ends earlier')
+    w70.evaluate("loadNotifs && 1"); go(w70, '#/home'); go(w70, '#/requests'); w70.locator('#page tbody tr', has_text='سنوية').first.click(); w70.wait_for_selector('#lvc'); ok('نُفّذ' in w70.inner_text('#lvc'), 'leave (0370): she sees it was done')
+    w70.keyboard.press('Escape'); w70.wait_for_timeout(200)
+    # D14: the answer to a grievance
+    sqlx(f"insert into penalties(company_id, employee_id, code, step, action, occurred_on, discovered_on, status, notified_on, griev_on, griev_text, griev_result, griev_on_decided, griev_note) select '{c70}', '{id70['A3']}', (select code from violation_types limit 1), 1, 'warn', '{d70(-9)}', '{d70(-9)}', 'applied', '{d70(-8)}', '{d70(-5)}', 'لم أتأخر', 'upheld', '{d70(-1)}', 'سجل البصمة يثبت التأخر'")
+    go(w70, '#/home'); go(w70, '#/profile'); w70.wait_for_selector('#mypen'); ok('رُفض التظلم' in w70.inner_text('#mypen') and 'سجل البصمة يثبت التأخر' in w70.inner_text('#mypen') and 'المحكمة العمالية' in w70.inner_text('#mypen'), 'grievance (0370): the worker reads the answer, its reason and where to object'); shot70(w70, 'grievance_phone')
+    # D21: the keypad
+    kt70 = 'e' * 64; sqlx(f"insert into att_kiosks(company_id, name, token, active) values ('{c70}', 'كشك 370', '{kt70}', true)"); k70 = new_page(b, mobile=True); k70.goto(BASE + '/waad-app.html#/kiosk/' + kt70); k70.wait_for_selector('[data-kk]', timeout=25000)
+    ok(k70.evaluate("document.querySelector('[data-kk=\"1\"]').getBoundingClientRect().left < document.querySelector('[data-kk=\"3\"]').getBoundingClientRect().left"), 'kiosk (0370): 1 2 3 from left to right in Arabic too'); shot70(k70, 'kiosk_phone')
+    k70.click('[data-kk="4"]'); k70.click('#kgo'); [k70.click(f'[data-kk="{x}"]') for x in '1739']; k70.click('#kgo'); k70.wait_for_selector('.kmsg .bad'); k70.wait_for_function("/رقمك الوظيفي/.test(document.querySelector('.kbody h1').innerText)", timeout=14000); ok(True, 'kiosk (0370): after a wrong PIN it goes back to the first page by itself'); k70.context.close()
+    ok(not [x for x in o70.errors + w70.errors if 'favicon' not in x], 'no script errors (0370): ' + '; '.join((o70.errors + w70.errors)[:3])); o70.context.close(); w70.context.close()
+    # ---------- 0370 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

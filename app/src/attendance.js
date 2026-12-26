@@ -374,6 +374,7 @@ VIEWS['#/leavecal'] = async (page, arg, q) => {
       <div class="row small" style="margin-top:10px;gap:14px"><span><i class="lk on"></i> إجازة معتمدة</span><span><i class="lk pend"></i> بانتظار الاعتماد</span><span><i class="lk hol"></i> عطلة رسمية</span><span><i class="lk off"></i> راحة أسبوعية</span><span class="bad">الرقم الأحمر: غياب ثلث الفريق أو أكثر</span></div>${more ? `<p><a class="btn sm" href="${qs({ n: 'all' })}">${esc(tr('عرض الكل'))} (<span class="num">${shown.length}</span>)</a></p>` : ''}`
       : team.length ? '' : '<div class="note">لا يوجد موظفون في فريقك.</div>'}`;
   if ($('#lcdep', page)) $('#lcdep', page).onchange = ev => location.hash = qs({ dep: ev.target.value });
+  lvcPage(page, dep ? reqs.filter(r => (em[r.employee_id] || {}).department_id === dep) : reqs, em, ltn);
 };
 // leave overlap inside the requester's team, shown to whoever decides the request
 async function teamOverlap(r) {

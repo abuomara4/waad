@@ -76,10 +76,19 @@ async function ocRun(page, id) {
         route(); } });
     if ($('#ocrm', d)) $('#ocrm', d).onclick = () => busy($('#ocrm', d), async () => { try { await db.rpc('pay_oc_remove_line', { p_run: id, p_emp: l.employee_id }); d.close(); route(); } catch (er) { toast(er.message); } });
   };
-  if (edit) bindRows(page, lines, l => lineBox(l, em[l.employee_id]));
+  // 0370: a run of settlements takes the approved ones as they are; a line is removed, never retyped
+  const ocPick = async () => { const xs = await db.rpc('settlements_to_pay', { p_company: S.cid }).catch(e => { toast(e.message); return null; }); if (!xs) return;
+    modal(tr('إضافة مخالصة'), xs.length ? `<p class="small">${esc(tr('المخالصات المعتمدة التي لم تُصرف. يُصرف المبلغ المعتمد كما هو.'))}</p>${xs.map(x => `<label class="row small" style="gap:6px"><input type="checkbox" data-ocf="${esc(x.id)}" style="width:auto"> ${pxEmp({ full_name: x.name, emp_no: x.emp_no })} · <span class="num">${fdate(x.end)}</span> · <b class="num">${money(x.total)}</b></label>`).join('')}`
+        : `<div class="note">${esc(tr('لا توجد مخالصة معتمدة تنتظر الصرف. احسبها واحفظها من «مكافأة نهاية الخدمة»، ثم اعتمدها من «مستحقات نهاية الخدمة».'))} <a href="#/dues" data-ia="dlgx">${esc(tr('مستحقات نهاية الخدمة'))}</a></div>`,
+      xs.length ? { ok: 'إضافة', onOk: async (f, d) => { const ids = $$('[data-ocf]:checked', d).map(x => x.dataset.ocf); if (!ids.length) throw new Error(tr('اختر مخالصة واحدة على الأقل')); for (const s of ids) await db.rpc('pay_oc_fill_final', { p_run: id, p_settlement: s }); route(); } } : { ok: 'إغلاق' }); };
+  const ocLine = l => { const d = modal(tr('بند') + ': ' + ((em[l.employee_id] || {}).full_name || ''), `<div class="tw"><table><tbody>${(l.parts || []).map(p => `<tr><td>${esc(tr(p.t || ''))}</td><td class="r num">${money(p.amt)}</td></tr>`).join('')}<tr><td>${esc(tr('التأمينات'))}</td><td class="r num">${money(l.gosi)}</td></tr><tr><td>${esc(tr('حسميات'))}</td><td class="r num">${money(l.deductions)}</td></tr></tbody><tfoot><tr><td>${esc(tr('الصافي'))}</td><td class="r num">${money(l.net)}</td></tr></tfoot></table></div>
+      <p class="muted small">${esc(tr('المبلغ من المخالصة المعتمدة. لتغييره احذف البند ثم أعد فتح المخالصة بسبب من «مكافأة نهاية الخدمة».'))}</p><button type="button" class="btn sm" id="ocrm">${esc(tr('حذف البند'))}</button>`, { ok: 'إغلاق' });
+    $('#ocrm', d).onclick = () => busy($('#ocrm', d), async () => { try { await db.rpc('pay_oc_remove_line', { p_run: id, p_emp: l.employee_id }); d.close(); route(); } catch (er) { toast(er.message); } }); };
+  if (edit && r.kind === 'settlement') bindRows(page, lines, ocLine);
+  else if (edit) bindRows(page, lines, l => lineBox(l, em[l.employee_id]));
   else bindRows(page, lines, l => payslip(Object.assign({ _r: { year: r.year, month: r.month } }, ocAsLine(l)), em[l.employee_id]));
   const on = (k, fn) => { const b = $('#' + k, page); if (b) b.onclick = () => fn(b); };
-  on('ocl', () => lineBox(null, null));
+  on('ocl', () => r.kind === 'settlement' ? ocPick() : lineBox(null, null));
   on('ocb', () => modal(tr('تعبئة جماعية'), `<div class="fg">${field('القسم', `<select name="dp"><option value="">${esc(tr('كل الموظفين'))}</option></select>`)}${field('مبلغ لكل موظف', inp('a', '', 'type="number" step="0.01" min="0"'))}
       ${field('أو نسبة من الأساسي %', inp('p', '', 'type="number" step="0.1" min="0"'))}${field('ملاحظة', inp('n', '', 'maxlength="300"'))}</div>`, {
     ok: 'تعبئة', onOk: async f => { const ids = Object.values(em).filter(x => !x.end_date && (!f.dp || x.department_id === f.dp)).map(x => x.id);
@@ -592,7 +601,7 @@ VIEWS['#/myleave'] = async page => {
       { t: '', h: d => d.consent ? `<span class="badge ok">${esc(tr('موافق'))}</span>` : d.needs ? `<button class="btn sm pri" data-con="${esc(d.id)}">${esc(tr('أوافق على التأجيل'))}</button>` : '—' }], o.deferrals, { empty: 'لا يوجد تأجيل' })}</div>
     <div class="card"><h2>${esc(tr('أرصدة السنوات السابقة'))}</h2>${tbl([{ t: 'سنة الاستحقاق', h: x => `<span class="num">${fdate(x.from)} – ${fdate(x.to)}</span>` }, { t: 'المتبقي', r: 1, h: x => `<span class="num">${x.left}</span>` },
       { t: 'الحالة', h: x => lvBadge(LV_CARRY, x.status) }], o.years || [], { empty: 'لا توجد أيام متبقية من سنوات سابقة' })}</div>`;
-  const run = (sel, fn) => page.querySelectorAll(sel).forEach(b => b.onclick = () => busy(b, async () => { try { await fn(b); route(); } catch (e) { toast(e.message); } }));
+  const run = (sel, fn) => $$(sel, page).forEach(b => b.onclick = () => busy(b, async () => { try { await fn(b); route(); } catch (e) { toast(e.message); } }));
   run('[data-ack]', b => db.rpc('leave_plan_ack', { p_id: b.dataset.ack }));
   run('[data-req]', b => db.rpc('leave_plan_request', { p_id: b.dataset.req }).then(() => toast(tr('قُدّم طلب الإجازة'))));
   run('[data-con]', b => db.rpc('leave_defer_consent', { p_id: b.dataset.con }));
@@ -614,7 +623,7 @@ VIEWS['#/absence'] = async (page, arg) => {
     const on = (id, fn) => { const b = $('#' + id, page); if (b) b.onclick = () => fn(b); };
     const warn = k => modal(tr('إصدار الإنذار'), field('ملاحظة', '<textarea name="n" rows="3" maxlength="500"></textarea>'), { ok: 'إصدار', onOk: async f => { await db.rpc('absence_warn_issue', { p_emp: arg, p_kind: k, p_note: f.n || null }); route(); } });
     on('awt', () => warn('total')); on('aws', () => warn('streak'));
-    on('amk', () => modal(tr('تصحيح يوم'), `<div class="fg">${field('اليوم', `<input type="date" name="d" required>`)}${field('الحالة', `<select name="k">${opt('excused', tr('غياب بعذر مقبول (لا يُحتسب)'))}${opt('absent', tr('غياب دون سبب'))}</select>`)}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>`,
+    on('amk', () => modal(tr('تصحيح يوم'), `<div class="fg">${field('اليوم', `<input type="date" name="d" required>`)}${field('الحالة', `<select name="k">${opt('excused', tr('غياب بعذر مقبول (لا يدخل في عدّاد المادة 80، ويُحسم أجر اليوم)'))}${opt('absent', tr('غياب دون سبب'))}</select>`)}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>`,
       { onOk: async f => { await db.rpc('absence_mark_set', { p_emp: arg, p_day: f.d, p_kind: f.k, p_note: f.n || null }); route(); } }));
     on('awp', () => { const co = S.company || {}, n = s.streak_max >= 10 && s.streak_max >= s.total / 2 ? 'streak' : 'total', w = document.createElement('div');
       w.innerHTML = `<p>${esc(co.name || '')}</p><p>${esc(tr('التاريخ'))}: <span class="num">${today()}</span></p><h3>${esc(tr('إنذار كتابي بسبب الغياب'))}</h3>

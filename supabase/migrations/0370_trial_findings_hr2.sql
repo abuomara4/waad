@@ -185,6 +185,8 @@ create table if not exists public.settle_links (
   settlement_id uuid not null references public.final_settlements(id) on delete cascade, employee_id uuid not null references public.employees(id) on delete cascade,
   expires_at timestamptz not null, signed_at timestamptz, created_by uuid default auth.uid(), created_at timestamptz not null default now());
 create index if not exists settle_links_fs on public.settle_links(settlement_id);
+create index if not exists settle_links_co on public.settle_links(company_id);
+create index if not exists settle_links_emp on public.settle_links(employee_id);
 alter table public.settle_links enable row level security;
 revoke all on public.settle_links from public, anon, authenticated;
 drop trigger if exists a0_ro_guard on public.settle_links;

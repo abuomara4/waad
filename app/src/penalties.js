@@ -139,7 +139,7 @@ async function myPenaltiesHtml() {
   const mine = ps.filter(p => p.status !== 'dropped'); if (!mine.length) return '';
   const vm = {}; vt.forEach(v => vm[v.code] = v);
   return `<div class="card wrapcells" id="mypen"><h2>المخالفات والجزاءات</h2>${tbl([{ t: 'المخالفة', h: p => `<span class="small">${esc((vm[p.code] || {}).title || p.code)}</span>` }, { t: 'التاريخ', h: p => fdate(p.occurred_on) },
-    { t: 'الجزاء', h: p => p.status === 'open' ? '—' : `<span class="small">${esc(penLabel(p.action))}${n0(p.fine) ? ' · ' + money(p.fine) : ''}</span>` }, { t: 'الحالة', h: p => penBadge(p.status) + (p.griev_on && !p.griev_result ? ' <span class="badge wait">تظلم قيد البت</span>' : '') },
+    { t: 'الجزاء', h: p => p.status === 'open' ? '—' : `<span class="small">${esc(penLabel(p.action))}${n0(p.fine) ? ' · ' + money(p.fine) : ''}</span>` }, { t: 'الحالة', h: p => penBadge(p.status) + (p.griev_on && !p.griev_result ? ' <span class="badge wait">تظلم قيد البت</span>' : '') + myGrievance(p) },
     { t: '', h: p => p.status === 'open' && !p.inv_on ? `<button class="btn sm" data-def="${p.id}">${p.emp_defense ? 'تعديل ردي' : 'رد كتابي'}</button>` : p.status === 'applied' && !p.griev_on ? `<button class="btn sm" data-grv="${p.id}">تظلم</button>` : '' }], mine)}
     <p class="muted small">لك حق الرد كتابيا قبل التحقيق، والتظلم كتابة خلال 30 يوما من إبلاغك بالقرار عدا العطل الرسمية (م71، م72).</p></div>`;
 }

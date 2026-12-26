@@ -1601,7 +1601,7 @@ select t.ok((select count(*) from public.travel_files where visa_id = :'vz') = 0
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.err($$select public.visa_close('$$ || :'vz' || $$', 'returned', null)$$, 'تاريخ العودة', 'return needs a date');
-update public.exit_visas set issued_on = current_date - 1 where id = :'vz';
+reset role; update public.exit_visas set issued_on = current_date - 1 where id = :'vz'; set role authenticated;
 select public.visa_close(:'vz', 'returned', current_date);   -- 0370: a day that has come
 select t.ok((select status = 'returned' and visa_no = '4401234567' from public.exit_visas where id = :'vz'), 'HR records the visa and the return');
 reset role;
@@ -12780,6 +12780,7 @@ select public.pay_oc_approve(:'oc282s') as oc282sje \gset
 reset role;
 select t.ok((select sum(debit) filter (where account_code = '2500') > 0 and sum(credit) filter (where account_code = '2300') = :'oc282sn'::numeric from public.journal_lines where entry_id = :'oc282sje'),
   'off-cycle (0298): the settlement entry debits the provision, credits salaries payable');
+update public.employees set end_date = null, end_reason = null where id = :'e282b';   -- he is used below as somebody at work
 
 -- ---------- 12. cost split and 13. housing advance in the regular payroll entry ----------
 select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;

@@ -15,7 +15,7 @@ VIEWS['#/requests'] = async page => {
       { t: 'الحالة', h: r => badge(r.status) + (r.status === 'pending' ? ` <span class="muted small">${esc(tr('عند'))} ${esc(tr(STEP[r.route[r.step]] || ''))} · ${esc(waitTxt(r.step_at))}</span>` : '') },
       { t: '', h: r => r.status === 'pending' && r.kind !== 'move' && !(r.kind === 'resign' && (Date.now() - new Date(r.created_at)) > 7 * 864e5) ? `<button class="btn sm" data-cancel="${r.id}">${r.kind === 'resign' ? 'العدول عن الاستقالة' : 'إلغاء'}</button>` : '' }], rs, { empty: 'لا توجد طلبات بعد', onRow: true })}`;
   page.insertAdjacentHTML('beforeend', '<div id="swb"></div>'); if (typeof swapsBox === 'function') swapsBox($('#swb', page), 'mine');
-  bindRows(page, rs, r => requestDetail(r));
+  bindRows(page, rs, r => requestDetail(r)); nurMine(page, rs);
   $$('[data-cancel]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!await confirmBox('إلغاء الطلب', 'هل تريد إلغاء هذا الطلب؟', 'إلغاء الطلب')) return; try { await db.rpc('cancel_request', { p_id: b.dataset.cancel }); toast('أُلغي الطلب'); route(); } catch (e) { toast(e.message); } });
   $('#nr', page).onclick = () => newRequest(lt);
   if (typeof rfButton === 'function') rfButton(page);   // the company's own request forms (0190)
@@ -110,7 +110,7 @@ function newRequest(lt) {
     ok: 'إرسال', onOk: async f => {
       const k = f.kind, a = { p_company: S.cid, p_kind: k, p_note: blank(f.note), p_payload: {} }, abroad = k === 'leave' && f.sub === 'annual_out';
       if (abroad) { f.sub = 'annual'; if ((f.dest || '').trim().length < 2) throw new Error(tr('اكتب بلد الوجهة')); }
-      if (k === 'leave') { Object.assign(a, { p_sub: f.sub, p_from: f.from, p_to: f.to }); if (EVENT_LEAVES[f.sub]) a.p_payload = { event_date: f.event }; if (f.sub === 'exam') a.p_payload = { exam_mode: f.exam_mode };
+      if (k === 'leave') { Object.assign(a, { p_sub: f.sub, p_from: f.from, p_to: f.to }); if (EVENT_LEAVES[f.sub] || f.sub === 'maternity') a.p_payload = { event_date: f.event }; if (f.sub === 'exam') a.p_payload = { exam_mode: f.exam_mode };
         const ltx = lt.find(l => l.code === f.sub), fl = [...($('#rqf').files || [])];
         if (ltx && ltx.doc_label && !fl.length) throw new Error(tr('أرفق المستند المطلوب') + ': ' + docLabel(ltx));
         const ref = (f.doc_ref || '').replace(/\s/g, '');
@@ -181,7 +181,7 @@ function newRequest(lt) {
   const prTot = () => { $('#prt', D).textContent = money($$('#prl tr', D).reduce((t, tr) => t + r2(n0($('[data-p=q]', tr).value) * n0($('[data-p=p]', tr).value)), 0)); };
   $('#pra', D).onclick = () => { $('#prl', D).insertAdjacentHTML('beforeend', prRow($$('#prl tr', D).length)); };
   $('#prl', D).addEventListener('input', prTot);
-  D.addEventListener('input', sync); D.addEventListener('change', sync); sync();
+  D.addEventListener('input', sync); D.addEventListener('change', sync); sync(); lvForm(D);
 }
 // 0308: a line of a purchase request picks its item from the company's list (names only); anything not in the list is written freely
 const PR_SEEN = new Map(), prSku = v => (PR_SEEN.get(String(v || '').trim()) || {}).id || null;
@@ -223,7 +223,7 @@ async function requestDetail(r, { decide } = {}) {
     ${r.payload && r.payload.abroad ? `<p class="small">${esc(tr('بلد الوجهة'))}: <b data-nt>${esc(r.payload.dest || '')}</b></p>` : ''}${skb}
     ${atts.length || canAttach || (r.payload && r.payload.doc_ref) ? `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc('المرفقات')}</b>${r.payload && r.payload.doc_ref ? `<div class="small" style="margin-top:4px">${esc(refLabel(lt.find(l => l.code === r.sub) || {}) || tr('رقم المستند'))}: <b class="num" data-nt>${esc(r.payload.doc_ref)}</b></div>` : ''}${atts.length ? atts.map(x => `<div class="row small" style="justify-content:space-between;margin-top:6px"><span><span class="badge">${x.mime === 'application/pdf' ? 'PDF' : esc('صورة')}</span> ${esc(x.file_name)} <span class="muted num">${Math.ceil(x.size / 1024)} KB</span></span><button type="button" class="btn sm" data-att="${x.id}">${esc('عرض')}</button></div>`).join('') : `<p class="muted small" style="margin:6px 0 0">${esc('لا توجد مرفقات ظاهرة لك')}</p>`}
       ${canAttach ? `<div class="row" style="margin-top:8px"><label class="btn sm">${esc('إضافة مرفق')}<input type="file" id="ratt" multiple accept="image/*,application/pdf" hidden></label>${(lt.find(l => l.code === r.sub) || {}).ref_label ? `<button type="button" class="btn sm" id="rref">${esc(r.payload && r.payload.doc_ref ? 'تعديل رقم المستند' : 'إضافة رقم المستند')}</button>` : ''}</div>` : ''}</div>` : ''}
-    ${travelBox(r, tl)}${journeyHtml(r, tl, acts)}
+    ${decide && ((r.payload || {}).cal_warn || []).length ? `<div class="note" data-calw>${r.payload.cal_warn.map(w => esc(tr(w))).join('<br>')}</div>` : ''}${travelBox(r, tl)}${journeyHtml(r, tl, acts)}
     ${decide ? await teamOverlap(r) : ''}
     ${decide ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="note" rows="2"></textarea>') : ''}`;
   const remind = r.status === 'pending' && !decide && (r.employee_id === S.emp || isHR()) ? await db.rpc('request_waiting_on', { p_id: r.id }).catch(() => []) : [];
@@ -244,7 +244,7 @@ async function requestDetail(r, { decide } = {}) {
   const d = modal('تفاصيل الطلب', body5, decide ? { ok: 'اعتماد', onOk: async f => { await db.rpc('decide_request', { p_id: r.id, p_approve: true, p_note: blank(f.note) }); toast('تم الاعتماد'); route(); refreshCounts(); } } : {});
   if (typeof reqAsksBind === 'function') reqAsksBind(d, r, decide);   // 0332: return for changes, ask a question, answer, resubmit
   $$('[data-att]', d).forEach(b => b.onclick = () => openAttachment(b.dataset.att));
-  bindTravelFiles(d); bindSick(d, r);
+  bindTravelFiles(d); bindSick(d, r); if (!decide) lvcBox(d, r);
   if (typeof bindTripOpts === 'function') bindTripOpts(d, r, () => requestDetail(r, { decide }));
   if ($('#rref', d)) $('#rref', d).onclick = () => { const l = lt.find(x => x.code === r.sub) || {}; d.close();
     modal(refLabel(l), field(refLabel(l), inp('ref', (r.payload || {}).doc_ref || '', 'dir="ltr" maxlength="40" required')), { onOk: async f => { if ((f.ref || '').replace(/\s/g, '').length < 5) throw new Error(tr('اكتب') + ' ' + refLabel(l));
@@ -875,8 +875,10 @@ VIEWS['#/eos'] = async (page, arg, q) => {
     <div data-m="emp">${field('تاريخ الإشعار الكتابي بالإنهاء (م75)', '<input type="date" name="nd">')}<label class="row small" style="gap:6px"><input type="checkbox" name="nn" style="width:auto"> ${esc(tr('لم يُعطَ إشعار مكتوب'))}</label></div>
     <div class="wide"><button class="btn pri" id="eb">احسب</button>${has('owner', 'admin') ? ` <button type="button" class="btn sm" id="ecm">${esc(tr('العمولات في أجر المكافأة'))}</button>` : ''} <a class="btn sm" href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a></div></form><div id="er"></div></div>`;
   new MutationObserver(() => { const x = $('#er .tw', page); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }).observe($('#er', page), { childList: true });
+  $('#ef', page).insertAdjacentHTML('beforeend', '<input type="hidden" name="nw">');   // 0370: who let go of the notice (eosDraft)
   const f = $('#ef', page);
   const mode = () => { const m = f.e.value ? 'emp' : 'manual'; $$('[data-m]', page).forEach(d => d.hidden = d.dataset.m !== m); };
+  f.addEventListener('change', () => { f.nw.value = ''; });
   f.e.onchange = () => { mode(); const x = em[f.e.value]; if (x && x.end_date) { f.t.value = x.end_date; if (x.end_reason && EOS_REASONS[x.end_reason]) f.r.value = x.end_reason; } }; mode();
   const row = (t, v) => `<tr><td>${t}</td><td class="r num">${v}</td></tr>`;
   if (q && q.get('e') && em[q.get('e')]) { f.e.value = q.get('e'); f.e.onchange(); setTimeout(() => f.requestSubmit(), 0); }
@@ -887,10 +889,11 @@ VIEWS['#/eos'] = async (page, arg, q) => {
     if (v.nn) v.nd = v.t;   // 0337: no written notice = notice on the last day (the whole period is due, Art. 76)
     try {
       if (v.e) {
-        const x = await db.rpc('settlement_calc', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }), L = x.last || {}, N = x.notice || {}, tk = x.tickets;
+        if (await eosFixed(page, v, em)) return;   // 0370: an approved settlement is shown as approved
+        const x = await db.rpc('settlement_calc', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd), ...eosWaive(v) }), L = x.last || {}, N = x.notice || {}, tk = x.tickets;
         const clr = await db.rpc('clearance_status', { p_emp: v.e }).catch(() => []), open = clr.filter(r => !r.ok && r.step !== 'advance');
         const [fs] = await db.get('final_settlements', { employee_id: 'eq.' + v.e, status: 'neq.cancelled' }).catch(() => []);
-        const e = em[v.e], due = x.due_on, grand = n0(x.grand), nd = N.auto ? `<div class="note info" style="margin-top:10px">${esc(tr('تاريخ الإشعار مأخوذ من طلب الاستقالة في وعد'))}: <span class="num">${esc(N.on || '')}</span></div>` : N.required && N.given == null ? `<div class="note" style="margin-top:10px">${esc(tr('العقد غير محدد المدة ومهلة الإشعار'))} <b class="num">${N.required}</b> ${esc(tr('يوما (م75). اكتب تاريخ الإشعار ليُحسب مقابل المهلة إن لم تُراعَ (م76). الاستقالة المقبولة قبل تمام المهلة لا يلزم عنها مقابل.'))}</div>` : '';
+        const e = em[v.e], due = x.due_on, grand = n0(x.grand), nd = N.auto && !N.accepted ? `<div class="note info" style="margin-top:10px">${esc(tr('تاريخ الإشعار مأخوذ من طلب الاستقالة في وعد'))}: <span class="num">${esc(N.on || '')}</span></div>` : N.required && N.given == null ? `<div class="note" style="margin-top:10px">${esc(tr('العقد غير محدد المدة ومهلة الإشعار'))} <b class="num">${N.required}</b> ${esc(tr('يوما (م75). اكتب تاريخ الإشعار ليُحسب مقابل المهلة إن لم تُراعَ (م76). الاستقالة المقبولة قبل تمام المهلة لا يلزم عنها مقابل.'))}</div>` : '';
         $('#er', page).innerHTML = `<div class="tw" style="margin-top:14px"><table><tbody>${row('الأجر الأخير', money(x.wage))}${n0(x.commission) ? row(tr('منه متوسط العمولات الشهري') + (n0(x.award_wage) !== n0(x.wage) ? ' (' + tr('مستبعد من المكافأة بالاتفاق، م86') + ')' : ' (' + tr('م2') + ')'), money(x.commission)) : ''}${row('مدة الخدمة', (+x.years).toFixed(2) + ' سنة (' + x.service_days + ' يوم)')}${+x.excluded_days ? row('مستبعد: إجازات بدون أجر تجاوزت 20 يوما (م116)', x.excluded_days + ' يوم') : ''}
           ${row('المكافأة الكاملة (م84)', money(x.full_award))}${row('النسبة المستحقة', Math.round(x.fraction * 100) + '%')}${row('المكافأة المستحقة', money(x.award))}
           ${row('رصيد الإجازة السنوية (م111)', (+x.leave_days).toFixed(2) + ' يوم')}${row('بدل الإجازة', money(x.leave_pay))}${+x.compensation ? row('تعويض الإنهاء لغير سبب مشروع (م77)', money(x.compensation)) : ''}
@@ -903,7 +906,7 @@ VIEWS['#/eos'] = async (page, arg, q) => {
           ${fs ? `<div class="note" style="margin-top:10px">${esc(tr('المخالصة المحفوظة'))}: <b>${esc(tr({ draft: 'مسودة', approved: 'معتمدة', paid: 'مصروفة' }[fs.status]))}</b> · <span class="num">${money(fs.total)}</span> · <a href="#/dues">${esc(tr('مستحقات نهاية الخدمة'))}</a></div>` : ''}
           <div class="row" style="margin-top:10px">${isHR() && (!fs || fs.status === 'draft') ? `<button type="button" class="btn pri" id="esave">${esc(tr(fs ? 'تحديث المخالصة المحفوظة' : 'حفظ المخالصة'))}</button>` : ''}<button type="button" class="btn" id="eprint">${esc(tr('طباعة المخالصة النهائية'))}</button>${isHR() ? `<button type="button" class="btn" id="esign">${esc(tr('طلب توقيع المخالصة'))}</button>` : ''}${isFin() && (has('owner', 'admin', 'finance') || can('jepost')) ? `<button type="button" class="btn" id="epost">${esc(tr('ترحيل المخالصة محاسبيا'))}</button>` : ''}</div>
           <p class="muted small">يُصرف خلال ${v.r.startsWith('resign') ? 'أسبوعين' : 'أسبوع'} من انتهاء العلاقة، أي حتى ${due} (م88)، ويجوز حسم الديون المستحقة بسبب العمل كرصيد السلف. ${esc(tr('أجر الشهر الأخير على أساس 30 يوما كما في المسير. تقدير استرشادي؛ راجع الحالات الخاصة مع مختص.'))}</p>`;
-        if ($('#esave', page)) $('#esave', page).onclick = () => busy($('#esave', page), async () => { try { await db.rpc('settlement_save', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd) }); toast(tr('حُفظت المخالصة')); f.requestSubmit(); } catch (er) { toast(er.message); } });
+        if ($('#esave', page)) $('#esave', page).onclick = () => busy($('#esave', page), async () => { try { await db.rpc('settlement_save', { p_emp: v.e, p_end: v.t, p_reason: v.r, p_contract_end: blank(v.ce), p_notice_on: blank(v.nd), ...eosWaive(v) }); toast(tr('حُفظت المخالصة')); f.requestSubmit(); } catch (er) { toast(er.message); } });
         $('#eprint', page).onclick = () => { const n = document.createElement('div');
           n.innerHTML = `<p>${esc(tr('الموظف'))}: <b>${esc(e.full_name)}</b> · ${esc(tr('الرقم الوظيفي'))} <span class="num">${esc(e.emp_no)}</span></p><p>${esc(tr('آخر يوم عمل'))}: <span class="num">${esc(v.t)}</span> · ${esc(tr(EOS_REASONS[v.r] || ''))}</p>`
             + $('#er .tw', page).outerHTML
@@ -922,6 +925,7 @@ VIEWS['#/eos'] = async (page, arg, q) => {
             ok: 'ترحيل', onOk: async f => { if (!(+f.amt > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
               await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: tr('مخالصة نهائية') + ' · ' + e.full_name + ' (' + e.emp_no + ')', p_lines: [{ a: f.dr, d: +f.amt, c: 0, br: e.branch_id || null }, { a: f.cr, d: 0, c: +f.amt, br: e.branch_id || null }] });   // the employee's branch (0272)
               toast(tr('رُحّل قيد المخالصة')); } }); };
+        eosDraft(page, v, x);
         return;
       }
       if (!(+v.w > 0) || !v.s || !v.t) return showErr($('#er', page), 'أكمل الأجر والتواريخ');
@@ -1388,7 +1392,7 @@ VIEWS['#/emp'] = async (page, id, q) => {
         { t: 'ينتهي', h: x => x.expiry ? fdate(x.expiry) + ' ' + docSt(x) : '—' }], r.documents, { empty: 'لا توجد مستندات' })}</div>
       <div class="card"><h2>${esc(tr('تقييم الأداء'))}</h2>${tbl([{ t: 'الدورة', h: x => `<span data-nt>${esc(x.cycle || '—')}</span>` }, { t: 'التقييم', r: 1, h: x => x.overall != null ? `<b class="num">${x.overall}</b>` : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.reviews, { empty: 'لا توجد تقييمات' })}
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },
-          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`}`;
+          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => typeof penBadge === 'function' ? penBadge(x.status) : badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`}`;
   if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
   if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
   if (jobs) return empJobs($('#ejobs', page), p.id);
