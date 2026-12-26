@@ -449,22 +449,19 @@ end $$;
 -- one kind of one line: the days, their value (what each is worth), and the amount the line really took, shared over them
 create or replace function public.payroll_takes_put(p_run uuid, p_emp uuid, p_kind text, p_days date[], p_parts numeric[], p_values numeric[], p_weights numeric[], p_amount numeric) returns void
 language plpgsql security definer set search_path = public as $$
-declare i int; n int := coalesce(cardinality(p_days), 0); tot numeric; cum numeric := 0; was numeric := 0; nw numeric; co uuid := (select company_id from public.payroll_runs where id = p_run);
 begin
-  if n = 0 then return; end if;
-  select coalesce(sum(v), 0) into tot from unnest(p_values) v;
-  for i in 1 .. n loop
-    cum := cum + p_values[i];
-    -- a line that took less than the days are worth took it for the first ones (the whole wage of a month of 31 days: the 31st cost nothing)
-    nw := case when i = n then p_amount when tot > p_amount + 0.05 then least(p_amount, round(cum, 2)) else round(p_amount * cum / nullif(tot, 0), 2) end;
-    insert into public.payroll_takes(run_id, employee_id, company_id, kind, day, part, weight, amount) values (p_run, p_emp, co, p_kind, p_days[i], p_parts[i], p_weights[i], greatest(0, coalesce(nw, 0) - was))
-    on conflict (run_id, employee_id, kind, day) do update set part = least(1, public.payroll_takes.part + excluded.part), amount = public.payroll_takes.amount + excluded.amount;
-    was := greatest(was, coalesce(nw, 0));
-  end loop;
+  if coalesce(cardinality(p_days), 0) = 0 then return; end if;
+  insert into public.payroll_takes(run_id, employee_id, company_id, kind, day, part, weight, amount)
+  select p_run, p_emp, (select company_id from public.payroll_runs where id = p_run), p_kind, z.d, z.p, z.w, z.nw - lag(z.nw, 1, 0::numeric) over (order by z.i) from (
+    select y.*, case when y.i = y.n then p_amount
+      -- a line that took less than the days are worth took it for the first ones (the whole wage of a month of 31 days: the 31st cost nothing)
+      when y.tot > p_amount + 0.05 then least(p_amount, round(y.cum, 2)) else round(p_amount * y.cum / nullif(y.tot, 0), 2) end nw
+      from (select u.i, u.d, u.p, u.w, sum(u.v) over (order by u.i) cum, sum(u.v) over () tot, count(*) over () n from unnest(p_days, p_parts, p_values, p_weights) with ordinality u(d, p, v, w, i)) y) z
+  on conflict (run_id, employee_id, kind, day) do update set part = least(1, public.payroll_takes.part + excluded.part), amount = public.payroll_takes.amount + excluded.amount;
 end $$;
 create or replace function public.payroll_takes_fill(p_run uuid, p_emp uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare l public.payroll_lines; r public.payroll_runs; e public.employees; ms date; me date; f date; t date; rate numeric; n numeric; ds date[]; ps numeric[]; vs numeric[]; ws numeric[]; own numeric;
+declare l public.payroll_lines; r public.payroll_runs; e public.employees; ms date; me date; f date; t date; rate numeric; lo date; ds date[]; ps numeric[]; vs numeric[]; ws numeric[]; own numeric;
 begin
   select * into l from public.payroll_lines where run_id = p_run and employee_id = p_emp; select * into r from public.payroll_runs where id = p_run;
   if l.run_id is null then return; end if;
@@ -505,7 +502,10 @@ begin
   end if;
   -- days without a punch: the last ones up to the day the line counted, none taken by another payroll
   if l.att_absent_days > 0 then
-    select array_agg(d order by d) into ds from (select d from public.att_month_days(p_emp, f - 62, coalesce(l.att_through, t)) d
+    -- from the day after the last one an earlier closed payroll counted for him, as payroll_line_recalc
+    select least(f, coalesce(max(coalesce(x.att_through, least(coalesce(xr.att_to, (make_date(xr.year, xr.month, 1) + interval '1 month - 1 day')::date), (xr.approved_at at time zone 'Asia/Riyadh')::date))) + 1, f)) into lo
+      from public.payroll_lines x join public.payroll_runs xr on xr.id = x.run_id where x.employee_id = p_emp and xr.status <> 'draft' and make_date(xr.year, xr.month, 1) < ms;
+    select array_agg(d order by d) into ds from (select d from public.att_month_days(p_emp, lo, coalesce(l.att_through, t)) d
        where not exists(select 1 from public.payroll_takes k join public.payroll_runs kr on kr.id = k.run_id and kr.status <> 'draft' where k.employee_id = p_emp and k.kind = 'absent' and k.day = d and k.run_id <> p_run) order by d desc limit l.att_absent_days) z;
     ps := array(select 1::numeric from unnest(ds)); vs := array(select rate from unnest(ds));
     perform public.payroll_takes_put(p_run, p_emp, 'absent', ds, ps, vs, ps, l.att_absence);
