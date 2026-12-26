@@ -5231,7 +5231,9 @@ with sync_playwright() as pw:
     g68.select_option('#dpt', d68['s']); g68.select_option('#dcur', 'USD'); wf68(g68, "+document.querySelector('#dfx').value === 3.75"); g68.select_option('#lb select[data-f=what]', 'a:5300'); g68.fill(qx68, '10000'); g68.fill(px68, '0.05'); g68.select_option('#lb select[data-f=vat]', '0')
     ok('500.00 USD' in g68.inner_text('#tt') and amt(g68.inner_text('#tsar')) == '1,875.00', 'currency (0368): the form in dollars, and 1,875.00 riyals'); shot68(g68, 'fx_form')
     g68.click('#ds'); g68.wait_for_selector('#dprint'); ok('1,875.00' in g68.inner_text('#dcard') and '1,900' not in g68.inner_text('#dcard') and '0.05 USD' in g68.inner_text('#dcard'), 'currency (0368): and the posted bill says the same'); shot68(g68, 'fx_bill')
-    t68 = print_check(g68, lambda: g68.click('#dprint'), 'currency (0368): the bill') if 'print_check' in globals() or 'print_check' in locals() else ''
+    g68.evaluate("window.__pc=0;window.__print=window.print;window.print=()=>{window.__pc++};0"); g68.click('#dprint'); seen(g68, "window.__pc === 1"); pr68 = g68.evaluate("[window.__pc, (document.getElementById('printarea') || {}).innerText || '']")
+    g68.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")   # this company has no logo of its own
+    ok(pr68[0] == 1 and '1,875.00' in pr68[1] and '1,900' not in pr68[1] and 'تاريخ الطباعة' in pr68[1], 'currency (0368): and so does its print')
     # B15: a supplier abroad
     go(g68, '#/purchases/new'); g68.wait_for_selector('#dpt'); g68.select_option('#dpt', d68['x']); g68.wait_for_selector('#dft:not([hidden])'); g68.select_option('#lb select[data-f=what]', 'a:5300'); g68.fill(px68, '2500'); g68.select_option('#lb select[data-f=vat]', '0'); g68.click('#ds'); g68.wait_for_selector('#derr .err')
     ok('خدمة أو بضاعة' in g68.inner_text('#derr'), 'tax (0368): a bill from abroad asks what it is'); g68.select_option('#df select[name=treat]', 'rc'); g68.click('#ds'); g68.wait_for_selector('#dprint')
