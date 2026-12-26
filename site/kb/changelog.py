@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('الروابط والرموز السرية (0383): إنشاء روابط عروض الأسعار والبوابات والتوقيع ومكاتب المحاماة وحسابات الموظفين باسم مستخدم يعتمد على مصدر ثابت للرموز',
+   'Private links and codes (0383): links for quotations, portals, signing and law firms, and staff accounts by user name, draw their codes from one dependable source'),
   ('شاشات الأصناف وقوائم الأسعار والأرشيف: الأزرار تعمل من أول ضغطة حتى مع بطء الاتصال',
    'Items, price lists and archive screens: the buttons work from the first press, even on a slow connection'),
   ('تصحيح ضريبة القيمة المضافة (0381): حد تصحيح الخطأ في الإقرار التالي صار 15,000 ريال بدل 5,000، وفق تعديل الفقرة 3 من المادة 63 من اللائحة التنفيذية المنشور في أم القرى في 23 يونيو 2023',

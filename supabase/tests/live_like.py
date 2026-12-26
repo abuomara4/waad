@@ -31,9 +31,13 @@ def strip(sql):
 NOTES = "regexp_replace(regexp_replace(%s,'--[^\\n]*','','g'),'\\s+','','g')"
 LISTS = {
   'functions': "select p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(" + NOTES % 'p.prosrc' + ")||coalesce(array_to_string(p.proconfig,','),'')"
-               "||p.provolatile::text||p.prosecdef::text from pg_proc p where p.pronamespace='public'::regnamespace order by 1",
+               "||p.provolatile::text||p.prosecdef::text from pg_proc p where p.pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') order by 1",
   'policies': "select tablename||' '||policyname||' '||md5(coalesce(qual,'')||coalesce(with_check,'')) from pg_policies where schemaname='public' order by 1"}
 
+# Supabase keeps pgcrypto in the schema «extensions»: a function whose own search_path is public alone does not find it there (0383)
+LOST = ("select p.oid::regprocedure from pg_proc p where p.pronamespace='public'::regnamespace and p.prosrc ~ '(^|[^.[:alnum:]_])(gen_random_bytes|crypt|gen_salt|digest|hmac|pgp_sym_[a-z]+)[[:space:]]*\\('"
+        " and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%' and c not like '%extensions%')")
+CRYPTO = []
 FROZEN = set()
 def frozen(tables):
     """A migration that updates or deletes rows of an append-only table (block_change) works on the empty test database and stops on a live one that holds a
@@ -53,12 +57,14 @@ def build(k, res):
     try:
         run(BIN + '/initdb', '-D', d, '-A', 'trust', '-U', 'postgres', '-E', 'UTF8', '--locale=C.UTF-8', check=True)
         subprocess.run([BIN + '/pg_ctl', '-D', d, '-o', '-p %s -k /tmp -c fsync=off' % port, '-l', d + '/log', '-w', 'start'], env=env, stdout=subprocess.DEVNULL, check=True)
+        if k == 0: run(*psql, '-c', 'create schema extensions; create extension pgcrypto schema extensions; alter database postgres set search_path = "$user", public, extensions; grant usage on schema extensions to public', check=True)
         for f in [ROOT + '/supabase/tests/00_supabase_shim.sql'] + sorted(glob.glob(ROOT + '/supabase/migrations/*.sql')):
             name = os.path.basename(f); sql = open(f, encoding='utf-8').read()
             if k == 0 and '0001' <= name[:4] <= '0056' and 'shim' not in name: sql = strip(sql)
             r = run(*psql, '-v', 'ON_ERROR_STOP=1', input=sql)
             if r.returncode: res[k] = '%s: %s' % (name, next((l for l in r.stderr.splitlines() if 'ERROR' in l), 'failed')[:300]); return
         res[k] = {n: run(*psql, '-Atc', q, check=True).stdout.splitlines() for n, q in LISTS.items()}
+        if k == 0: CRYPTO.extend(run(*psql, '-Atc', LOST, check=True).stdout.splitlines())
         if k == 1: FROZEN.update(run(*psql, '-Atc', "select distinct c.relname from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_proc p on p.oid=t.tgfoid where p.proname='block_change'", check=True).stdout.split())
     except Exception as e: res[k] = '%s %s' % (e, getattr(e, 'stderr', '') or '')
     finally:
@@ -71,6 +77,7 @@ if __name__ == '__main__':
     res = [None, None]; ts = [threading.Thread(target=build, args=(k, res)) for k in (0, 1)]
     [t.start() for t in ts]; [t.join() for t in ts]
     bad = ['%s: %s' % (n, r) for n, r in zip(('without comments', 'as in the repository'), res) if not isinstance(r, dict)]
+    if not bad: bad = ['cannot find pgcrypto on the live database: ' + f for f in CRYPTO]
     if not bad: bad = frozen(FROZEN); print('append-only: %d tables, %d migrations change their rows' % (len(FROZEN), len(bad)))
     if not bad:
         for n in LISTS:
