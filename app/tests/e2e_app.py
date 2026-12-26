@@ -2619,7 +2619,7 @@ with sync_playwright() as pw:
     ok('لفت نظر' in sheet2 and 'Notice of Attention' in sheet2 and o.locator('#printarea .gtx .gxe').count() == 1 and o.locator('#printarea .gnotes').count() == 1 and fill_h > 900, 'forms: an ordinary form prints Arabic and English side by side on a full A4 page (%d px)' % fill_h)
     ok('تم إبلاغ الموظف شفهيا قبل التسليم' in o.inner_text('#printarea .gnotes'), 'forms: what is typed in «Notes» is printed on the lined notes area')
     o.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000)   # the preview dialog follows at once, so «closed» may never be seen; modal_ok(o); o.wait_for_timeout(800)
+    o.locator('.fcard', has_text='إخلاء طرف').click(); o.wait_for_selector('#dlg select[name=who]'); o.click('#mok'); o.wait_for_selector('#fpv', timeout=30000); modal_ok(o); o.wait_for_timeout(800)   # the preview dialog follows at once, so «closed» may never be seen
     sheet = o.evaluate("document.getElementById('printarea').innerText")
     ok('Clearance data' in sheet and sheet.count('Not cleared') == 6, 'forms: the clearance form has an approve / not-approve row per department')
     o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
