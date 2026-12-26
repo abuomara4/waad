@@ -74,21 +74,22 @@ async function s61Start(p) {
   $('#s6cp', d).onclick = () => navigator.clipboard.writeText(r.code).then(() => toast(tr('نُسخ'))).catch(() => toast(r.code));
   $('#s6ck', d).onclick = async () => { const n = await db.rpc('store_links_view', { p_company: S.cid }); if (n.links.some(l => l.platform === p && l.status === 'on')) { d.close(); toast(tr('رُبط المتجر')); route(); } else toast(tr('لم يصل الربط بعد: تأكد من لصق الرمز وحفظه في إعدادات التطبيق')); };
 }
-const s61Inv = l => [['platform', 'منصة المتجر', 'لا يصدر وعد فاتورة لطلبات هذا المتجر. سجّل مبيعاته وتكلفتها في القيود من تقرير المنصة. سند التسليم يخصم الكمية من المتاح للبيع، ورصيد المخزون في الدفاتر لا ينقص بلا فاتورة من وعد.'],
+const s61Inv = l => [['platform', 'منصة المتجر', 'لا يصدر وعد فاتورة لطلبات هذا المتجر. سجّل إيراده في القيود من تقرير المنصة، وتجد ما لم يُسجل في «مبيعات المتاجر في الدفاتر».'],
   ['waad', 'وعد', 'أوقف إصدار الفواتير في المنصة أولا، وإلا صدرت للطلب الواحد فاتورتان وتكرر الإبلاغ عن البيع.']].map(([v, t, x]) => `<label class="row small wide" style="gap:6px;align-items:flex-start"><input type="radio" name="invoice_by" value="${v}" style="width:auto;margin-top:3px"${l.invoice_by === v ? ' checked' : ''}> <span><b>${esc(tr(t))}</b><br><span class="muted">${esc(tr(x))}</span></span></label>`).join('');
 async function s61Set(l) {
   const [whs, pls] = await Promise.all([db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id,name', order: 'name' }).catch(() => []), db.get('price_lists', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
   const d = modal(tr('إعداد المتجر') + ' · ' + l.name, `<h3>${esc(tr('من يصدر فاتورة العميل؟'))}</h3><div class="fg">
       ${s61Inv(l)}
+      <div class="wide" id="s6is">${s61Chk('issue_stock', l.issue_stock, 'أخرج بضاعة الطلب من المخزون بقيد عند تسليمه', 'القيد: من تكلفة البضاعة المباعة إلى المخزون، بتكلفة الصنف. إلغاء التسليم أو المرتجع يعكسه. بدونه يبقى رصيد المخزون في الدفاتر كما هو. راجع محاسبك.')}</div>
       <div class="wide" id="s6ai">${s61Chk('auto_invoice', l.auto_invoice, 'رحّل الفاتورة عند قبول الطلب', 'بدونه تصدرها أنت من أمر البيع')}</div></div>
     <p class="small muted">${esc(tr('راجع محاسبك في اختيار من يصدر الفاتورة. تأكد من إعداد الفوترة في لوحة متجرك.'))}</p>
     <h3>${esc(tr('الطلبات'))}</h3><div class="fg">${s61Chk('only_paid', l.only_paid, 'لا تعرض الطلب للقبول حتى يُدفع', 'الدفع عند الاستلام يظهر مباشرة')}</div>
     <h3>${esc(tr('ما يُرسل إلى المتجر'))}</h3><div class="note small">${esc(tr('الإرسال يستبدل الكمية والسعر في متجرك. فعّله لصنف واحد أولا من «الأصناف» وتأكد من النتيجة في المتجر.'))}</div>
     <div class="fg">${s61Chk('push_stock', l.push_stock, 'أرسل الكميات للأصناف المختارة')}${field('المستودع', `<select name="warehouse">${opt('', tr('اختر'))}${whs.map(w => opt(w.id, w.name, l.warehouse)).join('')}</select>`)}${field('كمية أمان لا تُعرض', inp('safety', +l.safety, 'type="number" min="0" step="1"'))}
       ${s61Chk('push_price', l.push_price, 'أرسل الأسعار للأصناف المختارة')}${field('قائمة الأسعار', `<select name="price_list">${opt('', tr('سعر بيع الصنف'))}${pls.map(p => opt(p.id, p.name, l.price_list)).join('')}</select>`)}${field('زيادة على السعر %', inp('markup', +l.markup, 'type="number" min="-50" max="300" step="0.01"'))}${s61Chk('incl', l.incl, 'أسعار المتجر شاملة الضريبة')}</div>`,
-    { wide: 1, onOk: async f => { const by = ($('[name=invoice_by]:checked', d) || {}).value || '', p = { invoice_by: by, auto_invoice: !!f.auto_invoice, only_paid: !!f.only_paid, push_stock: !!f.push_stock, push_price: !!f.push_price, warehouse: f.warehouse || null, price_list: f.price_list || null, safety: f.safety || '0', markup: f.markup || '0', incl: !!f.incl };
+    { wide: 1, onOk: async f => { const by = ($('[name=invoice_by]:checked', d) || {}).value || '', p = { invoice_by: by, auto_invoice: !!f.auto_invoice, issue_stock: by === 'platform' && !!f.issue_stock, only_paid: !!f.only_paid, push_stock: !!f.push_stock, push_price: !!f.push_price, warehouse: f.warehouse || null, price_list: f.price_list || null, safety: f.safety || '0', markup: f.markup || '0', incl: !!f.incl };
       const e = STP.setErr(p); if (e) throw new Error(tr(e)); await db.rpc('store_link_set', { p_link: l.id, p }); toast(tr('تم الحفظ')); route(); } });
-  const upd = () => { $('#s6ai', d).hidden = ($('[name=invoice_by]:checked', d) || {}).value !== 'waad'; }; $('#mform', d).addEventListener('change', upd); upd();
+  const upd = () => { const by = ($('[name=invoice_by]:checked', d) || {}).value; $('#s6ai', d).hidden = by !== 'waad'; $('#s6is', d).hidden = by !== 'platform'; }; $('#mform', d).addEventListener('change', upd); upd();
 }
 
 /* ---------------- orders ---------------- */
@@ -108,7 +109,7 @@ async function s61Orders(box, v, q) {
     $('#s6r', box).innerHTML = `<div class="err">${esc(tr('قُبل'))} <span class="num">${n}</span> · ${esc(tr('لم يُقبل'))}: <ul style="margin:4px 0">${bad.slice(0, 20).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`; };
 }
 async function s61Order(id) {
-  let o; try { o = await db.rpc('store_order_view', { p_id: id }); } catch (e) { return toast(errWords(e.message)); }
+  let o, out = []; try { o = await db.rpc('store_order_view', { p_id: id }); if (o.order_id) out = await db.rpc('store_order_issues', { p_id: id }).catch(() => []); } catch (e) { return toast(errWords(e.message)); }
   const c = o.customer || {}, s = STP.sums(o), fix = STP.canFix(o), acc = STP.canAccept(o), line = (t, x) => `<div class="row" style="justify-content:space-between"><span class="muted">${esc(tr(t))}</span><b>${x}</b></div>`;
   const d = modal(tr('طلب المتجر') + ' ' + o.ext_no, `<div class="row" style="gap:6px;flex-wrap:wrap">${s61Bdg(STP.ORD[o.status])}<span class="badge">${esc(tr(STP.PAY[o.pay]))}</span>${o.attention ? s61Bdg(['تغيّر بعد القبول', 'bad']) : ''}</div>
       ${o.attention ? `<div class="err small">${esc(tr(STP.ATT[o.attention]))}${o.attention === 'refund' && +o.refunded ? ` · ${money(o.refunded)}` : ''}</div>` : ''}${o.status === 'held' ? `<div class="err small"><ul style="margin:0;padding-inline-start:18px">${STP.why(o.reasons).map(x => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>` : ''}
@@ -119,13 +120,57 @@ async function s61Order(id) {
       <div class="note" style="max-width:360px;margin-inline-start:auto">${line('الأصناف بعد الخصم', money(s.goods))}${+o.discount ? line('الخصم المطروح', money(o.discount)) : ''}${s.ship ? line('توصيل', money(s.ship)) : ''}${s.cod ? line('رسوم الدفع عند الاستلام', money(s.cod)) : ''}${line('الضريبة', money(s.vat))}${line('مجموع المتجر', money(s.total))}${s.diff ? `<div class="bad small">${esc(tr('الفرق'))} ${money(s.diff)}</div>` : ''}${o.coupons ? `<div class="small muted">${esc(tr('القسائم'))}: <span data-nt>${esc(o.coupons)}</span></div>` : ''}</div>
       ${fix && (o.reasons || []).some(r => r === 'phone' || r === 'name') ? `<div class="fg">${field('اسم العميل', inp('cn', (o.fix || {}).name || c.name || '', 'maxlength="80"'))}${field('جوال العميل', inp('cp', (o.fix || {}).phone || c.phone || '', 'dir="ltr" inputmode="tel" maxlength="20"'))}</div><button type="button" class="btn" id="s6fx">${esc(tr('حفظ بيانات العميل'))}</button>` : ''}
       <div class="row" style="gap:6px;flex-wrap:wrap">${o.order_id ? `<a class="btn sm" href="#/orders/${o.order_id}">${esc(tr('أمر البيع'))}</a>` : ''}</div>
+      ${out.length ? `<h3>${esc(tr('التسليم'))}</h3>${out.map(n => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span><a class="num" href="#/deliveries/${n.note}">${esc(n.no)}</a> · ${fdate(n.date)} ${n.void ? bdg('ملغى') : n.out ? bdg('خرج من المخزون', 'ok') : ''}${n.lines.some(l => +l.back) ? ' ' + bdg('فيه مرتجع', 'wait') : ''}${n.way && !n.void ? ' ' + bdg('مع السائق', 'wait') : ''}</span>${!n.void && n.out && !n.way && n.lines.some(l => +l.qty > +l.back) ? `<button type="button" class="btn sm" data-bk="${n.note}">${esc(tr('مرتجع'))}</button>` : n.can ? `<button type="button" class="btn sm" data-lt="${n.note}">${esc(tr('إخراج من المخزون'))}</button>` : ''}</div>`).join('')}` : ''}
       ${fix || o.attention ? `<details style="margin-top:8px"><summary class="small">${esc(tr(o.attention ? 'عالجت التغيير' : 'إغلاق بلا قبول'))}</summary>${field(o.attention ? 'ماذا فعلت؟' : 'السبب', inp('cr', '', 'maxlength="300"'))}<button type="button" class="btn sm" id="s6cl">${esc(tr(o.attention ? 'تم' : 'إغلاق الطلب'))}</button></details>` : ''}`,
     { ok: acc ? 'قبول وإنشاء أمر بيع' : 'إغلاق', wide: 1, onOk: async () => { if (!acc) return; await db.rpc('shop_order_accept', { p_id: o.shop_order_id }); toast(tr('أُنشئ أمر البيع')); route(); } });
   const run = async (b, f) => { try { await busy(b, f); } catch (e) { showErr($('#merr', d), e); } };
   if ($('#s6fx', d)) $('#s6fx', d).onclick = e => run(e.target, async () => { await db.rpc('store_order_fix', { p_id: o.id, p_name: $('[name=cn]', d).value, p_phone: $('[name=cp]', d).value }); d.close(); route(); s61Order(o.id); });
   if ($('#s6cl', d)) $('#s6cl', d).onclick = e => run(e.target, async () => { await db.rpc('store_order_close', { p_id: o.id, p_note: $('[name=cr]', d).value }); d.close(); toast(tr('تم الحفظ')); route(); });
+  $$('[data-bk]', d).forEach(b => b.onclick = () => { d.close(); s61Back(out.find(n => n.note === b.dataset.bk), () => s61Order(o.id)); });
+  $$('[data-lt]', d).forEach(b => b.onclick = () => { d.close(); s61Late([out.find(n => n.note === b.dataset.lt)], () => s61Order(o.id)); });
   $$('[data-m]', d).forEach(b => b.onclick = () => { const l = o.lines.find(x => x.sid === b.dataset.m); d.close(); s61Match({ id: l.sid, name: l.name, sku: l.sku }, () => s61Order(o.id)); });
 }
+
+// an earlier delivery leaves the stock on a chosen day (0365): its own date, or today when that month is closed. n.from = the first open day
+function s61Late(ns, then) {
+  const done = new Set(), shut = ns.some(n => n.from > n.date);
+  modal(tr('إخراج من المخزون'), `<p>${esc(tr('اختر تاريخ قيد الإخراج لكل تسليم.'))}</p>${shut ? `<div class="note small">${esc(tr('شهر التسليم مقفل في الدفاتر، فيُسجل القيد في تاريخ مفتوح بعده.'))}</div>` : ''}<div class="fg">${ns.map((n, i) => field(tr('التسليم') + ' ' + n.no + ' · ' + String(n.date).slice(0, 10), `<input type="date" name="d${i}" required min="${esc(n.from)}" max="${today()}" value="${esc(STP.lateDay(n, today()))}">`)).join('')}</div>`,
+    { ok: 'إخراج من المخزون', onOk: async f => { ns.forEach((n, i) => { if (!f['d' + i]) throw new Error(tr('اختر التاريخ')); });
+      for (const [i, n] of ns.entries()) if (!done.has(n.note)) { await db.rpc('store_issue_late', { p_note: n.note, p_date: f['d' + i] }); done.add(n.note); }   // one refused: the ones before it are not sent again
+      toast(tr('خرجت البضاعة من المخزون')); if (then) then(); } });
+}
+// pieces the customer brought back after the hand over (0365)
+function s61Back(n, then) {
+  const ls = n.lines.filter(l => +l.qty > +l.back);
+  modal(tr('مرتجع من التسليم') + ' ' + n.no, `<div class="fg">${ls.map(l => field(l.name, inp('q_' + l.line, '0', `type="number" min="0" max="${+l.qty - +l.back}" step="any"`)) + (l.serial ? field(tr('الأرقام التسلسلية') + ' · ' + l.name, `<textarea name="s_${l.line}" rows="2" dir="ltr"></textarea>`) : '')).join('')}${field('السبب', inp('r', '', 'required maxlength="300"'), 'wide')}</div><p class="small muted">${esc(tr('تعود الكمية إلى المخزون بالتكلفة التي خرجت بها. رد المبلغ للعميل يتم في المتجر.'))}</p>`,
+    { ok: 'تسجيل المرتجع', onOk: async f => { const p = ls.map(l => ({ line: l.line, qty: +f['q_' + l.line] || 0, serials: String(f['s_' + l.line] || '').split(/[\s,،]+/).filter(Boolean) })).filter(x => x.qty > 0); if (!p.length) throw new Error(tr('اختر ما رجع'));
+      await db.rpc('store_issue_return', { p_note: n.note, p_lines: p, p_reason: f.r }); toast(tr('سُجّل المرتجع')); if (then) then(); } });
+}
+
+/* ---------------- #/storebooks: what the platform invoiced, in the company's own books (0365) ---------------- */
+VIEWS['#/storebooks'] = async (page, arg, q) => {
+  if (!can('je')) { page.innerHTML = `<div class="err">${esc(tr('غير مصرح'))}</div>`; return; }
+  const all = q.get('s') === 'all', v = await db.rpc('store_books_view', { p_company: S.cid, p_show: all ? 'all' : 'open' }), rows = v.rows, st = STP.STOCK;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مبيعات المتاجر في الدفاتر'))}</h1><div class="muted small">${esc(tr('طلبات سُلّمت وفاتورتها من منصة المتجر. سجّل إيرادها بقيد يومية من تقرير المنصة، ثم اربط القيد بطلباته هنا كي لا يُنسى طلب ولا يُسجل مرتين.'))}</div></div><a class="btn" href="#/journal">${esc(tr('القيود اليومية'))}</a></div>
+    <div class="tabs" style="max-width:420px">${[['', 'بلا قيد إيراد'], ['all', 'الكل']].map(([k, t]) => `<a class="tab${(k === 'all') === all ? ' on' : ''}" href="#/storebooks${k ? '?s=all' : ''}"${(k === 'all') === all ? ' aria-current="true"' : ''}>${esc(tr(t))}</a>`).join('')}</div>
+    <div class="card"><div class="row" style="gap:16px;flex-wrap:wrap;margin-bottom:8px"><span>${esc(tr('قبل الضريبة'))} <b>${money(v.net)}</b></span><span>${esc(tr('الضريبة'))} <b>${money(v.vat)}</b></span><span>${esc(tr('الإجمالي'))} <b>${money(v.total)}</b></span></div>${+v.n > rows.length ? `<div class="note small">${esc(tr('المجموع لكل الطلبات والقائمة تعرض أقدم'))} <span class="num">${rows.length}</span></div>` : ''}
+      ${!all && rows.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn" id="sbA">${esc(tr('تحديد الكل'))}</button><button type="button" class="btn pri" id="sbC">${esc(tr('ربط بقيد الإيراد'))}</button><span id="sbS" class="small muted" role="status"></span></div>` : ''}
+      <div id="sbT">${s61Tbl([...(all ? [] : [{ t: 'تحديد', h: r => `<input type="checkbox" data-sb="${r.id}" style="width:auto" aria-label="${esc(tr('تحديد'))} ${esc(r.ext_no)}">` }]), { t: 'الطلب', h: r => `<b class="num">${esc(r.ext_no)}</b> · <a class="num" href="#/orders/${r.order}">${esc(r.no)}</a><div class="small muted" data-nt>${esc(r.store)}</div>` }, { t: 'التسليم', h: r => fdate(r.day) },
+        { t: 'قبل الضريبة', r: 1, h: r => money(r.net) }, { t: 'الضريبة', r: 1, h: r => money(r.vat) }, { t: 'الإجمالي', r: 1, h: r => money(r.total) },
+        { t: 'المخزون', h: r => `${s61Bdg(st[r.stock])}${r.cost != null ? `<div class="small muted">${esc(tr('التكلفة'))} ${money(r.cost)}</div>` : ''}${r.can && (r.late || []).length ? ` <button type="button" class="btn sm" data-sl="${r.id}">${esc(tr('إخراج من المخزون'))}</button>` : ''}` },
+        { t: 'قيد الإيراد', h: r => (r.entry ? `<span class="num">${esc(r.entry_no)}</span> <button type="button" class="btn sm" data-sx="${r.id}" aria-label="${esc(tr('فك الربط'))} ${esc(r.ext_no)}">×</button>` : s61Bdg(['لم يُسجل', 'wait'])) + (r.state !== 'open' ? `<div class="small bad">${esc(tr(r.state === 'cancelled' ? 'أُلغي في المتجر' : 'رُدّ مبلغه في المتجر'))}</div>` : '') }], rows, { empty: all ? 'لا توجد طلبات مسلّمة' : 'كل الطلبات المسلّمة سُجّل إيرادها', page: false })}</div></div>`;
+  const sel = () => $$('[data-sb]:checked', page).map(c => c.dataset.sb), pick = () => rows.filter(r => sel().includes(r.id)), upd = () => { const t = STP.total(pick()); $('#sbS', page).textContent = t.n ? tr('المحدد') + ' ' + t.n + ' · ' + tr('قبل الضريبة') + ' ' + moneyN(t.net) + ' · ' + tr('الضريبة') + ' ' + moneyN(t.vat) : ''; };
+  const go = async (b, f) => { try { await busy(b, f); route(); } catch (e) { toast(errWords(e.message)); } };
+  $$('[data-sb]', page).forEach(c => c.onchange = upd);
+  if ($('#sbA', page)) $('#sbA', page).onclick = () => { const b = $$('[data-sb]', page), on = b.some(c => !c.checked); b.forEach(c => c.checked = on); upd(); };
+  $$('[data-sl]', page).forEach(b => b.onclick = () => s61Late(rows.find(r => r.id === b.dataset.sl).late, route));
+  $$('[data-sx]', page).forEach(b => b.onclick = async () => { if (await confirmBox(tr('فك الربط'), tr('يعود الطلب إلى قائمة ما لم يُسجل إيراده. القيد نفسه لا يتغير.'), tr('فك الربط'))) go(b, () => db.rpc('store_books_cover', { p_company: S.cid, p_ids: [b.dataset.sx], p_entry: null })); });
+  if ($('#sbC', page)) $('#sbC', page).onclick = async () => { const ids = sel(), t = STP.total(pick()); if (!ids.length) return toast(tr('حدد الطلبات أولا'));
+    const es = await db.get('journal_entries', { company_id: 'eq.' + S.cid, source: 'eq.manual', order: 'date.desc,no.desc', limit: 200, select: 'id,no,date,memo' });
+    modal(tr('ربط بقيد الإيراد'), `<p>${esc(tr('الطلبات المحددة'))}: <b class="num">${t.n}</b> · ${esc(tr('قبل الضريبة'))} <b>${money(t.net)}</b> · ${esc(tr('الضريبة'))} <b>${money(t.vat)}</b></p>${field('القيد', `<select name="e" required>${opt('', tr('اختر'))}${es.map(e => opt(e.id, e.no + ' · ' + fdate(e.date) + ' · ' + (e.memo || ''))).join('')}</select>`, 'wide')}<p class="small muted">${esc(tr('سجّل القيد أولا من «القيود اليومية» إن لم يكن هنا. يقارن وعد إيراد القيد بمجموع طلباته قبل الضريبة ويذكر الفرق.'))}</p>`,
+      { ok: 'ربط', onOk: async f => { if (!f.e) throw new Error(tr('اختر القيد')); const r = await db.rpc('store_books_cover', { p_company: S.cid, p_ids: ids, p_entry: f.e }); route();
+        if (+r.diff) setTimeout(() => modal(tr('فرق بين القيد وطلباته'), `<p>${esc(tr('إيراد القيد'))} <b>${money(r.entry_net)}</b> · ${esc(tr('مجموع طلباته قبل الضريبة'))} <b>${money(r.orders_net)}</b> · ${esc(tr('الفرق'))} <b class="bad">${money(r.diff)}</b></p><p class="small muted">${esc(tr('قد يكون سببه طلبات أخرى في التقرير أو مبالغ مردودة. راجعه مع محاسبك.'))}</p>`), 80); else toast(tr('رُبط القيد بطلباته، والمجموعان متساويان')); } }); };
+};
 
 /* ---------------- items ---------------- */
 function s61Match(r, then) {
