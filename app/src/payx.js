@@ -127,6 +127,7 @@ VIEWS['#/retro'] = async page => {
       { t: 'الحالة', h: x => `<span class="badge ${ST[x.status][1]}">${esc(tr(ST[x.status][0]))}</span>` + (x.settled ? ' <span class="muted small">' + (x.settled.fs ? esc(tr('في المخالصة')) : x.settled.oc ? esc(tr('في مسير خارج الدورة')) : esc(tr('في مسير')) + ' ' + pxYM(x.settled.year, x.settled.month)) + '</span>' : '') + (n0(x.amount) < 0 ? ` <span class="badge bad">${esc(tr('صُرف زيادة'))}</span>` : '') }],
       rows, { empty: 'لا توجد فروقات. اضغط «البحث عن الفروقات» بعد تعديل راتب أو بدل بتاريخ سابق.' })}</div>
     <p class="muted small">${esc(tr('الفرق بالسالب يعني أن الموظف صُرف له أكثر من المستحق؛ لا يحسمه وعد من الراتب لأن الحسم يحتاج موافقة العامل الكتابية (م92). الحسميات على الأيام (الغياب والإجازة بدون أجر) لا يعاد حسابها على الأجر الجديد لصالح الموظف.'))}</p>`;
+  s88Look(page).catch(() => {});
   const scan = all => b => busy(b, async () => { try { const n = await db.rpc('retro_scan', { p_company: S.cid, p_months: 12, p_all: all }); toast(n ? tr('وُجدت فروقات') + ': ' + n : tr('لا توجد فروقات جديدة')); route(); } catch (e) { toast(e.message); } });
   if ($('#rsc', page)) $('#rsc', page).onclick = e => scan(false)(e.currentTarget);
   if ($('#rsa', page)) $('#rsa', page).onclick = e => scan(true)(e.currentTarget);
@@ -134,6 +135,19 @@ VIEWS['#/retro'] = async page => {
     try { await db.rpc('retro_decide', { p_ids: ids, p_approve: ok, p_note: null }); toast(tr('تم')); route(); } catch (e) { toast(e.message); } };
   if ($('#rap', page)) { $('#rap', page).onclick = decide(true); $('#rdm', page).onclick = decide(false); }
 };
+
+// on #/retro: what approved payrolls counted twice, and fines cancelled before Waad gave them back by itself. Both are read only until HR decides
+async function s88Look(page) {
+  const [tw, fi, em] = await Promise.all([db.rpc('payroll_twice', { p_company: S.cid }).catch(() => []), db.rpc('fines_unreturned', { p_company: S.cid }).catch(() => []), employeesMap(true)]); if (!page.isConnected || !(tw.length || fi.length)) return;
+  const n = document.createElement('div'), T = HS81.twiceSum(tw), who = x => s81Who([x.employee_id], em) + ` <span class="muted small num">${esc((em[x.employee_id] || {}).emp_no || '')}</span>`;
+  n.innerHTML = (tw.length ? `<div class="card" id="s88t"><h2>${esc(tr('حُسب مرتين في مسيرات معتمدة'))}</h2><p class="small">${esc(tr('أُعدّ مسير وكان الشهر الذي قبله مسودة، أو سُجل صرف مسير فيه غرامة، فدخلت الأيام أو المبالغ نفسها في مسيرين. لا يرد وعد شيئا ولا يحسمه بنفسه: راجع الأسماء ثم رد ما حُسم مكررا بمسير خارج الدورة. وما صُرف مكررا لا يُحسم من أجر الموظف بغير موافقته الكتابية (م92).'))}</p>
+      ${pxKpi([['حُسم مرتين، للموظفين', T.taken, 1], ['صُرف مرتين', T.paid, 1], ['موظفون', new Set(tw.map(x => x.employee_id)).size]])}
+      ${tbl([{ t: 'الموظف', h: who }, { t: 'شهر المسير', h: x => pxYM(x.year, x.month) }, { t: 'النوع', h: x => esc(tr((HS81.TWICE[x.kind] || [x.kind])[0])) }, { t: 'المقدار', r: 1, h: x => x.qty == null ? '—' : `<span class="num">${n0(x.qty)}</span> ${esc(tr(x.kind === 'ot' ? 'ساعة' : x.kind === 'late' ? 'دقيقة' : 'يوم'))}` }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], tw, {})}</div>` : '')
+    + (fi.length ? `<div class="card" id="s88f"><h2>${esc(tr('غرامات أُلغيت بعد التظلم ولم تُرد'))}</h2><p class="small">${esc(tr('أُلغيت قبل أن يصبح ردها تلقائيا. قرر لكل موظف: تُرد في مسيره القادم أو مخالصته، أو سبق ردها بطريق آخر.'))}</p>
+      ${tbl([{ t: 'الموظف', h: who }, { t: 'شهر المسير', h: x => pxYM(x.year, x.month) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => isHR() ? `<button type="button" class="btn sm pri" data-fr="1" data-e="${esc(x.employee_id)}" data-r="${esc(x.run_id)}">${esc(tr('رد المبلغ'))}</button> <button type="button" class="btn sm" data-fr="0" data-e="${esc(x.employee_id)}" data-r="${esc(x.run_id)}">${esc(tr('سبق رده'))}</button>` : '' }], fi, { page: false, search: false })}</div>` : '');
+  $('.head', page).insertAdjacentElement('afterend', n);
+  $$('[data-fr]', n).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('fine_return_set', { p_run: b.dataset.r, p_emp: b.dataset.e, p_pay: b.dataset.fr === '1' }); toast(tr('تم')); route(); } catch (e) { toast(e.message); } }));
+}
 
 /* ---------- payroll variance ---------- */
 const PV_FLAG = { wage: 'تغير الراتب', overtime: 'إضافي غير معتاد', bonus: 'مكافأة', ded: 'حسميات غير معتادة', arrears: 'مستحقات سابقة', net: 'تغير الصافي', days: 'جزء من الشهر' };

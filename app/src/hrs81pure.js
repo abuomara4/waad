@@ -20,6 +20,13 @@ const HS81 = (() => {
   const noIban = (lines, em) => (lines || []).filter(l => n(l.net) > 0 && !String(((em || {})[l.employee_id] || {}).iban || '').trim());
   // a payslip in three figures: they always add up
   const slip = l => { const earn = r2(n(l.gross) + n(l.arrears) + n(l.overtime) + n(l.bonus)); return { earn, ded: r2(earn - n(l.net)), net: n(l.net) }; };
-  return { LEFT, leftRows, otHour, noIban, slip };
+  // 0378: what changed for a person after the draft was worked out; what approved payrolls counted twice: 1 = he was paid twice, -1 = it was taken from him twice
+  const WHY = { end: 'آخر يوم عمل', hire: 'تاريخ المباشرة', wage: 'زيادة أو بدل', leave: 'إجازة', att: 'حضور أو إضافي', prev: 'أيام من الشهر السابق', new: 'ليس في المسير' };
+  const TWICE = { ot: ['عمل إضافي صُرف مرتين', 1], late: ['تأخير حُسم مرتين', -1], absent: ['غياب حُسم مرتين', -1], unpaid: ['إجازة بدون أجر حُسمت مرتين', -1], sick: ['إجازة مرضية حُسمت مرتين', -1], fine: ['غرامة حُسمت مرتين', -1], adv: ['أجر أو سكن صُرف مقدما واستُرد مرتين', -1], carry: ['مستحق من مسير سابق استُرد مرتين', -1] };
+  const twiceSum = rows => (rows || []).reduce((a, r) => { const s = (TWICE[r.kind] || [0, 0])[1]; if (s > 0) a.paid = r2(a.paid + n(r.amount)); if (s < 0) a.taken = r2(a.taken + n(r.amount)); return a; }, { paid: 0, taken: 0 });
+  // the lines before and after a recalculation: who changed, who left, who came in
+  const diff = (was, now) => { const m = k => Object.fromEntries((k || []).map(l => [l.employee_id, n(l.net)])), a = m(was), b = m(now);
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(e => a[e] !== b[e]).map(e => ({ emp: e, was: e in a ? a[e] : null, now: e in b ? b[e] : null, d: r2((b[e] || 0) - (a[e] || 0)) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)); };
+  return { WHY, TWICE, twiceSum, diff, LEFT, leftRows, otHour, noIban, slip };
 })();
 if (typeof module !== 'undefined') module.exports = HS81;

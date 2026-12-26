@@ -450,7 +450,7 @@ async function employeeForm(e, { linkMe } = {}) {
   const others = Object.values(em).filter(x => !e || x.id !== e.id);
   const grades = await db.get('job_grades', { company_id: 'eq.' + S.cid, order: 'code' }).catch(() => []);
   const [shifts, ccs, sites] = await Promise.all([db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
-    db.get('cost_centers', { company_id: 'eq.' + S.cid, order: 'code' }).catch(() => []), db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => [])]);
+    db.rpc('cost_center_names', { p_company: S.cid }).catch(() => []), db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => [])]);
   const ests = await estabs();
   const { list: brs, html: brF } = await empBranchField(e, 'branch_id');
   const sec = t => `<div class="wide muted small" style="margin:4px 0 -4px"><b>${esc(tr(t))}</b></div>`;
@@ -695,7 +695,7 @@ function payrollPrint(run, lines, em) {
   const sig = [['أعدّه واعتمده: مدير الموارد البشرية', run.hr_ok_name, run.hr_ok_at], ['اعتمدته: المالية', run.fin_ok_name, run.fin_ok_at], ['الاعتماد النهائي: المدير العام', run.approved_name, run.status !== 'draft' ? run.approved_at : null]];
   n.innerHTML = printHead(tr('مسير رواتب شهر') + ' ' + run.month + '/' + run.year) + (run.status === 'draft' ? `<p class="small"><b>${esc(tr('مسودة، لم يكتمل الاعتماد'))}</b></p>` : '') +
     `<table class="ptbl"><thead><tr>${cols.map(c => `<th>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>${lines.map(l => `<tr>${cols.map(c => `<td${c[2] ? ' class="num"' : ''}>${c[2] ? money(c[1](l)) : esc(c[1](l))}</td>`).join('')}</tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="2"><b>${esc(tr('الإجمالي'))} (${esc(arCount(lines.length, 'موظف'))})</b></td>${cols.slice(2).map(c => `<td class="num"><b>${money(sum(c[1]))}</b></td>`).join('')}</tr></tfoot></table>
+    <tfoot style="display:table-row-group"><tr><td colspan="2"><b>${esc(tr('إجمالي المسير كله'))} (${esc(arCount(lines.length, 'موظف'))})</b></td>${cols.slice(2).map(c => `<td class="num"><b>${money(sum(c[1]))}</b></td>`).join('')}</tr></tfoot></table>
     <p class="small">${esc(tr('حصة المنشأة في التأمينات'))}: <span class="num">${money(sum(l => l.employer_gosi))}</span>${run.pay_date ? ' · ' + esc(tr('تاريخ الصرف')) + ': <span class="num">' + esc(run.pay_date) + '</span>' : ''}</p>
     <div class="psig">${sig.map(([t, nm, at]) => `<div><b>${esc(tr(t))}</b><div>${esc(tr('الاسم'))}: ${esc(at ? nm || '' : '')}</div><div>${esc(tr('التاريخ'))}: <span class="num">${esc(at ? saT(at).slice(0, 10) : '')}</span></div><div class="psl">${esc(tr('التوقيع'))}:</div></div>`).join('')}</div>`;
   printWith(n, '@page{size:A4 landscape;margin:10mm}');

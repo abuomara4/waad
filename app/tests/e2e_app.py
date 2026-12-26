@@ -5973,6 +5973,43 @@ with sync_playwright() as pw:
     o82.set_viewport_size({'width': 1280, 'height': 900}); sqlx(f"update company_subscriptions set status='suspended' where company_id='{c82}'"); o82.reload(); o82.wait_for_selector('[data-stopped]', timeout=40000); go(o82, '#/sales'); o82.wait_for_timeout(500); t82 = o82.inner_text('#page'); ok('موقوف من إدارة وعد' in t82 and 'غير مشمول' not in t82, 'stopped (0376): the owner reads that the company is stopped, not that the section is outside his plan'); shot82(o82, 'stopped')
     ok(not (o82.errors + p82.errors), 'trial (0376): no page errors ' + '; '.join(o82.errors + p82.errors)[:400]); [x.context.close() for x in (o82, p82)]
     # ---------- 0376 END ----------
+    # ---------- 0378 START: payrolls of two months open at once, and what changes after the draft (findings H) ----------
+    o88 = new_page(b); signup(o88, 'owner378@test.sa'); o88.wait_for_timeout(1500)
+    sqlx("""do $$ declare c uuid; u uuid := (select id from auth.users where email = 'owner378@test.sa'); a date := (date_trunc('month', riyadh_today()) - interval '2 months')::date; b date; d date := date_trunc('month', riyadh_today())::date; ra uuid; rb uuid; rc uuid; s uuid; s2 uuid; cc uuid; pn uuid; i int;
+begin b := (a + interval '1 month')::date; perform set_config('request.jwt.claim.sub', u::text, true); perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); c := create_company('منشأة 378','300000000037893','1010037893');
+ update company_subscriptions set status='trial', modules=array['hr','finance','sales'], plan='enterprise', max_employees=500 where company_id=c; update companies set att_enabled=true, att_start=a, att_deduct_late=true where id=c;
+ insert into shifts(company_id,name,start_time,end_time,work_days,grace_min,break_min,is_default) values (c,'مكتب','08:00','17:00','{0,1,2,3,4}',10,60,true) returning id into s; insert into shifts(company_id,name,start_time,end_time,work_days,grace_min,break_min) values (c,'مسائي','16:00','20:00','{0,1,2,3,4}',10,0) returning id into s2;
+ insert into cost_centers(company_id,code,name) values (c,'CC1','مركز الإدارة') returning id into cc;
+ insert into employees(company_id,emp_no,full_name,national_id,is_saudi,gender,hire_date,basic,housing,transport,iban,cost_center_id) select c, g::text, 'موظف التجربة '||g, '100000375'||g, true,'m','2023-01-01',6000,1500,500,'SA0380000000608010167519',cc from generate_series(1,6) g;
+ update employees set shift_id=s2 where company_id=c and emp_no='6';
+ insert into attendance(company_id,employee_id,day,shift_id,check_in,check_out,source,ot_min,extra_min,late_min) select c,e.id,g::date,coalesce(e.shift_id,s),riyadh_ts(g::date,'08:00'),riyadh_ts(g::date,'17:00'),'hr',case when extract(day from g)<6 then 60 else 0 end,case when extract(day from g)<6 then 60 else 0 end,case when extract(day from g) between 10 and 14 then 30 else 0 end from employees e cross join generate_series(a,riyadh_today()-1,interval '1 day') g where e.company_id=c and extract(dow from g) between 0 and 4;
+ insert into penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) select c,id,'O08',a,a,2,'d2',533.33,'applied',a from employees where company_id=c and emp_no in ('1','2');
+ ra := payroll_prepare(c, extract(year from a)::int, extract(month from a)::int); update payroll_runs set prepared_at = clock_timestamp() where id=ra; rb := payroll_prepare(c, extract(year from b)::int, extract(month from b)::int);
+ -- October closed after November was prepared, and November approved as before: counted twice
+ update payroll_runs set hr_ok_at=now(), hr_ok_by=u, fin_ok_at=now(), fin_ok_by=u where id=ra; perform payroll_approve(ra); update payroll_runs set approved_at = clock_timestamp() where id=ra;
+ update payroll_runs set hr_ok_at=now(), hr_ok_by=u, fin_ok_at=now(), fin_ok_by=u where id=rb; update payroll_runs set status='approved', approved_at=clock_timestamp(), att_from=b, att_to=d-1 where id=rb;
+ insert into penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on, griev_result) select c,id,'O08',a,a,2,'d2',253.34,'overturned',a,'overturned' from employees where company_id=c and emp_no='3' returning id into pn;
+ alter table penalty_deductions disable trigger user; insert into penalty_deductions(run_id,penalty_id,amount) values (ra,pn,253.34); alter table penalty_deductions enable trigger user;
+ -- December: one fine taken since, somebody leaves, somebody has a leave
+ insert into penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, fine, status, notified_on) select c,id,'O08',b,b,2,'d2',200,'applied',b from employees where company_id=c and emp_no='4' returning id into pn;
+ rc := payroll_prepare(c, extract(year from d)::int, extract(month from d)::int); perform payroll_set_line(rc,(select id from employees where company_id=c and emp_no='5'),2,300,0);
+ alter table penalty_deductions disable trigger user; insert into penalty_deductions(run_id,penalty_id,amount) values (rb,pn,200); alter table penalty_deductions enable trigger user;
+ update employees set end_date=d+9, end_reason='agree' where company_id=c and emp_no='5';
+end $$;""")
+    c88 = sql("select id from companies where name='منشأة 378'"); em88 = lambda n: sql(f"select id from employees where company_id='{c88}' and emp_no='{n}'"); d88 = sql(f"select id from payroll_runs where company_id='{c88}' order by year desc, month desc limit 1")
+    o88.reload(); o88.wait_for_selector('#nav', state='attached', timeout=40000)
+    for w88 in (1280, 390):
+        o88.set_viewport_size({'width': w88, 'height': 850}); go(o88, '#/home'); go(o88, '#/payroll/' + d88); o88.wait_for_selector('#s81r [data-sstale]', timeout=20000); t88 = o88.inner_text('#s81r')
+        ok('موظف التجربة 4' in t88 and 'آخر يوم عمل' in t88 and 'أجر الساعة' in t88 and o88.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'payroll (0378): the draft names who was counted elsewhere, whose last day changed, and the hour to choose, {w88}')
+        o88.click('#solop'); o88.wait_for_selector('#dlg[open] [data-sstale]'); ok('إعادة الاحتساب' in o88.inner_text('#mok') and o88.evaluate("document.querySelector('#dlg').scrollWidth <= innerWidth"), f'payroll (0378): no approval, the button recalculates, {w88}'); o88.click('#mx')
+        go(o88, '#/retro'); o88.wait_for_selector('#s88t', timeout=20000); ok('غرامة حُسمت مرتين' in o88.inner_text('#s88t') and o88.locator('#s88f [data-fr]').count() == 2 and o88.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'look back (0378): counted twice, and a fine cancelled long ago, {w88}')
+    o88.set_viewport_size({'width': 1280, 'height': 850}); go(o88, '#/payroll/' + d88); o88.wait_for_selector('#s81r [data-sstale]', timeout=20000); o88.click('#solop'); o88.wait_for_selector('#dlg[open] [data-sstale]'); o88.click('#mok'); o88.wait_for_selector('#dlg[open]:has-text("الصافي بعد")', timeout=30000)
+    ok(sql(f"select paid_days || '/' || bonus::int from payroll_lines where run_id='{d88}' and employee_id='{em88(5)}'") == '10/300', 'payroll (0378): ten days, and the typed bonus kept; every net that changed is shown'); o88.click('#mx')
+    sqlx(f"update employees set end_date = end_date + 3 where id='{em88(5)}'"); go(o88, '#/home'); go(o88, '#/payroll/' + d88); o88.wait_for_selector('#s81r [data-schanged]', timeout=20000); o88.click('#solop'); o88.wait_for_selector('#dlg[open] [data-schanged]'); ok('كما هو' in o88.inner_text('#mok'), 'payroll (0378): a last day changed is a warning, the approver decides'); o88.click('#mok'); o88.wait_for_timeout(2500)
+    ok(sql(f"select status from payroll_runs where id='{d88}'") == 'approved', 'payroll (0378): and it is approved')
+    go(o88, '#/retro'); o88.wait_for_selector('#s88f', timeout=20000); o88.click('[data-fr="1"]'); o88.wait_for_timeout(1500); ok(sql(f"select count(*) from pay_retro_items where company_id='{c88}' and acc='2450' and status='approved'") in (1, '1') and o88.locator('#s88f').count() == 0, 'look back (0378): the fine goes back on HR\'s word, once')
+    ok(not o88.errors, 'payroll (0378): no page errors ' + '; '.join(o88.errors)[:300]); o88.context.close()
+    # ---------- 0378 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

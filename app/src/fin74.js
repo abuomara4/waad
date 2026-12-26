@@ -32,7 +32,7 @@ function f74Expired(page, er) {
 const f74Why = l => l && l.vat_code && !n0(l.vat_rate) ? VATEX.find(x => x[0] === l.vat_code) : null;
 /* ---------- on a posted invoice: the export's papers, the customer's credit ---------- */
 const F74_XP = { decl_no: 'رقم البيان الجمركي', decl_on: 'تاريخ البيان', ship_no: 'رقم وثيقة الشحن', ship_on: 'تاريخ الشحن', place: 'مكان التسليم' };
-function f74DocHook(page, key, doc, lines, credit) {
+function f74DocHook(page, key, doc, lines, credit, party) {
   if (key !== 'sales' || doc.status !== 'posted') return;
   const at = $('#dcard', page); if (!at) return;
   if (credit > 0.004 && can('sales') && (can('void') || can('purch'))) {
@@ -44,7 +44,7 @@ function f74DocHook(page, key, doc, lines, credit) {
   if (!lines.some(l => l.vat_code === 'VATEX-SA-32')) return;
   const x = doc.export_doc || {}, p = F74.proof(x, doc.date, today());
   at.insertAdjacentHTML('beforebegin', `<div class="card" id="xpp"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(tr('مستندات التصدير'))} ${p.ok ? bdg('مكتملة', 'ok') : p.left < 0 ? bdg('فاتت مهلة 90 يوما', 'bad') : bdg('ناقصة', 'wait')}</b>${can('sales') || can('vat') ? `<button type="button" class="btn sm" id="xpe">${esc(tr('تسجيل المستندات'))}</button>` : ''}</div>
-      <div class="small">${esc(tr('بلد الوصول'))}: <b class="num">${esc(x.to || '')}</b>${Object.keys(F74_XP).filter(k => x[k]).map(k => ` · ${esc(tr(F74_XP[k]))}: <span${k === 'place' ? ' data-nt' : ' class="num"'}>${esc(/_on$/.test(k) ? fdate(x[k]) : x[k])}</span>`).join('')}</div>
+      <div class="small">${esc(tr('بلد الوصول'))}: <b class="num">${esc(x.to || (party && party.country && party.country !== 'SA' ? party.country : '') || '—')}</b>${Object.keys(F74_XP).filter(k => x[k]).map(k => ` · ${esc(tr(F74_XP[k]))}: <span${k === 'place' ? ' data-nt' : ' class="num"'}>${esc(/_on$/.test(k) ? fdate(x[k]) : x[k])}</span>`).join('')}</div>
       ${p.ok ? '' : `<p class="small ${p.left < 0 ? 'bad' : 'muted'}">${p.left < 0 ? esc(tr('لا دليل على خروج البضاعة خلال 90 يوما: عاملها كبيع محلي بنسبة 15%، وأدخل ضريبتها تصحيحا من مركز الضرائب، حتى تحصل على الدليل (اللائحة التنفيذية، م32).')) : `${esc(tr('الأيام المتبقية لاكتمالها'))}: <b class="num">${p.left}</b>`}</p>`}</div>`);
   if ($('#xpe', page)) $('#xpe', page).onclick = () => modal(tr('مستندات التصدير') + ' ' + doc.no, `<div class="fg">${field('بلد الوصول (حرفان مثل AE)', inp('to', x.to || '', 'dir="ltr" maxlength="2" required'))}${field('مكان التسليم', inp('place', x.place || '', 'maxlength="200"'))}
       ${field('رقم البيان الجمركي', inp('decl_no', x.decl_no || '', 'dir="ltr" maxlength="80"'))}${field('تاريخ البيان', `<input type="date" name="decl_on" value="${esc(x.decl_on || '')}" max="${today()}">`)}
