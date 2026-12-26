@@ -308,6 +308,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أخت	sister
 أخذ طلبا	Took an order
 أخرج بضاعة الطلب من المخزون بقيد عند تسليمه	Take the order's goods out of stock with an entry when it is handed over
+أخرجها من الدفعة	take it out of the batch
 أخرى	Other
 أخرى, اكتب اسما جديدا	Other, type a new name
 أخصائي مبيعات	Sales Specialist
@@ -1627,6 +1628,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اصرفه بسند	or pay it with a voucher
 أو اضغطها لاختيار الفني والوقت من نافذة	or press it to choose the technician and the time in a window
 أو اطبعه	Or print it
+أو اطلب الدفعة ممن يرى الفرعين	or ask someone who sees both branches to make the batch
+أو اطلب السند ممن يرى الفرعين	or ask someone who sees both branches for the voucher
 أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات	Or ask the company owner or the system administrator to unlock it from the settings
 أو اطلب من مسؤول الشبكة السماح بخدمة التحقق من كلاودفلير	or ask the network administrator to allow Cloudflare's verification service
 أو اعتمد إن كنت متأكدا	or approve if you are sure
@@ -1676,6 +1679,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو تُسجَّل موافقته الورقية	or their paper consent is recorded
 أو جزء بجانب جدول البنود	or a part beside the items table
 أو حافز سنوي يُصرف بإشعار دائن بعد انتهائها	or a yearly rebate paid by a credit note after it ends
+أو حاول بعد ساعة	or try again in an hour
 أو حدد أنه لا يخضع لقرار	or mark it as under no decision
 أو حدّدها مشتريات شخصية تُسترد منك	or mark it as a personal purchase to be paid back by you
 أو حساب المصروف	or an expense account
@@ -2375,6 +2379,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إجمالي الأصول	Total assets
 إجمالي الأمر بعملته	Order total in its currency
 إجمالي الإنفاق	Total spend
+إجمالي الإيصال كما هو مطبوع	Receipt total as printed
 إجمالي الالتزامات	Total liabilities
 إجمالي الحجز	Total attached
 إجمالي الحجز يتجاوز نصف الأجر	The total attached is over half the wage
@@ -3212,6 +3217,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن سقط حق العميل في الخصم فأصدر عليها إشعارا مدينا بقيمته	if the customer is no longer entitled to the discount, issue a debit note on it for that amount
 إن فقدت الجوال تدخل بأحدها مرة واحدة ثم تضيف تطبيقا جديدا	If you lose your phone, sign in once with one of them, then add a new app
 إن كان البريد خطأ فصححه في ملف الموظف	If the address is wrong, correct it in the employee file
+إن كان البيع من فرع آخر فاكتب إجمالي الإيصال ثم ابحث	If the sale is from another branch, enter the receipt total and search again
 إن كان العقد مجددا من قبل فاكتب	If the contract was renewed before, fill in
 إن كان العقد مجدداً من قبل فاكتب	If the contract was renewed before, fill in
 إن كان القيد نفسه خطأ فاعكسه من القيود اليومية	If the entry itself is wrong, reverse it from the journal
@@ -5740,6 +5746,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأمر ليس مفتوحاً	The order is not open
 الأمر مقفل	The order is closed
 الأمر ملغى	The order is cancelled
+الأمر من فرع آخر ولا يُسلَّم من مستودع في فروعك	The order belongs to another branch and is not delivered from a warehouse in your branches
 الأمر منتهٍ	The order is finished
 الأمن	Security
 الأمن السيبراني	Cybersecurity
@@ -9105,6 +9112,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الفاتورة ملغاة أو رصيد افتتاحي	The invoice is cancelled or an opening balance
 الفاتورة ملغاة مسبقا	The invoice is already void
 الفاتورة ملغاة مسبقاً	The invoice is already void
+الفاتورة من فرع آخر	The invoice belongs to another branch
 الفاتورة نفسها تُسجل في المشتريات كفاتورة مورد	the bill itself is entered in purchasing as a supplier bill
 الفاتورة وإعادة التقييم تأخذان سعر يومهما	Invoices and revaluation take the rate of their day
 الفاتورة والإشعار الدائن	Invoice and credit note
@@ -12050,6 +12058,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بحث بالرمز أو الاسم أو الباركود أو التصنيف	Search by code, name, barcode or category
 بحث برقم الأمر أو المورد	Search by order number or supplier
 بحث برقم العقد أو العنوان أو الطرف	Search by contract number, title or party
+بحث عن إيصال فرع آخر	Search for another branch's receipt
 بحث عن صنف	Search items
 بحث في الأرشيف	Search the archive
 بحث في الدليل	Search the guide
@@ -12058,6 +12067,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بحث في القائمة	Search the list
 بحث في الموظفين	Search employees
 بحث في كل الصفوف	Search all rows
+بحث لم يطابق إيصالا	Search that matched no receipt
 بحث متقدم	Advanced search
 بحث وتطوير	Research and development
 بحد أعلى	up to
@@ -12812,6 +12822,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بيع في مزاد علني	Sold by public auction
 بيع للعملاء	Sold to customers
 بيع مباشر	direct sale
+بيع من فرع آخر	Sale from another branch
 بيع منتهي الصلاحية	Sale of expired goods
 بيع منتهي الصلاحية باعتماد	sale of expired goods approved by
 بيعت أرقام تسلسلية من هذا الاستلام	Serial numbers from this receipt were already sold
@@ -18912,6 +18923,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سجّل العقد أولا	Record the contract first
 سجّل القبض الصحيح بسند جديد	record the right receipt in a new voucher
 سجّل القيد أولا من	Record the entry first from
+سجّل المبلغ على حساب العميل بلا اختيار فاتورة	record the amount on the customer's account without choosing an invoice
 سجّل المركبات ووثائقها	Record the vehicles and their documents
 سجّل المساهمين الحاضرين أولا	Record the shareholders present first
 سجّل الوصول أولا	Check in first
@@ -22130,6 +22142,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في الخطط	In plans
 في الدراسة	In the survey
 في الدفاتر	In the books
+في الدفعة فاتورة من فرع آخر	The batch holds a bill of another branch
 في الربح الشهري لكل	in monthly profit for each
 في الرحلة إذن أُلغي أو خرج أو سُلّم	the trip has a note that was cancelled, left or delivered
 في السطر الأول	in the first row
@@ -22597,6 +22610,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قرارك	Your decision
 قرر إضافتها أو تركها من صفحة المسير	Decide on the payroll page whether to add or drop them
 قرر إضافتها إلى المخالصة أو تركها	decide whether to add them to the settlement or drop them
+قرر المالك في طلبه بنفسه	The owner decided his own request
 قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
 قرض	Loan
@@ -23936,6 +23950,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا توجد فئات	There are no categories
 لا توجد فئات بعد	No categories yet
 لا توجد فاتورة بهذا الرقم	No invoice with this number
+لا توجد فاتورة بهذا الرقم في فروعك	No invoice with this number in your branches
 لا توجد فاتورة للعميل في فترة البرنامج	The customer has no invoice in the program's period
 لا توجد فاتورة مرفقة	No invoice attached
 لا توجد فترات حظر	No blackout periods
@@ -24620,6 +24635,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يوجد أي تصدير	No exports
 لا يوجد أي تغيير	No changes
 لا يوجد إهلاك	No depreciation
+لا يوجد إيصال بهذا الرقم وهذا الإجمالي	No receipt with this number and this total
 لا يوجد إيصال مرفق بالمطالبة	No receipt is attached to the claim
 لا يوجد اتصال	No connection
 لا يوجد اتصال بالإنترنت	No internet connection
@@ -24954,6 +24970,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لبريدي	to my e-mail
 لبناني	Lebanese
 لبند يُستبعد	for a line that is excluded
+لبيع من فرع آخر	for a sale from another branch
 لتحدد أدوار الشخص	to set the person's roles
 لتحديث السعر	to update the price
 لتحقيق رسمي	For an official investigation
@@ -26527,6 +26544,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 محاولات فاشلة لمدة	failed attempts for
 محاولات كثيرة	Too many attempts
 محاولات كثيرة اليوم	Too many attempts today
+محاولات كثيرة لإيصال من فرع آخر	Too many tries for a receipt of another branch
 محاولات كثيرة لرمز منشأة غير صحيح	Too many attempts with a wrong company code
 محاولات كثيرة لهذا الرقم	Too many tries for this number
 محاولات لمدة	attempts, for
@@ -31486,6 +31504,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا يمكن حذفه أو تعديله	and it cannot be deleted or changed
 ولا يمكن ربطه بهذه الطريقة	and cannot be connected this way
 ولا يمكن قراءته	and cannot be read
+ولا يوجد غيره من يبت فيه	and there is nobody else to decide it
 ولا يوقَّع جزاء إلا بعد إبلاغ الموظف كتابة والتحقيق معه	and no penalty may be imposed before notifying the employee in writing and investigating
 ولا يُبنى عليه قرار بحقه	and no decision about them is based on it
 ولا يُتابع بينهما ولا خارج العمل	and is not followed between them or outside work
@@ -32090,6 +32109,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يؤكد الساكن الإصلاح ويقيّمه أو يعيد فتح البلاغ	The resident confirms and rates the repair or reopens the report
 يؤكده الموظف من حسابه	It is confirmed by the employee from their account
 ياباني	Japanese
+يبت فيها المالك أو من يرى الفرعين	the owner or someone who sees both branches decides it
 يبحث فيه كل مدير مشروع قبل أن يبدأ	every project manager searches it before starting
 يبحث فيها الموظف من	employees search them from
 يبدأ	Starts
@@ -32212,6 +32232,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يجمع الفحص	The scan collects
 يجمّد حذف السجلات والملفات المتعلقة بنزاع أو تحقيق	Freezes the deletion of records and files related to a dispute or an investigation
 يجهز الملف وترفعه المنشأة	it prepares the file and the company uploads it
+يجهزه ويسلمه من يعمل في مستودع الأمر	whoever works in the order's warehouse prepares and delivers it
 يجهّز لك البيانات والملفات وأنت ترفعها	it prepares the data and files and you upload them
 يجوز العدول عن الاستقالة خلال	A resignation may be withdrawn only within
 يجوز الفصل دون مكافأة أو إشعار أو تعويض إذا تغيب العامل دون سبب مشروع أكثر من ثلاثين يوما خلال السنة العقدية أو أكثر من خمسة عشر يوما متتالية	Dismissal without award, notice or compensation is permitted if the worker is absent without a legitimate reason for more than thirty days during the contract year or more than fifteen consecutive days
@@ -32416,6 +32437,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يستلم كشوف الحساب	Receives statements of account
 يستلمه شخص ثانٍ	another person takes it back
 يستلمه من يعمل على المستودع المستقبِل	It is received by someone who works on the receiving warehouse
+يسجل المرتجع مستخدم يرى كل الفروع	a user who sees all branches records the return
 يسجل الموظفون بأنفسهم	Employees enrol themselves
 يسجل الموعد فقط	This records the date only
 يسجل ما يُفتح من شاشات النظام وعمليات التصدير	Records what is opened from system screens and data exports

@@ -83,7 +83,7 @@ begin
     ('okr_key_results', 'objective_id in (select o.id from public.okr_objectives o where o.employee_id is null or o.employee_id in (select public.scoped_people()))', 'write'),
     -- the papers and the lines behind such a row
     ('candidate_files', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('candidate_scores', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('candidate_checks', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
-    ('candidate_tests', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('interview_slots', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
+    ('candidate_tests', 'candidate_id in (select public.scoped_rows(''candidates''))', 'all'), ('interview_slots', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates'')) or interviewers && array(select public.my_emp_ids())', 'all'),
     ('job_referrals', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates'')) or referrer_id in (select public.scoped_people())', 'all'), ('mail_applications', 'candidate_id is null or candidate_id in (select public.scoped_rows(''candidates''))', 'all'),
     ('fleet_files', '(fine_id is null or fine_id in (select public.scoped_rows(''fleet_fines''))) and (accident_id is null or accident_id in (select public.scoped_rows(''fleet_accidents'')))', 'all'),
     ('vehicle_files', 'handover_id is null or handover_id in (select public.scoped_rows(''vehicle_handovers''))', 'all'), ('petty_claims', 'fund_id in (select public.scoped_rows(''petty_funds''))', 'all'),
