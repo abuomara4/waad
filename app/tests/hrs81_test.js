@@ -14,7 +14,7 @@ eq(Object.keys(H.LEFT).length, 20, 'a sentence for each'); eq(H.leftRows({ left:
 // 0378: counted twice, and the lines before and after a recalculation
 eq(H.twiceSum([{ kind: 'ot', amount: 887.78 }, { kind: 'late', amount: '850.21' }, { kind: 'fine', amount: 0.1 }, { kind: 'fine', amount: 0.2 }, { kind: 'zz', amount: 9 }]), { paid: 887.78, taken: 850.51 }, 'paid twice and taken twice are two sums'); eq(H.twiceSum(null), { paid: 0, taken: 0 }, 'nothing found');
 eq(H.diff([{ employee_id: 'a', net: 2679.79 }, { employee_id: 'b', net: 100 }, { employee_id: 'c', net: 5 }], [{ employee_id: 'a', net: '915.43' }, { employee_id: 'b', net: 100 }, { employee_id: 'd', net: 7 }]), [{ emp: 'a', was: 2679.79, now: 915.43, d: -1764.36 }, { emp: 'd', was: null, now: 7, d: 7 }, { emp: 'c', was: 5, now: null, d: -5 }], 'who changed, who came in, who left; the largest first');
-eq(Object.keys(H.WHY).sort(), ['att', 'end', 'hire', 'leave', 'new', 'prev', 'wage'], 'a word for each change the server names'); eq(Object.keys(H.TWICE).length, 8, 'and for each kind');
+eq(Object.keys(H.WHY).sort(), ['adv', 'att', 'carry', 'days', 'end', 'fine', 'gap', 'hire', 'late', 'leave', 'loan', 'new', 'prev', 'retro', 'wage', 'week'], 'a word for each change the server names'); eq(Object.keys(H.TWICE).length, 12, 'and for each kind');
 // the tester's phone: 8,775.00 and a net of 8,837.63 with nothing deducted
 eq(H.slip({ gross: 8775, overtime: 62.63, net: 8837.63 }), { earn: 8837.63, ded: 0, net: 8837.63 }, 'a payslip adds up'); eq(H.slip({ gross: 1000, arrears: 100, bonus: 50, net: 900 }).ded, 250, 'whatever the deductions are');
 console.log(ok + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

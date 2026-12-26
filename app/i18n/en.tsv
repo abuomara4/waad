@@ -222,6 +222,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أجبت عن كل الأسئلة إجابة صحيحة	you answered every question correctly
 أجر	Wage
 أجر أسبوعه الأخير يُصرف من مسير أجور اليومية	His last week is paid by the daily wages payroll
+أجر أو سكن صُرف مقدما	wage or housing paid in advance
 أجر أو سكن صُرف مقدما واستُرد مرتين	Wage or housing paid in advance and taken back twice
 أجر أيام الشهر الأخير	Wage for the last month's days
 أجر أيام الشهر الأخير والشهر السابق	Wage for the days of the last month and the month before
@@ -691,6 +692,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أسباب المغادرة	Reasons for leaving
 أسباب عدم التجديد	Reasons for not renewing
 أسبوع	one week
+أسبوع صُرف بمسير اليومية	a week paid by the weekly payroll
+أسبوع صُرف بمسير اليومية وبالشهري	A week paid by the weekly payroll and by the monthly one
 أسبوع على الأولى وأسبوع على الثانية	one week on the first and one week on the second
 أسبوع مضغوط	Compressed week
 أسبوعا	weeks
@@ -1037,6 +1040,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعتمد أمر التغيير	I approve the change order
 أعتمد كل مرحلة بنفسي	I approve every step myself
 أعد	Repeat
+أعد إعداد مسير الأسبوع ثم اعتمده	prepare the week's payroll again, then approve it
 أعد احتساب التذاكر المفتوحة	Recalculate open tickets
 أعد احتساب المسير المسودة ليظهر أثره	Recalculate the draft payroll to see its effect
 أعد احتساب المسير ليدخلوا فيه	Recalculate the payroll so that they are in it
@@ -1642,6 +1646,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
 أو اكتب البيانات بنفسك	or type the details yourself
 أو اكتب خط العرض ثم خط الطول	or write the latitude then the longitude
+أو اكتب سبب اعتماد البند كما هو ليُصرف المسير للجميع	or write why the line is approved as it is, so that everybody is paid
 أو اكتب في	or write in
 أو الإدارة	or the department
 أو الاحتساب العكسي	or reverse charge
@@ -1905,7 +1910,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أي واحد	any one
 أي واحد أو الجميع	any one or everyone
 أيام	days
+أيام أجر دخلت في مسير آخر	wage days that are in another payroll
 أيام أو متأخرة	days or overdue
+أيام أول شهر صُرفت مرتين	Days of the first month paid twice
 أيام إجازة غير مستخدمة	Unused leave days
 أيام إجازة في الفترة	Leave days in the period
 أيام إعادة فتح الطلب بعد حله	Days to reopen a ticket after it is resolved
@@ -1964,6 +1971,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام توقف خاصة بالمشروع	Project days off
 أيام حضور	Attendance days
 أيام حضور سُجّلت	Attendance days recorded
+أيام حضور لن تدخل في أي مسير	attendance days that no payroll will take
 أيام دون إصابة	Days without an injury
 أيام دون سبب	days without a reason
 أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة	Approved business trip days deducted as absence in approved payrolls
@@ -1974,6 +1982,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام عمل إضافية	Extra working days
 أيام عمل المصنع	The factory's working days
 أيام عمل ضاعت بسببها	Working days lost
+أيام عمل لم تدخل في أي مسير	Days worked that are in no payroll
 أيام عمل متتالية	working days in a row
 أيام عند عدم تطابق جوهري	days of a substantial non-conformity
 أيام فوق طاقة المركز	Days above the centre's capacity
@@ -1992,6 +2001,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام من الاستلام دون سبب	days of receipt without a reason
 أيام من الشهر التالي	days of the following month
 أيام من الشهر السابق	days of the month before
+أيام من الشهر السابق لا مسير لها	days of the month before that have no payroll
 أيام من العقد	days from the contract
 أيام من انتهاء الخدمة	days of the end of service
 أيام من انتهاء خدمتك	days of the end of your service
@@ -2154,6 +2164,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُعيد	Returned
 أُعيد إرسال الطلب	Request sent again
 أُعيد إلى السجلات النشطة	Back among the active records
+أُعيد احتسابهم وبقي في بنودهم ما دخل في مسير آخر	They were recalculated and their lines still hold what is in another payroll
 أُعيد الاحتساب	Recalculated
 أُعيد التقييم في هذا التاريخ	Already revalued on this date
 أُعيد التقييم للمقيّم	Review returned to the reviewer
@@ -3267,6 +3278,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن لم تطلبه فافتح وعد وتراجع عنه	If you did not ask for it, open Waad and take it back
 إن لم تكن لها مهام	if it has no tasks
 إن لم تكن متأكدا فاسأل محاسبك	ask your accountant if you are not sure
+إن لم تُصرف أيامهم خارج وعد فاصرفها بمسير خارج الدورة	If their days were not paid outside Waad, pay them with an off-cycle run
 إن لم يظهر النص في لينكدإن فألصقه	If the text does not appear on LinkedIn, paste it
 إن لم يكن بريد المنشأة مضبوطا تُحفظ النسخة برابطها هنا لترسلها بنفسك	If the company mailbox is not set up, the copy is kept here with its link for you to send yourself
 إن لم يكن بريدك فلا تؤكده	If it is not yours, do not confirm it
@@ -3478,6 +3490,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ابحث برقم تسلسلي لتعرف متى دخل ولمن بيع	Search a serial number to see when it came in and who bought it
 ابحث عن إجابة	Search for an answer
 ابحث عن حل	Search for a solution
+ابحث عن فروقاتهم من	Look for their differences in
 ابحث في الآراء والمذكرات والأحكام	Search opinions, memos and judgments
 ابحث في المقالات	Search the articles
 ابحث للوصول إلى أي منشأة	search to reach any company
@@ -5267,6 +5280,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب سبب إعادة الملاحظة للمسؤول	Write why the finding goes back to its owner
 اكتب سبب إعادة فتح السنة	Enter the reason for reopening the year
 اكتب سبب اعتراضك	Write why you object
+اكتب سبب اعتماد بنده كما هو	Write why the line is approved as it is
 اكتب سبب الإشعار	Write the reason for the note
 اكتب سبب الإعادة	Enter the reason for returning it
 اكتب سبب الإعادة للمقيّم	Write the reason for returning it to the reviewer
@@ -5739,6 +5753,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأغلبية من إعداد الجمعية	The majority comes from the assembly settings
 الأفضل	Champions
 الأفضل أن تكون على شبكة واي فاي	It is better to be on Wi-Fi
+الأفضل اعتماده أولا	It is better to approve it first
 الأفكار والمقترحات	Ideas and proposals
 الأقدم	The oldest
 الأقدم في المستودع	the oldest in the warehouse
@@ -11935,6 +11950,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 باستلام	received by
 باسم	named
 باسمك أو دون اسم	with your name or without it
+باشروا قبل هذا الشهر ولم يدخلوا في مسير الشهر السابق	They started before this month and were not in the payroll of the month before
 باعتماد	approved by
 باعه	Sold by
 باقات بأسعار ثابتة تُفوتر تلقائيا كل فترة عبر	Fixed-price plans invoiced automatically each period through
@@ -12529,6 +12545,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بقي للعميل	the customer is still owed
 بقي ما كُتب في بنودهم من ساعات ومكافآت وحسميات	Hours, bonuses and deductions typed in their lines were kept
 بقي من الدفعة المقدمة	Left of the advance
+بقي من يحتاج قرارا	Some still need a decision
 بقية الإجازة السنوية بعد انتهاء الإجازة المرضية	The rest of the annual leave after the sick leave ended
 بقية الإعلان في نظام وعد	Read the rest in Waad
 بقية الموظفين	Other employees
@@ -12770,6 +12787,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بنود بلا عنصر تصنيف لن تدخل الملف	Lines without a taxonomy element will be left out of the file
 بنود تتجاوز الميزانية	Items exceeding the budget
 بنود توريد متأخرة عن موعدها	Supply items past their due date
+بنود تُعتمد كما هي بقرار الموارد البشرية	Lines approved as they are by HR's decision
 بنود جديدة تُضاف للعقد عند الاعتماد	New items added to the contract on approval
 بنود حرجة غير مطابقة	Critical items not compliant
 بنود رقابية عُرضت على المجلس	Control items put to the board
@@ -14383,6 +14401,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تعذر الاتصال	Could not connect
 تعذر الاتصال بالخادم	Could not reach the server
 تعذر الاتصال بخادم البريد	Could not reach the mail server
+تعذر البحث عما حُسب مرتين أو لم يُصرف في المسيرات المعتمدة	The search for what was counted twice or not paid in approved payrolls failed
 تعذر التأكد من الدفع الآن	The payment could not be confirmed right now
 تعذر التحقق من المخالصات التي تعتمد على هذا المسير	The settlements that count on this payroll could not be checked
 تعذر التسليم	Delivery failed
@@ -16706,6 +16725,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حضور أو إضافي	attendance or overtime
 حضور الفريق	Team attendance
 حضور اليوم	Today's attendance
+حضور بعد آخر يوم حُسب	attendance after the last day counted
 حضور يوم	Attendance of the day
 حضوري	My attendance
 حضوريا	In person
@@ -16903,11 +16923,13 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حُذفت من الخطة	removed from the plan
 حُذفت هذه الرسالة	This message was deleted
 حُسب الحضور حتى	Attendance is counted until
+حُسب مرتين أو لم يُصرف في مسيرات معتمدة	Counted twice or not paid in approved payrolls
 حُسب مرتين في مسيرات معتمدة	Counted twice in approved payrolls
 حُسبت عمولات	Commissions calculated
 حُسبت لهم أيام أو حسميات دخلت في مسير معتمد آخر	They have days or deductions that another approved payroll has already counted
 حُسم	Resolved
 حُسم مرتين	Taken twice
+حُسم مرتين أو لم يُصرف	taken twice or not paid
 حُسمت في مسيرات معتمدة	deducted in approved payrolls
 حُصّل	Collected
 حُصّل من المطلوب	Collected of the amount due
@@ -17335,6 +17357,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 دخل في مخالصة الموظف المعتمدة	is in the employee's approved settlement
 دخل في مسير الشهر المعتمد	Included in the month's approved payroll
 دخل في مسير رواتب معتمد	is in an approved payroll
+دخلت أيام من هذا الأسبوع في مسير شهري معتمد	Days of this week are in an approved monthly payroll
 دخلت بكلمة مرور مؤقتة	You signed in with a temporary password
 دخلت بكلمة مرور مؤقتة من الموارد البشرية	You signed in with a temporary password from HR
 دخلت في	Went into
@@ -18762,6 +18785,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سامبا سابقاً	formerly Samba
 سبب	Cause
 سبب آخر	Other reason
+سبب اعتماد بنده كما هو	Why the line is approved as it is
 سبب الإرجاع	Reason for return
 سبب الإعادة	Reason for returning it
 سبب الإعفاء	Reason for the waiver
@@ -19895,6 +19919,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صباحية	Morning
 صحة	Health
 صحتي	Sehhaty
+صحح بياناتهم وأعد الاحتساب	Correct their data and recalculate
 صحف ومجلات وكتب	Newspapers, magazines and books
 صحيح	Correct
 صحيحة	are correct
@@ -21992,6 +22017,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فروق المعاملات بين الشركات (تُراجع)	Differences between the companies' transactions (to review)
 فروق عملة	Currency differences
 فروقات أسعار الشراء والتكلفة المعيارية	Purchase price and standard cost variances
+فروقات أو مبلغ مردود	differences or an amount given back
+فروقات أو مبلغ مردود صُرف مرتين	Differences or an amount given back, paid twice
 فروقات الجرد	Stock count differences
 فروقات الجرد تحتاج اعتمادا إذا زاد مجموعها على	Stock count differences need approval if their total exceeds
 فروقات الرواتب	Pay differences
@@ -27518,6 +27545,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مسير رواتب بانتظار اعتماد الموارد البشرية	Payroll awaiting HR approval
 مسير رواتب بانتظار اعتمادك النهائي	Payroll awaiting your final approval
 مسير رواتب شهر	Payroll for
+مسير شهر سابق ما زال مسودة	The payroll of an earlier month is still a draft
 مسير للموظفين يُصرف يوم	a payroll for staff paid on day
 مسير معتمد خلال	an approved payroll within
 مسير مكافآت	Remuneration run
@@ -29023,6 +29051,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موظف واحد	one employee
 موظف يطلب إعادة كلمة المرور	An employee asks for a new password
 موظفا	employees
+موظفا لهم زيادة أو بدل بتاريخ يسبق هذا الشهر سُجل خلال	employees have a raise or allowance dated before this month, entered within
 موظفان سجلا من الإحداثيات نفسها خلال دقيقتين	Two employees punched from the same coordinates within two minutes
 موظفة	Female employee
 موظفة تراجع صور الموظفات	a woman employee reviews the women's photos
@@ -30039,6 +30068,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هذا سند إلغاء ولا يُلغى	This is a cancellation voucher and is not cancelled
 هذا سند شيك	This is a cheque voucher
 هذا عرض سعر وليس فاتورة ضريبية	This is a quotation, not a tax invoice
+هذا لا يعني أنه لا يوجد شيء	This does not mean that there is nothing
 هذا لمخالصة أُعيد فتحها	This is for a settlement that was reopened
 هذا لي	this is mine
 هذا ما تراه المنشآت عن مكتبكم	This is what companies see about your firm
@@ -30313,6 +30343,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وإلزامية من	required from
 وإلى أي حد	up to what limit
 وإن اختلف شيء لا يُسجَّل الطلب ويظهر لك السبب	If anything differs the order is not recorded and you see the reason
+وإن اعتمدت هذا قبله حُسب كل يوم مرة واحدة	If you approve this one before it, each day is still counted once
 وإن اعتمدته دونهم فأعد فتح مخالصاتهم	If you approve it without them, reopen their settlements
 وإن تكرر ذلك فجرّب متصفحا أو شبكة أخرى	and if it happens again, try another browser or network
 وإن تكرر فأبلغ دعم وعد	if it happens again, tell Waad support
@@ -31091,6 +31122,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ودائع قصيرة الأجل	Short-term deposits
 ودائع ومرابحات قصيرة الأجل	Short-term deposits and murabaha
 ودائنية كل مورد	what you owe each supplier
+ودخلت أيام الحضور المتأخرة في هذا المسير	and the attendance days left behind enter this payroll
 ودخوله إن وُجد	and his sign-in, if any
 ودخوله إن وُجد، ويخرج من مسودة المسير التي لم يوقّعها أحد. لا يُحذف إذا كانت عليه أي حركات (طلبات أو رواتب معتمدة أو مستندات)؛ أنهِ خدمته بدلا من ذلك.	and his sign-in if any, and he leaves a draft payroll nobody has signed. He is not deleted if anything is recorded for him (requests, approved payroll or documents); end his service instead.
 ودرجة المنظور متوسط أهدافه	and a perspective's score is the average of its objectives
@@ -31747,6 +31779,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولمواعيد التحصيل	For collection dates
 ولموظفي قسمك أو من يتبعونك مباشرة	to staff in your department or your direct reports
 ولن تُحفظ بياناتك للفرص القادمة	and your data will not be kept for future opportunities
+ولن يدخل مسيرا آخر	which no other payroll will take
 وله الرجوع في أي وقت	and he may withdraw at any time
 وله وثيقة مستقلة	and has a separate document
 ولو بقي المتصفح محفوظا على جهاز مفقود	even if the browser stays signed in on a lost device
@@ -31891,6 +31924,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومن اعتمد ماذا	who approved what
 ومن الزملاء الذين تختارهم	and from the colleagues you choose
 ومن العميل رجوعا إلى المورد	and from the customer back to the supplier
+ومن بقي منهم فاكتب سبب اعتماد بنده كما هو	and for whoever still remains write why the line is approved as it is
 ومن توقف عن الشراء على غير عادته	and who stopped buying unusually
 ومن زاويته غيّر حجمه	and resize it from its corner
 ومن سُجّل قبلها عند صاحب عمل آخر يبقى على السابق	and anyone registered before that with another employer stays on the previous system
