@@ -215,11 +215,11 @@ begin
   update public.login_events set ip = null, ua = null where user_id = p_user;   -- when he signed in stays for the security log, from where does not
 end $$;
 
+-- nobody signed in can call it (revoked below): the job only
 create or replace function public.account_delete_run_due() returns int
 language plpgsql security definer set search_path = public as $$
 declare d public.account_deletions; m public.members; e boolean; n int := 0;
 begin
-  if (select auth.uid()) is not null then raise exception 'غير مصرح' using errcode = '42501'; end if;
   for d in select * from public.account_deletions where status = 'approved' and run_at <= now() order by run_at for update skip locked loop
     begin
       if d.company_id is not null then
