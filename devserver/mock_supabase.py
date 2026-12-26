@@ -23,7 +23,7 @@ def factors_of(uid):
     return json.loads(raw or '[]')
 LOG = []
 SERVICE_KEY = 'test-service-key'
-FILE_TABLES = {'pr_files', 'audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+FILE_TABLES = {'acct_files', 'pr_files', 'audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
                'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications'}
 FILE_STORE = '/tmp/waad-mock-files-' + PG_PORT
 

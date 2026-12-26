@@ -21707,7 +21707,7 @@ update public.company_subscriptions set modules = array_remove(modules, 'sales')
 select set_config('request.jwt.claim.sub', :'o55', false); set role authenticated;
 select t.err(format('select public.content_save(%L, %L)', :'c55', '{"title":"محاولة","channel":"x"}'), '42501', 'plan (0355): no sales section, no marketing'); select t.ok((select count(*) from public.content_posts) = 0 and (select count(*) from public.pay_surveys) = 1, 'plan (0355): ... nor its rows; pay stays with HR');
 reset role; update public.company_subscriptions set modules = :'md55' where company_id = :'c55';
-select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 23 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
+select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 24 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
 select t.ok((select x->'tables' ? 'content_posts' and x->'tables' ? 'pay_surveys' and not x->'tables' ? 'mail_outbox' from public.company_export_data(:'c55', false) x), 'export (0355): the company''s own copy holds the new records');
 -- ================= 0355 END =================
 -- ================= 0358 START: who sees ID, IBAN and pay (in the database), the body layout of invoices and letters =================
@@ -27923,6 +27923,299 @@ select pg_temp.as82(:'en82') \g /dev/null
 select t.ok(public.quick_find_more(:'c82', 'عقد يتجدد')->'agr' = '[]'::jsonb, 'search (0376): not by who may not read them');
 reset role; select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0376 END =====
+
+-- ===== 0380 START: accounting and audit offices (own companies) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000380' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@380.test' from generate_series(1, 9) g on conflict do nothing;
+\set o80 '00000000-0000-0000-0000-000000038001'
+\set f80 '00000000-0000-0000-0000-000000038002'
+\set h80 '00000000-0000-0000-0000-000000038003'
+\set x80 '00000000-0000-0000-0000-000000038004'
+\set a80 '00000000-0000-0000-0000-000000038005'
+\set b80 '00000000-0000-0000-0000-000000038006'
+\set t80 '00000000-0000-0000-0000-000000038007'
+\set m80 '00000000-0000-0000-0000-000000038011'
+\set s80 '00000000-0000-0000-0000-000000038012'
+\set n80 '00000000-0000-0000-0000-000000038013'
+\set k80 '00000000-0000-0000-0000-000000038014'
+create function pg_temp.as80(u text, a text default 'aal1') returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', u, false); perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', a)::text, false); end $$;
+insert into public.platform_admins(user_id, username, perms) values (:'a80', 'team380', array['subs']) on conflict do nothing;
+select pg_temp.as80(:'x80') \g /dev/null
+set role authenticated; select public.create_company('منشأة منافسة 380', '300000000038083', '1010038082') as x_80 \gset
+select pg_temp.as80(:'o80') \g /dev/null
+select public.create_company('منشأة الدفاتر 380', '300000000038003', '1010038001') as c80 \gset
+reset role; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 60, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c80', :'x_80');
+insert into public.branches(company_id, code, name) values (:'c80', 'B80', 'فرع 380') returning id as br80 \gset
+insert into public.employees(company_id, emp_no, full_name, full_name_en, hire_date, basic, iban) values (:'c80', '8001', 'أحمد بن سالم الغامدي', 'Ahmed Bin Salem', '2020-01-01', 9137.55, null), (:'c80', '8002', 'نورة عبد الله القحطاني', null, '2021-01-01', 7411.25, null);
+insert into public.members(company_id, user_id, role) values (:'c80', :'f80', 'finance'), (:'c80', :'h80', 'hr'), (:'c80', :'t80', 'accountant');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c80', :'b80', 'finance', array[:'br80']::uuid[], true);
+select extract(year from public.riyadh_today())::int - 1 as y80, (extract(year from public.riyadh_today())::int - 1) || '-06-15' as d80 \gset
+insert into public.parties(company_id, kind, name) values (:'c80', 'customer', 'شركة العميل 380') returning id as cu80 \gset
+insert into public.parties(company_id, kind, name) values (:'c80', 'supplier', 'أحمد بن سالم الغامدي') returning id as su80 \gset
+select public.post_journal(:'c80', :'d80', 'إيراد خدمات نقدي', 'manual', null, '[{"a":"1110","d":5000},{"a":"4200","c":5000}]') as j80a \gset
+select public.post_journal(:'c80', :'d80', 'سلفة للموظف احمد بن سالم الغامدي', 'manual', null, '[{"a":"1500","d":321},{"a":"1110","c":321}]') as j80b \gset
+select public.post_journal(:'c80', :'d80', 'رواتب أحمد بن سالم الغامدي', 'payroll', null, '[{"a":"5200","d":9137.55},{"a":"1110","c":9137.55}]') as j80c \gset
+select public.post_journal(:'c80', :'d80', 'رواتب نورة عبد الله القحطاني', 'payroll', null, '[{"a":"5200","d":7411.25},{"a":"1110","c":7411.25}]') as j80d \gset
+select public.post_journal(:'c80', :'d80', 'عكس — رواتب نورة', 'reversal', null, '[{"a":"1110","d":7411.25},{"a":"5200","c":7411.25}]', :'j80d') as j80e \gset
+select public.post_journal(:'c80', :'d80', 'تحويل إلى SA03 8000 0000 6080 1016 7519 للهوية ١٠٥٥٦٦٧٧٨٨', 'manual', null, '[{"a":"5200","d":10},{"a":"1110","c":10}]') as j80f \gset
+insert into public.purchase_bills(company_id, no, date, due_date, party_id, subtotal, vat, total) values (:'c80', 'PB80', :'d80', :'d80', :'su80', 100, 15, 115);
+
+-- ---------- joining ----------
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.80"}', false) \g /dev/null
+delete from public.law_firm_apply_hits; update public.platform_settings set lawfirm_captcha = false where true;
+set role anon; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+\set app80 '"firm_type":"individual","city":"الرياض","address":"حي العليا، شارع التحلية","contact":"سعد محمد المراجع","applicant_role":"accountant","phone":"0551238080","consents":{"licence":true,"confidential":true,"accurate":true,"verify":true}'
+select t.err($$select public.law_firm_apply('{"kind":"acct","name":"مكتب 380","license_no":"AC-380","email":"office@380.sa",$$ || :'app80' || $$}')$$, 'مسك الدفاتر أو مراجعة', 'offices (0380): the application says what the office offers');
+select t.err($$select public.law_firm_apply('{"kind":"acct","offers":["audit"],"name":"مكتب 380","license_no":"AC-380","email":"office@380.sa",$$ || :'app80' || $$}')$$, 'ما يشمله الترخيص', 'offices (0380): and what its licence covers, as written on it');
+select t.err($$select public.law_firm_apply('{"offers":["audit"],"license_scope":"مراجعة","name":"مكتب 380","license_no":"AC-380","email":"office@380.sa",$$ || :'app80' || $$}')$$, 'رخصة المحاماة|صفتك', 'offices (0380): a law firm still gives its lawyer licence');
+select public.law_firm_apply(('{"kind":"acct","offers":["books","audit","owner"],"license_scope":"مراجعة الحسابات","name":"مكتب 380 للمحاسبة","license_no":"AC-380","email":"office@380.sa",' || :'app80' || '}')::jsonb);
+reset role;
+select payload->>'token' as at80 from public.mail_outbox where kind = 'lawapply' and to_email = 'office@380.sa' \gset
+select t.ok((select kind = 'acct' and offers = '{audit,books}' and status = 'unconfirmed' from public.law_firm_applications where license_no = 'AC-380') and (select payload->>'kind' = 'acct' from public.mail_outbox where kind = 'lawapply' and to_email = 'office@380.sa'), 'offices (0380): the application waits for the office''s own confirmation');
+set role anon; select public.law_firm_apply_confirm(:'at80') \g /dev/null
+reset role; select id as ap80 from public.law_firm_applications where license_no = 'AC-380' \gset
+select pg_temp.as80(:'a80') \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_law_firm_save(%L)', jsonb_build_object('application_id', :'ap80', 'name', 'مكتب 380 للمحاسبة', 'license_no', 'AC-380', 'email', 'office@380.sa', 'offers', '["books","audit"]'::jsonb)), 'أكمل التحقق', 'offices (0380): nobody is approved before the checks by hand');
+select public.platform_law_app_check(:'ap80', x, true) from unnest(array['firm_license','call']) x \g /dev/null
+select t.ok((select a->>'verified_at' is null from jsonb_array_elements(public.platform_law_firms()->'applications') a where a->>'id' = :'ap80'), 'offices (0380): what the licence covers is a check of its own');
+select public.platform_law_app_check(:'ap80', 'scope', true) \g /dev/null
+select public.platform_law_firm_save(jsonb_build_object('application_id', :'ap80', 'name', 'مكتب 380 للمحاسبة', 'license_no', 'AC-380', 'email', 'office@380.sa', 'offers', '["books","audit"]'::jsonb)) as fi80 \gset
+select public.platform_law_firm_save(jsonb_build_object('kind', 'acct', 'name', 'مكتب ثان 380', 'license_no', 'AC-381', 'email', 'office2@380.sa', 'offers', '["audit"]'::jsonb)) as fj80 \gset
+select public.platform_law_firm_save(jsonb_build_object('kind', 'acct', 'name', 'التسجيل الثاني للمكتب نفسه', 'license_no', ' ac-380 ', 'email', 'office3@380.sa', 'offers', '["audit"]'::jsonb)) as fk80 \gset
+select t.err($$select public.platform_law_firm_save('{"kind":"acct","name":"بلا عمل","license_no":"AC-9","email":"o@380.sa"}')$$, 'اختر ما يقدمه', 'offices (0380): an office without a job is not saved');
+reset role;
+select code as co80 from public.law_firms where id = :'fi80' \gset
+select payload->>'token' as iv80 from public.mail_outbox where kind = 'lawinvite' and ref_id = :'fi80' order by created_at desc limit 1 \gset
+select t.ok(:'co80' ~ '^A[A-Z0-9]{6}$' and (select license_scope = 'مراجعة الحسابات' from public.law_firms where id = :'fi80'), 'offices (0380): its code starts with A and what the licence covers is kept');
+select t.ok(not exists(select 1 from public.law_firm_invites where token = :'iv80') and exists(select 1 from public.law_firm_invites where firm_id = :'fi80' and token = encode(sha256(convert_to(:'iv80', 'UTF8')), 'hex')), 'offices (0380): the set-up link is kept as its hash only');
+select token as ih80 from public.law_firm_invites where firm_id = :'fi80' \gset
+set role anon; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select t.ok(public.law_firm_setup_view(:'ih80') is null and public.law_firm_setup_view(:'iv80')->>'kind' = 'acct', 'offices (0380): the kept hash opens nothing, the link does');
+select t.err(format('select public.law_firm_setup_prepare(%L, %L, %L)', :'ih80', 'boss', 'المدير'), 'غير صالح', 'offices (0380): nor does it make an account');
+select public.law_firm_setup_prepare(:'iv80', 'boss', 'مدير المكتب') as p80 \gset
+reset role; insert into auth.users(id, email) values (:'m80', (:'p80'::jsonb)->>'email');
+select pg_temp.as80(:'m80') \g /dev/null
+set role authenticated; select public.law_firm_user_claim((:'p80'::jsonb)->>'nonce') \g /dev/null
+select t.ok(public.law_firm_me()->>'kind' = 'acct' and public.law_firm_me()->>'role' = 'manager', 'offices (0380): the manager''s account comes from the link');
+select t.err($$select public.law_firm_inbox()$$, 'غير مصرح', 'offices (0380): an accounting office has no place on the law firms'' side');
+select public.law_firm_user_prepare('staff', 'موظف المكتب') as p81 \gset
+reset role; insert into auth.users(id, email) values (:'s80', (:'p81'::jsonb)->>'email'); select pg_temp.as80(:'s80') \g /dev/null
+set role authenticated; select public.law_firm_user_claim((:'p81'::jsonb)->>'nonce') \g /dev/null
+select t.err($$select public.acct_clients()$$, 'غير مصرح', 'offices (0380): with a temporary password nothing opens');
+select public.password_changed() \g /dev/null
+select t.ok(public.acct_clients() = '[]', 'offices (0380): a new member of staff has no client');
+set role anon; select t.err(format('select public.law_firm_setup_prepare(%L, %L, %L)', :'iv80', 'again', 'آخر'), 'غير صالح', 'offices (0380): the link works once');
+reset role; insert into auth.users(id, email) values (:'n80', 'second@380'); insert into public.law_firm_users(user_id, firm_id, username, name, role) values (:'n80', :'fj80', 'boss', 'مدير الثاني', 'manager');
+
+-- ---------- the engagement ----------
+\set eng80 '"fy_from":Y,"fy_to":Y,"contact_name":"المدير المالي","appointed_by":"partners","appointed_on":"2025-01-05"'
+select replace(:'eng80', 'Y', :'y80') || ',"ends_on":"' || (public.riyadh_today() + 90) || '"}' as eg80 \gset
+select pg_temp.as80(:'h80') \g /dev/null
+set role authenticated;
+select t.err(format('select public.acct_company(%L)', :'c80'), 'غير مصرح', 'offices (0380): HR has no part in it');
+select t.err(format('select public.acct_offices(%L)', :'c80'), 'غير مصرح', 'offices (0380): nor sees the offices');
+select pg_temp.as80(:'t80') \g /dev/null
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80'), 'غير مصرح', 'offices (0380): an accountant engages nobody');
+select pg_temp.as80(:'b80') \g /dev/null
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80'), 'غير مصرح', 'offices (0380): nor somebody who sees one branch only');
+select pg_temp.as80(:'x80') \g /dev/null
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80'), 'غير مصرح', 'offices (0380): nor another company''s owner');
+select pg_temp.as80(:'f80') \g /dev/null
+select t.ok(jsonb_array_length(public.acct_offices(:'c80')) >= 3 and jsonb_array_length(public.acct_offices(:'c80', lower(:'co80'))) = 1 and not (public.acct_offices(:'c80')->0 ? 'code'), 'offices (0380): the finance manager picks an office or types its code');
+select t.err(format('select public.acct_engage(%L, %L, false)', :'c80', '{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80'), 'وافق عليه', 'offices (0380): nothing without reading what will be seen');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"books","firm":"' || :'fj80' || '",' || :'eg80'), 'غير معتمد', 'offices (0380): only for a job the office is approved for');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"audit","firm":"' || :'lfirm' || '",' || :'eg80'), 'غير متاح', 'offices (0380): a law firm is not an auditor');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', replace('{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80', '"appointed_by":"partners"', '"appointed_by":""')), 'عيّن', 'offices (0380): who appointed the auditor is asked');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', replace('{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80', to_char(public.riyadh_today() + 90, 'YYYY-MM-DD'), '2099-01-01')), 'ثلاث سنوات', 'offices (0380): access always has an end');
+select public.acct_engage(:'c80', ('{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80')::jsonb, true) as e80 \gset
+select t.ok((select status = 'owner_wait' and consent_at is null from public.acct_engagements where id = :'e80'), 'offices (0380): the finance manager prepares it, the owner has the word');
+select t.err(format('select public.acct_approve(%L, true, true)', :'e80'), 'المالك', 'offices (0380): and he does not give it himself');
+select pg_temp.as80(:'m80') \g /dev/null
+select t.ok(public.acct_clients() = '[]', 'offices (0380): the office hears nothing before that');
+select t.err(format('select public.acct_decide(%L, true, %L)', :'e80', '{"independent":true,"no_role":true,"no_shares":true,"no_work":true,"secrecy":true}'), 'غير مصرح', 'offices (0380): nor accepts it');
+select pg_temp.as80(:'o80') \g /dev/null
+select t.err(format('select public.acct_approve(%L, true, false)', :'e80'), 'وافق عليه', 'offices (0380): the owner reads it too');
+select public.acct_approve(:'e80', true, true) \g /dev/null
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"books","firm":"' || :'fi80' || '",' || :'eg80'), 'المادة 20 فقرة 3', 'offices (0380): one office does not keep and audit the same year''s books');
+reset role; update public.law_firms set offers = '{books,audit}' where id = :'fk80'; set role authenticated;
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"books","firm":"' || :'fk80' || '",' || :'eg80'), 'المادة 20 فقرة 3', 'offices (0380): not under a second registration of the same licence either');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"audit","firm":"' || :'fi80' || '",' || :'eg80'), 'ارتباط قائم', 'offices (0380): nor twice');
+reset role; select t.ok((select count(*) = 1 and bool_and(to_email = 'office@380.sa' and not payload::text ~ 'المدير المالي|token') from public.mail_outbox where kind = 'acctreq' and ref_id = :'e80'), 'offices (0380): the office gets one notice, without details');
+select pg_temp.as80(:'s80') \g /dev/null
+set role authenticated;
+select t.err(format('select public.acct_decide(%L, true, %L)', :'e80', '{"independent":true,"no_role":true,"no_shares":true,"no_work":true,"secrecy":true}'), 'غير مصرح', 'offices (0380): the manager answers for the office');
+select pg_temp.as80(:'m80') \g /dev/null
+select t.ok((select x->>'status' = 'sent' and x->>'open' = 'false' and not x ? 'dates' from jsonb_array_elements(public.acct_clients()) x), 'offices (0380): a request shows who asks and what, no figures');
+select t.err(format('select public.acct_read(%L, %s, %L)', :'e80', :'y80', 'tb'), 'غير مصرح', 'offices (0380): no books before both sides agreed');
+select t.err(format('select public.acct_decide(%L, true, %L)', :'e80', '{"independent":true,"no_role":true,"no_shares":true,"secrecy":true}'), 'الإقرارات', 'offices (0380): an auditor declares his independence in full');
+select public.acct_decide(:'e80', true, '{"independent":true,"no_role":true,"no_shares":true,"no_work":true,"secrecy":true}') \g /dev/null
+reset role; select t.ok((select status = 'active' and declared->>'by' = 'مدير المكتب' from public.acct_engagements where id = :'e80'), 'offices (0380): accepted, with the declaration kept'); set role authenticated;
+
+-- ---------- reading ----------
+select public.acct_read(:'e80', :y80, 'journal') as r80 \gset
+select t.ok((:'r80'::jsonb)::text !~ 'الغامدي|القحطاني|نورة|9137|SA03|١٠٥٥|"no": "AJ', 'offices (0380): the journal names no employee, no ID, no IBAN and no single wage', left(:'r80', 900));
+select t.ok((select count(*) = 1 and sum((x->>'debit')::numeric) = 16548.80 and sum((x->>'credit')::numeric) = 7411.25 from jsonb_array_elements((:'r80'::jsonb)->'rows') x where x->>'account' = '5200' and x->>'source' = 'payroll')
+  and (select sum((x->>'debit')::numeric) = sum((x->>'credit')::numeric) from jsonb_array_elements((:'r80'::jsonb)->'rows') x), 'offices (0380): pay is one line a month for each account, and the journal still balances');
+select t.ok(exists(select 1 from jsonb_array_elements((:'r80'::jsonb)->'rows') x where x->>'memo' = 'إيراد خدمات نقدي') and (select count(*) = 4 from jsonb_array_elements((:'r80'::jsonb)->'rows') x where x->>'memo' like 'مخفي%'), 'offices (0380): the other entries read as they are, two typed texts are hidden');
+select public.acct_read(:'e80', :y80, 'tb') as tb80 \gset
+select t.ok((select sum((x->>'closing')::numeric) = 0 and count(*) >= 3 from jsonb_array_elements((:'tb80'::jsonb)->'rows') x), 'offices (0380): the trial balance');
+select t.ok((select x->>'supplier' like 'مخفي%' and (x->>'total')::numeric = 115 from jsonb_array_elements(public.acct_read(:'e80', :y80, 'purchases')->'rows') x), 'offices (0380): a supplier who is an employee is not named');
+select t.ok(jsonb_array_length(public.acct_read(:'e80', :y80, 'lead')->'rows') > 0 and jsonb_array_length(public.acct_read(:'e80', :y80, 'coa')->'rows') > 25 and (public.acct_read(:'e80', :y80, 'payroll')->'rows')::text !~ 'إيراد', 'offices (0380): the statements, the accounts and pay in totals');
+select t.err(format('select public.acct_read(%L, %s, %L)', :'e80', :y80 + 1, 'tb'), 'خارج ما وافقت', 'offices (0380): no other year');
+select t.ok((public.acct_read(:'e80', :y80, 'journal', '2001-01-01', '2090-01-01')->>'from') = :'y80' || '-01-01', 'offices (0380): dates asked outside the year are cut to it');
+select t.err(format('select public.acct_read(%L, %s, %L)', :'e80', :'y80', 'changes'), 'غير معروف', 'offices (0380): the change log, which names people, is not offered');
+select t.ok((select count(*) = 0 from public.journal_entries) and (select count(*) = 0 from public.employees) and (select count(*) = 0 from public.companies) and (select count(*) = 0 from public.acct_engagements) and (select count(*) = 0 from public.acct_log) and (select count(*) = 0 from public.audit_adjustments),
+  'offices (0380): the office reads no table of the company');
+select pg_temp.as80(:'s80') \g /dev/null
+select t.ok(public.acct_clients() = '[]', 'offices (0380): the staff member still sees nothing');
+select t.err(format('select public.acct_read(%L, %s, %L)', :'e80', :'y80', 'tb'), 'غير مصرح', 'offices (0380): a client not given to him is closed');
+select t.err(format('select public.acct_room(%L)', :'e80'), 'غير مصرح', 'offices (0380): its room too');
+select t.err(format('select public.acct_assign(%L, array[%L]::uuid[])', :'e80', :'s80'), 'غير مصرح', 'offices (0380): and he does not give it to himself');
+select pg_temp.as80(:'n80') \g /dev/null
+select t.ok(public.acct_clients() = '[]', 'offices (0380): another office sees none of it');
+select t.err(format('select public.acct_%s', x), 'غير مصرح', 'offices (0380): another office: ' || split_part(x, '(', 1)) from unnest(array[format('read(%L, %s, %L)', :'e80', :'y80', 'tb'), format('room(%L)', :'e80'), format('say(%L, %L)', :'e80', 'x'), format('end(%L, %L)', :'e80', 'سبب'), format('assign(%L, null)', :'e80'),
+  format('req_add(%L, %L, %L, null, null)', :'e80', 'doc', 'طلب'), format('propose(%L, %L, %L, %L)', :'e80', :'d80', 'قيد', '[]'), format('decide(%L, false, null)', :'e80')]) x;
+select pg_temp.as80(:'m80') \g /dev/null
+select t.err(format('select public.acct_assign(%L, array[%L]::uuid[])', :'e80', :'n80'), 'ليس في مكتبكم', 'offices (0380): a client goes to the office''s own staff only');
+select public.acct_assign(:'e80', array[:'s80']::uuid[]) \g /dev/null
+select pg_temp.as80(:'s80') \g /dev/null
+select t.ok(jsonb_array_length(public.acct_clients()) = 1 and jsonb_array_length(public.acct_read(:'e80', :y80, 'tb')->'rows') > 0, 'offices (0380): given to him, it opens');
+
+-- ---------- requests, messages, entries, files ----------
+select public.acct_req_add(:'e80', 'doc', 'كشوف البنك', 'الربع الرابع', public.riyadh_today() - 1) as q80 \gset
+select t.err(format('select public.acct_req_decide(%L, true, null)', :'q80'), 'لم ترسله', 'offices (0380): nothing to accept yet');
+select t.err(format('select public.acct_req_send(%L, %L)', :'q80', 'هذا هو'), 'غير مصرح', 'offices (0380): the office does not answer for the company');
+select t.err(format('select public.acct_propose(%L, %L, %L, %L)', :'e80', :'d80', 'تسوية', '[{"a":"5200","d":10},{"a":"1110","c":9}]'), 'غير متوازن', 'offices (0380): an unbalanced entry is refused');
+select t.err(format('select public.acct_propose(%L, %L, %L, %L)', :'e80', '2001-01-01', 'تسوية', '[{"a":"5200","d":10},{"a":"1110","c":10}]'), 'خارج السنة', 'offices (0380): and one outside the year');
+select t.err(format('select public.acct_propose(%L, %L, %L, %L)', :'e80', :'d80', 'تسوية', '[{"a":"5200","d":-10},{"a":"1110","c":-10}]'), 'مبلغ واحد', 'offices (0380): and a negative one');
+select public.acct_propose(:'e80', :'d80', 'تسوية مصروف مستحق', '[{"a":"5200","d":10},{"a":"1110","c":10}]') as pr80 \gset
+select t.err(format('select public.audit_adj_decide(%L, true)', :'pr80'), 'غير مصرح', 'offices (0380): the office posts nothing itself');
+select t.err(format('select public.post_manual_journal(%L, %L, %L, %L)', :'c80', :'d80', 'قيد', '[{"a":"5200","d":10},{"a":"1110","c":10}]'), 'غير مصرح|غير مشمول', 'offices (0380): not through the system''s own door either');
+select public.acct_say(:'e80', 'لم نستلم كشف البنك', 'difficulty') \g /dev/null
+insert into public.acct_files(engagement_id, company_id, side, kind, file_name, mime, data) values (:'e80', :'x_80', 'company', 'report', 'report.pdf', 'application/pdf', 'JVBERi0xLjQKJSBvayB0ZXN0') returning id as fr80 \gset
+select t.err(format('insert into public.acct_files(engagement_id, company_id, side, file_name, mime, data) values (%L, %L, %L, %L, %L, %L)', :'e80', :'c80', 'firm', 'x.html', 'text/html', 'PGh0bWw+'), 'نوع الملف', 'offices (0380): the file store''s own checks hold');
+reset role; select t.ok((select company_id = :'c80' and side = 'firm' and author = 'موظف المكتب' and path is null from public.acct_files where id = :'fr80'), 'offices (0380): the server writes whose file it is, not the browser');
+select pg_temp.as80(:'n80') \g /dev/null
+set role authenticated;
+select t.err(format('insert into public.acct_files(engagement_id, company_id, side, file_name) values (%L, %L, %L, %L)', :'e80', :'c80', 'firm', 'x.pdf'), 'غير مصرح', 'offices (0380): another office adds no file');
+select pg_temp.as80(:'o80') \g /dev/null
+select t.ok((public.acct_waiting(:'c80')->>'requests')::int = 1 and (public.acct_waiting(:'c80')->>'entries')::int = 1 and (public.acct_waiting(:'c80')->>'messages')::int = 1, 'offices (0380): what waits reaches the company''s alerts');
+select t.err(format('select public.acct_req_send(%L, null)', :'q80'), 'أرفق المستند', 'offices (0380): an empty answer is not sent');
+insert into public.acct_files(engagement_id, company_id, request_id, side, file_name, mime, data) values (:'e80', :'c80', :'q80', 'firm', 'bank.pdf', 'application/pdf', 'JVBERi0xLjQKJSBvayB0ZXN0') returning id as fb80 \gset
+select t.err(format('insert into public.acct_files(engagement_id, company_id, side, kind, file_name) values (%L, %L, %L, %L, %L)', :'e80', :'c80', 'firm', 'report', 'x.pdf'), 'مراجع الحسابات', 'offices (0380): the company writes no auditor''s report');
+select public.acct_req_send(:'q80', null) \g /dev/null
+select public.acct_say(:'e80', 'أرسلنا الكشف') \g /dev/null
+select t.err(format('select public.acct_say(%L, %L, %L)', :'e80', 'صعوبة', 'difficulty'), 'لمراجع الحسابات', 'offices (0380): difficulties are the auditor''s');
+select public.audit_adj_decide(:'pr80', true) as je80 \gset
+select t.ok((select memo like 'تسوية مقترحة من المدقق%' and source = 'manual' from public.journal_entries where id = :'je80'), 'offices (0380): the company posts the proposed entry');
+select public.acct_room(:'e80') as ro80 \gset
+select t.ok((:'ro80'::jsonb)->>'side' = 'company' and (select count(*) >= 8 and bool_and(l->>'who' in ('مدير المكتب', 'موظف المكتب')) from jsonb_array_elements((:'ro80'::jsonb)->'log') l) and (select x->>'kind' = 'difficulty' from jsonb_array_elements((:'ro80'::jsonb)->'messages') x limit 1), 'offices (0380): the company sees who opened what');
+select pg_temp.as80(:'s80') \g /dev/null
+select t.ok((select count(*) = 0 from public.acct_files where id = :'fb80'), 'offices (0380): a file cannot be read before its opening is written');
+select public.acct_file_open(:'fb80') \g /dev/null
+select t.ok((select count(*) = 1 from public.acct_files where id = :'fb80'), 'offices (0380): opened, it reads');
+select t.ok(public.acct_room(:'e80')->'log' = 'null'::jsonb and public.acct_room(:'e80')::text !~ 'u1@380|الغامدي' and exists(select 1 from jsonb_array_elements(public.acct_room(:'e80')->'messages') m where m->>'author' = 'المنشأة'), 'offices (0380): the office sees «the company», not who wrote');
+select t.err(format('select public.acct_req_decide(%L, false, null)', :'q80'), 'سبب الإعادة', 'offices (0380): a returned document has a reason');
+select public.acct_req_decide(:'q80', false, 'الكشف ناقص') \g /dev/null
+reset role; select t.ok((select status = 'returned' and firm_note = 'الكشف ناقص' from public.acct_requests where id = :'q80') and exists(select 1 from public.acct_log where ref = :'fb80' and what = 'file' and who = 'موظف المكتب'), 'offices (0380): returned with its reason, and the opening is on record');
+select t.err($$update public.acct_engagements set firm_id = '$$ || :'fj80' || $$' where id = '$$ || :'e80' || $$'$$, 'طرفا الارتباط', 'offices (0380): an engagement never changes hands');
+
+-- ---------- every door closes at once ----------
+create function pg_temp.shut80(u uuid, e uuid, y int, n text) returns void language plpgsql as $$
+declare q text;
+begin
+  perform pg_temp.as80(u::text); set local role authenticated;
+  foreach q in array array[format('select public.acct_read(%L, %s, ''tb'')', e, y), format('select public.acct_room(%L)', e), format('select public.acct_say(%L, ''x'')', e), format('select public.acct_req_add(%L, ''doc'', ''طلب'', null, null)', e)] loop
+    perform t.err(q, 'غير مصرح', 'offices (0380): ' || n || ': ' || substring(q from 'public\.(\w+)')); end loop;
+  perform t.ok((select count(*) = 0 from public.acct_files), 'offices (0380): ' || n || ': files');
+end $$;
+update public.law_firm_users set active = false where user_id = :'s80'; select pg_temp.shut80(:'s80', :'e80', :y80, 'a stopped account') \g /dev/null
+reset role; update public.law_firm_users set active = true where user_id = :'s80'; select pg_temp.shut80(:'s80', :'e80', :y80, 'switched on again, no clients') \g /dev/null
+reset role; insert into public.acct_client_users(engagement_id, user_id, company_id) values (:'e80', :'s80', :'c80');
+update public.law_firms set active = false where id = :'fi80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'a stopped office') \g /dev/null
+reset role; update public.law_firms set active = true, offers = '{books}' where id = :'fi80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'no longer approved for audits') \g /dev/null
+reset role; update public.law_firms set offers = '{books,audit}' where id = :'fi80';
+update public.company_subscriptions set status = 'suspended' where company_id = :'c80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'a stopped company') \g /dev/null
+reset role; update public.company_subscriptions set status = 'trial', modules = array['hr'] where company_id = :'c80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'the finance section off') \g /dev/null
+reset role; update public.company_subscriptions set modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c80';
+update public.companies set mfa_required = true where id = :'c80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'the company asks for two steps') \g /dev/null
+select pg_temp.as80(:'m80') \g /dev/null
+set role authenticated; select t.ok((select (x->>'need_mfa')::boolean from jsonb_array_elements(public.acct_clients()) x), 'offices (0380): and the portal says why');
+select pg_temp.as80(:'m80', 'aal2') \g /dev/null
+select t.ok(jsonb_array_length(public.acct_read(:'e80', :y80, 'tb')->'rows') > 0, 'offices (0380): with the second step it opens');
+reset role; select pg_temp.as80('') \g /dev/null
+update public.companies set mfa_required = false where id = :'c80';
+alter table public.acct_engagements disable trigger acct_eng_guard; update public.acct_engagements set ends_on = public.riyadh_today() - 1 where id = :'e80'; select pg_temp.shut80(:'m80', :'e80', :y80, 'past its end') \g /dev/null
+reset role; update public.acct_engagements set ends_on = public.riyadh_today() + 90 where id = :'e80'; alter table public.acct_engagements enable trigger acct_eng_guard;
+-- a read-only company: reading goes on, writing stops, ending works
+update public.platform_settings set after_grace = 'readonly', grace_days = 0 where true; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() - 40 where company_id = :'c80';
+select pg_temp.as80(:'m80') \g /dev/null
+begin; set local role authenticated;
+select t.ok(jsonb_array_length(public.acct_read(:'e80', :y80, 'tb')->'rows') > 0, 'offices (0380): a read-only company''s books still read');
+select t.err(format('select public.acct_say(%L, %L)', :'e80', 'رسالة'), 'القراءة فقط', 'offices (0380): and take nothing new');
+select t.err(format('select public.acct_propose(%L, %L, %L, %L)', :'e80', :'d80', 'تسوية', '[{"a":"5200","d":10},{"a":"1110","c":10}]'), 'القراءة فقط', 'offices (0380): no entry either'); commit;
+-- a new set-up link never opens a client's books by itself
+reset role; select pg_temp.as80(:'a80') \g /dev/null
+set role authenticated; select public.platform_law_firm_invite(:'fi80') \g /dev/null
+reset role; select payload->>'token' as iw80 from public.mail_outbox where kind = 'lawinvite' and ref_id = :'fi80' order by created_at desc, sent_at nulls first limit 1 \gset
+select i.payload->>'token' as iw80 from public.mail_outbox i join public.law_firm_invites v on v.token = encode(sha256(convert_to(i.payload->>'token', 'UTF8')), 'hex') where i.ref_id = :'fi80' and v.used_at is null and v.expires_at > now() \gset
+set role anon; select public.law_firm_setup_prepare(:'iw80', 'boss2', 'مدير جديد') as p82 \gset
+reset role; insert into auth.users(id, email) values (:'k80', (:'p82'::jsonb)->>'email'); select pg_temp.as80(:'k80') \g /dev/null
+set role authenticated; select public.law_firm_user_claim((:'p82'::jsonb)->>'nonce') \g /dev/null
+reset role; select t.ok((select status = 'owner_wait' and consent_at is null and hold_note is not null from public.acct_engagements where id = :'e80'), 'offices (0380): a manager made from a new link waits for the company''s new consent');
+select pg_temp.shut80(:'k80', :'e80', :y80, 'a manager from a new link') \g /dev/null
+reset role; select pg_temp.shut80(:'m80', :'e80', :y80, 'and the old one too') \g /dev/null
+reset role; update public.company_subscriptions set status = 'trial', trial_ends = public.riyadh_today() + 60 where company_id = :'c80';
+select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated; select public.acct_approve(:'e80', true, true) \g /dev/null
+select pg_temp.as80(:'m80') \g /dev/null
+select public.acct_decide(:'e80', true, '{"independent":true,"no_role":true,"no_shares":true,"no_work":true,"secrecy":true}') \g /dev/null
+select pg_temp.as80(:'x80') \g /dev/null
+select t.err(format('select public.acct_end(%L, %L)', :'e80', 'سبب ما'), 'غير مصرح', 'offices (0380): another company ends nothing');
+reset role; update public.company_subscriptions set trial_ends = public.riyadh_today() - 40 where company_id = :'c80'; select pg_temp.as80(:'f80') \g /dev/null
+begin; set local role authenticated;
+select t.err(format('select public.acct_end(%L, null)', :'e80'), 'السبب', 'offices (0380): ending asks for a reason');
+select public.acct_end(:'e80', 'انتهت المراجعة') \g /dev/null
+commit; reset role; update public.company_subscriptions set trial_ends = public.riyadh_today() + 60 where company_id = :'c80'; update public.platform_settings set after_grace = 'closed' where true;
+select pg_temp.shut80(:'m80', :'e80', :y80, 'an ended engagement') \g /dev/null
+select pg_temp.shut80(:'s80', :'e80', :y80, 'an ended engagement, its staff') \g /dev/null
+reset role; select pg_temp.as80(:'o80') \g /dev/null
+set role authenticated;
+select t.ok(jsonb_array_length(public.acct_room(:'e80')->'messages') = 2 and (select count(*) = 2 from public.acct_files where engagement_id = :'e80'), 'offices (0380): the company keeps the record');
+select t.err(format('insert into public.acct_files(engagement_id, company_id, side, file_name) values (%L, %L, %L, %L)', :'e80', :'c80', 'company', 'x.pdf'), 'انتهى هذا الارتباط', 'offices (0380): nothing more goes into it');
+select t.err(format('select public.acct_engage(%L, %L, true)', :'c80', '{"role":"books","firm":"' || :'fi80' || '",' || :'eg80'), 'المادة 20 فقرة 3', 'offices (0380): who audited the year does not keep its books later');
+-- the bookkeeper: drafts, never postings
+select public.acct_engage(:'c80', replace('{"role":"books","firm":"' || :'fi80' || '",' || :'eg80', :'y80' || ',"contact', (:y80 + 1) || ',"contact')::jsonb || jsonb_build_object('fy_from', :y80 + 1), true) as w80 \gset
+select pg_temp.as80(:'m80') \g /dev/null
+select public.acct_decide(:'w80', true, '{"secrecy":true}') \g /dev/null
+select public.acct_propose(:'w80', make_date(:y80 + 1, 1, 10), 'مصروف كهرباء', '[{"a":"5900","d":50},{"a":"1110","c":50}]') as dr80 \gset
+select t.err(format('select public.acct_say(%L, %L, %L)', :'w80', 'صعوبة', 'difficulty'), 'لمراجع الحسابات', 'offices (0380): a bookkeeper writes no auditor''s report');
+select pg_temp.as80(:'f80') \g /dev/null
+select public.audit_adj_decide(:'dr80', true) as jd80 \gset
+select t.ok((select memo like 'قيد مقترح من مكتب المحاسبة%' from public.journal_entries where id = :'jd80'), 'offices (0380): the bookkeeper''s draft is posted by the company, under its own name');
+
+-- ---------- figures, dates, the platform team ----------
+select t.ok((select (s->>'revenue')::numeric = 5000 and (s->>'staff')::int = 2 and s->>'partial' = 'false' from public.acct_size(:'c80', :y80) s), 'offices (0380): the size figures come from the books');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.filing_calendar(:'c80')) x where x->>'kind' = 'deposit'), 'offices (0380): no deposit date for who did not say it is a company');
+select public.acct_deposit_set(:'c80', true) \g /dev/null
+reset role; select t.ok((select count(*) = (case when extract(month from public.riyadh_today()) <= 6 then 1 else 0 end) from jsonb_array_elements(public.filing_calendar_core(:'c80')) x where x->>'kind' = 'deposit')
+  and (select (public.acct_company(:'c80')->'deposit'->>'due')::date = make_date(:y80 + 1, 6, 30) from (select set_config('request.jwt.claim.sub', :'o80', false)) z), 'offices (0380): six months after the year''s end (art. 17/2)');
+select pg_temp.as80(:'a80') \g /dev/null
+set role authenticated;
+select public.platform_law_firms() as pf80 \gset
+select t.ok((select (f->>'clients')::int = 1 and (f->>'audit_n')::int = 1 and (f->>'books_n')::int = 1 from jsonb_array_elements((:'pf80'::jsonb)->'firms') f where f->>'id' = :'fi80') and :'pf80' !~ 'منشأة الدفاتر 380', 'offices (0380): the platform team sees counts, no company');
+select t.err(format('select public.%s', x), 'غير مصرح', 'offices (0380): the platform team: ' || split_part(x, '(', 1)) from unnest(array[format('acct_read(%L, %s, %L)', :'w80', :y80 + 1, 'tb'), format('acct_room(%L)', :'w80'), format('acct_company(%L)', :'c80'), 'acct_clients()', format('acct_size(%L, %s)', :'c80', :y80)]) x;
+select t.ok((select count(*) = 0 from public.acct_engagements) and (select count(*) = 0 from public.acct_messages), 'offices (0380): nor reads its tables');
+reset role;
+select t.ok(not has_table_privilege('authenticated', 'public.acct_client_users', 'select') and not has_table_privilege('authenticated', 'public.acct_engagements', 'insert, update, delete') and not has_table_privilege('authenticated', 'public.acct_files', 'update, delete') and not has_table_privilege('authenticated', 'public.acct_log', 'insert, update, delete')
+  and not exists(select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname like 'acct\_%' and c.relkind = 'r' and has_table_privilege('anon', c.oid, 'select')), 'offices (0380): the tables are written by the functions only');
+select t.ok(not exists(select 1 from unnest(array['acct_firm_need','acct_co_need','acct_note','acct_mail','audit_rows','acct_clean','acct_journal','acct_side','acct_name','my_office_user','my_acct_user']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('authenticated', p.oid, 'execute'))
+  and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'acct\_%' or p.proname like 'my\_acct%') and has_function_privilege('anon', p.oid, 'execute')), 'offices (0380): the inner steps are closed, and a visitor has nothing');
+select public.acct_journal(:'c80', '2000-01-01', '2100-01-01', false) is not null as jn80 \gset
+delete from auth.users where id = :'k80';
+select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false) \g /dev/null
+-- ===== 0380 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
