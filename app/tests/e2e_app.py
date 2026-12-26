@@ -5169,6 +5169,14 @@ with sync_playwright() as pw:
     # the calendar and the lists asked by date: from midnight in Riyadh, whatever the database's zone
     q67 = []; o67.on('request', lambda r: q67.append(urllib.parse.unquote(r.url))); go(o67, '#/calendar'); o67.wait_for_timeout(1500)
     ok(any('interview_at=gte.' in u and 'T00:00:00+03:00' in u for u in q67) and not [u for u in q67 if re.search(r'(starts_at|start_at|interview_at)=gte\.[0-9-]{10}(&|$)', u)], 'Saudi day (0367): the calendar asks from midnight in Riyadh')
+    # the other half: limited to a branch, every page of the menu opens and nothing it asks for is refused (people of another branch have a sign-in too)
+    sqlx(f"insert into member_perms(company_id, user_id, perm) select '{c67}', '{u67}', p from unnest(array['sales','purch','je','ledger','reports','stock','items','mkt','proj']) p on conflict do nothing"); bad67 = []; h67.on('response', lambda r: r.status in (401, 403) and '/rest/' in r.url and bad67.append(r.url.split('/v1/')[-1][:80]))
+    for role67, strict67 in (('hr', 'true'), ('finance', 'true'), ('manager', 'false'), ('accountant', 'false')):
+        sqlx(f"update members set role='{role67}', branch_strict={strict67} where user_id='{u67}'"); go(h67, '#/home'); h67.reload(); h67.wait_for_selector('#nav', state='attached', timeout=30000); h67.wait_for_timeout(1500); bad67.clear(); h67.errors.clear()
+        r67 = h67.evaluate('''async () => { const out = [], nav = [...new Set(navItems().filter(i => i.h && modOn(routeModule(i.h)) && !(S.lim && WHOLE_ROUTES.includes(i.h)) && !(TIER_ROUTES[i.h] && !tierOn(TIER_ROUTES[i.h]))).map(i => i.h))];
+          for (const h of nav) { history.replaceState(null, '', location.pathname + h); try { await Promise.race([route(), new Promise(r => setTimeout(r, 8000))]); } catch (e) { out.push(h + ' ' + e.message); }
+            const t = document.querySelector('#page').innerText; if (/خارج فروعك|على مستوى المنشأة كلها وتحتاج/.test(t)) out.push(h + ' ' + t.slice(0, 120)); } return { n: nav.length, lim: S.lim, out }; }''')
+        h67.wait_for_timeout(800); ok(r67['lim'] and r67['n'] > 40 and not r67['out'] and not bad67 and not h67.errors, f"limited to a branch (0366): {role67} opens the {r67['n']} pages of the menu, nothing refused " + ' '.join(r67['out'][:4] + bad67[:4] + h67.errors[:2])[:400])
     ok(not h67.errors and not o67.errors, 'limited HR (0367): no page errors ' + '; '.join(h67.errors + o67.errors)[:300]); h67.context.close(); o67.context.close()
     # ---------- 0367 END ----------
     # ---------- 0368 START: finance, sales and stock findings of the trial company (own company; typing goes through the keyboard) ----------

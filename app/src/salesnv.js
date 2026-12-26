@@ -68,7 +68,7 @@ VIEWS['#/priceappr'] = async (page, arg, q) => {
     $('#s7vlx', page).onclick = () => exportMenu($('#s7vlt', page), tr('سجل اعتماد الخصومات والأسعار'));
     return;
   }
-  const rows = await db.rpc('price_pending', { p_company: S.cid }).catch(() => null);
+  const rows = await db.rpc('price_can_approve', { p_company: S.cid }).then(ok => ok ? db.rpc('price_pending', { p_company: S.cid }) : null).catch(() => null);
   page.innerHTML = head + (rows == null ? `<div class="note">${esc(tr('يعتمد الخصومات المالك أو المدير أو المدير المالي أو مديرو المبيعات المسمون في إعدادات المبيعات.'))}</div>`
     : `<div class="card">${tbl([{ t: 'المستند', h: r => `<a class="num" href="${r.kind === 'quote' ? '#/quotes/' : '#/orders/'}${r.id}">${esc(r.no)}</a> <span class="small muted">${esc(tr(r.kind === 'quote' ? 'عرض سعر' : 'أمر بيع'))}</span>` }, { t: 'التاريخ', h: r => fdate(r.date) },
       { t: 'العميل', h: r => esc(r.party) }, { t: 'الإجمالي', r: 1, h: r => money(r.total) }, { t: 'السبب', h: r => esc((r.issues || []).map(x => x.code + ': ' + tr(SN_ISS[x.kind]) + (x.v != null ? ' ' + x.v + '%' : '')).join('، ')) },

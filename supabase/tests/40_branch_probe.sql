@@ -4,23 +4,24 @@
 reset role;
 create schema if not exists pb;
 create table pb.v(k text primary key, id uuid);
-insert into pb.v select k, gen_random_uuid() from unnest(array['uo','uh','uf','um','ua','ut','ux']) k;   -- owner, limited HR, finance, manager, accountant; the target; HR without a limit
+insert into pb.v select k, gen_random_uuid() from unnest(array['uo','uh','uf','um','ua','ut','ux','uc']) k;   -- owner, limited HR, finance, manager, accountant; the target; HR without a limit; a colleague of his own branch
 insert into auth.users(id, email) select id, k || '@probe.test' from pb.v;
 select set_config('request.jwt.claim.sub', (select id::text from pb.v where k = 'uo'), false) \g /dev/null
 insert into pb.v select 'co', public.create_company('منشأة المسبار', '300000000036643', '1010036604');
 update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 5000, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = (select id from pb.v where k = 'co');
 insert into pb.v select 'bt', gen_random_uuid() union all select 'bm', gen_random_uuid();
 insert into public.branches(id, company_id, code, name) select b.id, c.id, upper(b.k), 'فرع ' || b.k from pb.v b, pb.v c where b.k in ('bt','bm') and c.k = 'co';
-insert into pb.v select k, gen_random_uuid() from unnest(array['et','eb','eh','ef','em','ea']) k;   -- et: the target; eb: his colleague and manager
+insert into pb.v select k, gen_random_uuid() from unnest(array['et','eb','eh','ef','em','ea','ec']) k;   -- et: the target; eb: his colleague and manager
 insert into public.employees(id, company_id, emp_no, full_name, full_name_en, national_id, hire_date, basic, housing, iban, phone, email, is_saudi, nationality, gosi_new, branch_id, probation_end)
 select e.id, c.id, 'PB' || upper(e.k), case e.k when 'et' then 'زاهر المستهدف' else 'زميل ' || e.k end, case e.k when 'et' then 'Zaher Target' end, '20' || lpad((ascii(right(e.k, 1)) * 7919)::text, 8, '0'), public.riyadh_today() - 700, 7331, 1000,
        'SA' || lpad((ascii(right(e.k, 1)) * 104729)::text, 22, '0'), '05' || lpad((ascii(right(e.k, 1)) * 7907)::text, 8, '0'), e.k || '@probe.test', false, 'EG', false, (select id from pb.v where k = case when e.k in ('et','eb') then 'bt' else 'bm' end), null
-  from pb.v e, pb.v c where e.k in ('et','eb','eh','ef','em','ea') and c.k = 'co';
+  from pb.v e, pb.v c where e.k in ('et','eb','eh','ef','em','ea','ec') and c.k = 'co';
 update public.employees set manager_id = (select id from pb.v where k = 'eb') where id = (select id from pb.v where k = 'et');
+update public.employees set manager_id = (select id from pb.v where k = 'em') where id = (select id from pb.v where k = 'ec');
 insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict)
 select c.id, u.id, case u.k when 'uh' then 'hr' when 'uf' then 'finance' when 'um' then 'manager' when 'ux' then 'hr' else 'accountant' end, (select id from pb.v where k = 'e' || right(u.k, 1) and u.k <> 'ux'),
-       case when u.k not in ('ut','ux') then array[(select id from pb.v where k = 'bm')] end, u.k in ('uh','uf')
-  from pb.v u, pb.v c where u.k in ('uh','uf','um','ua','ut','ux') and c.k = 'co';
+       case when u.k not in ('ut','ux','uc') then array[(select id from pb.v where k = 'bm')] end, u.k in ('uh','uf')
+  from pb.v u, pb.v c where u.k in ('uh','uf','um','ua','ut','ux','uc') and c.k = 'co';
 do $$ declare p text; begin   -- the accountant holds every permission
   for p in select distinct perm from public.finance_permissions loop
     begin insert into public.member_perms(company_id, user_id, perm) select c.id, u.id, p from pb.v u, pb.v c where u.k = 'ua' and c.k = 'co' on conflict do nothing; exception when others then null; end; end loop; end $$;
@@ -28,9 +29,9 @@ do $$ declare p text; begin   -- the accountant holds every permission
 -- the last file of the suite: the database is thrown away after it, so a made-up record need not satisfy the checks
 do $$ declare r record; begin for r in select conrelid::regclass t, conname from pg_constraint where contype = 'c' and connamespace = 'public'::regnamespace and conrelid <> 0 loop execute format('alter table %s drop constraint %I', r.t, r.conname); end loop; end $$;
 -- one record of the target (or of his branch) in every table that has an employee, a user or a branch
-create table pb.rec(tbl text, id uuid);
-do $$
-declare t text; col record; cols text; vals text; idv uuid; k text; try int;
+create table pb.rec(tbl text, id uuid, own boolean not null default false);
+create function pb.fill(p_own boolean) returns void language plpgsql as $$
+declare e_ text := case when p_own then 'ec' else 'et' end; u_ text := case when p_own then 'uc' else 'ut' end; b_ text := case when p_own then 'bm' else 'bt' end; t text; col record; cols text; vals text; idv uuid; k text; try int;
 begin
   set local session_replication_role = replica;
   for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname in ('payroll_runs','review_cycles','salary_reviews','bonus_plans','wage_weeks','pay_oc_runs')   -- the runs first: their lines name them
@@ -43,9 +44,9 @@ begin
       for col in select a.attname n, format_type(a.atttypid, null) ty, a.attnotnull nn, a.atthasdef or a.attidentity <> '' df, a.attgenerated <> '' gen from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped order by a.attnum loop
         continue when col.gen;
         k := case when col.n = 'id' and col.ty = 'uuid' then quote_literal(idv) || '::uuid' when col.n = 'company_id' then '(select id from pb.v where k = ''co'')'
-          when col.ty = 'uuid' and col.n ~ '(^|_)(emp|employee_id|employee|driver_id|holder_id)$' then '(select id from pb.v where k = ''et'')'
-          when col.ty = 'uuid' and col.n ~ '(^|_)(user_id|user|assignee)$' then '(select id from pb.v where k = ''ut'')' when col.ty = 'uuid' and col.n ~ '(^|_)(branch_id|branch)$' then '(select id from pb.v where k = ''bt'')'
-          when col.nn and not col.df then case when col.ty = 'uuid' then coalesce((select quote_literal(z.id) || '::uuid' from pg_constraint fk join pg_class ft on ft.oid = fk.confrelid join pb.rec z on z.tbl = ft.relname where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)] limit 1), 'gen_random_uuid()')
+          when col.ty = 'uuid' and col.n ~ '(^|_)(emp|employee_id|employee|driver_id|holder_id)$' then format('(select id from pb.v where k = %L)', e_)
+          when col.ty = 'uuid' and col.n ~ '(^|_)(user_id|user|assignee)$' then format('(select id from pb.v where k = %L)', u_) when col.ty = 'uuid' and col.n ~ '(^|_)(branch_id|branch)$' then format('(select id from pb.v where k = %L)', b_)
+          when col.nn and not col.df then case when col.ty = 'uuid' then coalesce((select quote_literal(z.id) || '::uuid' from pg_constraint fk join pg_class ft on ft.oid = fk.confrelid join pb.rec z on z.tbl = ft.relname and z.own = p_own where fk.contype = 'f' and fk.conrelid = ('public.' || t)::regclass and fk.conkey = array[(select a2.attnum from pg_attribute a2 where a2.attrelid = fk.conrelid and a2.attname = col.n)] limit 1), 'gen_random_uuid()')
             when col.ty in ('text', 'character varying') then coalesce((select quote_literal(m[1]) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '\m' || col.n || ' = ANY \(+ARRAY\[(?:''[^'']+''::text, )*?''([^'']+)''', '') m where c.conrelid = ('public.' || t)::regclass and c.contype = 'c' limit 1), quote_literal('سجل المسبار'))
             when col.ty = 'date' then 'public.riyadh_today() - 5' when col.ty like 'timestamp%' then 'now()' when col.ty in ('jsonb', 'json') then case when try = 1 then '''[]''' else '''{}''' end || '::jsonb' when col.ty = 'boolean' then 'true' when col.ty like '%[]' then '''{}''' when col.ty like 'time%' then 'time ''08:00''' when col.ty = 'inet' then '''127.0.0.1''::inet'
             when col.n = 'year' then extract(year from public.riyadh_today())::text when col.n = 'month' then extract(month from public.riyadh_today())::text else '1' end end;
@@ -53,12 +54,13 @@ begin
       end loop;
       begin
         execute format('insert into public.%I(%s) select %s', t, substr(cols, 2), substr(vals, 2));
-        if exists(select 1 from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attname = 'id' and a.atttypid = 'uuid'::regtype) then insert into pb.rec values (t, idv); end if;
+        if exists(select 1 from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attname = 'id' and a.atttypid = 'uuid'::regtype) then insert into pb.rec values (t, idv, p_own); end if;
         exit;
-      exception when others then if try = 2 then insert into pb.rec values (t || ' - ' || left(sqlerrm, 80), null); end if; end;
+      exception when others then if try = 2 then insert into pb.rec values (t || ' - ' || left(sqlerrm, 80), null, p_own); end if; end;
     end loop;
   end loop;
 end $$;
+select pb.fill(false), pb.fill(true) \g /dev/null
 -- which rows a call changes: the target's or his branch's
 create function pb.hit() returns trigger language plpgsql security definer set search_path = pb, public as $$
 declare j jsonb := to_jsonb(case when tg_op = 'DELETE' then old else new end) || jsonb_build_object('_o', case when tg_op = 'UPDATE' then to_jsonb(old) end); s text := j::text; begin
@@ -81,21 +83,22 @@ end $$;
 -- the answer without ids and moments
 create function pb.norm(t text) returns text language sql immutable as $$ select regexp_replace(regexp_replace(regexp_replace(replace(t, 'PBNO', 'PBET'), '\m[0-9a-f]{32,64}\M', 'KEY', 'g'), '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'ID', 'g'), '\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?', 'TS', 'g') $$;
 
--- the arguments of a function: p_t = with the target, otherwise with ids that do not exist. p_rec: the record tried for the ids that are neither a person, a member nor a branch
-create function pb.args(o oid, p_t boolean, p_rec uuid) returns text language sql as $$
-  with v as (select k, case when p_t or k = 'co' then id else md5(k || 'none')::uuid end id from pb.v),
+-- the arguments of a function: far = the target, own = a colleague of the caller's own branch, none = ids that do not exist. p_rec: the record tried for the ids that are neither a person, a member nor a branch
+create function pb.args(o oid, p_mode text, p_rec uuid) returns text language sql as $$
+  with v as (select v0.k, case when p_mode = 'far' or v0.k = 'co' then v0.id when p_mode = 'own' then (select o1.id from pb.v o1 where o1.k = case v0.k when 'et' then 'ec' when 'ut' then 'uc' when 'bt' then 'bm' else v0.k end) else md5(v0.k || 'none')::uuid end id from pb.v v0),
   js as (select p.prosrc s, (select 'jsonb_build_object(' || coalesce(string_agg(quote_literal(m) || ',' || case when m ~ '(^|_)(emp|employee|employee_id|emp_id|driver|holder|to_emp)$' then '(' || quote_literal((select id from v where k = 'et')) || ')'
-        when m ~ '(^|_)(user|user_id|uid)$' then quote_literal((select id from v where k = 'ut')) when m ~ '(^|_)(branch|branch_id)$' then quote_literal((select id from v where k = 'bt')) when m = 'emp_no' then case when p_t then '''PBET''' else '''PBNO''' end
-        when m in ('id', 'request', 'ticket') then quote_literal(coalesce(case when p_t then p_rec else md5('rec')::uuid end, md5('rec')::uuid)) when m ~ '(on|date|from|to|due|start|end)$' then 'public.riyadh_today()::text' when m ~ '(amount|qty|days|hours|price|value|n|rate|min)$' then '''1''' else quote_literal('سبب كاف للتجربة') end, ','), '') || ')'
+        when m ~ '(^|_)(user|user_id|uid)$' then quote_literal((select id from v where k = 'ut')) when m ~ '(^|_)(branch|branch_id)$' then quote_literal((select id from v where k = 'bt')) when m = 'emp_no' then case p_mode when 'far' then '''PBET''' when 'own' then '''PBEC''' else '''PBNO''' end
+        when m in ('id', 'request', 'ticket') then quote_literal(coalesce(case when p_mode <> 'none' then p_rec else md5('rec')::uuid end, md5('rec')::uuid)) when m ~ '(on|date|from|to|due|start|end)$' then 'public.riyadh_today()::text' when m ~ '(amount|qty|days|hours|price|value|n|rate|min)$' then '''1''' else quote_literal('سبب كاف للتجربة') end, ','), '') || ')'
         from (select distinct x[1] m from regexp_matches(p.prosrc, '->>?\s*''([a-z_]+)''', 'g') x limit 45) z) obj from pg_proc p where p.oid = o)
   select string_agg(case
      when t = 'uuid' and n ~ '^(p_company|p_co|c|p_c|p_cid)$' then quote_literal((select id from v where k = 'co')) || '::uuid'
+     when p_mode = 'bare' and t in ('uuid', 'uuid[]', 'text', 'date', 'boolean') then 'null::' || t   -- as a screen opens: nothing chosen yet
      when t = 'uuid' and (n ~ '(emp|manager|driver|assignee|assigned|recipient|custodian|holder|buddy|writer|rep|by|with|for)$' or n ~ 'employee') then quote_literal((select id from v where k = 'et')) || '::uuid'
      when t = 'uuid' and n ~ '(user|member|maker|agent)$' then quote_literal((select id from v where k = 'ut')) || '::uuid'
      when t = 'uuid' and n ~ 'branch' then quote_literal((select id from v where k = 'bt')) || '::uuid'
-     when t = 'uuid' then quote_literal(case when p_t then coalesce(p_rec, md5('rec')::uuid) else md5('rec')::uuid end) || '::uuid'
+     when t = 'uuid' then quote_literal(case when p_mode <> 'none' then coalesce(p_rec, md5('rec')::uuid) else md5('rec')::uuid end) || '::uuid'
      when t = 'uuid[]' and n ~ 'branch' then 'array[' || quote_literal((select id from v where k = 'bt')) || ']::uuid[]' when t = 'uuid[]' and n ~ 'user|member' then 'array[' || quote_literal((select id from v where k = 'ut')) || ']::uuid[]'
-     when t = 'uuid[]' and p_rec is not null and n !~ 'emp|staff|people|rater' then 'array[' || quote_literal(case when p_t then p_rec else md5('rec')::uuid end) || ']::uuid[]' when t = 'uuid[]' then 'array[' || quote_literal((select id from v where k = 'et')) || ']::uuid[]'
+     when t = 'uuid[]' and p_rec is not null and n !~ 'emp|staff|people|rater' then 'array[' || quote_literal(case when p_mode <> 'none' then p_rec else md5('rec')::uuid end) || ']::uuid[]' when t = 'uuid[]' then 'array[' || quote_literal((select id from v where k = 'et')) || ']::uuid[]'
      when t = 'jsonb' then case when (select s from js) ~ ('jsonb_array_(elements|length)\((coalesce\()?' || n || '\M') then 'jsonb_build_array(' || (select obj from js) || ')' else (select obj from js) end
      when t = 'date' and n ~ 'from|start' then '(public.riyadh_today() - 20)' when t = 'date' then 'public.riyadh_today()' when t ~ '^timestamp' then 'now()::' || t when t ~ '^time' then '''09:00''::' || t
      when t = 'boolean' then 'true' when t = 'integer' and n ~ 'year' then extract(year from public.riyadh_today())::text when t = 'integer' and n ~ 'month' then extract(month from public.riyadh_today())::text when t in ('integer','bigint','numeric','smallint','double precision') then '1'
@@ -113,11 +116,11 @@ begin
       perform set_config('request.jwt.claim.sub', (select id::text from pb.v where k = w), false);
       perform set_config('pb.on', 'off', false);
       n := 0;
-      for r in select x.tbl, x.id from (select z.tbl, z.id, position(z.tbl in f.prosrc) o from pb.rec z where z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M')
-                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 3) x union all select null, null where not exists(select 1 from pb.rec z where z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M') and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb')) loop
+      for r in select x.tbl, x.id from (select z.tbl, z.id, position(z.tbl in f.prosrc) o from pb.rec z where not z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M')
+                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 3) x union all select null, null where not exists(select 1 from pb.rec z where not z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M') and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb')) loop
         q := 'select ' || case when f.proretset then 'string_agg(to_jsonb(x)::text, '','')' else 'max(to_jsonb(x)::text)' end || format(' from public.%I(', f.proname);
         perform set_config('pb.on', 'on', false);
-        a := pb.norm(pb.call(q || pb.args(f.oid, true, r.id) || ') x')); b := case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then '' else pb.norm(pb.call(q || pb.args(f.oid, false, r.id) || ') x')) end;
+        a := pb.norm(pb.call(q || pb.args(f.oid, 'far', r.id) || ') x')); b := case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then '' else pb.norm(pb.call(q || pb.args(f.oid, 'none', r.id) || ') x')) end;
         perform set_config('pb.on', 'off', false);
         insert into pb.out values (f.proname, w, r.tbl, case when a ~ '^E:42501|خارج فروعك|ليس في فروعك' then 'refused' when a ~ (select 'زاهر المستهدف|Zaher Target|\mPBET\M|' || national_id || '|' || iban || '|' || phone from public.employees where emp_no = 'PBET') then 'LISTS' when a ~ '^R:.* WROTE| WROTE' then 'OPEN' when a = 'R:' and b ~ '^(R:$|E:)' then 'empty' when a = b and a ~ '^E:' then 'same error' when a = b then 'same' else 'OPEN' end, case when a ~ 'زاهر|Zaher|PBET' then substr(a, greatest(1, regexp_instr(a, 'زاهر|Zaher|PBET') - 120), 260) else left(a, 300) end, left(b, 200));
       end loop;
@@ -125,7 +128,26 @@ begin
   end loop;
 end $$;
 
-do $$ begin perform pb.run(); end $$;
+create table pb.good(fn text, who text, rec text, got text);
+create function pb.run_own(p_who text[] default array['uh','uf','um','ua'], p_like text default '.') returns void language plpgsql as $$
+declare f record; w text; r record; a text;
+begin
+  perform set_config('pb.on', 'off', false);
+  for f in select p.oid, p.proname, p.prosrc, p.proretset, pg_get_function_identity_arguments(p.oid) ar from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype
+             and has_function_privilege('authenticated', p.oid, 'execute') and p.proname ~ p_like order by p.proname loop
+    foreach w in array p_who loop
+      perform set_config('request.jwt.claim.sub', (select id::text from pb.v where k = w), false);
+      for r in select x.tbl, x.id from (select z.tbl, z.id, position(z.tbl in f.prosrc) o from pb.rec z where z.own and z.id is not null and f.prosrc ~ ('public\.' || z.tbl || '\M')
+                   and (f.ar ~ '\mp_(?!company|emp|user|branch|employee|member)[a-z_]+ uuid' or f.ar ~ 'jsonb') order by o limit 3) x union all select null, null loop
+        a := pb.norm(pb.call('select ' || case when f.proretset then 'string_agg(to_jsonb(x)::text, '','')' else 'max(to_jsonb(x)::text)' end || format(' from public.%I(', f.proname) || coalesce(pb.args(f.oid, 'own', r.id), '') || ') x'));
+        insert into pb.good values (f.proname, w, r.tbl, left(a, 300));
+      end loop;
+      a := pb.norm(pb.call('select ' || case when f.proretset then 'string_agg(to_jsonb(x)::text, '','')' else 'max(to_jsonb(x)::text)' end || format(' from public.%I(', f.proname) || coalesce(pb.args(f.oid, 'bare', null), '') || ') x'));
+      insert into pb.good values (f.proname, w, 'bare', left(a, 300));
+    end loop;
+  end loop;
+end $$;
+do $$ begin perform pb.run(); perform pb.run_own(); end $$;
 -- open on purpose. Colleagues talk, meet and swap shifts across branches, anyone reports an incident anywhere; choosing a colleague by name;
 -- «this number is taken» and «not found» in a file name the number he typed; the frame of a round (its name and settings), not its people;
 -- a move the owner scheduled is applied on its day; the service times of all tickets follow the company's setting; salary raises by the matrix
@@ -146,5 +168,13 @@ select t.ok(x.l is null, 'branch probe (0366): and where the call could not get 
     and g.n <> all('{adm_sig,booking_save,dir_issue,gate_log_add,key_save,mpass_save,jd_save,oee_save,party_statement,probation_review_save,request_file,fp_reveal,hire_candidate}'::text[])
     -- company-level records, a shop's own till, and those that only name a colleague as responsible, driver, approver or invited
     and g.n <> all('{access_note,appr_submit,asset_details,asset_transfer,bom_cost,candidate_score_save,cheque_return,corr_issue,credit_status,cs_esc_save,cs_problem_save,cs_reg_save,cwip_add_cost,delivery_assign,field_job_save,fleet_trip_request,grc_team_set,headcount_submit,housing_insp_start,ic_bill_make,ic_cn_post,issue_save,it_asset_event,it_audit_scan,kudos_send,maint_save,member_live,ms_bill,oee_prefill,oee_report,offer_save,okr_can_manage,party_netting,perf_cycle_setup,permit_save,petty_claim_decide,policy_ack,portal_repair_decide,pos_return,pos_sale,pos_sale_pts,program_save,project_template_apply,prq_convert,prq_save,purch_appr_rule_save,rd_capitalise,rd_idea_move,room_book_x,slot_add,stock_adjust,stock_issue_project,store_link_set,survey_action_save,swot_save,vendor_stmt_create,vendor_stmt_result,workflow_set2}'::text[])) x;
+-- the other half: with a colleague, a record and the branch of his own, or with nothing chosen (as a screen opens), nothing is refused for the
+-- branch. Whole-company figures (need_all_branches) and the whole payroll are the exceptions; the rest ask him to name a branch of his.
+select t.ok(x.l is null, 'branch probe (0366): on his own branch nobody is told that it is not his', x.l) from (
+  select string_agg(distinct g.fn || ' (' || g.who || ': ' || left(g.got, 120) || ')', E'\n') l from pb.good g where g.got ~ 'خارج فروعك|خارج الفروع|على مستوى المنشأة كلها|من فروعك|ليس في فروعك'
+     and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = g.fn and p.prosrc ~ 'need_all_branches\(')
+     and g.fn <> all('{deferred_tax_calc,fx_acct_post,tax_dep_to_book,vat_apport_year_post,payroll_prepare,hse_save,ga_viol_save,member_branches_set}'::text[])) x;
+select t.ok((select count(distinct fn) > 400 from pb.good where who = 'uh' and got like 'R:%') and (select count(distinct fn) > 400 from pb.good where who = 'uf' and got like 'R:%'), 'branch probe (0366): and most functions do answer him',
+  (select string_agg(who || ' ' || n, ', ') from (select who, count(distinct fn) n from pb.good where got like 'R:%' group by 1) z));
 select format('%s passed, %s failed', count(*) filter (where ok), count(*) filter (where not ok)) as summary from t.results \gset
 \warn :summary

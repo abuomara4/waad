@@ -24610,6 +24610,47 @@ select t.err($$insert into public.employees(company_id, emp_no, full_name, hire_
 select t.err($$select public.import_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6756","full_name":"من المالية","hire_date":"2026-01-01","basic":"1","branch":"J66"}]')$$, 'مصرح|42501', 'limited finance (0367): nor by a file');
 reset role;
 
+-- second review: a limit refuses what is outside and nothing else
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.ok((select count(*) >= 1 and count(*) = count(*) filter (where employee_id in (select id from public.employees)) and bool_or(employee_id = (select employee_id from public.members where user_id = :'h66')) from public.staff_logins(:'c66')),
+  'limited HR (0366): the employees page gets the sign-ins of his people although others have one too');
+select t.ok(public.staff_email(:'c66', :'r3_66') is null and public.staff_email(:'c66', :'j7_66') like '6607.%', 'limited HR (0366): the sign-in name only of his people');
+select public.start_review_cycle(:'c66', 'دورة فرع جدة', '2026-01-01', '2026-12-31') as cy67 \gset
+select t.ok((select count(*) > 3 from public.reviews where cycle_id = :'cy67'), 'limited HR (0366): starts a review round');
+reset role;
+select t.ok(not exists(select 1 from public.reviews r join public.employees e on e.id = r.employee_id where r.cycle_id = :'cy67' and e.branch_id is distinct from :'bj66' and e.id <> (select employee_id from public.members where user_id = :'h66')), 'limited HR (0366): ... of his people only');
+insert into public.journal_entries(company_id, no, date, memo, source) values (:'c66', 660001, public.riyadh_today(), 'قيد جدة', 'manual') returning id as je67 \gset
+insert into public.journal_lines(entry_id, company_id, account_code, debit, credit, branch_id) values (:'je67', :'c66', '1120', 70, 0, :'bj66'), (:'je67', :'c66', '3100', 0, 70, :'bj66');
+update public.members set branches = array[:'bj66'::uuid] where user_id = :'f66';
+insert into public.workflows(company_id, kind, route) values (:'c66', 'move', array['f']) on conflict (company_id, kind) do update set route = excluded.route;
+set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.ok(public.trial_balance_full(:'c66', public.riyadh_today() - 1, public.riyadh_today(), null, null, null)::text ~ '70', 'limited finance (0366): the trial balance opens without naming a branch, with his branch''s entries');
+select t.err($$select public.trial_balance_full('$$ || :'c66' || $$', '2026-01-01', '2026-12-31', '$$ || :'br66' || $$', null, null)$$, 'خارج الفروع|خارج فروعك', 'limited finance (0366): not of another branch');
+select set_config('request.jwt.claim.sub', :'o66', false);
+select public.request_file(:'c66', :'j7_66', 'move', public.riyadh_today(), jsonb_build_object('type', 'transfer', 'branch_id', :'br66', 'reason', 'حاجة العمل')) as mv67 \gset
+select set_config('request.jwt.claim.sub', :'f66', false); select public.decide_request(:'mv67', true, null) \g /dev/null
+reset role;
+select t.ok((select status = 'approved' from public.requests where id = :'mv67') and (select branch_id = :'br66' from public.employees where id = :'j7_66'), 'limited finance (0367): the last step of a transfer request finishes the transfer');
+select set_config('request.jwt.claim.sub', :'o66', false); update public.workflows set route = '{}' where company_id = :'c66' and kind = 'move'; update public.employees set branch_id = :'bj66' where id = :'j7_66';
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.err($$select public.request_file('$$ || :'c66' || $$', '$$ || :'j7_66' || $$', 'move', public.riyadh_today(), jsonb_build_object('type', 'transfer', 'branch_id', '$$ || :'br66' || $$', 'reason', 'نقل'))$$, 'النقل من فرع خارج فروعك أو إليه', 'limited HR (0367): a request without steps is not a way around');
+reset role; delete from public.workflows where company_id = :'c66' and kind = 'move'; update public.members set branches = array[:'br66'::uuid, :'bj66'::uuid] where user_id = :'f66';
+-- the papers follow the person, also when his ID number is hidden
+select id as dr67 from public.employee_documents where employee_id = :'r3_66' limit 1 \gset
+select id as dj67 from public.employee_documents where employee_id = :'j7_66' limit 1 \gset
+insert into public.document_files(company_id, document_id, file_name, mime, size, data) values (:'c66', :'dr67', 'r.pdf', 'application/pdf', 10, 'JVBERi0xLjQK'), (:'c66', :'dj67', 'j.pdf', 'application/pdf', 10, 'JVBERi0xLjQK');
+insert into public.field_privacy(company_id, matrix) values (:'c66', '{"id":{"hr":"mask"},"iban":{"hr":"mask"},"pay":{"hr":"mask"}}');
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.ok((select string_agg(file_name, ',') = 'j.pdf' from public.document_files where company_id = :'c66'), 'limited HR (0366): reads the papers of his people only');
+delete from public.document_files where document_id = :'dr67';
+insert into public.document_files(company_id, document_id, file_name, mime, size, data) values (:'c66', :'dj67', 'j2.pdf', 'application/pdf', 10, 'JVBERi0xLjQK');
+select t.ok((select count(*) = 2 from public.document_files where document_id = :'dj67'), 'hidden ID (0358): HR adds a file to a document that is already there');
+select t.err($$insert into public.document_files(company_id, document_id, file_name, mime, size, data) values ('$$ || :'c66' || $$', '$$ || :'dr67' || $$', 'x.pdf', 'application/pdf', 10, 'JVBERi0xLjQK')$$, 'row-level security', 'limited HR (0366): not to a document of another branch');
+select set_config('request.jwt.claim.sub', :'u66', false);
+insert into public.document_files(company_id, document_id, file_name, mime, size, data) values (:'c66', :'dr67', 'r2.pdf', 'application/pdf', 10, 'JVBERi0xLjQK');
+select t.ok((select count(*) = 4 from public.document_files where company_id = :'c66'), 'hidden ID (0358): so does HR without a limit, and he sees every paper (none was deleted)');
+reset role; delete from public.field_privacy where company_id = :'c66';
+
 -- 2. the expiry list: the end of probation counted as before (day by day, the slow way, as the reference)
 insert into public.holidays(company_id, day, name) select :'c66', public.riyadh_today() - g, 'عطلة ' || g from generate_series(-10, 170, 9) g on conflict do nothing;
 update public.holidays set branch_ids = array[:'br66'::uuid] where company_id = :'c66' and day = public.riyadh_today() - 8;
