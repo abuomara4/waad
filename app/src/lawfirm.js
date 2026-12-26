@@ -79,10 +79,11 @@ async function firmPortal(me, tab = 'inbox') {
       <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><h2 style="margin:0" data-nt>${esc(me.firm)}</h2>
         <div class="small muted">${esc(tr('بوابة مكاتب المحاماة'))} · <span data-nt>${esc(me.name)}</span> (${esc(tr(me.role === 'manager' ? 'مدير المكتب' : 'محامي المكتب'))}) · ${esc(tr('رمز المكتب'))} <span class="num" dir="ltr">${esc(me.code)}</span></div></div>
         <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="fplg">${LANG === 'en' ? 'عربي' : 'English'}</button><button class="btn sm" id="fpmfa">${esc(tr('التحقق بخطوتين'))}</button>
-          <button class="btn sm" id="fppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="fplo">${esc(tr('تسجيل الخروج'))}</button></div></div>
+          <button class="btn sm" id="fppw">${esc(tr('تغيير كلمة المرور'))}</button><button type="button" class="btn sm" id="adb">${esc(tr('حذف حسابي'))}</button><button class="btn sm" id="fplo">${esc(tr('تسجيل الخروج'))}</button></div></div>
       <p class="small muted">${esc(tr('وعد منصة ربط ولا يقدم رأيا قانونيا. العقد والأتعاب بين مكتبكم والمنشأة مباشرة، وكل فتح لطلب يُسجّل ويراه مدير المكتب.'))}</p>
       <nav class="tabs ctabs" style="margin-bottom:12px">${T.map(([k, t]) => `<a href="#" data-ft="${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="fpb"></div></div></div></div>`;
   $('#fplo').onclick = async () => { await authApi.signOut(); authView('firm'); };
+  $('#adb').onclick = () => accountDeleteBox(null);   // 0363
   $('#fppw').onclick = () => changePasswordView(false);
   $('#fpmfa').onclick = () => mfaSetup(() => firmPortal(me, tab));
   $('#fplg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); firmPortal(me, tab); };

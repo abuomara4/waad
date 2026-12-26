@@ -15,6 +15,8 @@ const STP = (() => {
   // the goods of a handed over order, and the total of the orders picked (in halalas, so no float noise)
   const STOCK = { full: ['خرج من المخزون', 'ok'], part: ['خرج بعضه', 'wait'], none: ['لم يخرج', 'wait'], service: ['لا صنف مخزني', ''] };
   const total = rs => { const h = k => (rs || []).reduce((a, r) => a + Math.round((+r[k] || 0) * 100), 0) / 100; return { n: (rs || []).length, net: h('net'), vat: h('vat'), total: h('total') }; };
+  // the day an earlier delivery's goods leave the books: its own while that is open (from = the first open day), else today
+  const lateDay = (n, t) => n.from && String(n.from).slice(0, 10) > String(n.date).slice(0, 10) ? t : String(n.date).slice(0, 10);
   const why = r => (r || []).map(k => WHY[k] || WHY.fields);
   const canAccept = o => !!o && o.status === 'ready' && !!o.shop_order_id;
   const canFix = o => !!o && ['held', 'unpaid', 'ready'].includes(o.status);
@@ -25,6 +27,6 @@ const STP = (() => {
   }
   // a saved setting that sends something out needs its warehouse, and a person who read the warning
   const setErr = f => f.push_stock && !f.warehouse ? 'اختر المستودع الذي تُرسل كمياته' : !(+f.safety >= 0) ? 'كمية الأمان صفر أو أكثر' : '';
-  return { PLAT, LINK, ORD, PAY, ATT, WHY, ERR, PERR, BACK, STOCK, total, why, canAccept, canFix, sums, setErr };
+  return { PLAT, LINK, ORD, PAY, ATT, WHY, ERR, PERR, BACK, STOCK, total, lateDay, why, canAccept, canFix, sums, setErr };
 })();
 if (typeof module !== 'undefined') module.exports = STP;

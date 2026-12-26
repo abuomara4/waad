@@ -136,5 +136,37 @@ revoke all on function public.cs_rma_buyer(public.cs_rma) from public, anon, aut
 select public.c64_patch('cs_rma_needs_ok', 'r.party_id is not null and public.cp_consumer(r.party_id)', 'public.cs_rma_buyer(r)');
 select public.c64_patch('cs_rma_consumer', 'r.party_id is not null and public.cp_consumer(r.party_id)', 'public.cs_rma_buyer(r)');
 
+-- after the independent review: the approval lists ask for the lock only once the person is named (they ran it on every row), and the
+-- step of the HR manager named in the settings asks what every other step asks: that he is let into this company now (the lock, the
+-- second factor, and that he is still a member)
+do $$ declare d text; begin
+ d := pg_get_functiondef('public.can_act'::regproc);
+ d := replace(d, 'if me is null or not coalesce(public.aal_ok_in(r.company_id), false) or coalesce(', 'if me is null or coalesce(');
+ d := replace(d, 'between g.from_date and g.to_date loop
+    begin', 'between g.from_date and g.to_date loop
+    if not coalesce(public.aal_ok_in(r.company_id), false) then return false; end if;
+    begin');
+ if position('aal_ok_in' in d)=0 then raise 'no'; end if; execute d;
+ d := pg_get_functiondef('public.appr_acts_for'::regproc);
+ d := replace(d, ' or not coalesce(public.aal_ok_in(p.company_id), false) then return null; end if;', ' then return null; end if;');
+ d := replace(d, 'if p.maker = me then return null; end if;', 'if p.maker = me or not coalesce(public.aal_ok_in(p.company_id), false) then return null; end if;');
+ if position('aal_ok_in' in d)=0 then raise 'no2'; end if; execute d;
+end $$;
+do $$ declare d text; begin
+ d := pg_get_functiondef('public.appr_acts_for'::regproc);
+ d := replace(d, 'if p.maker = me or not coalesce(public.aal_ok_in(p.company_id), false) then return null; end if;', 'if p.maker = me then return null; end if;');
+ d := replace(d, 'if (s->''users'') ? me::text then return me::text; end if;', 'if (s->''users'') ? me::text then return case when public.aal_ok_in(p.company_id) then me::text end; end if;');
+ d := replace(d, 'coalesce(dl.to_date, td) loop
+', 'coalesce(dl.to_date, td) loop
+    if not coalesce(public.aal_ok_in(p.company_id), false) then return null; end if;
+');
+ if (length(d)-length(replace(d,'aal_ok_in','')))/9 <> 2 then raise 'no'; end if; execute d;
+ d := pg_get_functiondef('public.can_act_self'::regproc);
+ if position('public.is_member(r.company_id)' in split_part(split_part(d, 'when ''h''', 2), 'when ''f''', 1)) = 0 then
+   d := replace(d, 'c.hr_manager = auth.uid())', 'c.hr_manager = auth.uid()) and public.is_member(r.company_id)'); end if;
+ if position('auth.uid()) and public.is_member(r.company_id)
+' in d)=0 then raise 'no3'; end if; execute d;
+end $$;
+
 drop function public.c64_patch(text, text, text, int);
 notify pgrst, 'reload schema';

@@ -815,12 +815,16 @@ function changePasswordView(forced = true) {
 }
 
 /* ===== onboarding: create a company or join with an invite code ===== */
-// 0363: «حذف حسابي» for a person with no menu: his service ended (co = that company), or he is in no company (co = null)
+// 0363: «حذف حسابي» for a person with no menu: his service ended or his company waits for approval (co = that company), or he is in no company
+// (co = null: nobody's member, an external auditor, a law firm's lawyer). What it says follows account_delete_mine
 async function accountDeleteBox(co) {
   const me = await db.rpc('account_delete_mine', { p_company: co }).catch(e => { toast(e.message); }), rq = me && me.req, live = rq && ['open', 'approved'].includes(rq.status); if (!me) return;
-  modal(tr('حذف حسابي'), live ? `<p>${esc(tr('وصل طلبك وهو قيد المعالجة'))}${rq.run ? ` · ${esc(tr('يُحذف في'))}: ${fdate(rq.run)}` : ''}</p>`
-    : `<p>${esc(tr('يُمسح بريدك واسمك وكلمة مرورك وجلساتك من حساب الدخول بعد 7 أيام، وتستطيع التراجع قبلها.'))}</p>${co ? `<p class="small muted">${esc(tr('توافق منشأتك أولا، وتبقى سجلات عملك واسمك فيها ما دام النظام يلزمها بحفظها.'))}</p>` : ''}`,
-    { ok: live ? 'التراجع عن الطلب' : 'طلب حذف حسابي', onOk: async () => { await db.rpc(live ? 'account_delete_cancel' : 'account_delete_request', { p_company: co }); toast(tr(live ? 'أُلغي الطلب' : 'أُرسل طلبك')); } });
+  const waad = me.owner && !me.goes, sent = waad && me.ticket && me.ticket.status === 'open', p = (t, c = 'small muted') => `<p class="${c}">${esc(tr(t))}</p>`;
+  const more = waad ? [] : co ? [me.goes ? 'تُحذف معه منشأتك التي تنتظر التفعيل وما أدخلته فيها.' : me.pending ? 'يبقى اسمك أو بريدك في سجلات المنشأة أمام ما فعلته فيها.' : 'توافق منشأتك أولا، وتبقى سجلات عملك واسمك فيها ما دام النظام يلزمها بحفظها.']
+    : [me.audit && 'ينتهي اطلاعك على دفاتر المنشآت، ويبقى بريدك وما اطلعت عليه في سجلها.', me.firm && 'ينتهي دخولك إلى بوابة مكتبك، ويبقى اسمك في رسائلك مع المنشآت.', me.firm_last && 'أنت المدير الوحيد لمكتبك. عيّن مديرا آخر قبل ذلك، أو يعيّنه فريق وعد بطلب من المكتب.', 'إذا عملت في منشأة من قبل، يبقى اسمك أو بريدك في سجلاتها أمام ما اعتمدته أو عدّلته.'].filter(Boolean);
+  modal(tr('حذف حسابي'), live || sent ? `<p>${esc(tr('وصل طلبك وهو قيد المعالجة'))}${live && rq.run ? ` · ${esc(tr('يُحذف في'))}: ${fdate(rq.run)}` : ''}</p>`
+    : p(waad ? 'أنت المالك الوحيد: حسابك وبيانات منشأتك تُحذف معا، وينفذ الطلب فريق وعد.' : 'يُمسح بريدك واسمك وكلمة مرورك وجلساتك من حساب الدخول بعد 7 أيام، وتستطيع التراجع قبلها.', '') + more.map(t => p(t)).join(''),
+    { ok: sent ? 'إغلاق' : live ? 'التراجع عن الطلب' : 'طلب حذف حسابي', onOk: async () => { if (sent) return; await db.rpc(live ? 'account_delete_cancel' : 'account_delete_request', { p_company: co }); toast(tr(live ? 'أُلغي الطلب' : 'أُرسل طلبك')); } });
 }
 function endedView(co) {
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('انتهت خدمتك في المنشأة'))}</h2>
@@ -1204,8 +1208,8 @@ function pendingView() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="pchk">${esc(tr('تحقق مرة ثانية'))}</button>
       <a class="btn" href="${SITE_URL}contact.html#contact" target="_blank" rel="noopener">${esc(tr('تواصل معنا'))}</a><button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button></div>
     ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(c.name)}</button>`).join(' ')}</p>` : ''}</div>
-    <p class="muted small" style="text-align:center">${langBtn('linkbtn')}</p></div></div>`;
-  $('#pchk').onclick = () => boot();
+    <p class="muted small" style="text-align:center">${langBtn('linkbtn')} · <a href="#" id="adb">${esc(tr('حذف حسابي'))}</a></p></div></div>`;
+  $('#pchk').onclick = () => boot(); $('#adb').onclick = e => { e.preventDefault(); accountDeleteBox(S.cid); };   // 0363
   document.querySelectorAll('[data-pco]').forEach(b => b.onclick = () => afterRest(() => switchCompany(b.dataset.pco, '#/home')));
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
   $('#lg').onclick = () => langPick();
