@@ -15,4 +15,8 @@ sql.match(/err in \(([^)]*)\)/)[1].match(/\w+/g).forEach(k => ok(!!S.ERR[k], 'ev
 ok(S.why(['items', 'zzz']).length === 2 && S.why(null).length === 0, 'an unknown reason still says something');
 ok(S.canAccept({ status: 'ready', shop_order_id: 'x' }) && !S.canAccept({ status: 'held', shop_order_id: 'x' }) && !S.canAccept(null), 'only a ready order is accepted');
 ok(S.setErr({ push_stock: true, warehouse: '' }) && !S.setErr({ push_stock: true, warehouse: 'w', safety: '0' }) && S.setErr({ safety: '-1' }), 'settings are checked before saving');
+r = S.total([{ net: 0.1, vat: 0.02, total: 0.12 }, { net: 0.2, vat: 0.03, total: 0.23 }, { net: 590, vat: 88.5, total: 678.5 }]);
+ok(r.n === 3 && r.net === 590.3 && r.vat === 88.55 && r.total === 678.85 && S.total(null).n === 0, 'the picked orders add up to the halala', r);
+const sql63 = fs.readFileSync(__dirname + '/../../supabase/migrations/0365_store_stock_issue.sql', 'utf8');
+['full', 'part', 'none', 'service'].forEach(k => ok(sql63.includes("'" + k + "'") && !!S.STOCK[k], 'every stock state has its words: ' + k));
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
