@@ -1054,6 +1054,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد احتساب التذاكر المفتوحة	Recalculate open tickets
 أعد احتساب المسير المسودة ليظهر أثره	Recalculate the draft payroll to see its effect
 أعد احتساب المسير ليدخلوا فيه	Recalculate the payroll so that they are in it
+أعد احتساب بنده أولا	Recalculate the line first
 أعد الإرسال	Send again
 أعد الإرسال الآن	Resend now
 أعد الاختبار	Retake the quiz
@@ -3314,6 +3315,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن لم تكن لها مهام	if it has no tasks
 إن لم تكن متأكدا فاسأل محاسبك	ask your accountant if you are not sure
 إن لم تُصرف أيامهم خارج وعد فاصرفها بمسير خارج الدورة	If their days were not paid outside Waad, pay them with an off-cycle run
+إن لم تُصرف بمسير اليومية فاصرفها بمسير خارج الدورة	If they were not paid by the weekly payroll, pay them with an off-cycle run
 إن لم يظهر النص في لينكدإن فألصقه	If the text does not appear on LinkedIn, paste it
 إن لم يكن بريد المنشأة مضبوطا تُحفظ النسخة برابطها هنا لترسلها بنفسك	If the company mailbox is not set up, the copy is kept here with its link for you to send yourself
 إن لم يكن بريدك فلا تؤكده	If it is not yours, do not confirm it
@@ -9906,6 +9908,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المبلغ المعتمد غير المصروف	Approved and unpaid amount
 المبلغ المعتمد للبند بين صفر ومبلغه	The approved amount of a line is between zero and its amount
 المبلغ الممنوح	Amount granted
+المبلغ بأجرهم الشهري	The amount is by the monthly wage
 المبلغ بالشبكة	Amount by card
 المبلغ بالعملة	Amount in currency
 المبلغ بعد القرار	Amount after the decision
@@ -12865,9 +12868,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بنود جديدة تُضاف للعقد عند الاعتماد	New items added to the contract on approval
 بنود حرجة غير مطابقة	Critical items not compliant
 بنود رقابية عُرضت على المجلس	Control items put to the board
+بنود رواتب اعتُمدت كما هي بسبب	Payroll lines approved as they are, with a reason
 بنود عليها ملاحظات	Lines with comments
 بنود غير مصنفة	Unclassified lines
 بنود غير نقدية أخرى	Other non-cash items
+بنود فيها ما حُسب مرتين	Lines with something counted twice
 بنود كشفه	Items on its statement
 بنود لا تساوي مخالصة معتمدة	Lines that do not equal an approved settlement
 بنود لم تُسلَّم بعد	Lines not delivered yet
@@ -13711,6 +13716,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تحميل المزيد	Load more
 تحميلها على الموظف يحتاج موافقته الكتابية قبل أي خصم من راتبه	charging it to the employee needs his written agreement before any deduction from his pay
 تحولوا إلى عملاء	Became customers
+تحولوا من الأجر الشهري إلى اليومي خلال الشهر	Moved from monthly to daily pay during the month
 تحويل	Convert
 تحويل أو شبكة إلى البنك	Transfer or card to the bank
 تحويل إضافي يوم	Overtime converted on
@@ -14690,6 +14696,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيّر سعر	The price changed for
 تغيّر صافي	Net pay changed for
 تغيّر في المتجر وينتظر المراجعة	Changed in the store and waits for review
+تغيّر ما دخل من بنده في مسير آخر	What another payroll holds of this line has changed
 تغيّر مجموع الطلب في المتجر بعد قبوله	The order's total changed in the store after acceptance
 تغيّر نسبة الملكية	Ownership change
 تغيّر نسبة الملكية دون فقد السيطرة	Ownership changes without loss of control
@@ -15763,6 +15770,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم اعتمدها من	then approve it from
 ثم افتح الرابط مرة أخرى	then open the link again
 ثم افتحه من أيقونته وفعّل التنبيهات	then open it from its icon and turn notifications on
+ثم اكتب السبب لما يبقى	then write the reason for what remains
 ثم الأرصدة الافتتاحية في تاريخ البدء	then the opening balances at the start date
 ثم الأقرب زيارة إلى هذا العميل بخط مستقيم	then the nearest other visit to this customer in a straight line
 ثم الأقل حملا في اليوم	then the lowest load that day
@@ -17899,6 +17907,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجعه مع محاسبك	Go over it with your accountant
 راجعه مع محاسبكم	Review it with your accountant
 راجعه مع مسؤول السلامة لديك	review it with your safety officer
+راجعه من جديد ثم اكتب السبب	review it again, then write the reason
 راجعه يدويا	check it by hand
 راجعها	Checked by
 راجعها ثم احفظ	check them, then save
@@ -23261,6 +23270,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 كان	was
 كان إجماليها	Its total was
 كان الراتب والمزايا مناسبة	The salary and benefits were suitable
+كان غيرك يعمل على السجل نفسه في اللحظة نفسها	Somebody else was working on the same record at the same moment
 كان منجزا	it was already done
 كان هذا تمرين توعية	This was an awareness drill
 كان هذا تمرين توعية من إدارة التقنية	This was an awareness drill by the IT department
@@ -30501,6 +30511,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وأي مبلغ إلزامي آخر تضيفه أنت إلى السعر	and any other compulsory amount is added to the price by you
 وأي مستند استعمله	and which document used it.
 وأيام العمل الضائعة	and working days lost
+وأيامهم قبل أول أسبوع ليست في أي مسير	and their days before the first week are in no payroll
 وأين	and where
 وأين ضاع الباقي	and where the rest was lost
 وإثبات الإنجاز بتوقيع العميل أو صورة	and proof of completion by the customer's signature or a photo
@@ -31082,6 +31093,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتبقى سجلات عملك واسمك فيها ما دام النظام يلزمها بحفظها	and your work records and your name in them stay for as long as the law obliges it to keep them
 وتبقى طلبات الصيانة	and the repair requests stay
 وتبقى عليه	and they stay on him
+وتبقى كما هي بقرار الموارد البشرية	and kept as they are by HR's decision
 وتبقى لدى المنشأة	and remain with the company
 وتبقى مظاريف غير المجتازين مختومة	and the envelopes of those who did not pass stay sealed
 وتبقى مفتوحة حتى يُعتمد أول مسير أو يحل هذا التاريخ	and it stays open until the first payroll is approved or this date comes
@@ -31984,6 +31996,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولم يحدث أي ضرر	and no harm was done
 ولم يشترها هو بعد	that this customer has not bought yet
 ولم يُحدد نظامهم	and whose system is not set
+ولم يُحفظ شيء	and nothing was saved
 ولم يُقرأ نصه	but its text was not read
 ولماذا	and why
 ولمسح قيمة اكتب	to clear a value write
@@ -32288,8 +32301,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويجمع وعد إيرادات كل قطاع ومصروفاته وأصوله والتزاماته من القيود	and Waad adds up each segment's revenue, expenses, assets and liabilities from the entries
 ويجوز حسم الديون المستحقة بسبب العمل كرصيد السلف	work-related debts such as outstanding advances may be deducted
 ويجوز شهر إضافي بدون أجر	plus an optional unpaid month
-ويحتاج المسير اعتماد الموارد البشرية والمالية من جديد	The payroll needs HR's and finance's approval again
 ويحتاج الاستخدام بعدها قرارا آخر	and use after it needs another decision
+ويحتاج المسير اعتماد الموارد البشرية والمالية من جديد	The payroll needs HR's and finance's approval again
 ويحتاج ذلك صلاحية الإشعارات الدائنة	this needs the credit-note permission
 ويحتاج متابعة من	needs follow-up from
 ويحتفظ كل جزاء بنسخة اللائحة التي استند إليها	and each penalty keeps the version of the regulation it rested on

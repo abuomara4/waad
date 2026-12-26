@@ -118,23 +118,30 @@ select pg_temp.p78('payroll_carry_due', $a$where w.employee_id = p_emp), 0) - pu
     - coalesce((select sum(l.carry_in) from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = p_emp and r.status <> 'draft' and make_date(r.year, r.month, 1) >= p_before), 0))$n$);
 -- a closed line closes every day it counted, also those before its own month
 select pg_temp.p78('att_day_locked', $a$p_day between coalesce(r.att_from, make_date(r.year, r.month, 1))$a$, $n$p_day between least(coalesce(r.att_from, make_date(r.year, r.month, 1)), l.ot_from)$n$);
+-- (and after its end: a line that went on to the first day of a later month approved before it)
+select pg_temp.p78('att_day_locked', $a$and least(coalesce(r.att_to, (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date),$a$, $n$and least(case when l.ot_from is not null and l.att_through > r.att_to then l.att_through else coalesce(r.att_to, (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date) end,$n$);
 
--- HR's word for one person of a draft: his line is approved as it is, with the reason. It holds for that net only
+-- HR's word for one person of a draft: his line is approved as it is, with the reason. One row for each thing counted twice that the word was given for: its kind, its
+-- record, its amount. Anything new or changed asks again. The rows stay with the payroll after its approval, and in the audit log
 create table if not exists public.payroll_line_words (
+  id uuid primary key default gen_random_uuid(),
   run_id uuid not null references public.payroll_runs(id) on delete cascade,
   employee_id uuid not null references public.employees(id) on delete cascade,
   company_id uuid not null references public.companies(id) on delete cascade,
-  net numeric not null, reason text not null, by_user uuid, by_name text, at timestamptz not null default now(),
-  primary key (run_id, employee_id));
+  why text not null, ref text not null, amount numeric not null, qty numeric, month text, net numeric not null, reason text not null, by_user uuid, by_name text, at timestamptz not null default now(),
+  unique (run_id, employee_id, why, ref));
 create index if not exists payroll_line_words_co on public.payroll_line_words(company_id); create index if not exists payroll_line_words_emp on public.payroll_line_words(employee_id);
 alter table public.payroll_line_words enable row level security; revoke all on public.payroll_line_words from public, anon, authenticated;
 drop trigger if exists a0_ro_guard on public.payroll_line_words;
 create trigger a0_ro_guard before insert or update or delete on public.payroll_line_words for each row execute function public.ro_guard();
+drop trigger if exists audit_payroll_line_words on public.payroll_line_words;
+create trigger audit_payroll_line_words after insert or update or delete on public.payroll_line_words for each row execute function public.audit_trigger();
 
--- the people of a draft whose line holds what an approved payroll has taken, or an amount without its mark: attendance days (att), wage days paid with the month before
--- or by it (days), a week paid by the weekly payroll (week), fines, advances, loans, returned or back-dated amounts (retro), earlier unpaid or sick days (prev), a
--- shortfall (carry). Set by set: it is asked at every signature. Only runs near the days of this draft are read
-create or replace function public.payroll_stale_rows(p_run uuid) returns table(employee_id uuid, why text) language plpgsql stable security definer set search_path = public as $$
+-- what the lines of a draft hold that an approved payroll has taken, or that has no mark of its own, one row for each: overtime (att_ot), lateness (att_late) and absence
+-- (att_abs) of days counted elsewhere, or a line whose days no longer say (att); wage days paid with the month before or by it (days); a week paid by the weekly payroll
+-- (week); fines; advances; loans; returned or back-dated amounts (retro); earlier unpaid or sick days (prev); a shortfall (carry). ref = the record it concerns, amount =
+-- what is counted twice, month = the payroll that took it. Set by set: it is asked at every signature. Only runs near the days of this draft are read
+create or replace function public.payroll_stale_items(p_run uuid) returns table(employee_id uuid, why text, ref text, amount numeric, qty numeric, month text) language plpgsql stable security definer set search_path = public as $$
 declare r public.payroll_runs; ms date; me date; pp record; lo date;
 begin
   select * into r from public.payroll_runs where id = p_run; if r.status is distinct from 'draft' then return; end if;
@@ -142,58 +149,109 @@ begin
   select (date_trunc('month', least(min(x.ot_from), pp.ps)) - interval '2 months')::date into lo from public.payroll_lines x where x.run_id = p_run;
   return query
   with l as materialized (select x.*, coalesce(x.calc_at, r.prepared_at) c_at from public.payroll_lines x where x.run_id = p_run and not x.calc_pending),
-  o0 as materialized (select x.employee_id e, make_date(o_.year, o_.month, 1) m, o_.approved_at ap, x.carry_in, x.absence_prev_days up, x.sick_prev sp, x.arrears_days ad, x.ot_from, o_.att_from, x.ot_from is not null and x.ot_from > x.att_through nil,
+  o0 as materialized (select o_.id::text rid, x.employee_id e, make_date(o_.year, o_.month, 1) m, o_.approved_at ap, x.carry_in, x.absence_prev_days up, x.sick_prev sp, x.arrears_days ad, x.arrears - x.retro aa, x.ot_from, o_.att_from, x.ot_from is not null and x.ot_from > x.att_through nil,
       coalesce(x.att_through, least(coalesce(o_.att_to, (make_date(o_.year, o_.month, 1) + interval '1 month - 1 day')::date), (o_.approved_at at time zone 'Asia/Riyadh')::date)) t
       from public.payroll_runs o_ join public.payroll_lines x on x.run_id = o_.id where o_.company_id = r.company_id and o_.status <> 'draft' and make_date(o_.year, o_.month, 1) >= lo
-    union all select f_.employee_id, date_trunc('month', f_.end_date)::date, f_.approved_at, 0, 0, 0, 0, (f_.data->'last'->>'from')::date, null, false, f_.end_date from public.final_settlements f_ where f_.company_id = r.company_id and f_.status in ('approved', 'paid') and f_.end_date >= lo and f_.data->'last'->>'from' is not null),
+    union all select f_.id::text, f_.employee_id, date_trunc('month', f_.end_date)::date, f_.approved_at, 0, 0, 0, 0, 0, (f_.data->'last'->>'from')::date, null, false, f_.end_date from public.final_settlements f_ where f_.company_id = r.company_id and f_.status in ('approved', 'paid') and f_.end_date >= lo and f_.data->'last'->>'from' is not null),
   -- a line from before 0375 kept no first day: it went on from the day after the last one counted before it
   o as materialized (select o0.*, coalesce(o0.ot_from, least(coalesce(o0.att_from, o0.m), max(o0.t) over (partition by o0.e order by o0.m rows between unbounded preceding and 1 preceding) + 1)) f from o0),
-  n as (select l.employee_id e, coalesce(l.ot_from, least(pp.ps, (select max(o.t) + 1 from o where o.e = l.employee_id and o.m < ms and o.ap <= l.c_at))) f, l.att_through t from l where l.att_ot_hours + l.late_min + l.att_absent_days > 0),
+  n as materialized (select l.*, coalesce(l.ot_from, least(pp.ps, (select max(o.t) + 1 from o where o.e = l.employee_id and o.m < ms and o.ap <= l.c_at))) nf from l where l.att_ot_hours + l.late_min + l.att_absent_days > 0),
+  ov as materialized (select n.employee_id e, o.rid, o.m, greatest(o.f, n.nf) f, least(o.t, n.att_through) t from n join o on o.e = n.employee_id and not o.nil and o.f <= n.att_through and o.t >= n.nf),
+  -- the days that meet, person by person; as ranges, for looking every day up in the list of everybody took 22 s when 5,000 people met at once
+  k as materialized (select n.*, q.rf, q.mo, q.mr, d.dot, d.dlt, d.cot, d.clt from n join (select ov.e, string_agg(ov.rid || ' ' || ov.f || ' ' || ov.t, ',' order by ov.f, ov.rid) rf, to_char(max(ov.m), 'YYYY-MM') mo, range_agg(daterange(ov.f, ov.t, '[]')) mr from ov group by 1) q on q.e = n.employee_id
+     left join lateral (select range_agg(daterange(coalesce(wl.pay_from, w.week_start), coalesce(wl.pay_to, w.week_end), '[]')) wk from public.wage_week_lines wl join public.wage_weeks w on w.id = wl.week_id where wl.employee_id = n.employee_id and w.status <> 'draft' and wl.gross > 0) y on true
+     cross join lateral (select coalesce(sum(a.ot_min) filter (where a.day <@ q.mr), 0) dot, coalesce(sum(a.late_min) filter (where a.day <@ q.mr), 0) dlt, coalesce(sum(a.ot_min), 0) cot, coalesce(sum(a.late_min), 0) clt
+       from public.attendance a where a.employee_id = n.employee_id and a.day between n.nf and n.att_through and (y.wk is null or not a.day <@ y.wk) offset 0) d),
   z as (
-  select n.e, 'att' w from n where exists(select 1 from o where o.e = n.e and not o.nil and o.f <= n.t and o.t >= n.f)
+  select k.employee_id e, 'att' w, k.rf rf, k.overtime + k.late_deduction + k.att_absence am, null::numeric qt, k.mo mo from k where round(k.cot / 60.0, 2) <> k.att_ot_hours or k.clt <> k.late_min
   union all
-  select l.employee_id, 'days' from l where exists(select 1 from o where o.e = l.employee_id and o.m = (ms + interval '1 month')::date and o.ad > 0)
+  select k.employee_id, 'att_ot', k.rf, round(k.overtime * k.att_ot_hours / nullif(k.att_ot_hours + k.overtime_hours, 0) * k.dot / k.cot, 2), round(k.dot / 60.0, 2), k.mo from k where k.dot > 0 and k.cot > 0 and round(k.cot / 60.0, 2) = k.att_ot_hours
   union all
-  select l.employee_id, 'days' from l join public.employees e on e.id = l.employee_id left join lateral public.prev_days_due(l.employee_id, ms, false) k on true where l.arrears_days > coalesce(k.days, 0)
+  select k.employee_id, 'att_late', k.rf, round(k.late_deduction * k.dlt / k.clt, 2), k.dlt, k.mo from k where k.dlt > 0 and k.clt > 0 and k.clt = k.late_min and k.late_deduction > 0
   union all
-  select l.employee_id, 'week' from l join public.wage_week_lines wl on wl.employee_id = l.employee_id and wl.gross > 0 join public.wage_weeks w on w.id = wl.week_id and w.status <> 'draft' and w.approved_at > l.c_at and w.week_end >= least(pp.ps, l.ot_from) and w.week_start <= me
+  select k.employee_id, 'att_abs', k.rf, round(k.att_absence * least(1, g.n / k.att_absent_days), 2), g.n, k.mo from k cross join lateral (select count(*)::numeric n from public.att_month_days(k.employee_id, k.nf, k.att_through) d_ where d_ <@ k.mr) g
+     where k.att_absent_days > 0 and k.att_absence > 0 and g.n > 0
   union all
-  select l.employee_id, 'retro' from l where abs(l.retro - coalesce((select sum(i.amount) from public.pay_retro_items i where i.settled_run = p_run and i.employee_id = l.employee_id and i.status = 'approved'), 0)) > 0.004
+  select l.employee_id, 'days', 'later ' || o.rid, o.aa, o.ad, to_char(o.m, 'YYYY-MM') from l join o on o.e = l.employee_id and o.m = (ms + interval '1 month')::date and o.ad > 0
   union all
-  select distinct p.employee_id, 'fine' from public.penalty_deductions d join public.penalties p on p.id = d.penalty_id where d.run_id = p_run
-     and d.amount + (select coalesce(sum(z.amount), 0) from public.penalty_deductions z join public.payroll_runs y on y.id = z.run_id where z.penalty_id = p.id and y.status <> 'draft') > p.fine + 0.004
+  select l.employee_id, 'days', 'before', round((l.arrears - l.retro) * (l.arrears_days - coalesce(d.days, 0)) / l.arrears_days, 2), l.arrears_days - coalesce(d.days, 0), to_char(ms - 1, 'YYYY-MM') from l left join lateral public.prev_days_due(l.employee_id, ms, false) d on true where l.arrears_days > coalesce(d.days, 0)
   union all
-  select l.employee_id, 'fine' from l left join (select p.employee_id e, sum(d.amount) a from public.penalty_deductions d join public.penalties p on p.id = d.penalty_id where d.run_id = p_run group by 1) k on k.e = l.employee_id where abs(l.penalty_fine - coalesce(k.a, 0)) > 0.004
+  select l.employee_id, 'week', w.id::text, wl.gross, wl.days, to_char(w.week_start, 'YYYY-MM') from l join public.wage_week_lines wl on wl.employee_id = l.employee_id and wl.gross > 0 join public.wage_weeks w on w.id = wl.week_id and w.status <> 'draft' and w.approved_at > l.c_at and w.week_end >= least(pp.ps, l.ot_from) and w.week_start <= me
   union all
-  select l.employee_id, 'loan' from l left join (select q.employee_id e, sum(d.amount) a, bool_or(public.advance_remaining(q.id) < -0.004) v from public.advance_deductions d join public.requests q on q.id = d.request_id where d.run_id = p_run group by 1) k on k.e = l.employee_id
-     where abs(l.advance - coalesce(k.a, 0)) > 0.004 or k.v
+  select l.employee_id, 'retro', coalesce((select md5(string_agg(i.id::text, ',' order by i.id)) from public.pay_retro_items i where i.employee_id = l.employee_id and i.status = 'approved'), '-'), l.retro - coalesce(i_.a, 0), null, (select to_char(max(make_date(y.year, y.month, 1)), 'YYYY-MM') from public.pay_retro_items i join public.payroll_runs y on y.id = i.settled_run where i.employee_id = l.employee_id and i.status = 'approved' and i.settled_run <> p_run)
+     from l left join lateral (select sum(i.amount) a from public.pay_retro_items i where i.settled_run = p_run and i.employee_id = l.employee_id and i.status = 'approved') i_ on true where abs(l.retro - coalesce(i_.a, 0)) > 0.004
   union all
-  select a.employee_id, 'adv' from public.leave_advance_takes k join public.leave_advances a on a.id = k.advance_id where k.run_id = p_run and k.amount > a.amount - public.leave_advance_taken(a.id) + 0.004
+  select p.employee_id, 'fine', p.id::text, least(d.amount, d.amount + q.a - p.fine), null, q.mo from public.penalty_deductions d join public.penalties p on p.id = d.penalty_id
+     cross join lateral (select coalesce(sum(x.amount), 0) a, to_char(max(make_date(y.year, y.month, 1)), 'YYYY-MM') mo from public.penalty_deductions x join public.payroll_runs y on y.id = x.run_id where x.penalty_id = p.id and y.status <> 'draft') q
+     where d.run_id = p_run and d.amount + q.a > p.fine + 0.004
   union all
-  select a.employee_id, 'adv' from public.housing_adv_takes k join public.housing_advances a on a.id = k.advance_id where k.run_id = p_run and k.amount > a.amount - public.housing_adv_taken(a.id) + 0.004
+  select l.employee_id, 'fine', 'sum', l.penalty_fine - coalesce(q.a, 0), null, null from l left join (select p.employee_id e, sum(d.amount) a from public.penalty_deductions d join public.penalties p on p.id = d.penalty_id where d.run_id = p_run group by 1) q on q.e = l.employee_id where abs(l.penalty_fine - coalesce(q.a, 0)) > 0.004
   union all
-  select l.employee_id, 'prev' from l where l.absence_prev_days > 0 and l.absence_prev_days > public.unpaid_leave_undeducted(l.employee_id, ms) - (select coalesce(sum(o.up), 0) from o where o.e = l.employee_id and o.m > ms) + 0.004
+  select l.employee_id, 'loan', 'sum', l.advance - coalesce(q.a, 0), null, null from l left join (select q_.employee_id e, sum(d.amount) a from public.advance_deductions d join public.requests q_ on q_.id = d.request_id where d.run_id = p_run group by 1) q on q.e = l.employee_id where abs(l.advance - coalesce(q.a, 0)) > 0.004
   union all
-  select l.employee_id, 'prev' from l where l.sick_prev > 0 and l.sick_prev > (select s_.amount from public.sick_undeducted(l.employee_id, ms) s_) - (select coalesce(sum(o.sp), 0) from o where o.e = l.employee_id and o.m > ms) + 0.004
+  select q.employee_id, 'loan', q.id::text, least(d.amount, -public.advance_remaining(q.id)), null, null from public.advance_deductions d join public.requests q on q.id = d.request_id where d.run_id = p_run and public.advance_remaining(q.id) < -0.004
   union all
-  select l.employee_id, 'carry' from l where l.carry_in > 0 and l.carry_in > public.payroll_carry_due(l.employee_id, ms) + 0.004)
-  select z.e, z.w from z where not exists(select 1 from public.payroll_line_words d join l on l.employee_id = d.employee_id where d.run_id = p_run and d.employee_id = z.e and d.net = l.net);
+  select a.employee_id, 'adv', a.id::text, least(x.amount, x.amount + public.leave_advance_taken(a.id) - a.amount), null, null from public.leave_advance_takes x join public.leave_advances a on a.id = x.advance_id where x.run_id = p_run and x.amount > a.amount - public.leave_advance_taken(a.id) + 0.004
+  union all
+  select a.employee_id, 'adv', a.id::text, least(x.amount, x.amount + public.housing_adv_taken(a.id) - a.amount), null, null from public.housing_adv_takes x join public.housing_advances a on a.id = x.advance_id where x.run_id = p_run and x.amount > a.amount - public.housing_adv_taken(a.id) + 0.004
+  union all
+  select l.employee_id, 'prev', 'unpaid', round(l.absence * least(l.absence_prev_days, l.absence_prev_days - q.d) / (l.absence_days + l.absence_prev_days), 2), least(l.absence_prev_days, l.absence_prev_days - q.d), null from l
+     cross join lateral (select public.unpaid_leave_undeducted(l.employee_id, ms) - (select coalesce(sum(o.up), 0) from o where o.e = l.employee_id and o.m > ms) d) q where l.absence_prev_days > 0 and l.absence_prev_days > q.d + 0.004
+  union all
+  select l.employee_id, 'prev', 'sick', least(l.sick_prev, round(l.sick_prev - q.a, 2)), null, null from l
+     cross join lateral (select (select s_.amount from public.sick_undeducted(l.employee_id, ms) s_) - (select coalesce(sum(o.sp), 0) from o where o.e = l.employee_id and o.m > ms) a) q where l.sick_prev > 0 and l.sick_prev > q.a + 0.004
+  union all
+  select l.employee_id, 'carry', 'sum', least(l.carry_in, l.carry_in - q.d), null, null from l cross join lateral (select public.payroll_carry_due(l.employee_id, ms) d) q where l.carry_in > 0 and l.carry_in > q.d + 0.004)
+  select z.e, z.w, z.rf, coalesce(z.am, 0), z.qt, z.mo from z;
 end $$;
--- the way out that is always there: HR says why this line stays as it is, and the payroll goes on for everybody
-create or replace function public.payroll_line_accept(p_run uuid, p_emp uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
-declare r public.payroll_runs; v numeric;
+-- without those HR has given a word for: the same kind, record and amount, on a line whose net has not moved since
+create or replace function public.payroll_stale_rows(p_run uuid) returns table(employee_id uuid, why text) language sql stable security definer set search_path = public as $$
+  select i.employee_id, i.why from public.payroll_stale_items(p_run) i
+   where not exists(select 1 from public.payroll_line_words d join public.payroll_lines l on l.run_id = d.run_id and l.employee_id = d.employee_id and l.net = d.net where d.run_id = p_run and d.employee_id = i.employee_id and d.why = i.why and d.ref = i.ref and d.amount = i.amount) $$;
+-- the same for the screen: whoever is refused, with each thing and its amount; and the words given, with who gave them and why. After the approval the words stay readable
+create or replace function public.payroll_words_data(p_run uuid, p_lim boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  with r as (select company_id c, status from public.payroll_runs where id = p_run),
+  i as materialized (select x.*, w.id wid from public.payroll_stale_items(p_run) x left join (public.payroll_line_words w join public.payroll_lines l on l.run_id = w.run_id and l.employee_id = w.employee_id and l.net = w.net)
+      on w.run_id = p_run and w.employee_id = x.employee_id and w.why = x.why and w.ref = x.ref and w.amount = x.amount),
+  v as (select * from i where not p_lim or ((select c from r), i.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))
+  select jsonb_build_object(
+    'stale', coalesce((select jsonb_agg(z.j) from (select jsonb_build_object('emp', v.employee_id, 'why', jsonb_agg(distinct v.why), 'items', jsonb_agg(jsonb_build_object('why', v.why, 'ref', v.ref, 'amount', v.amount, 'qty', v.qty, 'month', v.month, 'said', v.wid is not null) order by v.why, v.ref)) j
+        from v group by v.employee_id having bool_or(v.wid is null)) z), '[]'),
+    'words', coalesce((select jsonb_agg(z.j order by z.a) from (select min(w.at) a, jsonb_build_object('emp', w.employee_id, 'reason', w.reason, 'by', w.by_name, 'at', min(w.at), 'items', jsonb_agg(jsonb_build_object('why', w.why, 'amount', w.amount, 'qty', w.qty, 'month', w.month) order by w.why, w.ref)) j
+        from public.payroll_line_words w where w.run_id = p_run and ((select status from r) <> 'draft' or w.id in (select v.wid from v)) and (not p_lim or (w.company_id, w.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) group by w.employee_id, w.reason, w.by_name) z), '[]')) $$;
+revoke all on function public.payroll_stale_items(uuid), public.payroll_words_data(uuid, boolean) from public, anon, authenticated;
+-- the way out that is always there: HR says why this line stays as it is, and the payroll goes on for everybody. Only after a recalculation has shown that it does not settle
+-- the matter, and only for the things HR was shown (p_items, as payroll_check gave them)
+create or replace function public.payroll_line_accept(p_run uuid, p_emp uuid, p_reason text, p_items jsonb default null) returns void language plpgsql security definer set search_path = public as $$
+declare r public.payroll_runs; v numeric; v2 numeric; a jsonb; b jsonb;
 begin
-  perform public.emps_scope_need(array[p_emp]); select * into r from public.payroll_runs where id = p_run for update;
+  perform public.emps_scope_need(array[p_emp]); perform public.pay_lock((select z_.company_id from public.payroll_runs z_ where z_.id = p_run)); select * into r from public.payroll_runs where id = p_run for update;
   if r.id is null or not coalesce(public.has_role(r.company_id, array['hr','admin','owner']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   perform public.fp_need(r.company_id, array['pay'], p_emp); perform public.not_own_pay(r.company_id, p_emp);
   if r.status <> 'draft' then raise exception 'المسير معتمد ولا يمكن تعديله'; end if;
   if length(btrim(coalesce(p_reason, ''))) < 5 then raise exception 'اكتب سبب اعتماد بنده كما هو'; end if;
   if not exists(select 1 from public.payroll_stale_rows(p_run) s where s.employee_id = p_emp) then raise exception 'اختيار غير صحيح'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('why', i.why, 'ref', i.ref, 'amount', i.amount) order by i.why, i.ref), '[]') into a from public.payroll_stale_items(p_run) i where i.employee_id = p_emp;
   select l.net into v from public.payroll_lines l where l.run_id = p_run and l.employee_id = p_emp;
-  insert into public.payroll_line_words(run_id, employee_id, company_id, net, reason, by_user, by_name) values (p_run, p_emp, r.company_id, v, left(btrim(p_reason), 500), (select auth.uid()), public.signer_name(r.company_id))
-    on conflict (run_id, employee_id) do update set net = excluded.net, reason = excluded.reason, by_user = excluded.by_user, by_name = excluded.by_name, at = now();
+  perform public.payroll_refresh(p_run, array[p_emp]);                         -- what a recalculation settles needs no word; refused = nothing of this stays
+  select coalesce(jsonb_agg(jsonb_build_object('why', i.why, 'ref', i.ref, 'amount', i.amount) order by i.why, i.ref), '[]') into b from public.payroll_stale_items(p_run) i where i.employee_id = p_emp;
+  select l.net into v2 from public.payroll_lines l where l.run_id = p_run and l.employee_id = p_emp;
+  if a is distinct from b or v is distinct from v2 then raise exception 'أعد احتساب بنده أولا، ثم اكتب السبب لما يبقى' using errcode = '55000'; end if;
+  if (select coalesce(jsonb_agg(jsonb_build_object('why', y->>'why', 'ref', y->>'ref', 'amount', (y->>'amount')::numeric) order by y->>'why', y->>'ref'), '[]') from jsonb_array_elements(case when jsonb_typeof(p_items) = 'array' then p_items else '[]' end) y) is distinct from b then
+    raise exception 'تغيّر ما دخل من بنده في مسير آخر: راجعه من جديد ثم اكتب السبب' using errcode = '55000'; end if;
+  delete from public.payroll_line_words where run_id = p_run and employee_id = p_emp;
+  insert into public.payroll_line_words(run_id, employee_id, company_id, why, ref, amount, qty, month, net, reason, by_user, by_name)
+    select p_run, p_emp, r.company_id, i.why, i.ref, i.amount, i.qty, i.month, v2, left(btrim(p_reason), 500), (select auth.uid()), public.signer_name(r.company_id) from public.payroll_stale_items(p_run) i where i.employee_id = p_emp;
 end $$;
-revoke all on function public.payroll_line_accept(uuid, uuid, text) from public, anon; grant execute on function public.payroll_line_accept(uuid, uuid, text) to authenticated;
+revoke all on function public.payroll_line_accept(uuid, uuid, text, jsonb) from public, anon; grant execute on function public.payroll_line_accept(uuid, uuid, text, jsonb) to authenticated;
+-- at the approval: a word for something that is not there any more goes (the audit log keeps it); what stays is what was approved with it
+create or replace function public.payroll_words_keep(p_run uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists(select 1 from public.payroll_line_words where run_id = p_run) then return; end if;
+  delete from public.payroll_line_words w where w.run_id = p_run and not (exists(select 1 from public.payroll_lines l where l.run_id = p_run and l.employee_id = w.employee_id and l.net = w.net)
+     and exists(select 1 from public.payroll_stale_items(p_run) i where i.employee_id = w.employee_id and i.why = w.why and i.ref = w.ref and i.amount = w.amount));
+end $$;
+revoke all on function public.payroll_words_keep(uuid) from public, anon, authenticated;
 
 /* ================= 2. entered after the draft was prepared (H2): said, with a recalculation ================= */
 -- end / hire: his first or last day; wage: a raise or an allowance; leave: unpaid or sick leave, or leave over a day counted as absence; att: overtime, lateness or
@@ -238,7 +296,7 @@ begin
   union all
   -- in the file with an earlier first day, and in no payroll of the month before though there was one
   select l.employee_id, 'gap' from l where l.h < pms and l.arrears_days = 0 and exists(select 1 from public.payroll_runs y where y.company_id = r.company_id and make_date(y.year, y.month, 1) = pms)
-     and not exists(select 1 from public.payroll_lines x join public.payroll_runs y on y.id = x.run_id where x.employee_id = l.employee_id and make_date(y.year, y.month, 1) = pms) and not public.pay_week_day(l.employee_id, ms - 1) and not public.pay_week_day(l.employee_id, ms - 8)
+     and not exists(select 1 from public.payroll_lines x join public.payroll_runs y on y.id = x.run_id where x.employee_id = l.employee_id and make_date(y.year, y.month, 1) = pms) and not public.pay_week_day(l.employee_id, ms - 1)
   union all
   select l.employee_id, 'late' from l where l.att_through < public.riyadh_today() - 1 and (exists(select 1 from public.final_settlements f where f.employee_id = l.employee_id and f.status in ('approved', 'paid'))
      or exists(select 1 from public.payroll_lines x join public.payroll_runs y on y.id = x.run_id where x.employee_id = l.employee_id and y.status <> 'draft' and make_date(y.year, y.month, 1) > ms))
@@ -253,14 +311,24 @@ begin
 end $$;
 revoke all on function public.payroll_stale_rows(uuid), public.payroll_changed_rows(uuid) from public, anon, authenticated;
 
+-- monthly until a day inside the month, then daily: the monthly payroll leaves him out (it goes by his file today) and the weeks begin later. The days before the first week
+-- that has him are in neither: named with the monthly wage of those days, and never paid by themselves
+create or replace function public.pay_basis_gap(p_company uuid, p_ms date) returns table(employee_id uuid, f date, t date, days int, amount numeric) language sql stable security definer set search_path = public as $$
+  select x.id, x.f, x.t, k.days, k.basic + k.housing + k.transport + k.allowances from (
+    select e.id, greatest(p_ms, e.hire_date) f, least((p_ms + interval '1 month - 1 day')::date, public.riyadh_today() - 1, coalesce(e.end_date, 'infinity'::date), coalesce((select min(coalesce(wl.pay_from, w.week_start)) from public.wage_week_lines wl join public.wage_weeks w on w.id = wl.week_id
+         where wl.employee_id = e.id and w.week_end >= p_ms and w.week_start < (p_ms + interval '1 month')::date), 'infinity'::date) - 1) t
+      from public.employees e where e.company_id = p_company and e.pay_basis = 'daily' and e.hire_date < (p_ms + interval '1 month')::date
+        and exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and r.status <> 'draft' and l.paid_days > 0 and make_date(r.year, r.month, 1) = (p_ms - interval '1 month')::date)
+        and not exists(select 1 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id where l.employee_id = e.id and r.status <> 'draft' and make_date(r.year, r.month, 1) = p_ms)
+        and not exists(select 1 from public.final_settlements s where s.employee_id = e.id and s.status in ('approved', 'paid'))) x
+    cross join lateral public.wage_month(x.id, p_ms, (p_ms + interval '1 month - 1 day')::date, x.t) k where x.f <= x.t $$;
+revoke all on function public.pay_basis_gap(uuid, date) from public, anon, authenticated;
 -- told with the payroll and asked again at the moment of approval
-select pg_temp.p78('payroll_check_data', $a$return '{"settle_miss": [], "kept": []}'; end if;$a$, $n$return '{"settle_miss": [], "kept": [], "stale": [], "changed": [], "words": [], "earlier": []}'; end if;$n$);
-select pg_temp.p78('payroll_check_data', $a$  return jsonb_build_object('settle_miss',$a$, $n$  return jsonb_build_object('stale', coalesce((select jsonb_agg(jsonb_build_object('emp', z.employee_id, 'why', z.w)) from (select s.employee_id, jsonb_agg(distinct s.why) w from public.payroll_stale_rows(p_run) s
-        where not p_lim or (r.company_id, s.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_) group by 1) z), '[]'),
+select pg_temp.p78('payroll_check_data', $a$return '{"settle_miss": [], "kept": []}'; end if;$a$, $n$return '{"settle_miss": [], "kept": [], "changed": [], "earlier": [], "basis": []}'::jsonb || public.payroll_words_data(p_run, p_lim); end if;$n$);
+select pg_temp.p78('payroll_check_data', $a$  return jsonb_build_object('settle_miss',$a$, $n$  return public.payroll_words_data(p_run, p_lim) || jsonb_build_object('basis', coalesce((select jsonb_agg(jsonb_build_object('emp', b.employee_id, 'from', b.f, 'to', b.t, 'days', b.days, 'amount', b.amount)) from public.pay_basis_gap(r.company_id, ms) b
+        join public.employees e on e.id = b.employee_id and e.pay_group_id is not distinct from r.group_id where not p_lim or (r.company_id, b.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)), '[]'),
     'changed', coalesce((select jsonb_agg(jsonb_build_object('emp', z.employee_id, 'why', z.w)) from (select s.employee_id, jsonb_agg(distinct s.why) w from public.payroll_changed_rows(p_run) s
         where not p_lim or (r.company_id, s.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_) group by 1) z), '[]'),
-    'words', coalesce((select jsonb_agg(jsonb_build_object('emp', d.employee_id, 'reason', d.reason, 'by', d.by_name)) from public.payroll_line_words d join public.payroll_lines l on l.run_id = d.run_id and l.employee_id = d.employee_id and l.net = d.net where d.run_id = p_run
-        and (not p_lim or (r.company_id, d.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))), '[]'),
     'earlier', coalesce((select jsonb_agg(to_char(make_date(y.year, y.month, 1), 'YYYY-MM') order by y.year, y.month) from public.payroll_runs y where y.company_id = r.company_id and y.status = 'draft' and y.group_id is not distinct from r.group_id and make_date(y.year, y.month, 1) < ms
         and exists(select 1 from public.payroll_lines l where l.run_id = y.id)), '[]')) || jsonb_build_object('settle_miss',$n$);
 -- refused at the signatures and at the approval, by whichever screen or call
@@ -276,6 +344,13 @@ select pg_temp.p78('payroll_solo_approve', $a$  select * into r from public.payr
 select pg_temp.p78('settlement_act', $a$  select * into f from public.final_settlements where id = p_id for update;$a$, $n$  perform public.pay_lock((select z_.company_id from public.final_settlements z_ where z_.id = p_id)); select * into f from public.final_settlements where id = p_id for update;$n$);
 select pg_temp.p78('pay_oc_approve', $a$  select * into r from public.pay_oc_runs where id = p_run for update;$a$, $n$  perform public.pay_lock((select z_.company_id from public.pay_oc_runs z_ where z_.id = p_run)); select * into r from public.pay_oc_runs where id = p_run for update;$n$);
 -- the weekly payroll: days inside a month his monthly payroll has paid are not counted; a week worked out before that approval is prepared again first
+-- and whoever works a payroll out takes the same lock first: an approval of a settlement and a recalculation took the same rows in opposite order
+do $$ declare x text; w text := '  perform public.pay_lock((select z_.company_id from public.payroll_runs z_ where z_.id = p_run)); select * into r from public.payroll_runs where id = p_run for update;'; begin
+  foreach x in array array['payroll_sign', 'payroll_prepare_continue', 'payroll_set_line'] loop perform pg_temp.p78(x, '  select * into r from public.payroll_runs where id = p_run for update;', w); end loop;
+  perform pg_temp.p78('payroll_kept_set', 'perform public.emps_scope_need(array[p_emp]); select * into r', 'perform public.emps_scope_need(array[p_emp]); perform public.pay_lock((select z_.company_id from public.payroll_runs z_ where z_.id = p_run)); select * into r');
+  perform pg_temp.p78('payroll_prepare', '  select id into rid from public.payroll_runs where company_id = p_company', '  perform public.pay_lock(p_company); select id into rid from public.payroll_runs where company_id = p_company');
+  perform pg_temp.p78('payroll_recalc_emp', '  for x in select l.run_id', '  perform public.pay_lock((select e_.company_id from public.employees e_ where e_.id = p_emp)); for x in select l.run_id');
+end $$;
 alter table public.wage_week_lines add column if not exists calc_at timestamptz default clock_timestamp();
 select pg_temp.p78('wage_week_prepare', $a$and a.check_in is not null) z;$a$, $n$and a.check_in is not null
          and not exists(select 1 from public.payroll_lines pl join public.payroll_runs pr on pr.id = pl.run_id where pl.employee_id = e.id and pr.status <> 'draft' and pl.paid_days > 0 and make_date(pr.year, pr.month, 1) = date_trunc('month', a.day)::date)) z;$n$);
@@ -290,14 +365,14 @@ select pg_temp.p78('wage_week_approve', $a$  select * into w from public.wage_we
       and pr.approved_at > l.calc_at and make_date(pr.year, pr.month, 1) <= w.week_end and (make_date(pr.year, pr.month, 1) + interval '1 month')::date > w.week_start) then
     raise exception 'دخلت أيام من هذا الأسبوع في مسير شهري معتمد: أعد إعداد مسير الأسبوع ثم اعتمده' using errcode = '55000'; end if;$n$);
 select pg_temp.p78('payroll_approve', $a$  if t.c = 0 then raise exception 'المسير فارغ'; end if;$a$, $n$  if t.c = 0 then raise exception 'المسير فارغ'; end if;
-  perform public.payroll_stale_stop(p_run);   -- 0378$n$);
+  perform public.payroll_stale_stop(p_run); perform public.payroll_words_keep(p_run);   -- 0378$n$);
 select pg_temp.p78('payroll_sign', $a$then raise exception 'المسير فارغ'; end if;$a$, $n$then raise exception 'المسير فارغ'; end if;
   perform public.payroll_stale_stop(p_run);   -- 0378$n$);
 -- recalculation of the people named, 400 at a time; what was typed in their lines stays. Whoever does not belong in the payroll any more leaves it
 create or replace function public.payroll_refresh(p_run uuid, p_emps uuid[]) returns int language plpgsql security definer set search_path = public as $$
 declare r public.payroll_runs; x uuid; n int := 0; ms date; pe date;
 begin
-  perform public.emps_scope_need(p_emps); select * into r from public.payroll_runs where id = p_run for update;
+  perform public.emps_scope_need(p_emps); perform public.pay_lock((select z_.company_id from public.payroll_runs z_ where z_.id = p_run)); select * into r from public.payroll_runs where id = p_run for update;
   if r.id is null or not (coalesce(public.has_role(r.company_id, array['hr','admin','owner']), false) or coalesce(public.fin_can(r.company_id, 'hr_pay_prep'), false)) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   perform public.fp_need(r.company_id, array['pay']);
   if r.status <> 'draft' then raise exception 'المسير معتمد ولا يمكن تعديله'; end if;
@@ -379,6 +454,9 @@ begin
          and e.hire_date <= least(coalesce(r.att_to, r.ms + 27), (r.ms + interval '1 month - 1 day')::date) and (e.end_date is null or e.end_date >= r.ms) cross join lateral public.wage_month(e.id, r.ms, (r.ms + interval '1 month - 1 day')::date) k
        where (p_parts <= 1 or abs(hashtext(e.id::text)::bigint) % p_parts = p_part) and k.days > 0 and not exists(select 1 from public.payroll_lines x join public.payroll_runs y_ on y_.id = x.run_id where x.employee_id = e.id and y_.year = r.y and y_.month = r.m) and not public.fs_covers(e.id, r.ms)
          and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))
+    -- monthly, then daily inside the month: the days before his first week
+    union all select b.employee_id, r.y, r.m, 'missed', b.days, b.amount from r cross join lateral public.pay_basis_gap(p_company, r.ms) b join public.employees e on e.id = b.employee_id and e.pay_group_id is not distinct from r.gid
+       where (p_parts <= 1 or abs(hashtext(b.employee_id::text)::bigint) % p_parts = p_part) and (p_company in (select public.unscoped_cos()) or (p_company, b.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_))
     -- a week paid by the weekly payroll inside a month paid whole
     union all select b.employee_id, b.y, b.m, 'week', sum(n.d), sum(round(wl.gross * n.d / wl.days, 2)) from l0 b join public.wage_week_lines wl on wl.employee_id = b.employee_id and wl.gross > 0 and wl.days > 0 join public.wage_weeks w on w.id = wl.week_id and w.status <> 'draft'
          and w.week_end >= b.ms and w.week_start < (b.ms + interval '1 month')::date
