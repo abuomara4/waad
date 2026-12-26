@@ -11,7 +11,9 @@ VERSION, BUILD = '1.0.0', 1     # the shell's own version: raise BUILD for every
 API = 36                        # Google Play, new apps and updates from 2026-08-31: https://support.google.com/googleplay/android-developer/answer/11926878
 AGP = '8.9.1'                   # the first Android Gradle plugin made for API 36 (works with the Gradle Capacitor 7 brings)
 ANDROID_PLUGINS = ['@capacitor/app', '@capacitor/splash-screen', '@capacitor/camera', '@capgo/capacitor-native-biometric']   # without notifications
-PERMS = ['CAMERA', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC']
+NAVY = '#131B2E'                # the logo screen, the no-connection page and the strips behind the clock and the buttons until the page says its theme
+PERMS = ['CAMERA', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC',
+         'ACCESS_NETWORK_STATE']   # the last one: without it a web view never says «online» (no question to the user)
 
 def read(p): return open(p, encoding='utf-8').read()
 def write(p, s): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf-8').write(s)
@@ -32,8 +34,10 @@ def config(w, dom, path, pkg, kind):
     assert '{{' not in t
     c = json.loads(t)
     if kind == 'android':
-        # force: from API 35 the app is drawn under the clock and the buttons, and older web views do not tell the page how high they are
-        c['android'] = {'backgroundColor': '#131B2E', 'allowMixedContent': False, 'adjustMarginsForEdgeToEdge': 'force'}
+        # disable: MainActivity.java leaves the room for the clock, the buttons and the keyboard, and colours it
+        c['android'] = {'backgroundColor': NAVY, 'allowMixedContent': False, 'adjustMarginsForEdgeToEdge': 'disable'}
+        # a fading logo screen puts the theme's own clock colour and window settings back when it ends, over what the page asked for
+        c['plugins']['SplashScreen']['launchFadeOutDuration'] = 0
         # notifications need Firebase (android/google-services.json, never committed); without it that add-on would crash the app, so it is left out
         if not os.path.exists(os.path.join(AND, 'google-services.json')): c['android']['includePlugins'] = ANDROID_PLUGINS
     write(os.path.join(w, 'capacitor.config.json'), json.dumps(c, ensure_ascii=False, indent=2))
@@ -114,8 +118,11 @@ def android(w, dom, path, pkg):
         if d.startswith('drawable') and os.path.exists(os.path.join(res, d, 'splash.png')): shutil.copy(os.path.join(IOS, 'resources', 'splash-2732x2732.png'), os.path.join(res, d, 'splash.png'))
     p = os.path.join(res, 'values', 'styles.xml'); s = read(p)
     if 'windowSplashScreenBackground' not in s:
-        s = once(s, '<item name="android:background">@drawable/splash</item>\n', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">#131B2E</item>\n'
-                 '        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n', 'styles')
+        s = once(s, '<item name="android:background">@drawable/splash</item>\n', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">@color/waad_navy</item>\n'
+                 '        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n        <item name="android:windowLightStatusBar">false</item>\n', 'styles')
+    # the window behind the page: navy from the first moment (the template's is white on a light phone, under white icons)
+    s = once(s, '<item name="android:background">@null</item>\n', '<item name="android:background">@null</item>\n        <item name="android:windowBackground">@color/waad_navy</item>\n        <item name="android:windowLightStatusBar">false</item>\n', 'styles')
+    write(os.path.join(res, 'values', 'waad.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="waad_navy">%s</color>\n</resources>\n' % NAVY)
     write(p, s)
 
 if __name__ == '__main__':

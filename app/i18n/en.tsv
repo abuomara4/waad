@@ -913,6 +913,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أضف صنفا وكمية	Add an item and a quantity
 أضف ضوابط تخفضه	add controls that lower it
 أضف عطلتي عيد الفطر وعيد الأضحى بتواريخهما كل سنة حسب إعلان وزارة الموارد البشرية	Add the Eid al-Fitr and Eid al-Adha holidays each year with the dates announced by the Ministry of Human Resources
+أضف عقده ليُعرف حكمها	Add the contract to know what applies
 أضف عملاءك	Add your customers
 أضف عميلا أولا	Add a customer first
 أضف عميلاً أولاً	Add a customer first
@@ -1031,6 +1032,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد تحميل الصفحة ثم حاول مرة أخرى	Reload the page and try again
 أعد جدولة المهام أو أضف موارد	reschedule the tasks or add people
 أعد حساب المخالصة	Calculate the settlement again
+أعد حسابها واحفظها ثم اعتمدها	Work it out again, save it, then approve it
 أعد ربطه من جديد	link it again
 أعد عرضه على الأعضاء	Show it to the members again
 أعد فتح الصفحة ثم صدّره ليدخل كل صف	reopen the page and export it again so every row is included
@@ -1345,6 +1347,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أكّد الشروط أولا	Confirm the conditions first
 أكّد بيانات حسابك قبل إيقافه	Confirm your account details before it is suspended
 أكّد كل صلاحية يحتاجها الموظف لعمله	Confirm each access the employee needs for their work
+أكّد وجودها واكتب مرجعها	Confirm it exists and write its reference
 ألغ سند التسليم أولا إن كان وعد هو من يصدرها	Cancel the delivery note first if Waad is the one that issues it
 ألغاه	Cancelled by
 ألغاه الموظف	Cancelled by the employee
@@ -1924,6 +1927,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام دون إصابة	Days without an injury
 أيام دون سبب	days without a reason
 أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة	Approved business trip days deducted as absence in approved payrolls
+أيام رحلات عمل وإجازات معتمدة حُسمت غيابا في مسيرات معتمدة	Days of approved trips and leaves deducted as absence in approved payrolls
 أيام ضائعة	Days lost
 أيام على الأقل	days minimum
 أيام عمل	working days
@@ -2163,6 +2167,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُقفلت السنة	Year closed
 أُقفلت العهدة	Fund closed
 أُقفلت الفترة	Period closed
+أُقفلت هذه المسيرات قبل أن يحفظ وعد أيام الحسم	These payrolls were closed before Waad kept the days of each deduction
 أُكّد التحويل	Transfer confirmed
 أُكّد التحويل من قبل	The transfer was already confirmed
 أُلغي	Cancelled
@@ -2282,6 +2287,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إجازة الوضع	Maternity leave
 إجازة الوضع بدأت	The maternity leave has begun
 إجازة بأجر كامل	fully paid leave
+إجازة بدون أجر	Unpaid leave
 إجازة بدون أجر تطلب مع هذه	are leave without pay, requested with this one
 إجازة بدون راتب	Unpaid leave
 إجازة تعويضية	Compensatory leave
@@ -4782,6 +4788,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اعتُمد التقييم	Review approved
 اعتُمد الخصم أو السعر	Discount or price approved
 اعتُمد الطلب	The request is approved
+اعتُمد الطلب بجواب آخر	The request was approved with another answer
 اعتُمد الطلب نهائيا	Finally approved
 اعتُمد الطلب نهائياً	Finally approved
 اعتُمد الطلب وأُنشئ التحويل	Request approved and transfer created
@@ -5212,6 +5219,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب سبب تعديل المبلغ	Enter the reason for changing the amount
 اكتب سبب تعديل الموازنة	Enter the reason for revising the budget
 اكتب سبب تعذر التسليم	Enter why the delivery failed
+اكتب سبب تغيير الجواب	Write why the answer changes
 اكتب سبب تغيير خط الأساس	Write the reason for changing the baseline
 اكتب سبب توقف الدعم	Enter the reason the support stopped
 اكتب سبب رفض المطالبة	Write why the claim was rejected
@@ -7342,6 +7350,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الحسابات من دليل الحسابات	accounts from the chart of accounts
 الحسابات والأجهزة	accounts and devices
 الحسابات وبنودها	Accounts and their line items
+الحسم	Deduction
 الحسم أكبر من قيمة العمل المنجز	The deduction is more than the value of the completed work
 الحسم مقابل الفقد أو التلف يكون بخطأ العامل وبعد التحقيق	A deduction for loss or damage requires the worker's fault and an investigation
 الحسم من الراتب	Deducted from salary
@@ -8109,6 +8118,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 السبب والوصف	Reason and description
 السبب وما راجعته	The reason and what you checked
 السبب ومرجع الطلب	Reason and request reference
+السبب ومرجع الموافقة	Reason and reference of the consent
 السبب ومصدر الطلب	Reason and source of the request
 السبت	Saturday
 السجائر الإلكترونية وسوائلها	E-cigarettes and their liquids
@@ -12517,6 +12527,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بموافقة العامل	with the worker's consent
 بموافقة العامل يُعوَّض عن العمل الإضافي بإجازة مدفوعة بدل الأجر	with the worker's consent, overtime can be compensated with paid leave instead of pay
 بموافقة المنشأة	with the company's approval
+بموافقة الموظف الكتابية	With the employee's written consent
 بموافقة تتجاوز	With consent above
 بموافقتك يبدأ الإصلاح ويلزمك دفع تكلفته	Once you approve, the repair starts and you owe its cost
 بموافقته الكتابية	with his written agreement
@@ -14333,6 +14344,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيير النص يعيده مسودة تحتاج اعتمادا جديدا	Changing the text makes it a draft that needs a new approval
 تغيير بانتظار الاعتماد	Change awaiting approval
 تغيير تنظيمي	Regulatory change
+تغيير جواب المهلة	Change the notice answer
 تغيير حساب مورد	Supplier account change
 تغيير رأس المال	Capital change
 تغيير طريقة الإهلاك	Change depreciation method
@@ -14374,9 +14386,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيّر نسبة الملكية دون فقد السيطرة	Ownership changes without loss of control
 تغيّر نص العقد بعد إرساله	The contract text changed after it was sent
 تغيّرت	Changed
+تغيّرت أيامها بعد الصرف	Its days changed after payment
 تغيّرت الأولوية	Priority changed
 تغيّرت الحالة	Status changed
 تغيّرت السجلات منذ السحب	Records changed since the draw
+تغيّرت المبالغ المستردة للموظف بعد حساب المخالصة	The refunds due to the employee changed after the settlement was worked out
 تغيّرت الوردية بعد الطلب	The shift changed after the request
 تغيّرت طريقة التكلفة	The cost method was changed
 تفاصيل	Details
@@ -14827,6 +14841,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تمت التسوية	Settled
 تمت الرسملة	Capitalised
 تمت المتابعة	Followed up
+تمت المراجعة	Reviewed
 تمت المزامنة	Synced
 تمت المزامنة قبل لحظات	Synced moments ago
 تمت المعالجة	Resolved
@@ -16407,6 +16422,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حسم دقائق التأخير من الراتب	Deduct late minutes from salary
 حسميات	Deductions
 حسميات أخرى	Other deductions
+حسميات أيام لا يُعرف يومها بدقة	Day deductions whose exact days are not known
 حسميات غير معتادة	Unusual deductions
 حسن تنفيذ	Performance
 حصاد السنة	Year in review
@@ -16428,6 +16444,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حصة المورد من الإنفاق	Supplier's share of spend
 حصة الموظف	Employee share
 حصة الموظف في التأمينات عن الشهر الأخير	Employee's GOSI share for the last month
+حصة الموظف في التأمينات عن الفروقات	Employee's GOSI share on the differences
 حصة الموظفين	Employees' share
 حصة الناتج المشترك من التكلفة بين	The co-product's share of the cost is between
 حصة سابقة قبل السيطرة	previous interest before control
@@ -17451,6 +17468,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع القراءة	check the reading
 راجع القراءة والحالة ثم أقر بالاستلام	Review the reading and condition, then acknowledge receipt
 راجع القرارات	Check the decisions
+راجع المبلغ	Check the amount
 راجع المستند	Review document
 راجع المشتريات والساعات المتبقية أو اطلب أمر تغيير	review the remaining purchases and hours, or raise a change order
 راجع المعالجة الضريبية مع محاسبك القانوني قبل اختيارها	check the tax treatment with your auditor before choosing it.
@@ -17508,6 +17526,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجعها مع النص الرسمي الساري ومع محاسبك	Review it against the official text in force and with your accountant
 راجعها مع محاسبك	check them with your accountant
 راجعها مع محاسبك أو مدققك سنويا على أساس الديون التي لم تُحصّل فعلا	review them each year with your accountant or auditor against debts that were really not collected
+راجعها وسوِّ الفرق إن وُجد بمسير خارج الدورة	Review them and settle any difference in an off-cycle run
 راجعهم قبل الحفظ	Check them before saving
 راحة	Day off
 راحة أسبوعية	Weekly rest
@@ -17643,7 +17662,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رد جاهز	Canned reply
 رد حسم أيام إجازة عُدّلت بعد اعتماد المسير	Refund of the deduction for leave days changed after the payroll was approved
 رد حسم أيام رحلات العمل	Give back what was deducted for business trips
+رد حسم أيام رحلات العمل والإجازات	Return the deduction for trip and leave days
 رد حسم غياب عن أيام	Refund of absence deducted for days of
+رد حسم غياب عن أيام رحلة أو إجازة معتمدة	Absence deduction returned for days of an approved trip or leave
 رد حسم غياب عن أيام رحلة عمل معتمدة	Refund of absence deducted on approved business trip days
 رد حسم غياب يوم صار عطلة رسمية	Refund of absence for a day that became an official holiday
 رد على إنذار	Reply to a notice
@@ -18472,6 +18493,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سبب السحب	Reason for withdrawal
 سبب الشطب	Write-off reason
 سبب الشطب وما تم من إجراءات التحصيل	Reason for the write-off and the collection steps taken
+سبب الصرف بهذا المبلغ	Why this amount is paid
 سبب الصفر أو الإعفاء	Zero-rate or exemption reason
 سبب الطلب	Reason for the request
 سبب العطل	Cause of the breakdown
@@ -19107,6 +19129,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سيُطلب منك تغييرها عند أول دخول.	You will be asked to change it at your first sign-in.
 سيُغلق العقد الحالي	The current contract will be closed
 سُجل التحصيل	Collection recorded
+سُجل الجواب واعتُمد الطلب	The answer is recorded and the request approved
 سُجل الصرف	Payment recorded
 سُجل الفرق المؤقت في دفتر الضريبة	The temporary difference was recorded in the tax book
 سُجل القرار	The decision is recorded
@@ -21260,6 +21283,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 غيّره	Changed by
 غُلّفت	Packed
 غُيّر البريد الذي تصل إليه قسيمة راتبك	The address your payslip goes to was changed
+غُيّر الجواب بعد الاعتماد	The answer was changed after approval
 غُيّر بريدك أو جوالك في ملفك	Your email or mobile was changed in your file
 فأكثر	or more
 فأكثر حرج	or more is critical
@@ -21705,6 +21729,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فلا تنطبق عليه مهلتا	so the periods do not apply to it:
 فلا توزّع راتبه على المشروع نفسه هنا حتى لا تُحمّل التكلفة مرتين	so do not distribute their salary to the same project here, to avoid charging the cost twice
 فلا تُحذف	so it cannot be deleted
+فلا تُحسب مهلة إشعار	so no notice is counted
 فلا تُحصَّل الضريبة	so no VAT is collected
 فلا تُسلَّم للعميل	so it is not handed to the customer
 فلا تُعرف دفعتها	so their batch is not known
@@ -21872,6 +21897,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في المتجر	In the store
 في المجموعات	In groups
 في المجموعة منشأة بهذا الاسم	The group already has a company with this name
+في المخالصة	In the final settlement
 في المخزن	In the store
 في المخزون	In stock
 في المخزون الآن	In stock now
@@ -23151,6 +23177,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا تزيد الإجازة التعويضية في السنة على	Compensatory leave cannot exceed per year
 لا تزيد ساعات العمل على	working hours do not exceed
 لا تسألوه عن السبب	Do not ask him why
+لا تساوي مخالصة	do not equal a settlement
 لا تستلم مفتاحا كان لديك	You do not take back a key you held yourself
 لا تسجّل اعتماد خطة عرضتها بنفسك	You cannot record the approval of a plan you submitted
 لا تسجّل عند البوابة تصريحا طلبته بنفسك	Do not record at the gate a pass you asked for yourself
@@ -24147,6 +24174,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يرتبط وعد بهما	Waad has no link to them
 لا يرد خلال المهلة	Does not answer in time
 لا يرد على الطلب من قدّمه	Whoever made the request cannot answer it
+لا يرد وعد مبالغها تلقائيا	Waad does not return their amounts by itself
 لا يرسل وعد رسائل نيابة عنك	Waad sends no messages on your behalf
 لا يرسل وعد شيئا من بريدك	Waad sends nothing from your mailbox
 لا يرى أكثر مما تختاره هنا	sees no more than you choose here
@@ -24390,6 +24418,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يوجد طلب من المالك خلال آخر	There is no request from the owner in the last
 لا يوجد عرض فني مكتوب	No written technical proposal
 لا يوجد عقد مسجل	No contract recorded
+لا يوجد عقد مسجل له	No contract is on file for them
 لا يوجد عقد مسجّل لهذا الموظف	No contract recorded for this employee
 لا يوجد عمال مسكَّنون لهذا المشروع	No workers housed for this project
 لا يوجد عمال يومية في هذا الأسبوع	No daily workers this week
@@ -24542,7 +24571,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُرسل النموذج أي بيانات خارج وعد	The form sends no data outside Waad.
 لا يُستهلك في التصنيع هنا بعد	cannot be consumed in manufacturing here yet
 لا يُستورد شيء قبل أن تراجع المعاينة	nothing is imported before you review the preview
+لا يُسجل إلا بموافقته الكتابية	It is recorded only with their written consent
 لا يُسجل تنفيذ بتاريخ قادم	Work cannot be recorded on a future date
+لا يُسجل عليه مقابل المهلة إلا بموافقته الكتابية	Notice pay is not charged to them without their written consent
 لا يُسجّل فيها مستند بتاريخ قبل ذلك	No document dated before this can be recorded in it
 لا يُسجّل مستند فيها بتاريخ حتى	No document is recorded in it dated up to
 لا يُسحب عرض حالته منتهية	An offer whose status has ended can't be withdrawn
@@ -25778,6 +25809,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مبالغ لم تُورَّد	amounts not paid over
 مبالغ متأخرة	Late amounts
 مبالغ مردودة للعميل	Amounts refunded to the customer
+مبالغ مستردة وفروقات رواتب سابقة	Refunds and earlier salary differences
+مبالغ مستردة وفروقات سابقة	Refunds and earlier differences
 مبدئي	Tentative
 مبرر	Justified
 مبررات الترسية	Award justification
@@ -28695,6 +28728,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نتيجة القرار	Resolution result
 نتيجة القرار من التصويت	The resolution result comes from the vote
 نتيجة القضية	Case result
+نتيجة المراجعة	Result of the review
 نتيجة المعالجة	Outcome
 نتيجة محطة	Stop result
 نتيجتك	Your result
@@ -29749,7 +29783,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وإن تكرر ذلك فجرّب متصفحا أو شبكة أخرى	and if it happens again, try another browser or network
 وإن تكرر فأبلغ دعم وعد	if it happens again, tell Waad support
 وإن طال النص نزل ما تحته ولا يُغطى شيء	and if the text is long, what is under it moves down and nothing is covered
+وإن كان صحيحا فاكتب السبب	and if it is right, write the reason
 وإن كان عقدك غير محدد المدة فمهلة الإشعار	If your contract has no fixed term, the notice period is
+وإن كان عقدك غير محدد المدة فمهلة الإشعار {1} يوما (م{2})، ما لم تتفق مع المنشأة على آخر يوم عمل قبلها.	If your contract has no fixed term, the notice period is {1} days (Art. {2}), unless you agree with the company on an earlier last day of work.
 وإن كان للمنطقة مندوب واحد يصبح مندوب العميل الذي ليس له مندوب	and if the territory has one rep, they become the rep of customers without one
 وإن كان مطابقا بحركة في كشف البنك عادت الحركة مفتوحة لتطابقها بالسند الصحيح	If it was matched with a line of the bank statement, that line opens again so you can match it with the right voucher
 وإن كنت مالك المنشأة وصل طلبك إلى فريق وعد	If you own the company, your request reached the Waad team
@@ -29820,6 +29856,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وافق المجلس	Approved by the board
 وافق المشتري على الشروط	The buyer accepted the terms
 وافق الموظف	Employee agreed
+وافق الموظف كتابيا	The employee agreed in writing
 وافق الموظف كتابيا في وعد	The employee agreed in writing in Waad
 وافق صراحة	Explicitly approved
 وافق على	Agreed to
@@ -30329,6 +30366,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتغيير الحساب البنكي المعلّق	and the pending bank account change
 وتغييره بعد ذلك يحتاج سببا	and changing it afterwards needs a reason
 وتغييرها يحتاج اعتمادا جديدا	and changing it needs a new approval
+وتغيّر الحضور أو الإجازات بعدها فلم تعد الأيام تطابق المبلغ	and attendance or leaves changed since, so the days no longer match the amount
 وتفتح الصفحة وحدها	and the page opens by itself
 وتقارير اللجنة	and the committee's reports
 وتقبل الطلب فيصبح أمر بيع	and you accept the order so it becomes a sales order
@@ -31349,6 +31387,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وننبّهك قبل الحفظ إن سقطت صلاحية من وظيفته	and we warn you before saving if a permission of their job is dropped
 ونوعها توقف أو شهود أو مراجعة	and its type hold, witness or review
 وهذا التوزيع ينقل قسط كل شهر إلى المصروف	and this schedule moves each month's share to the expense
+وهذا الجواب يحسب عليه مقابل المهلة	and this answer charges them for the notice
 وهذا الخيار للتقدير الداخلي فقط	and this option is for the internal estimate only
 وهذا حكم محاسبك	and that is your accountant's judgement
 وهذه الشاشة تحتاج رؤية كاملة	and this screen needs full view
@@ -32279,6 +32318,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يعيد فتح القضية مدير المشروع أو مكتب المشاريع	The project manager or the project office reopens the issue
 يعيد فتح المشروع المالك أو مدير النظام	The owner or system admin reopens the project
 يعيد فتح المهمة رئيس التدقيق	The head of audit reopens the audit
+يعيد فتحه المالك أو المدير بسبب	the owner or an admin reopens it with a reason
 يعيد فتحه المالك أو مدير النظام بسبب	The owner or the system admin reopens it with a reason
 يعيد ما أُنشئ بعد تاريخ معيّن	returns what was created after a given time
 يعيد وعد المحاولة وحده	Waad tries again on its own
@@ -32792,6 +32832,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يُحفظ التوقيع مع النص والوقت ولا يمكن تعديله بعد ذلك	The signature is kept with the text and time and can't be changed afterwards
 يُحفظ التوقيع مع الوقت ولا يمكن تعديله	The signature is kept with the time and can't be changed
 يُحفظ التوقيع مع بصمة نص العقد	The signature is kept with the fingerprint of the contract text
+يُحفظ الجوابان وسبب التغيير باسمك	Both answers and the reason are kept under your name
 يُحفظ الرد باسمك ووقته	The answer is kept with your name and the time
 يُحفظ السبب ونسخة من البنود المعتمدة في سجل تعديلات الخطة	The reason and a copy of the approved items are kept in the plan change log
 يُحفظ العرض المرفوض في سجل المراجعات ويُفتح برقم مراجعة جديد لتعديله وإرساله	The rejected quotation is kept in the revisions and opens under a new revision number to be changed and sent

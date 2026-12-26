@@ -21,11 +21,9 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.Base64;
-import android.view.Window;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebView;
 import androidx.core.content.FileProvider;
-import androidx.core.view.WindowCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -137,10 +135,7 @@ public class WaadShellPlugin extends Plugin {
     public void bar(PluginCall call) {
         final boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", true));
         getActivity().runOnUiThread(() -> {
-            Window w = getActivity().getWindow();
-            WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightStatusBars(!dark);
-            WindowCompat.getInsetsController(w, w.getDecorView()).setAppearanceLightNavigationBars(!dark);
-            w.getDecorView().setBackgroundColor(dark ? 0xFF131B29 : 0xFFF5F7FB);
+            ((MainActivity) getActivity()).paint(dark ? MainActivity.DARK : MainActivity.LIGHT);
             call.resolve();
         });
     }
