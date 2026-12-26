@@ -9,6 +9,7 @@
 | بناء تطبيق الآيفون بأمر واحد | `bash mobile/ios/build.sh` (ومع `--sim` للمحاكي) |
 | بناء تطبيق الأندرويد بأمر واحد | `bash mobile/android/build.sh`، أو من GitHub دون أي برنامج على جهازك: Actions ← Android app ← Run workflow |
 | حفظ الملفات وفتحها والطباعة من التطبيق | الإضافة `WaadShell` في `ios/native` و`android/native`، وجهة النظام في `app/src/shell.js` |
+| شريطا الساعة والأزرار بلون المظهر، وصفحة «لا يوجد اتصال» التي تعود وحدها عند رجوع الإنترنت | `android/native/MainActivity.java` و`ios/native` و`ios/www/index.html`، ويفحص `android/shots.py` لقطات المحاكي في GitHub |
 | الكاميرا وبصمة الوجه أو الإصبع | إضافات Capacitor المثبتة في `ios/package.json` بإصدارات محددة |
 | نصوص الصلاحيات وبيان الخصوصية لآبل | `ios/permissions.json` و`ios/native/PrivacyInfo.xcprivacy` |
 | طلب حذف الحساب من داخل النظام (شرط المتجرين) | القائمة «حسابي» ← «حذف حسابي» |

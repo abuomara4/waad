@@ -53,16 +53,27 @@ jobs:
           shot() { sleep "${2:-4}"; adb exec-out screencap -p > "out/shots/$1.png"; }
           open() { adb shell am start -W -n sa.waad.app/.MainActivity >/dev/null; }
           adb install -r out/waad-debug.apk >/dev/null; adb logcat -c
-          open; shot 1-start 2; shot 2-signin 15
-          adb shell cmd uimode night yes; shot 3-dark 4; adb shell cmd uimode night no
-          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; shot 4-landscape 5; adb shell settings put system user_rotation 0
-          adb shell am force-stop sa.waad.app; adb shell pm clear sa.waad.app >/dev/null; adb shell cmd connectivity airplane-mode enable; sleep 3; open; shot 5-offline 8
-          adb shell cmd connectivity airplane-mode disable; sleep 8; open; shot 6-online-again 12
+          ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null; }
+          bars() { python3 mobile/android/shots.py bars "out/shots/$1.png" "$2" || bad=$((bad+1)); }   # the clock and battery against their strip
+          # the theme button on the sign-in screen: dark (the default) → light → as the phone
+          theme() { for i in $(seq 10); do if at=$(ui | python3 mobile/android/shots.py find 'المظهر'); then adb shell input tap $at; return 0; fi; sleep 2; done; echo "the theme button was not found"; bad=$((bad+1)); }
+          bad=0
+          open; shot 1-start 2; bars 1-start dark; shot 2-signin 15; bars 2-signin dark
+          theme; shot 3-light 6; bars 3-light light
+          adb shell am force-stop sa.waad.app; open; shot 4-light-restart 15; bars 4-light-restart light
+          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; shot 5-landscape 5; bars 5-landscape light; adb shell settings put system user_rotation 0; sleep 4
+          theme; adb shell cmd uimode night yes; shot 6-phone-dark 6; bars 6-phone-dark any; adb shell cmd uimode night no
+          adb shell am force-stop sa.waad.app; adb shell pm clear sa.waad.app >/dev/null; adb shell cmd connectivity airplane-mode enable; sleep 3; open; shot 7-offline 8; bars 7-offline dark
+          # the connection is back: nobody touches the app, the no-connection page must go by itself
+          adb shell cmd connectivity airplane-mode disable
+          back=0; for i in $(seq 30); do if ui | python3 mobile/android/shots.py has 'رمز المنشأة'; then back=1; break; fi; sleep 3; done
+          shot 8-online-again 3; bars 8-online-again dark; echo "back by itself: $back"
           adb logcat -d > logcat.txt
           crashes=$(grep -c 'FATAL EXCEPTION' logcat.txt || true); echo "screenshots: $(ls out/shots | wc -l) · crashes: $crashes · page errors: $(grep -c 'Capacitor/Console.*E ' logcat.txt || true)"
           running=$(adb shell pidof sa.waad.app | wc -w); echo "still running: $running"
           adb emu kill >/dev/null 2>&1 || true
-          [ "$crashes" = 0 ] && [ "$running" -ge 1 ]
+          echo "pictures with a fault: $bad"
+          [ "$crashes" = 0 ] && [ "$running" -ge 1 ] && [ "$back" = 1 ] && [ "$bad" = 0 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
