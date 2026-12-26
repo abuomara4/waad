@@ -5,7 +5,8 @@ const t75R = (t, v) => `<tr><td>${esc(tr(t))}</td><td class="r num">${v}</td></t
 const t75Sum = (x, total) => `<div class="wrapcells"><div class="tw" style="margin-top:14px"><table><tbody>${t75R('الأجر الأخير', money(x.wage))}${t75R('مدة الخدمة', (+x.years || 0).toFixed(2) + ' ' + esc(tr('سنة')))}${t75R('المكافأة الكاملة (م84)', money(x.full_award))}${t75R('النسبة المستحقة', Math.round((+x.fraction || 0) * 100) + '%')}${HT75.settleRows(x).map(([t, v, q, u]) => `<tr><td>${esc(tr(t))}${q ? ` <span class="muted small">(<span class="num">${r2(q)}</span> ${esc(tr(u))})</span>` : ''}</td><td class="r num">${(v < 0 ? '−' : '') + money(Math.abs(v))}</td></tr>`).join('')}</tbody><tfoot><tr><td>${esc(tr('الإجمالي'))}</td><td class="r num"><b>${money(total)}</b></td></tr></tfoot></table></div></div>`;
 /* ---------- end of service ---------- */
 // the notice, in words: accepted resignation, waived, or the usual rule
-const eosNotice = N => !N ? '' : N.accepted ? `<div class="note info" style="margin-top:10px" data-eosn>${esc(tr('قُبلت استقالته، فلا يلزم عنها مقابل مهلة إشعار (م79 مكرر)'))}. ${esc(tr('قدّمها في'))} <span class="num">${esc(N.accepted.asked || '')}</span> ${esc(tr('وقُبلت في'))} <span class="num">${esc(N.accepted.on || '')}</span>${N.accepted.by ? ' · ' + esc(tr('قبلها')) + ': <span data-nt>' + esc(N.accepted.by) + '</span>' : ''}</div>`
+const EOS_BASIS = { '79b': 'استقالة من عقد محدد المدة قبلتها المنشأة: لا مهلة إشعار لها (م2، م79 مكرر)', 74: 'اتُّفق على آخر يوم عمل بلا مهلة إشعار (م74/1)', 75: 'عقد غير محدد المدة ولم يُتفق على إنهائه بلا مهلة: تسري مهلة الإشعار (م75، م76)' };
+const eosNotice = N => !N ? '' : N.accepted ? `<div class="note info" style="margin-top:10px" data-eosn>${esc(tr(EOS_BASIS[N.basis || '79b']))}. ${esc(tr('قدّمها في'))} <span class="num">${esc(N.accepted.asked || '')}</span> ${esc(tr('وقُبلت في'))} <span class="num">${esc(N.accepted.on || '')}</span>${N.accepted.by ? ' · ' + esc(tr('قبلها')) + ': <span data-nt>' + esc(N.accepted.by) + '</span>' : ''}${(N.accepted.deal || {}).by ? ' · ' + esc(tr('قرر المهلة')) + ': <span data-nt>' + esc(N.accepted.deal.by) + '</span>' : ''}</div>`
   : N.waived ? `<div class="note info" style="margin-top:10px" data-eosn>${esc(tr('أعفته المنشأة من مهلة الإشعار'))}: <b data-nt>${esc(N.waived)}</b></div>` : '';
 const eosWaive = v => v.r === 'resign' && (v.nw || '').trim() ? { p_waived: v.nw.trim() } : {};
 // an approved or paid settlement is shown, printed, signed and posted as it was approved; the calculator does not run for it
@@ -13,6 +14,7 @@ async function eosFixed(page, v, em) {
   const [fs] = await db.get('final_settlements', { employee_id: 'eq.' + v.e, status: 'in.(approved,paid)' }).catch(() => []);
   if (!fs) return false;
   const e = em[v.e] || {}, x = fs.data, sg = await db.get('signature_requests', { employee_id: 'eq.' + v.e, kind: 'eq.clearance', ref_id: 'eq.' + fs.id, status: 'neq.cancelled' }).catch(() => []), sig = sg[0], box = $('#er', page), gone = e.end_date && e.end_date < today();
+  const byRun = fs.status === 'paid' && !fs.entry_id && (await db.get('pay_oc_lines', { employee_id: 'eq.' + v.e, select: 'run_id' }).catch(() => [])).length > 0;
   const fin = isFin() && (has('owner', 'admin', 'finance') || can('jepost'));
   box.innerHTML = `<div class="note ok" style="margin-top:14px" data-eosfix><b>${esc(tr(fs.status === 'paid' ? 'مخالصة مصروفة' : 'مخالصة معتمدة'))}</b> · <span class="num">${money(fs.total)}</span>${fs.approved_name ? ` · ${esc(tr('اعتمدها'))} <span data-nt>${esc(fs.approved_name)}</span> <span class="num">${esc(saT(fs.approved_at))}</span>` : ''}${fs.paid_on ? ` · ${esc(tr('صُرفت في'))} <span class="num">${fdate(fs.paid_on)}</span>` : ''}<div class="small">${esc(tr('هذه أرقامها كما اعتُمدت، وهي التي تُطبع وتُرحّل وتُصرف.'))}</div></div>
     <p class="small">${esc(tr('آخر يوم عمل'))}: <span class="num">${fdate(fs.end_date)}</span> · ${esc(tr(EOS_REASONS[fs.reason] || ''))}</p>
@@ -22,7 +24,7 @@ async function eosFixed(page, v, em) {
     ${sig ? `<p class="small">${esc(tr(sig.status === 'signed' ? 'وقّعها الموظف' : 'بانتظار توقيع الموظف'))}${sig.signed_at ? ` <span class="num">${esc(saT(sig.signed_at))}</span>` : ''}</p>` : ''}
     <div class="row" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="btn pri" id="eprint">${esc(tr('طباعة المخالصة النهائية'))}</button>
       ${isHR() && !(sig && sig.status === 'signed') ? (gone ? `<button type="button" class="btn" id="elink">${esc(tr('رابط توقيع خاص للموظف'))}</button>` : !sig ? `<button type="button" class="btn" id="esign">${esc(tr('طلب توقيع المخالصة'))}</button>` : '') : ''}
-      ${fs.status === 'approved' && fin ? `<button type="button" class="btn" id="epost">${esc(tr('ترحيل المخالصة محاسبيا'))}</button>` : ''}
+      ${!fs.entry_id && !byRun && fin ? `<button type="button" class="btn" id="epost">${esc(tr('ترحيل المخالصة محاسبيا'))}</button>` : ''}
       ${fs.status === 'approved' && isHR() && !(sig && sig.status === 'signed') ? `<button type="button" class="btn danger" id="ereopen">${esc(tr('إعادة فتح المخالصة'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('آخر موعد للصرف'))} <span class="num">${fdate(fs.due_on)}</span> ${esc(tr('(م88)'))}. ${esc(tr('للصرف بملف البنك أضفها إلى «مسيرات خارج الدورة» من نوع مخالصات، فتُسجل مصروفة معه.'))}</p>`;
   const on = (id, fn) => { const b = $('#' + id, box); if (b) b.onclick = () => fn(b); };
@@ -41,8 +43,8 @@ async function eosFixed(page, v, em) {
   on('epost', async () => { const [acs, cash] = await Promise.all([accounts(), cashAccounts()]), dr = acs.filter(a => !a.is_header && (a.type === 'exp' || a.type === 'liab')), g = (dr.find(a => /نهاية الخدمة/.test(a.name) && a.type === 'liab') || dr.find(a => /نهاية الخدمة/.test(a.name)) || {}).code;
     modal(tr('ترحيل المخالصة محاسبيا'), `<p>${esc(tr('المبلغ'))}: <b class="num">${money(fs.total)}</b></p><div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}" required>`)}
       ${field('من حساب (مدين): مخصص أو مصروف نهاية الخدمة', `<select name="dr">${dr.map(a => opt(a.code, a.code + ' · ' + a.name, g)).join('')}</select>`, 'wide')}${field('إلى حساب الصرف (دائن)', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`, 'wide')}</div>
-      <p class="muted small">${esc(tr('يُنشأ قيد يومية مرحّل باسم الموظف بالمبلغ المعتمد، وتُسجل المخالصة مصروفة. اختر الحسابين حسب سياسة منشأتك المحاسبية.'))}</p>`,
-      { ok: 'ترحيل', onOk: async f => { await db.rpc('settlement_post', { p_id: fs.id, p_date: f.d, p_dr: f.dr, p_cr: f.cr }); toast(tr('رُحّل قيد المخالصة')); $('#ef', page).requestSubmit(); } }); });
+      <p class="muted small">${esc(tr('يُنشأ قيد يومية مرحّل باسم الموظف بالمبلغ المعتمد، وتُسجل المخالصة مصروفة. اختر الحسابين حسب سياسة منشأتك المحاسبية.'))}</p><label class="row small" style="gap:6px" data-again hidden><input type="checkbox" name="again" style="width:auto"> ${esc(tr('القيد السابق ليس لهذا المبلغ، رحّل قيدا جديدا'))}</label>`,
+      { ok: 'ترحيل', onOk: async (f, d) => { try { await db.rpc('settlement_post', { p_id: fs.id, p_date: f.d, p_dr: f.dr, p_cr: f.cr, p_again: !!f.again }); } catch (e) { if (/يوجد قيد مرحّل/.test(e.message)) $('[data-again]', d).hidden = false; throw e; } toast(tr('رُحّل قيد المخالصة')); $('#ef', page).requestSubmit(); } }); });
   return true;
 }
 // a settlement not approved yet is a draft: nothing is posted or signed from it
@@ -51,7 +53,10 @@ function eosDraft(page, v, x) {
   const p = $('#eprint', box); if (p) { p.textContent = tr('طباعة مسودة'); const go = p.onclick; p.onclick = () => { const t = $('.tw', box), m = document.createElement('p'); m.innerHTML = `<b>${esc(tr('مسودة غير معتمدة'))}</b>`; t.prepend(m); try { go(); } finally { m.remove(); } }; p.insertAdjacentHTML('afterend', `<span class="small muted">${esc(tr('التوقيع والترحيل والصرف بعد الاعتماد من «مستحقات نهاية الخدمة»'))}</span>`); }
   const N = x.notice || {}, note = eosNotice(N);
   if (note) $('.tw', box).insertAdjacentHTML('afterend', note);
-  else if (v.r === 'resign' && N.required && (N.short > 0 || N.unknown)) { const b = document.createElement('div'); b.className = 'row'; b.style.cssText = 'gap:8px;margin-top:10px;align-items:end;flex-wrap:wrap';
+  if (N.ask) { const b = document.createElement('div'); b.className = 'note'; b.style.marginTop = '10px'; b.id = 'eosask'; const sv = $('#esave', box); if (sv) sv.disabled = true;
+    b.innerHTML = `<b>${esc(tr('هل اتُّفق مع الموظف على آخر يوم عمل بلا مهلة إشعار؟'))}</b><p class="small" style="margin:4px 0">${esc(tr('عقده غير محدد المدة، واعتُمد طلبه دون تسجيل ذلك. «نعم»: لا مقابل عن المهلة (م74/1). «لا»: يُحسب عليه مقابل ما بقي منها (م75، م76).'))}</p>${isHR() ? `<div class="row" style="gap:8px"><button type="button" class="btn sm pri" data-deal="1">${esc(tr('نعم، اتُّفق'))}</button><button type="button" class="btn sm" data-deal="0">${esc(tr('لا'))}</button></div>` : ''}`;
+    $('.tw', box).insertAdjacentElement('afterend', b); $$('[data-deal]', b).forEach(k => k.onclick = () => busy(k, async () => { try { await db.rpc('resign_notice_set', { p_request: N.accepted.request, p_agreed: k.dataset.deal === '1' }); f.requestSubmit(); } catch (e) { toast(e.message); } })); }
+  if (!N.ask && v.r === 'resign' && N.required && (N.short > 0 || N.unknown)) { const b = document.createElement('div'); b.className = 'row'; b.style.cssText = 'gap:8px;margin-top:10px;align-items:end;flex-wrap:wrap';
     b.innerHTML = `<div>${field('المنشأة أعفته من المهلة: اسم من أعفاه', `<input name="nwx" maxlength="150">`)}</div><button type="button" class="btn sm" id="nwb">${esc(tr('تطبيق الإعفاء'))}</button>`;
     $('.tw', box).insertAdjacentElement('afterend', b); $('#nwb', b).onclick = () => { f.nw.value = $('[name=nwx]', b).value.trim(); f.requestSubmit(); }; }
   if (x.contract_end_auto) $('.tw', box).insertAdjacentHTML('afterend', `<div class="note info" style="margin-top:10px">${esc(tr('نهاية العقد من عقده المسجل'))}: <span class="num">${esc(x.contract_end)}</span></div>`);
@@ -67,7 +72,7 @@ async function rstCheck(page) {
   $('#rstb', n).onclick = () => modal(tr('إعادة يوم الراحة إلى الجداول'), `<p class="small">${esc(tr('يصبح يوم راحة الوردية راحة في الجدول. من عمل فيه تظهر ساعاته إضافية تنتظر اعتمادك، والأيام الداخلة في مسير معتمد لا تتغير.'))}</p>
       ${tbl([{ t: '', h: r => `<input type="checkbox" data-rst="${esc(r.emp)}" checked aria-label="${esc(r.name)}">` }, { t: 'الموظف', h: r => `<span data-nt>${esc((LANG === 'en' && r.name_en) || r.name)}</span> <span class="num muted small">${esc(r.emp_no)}</span>` }, { t: 'أيام', r: 1, h: r => `<span class="num">${r.days}</span>` },
         { t: 'منها حُسبت غيابا', r: 1, h: r => `<span class="num ${r.past ? 'bad' : ''}">${r.past}</span>` }, { t: 'عمل فيها', r: 1, h: r => `<span class="num">${r.worked}</span>` }, { t: 'الفترة', h: r => `<span class="num">${fdate(r.from)} – ${fdate(r.to)}</span>` }], rows, { page: false })}`,
-    { wide: true, ok: 'تصحيح المحددين', onOk: async (f, d) => { const e = $$('[data-rst]:checked', d).map(x => x.dataset.rst); if (!e.length) throw new Error(tr('اختر موظفا واحدا على الأقل')); const k = await db.rpc('roster_rest_fix', { p_company: S.cid, p_emps: e }); toast(tr('صُححت أيام الراحة') + ': ' + k); route(); } });
+    { wide: true, ok: 'تصحيح المحددين', onOk: async (f, d) => { const e = $$('[data-rst]:checked', d).map(x => x.dataset.rst); if (!e.length) throw new Error(tr('اختر موظفا واحدا على الأقل')); let k = 0; for (let i = 0; i < e.length; i += 500) k += await db.rpc('roster_rest_fix', { p_company: S.cid, p_emps: e.slice(i, i + 500) }); toast(tr('صُححت أيام الراحة') + ': ' + k); route(); } });
 }
 /* ---------- a leave already approved ---------- */
 const LVC_A = { cancel: 'إلغاء الإجازة كلها', shorten: 'إنهاؤها قبل موعدها', sick: 'توقفت للمرض' }, LVC_S = { pending: ['بانتظار الموارد البشرية', 'wait'], applied: ['نُفّذ', 'ok'], rejected: ['رُفض', 'bad'], withdrawn: ['سُحب', ''] };
@@ -81,7 +86,11 @@ async function lvcBox(d, r) {
   c.innerHTML = `<b>${esc(tr('تغيير الإجازة بعد اعتمادها'))}</b>${ks.map(lvcLine).join('')}<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${wait ? (hr ? `<button type="button" class="btn sm pri" id="lvk">${esc(tr('قبول التعديل'))}</button><button type="button" class="btn sm" id="lvn">${esc(tr('رفض'))}</button>` : `<button type="button" class="btn sm" id="lvw">${esc(tr('سحب طلب التعديل'))}</button>`) : live ? `<button type="button" class="btn sm" id="lvb">${esc(tr(hr ? 'إنهاء الإجازة أو إلغاؤها' : 'اطلب إلغاءها أو إنهاءها مبكرا'))}</button>` : ''}</div>`;
   const at = host.querySelector('.df'); if (at) at.before(c); else host.appendChild(c);
   const on = (id, fn) => { const b = $('#' + id, c); if (b) b.onclick = () => fn(b); }, run = (b, fn, m) => busy(b, async () => { try { await fn(); d.close(); toast(tr(m)); route(); refreshCounts(); } catch (e) { toast(e.message); } });
-  on('lvk', b => run(b, () => db.rpc('leave_change_decide', { p_change: wait.id, p_ok: true, p_note: null }), 'نُفّذ التعديل')); on('lvw', b => run(b, () => db.rpc('leave_change_withdraw', { p_change: wait.id }), 'سُحب الطلب'));
+  // 0370: as things stand today: an answer after the leave began keeps the days taken, and what follows from it is read before pressing
+  on('lvk', b => busy(b, async () => { let x; try { x = await db.rpc('leave_change_view', { p_change: wait.id }); } catch (e) { toast(e.message); return; }
+    if (x.act === x.asked && !(x.warn || []).length) return run(b, () => db.rpc('leave_change_decide', { p_change: wait.id, p_ok: true, p_note: null }), 'نُفّذ التعديل');
+    d.close(); modal(tr('قبول التعديل'), `${x.act !== x.asked ? `<div class="note">${esc(tr('بدأت الإجازة قبل الرد: تبقى الأيام التي أخذها، وتنتهي في'))} <b class="num">${fdate(x.new_to)}</b></div>` : ''}${(x.warn || []).map(w => `<div class="note">${esc(tr(w))}</div>`).join('')}`,
+      { ok: 'تنفيذ', onOk: async () => { await db.rpc('leave_change_decide', { p_change: wait.id, p_ok: true, p_note: null }); toast(tr('نُفّذ التعديل')); route(); refreshCounts(); } }); })); on('lvw', b => run(b, () => db.rpc('leave_change_withdraw', { p_change: wait.id }), 'سُحب الطلب'));
   on('lvn', () => { d.close(); modal(tr('رفض تعديل الإجازة'), field('السبب', '<textarea name="n" rows="2" required maxlength="500"></textarea>', 'wide'), { ok: 'رفض', onOk: async f => { await db.rpc('leave_change_decide', { p_change: wait.id, p_ok: false, p_note: f.n || '' }); route(); refreshCounts(); } }); });
   on('lvb', () => { d.close(); lvcDialog(r, hr); });
 }
@@ -126,7 +135,7 @@ async function nurMine(page, rs) {
   page.appendChild(c); $('#nurmb', c).onclick = () => nurDialog(n || null, null);
 }
 /* ---------- the request form: a leave whose length the law gives ---------- */
-const LV_FIX = { maternity: '12 أسبوعا (84 يوما) بأجر كامل، منها ستة أسابيع بعد الوضع إلزامية، وتبدأ من أربعة أسابيع قبل التاريخ المرجح (م151). ولك التمديد شهرا بدون أجر.', iddah: 'أربعة أشهر وعشرة أيام من تاريخ الوفاة بأجر كامل، والتمديد للحامل حتى الوضع بدون أجر (م160).' };
+const LV_FIX = { maternity: '12 أسبوعا (84 يوما) بأجر كامل، منها ستة أسابيع بعد الوضع إلزامية، وتبدأ من أربعة أسابيع قبل التاريخ المرجح (م151). ولك التمديد شهرا بدون أجر. وإذا تأخر الوضع فنقص ما بعده عن ستة أسابيع فالباقي إجازة بدون أجر.', iddah: 'أربعة أشهر وعشرة أيام من تاريخ الوفاة بأجر كامل، والتمديد للحامل حتى الوضع بدون أجر (م160).' };
 function lvForm(D) {
   const g = n => D.querySelector(`[name=${n}]`), sub = g('sub'); if (!sub || !g('event')) return;
   const fill = ev => { if (!g('kind') || g('kind').value !== 'leave') return; const s = sub.value, mat = s === 'maternity', b = $('#lvfx', D);
@@ -162,3 +171,19 @@ async function slView(token) {
     try { await db.rpc('settle_link_sign', { p_token: token, p_name: n, p_signature: pad.png() }); slView(token); } catch (e) { toast(e.message); } }); }
 }
 EOS_REASONS.employer = 'إنهاء من صاحب العمل لسبب مشروع، ومنه الفصل مع المكافأة (م75)';   // D25: the fourth step of a violation is a dismissal with the award for a lawful reason (model work regulation, Art. 58/6)
+// the answer asked from whoever approves a resignation from a contract without a term (0370): recorded with his name before the approval itself
+async function resignDeal(r) {
+  if (r.kind !== 'resign' || !isHR()) return ''; const [c] = await db.get('contracts', { employee_id: 'eq.' + r.employee_id, status: 'eq.active', order: 'start_date.desc', limit: 1 }).catch(() => []), was = ((r.payload || {}).notice_deal || {}).agreed;
+  if (c && c.contract_type === 'fixed') return `<p class="small muted">${esc(tr('عقد محدد المدة: ينتهي بقبول الاستقالة ولا مهلة إشعار لها (م2، م79 مكرر).'))}</p>`;
+  if (!c || c.contract_type !== 'indefinite') return '';
+  return `<div class="card" style="margin:10px 0;padding:10px 12px" data-dealbox>${field('تم الاتفاق على آخر يوم عمل بلا مهلة إشعار', `<select name="deal"><option value="">${esc(tr('اختر'))}</option>${opt('1', tr('نعم: تنتهي خدمته يوم الاعتماد ولا مقابل عن المهلة (م74/1)'), was === true ? '1' : '')}${opt('0', tr('لا: يعمل حتى تمام 30 يوما من طلبه (م75)'), was === false ? '0' : '')}</select>`)}
+    <p class="small muted" style="margin:4px 0 0">${esc(tr('للعقد غير محدد المدة. يُحفظ اختيارك باسمك وتتبعه المخالصة.'))}</p></div>`;
+}
+async function resignDealSave(r, f, d) { if (!$('[data-dealbox]', d)) return; if (!f.deal) throw new Error(tr('اختر: هل اتُّفق على آخر يوم عمل بلا مهلة إشعار؟')); await db.rpc('resign_notice_set', { p_request: r.id, p_agreed: f.deal === '1' }); }
+// trips approved before 0370 whose days a closed payroll took as absence: HR gives them back with one press (#/retro)
+async function tripsTaken(page) {
+  if (!isHR()) return; const xs = await db.rpc('trips_taken', { p_company: S.cid }).catch(() => []); if (!xs.length || !page.isConnected) return;
+  const n = document.createElement('div'); n.className = 'note'; n.id = 'tkn'; n.innerHTML = `<b>${esc(tr('أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة'))}</b>: <span class="num">${xs.length}</span> ${esc(tr('موظف'))} · ${money(xs.reduce((a, x) => a + n0(x.amount), 0))} <button type="button" class="btn sm" id="tkb">${esc(tr('ردّها في المسير القادم'))}</button>`;
+  $('.head', page).insertAdjacentElement('afterend', n);
+  $('#tkb', n).onclick = () => modal(tr('رد حسم أيام رحلات العمل'), tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span> <span class="num muted small">${esc(x.emp_no)}</span>` }, { t: 'أيام', r: 1, h: x => `<span class="num">${x.days}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], xs, { page: false }), { ok: 'رد المبالغ', onOk: async () => { await db.rpc('trips_taken', { p_company: S.cid, p_apply: true }); toast(tr('تُصرف في المسير القادم')); route(); } });
+}

@@ -33,29 +33,32 @@ end $$;
 alter table public.final_settlements add column if not exists waived_by text, add column if not exists reopened jsonb not null default '[]',
   add column if not exists open_steps jsonb, add column if not exists open_note text, add column if not exists entry_id uuid;
 
--- D1. Art. 75 and 76 bind the side that ENDS a contract without a term by itself. A resignation is another way out (Art. 74, 3 bis): it ends the
--- contract when the employer accepts it, when 30 days pass without an answer, or at the end of a deferral (Art. 79 bis, 2), and nothing is owed for a
--- notice. Leaving before that is ending it alone, and the notice counts from the day the resignation was written. The company may let go of what is
--- owed to it; what is owed to the worker is not waived here (Art. 8).
+-- D1. The kind of contract decides. Art. 2 (added by M/44) calls «resignation» the written wish of the worker to end a contract WITH a term, accepted by the
+-- employer: Art. 79 bis governs it and it has no notice (notice_days gives 0). A contract WITHOUT a term is ended under Arts. 75 and 76 with 30 days of notice,
+-- unless both sides agree on another last day (Art. 74/1, the worker's consent in writing: his own request). Whether they agreed is asked when the request is
+-- approved and kept with who decided (payload.notice_deal, resign_notice_set); the settlement follows it and is not saved while the answer is missing and days
+-- are owed. The company may also let go of what is owed to it; what is owed to the worker is not waived here (Art. 8).
 -- D8. The end of a contract with a term is read from his contract; what HR writes by hand goes first.
 select pg_temp.p70sig('settlement_calc', 'p_waived text DEFAULT NULL::text', array[
-  'v_non date;', 'v_non date; v_rq public.requests; v_acc jsonb; v_cea boolean := false;',
-  $o$  -- the last month: the days worked up to the end$o$, $n$  -- 0370: an accepted resignation needs no notice (Art. 79 bis, 2)
+  'v_non date;', 'v_non date; v_rq public.requests; v_acc jsonb; v_ask boolean := false; v_cea boolean := false;',
+  $o$  -- the last month: the days worked up to the end$o$, $n$  -- 0370: how his request ended
   if p_reason = 'resign' then
     select * into v_rq from public.requests q where q.employee_id = p_emp and q.kind = 'resign' and q.status in ('approved','pending') order by q.created_at desc limit 1;
     if v_rq.status = 'approved' and p_end >= coalesce(v_rq.to_date, (v_rq.decided_at at time zone 'Asia/Riyadh')::date, p_end) then
       v_acc := jsonb_build_object('asked', (v_rq.created_at at time zone 'Asia/Riyadh')::date, 'on', coalesce(v_rq.to_date, (v_rq.decided_at at time zone 'Asia/Riyadh')::date),
         'by', (select coalesce(ae.full_name, a.note) from public.request_actions a left join public.members am on am.company_id = e.company_id and am.user_id = a.actor left join public.employees ae on ae.id = am.employee_id
-                where a.request_id = v_rq.id and a.action = 'approved' order by a.at desc, a.id desc limit 1)); end if;
+                where a.request_id = v_rq.id and a.action = 'approved' order by a.at desc, a.id desc limit 1), 'deal', v_rq.payload->'notice_deal', 'request', v_rq.id); end if;
   end if;
   p_waived := nullif(left(btrim(coalesce(p_waived, '')), 150), '');
   if p_waived is not null and p_reason <> 'resign' then raise exception 'الإعفاء من مهلة الإشعار لما على العامل فقط: ما يستحقه العامل لا تسقطه المنشأة (م8، م76)'; end if;
   -- the last month: the days worked up to the end$n$,
-  $o$  nd := public.notice_days(p_reason, ct.contract_type, ct.monthly_paid);$o$, $n$  nd := case when v_acc is null then public.notice_days(p_reason, ct.contract_type, ct.monthly_paid) else 0 end;$n$,
-  $o$  namt := round(x.wage / 30 * short, 2);$o$, $n$  if p_waived is not null then short := 0; end if;
+  $o$  nd := public.notice_days(p_reason, ct.contract_type, ct.monthly_paid);$o$, $n$  nd := public.notice_days(p_reason, ct.contract_type, ct.monthly_paid);$n$,
+  $o$  namt := round(x.wage / 30 * short, 2);$o$, $n$  -- agreed at the approval: no notice; refused: Arts. 75 and 76; not answered while days are owed: asked first
+  v_ask := v_acc is not null and nd > 0 and short > 0 and p_waived is null and v_acc->'deal'->>'agreed' is null;
+  if p_waived is not null or coalesce((v_acc->'deal'->>'agreed')::boolean, false) then short := 0; end if;
   namt := round(x.wage / 30 * short, 2);$n$,
   $o$'notice', jsonb_build_object('on', v_non,$o$, $n$'end', p_end, 'reason', p_reason, 'contract_end', p_contract_end, 'contract_end_auto', v_cea,
-    'notice', jsonb_build_object('accepted', v_acc, 'waived', p_waived, 'on', v_non,$n$,
+    'notice', jsonb_build_object('accepted', v_acc, 'ask', v_ask, 'basis', case when p_reason <> 'resign' then null when ct.contract_type = 'fixed' then '79b' when coalesce((v_acc->'deal'->>'agreed')::boolean, false) then '74' else '75' end, 'waived', p_waived, 'on', v_non,$n$,
   $o$'unknown', nd > 0 and v_non is null,$o$, $n$'unknown', nd > 0 and v_non is null and p_waived is null,$n$,
   $o$raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;$o$, $n$raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
   if p_reason = 'noreason' and p_contract_end is null then                     -- 0370: Art. 77, the time left of a contract with a term
@@ -73,9 +76,29 @@ begin
     'total = (d->>''grand'')::numeric,', 'total = (d->>''grand'')::numeric, waived_by = nullif(d->''notice''->>''waived'', ''''),',
     'returning id into v;', 'returning id into v;
   update public.final_settlements set waived_by = nullif(d->''notice''->>''waived'', '''') where id = v;',
-    '  p_notice_on := coalesce(p_notice_on,', '  p_contract_end := coalesce(p_contract_end, nullif(d->>''contract_end'', '''')::date);
+    '  p_notice_on := coalesce(p_notice_on,', '  if coalesce((d->''notice''->>''ask'')::boolean, false) then raise exception ''حدد أولا: هل اتُّفق مع الموظف على آخر يوم عمل بلا مهلة إشعار؟''; end if;
+  p_contract_end := coalesce(p_contract_end, nullif(d->>''contract_end'', '''')::date);
   p_notice_on := coalesce(p_notice_on,']);
 end $$;
+
+create or replace function public.resign_notice_set(p_request uuid, p_agreed boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare q public.requests;
+begin
+  select * into q from public.requests where id = p_request for update;
+  if q.id is null or q.kind <> 'resign' or not coalesce((q.status = 'pending' and public.can_act(q, q.route[q.step + 1])) or (public.has_role(q.company_id, array['owner','admin','hr']) and public.hr4_emp_ok(q.company_id, q.employee_id)), false)
+     or coalesce(q.employee_id = public.my_employee(q.company_id) and not public.has_role(q.company_id, array['owner']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if q.status not in ('pending', 'approved') then raise exception 'الطلب مغلق'; end if;
+  if p_agreed is null then raise exception 'اختر: نعم أو لا'; end if;
+  if exists(select 1 from public.final_settlements f where f.employee_id = q.employee_id and f.status in ('approved','paid')) then raise exception 'المخالصة معتمدة: أعد فتحها بسبب أولا'; end if;
+  update public.requests set payload = coalesce(payload, '{}') || jsonb_build_object('notice_deal', jsonb_build_object('agreed', p_agreed, 'by', public.signer_name(q.company_id), 'user', (select auth.uid()), 'at', now())) where id = p_request;
+  insert into public.request_actions(request_id, actor, action, note) values (p_request, (select auth.uid()), 'note', case when p_agreed then 'تم الاتفاق على آخر يوم عمل بلا مهلة إشعار (م74/1)' else 'لم يُتفق على إنهاء بلا مهلة: يُعمل بمهلة الإشعار (م75، م76)' end);
+end $$;
+-- without an agreement the contract without a term runs through the 30 days of Art. 75: his last day is their end, not the day of the approval
+select pg_temp.p70('on_request_approved', $o$end_reason = 'resign' where id = r.employee_id;$o$, $n$end_reason = 'resign' where id = r.employee_id;
+    if r.payload->'notice_deal'->>'agreed' = 'false' and (select c.contract_type from public.contracts c where c.employee_id = r.employee_id order by (c.status = 'active') desc, c.start_date desc limit 1) = 'indefinite' then   -- 0370
+      update public.requests set to_date = greatest(to_date, (r.created_at at time zone 'Asia/Riyadh')::date + 30) where id = p_id;
+      update public.employees set end_date = greatest(end_date, (r.created_at at time zone 'Asia/Riyadh')::date + 30) where id = r.employee_id; end if;$n$);
 
 -- D16. Whoever prepared the settlement does not approve it (the owner may), and with an open clearance the approval says why. D3: an approved one is
 -- changed only by reopening it, never silently cancelled.
@@ -115,25 +138,51 @@ begin
 end $$;
 
 -- the entry of an approved settlement paid without a run: its own total, once, and it is paid with it
-create or replace function public.settlement_post(p_id uuid, p_date date, p_dr text, p_cr text) returns uuid
+create or replace function public.settlement_post(p_id uuid, p_date date, p_dr text, p_cr text, p_again boolean default false) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare f public.final_settlements; e public.employees; j uuid;
+declare f public.final_settlements; e public.employees; j uuid; o text;
 begin
   select * into f from public.final_settlements where id = p_id for update;
   if not found or not coalesce(public.hr4_emp_ok(f.company_id, f.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if not coalesce(public.has_role(f.company_id, array['owner','admin','finance']), false) and not coalesce(public.fin_can(f.company_id, 'jepost'), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   perform public.fp_need(f.company_id, array['pay'], f.employee_id); perform public.not_own_pay(f.company_id, f.employee_id);
   if f.status = 'draft' then raise exception 'اعتمد المخالصة أولا'; end if;
-  if f.status <> 'approved' then raise exception 'المخالصة مصروفة'; end if;
+  -- paid by a mark only (#/dues): its entry may still be posted, once
+  if f.entry_id is not null or f.status not in ('approved', 'paid') then raise exception 'المخالصة مصروفة، وقيدها مرحّل'; end if;
   if p_date is null or p_date > public.riyadh_today() then raise exception 'تاريخ الصرف في المستقبل'; end if;
   if exists(select 1 from public.pay_oc_lines l join public.pay_oc_runs x on x.id = l.run_id where l.employee_id = f.employee_id and x.kind = 'settlement') then raise exception 'المخالصة في مسير خارج الدورة، وقيدها يُرحّل منه'; end if;
   if f.total <= 0 then raise exception 'لا يوجد مبلغ يُصرف في المخالصة'; end if;
   select * into e from public.employees where id = f.employee_id;
+  select string_agg(x.no, '، ') into o from public.journal_entries x where x.company_id = f.company_id and x.source = 'manual' and x.memo like 'مخالصة نهائية · %(' || e.emp_no || ')' and not exists(select 1 from public.journal_entries y where y.reverses = x.id);
+  if o is not null and not coalesce(p_again, false) then raise exception 'يوجد قيد مرحّل بمخالصة هذا الموظف: %. تأكد أنه لغير هذا المبلغ ثم أكد الترحيل', o; end if;   -- posted by hand before 0370
   j := public.post_manual_journal(f.company_id, p_date, 'مخالصة نهائية · ' || e.full_name || ' (' || e.emp_no || ')',
     jsonb_build_array(jsonb_build_object('a', p_dr, 'd', f.total, 'c', 0, 'br', e.branch_id), jsonb_build_object('a', p_cr, 'd', 0, 'c', f.total, 'br', e.branch_id)));
-  update public.final_settlements set status = 'paid', paid_on = p_date, entry_id = j where id = p_id;
+  update public.final_settlements set status = 'paid', paid_on = coalesce(paid_on, p_date), entry_id = j where id = p_id;
   return j;
 end $$;
+-- its entry reversed: the settlement is approved and not paid again, and the record says so
+create or replace function public.settlement_unpost() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.final_settlements set status = 'approved', paid_on = null, entry_id = null,
+    reopened = reopened || jsonb_build_array(jsonb_build_object('at', now(), 'by', public.signer_name(company_id), 'reason', 'عُكس قيد صرفها ' || new.no, 'total', total)) where entry_id = new.reverses;
+  return null;
+end $$;
+revoke all on function public.settlement_unpost() from public, anon, authenticated;
+create index if not exists final_settlements_entry on public.final_settlements(entry_id) where entry_id is not null;
+drop trigger if exists zz_settlement_unpost on public.journal_entries;
+create trigger zz_settlement_unpost after insert on public.journal_entries for each row when (new.reverses is not null) execute function public.settlement_unpost();
+
+-- every line of a run of settlements is an approved settlement to the riyal, when it is signed and when it is approved (also runs prepared before 0370)
+create or replace function public.pay_oc_settled(p_run uuid) returns void language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  if (select kind from public.pay_oc_runs where id = p_run) <> 'settlement' then return; end if;
+  perform 1 from public.final_settlements f where f.employee_id in (select employee_id from public.pay_oc_lines where run_id = p_run) and f.status <> 'cancelled' order by f.id for update;
+  select string_agg(e.full_name, '، ') into n from public.pay_oc_lines l join public.employees e on e.id = l.employee_id
+   where l.run_id = p_run and not exists(select 1 from public.final_settlements f where f.employee_id = l.employee_id and f.status = 'approved' and f.total = l.net);
+  if n is not null then raise exception 'بنود لا تساوي مخالصة معتمدة: %. احذفها من المسير وأضف المخالصة المعتمدة', n; end if;
+end $$;
+revoke all on function public.pay_oc_settled(uuid) from public, anon, authenticated;
 
 -- D2. The run pays the approved settlement and nothing else: no reason, no date and no amount of its own.
 select pg_temp.p70('pay_oc_set_line', $o$  if r.kind = 'settlement' then
@@ -145,6 +194,11 @@ select pg_temp.p70('pay_oc_set_line', $o$  if r.kind = 'settlement' then
   $n$  perform set_config('waad.fs_line', f.employee_id::text, true);
   v_net := public.pay_oc_set_line(p_run, f.employee_id, 0, 0, 0, ded, 'مخالصة نهائية ' || f.end_date, ps);
   perform set_config('waad.fs_line', '', true);$n$),
+  pg_temp.p70('pay_oc_fill_final', $o$where id = p_settlement and company_id = r.company_id;$o$, $n$where id = p_settlement and company_id = r.company_id for update;   -- 0370: one payment, by a run or by an entry$n$),
+  pg_temp.p70('pay_oc_sign', $o$  update public.pay_oc_runs set hr_ok_by$o$, $n$  perform public.pay_oc_settled(p_run);   -- 0370
+  update public.pay_oc_runs set hr_ok_by$n$),
+  pg_temp.p70('pay_oc_approve', $o$  d := least(coalesce(r.pay_date$o$, $n$  perform public.pay_oc_settled(p_run);   -- 0370
+  d := least(coalesce(r.pay_date$n$),
   pg_temp.p70('pay_oc_fill_final', $o$returning pay_oc_lines.net into v_net; end if;$o$, $n$returning pay_oc_lines.net into v_net; end if;
   if v_net <> f.total then raise exception 'صافي البند % لا يساوي المخالصة المعتمدة %: راجع حساباتها قبل الصرف', v_net, f.total; end if;   -- 0370: one sum$n$);
 do $$ declare s text;
@@ -224,7 +278,8 @@ begin
   if l.expires_at < now() then return jsonb_build_object('company', c.name, 'company_en', c.name_en, 'expired', true); end if;
   select * into s from public.signature_requests where employee_id = e.id and kind = 'clearance' and ref_id = f.id and status <> 'cancelled' order by created_at desc limit 1;
   return jsonb_build_object('company', c.name, 'company_en', c.name_en, 'logo', c.logo, 'expired', false, 'name', e.full_name, 'name_en', e.full_name_en, 'emp_no', e.emp_no, 'end', f.end_date, 'reason', f.reason,
-    'data', f.data - 'advance_ids', 'total', f.total, 'due_on', f.due_on, 'status', f.status, 'paid_on', f.paid_on, 'text', s.body, 'signed_at', s.signed_at,
+    'data', (select jsonb_object_agg(k, f.data->k) from unnest(array['wage','years','full_award','fraction','award','leave_days','leave_pay','compensation','comp_hours','comp_pay','advance']) k)
+      || jsonb_build_object('last', (f.data->'last') - 'gosi_er' - 'covered', 'notice', jsonb_build_object('side', f.data->'notice'->'side', 'amount', f.data->'notice'->'amount', 'short', f.data->'notice'->'short'), 'tickets', jsonb_build_object('pay', f.data->'tickets'->'pay')), 'total', f.total, 'due_on', f.due_on, 'status', f.status, 'paid_on', f.paid_on, 'text', s.body, 'signed_at', s.signed_at,
     'slip', (select jsonb_build_object('year', r.year, 'month', r.month, 'gross', p.gross, 'arrears', p.arrears, 'overtime', p.overtime, 'bonus', p.bonus, 'gosi', p.gosi, 'net', p.net,
                'ded', round(p.gross + p.arrears + p.overtime + p.bonus - p.gosi - p.net, 2))
                from public.payroll_lines p join public.payroll_runs r on r.id = p.run_id where p.employee_id = e.id and r.status <> 'draft' order by r.year desc, r.month desc limit 1));
@@ -269,60 +324,268 @@ select pg_temp.p70('att_month', $o$q.kind = 'leave' and q.status = 'approved'$o$
                  when exists(select 1 from public.requests tq where tq.employee_id = e.id and tq.kind = 'trip' and tq.status = 'approved' and d between tq.from_date and tq.to_date) then 'trip'   -- 0370
                  else 'none' end$n$),
   pg_temp.p70('flex_week', $o$q.kind = 'leave' and q.status = 'approved'$o$, $n$q.kind in ('leave','trip') and q.status = 'approved'$n$),
+  pg_temp.p70('day_att', $o$q.kind in ('leave','remote')$o$, $n$q.kind in ('leave','remote','trip')$n$),
+  pg_temp.p70('absence_watch', $o$q.kind in ('leave','remote')$o$, $n$q.kind in ('leave','remote','trip')$n$),
   pg_temp.p70('hr_dashboard', $o$s.status <> 'leave' and s.status <> 'na'$o$, $n$s.status <> 'leave' and s.status <> 'trip' and s.status <> 'na'$n$);
 select pg_temp.p70('owner_report_x', $o$q.kind in ('leave','remote') and q.from_date <= t$o$, $n$q.kind in ('leave','remote','trip') and q.from_date <= t$n$);
 
 /* ================= 3. the weekly rest inside a roster (D5) =================
    Art. 104: one rest day a week of at least 24 hours in a row, on full pay, never bought with money. A shift says which days it works; the rotation wrote it on
    every day. Now the other days are rest unless whoever writes the roster asks otherwise (Arts. 105 and 106 have their cases). */
+alter table public.shift_roster add column if not exists rest_work boolean not null default false;   -- somebody chose work on the shift's rest day (Arts. 105, 106)
 do $$ declare v text; fn text;
 begin
   foreach fn in array array['roster_assign', 'team_roster_set'] loop
     v := case fn when 'roster_assign' then 'd' else 'dd' end;
     perform pg_temp.p70sig(fn, 'p_rest boolean DEFAULT true', array[
       'sh := p_shifts[k];', 'sh := p_shifts[k];
-      if coalesce(p_rest, true) and sh is not null and not exists(select 1 from public.shifts s where s.id = sh and extract(dow from ' || v || ')::int = any(s.work_days)) then sh := null; end if;   -- 0370']);
+      if coalesce(p_rest, true) and sh is not null and not exists(select 1 from public.shifts s where s.id = sh and extract(dow from ' || v || ')::int = any(s.work_days)) then sh := null; end if;   -- 0370',
+      'shift_roster(company_id, employee_id, day, shift_id, off) values (p_company, e, ' || v || ', sh, sh is null)', 'shift_roster(company_id, employee_id, day, shift_id, off, rest_work) values (p_company, e, ' || v || ', sh, sh is null, sh is not null and not coalesce(p_rest, true))',
+      'off = excluded.off,', 'off = excluded.off, rest_work = excluded.rest_work,']);
   end loop;
 end $$;
 
 -- rosters already written: the days outside the shift's own days, in a stretch of seven planned working days or more (a roster made from the
 -- department's needs keeps a rest every week and is left alone, and so is a swap both sides agreed)
-create or replace function public.roster_rest_days(p_company uuid) returns table(emp uuid, day date, worked boolean)
+drop function if exists public.roster_rest_days(uuid);
+create or replace function public.roster_rest_days(p_company uuid, p_emps uuid[] default null) returns table(emp uuid, day date, att uuid)
 language sql stable security definer set search_path = public as $$
-  with w as (select r.employee_id, r.day, r.shift_id, r.day - (row_number() over (partition by r.employee_id order by r.day))::int g
-               from public.shift_roster r where r.company_id = p_company and not r.off and r.shift_id is not null and r.day >= public.riyadh_today() - 62),
-       i as (select employee_id, g from w group by 1, 2 having count(*) >= 7)
-  select w.employee_id, w.day, exists(select 1 from public.attendance a where a.employee_id = w.employee_id and a.day = w.day)
-    from w join i using (employee_id, g) join public.shifts s on s.id = w.shift_id join public.employees e on e.id = w.employee_id
-   where not (extract(dow from w.day)::int = any(s.work_days)) and (e.end_date is null or e.end_date >= w.day)
-     and not exists(select 1 from public.shift_swaps x where x.company_id = p_company and x.day = w.day and x.status = 'approved' and w.employee_id in (x.from_emp, x.to_emp))
-     and (w.day >= public.riyadh_today() or not public.att_day_locked(w.employee_id, w.day)) $$;
-revoke all on function public.roster_rest_days(uuid) from public, anon, authenticated;
+  with w as (select r.employee_id, r.day, r.shift_id, r.rest_work, r.day - (row_number() over (partition by r.employee_id order by r.day))::int g
+               from public.shift_roster r where r.company_id = p_company and (p_emps is null or r.employee_id in (select unnest(p_emps))) and not r.off and r.shift_id is not null and r.day >= public.riyadh_today() - 62),
+       i as (select employee_id, g from w group by 1, 2 having count(*) >= 7),
+       c as materialized (select w.employee_id, w.day from w join i using (employee_id, g) join public.shifts s on s.id = w.shift_id join public.employees e on e.id = w.employee_id
+              where not w.rest_work and not (extract(dow from w.day)::int = any(s.work_days)) and (e.end_date is null or e.end_date >= w.day)),
+       lk as materialized (select l.employee_id, coalesce(r.att_from, make_date(r.year, r.month, 1)) f, least(coalesce(r.att_to, (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date),
+                coalesce(l.att_through, (r.approved_at at time zone 'Asia/Riyadh')::date, 'infinity'::date)) t      -- as att_day_locked
+              from public.payroll_runs r join public.payroll_lines l on l.run_id = r.id where r.company_id = p_company and r.status <> 'draft' and make_date(r.year, r.month, 1) >= public.riyadh_today() - 125)
+  select c.employee_id, c.day, a.id from c left join public.attendance a on a.employee_id = c.employee_id and a.day = c.day
+   where not exists(select 1 from public.shift_swaps x where x.company_id = p_company and x.day = c.day and x.status = 'approved' and c.employee_id in (x.from_emp, x.to_emp))
+     and (c.day >= public.riyadh_today() or not exists(select 1 from lk where lk.employee_id = c.employee_id and c.day between lk.f and lk.t)) $$;
+revoke all on function public.roster_rest_days(uuid, uuid[]) from public, anon, authenticated;
+-- recorded days that turned out to be rest or a holiday: no lateness, no early leaving, the time without the break is extra for HR to approve (what att_recalc writes
+-- for such a day, many at once)
+create or replace function public.att_off_days(p_ids uuid[]) returns void language sql security definer set search_path = public as $$
+  update public.attendance a set sched_start = null, sched_end = null, late_min = 0, early_min = 0, permit_min = 0, worked_min = m.w, extra_min = m.w, ot_min = least(a.ot_min, m.w)
+    from (select x.id, case when x.raw > 300 then x.raw - x.br else x.raw end w from (select b.id, case when b.check_out is null then 0 else floor(extract(epoch from b.check_out - b.check_in) / 60)::int end raw,
+             coalesce(s.break_min, (public.employee_shift(b.employee_id)).break_min, 0) br from public.attendance b left join public.shifts s on s.id = b.shift_id where b.id = any(p_ids)) x) m where a.id = m.id $$;
+revoke all on function public.att_off_days(uuid[]) from public, anon, authenticated;
 create or replace function public.roster_rest_check(p_company uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not coalesce(public.has_role(p_company, array['owner','admin','hr']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(z order by z->>'emp_no') from (
-    select jsonb_build_object('emp', e.id, 'name', e.full_name, 'name_en', e.full_name_en, 'emp_no', e.emp_no, 'days', count(*), 'past', count(*) filter (where d.day < public.riyadh_today() and not d.worked),
-             'worked', count(*) filter (where d.worked), 'from', min(d.day), 'to', max(d.day)) z
+    select jsonb_build_object('emp', e.id, 'name', e.full_name, 'name_en', e.full_name_en, 'emp_no', e.emp_no, 'days', count(*), 'past', count(*) filter (where d.day < public.riyadh_today() and d.att is null),
+             'worked', count(d.att), 'from', min(d.day), 'to', max(d.day)) z
       from public.roster_rest_days(p_company) d join public.employees e on e.id = d.emp
-     where (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) and e.id is distinct from public.my_employee(p_company)
+     where (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) and e.id is distinct from (select public.my_employee(p_company))
      group by e.id, e.full_name, e.full_name_en, e.emp_no) q), '[]'::jsonb);
 end $$;
+drop trigger if exists audit_roster on public.shift_roster;
+create trigger audit_roster after insert or delete or update on public.shift_roster for each row when (coalesce(current_setting('waad.rest_fix', true), '') <> '1') execute function public.audit_trigger();
 create or replace function public.roster_rest_fix(p_company uuid, p_emps uuid[]) returns integer
 language plpgsql security definer set search_path = public as $$
-declare r record; n int := 0; a uuid;
+declare n int; ids uuid[];
 begin
   if not coalesce(public.has_role(p_company, array['owner','admin','hr']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if coalesce(cardinality(p_emps), 0) = 0 then raise exception 'اختر موظفا واحدا على الأقل'; end if;
-  if exists(select 1 from unnest(p_emps) x where not coalesce(public.hr4_emp_ok(p_company, x), false)) then raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
-  perform public.not_own_pay(p_company, x) from unnest(p_emps) x;
-  for r in select * from public.roster_rest_days(p_company) d where d.emp = any(p_emps) loop
-    update public.shift_roster set off = true, shift_id = null, created_by = (select auth.uid()) where employee_id = r.emp and day = r.day; n := n + 1;
-    if r.worked then select id into a from public.attendance where employee_id = r.emp and day = r.day; perform public.att_recalc(a); end if;   -- worked on a rest day: extra hours for HR to approve (Art. 107/3)
-  end loop;
+  if exists(select 1 from unnest(p_emps) x where not exists(select 1 from public.employees e where e.id = x and e.company_id = p_company
+       and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)))) then raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
+  if public.my_employee(p_company) = any(p_emps) then perform public.not_own_pay(p_company, public.my_employee(p_company)); end if;
+  perform set_config('waad.rest_fix', '1', true);                               -- one line of the change log per person with his days, not one per day
+  with d as materialized (select * from public.roster_rest_days(p_company, p_emps)),
+       u as (update public.shift_roster r set off = true, shift_id = null, created_by = (select auth.uid()) from d where r.employee_id = d.emp and r.day = d.day returning 1),
+       g as (insert into public.audit_log(company_id, actor, action, entity, entity_id, data, via) select p_company, (select auth.uid()), 'update', 'shift_roster', d.emp::text, jsonb_build_object('employee_id', d.emp, 'rest_days', jsonb_agg(d.day order by d.day)), 'app' from d group by d.emp returning 1)
+  select (select count(*) from u), array_agg(d.att) filter (where d.att is not null) into n, ids from d;
+  perform set_config('waad.rest_fix', '', true);
+  if ids is not null then perform public.att_off_days(ids); end if;   -- worked on a rest day (Art. 107/3)
   return n;
 end $$;
+
+/* ================= 3b. which day each payroll line took money for, and how much =================
+   Money comes back exactly as it was taken: from this record, never worked out again from today's wage or settings, and once (refunded). It is written from the line
+   itself each time the draft is worked out (the parts of a line always add up to the line), and stays with the approved payroll. No one reads it directly. */
+create table if not exists public.payroll_takes (
+  run_id uuid not null references public.payroll_runs(id) on delete cascade, employee_id uuid not null references public.employees(id) on delete cascade, company_id uuid not null references public.companies(id) on delete cascade,
+  kind text not null check (kind in ('unpaid','sick','absent')), day date not null, part numeric(6,4) not null default 1, weight numeric(4,2) not null default 1, amount numeric(12,2) not null,
+  refunded numeric(12,2) not null default 0, refunded_part numeric(6,4) not null default 0, primary key (run_id, employee_id, kind, day), check (refunded between 0 and amount and refunded_part between 0 and part));
+create index if not exists payroll_takes_emp on public.payroll_takes(employee_id, kind, day);
+create index if not exists payroll_takes_co on public.payroll_takes(company_id, kind, day);
+alter table public.payroll_takes enable row level security;
+revoke all on public.payroll_takes from public, anon, authenticated;
+drop trigger if exists a0_ro_guard on public.payroll_takes;
+create trigger a0_ro_guard before insert or update or delete on public.payroll_takes for each row execute function public.ro_guard();
+
+-- the days of att_month one by one (the same conditions; a test holds the two together)
+create or replace function public.att_month_days(p_emp uuid, p_ms date, p_me date) returns setof date
+language plpgsql stable security definer set search_path = public as $$
+declare e public.employees; c public.companies; s public.shifts;
+begin
+  select * into e from public.employees x where x.id = p_emp; select * into c from public.companies x where x.id = e.company_id;
+  if not c.att_enabled or e.att_exempt then return; end if;
+  s := public.employee_shift(p_emp);
+  return query select g::date from generate_series(greatest(p_ms, e.hire_date, coalesce(c.att_start, p_me + 1)), least(p_me, coalesce(e.end_date, p_me), public.riyadh_today() - 1), interval '1 day') g
+    left join public.shift_roster r on r.employee_id = p_emp and r.day = g::date
+   where case when r.employee_id is not null then not r.off and r.shift_id is not null else s.id is not null and extract(dow from g::date)::int = any(s.work_days) end
+     and not exists(select 1 from public.holidays h where h.company_id = e.company_id and h.day = g::date and (h.branch_ids is null or e.branch_id = any(h.branch_ids)))
+     and not exists(select 1 from public.attendance a where a.employee_id = p_emp and a.day = g::date)
+     and not exists(select 1 from public.requests q where q.employee_id = p_emp and q.kind in ('leave','trip') and q.status = 'approved' and g::date between q.from_date and q.to_date);
+end $$;
+-- the sick days that cost something (Art. 117: from the 31st three quarters of the wage, from the 91st none), as sick_deduction
+create or replace function public.sick_days_w(p_emp uuid) returns table(day date, w numeric)
+language plpgsql stable security definer set search_path = public as $$
+declare r record; d date; ws date; idx int := 0;
+begin
+  for r in select from_date, to_date from public.requests where employee_id = p_emp and kind = 'leave' and sub = 'sick' and status = 'approved' order by from_date loop
+    d := r.from_date;
+    while d <= r.to_date loop
+      if ws is null or d >= (ws + interval '1 year')::date then ws := d; idx := 0; end if;
+      idx := idx + 1;
+      if idx > 30 and not public.hol_emp(p_emp, d) then day := d; w := case when idx <= 90 then 0.25 else 1 end; return next; end if;
+      d := d + 1;
+    end loop;
+  end loop;
+end $$;
+
+-- one kind of one line: the days, their value (what each is worth), and the amount the line really took, shared over them
+create or replace function public.payroll_takes_put(p_run uuid, p_emp uuid, p_kind text, p_days date[], p_parts numeric[], p_values numeric[], p_weights numeric[], p_amount numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare i int; n int := coalesce(cardinality(p_days), 0); tot numeric; cum numeric := 0; was numeric := 0; nw numeric; co uuid := (select company_id from public.payroll_runs where id = p_run);
+begin
+  if n = 0 then return; end if;
+  select coalesce(sum(v), 0) into tot from unnest(p_values) v;
+  for i in 1 .. n loop
+    cum := cum + p_values[i];
+    -- a line that took less than the days are worth took it for the first ones (the whole wage of a month of 31 days: the 31st cost nothing)
+    nw := case when i = n then p_amount when tot > p_amount + 0.05 then least(p_amount, round(cum, 2)) else round(p_amount * cum / nullif(tot, 0), 2) end;
+    insert into public.payroll_takes(run_id, employee_id, company_id, kind, day, part, weight, amount) values (p_run, p_emp, co, p_kind, p_days[i], p_parts[i], p_weights[i], greatest(0, coalesce(nw, 0) - was))
+    on conflict (run_id, employee_id, kind, day) do update set part = least(1, public.payroll_takes.part + excluded.part), amount = public.payroll_takes.amount + excluded.amount;
+    was := greatest(was, coalesce(nw, 0));
+  end loop;
+end $$;
+create or replace function public.payroll_takes_fill(p_run uuid, p_emp uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare l public.payroll_lines; r public.payroll_runs; e public.employees; ms date; me date; f date; t date; rate numeric; n numeric; ds date[]; ps numeric[]; vs numeric[]; ws numeric[]; own numeric;
+begin
+  select * into l from public.payroll_lines where run_id = p_run and employee_id = p_emp; select * into r from public.payroll_runs where id = p_run;
+  if l.run_id is null then return; end if;
+  if exists(select 1 from public.payroll_takes where run_id = p_run and employee_id = p_emp and refunded_part > 0) then return; end if;
+  delete from public.payroll_takes where run_id = p_run and employee_id = p_emp;
+  if l.absence_days + l.absence_prev_days + l.sick_days + l.sick_prev_days + l.att_absent_days = 0 then return; end if;
+  select * into e from public.employees where id = p_emp;
+  ms := make_date(r.year, r.month, 1); me := (ms + interval '1 month - 1 day')::date;
+  f := greatest(coalesce(r.att_from, ms), e.hire_date); t := least(case when e.end_date between ms and me then me else coalesce(r.att_to, me) end, coalesce(e.end_date, me));
+  rate := coalesce(l.gross / nullif(l.paid_days, 0), 0);                        -- the day of that payroll, from the line itself
+  -- unpaid leave: the days of its own period, then days of closed periods nobody had taken (absence_prev_days, the last one may be a part)
+  if l.absence_days + l.absence_prev_days > 0 then
+    select array_agg(d order by k, d), array_agg(p order by k, d) into ds, ps from (
+      select k, d, least(1, tot - (row_number() over (partition by k order by d) - 1)) p from (
+        select 1 k, g::date d, l.absence_days tot from public.requests q cross join lateral generate_series(greatest(q.from_date, f), least(q.to_date, t), interval '1 day') g
+         where q.employee_id = p_emp and q.kind = 'leave' and q.sub = 'unpaid' and q.status = 'approved' and q.from_date <= t and q.to_date >= f
+        union all
+        select 2, x.d, l.absence_prev_days from (select distinct g::date d from public.payroll_lines cl join public.payroll_runs c on c.id = cl.run_id join public.requests q on q.employee_id = p_emp and q.kind = 'leave' and q.sub = 'unpaid' and q.status = 'approved'
+            cross join lateral generate_series(greatest(q.from_date, coalesce(c.att_from, make_date(c.year, c.month, 1)), e.hire_date), least(q.to_date, coalesce(c.att_to, (make_date(c.year, c.month, 1) + interval '1 month - 1 day')::date), coalesce(e.end_date, q.to_date)), interval '1 day') g
+           where cl.employee_id = p_emp and c.status <> 'draft' and make_date(c.year, c.month, 1) < ms and l.absence_prev_days > 0) x
+         where coalesce((select sum(k.part - k.refunded_part) from public.payroll_takes k join public.payroll_runs kr on kr.id = k.run_id and kr.status <> 'draft' where k.employee_id = p_emp and k.kind = 'unpaid' and k.day = x.d), 0) < 1) z) y where p > 0;
+    vs := array(select rate * x from unnest(ps) with ordinality u(x, o) order by o); ws := array(select 1::numeric from unnest(ps));
+    perform public.payroll_takes_put(p_run, p_emp, 'unpaid', ds, ps, vs, ws, l.absence);
+  end if;
+  if l.sick_deduction > 0 then
+    own := l.sick_deduction - l.sick_prev;
+    if own > 0 then
+      select array_agg(s.day order by s.day), array_agg(1::numeric), array_agg(s.w * rate order by s.day), array_agg(s.w order by s.day) into ds, ps, vs, ws from public.sick_days_w(p_emp) s where s.day between f and t;
+      perform public.payroll_takes_put(p_run, p_emp, 'sick', ds, ps, vs, ws, own); end if;
+    if l.sick_prev > 0 then
+      select array_agg(z.day order by z.day), array_agg(1::numeric), array_agg(z.w * z.rt order by z.day), array_agg(z.w order by z.day) into ds, ps, vs, ws from (
+        select distinct on (s.day) s.day, s.w - coalesce(tk.w, 0) w, cl.gross / nullif(cl.paid_days, 0) rt from public.sick_days_w(p_emp) s
+          join public.payroll_lines cl on cl.employee_id = p_emp join public.payroll_runs c on c.id = cl.run_id and c.status <> 'draft' and make_date(c.year, c.month, 1) < ms
+            and s.day between coalesce(c.att_from, make_date(c.year, c.month, 1)) and coalesce(c.att_to, (make_date(c.year, c.month, 1) + interval '1 month - 1 day')::date)
+          left join lateral (select sum(k.weight) w from public.payroll_takes k join public.payroll_runs kr on kr.id = k.run_id and kr.status <> 'draft' where k.employee_id = p_emp and k.kind = 'sick' and k.day = s.day and k.refunded_part < k.part) tk on true
+         where s.w > coalesce(tk.w, 0) order by s.day, c.year, c.month) z;
+      perform public.payroll_takes_put(p_run, p_emp, 'sick', ds, ps, vs, ws, l.sick_prev); end if;
+  end if;
+  -- days without a punch: the last ones up to the day the line counted, none taken by another payroll
+  if l.att_absent_days > 0 then
+    select array_agg(d order by d) into ds from (select d from public.att_month_days(p_emp, f - 62, coalesce(l.att_through, t)) d
+       where not exists(select 1 from public.payroll_takes k join public.payroll_runs kr on kr.id = k.run_id and kr.status <> 'draft' where k.employee_id = p_emp and k.kind = 'absent' and k.day = d and k.run_id <> p_run) order by d desc limit l.att_absent_days) z;
+    ps := array(select 1::numeric from unnest(ds)); vs := array(select rate from unnest(ds));
+    perform public.payroll_takes_put(p_run, p_emp, 'absent', ds, ps, vs, ps, l.att_absence);
+  end if;
+end $$;
+select pg_temp.p70('payroll_line_recalc', $o$  gp := gp + arr + pxr.amount;$o$, $n$  perform public.payroll_takes_fill(p_run, p_emp);                              -- 0370: the record of what is taken, day by day
+  gp := gp + arr + pxr.amount;$n$);
+
+-- the payrolls already closed: their record is written from the lines as they stand, oldest first
+do $$ declare x record; begin
+  for x in select l.run_id, l.employee_id from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id
+            where l.absence_days + l.absence_prev_days + l.sick_days + l.sick_prev_days + l.att_absent_days > 0 and not exists(select 1 from public.payroll_takes k where k.run_id = l.run_id and k.employee_id = l.employee_id)
+            order by r.year, r.month, (r.status = 'draft') loop
+    perform public.payroll_takes_fill(x.run_id, x.employee_id); end loop;
+end $$;
+
+-- gives back what closed payrolls took for these days, once: an approved item per payroll, paid with the next one. Returns the number of days
+create or replace function public.payroll_give_back(p_kind text, p_emps uuid[], p_from date, p_to date, p_note text) returns numeric
+language plpgsql security definer set search_path = public as $$
+declare n numeric;
+begin
+  with t as materialized (select k.* from public.payroll_takes k join public.payroll_runs r on r.id = k.run_id and r.status <> 'draft'
+               where k.employee_id = any(p_emps) and k.kind = p_kind and k.day between p_from and p_to and k.refunded_part < k.part for update of k),
+       u as (update public.payroll_takes k set refunded = k.amount, refunded_part = k.part from t where k.run_id = t.run_id and k.employee_id = t.employee_id and k.kind = t.kind and k.day = t.day returning 1),
+       i as (insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, d_basic, d_housing, d_other, d_overtime, amount, gosi, gosi_er, status, note, decided_by, decided_at)   -- its parts stay 0: no change of the wage of that month
+             select t.company_id, t.employee_id, t.run_id, r.year, r.month, 0, 0, 0, 0, sum(t.amount - t.refunded), 0, 0, 'approved', p_note, (select auth.uid()), now() from t join public.payroll_runs r on r.id = t.run_id
+              group by t.company_id, t.employee_id, t.run_id, r.year, r.month having sum(t.amount - t.refunded) > 0 returning 1)
+  select coalesce(sum(t.part - t.refunded_part), 0) into n from t;
+  return n;
+end $$;
+-- sick days: one leave less may also bring later days back under the thirty or the ninety, so each day taken is compared with what it costs now
+create or replace function public.sick_give_back(p_emp uuid, p_note text) returns numeric
+language plpgsql security definer set search_path = public as $$
+declare x record; back numeric; n numeric := 0; m jsonb := '{}';
+begin
+  for x in select k.*, coalesce(s.w, 0) w1, r.year, r.month from public.payroll_takes k join public.payroll_runs r on r.id = k.run_id and r.status <> 'draft' left join public.sick_days_w(p_emp) s on s.day = k.day
+            where k.employee_id = p_emp and k.kind = 'sick' and k.refunded_part < k.part and k.weight > coalesce(s.w, 0) order by k.day for update of k loop
+    back := round((x.amount - x.refunded) * (x.weight - x.w1) / x.weight, 2); if x.w1 = 0 then n := n + x.part; end if;
+    update public.payroll_takes set refunded = refunded + back, weight = greatest(x.w1, 0), refunded_part = case when x.w1 = 0 then part else refunded_part end where run_id = x.run_id and employee_id = p_emp and kind = 'sick' and day = x.day;
+    m := m || jsonb_build_object(x.run_id::text, coalesce((m->>x.run_id::text)::numeric, 0) + back);
+  end loop;
+  insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, d_basic, d_housing, d_other, d_overtime, amount, gosi, gosi_er, status, note, decided_by, decided_at)
+    select r.company_id, p_emp, r.id, r.year, r.month, 0, 0, 0, 0, v.value::numeric, 0, 0, 'approved', p_note, (select auth.uid()), now() from jsonb_each_text(m) v join public.payroll_runs r on r.id = v.key::uuid where v.value::numeric > 0;
+  return n;
+end $$;
+-- what was given back is not counted as taken any more
+select pg_temp.p70('sick_undeducted', $o$  return query select greatest(0, od - dd), greatest(0, oa - da);$o$, $n$  select dd - coalesce(sum(k.refunded_part), 0), da - coalesce(sum(k.refunded), 0) into dd, da from public.payroll_takes k join public.payroll_runs r on r.id = k.run_id   -- 0370
+   where k.employee_id = p_emp and k.kind = 'sick' and r.status <> 'draft' and make_date(r.year, r.month, 1) < p_before;
+  return query select greatest(0, od - dd), greatest(0, oa - da);$n$),
+  pg_temp.p70('unpaid_leave_undeducted', $o$select sum(done) from closed), 0))$o$, $n$select sum(done) from closed), 0)
+    + coalesce((select sum(k.refunded_part) from public.payroll_takes k join public.payroll_runs r on r.id = k.run_id where k.employee_id = p_emp and k.kind = 'unpaid' and r.status <> 'draft' and make_date(r.year, r.month, 1) < p_before), 0))$n$);
+
+-- M5. A trip or a leave approved after the payroll had taken its days as absence: the absence comes back (an unpaid leave is then taken as leave, once)
+create or replace function public.absent_excused() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and old.status = 'approved' then return null; end if;
+  if new.from_date is not null and new.to_date is not null then perform public.payroll_give_back('absent', array[new.employee_id], new.from_date, new.to_date, 'رد حسم غياب عن أيام ' || case new.kind when 'trip' then 'رحلة عمل معتمدة' else 'إجازة معتمدة' end); end if;
+  return null;
+end $$;
+drop trigger if exists zz_absent_excused on public.requests;
+create trigger zz_absent_excused after insert or update of status on public.requests for each row when (new.kind in ('trip','leave') and new.status = 'approved') execute function public.absent_excused();
+-- those approved before this migration wait for HR's word: how many days and how much, then one press
+create or replace function public.trips_taken(p_company uuid, p_apply boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare x record; r jsonb := '[]';
+begin
+  if not coalesce(public.has_role(p_company, array['owner','admin','hr']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  perform public.fp_need(p_company, array['pay']);
+  for x in select e.id, e.full_name, e.emp_no, sum(k.part - k.refunded_part) n, sum(k.amount - k.refunded) a, min(k.day) f, max(k.day) t, array_agg(k.day) ds from public.payroll_takes k join public.payroll_runs pr on pr.id = k.run_id and pr.status <> 'draft' join public.employees e on e.id = k.employee_id
+            where k.company_id = p_company and k.kind = 'absent' and k.refunded_part < k.part and exists(select 1 from public.requests q where q.employee_id = e.id and q.kind = 'trip' and q.status = 'approved' and k.day between q.from_date and q.to_date)
+              and (p_company in (select public.unscoped_cos()) or (p_company, e.id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_)) and e.id is distinct from (case when public.has_role(p_company, array['owner']) then null else public.my_employee(p_company) end)
+            group by e.id, e.full_name, e.emp_no order by e.emp_no loop
+    r := r || jsonb_build_object('emp', x.id, 'name', x.full_name, 'emp_no', x.emp_no, 'days', x.n, 'amount', x.a, 'from', x.f, 'to', x.t);
+    if p_apply then perform public.payroll_give_back('absent', array[x.id], d, d, 'رد حسم غياب عن أيام رحلة عمل معتمدة') from unnest(x.ds) d; end if;
+  end loop;
+  return r;
+end $$;
+revoke all on function public.trips_taken(uuid, boolean) from public, anon; grant execute on function public.trips_taken(uuid, boolean) to authenticated;
+revoke all on function public.att_month_days(uuid, date, date), public.sick_days_w(uuid), public.payroll_takes_put(uuid, uuid, text, date[], numeric[], numeric[], numeric[], numeric), public.payroll_takes_fill(uuid, uuid),
+  public.payroll_give_back(text, uuid[], date, date, text), public.sick_give_back(uuid, text), public.absent_excused() from public, anon, authenticated;
 
 /* ================= 4. the minutes of a day (D11, D12, D13, D29) ================= */
 -- D13. The nursing hour, Art. 154 and Art. 31 of the Implementing Regulation: one paid hour a day for 24 months from the birth, on top of the ordinary breaks,
@@ -365,6 +628,15 @@ select pg_temp.p70('att_recalc', $o$  if workday then
     if worked > 300 then worked := worked - coalesce(s.break_min, (public.employee_shift(a.employee_id)).break_min, 0); end if;   -- 0370
     extra := worked;$n$);
 
+-- M7: flexible hours: an hour less is asked of her, and the fixed part of the day opens later or closes earlier. Extra time is still counted from the full day
+select pg_temp.p70('attendance_flex', 'pm int := 0; cl int; ce int;', 'pm int := 0; nh text; full_req int; cl int; ce int;'),
+  pg_temp.p70('attendance_flex', '  if s.core_start is not null and new.check_in >', '  full_req := req; nh := public.nursing_at(new.employee_id, new.day);                 -- 0370
+  if nh in (''start'', ''end'') then req := greatest(0, req - 60); end if;
+  if nh = ''start'' and s.core_start is not null then s.core_start := s.core_start + interval ''1 hour''; end if;
+  if nh = ''end'' and s.core_end is not null then s.core_end := s.core_end - interval ''1 hour''; end if;
+  if s.core_start is not null and new.check_in >'),
+  pg_temp.p70('attendance_flex', 'extra := greatest(0, new.worked_min - req);', 'extra := greatest(0, new.worked_min - full_req);');
+
 -- she sets it herself (a right she tells the employer about); HR may set it for her. The days already recorded follow.
 create or replace function public.nursing_set(p_company uuid, p_emp uuid, p_birth date, p_from date, p_at text, p_note text default null) returns uuid
 language plpgsql security definer set search_path = public as $$
@@ -399,25 +671,63 @@ begin
   else update public.nursing_hours set to_date = least(to_date, public.riyadh_today() - 1) where id = p_id; end if;
 end $$;
 
--- D11. A holiday announced late: the days already recorded are worked out again (except those an approved payroll closed), and annual leave gives the day
--- back (Implementing Regulation, Art. 24: the annual leave is extended by the days of the holiday)
-create or replace function public.holidays_follow() returns trigger language plpgsql security definer set search_path = public as $$
-declare r record; co uuid := coalesce(new.company_id, old.company_id); ds date[] := array_remove(array[case when tg_op <> 'INSERT' then old.day end, case when tg_op <> 'DELETE' then new.day end], null); n int;
+-- D11. A holiday announced late, moved or taken back: the days already recorded follow (except those an approved payroll closed), and each annual leave over it
+-- changes by that one day, only when the leave had counted it (Implementing Regulation, Art. 24: the annual leave is extended by the days of the holiday).
+-- Whether it had is read from the leave's own number, not from today's setting: a leave counted in calendar days equals its length less its holidays.
+-- p_ignore: days in the table the leave has not counted yet; p_extra: days gone from the table it still counts (the other days of the same statement)
+create or replace function public.holiday_step(p_company uuid, p_day date, p_branches uuid[], p_add boolean, p_ignore date[], p_extra date[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare ids uuid[]; a uuid;
 begin
-  for r in select a.id, a.employee_id, a.day from public.attendance a where a.company_id = co and a.day = any(ds) loop
-    if not public.att_day_locked(r.employee_id, r.day) then perform public.att_recalc(r.id); end if;
-  end loop;
-  if tg_op <> 'DELETE' then
-    for r in select q.id, q.employee_id, q.from_date, q.to_date, q.days from public.requests q where q.company_id = co and q.kind = 'leave' and q.sub = 'annual' and q.status in ('pending','approved') and new.day between q.from_date and q.to_date loop
-      n := public.annual_days_count(r.employee_id, r.from_date, r.to_date);
-      if n < r.days then update public.requests set days = n where id = r.id; end if;
-    end loop;
-  end if;
+  select array_agg(x.id) into ids from public.attendance x join public.employees e on e.id = x.employee_id
+   where x.company_id = p_company and x.day = p_day and (p_branches is null or e.branch_id = any(p_branches)) and not public.att_day_locked(x.employee_id, p_day);
+  if p_add then
+    if ids is not null then perform public.att_off_days(ids); end if;
+    perform public.payroll_give_back('absent', (select array_agg(distinct k.employee_id) from public.payroll_takes k join public.employees e on e.id = k.employee_id
+       where k.company_id = p_company and k.kind = 'absent' and k.day = p_day and (p_branches is null or e.branch_id = any(p_branches))), p_day, p_day, 'رد حسم غياب يوم صار عطلة رسمية');
+  elsif ids is not null then foreach a in array ids loop perform public.att_recalc(a); end loop; end if;
+  update public.requests q set days = greatest(0, q.days + case when p_add then -1 else 1 end) from (
+    select z.id, z.days, z.employee_id, z.to_date - z.from_date + 1 - (select count(*) from public.holidays h where h.company_id = p_company and h.day between z.from_date and z.to_date and h.day <> p_day
+               and (h.branch_ids is null or z.branch_id = any(h.branch_ids)) and not h.day = any(p_ignore)) - (not p_add)::int - (select count(*) from unnest(p_extra) d where d between z.from_date and z.to_date) cal
+      from (select r.id, r.days, r.employee_id, r.from_date, r.to_date, e.branch_id from public.requests r join public.employees e on e.id = r.employee_id where r.company_id = p_company and r.kind = 'leave' and r.sub = 'annual' and r.status in ('pending','approved')
+              and p_day between r.from_date and r.to_date and (p_branches is null or e.branch_id = any(p_branches))) z) c
+   where q.id = c.id and (c.days = c.cal or case when (public.employee_shift(c.employee_id)).id is not null then public.is_workday(c.employee_id, p_day) else extract(dow from p_day)::int <> 5 end);
+end $$;
+create or replace function public.holidays_ins() returns trigger language plpgsql security definer set search_path = public as $$
+declare h record;
+begin
+  if public.purging() then return null; end if;
+  for h in select n.company_id, n.day, n.branch_ids, array(select m.day from new_h m where m.company_id = n.company_id and m.day > n.day) later from new_h n order by 1, 2 loop
+    perform public.holiday_step(h.company_id, h.day, h.branch_ids, true, h.later, '{}'); end loop;
   return null;
 end $$;
-revoke all on function public.holidays_follow() from public, anon, authenticated;
-drop trigger if exists zz_holidays_follow on public.holidays;
-create trigger zz_holidays_follow after insert or delete or update of day, branch_ids on public.holidays for each row execute function public.holidays_follow();
+create or replace function public.holidays_del() returns trigger language plpgsql security definer set search_path = public as $$
+declare h record;
+begin
+  if public.purging() then return null; end if;                                -- the company is going, its leaves with it
+  for h in select o.company_id, o.day, o.branch_ids, array(select m.day from old_h m where m.company_id = o.company_id and m.day > o.day) later from old_h o order by 1, 2 loop
+    perform public.holiday_step(h.company_id, h.day, h.branch_ids, false, '{}', h.later); end loop;
+  return null;
+end $$;
+create or replace function public.holidays_upd() returns trigger language plpgsql security definer set search_path = public as $$
+declare h record;
+begin
+  if public.purging() then return null; end if;
+  -- moved or given to other branches: the old day goes, then the new one comes; a new name changes nothing
+  for h in with o as (select x.* from old_h x where not exists(select 1 from new_h n where n.company_id = x.company_id and n.day = x.day and n.branch_ids is not distinct from x.branch_ids))
+           select o.company_id, o.day, o.branch_ids, array(select m.day from o m where m.company_id = o.company_id and m.day > o.day) later,
+             array(select n.day from new_h n where n.company_id = o.company_id and not exists(select 1 from old_h x where n.company_id = x.company_id and n.day = x.day and n.branch_ids is not distinct from x.branch_ids)) fresh from o order by 1, 2 loop
+    perform public.holiday_step(h.company_id, h.day, h.branch_ids, false, h.fresh, h.later); end loop;
+  for h in with o as (select n.* from new_h n where not exists(select 1 from old_h x where n.company_id = x.company_id and n.day = x.day and n.branch_ids is not distinct from x.branch_ids))
+           select o.company_id, o.day, o.branch_ids, array(select m.day from o m where m.company_id = o.company_id and m.day > o.day) later from o order by 1, 2 loop
+    perform public.holiday_step(h.company_id, h.day, h.branch_ids, true, h.later, '{}'); end loop;
+  return null;
+end $$;
+revoke all on function public.holidays_ins(), public.holidays_del(), public.holidays_upd(), public.holiday_step(uuid, date, uuid[], boolean, date[], date[]) from public, anon, authenticated;
+drop trigger if exists zz_holidays_ins on public.holidays; drop trigger if exists zz_holidays_del on public.holidays; drop trigger if exists zz_holidays_upd on public.holidays;
+create trigger zz_holidays_ins after insert on public.holidays referencing new table as new_h for each statement execute function public.holidays_ins();
+create trigger zz_holidays_del after delete on public.holidays referencing old table as old_h for each statement execute function public.holidays_del();
+create trigger zz_holidays_upd after update on public.holidays referencing old table as old_h new table as new_h for each statement execute function public.holidays_upd();
 
 -- D20. The kiosk keeps the rule of the phone: who works at one site punches there
 select pg_temp.p70('kiosk_punch_at', $o$  if e.att_selfie and (p_photo is null$o$, $n$  if e.work_site_id is not null and k.site_id is not null and e.work_site_id <> k.site_id and c.att_geofence and not e.att_any_place and not public.trip_on(e.id, d) then   -- 0370
@@ -516,33 +826,17 @@ end $$;
 -- everything that hangs on the leave follows it
 create or replace function public.leave_change_run(p_change uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare k public.leave_changes; q public.requests; r record; w record; s0 record; s1 record; g0 date; gb int; amt numeric; refund_days numeric := 0; who uuid;
+declare k public.leave_changes; q public.requests; g0 date; refund_days numeric := 0; who uuid;
 begin
   select * into k from public.leave_changes where id = p_change; select * into q from public.requests where id = k.request_id for update;
   g0 := case when k.act = 'cancel' then q.from_date else k.new_to + 1 end;
-  create temp table if not exists lc_sick(run uuid, days numeric, amount numeric) on commit drop; delete from lc_sick where true;
-  if q.sub in ('unpaid','sick') then                                             -- approved payrolls that took money for the days given back
-    for r in select x.run_id, coalesce(pr.att_from, make_date(pr.year, pr.month, 1)) f, coalesce(pr.att_to, (make_date(pr.year, pr.month, 1) + interval '1 month - 1 day')::date) t, make_date(pr.year, pr.month, 1) ms
-               from public.payroll_lines x join public.payroll_runs pr on pr.id = x.run_id where x.employee_id = q.employee_id and pr.status <> 'draft' loop
-      continue when r.t < g0 or r.f > q.to_date;
-      select * into w from public.wage_month(q.employee_id, r.ms, (r.ms + interval '1 month - 1 day')::date);
-      if q.sub = 'sick' then select * into s0 from public.sick_deduction(q.employee_id, r.f, r.t, w.rate_gross / 30); insert into lc_sick values (r.run_id, s0.days, s0.amount);
-      else insert into lc_sick select r.run_id, least(q.to_date, r.t) - greatest(g0, r.f) + 1, least(round((least(q.to_date, r.t) - greatest(g0, r.f) + 1) * w.rate_gross / 30, 2), x.absence) from public.payroll_lines x where x.run_id = r.run_id and x.employee_id = q.employee_id; end if;
-    end loop;
-  end if;
   if k.act = 'cancel' then update public.requests set status = 'cancelled', decided_at = now() where id = q.id;
   else update public.requests set to_date = k.new_to, days = k.new_days, payload = coalesce(payload, '{}') || jsonb_build_object('was_to', coalesce(payload->>'was_to', q.to_date::text)) where id = q.id; end if;
   insert into public.request_actions(request_id, actor, action, note) values (q.id, (select auth.uid()), case when k.act = 'cancel' then 'cancelled' else 'note' end,
     left(case when k.act = 'cancel' then 'أُلغيت الإجازة بعد اعتمادها: ' else 'انتهت الإجازة في ' || k.new_to || ' بدل ' || q.to_date || ': ' end || k.reason, 1000));
-  for r in select l.*, pr.year, pr.month, coalesce(pr.att_from, make_date(pr.year, pr.month, 1)) f, coalesce(pr.att_to, (make_date(pr.year, pr.month, 1) + interval '1 month - 1 day')::date) t from lc_sick l join public.payroll_runs pr on pr.id = l.run loop
-    gb := 0; amt := 0;
-    if q.sub = 'sick' then select * into w from public.wage_month(q.employee_id, make_date(r.year, r.month, 1), (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date);
-      select * into s1 from public.sick_deduction(q.employee_id, r.f, r.t, w.rate_gross / 30); gb := r.days - s1.days; amt := r.amount - s1.amount;
-    else gb := r.days; amt := r.amount; end if;
-    if gb > 0 and amt > 0 then refund_days := refund_days + gb;                   -- paid back in the next payroll (its parts stay 0: this is no change of the wage of that month)
-      insert into public.pay_retro_items(company_id, employee_id, source_run, year, month, d_basic, d_housing, d_other, d_overtime, amount, gosi, gosi_er, status, note, decided_by, decided_at)
-      values (q.company_id, q.employee_id, r.run, r.year, r.month, 0, 0, 0, 0, amt, 0, 0, 'approved', 'رد حسم أيام إجازة عُدّلت بعد اعتماد المسير', (select auth.uid()), now()); end if;
-  end loop;
+  -- approved payrolls that took money for the days given back (the unpaid ones, or the sick ones and those after them): from their own record
+  if q.sub = 'unpaid' then refund_days := public.payroll_give_back('unpaid', array[q.employee_id], g0, q.to_date, 'رد حسم أيام إجازة عُدّلت بعد اعتماد المسير');
+  elsif q.sub = 'sick' then refund_days := public.sick_give_back(q.employee_id, 'رد حسم أيام إجازة عُدّلت بعد اعتماد المسير'); end if;
   update public.leave_changes set effect = effect || jsonb_build_object('refund_days', refund_days, 'sub', q.sub) where id = k.id;
   -- the wage asked for in advance and not paid yet
   if k.act <> 'cancel' then update public.leave_advances set to_date = k.new_to, days = k.new_to - from_date + 1, amount = round(daily * (k.new_to - from_date + 1), 2) where request_id = q.id and status = 'pending' and k.new_to >= from_date; end if;
@@ -580,17 +874,38 @@ begin
   if w = 'hr' then perform public.leave_change_run(v); end if;
   return pl || jsonb_build_object('id', v, 'status', case when w = 'hr' then 'applied' else 'pending' end);
 end $$;
+-- a request answered after the leave began: the days taken stay taken. «Cancel» ends it the day before he came back (or yesterday); before its first day it is a cancellation
+create or replace function public.leave_change_now(k public.leave_changes, out act text, out new_to date) language plpgsql stable security definer set search_path = public as $$
+declare q public.requests; p date;
+begin
+  act := k.act; new_to := k.new_to; select * into q from public.requests where id = k.request_id;
+  if k.act <> 'cancel' or k.by_hr or q.from_date >= public.riyadh_today() then return; end if;
+  select min(x.day) into p from public.attendance x where x.employee_id = q.employee_id and x.day between q.from_date and q.to_date;
+  p := least(p, public.riyadh_today()) - 1;
+  if p < q.from_date then return; end if;
+  if p >= q.to_date then raise exception 'انتهت الإجازة وأُخذت كلها: لا يبقى ما يُلغى'; end if;
+  act := 'shorten'; new_to := p;
+end $$;
+create or replace function public.leave_change_view(p_change uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare k public.leave_changes; n record;
+begin
+  select * into k from public.leave_changes where id = p_change;
+  if k.id is null or public.leave_change_who(k.company_id, k.employee_id) is distinct from 'hr' or not coalesce(public.hr4_emp_ok(k.company_id, k.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  select * into n from public.leave_change_now(k);
+  return public.leave_change_plan(k.request_id, n.act, n.new_to, true) || jsonb_build_object('asked', k.act);
+end $$;
+revoke all on function public.leave_change_now(public.leave_changes), public.leave_change_view(uuid) from public, anon, authenticated; grant execute on function public.leave_change_view(uuid) to authenticated;
 create or replace function public.leave_change_decide(p_change uuid, p_ok boolean, p_note text default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare k public.leave_changes; pl jsonb;
+declare k public.leave_changes; pl jsonb; n record;
 begin
   select * into k from public.leave_changes where id = p_change for update;
   if k.id is null or public.leave_change_who(k.company_id, k.employee_id) is distinct from 'hr' or not coalesce(public.hr4_emp_ok(k.company_id, k.employee_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if k.status <> 'pending' then raise exception 'سبق البت في طلب التعديل'; end if;
   if not coalesce(p_ok, false) then
     if length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'اكتب سبب الرفض'; end if;
-  else pl := public.leave_change_plan(k.request_id, k.act, k.new_to, true); end if;            -- as things stand today
-  update public.leave_changes set status = case when p_ok then 'applied' else 'rejected' end, new_days = coalesce((pl->>'new_days')::int, new_days), decided_by = (select auth.uid()), decided_name = public.signer_name(k.company_id), decided_at = now(),
+  else select * into n from public.leave_change_now(k); k.act := n.act; k.new_to := n.new_to; pl := public.leave_change_plan(k.request_id, k.act, k.new_to, true); end if;            -- as things stand today
+  update public.leave_changes set act = k.act, new_to = k.new_to, status = case when p_ok then 'applied' else 'rejected' end, new_days = coalesce((pl->>'new_days')::int, new_days), decided_by = (select auth.uid()), decided_name = public.signer_name(k.company_id), decided_at = now(),
     decide_note = nullif(left(btrim(p_note), 500), '') where id = p_change;
   if p_ok then perform public.leave_change_run(p_change); end if;
 end $$;
@@ -603,16 +918,13 @@ begin
   if k.status <> 'pending' then raise exception 'سبق البت في طلب التعديل'; end if;
   update public.leave_changes set status = 'withdrawn', decided_at = now() where id = p_change;
 end $$;
--- a deduction paid back once is not counted again as already taken
-select pg_temp.p70('unpaid_leave_undeducted', $o$select sum(done) from closed), 0))$o$, $n$select sum(done) from closed), 0)
-    + coalesce((select sum((k.effect->>'refund_days')::numeric) from public.leave_changes k where k.employee_id = p_emp and k.status = 'applied' and k.effect->>'sub' = 'unpaid'), 0))$n$);
 
 -- sickness inside an approved annual leave
 select pg_temp.p70('submit_request', $o$              and p_from <= to_date and p_to >= from_date) then
       raise exception 'الفترة تتداخل مع إجازة سابقة'; end if;$o$, $n$              and p_from <= to_date and p_to >= from_date and not (p_sub = 'sick' and sub = 'annual' and status = 'approved')) then
       raise exception 'الفترة تتداخل مع إجازة سابقة. لتغيير إجازة معتمدة افتحها واطلب إلغاءها أو إنهاءها قبل موعدها'; end if;$n$);
 create or replace function public.sick_stops_annual() returns trigger language plpgsql security definer set search_path = public as $$
-declare a public.requests; d1 int; rest int; f date; t date; cap date; nid uuid; nd int; o_to date;
+declare a public.requests; d1 int; rest int; f date; t date; cap date; nid uuid; nd int; o_to date; td date := public.riyadh_today();
 begin
   if tg_op = 'UPDATE' and old.status = 'approved' then return null; end if;
   for a in select * from public.requests q where q.employee_id = new.employee_id and q.kind = 'leave' and q.sub = 'annual' and q.status = 'approved' and q.from_date <= new.to_date and q.to_date >= new.from_date order by q.from_date for update loop
@@ -620,6 +932,11 @@ begin
     d1 := public.leave_days_of(a.employee_id, 'annual', a.from_date, new.from_date - 1); rest := greatest(0, coalesce(a.days, 0) - d1); f := new.to_date + 1;
     -- the days left, counted as annual leave is counted, up to the next leave he already has
     select min(q.from_date) - 1 into cap from public.requests q where q.employee_id = a.employee_id and q.kind = 'leave' and q.status in ('pending','approved') and q.id not in (a.id, new.id) and q.from_date >= f;
+    -- the report often comes after the sickness: the days up to the leave's own end were leave and stay so; days beyond it are written only while the leave is
+    -- still running or ahead. Once he is back (its end has passed, or he punched) the rest is not made for him in the past: it returns to the balance
+    if o_to < td then cap := least(cap, greatest(o_to, f - 1)); end if;
+    cap := least(cap, (select min(x.day) - 1 from public.attendance x where x.employee_id = a.employee_id and x.day >= f));
+    cap := least(cap, (select min(g::date) - 1 from generate_series(greatest(f, o_to + 1), greatest(f, o_to + 1) + 62, interval '1 day') g where public.att_day_locked(a.employee_id, g::date)));
     t := f - 1;
     while rest > 0 and public.leave_days_of(a.employee_id, 'annual', f, t) < rest and t < f + 400 and (cap is null or t < cap) loop t := t + 1; end loop;
     nd := public.leave_days_of(a.employee_id, 'annual', f, t);
@@ -631,7 +948,8 @@ begin
         insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, payload, note, route, step, status, created_by, decided_at)
         values (a.company_id, a.employee_id, 'leave', 'annual', f, t, nd, (coalesce(a.payload, '{}') - 'delegate_to' - 'ticket' - 'visa' - 'adv' - 'cal_warn' - 'plan') || jsonb_build_object('cont_of', a.id), a.note, a.route, cardinality(a.route), 'approved', a.created_by, now()) returning id into nid;
         insert into public.request_actions(request_id, actor, action, note) values (nid, (select auth.uid()), 'note', 'بقية الإجازة السنوية بعد انتهاء الإجازة المرضية'); end if;
-    elsif nd > 0 then update public.requests set from_date = f, to_date = t, days = nd, payload = coalesce(payload, '{}') || jsonb_build_object('was_to', o_to, 'stopped_by', new.id) where id = a.id;
+    elsif nd > 0 then update public.leave_advances set from_date = f, to_date = t, days = t - f + 1, amount = round(daily * (t - f + 1), 2) where request_id = a.id and status = 'pending';
+      update public.requests set from_date = f, to_date = t, days = nd, payload = coalesce(payload, '{}') || jsonb_build_object('was_to', o_to, 'stopped_by', new.id) where id = a.id;
     else update public.requests set status = 'cancelled', decided_at = now() where id = a.id; end if;
     perform set_config('waad.leave_split', '', true);
     insert into public.leave_changes(company_id, request_id, employee_id, act, old_from, old_to, new_to, old_days, new_days, reason, by_hr, status, decided_at, effect)
@@ -654,11 +972,12 @@ select pg_temp.p70('submit_request', $o$      if lt.code in ('iddah','iddahn') a
       used :=$o$, $n$    if lt.code = 'maternity' then                          -- 0370, Art. 151: 12 weeks for a birth, the six after it are compulsory, the start up to four weeks before the expected date
       -- the leaves of one birth: those that start within 180 days of each other (two births are never that close)
       select coalesce(sum(x.days), 0) into used from public.requests x where x.employee_id = me and x.kind = 'leave' and x.sub = 'maternity' and x.status in ('pending','approved') and abs(x.from_date - p_from) <= 180;
-      if used + d > 84 then raise exception 'إجازة الوضع 12 أسبوعا (84 يوما) للولادة الواحدة، والمسجل منها % يوما. ولك بعدها التمديد شهرا بدون أجر (م151)', used; end if;
+      if used + d > 84 then raise exception 'إجازة الوضع 12 أسبوعا (84 يوما) للولادة الواحدة، والمسجل منها % يوما. ولك بعدها التمديد شهرا بدون أجر، وما نقص عن ستة أسابيع بعد الوضع لتأخره يُطلب إجازة بدون أجر (م151)', used; end if;
       ev := nullif(p_payload->>'event_date', '')::date;
       if ev is not null then
         if p_from < ev - 28 then raise exception 'تبدأ إجازة الوضع من أربعة أسابيع قبل التاريخ المرجح للوضع (%) (م151)', ev - 28; end if;
-        if p_from <= ev and p_to >= ev and p_to < ev + 41 or p_from between ev + 1 and ev + 41 and p_to < ev + 41 then raise exception 'الأسابيع الستة التالية للوضع إلزامية: لا تنتهي الإجازة قبل % (م151)', ev + 41; end if;
+        -- a birth later than expected may leave less than six weeks of the twelve: then she takes all that is left, and the missing days are leave without pay
+        if p_to >= ev and p_from <= ev + 41 and p_to < ev + 41 and used + d < 84 then raise exception 'الأسابيع الستة التالية للوضع إلزامية: لا تنتهي الإجازة قبل % (م151)', ev + 41; end if;
       end if;
     end if;
     if lt.code = 'sick' then
@@ -671,7 +990,9 @@ begin
   select * into e from public.employees where id = new.employee_id;
   if (new.sub in ('hajj','iddah') and not e.is_muslim) or (new.sub = 'iddahn' and e.is_muslim) or (new.sub in ('iddah','iddahn') and e.marital_status in ('single','divorced')) then
     w := w || 'شروط هذه الإجازة لا توافق المسجل في ملف الموظف: راجعه قبل الاعتماد (م114، م160)'::text; end if;
-  if new.sub = 'maternity' and coalesce(new.days, 0) < 42 then w := w || 'أقل من ستة أسابيع: الأسابيع الستة التالية للوضع إلزامية (م151)'::text; end if;
+  if new.sub = 'maternity' and coalesce(new.days, 0) < 42 and (nullif(new.payload->>'event_date', '') is null or (new.payload->>'event_date')::date <= new.to_date) then w := w || 'أقل من ستة أسابيع: الأسابيع الستة التالية للوضع إلزامية (م151)'::text; end if;
+  if new.sub = 'maternity' and nullif(new.payload->>'event_date', '') is not null and (new.payload->>'event_date')::date between new.from_date - 41 and new.to_date and new.to_date < (new.payload->>'event_date')::date + 41 then
+    w := w || ('انتهت الأسابيع الاثنا عشر قبل ستة أسابيع من الوضع لتأخره: ما بعدها حتى ' || ((new.payload->>'event_date')::date + 41) || ' إجازة بدون أجر تطلب مع هذه (م151)'); end if;
   if new.sub = 'maternity' and nullif(new.payload->>'event_date', '') is null then w := w || 'لم يُذكر تاريخ الوضع أو تاريخه المرجح: طابقه مع التقرير الطبي (م151)'::text; end if;
   if cardinality(w) > 0 then new.payload := coalesce(new.payload, '{}') || jsonb_build_object('cal_warn', coalesce(new.payload->'cal_warn', '[]'::jsonb) || to_jsonb(w)); end if;
   return new;
@@ -683,7 +1004,7 @@ create trigger requests_leave_warn before insert on public.requests for each row
 /* ================= 7. the smaller ones ================= */
 -- D17. A renewal is finished with the new expiry date, and the date goes to the employee's file
 create or replace function public.ga_doc_of(p_kind text) returns text language sql immutable set search_path = public as $$
-  select case when p_kind !~ '(تجديد|renew|Renew)' then null when p_kind ~* '(إقامة|اقامة|iqama|residence)' then 'iqama' when p_kind ~* '(رخصة العمل|رخصة عمل|رخص العمل|work permit)' then 'work_permit'
+  select case when p_kind !~ '(تجديد|renew|Renew)' then null when p_kind ~* '(إقامة|اقامة|مقيم|iqama|residence)' then 'iqama' when p_kind ~* '(رخصة العمل|رخصة عمل|رخص العمل|work permit)' then 'work_permit'
               when p_kind ~* '(جواز|passport)' then 'passport' when p_kind ~* '(رخصة القيادة|رخصة قيادة|driving)' then 'driving' when p_kind ~* '(الهوية|هوية|national id)' then 'national_id' end $$;
 revoke all on function public.ga_doc_of(text) from public, anon; grant execute on function public.ga_doc_of(text) to authenticated;
 select pg_temp.p70sig('ga_step', 'p_expiry date DEFAULT NULL::date', array[
@@ -785,10 +1106,10 @@ revoke all on function public.b75_push_due() from public, anon, authenticated;
 grant execute on function public.b75_push_due() to service_role;
 
 /* ================= 8. who may call what ================= */
-revoke all on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
+revoke all on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text, boolean), public.resign_notice_set(uuid, boolean), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
   public.roster_rest_check(uuid), public.roster_rest_fix(uuid, uuid[]), public.nursing_set(uuid, uuid, date, date, text, text), public.nursing_end(uuid), public.leave_change_preview(uuid, text, date),
   public.leave_change(uuid, text, date, text, boolean), public.leave_change_decide(uuid, boolean, text), public.leave_change_withdraw(uuid), public.expat_set_many(uuid, uuid[], text) from public, anon;
-grant execute on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
+grant execute on function public.settlement_reopen(uuid, text), public.settlement_post(uuid, date, text, text, boolean), public.resign_notice_set(uuid, boolean), public.pay_oc_fill_settlement(uuid, uuid, date, text, numeric, text, date), public.settlements_to_pay(uuid), public.settlement_link(uuid),
   public.roster_rest_check(uuid), public.roster_rest_fix(uuid, uuid[]), public.nursing_set(uuid, uuid, date, date, text, text), public.nursing_end(uuid), public.leave_change_preview(uuid, text, date),
   public.leave_change(uuid, text, date, text, boolean), public.leave_change_decide(uuid, boolean, text), public.leave_change_withdraw(uuid), public.expat_set_many(uuid, uuid[], text) to authenticated;
 revoke all on function public.settle_link_view(text), public.settle_link_sign(text, text, text) from public;

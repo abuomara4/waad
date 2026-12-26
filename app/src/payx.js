@@ -109,7 +109,7 @@ async function ocRun(page, id) {
 
 /* ---------- retroactive differences ---------- */
 VIEWS['#/retro'] = async page => {
-  if (!PXR()) return pxNo(page);
+  if (!PXR()) return pxNo(page); setTimeout(() => tripsTaken(page), 0);
   const rows = await db.rpc('retro_list', { p_company: S.cid });
   const pend = rows.filter(x => x.status === 'pending'), sum = a => a.reduce((s, x) => s + n0(x.amount), 0);
   const ST = { pending: ['بانتظار القرار', 'wait'], approved: ['معتمد', 'ok'], dismissed: ['مرفوض', ''] };

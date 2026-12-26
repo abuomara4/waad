@@ -1900,6 +1900,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أيام حضور سُجّلت	Attendance days recorded
 أيام دون إصابة	Days without an injury
 أيام دون سبب	days without a reason
+أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة	Approved business trip days deducted as absence in approved payrolls
 أيام ضائعة	Days lost
 أيام على الأقل	days minimum
 أيام عمل	working days
@@ -2255,6 +2256,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إجازة الوضع	Maternity leave
 إجازة الوضع بدأت	The maternity leave has begun
 إجازة بأجر كامل	fully paid leave
+إجازة بدون أجر تطلب مع هذه	are leave without pay, requested with this one
 إجازة بدون راتب	Unpaid leave
 إجازة تعويضية	Compensatory leave
 إجازة حج	Hajj leave
@@ -3470,6 +3472,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اتفاقية عدم إفشاء	Non-disclosure agreement
 اتفاقية منع الازدواج	Double taxation treaty
 اتفق الطرفان على الإعفاء من المدد	Both sides agreed to waive these periods
+اتُّفق	agreed
+اتُّفق على آخر يوم عمل بلا مهلة إشعار	A last working day without notice was agreed
 اثنا عشر شهرا لكل سطر	Twelve months per line
 اجتاز	Passed
 اجتاز الفحص	Passed inspection
@@ -3535,6 +3539,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 احذفه وسجّله من جديد	delete it and log it again
 احذفها	delete it
 احذفها لعكسها	delete it to reverse it
+احذفها من المسير وأضف المخالصة المعتمدة	Remove them from the run and add the approved settlement
 احسب	Calculate
 احسب أهداف مستوى الخدمة بساعات العمل وأيامه	Count SLA targets in working hours and days
 احسب الإقرار واحفظه أولا	Calculate and save the return first
@@ -4157,6 +4162,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 استقالة اعتُبرت مقبولة لمضي	resignation(s) deemed accepted after
 استقالة العامل	Resignation by the employee
 استقالة العاملة للزواج أو الولادة	Resignation by a female employee for marriage or childbirth
+استقالة من عقد محدد المدة قبلتها المنشأة	A resignation from a fixed-term contract, accepted by the company
 استقبال البلاغات متوقف مؤقتا لكثرتها اليوم	Reports are paused for today because too many arrived
 استقبال الطلبات متوقف مؤقتا	Applications are paused for now
 استقبال الطلبات من البريد	Receive tickets by email
@@ -9253,6 +9259,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القوة القاهرة	Force majeure
 القيادة	leadership
 القيد	Entry
+القيد السابق ليس لهذا المبلغ	The earlier entry is not for this amount
 القيد الشهري للمخصص	Monthly provision entry
 القيد المحاسبي يصدر من الإشعار الدائن وسند الصرف	The accounting entry comes from the credit note and the payment voucher
 القيد المقترح غير موجود	The proposed entry does not exist
@@ -11509,7 +11516,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتهاء مستند	Document expiry
 انتهاء وكالة	Power of attorney expiry
 انتهت	Expired:
+انتهت الأسابيع الاثنا عشر قبل ستة أسابيع من الوضع لتأخره	The twelve weeks end before six weeks from the birth because it came late
 انتهت الإجازة في	The leave ended on
+انتهت الإجازة وأُخذت كلها	The leave is over and was all taken
 انتهت التجربة	Trial ended
 انتهت الجلسة	Session expired
 انتهت الجولة	Round ended
@@ -11876,6 +11885,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بدأ الفني العمل	The technician has started the work
 بدأت	Started
 بدأت الإجازة	The leave has begun
+بدأت الإجازة قبل الرد	The leave began before the answer
 بدأت الدورة	The course has started
 بدأت في	started on
 بدأت مهام التهيئة لهذا الموظف	Onboarding tasks have started for this employee
@@ -12473,6 +12483,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بنود عليها ملاحظات	Lines with comments
 بنود غير مصنفة	Unclassified lines
 بنود كشفه	Items on its statement
+بنود لا تساوي مخالصة معتمدة	Lines that do not equal an approved settlement
 بنود لم تُسلَّم بعد	Lines not delivered yet
 بنود مطابقة تماما	Lines matching exactly
 بنود معلّقة أو غير مطابقة	Items pending or not matching
@@ -12630,6 +12641,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأكد أن له سببا ومستندا	make sure it has a reason and a document
 تأكد أن هذا سجلك أنت	Make sure this is your own record
 تأكد أنه لا يُصرف له مرتين	make sure he is not paid twice
+تأكد أنه لغير هذا المبلغ ثم أكد الترحيل	Make sure it is for another amount, then confirm the posting
 تأكد أنها ليست مكررة	Make sure it is not a duplicate
 تأكد أولا من ربطه بالبصمة	Check first that he is enrolled on the time clock
 تأكد من إبلاغ العامل كتابة	Make sure the worker is notified in writing
@@ -12977,6 +12989,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تبرع	Donation
 تبقى أسعاركم مختومة حتى ينتهي التقييم الفني	Your prices stay sealed until the technical evaluation ends
 تبقى إشعارات التسليم جاهزة لرحلة أخرى	The delivery notes stay ready for another trip
+تبقى الأيام التي أخذها	the days taken stay
 تبقى الإقرارات السابقة محفوظة مع إصدارها	Earlier acknowledgements stay kept with their version
 تبقى الرسائل المسجلة	The recorded messages stay
 تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا	Signed contracts and their scans stay after a company is deleted for good
@@ -13590,6 +13603,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تسرب بيانات تجاوز مهلة الإشعار	Data breaches past the notification time
 تسرب بيانات شخصية	Personal data breach
 تسري من	Effective from
+تسري مهلة الإشعار	the notice period applies
 تسريب البيانات أو إساءة استخدامها	Data leak or misuse
 تسكين	House
 تسكين على منصب	Placement in a position
@@ -14605,6 +14619,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تم الإنجاز	Done
 تم الإيداع	Put away
 تم الإيقاف	Suspended
+تم الاتفاق على آخر يوم عمل بلا مهلة إشعار	A last working day without notice has been agreed
 تم الاحتواء	Contained
 تم الاستلام	Received
 تم الاستيراد	Imported
@@ -14743,6 +14758,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تنتهي الصلاحية في	Access ends on
 تنتهي بعد	Ends after
 تنتهي ثم تبدأ	Finish to start
+تنتهي خدمته يوم الاعتماد ولا مقابل عن المهلة	service ends on the day of approval and the notice is not paid for
 تنتهي خلال	expiring within
 تنتهي دورة	Term ends:
 تنتهي شهادة أو نطاق	Certificate or domain expiring
@@ -15083,6 +15099,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُصرف المكوّنات بمتوسط تكلفتها ويدخل الصنف المصنّع بتكلفتها مضافا إليها التكلفة الإضافية للدفعات	Components leave at their average cost and the manufactured item enters at that cost plus the batches' extra cost
 تُصرف المواد من مستودع الخامات إلى الإنتاج تحت التشغيل	Materials go from the raw-materials warehouse into work in progress
 تُصرف دفعاته بعد	Its payments are released after
+تُصرف في المسير القادم	Paid in the next payroll
 تُصرف نقدا	paid in cash
 تُصفّى حقوق العامل خلال أسبوع من انتهاء العلاقة	The worker's rights are settled within a week of the end of the relationship
 تُضاف إلى صلاحيات دوره العامة في	Added to the general permissions of the role in
@@ -15836,6 +15853,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدث خسارة	Loss event
 حدث خطأ غير متوقع	An unexpected error occurred
 حدد آخر يوم عمل	Set the last working day
+حدد أولا	Say first
 حدد أولا عدد المنشآت المتفق عليه من صفحة المنشأة التي تدفع	First set the agreed number of companies on the paying company's page
 حدد أولا في	First say in
 حدد أيام التمديد	Set the extension days
@@ -17410,12 +17428,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رحلة العمل	Business trip
 رحلة توصيل	Delivery trip
 رحلة عمل	Business trip
+رحلة عمل معتمدة	approved business trip
 رحّل	Posted
 رحّل أقساط المصروفات المقدمة	Post the prepaid expense instalments
 رحّل إهلاك الأصول لهذا الشهر	Post this month's depreciation
 رحّل الأشهر حتى نهاية الفترة الحالية	post the months to the end of the current period
 رحّل الفاتورة عند قبول الطلب	Post the invoice when the order is accepted
 رحّل الفرق إلى حساب	Post the difference to
+رحّل قيدا جديدا	post a new entry
 رحّله	Posted by
 رخص العمل	work permits
 رخص الهيئة السعودية للتخصصات الصحية والهيئة السعودية للمهندسين والمحاسبين وغيرها	Licenses from the Saudi Commission for Health Specialties, the Saudi Council of Engineers, accountants' bodies and others
@@ -17439,6 +17459,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رد العامل	Worker's reply
 رد العامل الكتابي	Worker's written reply
 رد العميل على التقدير	The customer's answer to the estimate
+رد المبالغ	Give back
 رد المبلغ خلال	Refund within
 رد المبلغ للعميل يتم في المتجر	The customer is refunded in the store
 رد الموظف	Employee's answer
@@ -17447,6 +17468,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رد تأمين المستأجر	Return of the tenant's deposit
 رد جاهز	Canned reply
 رد حسم أيام إجازة عُدّلت بعد اعتماد المسير	Refund of the deduction for leave days changed after the payroll was approved
+رد حسم أيام رحلات العمل	Give back what was deducted for business trips
+رد حسم غياب عن أيام	Refund of absence deducted for days of
+رد حسم غياب عن أيام رحلة عمل معتمدة	Refund of absence deducted on approved business trip days
+رد حسم غياب يوم صار عطلة رسمية	Refund of absence for a day that became an official holiday
 رد على إنذار	Reply to a notice
 رد على طلب حذف حسابك	Reply to your account deletion request
 رد غير متوقع من المتجر	An unexpected answer from the store
@@ -17481,6 +17506,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ردّ أو ملاحظة	Reply or note
 ردّك	Your reply
 ردّك يظهر لهم في النظام ويوصلهم على الإيميل	Your reply shows in their system and reaches them by e-mail
+ردّها في المسير القادم	Give them back in the next payroll
 رسائل اختبار اليوم	test messages today
 رسائل الحملة	The campaign's messages
 رسائل تجربة كثيرة في ساعة واحدة	Too many test messages in one hour
@@ -20446,12 +20472,15 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عقد غير السعودي يكون محدد المدة	A non-Saudi's contract must be fixed-term
 عقد غير السعودي يكون مكتوبا ومحدد المدة	A non-Saudi's contract is written and fixed-term
 عقد غير السعودي يكون مكتوباً ومحدد المدة	A non-Saudi's contract is written and fixed-term
+عقد غير محدد المدة ولم يُتفق على إنهائه بلا مهلة	A contract without a fixed term, and no agreement to end it without notice
 عقد في الملف الواحد	contracts per file
 عقد قديم موقّع ورقيا	Old contract signed on paper
+عقد محدد المدة	Fixed-term contract
 عقد محدد المدة ينتهي خلال	fixed-term contract(s) ending within
 عقد مع عميل	Contract with a customer
 عقد مع مورد	Contract with a supplier
 عقدك لا ينص على تذكرة سفر	Your contract does not include a travel ticket
+عقده غير محدد المدة	Their contract has no fixed term
 عقود	Contracts
 عقود الإيجار	Leases
 عقود الباطن	Subcontracts
@@ -20828,6 +20857,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عُرضت الخطة للاعتماد	The plan was submitted for approval
 عُرضت ورُفضت	Offered and declined
 عُكس القيد	Entry reversed
+عُكس قيد صرفها	Its payment entry was reversed
 عُلّق البيع	Sale parked
 عُيّن	Hired
 عُيّن المرشح	Candidate hired
@@ -22036,6 +22066,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قرارات مطلوب منك تنفيذها	resolutions you are asked to carry out
 قرارات نشاط بعينه تحتاج أن تربط مسمياتها بنفسك	Decisions for one activity need you to link their titles yourself
 قرارك	Your decision
+قرر المهلة	Notice decided by
 قرص مشفر	Encrypted disk
 قرض	Loan
 قرض آخر	Other loan
@@ -23753,6 +23784,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا معاملات تستوجب نموذج الإفصاح	No transactions need the disclosure form
 لا معايير بعد	No criteria yet
 لا مفاتيح أو بطاقات لدى الموظف	The employee holds no keys or cards
+لا مقابل عن المهلة	no pay for the notice period
 لا ملاحظات	No notes
 لا ملاحظات مسجلة	No notes recorded
 لا ملفات تعريف ارتباط ولا تتبع	No cookies and no tracking
@@ -23764,6 +23796,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا مهام	No tasks
 لا مهام أخرى	No other tasks
 لا مهام مفتوحة	No open jobs
+لا مهلة إشعار لها	it has no notice period
 لا مواثيق	No charters
 لا مواد في أوامر الإنتاج الآن	No materials in production orders now
 لا مواد في الأمر لإرجاعها	No materials in the order to return
@@ -23794,6 +23827,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يبدأ الإصلاح ولا تصدر فاتورته دون موافقة مسجلة	No repair starts and no invoice is issued without a recorded approval
 لا يبدأ الإصلاح ولا تصدر فاتورته قبل إبلاغ العميل بالأعمال والمدة والتكلفة وتسجيل موافقته الصريحة	No repair starts and no invoice is issued before the customer is told the work, the time and the cost and explicitly approves
 لا يبقى العامل في مكان العمل أكثر من	The worker may not stay at the workplace more than
+لا يبقى ما يُلغى	nothing is left to cancel
 لا يبقى من يطلع على الملف	Nobody would be left who can see the file
 لا يبقى من يعالج البلاغ	No one would be left to handle the report
 لا يتبع مجموعة	Not in a group
@@ -24624,6 +24658,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للطابع الزمني	of the timestamp
 للعضو أصوات أو تواقيع أو إفصاح	The member has votes, signatures or a disclosure
 للعقد بالساعة	for hourly contracts
+للعقد غير محدد المدة	For a contract without a fixed term
 للعملاء	for customers
 للعميل المحتمل	for a prospect
 للعميل زيارة أخرى في هذا اليوم مع المندوب نفسه	The customer has another visit on this day with the same representative
@@ -24920,6 +24955,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يُبع منه شيء منذ	Nothing sold for
 لم يُبلَّغ	Not told
 لم يُتحقق منها بعد	Not checked yet
+لم يُتفق على إنهاء بلا مهلة	No agreement to end without notice
 لم يُثبت أن هذا الحساب أنشأته الموارد البشرية	It is not proven that HR created this account
 لم يُجب	Not answered
 لم يُجب المورد بعد	The supplier has not answered yet
@@ -25275,6 +25311,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما المشكلة الآن	What is the problem now
 ما المطلوب تعديله	What needs changing
 ما انتهى في كل قسم يُجمع هنا تلقائيا	What finished in each department is gathered here automatically
+ما بعدها حتى	the days after it until
 ما بقي من أوامر البيع المفتوحة بانتظار البضاعة	What is left of open sales orders waiting for goods
 ما بيع وما استُهلك في الإنتاج شهريا لكل صنف	What was sold and used in production per month for each item
 ما تأخر في كل إدارة	What is late in each department
@@ -25343,6 +25380,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما كُتب قبل سريان النظام تحكمه مهلة نظام الأوراق التجارية القائم	Cheques written before the law follow the period of the Commercial Papers Law still in force
 ما لدى الموظف من مفاتيح وبطاقات يظهر في إخلاء الطرف عند انتهاء خدمته حتى يسلّمها	Keys and cards an employee holds show in his clearance when he leaves until he hands them back
 ما لقيت جوابك	Didn't find your answer
+ما لم تتفق مع المنشأة على آخر يوم عمل قبلها	unless you agree with the company on an earlier last day
 ما لم تختره يبقى كما كان	what you do not choose stays as it was.
 ما لم تكن للشخص صلاحيات خاصة	unless the person has personal permissions
 ما لم يصل يبقى	What has not arrived stays
@@ -27202,6 +27240,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مقياس التقدير والتوزيع المستهدف	Rating scale and target distribution
 مقياس غير معروف	Unknown measure
 مقيد بفروعه	Limited to their branches
+مقيم	resident
 مقيّد بـ	Limited to
 مكاتب المحاماة	Law firms
 مكاتب المحاماة الشريكة	Partner law firms
@@ -29215,6 +29254,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هكذا يُطبع النموذج. يُعطى رقمه ويُسجّل عند الطباعة.	This is how the form prints. It is numbered and logged when printed.
 هل أجهزة القياس معايرة وشهاداتها سارية	Are measuring devices calibrated with valid certificates
 هل أفادك هذا المقال	Was this article helpful
+هل اتُّفق على آخر يوم عمل بلا مهلة إشعار	Was a last working day without notice agreed
+هل اتُّفق مع الموظف على آخر يوم عمل بلا مهلة إشعار	Was a last working day without notice agreed with the employee
 هل العقد من المستثنى	Is the contract one of the exceptions
 هل تجاوزت مدة عضويته في المجلس ما تسمح به اللائحة	Has his time on the board exceeded what the regulations allow?
 هل تحذفها	Do you delete it
@@ -29359,6 +29400,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإذا أمّنت المنشأة السكن فيُخفض البدل بقدره	If the company provides accommodation, the allowance is reduced accordingly
 وإذا اختلفت السنة المالية تُحسب بالأيام الفعلية	and when the financial year differs it is by actual days
 وإذا امتلأت تدخل قائمة الانتظار وتأخذ أول مقعد يُفرغ	and if it is full you join the waiting list and take the first seat that frees
+وإذا تأخر الوضع فنقص ما بعده عن ستة أسابيع فالباقي إجازة بدون أجر	If the birth is late and less than six weeks remain after it, the rest is leave without pay
 وإذا فيه رسالة خطأ اكتبها	and if there is an error message, write it
 وإذا كان مطابقا له لا يتغير شيء	and if it matches nothing changes
 وإذا كان مطابقاً له لا يتغير شيء	and if it matches nothing changes
@@ -29396,6 +29438,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإن اختلف شيء لا يُسجَّل الطلب ويظهر لك السبب	If anything differs the order is not recorded and you see the reason
 وإن تكرر ذلك فجرّب متصفحا أو شبكة أخرى	and if it happens again, try another browser or network
 وإن طال النص نزل ما تحته ولا يُغطى شيء	and if the text is long, what is under it moves down and nothing is covered
+وإن كان عقدك غير محدد المدة فمهلة الإشعار	If your contract has no fixed term, the notice period is
 وإن كان للمنطقة مندوب واحد يصبح مندوب العميل الذي ليس له مندوب	and if the territory has one rep, they become the rep of customers without one
 وإن كنت مالك المنشأة وصل طلبك إلى فريق وعد	If you own the company, your request reached the Waad team
 وإن كنت مالك المنشأة ومفعّلا للتحقق بخطوتين وصل طلبك إلى الموارد البشرية والمالية	If you own the company and use two-step verification, your request also reached HR and finance
@@ -29448,6 +29491,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 واعتماد مسودات السياسات	and approving policy drafts
 واعتمادها بقرار المجلس	and its approval by board resolution
 واعتمادهم قبل التعامل	and approving them before dealing
+واعتُمد طلبه دون تسجيل ذلك	and the request was approved without recording that
 واعدون	Promising
 واعرض النتائج حسب القسم مع حماية الهوية	and show results by department with identity protection
 واعرضه في القائمة	and show it in the list
@@ -30542,6 +30586,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وقود وصيانة	fuel and maintenance
 وقيده	and its entry
 وقيده عند السداد	and its entry on payment
+وقيدها مرحّل	and its entry is posted
 وقيدها يُرحّل منه	and its entry is posted from there
 وقيود الدخول والتصدير	and sign-in and export limits
 وقيّم كل ضابط	and assess each control
@@ -30815,6 +30860,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وما لم يسجله	and what it has not recorded
 وما لم يُستخدم منها يظهر في حساب المخالصة	unused tickets appear in the final settlement
 وما معه من تحصيل	and the cash they hold
+وما نقص عن ستة أسابيع بعد الوضع لتأخره يُطلب إجازة بدون أجر	and what falls short of six weeks after a late birth is requested as leave without pay
 وما نُشر عنكم	what was published about you
 وما نُقل منها إلى أصل تحت التطوير	and what was transferred to an asset under development
 وما يبدو خطأ في الدفاتر	and what looks wrong in the books
@@ -31858,6 +31904,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يعطي الربح المعدل	Gives the adjusted profit
 يعمل	Working
 يعمل ببطء	Running slowly
+يعمل حتى تمام	works until the end of
 يعمل على	Runs on
 يعمل فقط إذا فعّل مدير حسابكم إرسال	works only if your account admin turns on
 يعمل كل رمز مرة واحدة	Each code works once
@@ -32099,6 +32146,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ينتهي بانتهاء مدته	Ends when its term ends
 ينتهي بعد	Ends after
 ينتهي بعد (اختياري)	Ends after (optional)
+ينتهي بقبول الاستقالة ولا مهلة إشعار لها	it ends when the resignation is accepted, with no notice period
 ينتهي خلال	Ends in
 ينتهي عقدي	My contract ends
 ينتهي في	Ends on
@@ -32143,6 +32191,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوجد طلب نقل أو ترقية لهذا الموظف قيد الاعتماد	This employee already has a transfer or promotion request awaiting approval
 يوجد قالب آخر لكل البنوك الباقية	Another template already covers all remaining banks
 يوجد قالب لهذا المستند وهذه اللغة	A template exists for this document and language
+يوجد قيد مرحّل	An entry is posted
+يوجد قيد مرحّل بمخالصة هذا الموظف	An entry for this employee's settlement is already posted
 يوجد مسير مكافآت يغطي جزءا من هذه الفترة	A remuneration run already covers part of this period
 يوجد مكان بالاسم نفسه في هذا الموقع	A space with this name exists at this site
 يوجد مورد بهذا السجل التجاري	A supplier with this commercial registration number exists
@@ -32274,6 +32324,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوما من تاريخه	days of its date
 يوما من تقديمه	days of its filing
 يوما من تقديمها	days of its submission
+يوما من طلبه	days from the request
 يوما من علمه	days of noticing it
 يوما من مباشرة المرشح إن بقي على رأس العمل	days from the candidate's start, if still on the job
 يوما من نهاية المهلة	days before the period ends
@@ -32369,6 +32420,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُحسب الراتب والتأمينات	Pay and GOSI are calculated
 يُحسب المحتجز على	Retention is calculated on
 يُحسب بساعات العمل إذا فُعّل ذلك في	It is calculated in working hours when switched on in
+يُحسب عليه مقابل ما بقي منها	the rest of it is charged to them
 يُحسب في الإجمالي	counted in the total
 يُحسب من	Calculated from
 يُحسب من إعدادات المؤشرات	calculated from the indicator settings
@@ -32379,6 +32431,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُحسم الباقي في المسير التالي	the rest is deducted in the next payroll
 يُحسم في المسير التالي	Deducted in the next payroll
 يُحسم من الوعاء	Deducted from the base
+يُحفظ اختيارك باسمك وتتبعه المخالصة	Your choice is kept with your name and the settlement follows it
 يُحفظ اسمك ووقت التوقيع وبصمة هذا النص	Your name, the signing time and this text's fingerprint are kept
 يُحفظ الإصدار الحالي ويُرفع رقم الإصدار	The current version is saved and the version number goes up
 يُحفظ البلاغ في النظام بسرية	The report is kept confidential in the system
@@ -32580,6 +32633,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُعكس قيد ضريبة الاستيراد	The import tax entry is reversed
 يُعلن مرة فيظهر لكل موظف في	Announced once and shown to every employee in
 يُعلَّم	is marked
+يُعمل بمهلة الإشعار	the notice period applies
 يُعيّن	Hire
 يُغلق	Closes
 يُغلق البلاغ بعد إصلاحه	A report is closed after it is repaired

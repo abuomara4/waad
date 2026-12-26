@@ -105,7 +105,7 @@ function newRequest(lt) {
     <div data-k="advance">${field('عدد الأقساط', `<input name="inst" type="number" min="1" max="24" value="1">`)}</div>
     <div data-k="advance" class="wide"><p class="muted small" id="advh" style="margin:0"></p></div>
     <div data-k="advx" class="wide"><label class="row small" style="gap:6px;margin:0"><input type="checkbox" name="over10" style="width:auto"> <span id="advx"></span></label></div>
-    <div data-k="resign" class="wide"><div class="note">حسب المادة 79 مكرر: لا يُحدد للاستقالة تاريخ مؤجل، وتنتهي العلاقة من تاريخ قبولها. وإذا لم يُرد عليها خلال 30 يوما تُعد مقبولة. ويحق لك العدول عنها خلال 7 أيام من تقديمها. تبقى ملتزما بالعمل خلال هذه المدة.</div></div>
+    <div data-k="resign" class="wide"><div class="note">حسب المادة 79 مكرر: لا يُحدد للاستقالة تاريخ مؤجل، وتنتهي العلاقة من تاريخ قبولها. وإذا لم يُرد عليها خلال 30 يوما تُعد مقبولة. ويحق لك العدول عنها خلال 7 أيام من تقديمها. تبقى ملتزما بالعمل خلال هذه المدة. وإن كان عقدك غير محدد المدة فمهلة الإشعار 30 يوما (م75)، ما لم تتفق مع المنشأة على آخر يوم عمل قبلها.</div></div>
     ${field('ملاحظات', `<textarea name="note" rows="2"></textarea>`, 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => {
       const k = f.kind, a = { p_company: S.cid, p_kind: k, p_note: blank(f.note), p_payload: {} }, abroad = k === 'leave' && f.sub === 'annual_out';
@@ -224,7 +224,7 @@ async function requestDetail(r, { decide } = {}) {
     ${atts.length || canAttach || (r.payload && r.payload.doc_ref) ? `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc('المرفقات')}</b>${r.payload && r.payload.doc_ref ? `<div class="small" style="margin-top:4px">${esc(refLabel(lt.find(l => l.code === r.sub) || {}) || tr('رقم المستند'))}: <b class="num" data-nt>${esc(r.payload.doc_ref)}</b></div>` : ''}${atts.length ? atts.map(x => `<div class="row small" style="justify-content:space-between;margin-top:6px"><span><span class="badge">${x.mime === 'application/pdf' ? 'PDF' : esc('صورة')}</span> ${esc(x.file_name)} <span class="muted num">${Math.ceil(x.size / 1024)} KB</span></span><button type="button" class="btn sm" data-att="${x.id}">${esc('عرض')}</button></div>`).join('') : `<p class="muted small" style="margin:6px 0 0">${esc('لا توجد مرفقات ظاهرة لك')}</p>`}
       ${canAttach ? `<div class="row" style="margin-top:8px"><label class="btn sm">${esc('إضافة مرفق')}<input type="file" id="ratt" multiple accept="image/*,application/pdf" hidden></label>${(lt.find(l => l.code === r.sub) || {}).ref_label ? `<button type="button" class="btn sm" id="rref">${esc(r.payload && r.payload.doc_ref ? 'تعديل رقم المستند' : 'إضافة رقم المستند')}</button>` : ''}</div>` : ''}</div>` : ''}
     ${decide && ((r.payload || {}).cal_warn || []).length ? `<div class="note" data-calw>${r.payload.cal_warn.map(w => esc(tr(w))).join('<br>')}</div>` : ''}${travelBox(r, tl)}${journeyHtml(r, tl, acts)}
-    ${decide ? await teamOverlap(r) : ''}
+    ${decide ? await teamOverlap(r) : ''}${decide ? await resignDeal(r) : ''}
     ${decide ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="note" rows="2"></textarea>') : ''}`;
   const remind = r.status === 'pending' && !decide && (r.employee_id === S.emp || isHR()) ? await db.rpc('request_waiting_on', { p_id: r.id }).catch(() => []) : [];
   const empName = r._emp ? r._emp.full_name : (S.myEmp || {}).full_name || '';
@@ -241,7 +241,7 @@ async function requestDetail(r, { decide } = {}) {
   const canOvr = !decide && r.status === 'pending' && r.route[r.step] === 'm' && has('owner', 'admin', 'hr') && r.employee_id !== S.emp;
   const body5 = body4 + (canOvr ? `<div class="card" style="margin:12px 0 0;padding:12px"><b>${esc(tr('تجاوز المدير المباشر'))}</b><p class="muted small" style="margin:4px 0 8px">${esc(tr('يمكنك اعتماد الطلب أو رفضه بدلا من المدير المباشر، ويُسجَّل باسمك مع السبب في مسار الطلب.'))}</p>
     <button type="button" class="btn sm" id="rovr">${esc(tr('تجاوز المدير المباشر'))}</button></div>` : '');
-  const d = modal('تفاصيل الطلب', body5, decide ? { ok: 'اعتماد', onOk: async f => { await db.rpc('decide_request', { p_id: r.id, p_approve: true, p_note: blank(f.note) }); toast('تم الاعتماد'); route(); refreshCounts(); } } : {});
+  const d = modal('تفاصيل الطلب', body5, decide ? { ok: 'اعتماد', onOk: async (f, dd) => { await resignDealSave(r, f, dd); await db.rpc('decide_request', { p_id: r.id, p_approve: true, p_note: blank(f.note) }); toast('تم الاعتماد'); route(); refreshCounts(); } } : {});
   if (typeof reqAsksBind === 'function') reqAsksBind(d, r, decide);   // 0332: return for changes, ask a question, answer, resubmit
   $$('[data-att]', d).forEach(b => b.onclick = () => openAttachment(b.dataset.att));
   bindTravelFiles(d); bindSick(d, r); if (!decide) lvcBox(d, r);

@@ -5130,7 +5130,9 @@ with sync_playwright() as pw:
     o70.fill('#ikt [data-tmq]', 'L311'); o70.wait_for_function("document.querySelectorAll('#ikt tbody tr').length === 1"); ok(o70.locator(f"#ikt [data-ik='{id70['L311']}']").is_checked(), 'long lists (0370): and still there when the list is drawn again')
     # D1, D2, D3, D16: the settlement
     go(o70, '#/eos?e=' + id70['A1']); o70.wait_for_selector('#er .tw'); t70 = o70.inner_text('#er')
-    ok('قُبلت استقالته' in t70 and 'التي لم تُراعَ' not in t70 and o70.locator('#epost').count() == 0 and 'طباعة مسودة' in t70, 'settlement (0370): an accepted resignation owes no notice, and a draft is not posted'); shot70(o70, 'eos_draft')
+    ok(o70.locator('#eosask').count() == 1 and o70.is_disabled('#esave') and 'التي لم تُراعَ' in t70, 'settlement (0370): approved without the question about the notice: it is asked before anything is saved'); shot70(o70, 'eos_ask')
+    o70.click('#eosask [data-deal="1"]'); o70.wait_for_selector('[data-eosn]'); t70 = o70.inner_text('#er')
+    ok('اتُّفق على آخر يوم عمل' in t70 and 'م74/1' in t70 and 'التي لم تُراعَ' not in t70 and o70.locator('#epost').count() == 0 and 'طباعة مسودة' in t70, 'settlement (0370): agreed: no notice, with its article, and a draft is not posted'); shot70(o70, 'eos_draft')
     g70 = num70(o70.inner_text('#er tfoot td.r')); o70.click('#esave'); o70.wait_for_function("document.querySelector('#er').innerText.includes('المخالصة المحفوظة')")
     go(o70, '#/dues'); o70.wait_for_selector('[data-dap]'); o70.click('[data-dap]'); o70.wait_for_selector('#dlg textarea[name=n]'); ok('إخلاء الطرف غير مكتمل' in o70.inner_text('#dlg'), 'settlement (0370): the approval names the open steps'); shot70(o70, 'dues_approve')
     o70.fill('#dlg textarea[name=n]', 'سلّم عهدته اليوم'); modal_ok(o70); o70.wait_for_timeout(500); sqlx(f"update employees set basic = 9000 where id='{id70['A1']}'")
@@ -5177,6 +5179,10 @@ with sync_playwright() as pw:
     kt70 = 'e' * 64; sqlx(f"insert into att_kiosks(company_id, name, token, active) values ('{c70}', 'كشك 370', '{kt70}', true)"); k70 = new_page(b, mobile=True); k70.goto(BASE + '/waad-app.html#/kiosk/' + kt70); k70.reload(); k70.wait_for_selector('[data-kk]', timeout=25000)
     ok(k70.evaluate("document.querySelector('[data-kk=\"1\"]').getBoundingClientRect().left < document.querySelector('[data-kk=\"3\"]').getBoundingClientRect().left"), 'kiosk (0370): 1 2 3 from left to right in Arabic too'); shot70(k70, 'kiosk_phone')
     k70.click('[data-kk="4"]'); k70.click('#kgo'); [k70.click(f'[data-kk="{x}"]') for x in '1739']; k70.click('#kgo'); k70.wait_for_selector('.kmsg .bad'); k70.wait_for_function("/رقمك الوظيفي/.test(document.querySelector('.kbody h1').innerText)", timeout=14000); ok(True, 'kiosk (0370): after a wrong PIN it goes back to the first page by itself'); k70.context.close()
+    # the question at the approval itself; the trip taken as absence; the answer after the leave began
+    sqlx(f"insert into contracts(company_id, employee_id, contract_type, start_date, first_start, status) values ('{c70}', '{id70['A3']}', 'indefinite', '{d70(-1500)}', '{d70(-1500)}', 'active')"); sqlx(f"insert into requests(company_id, employee_id, kind, status, from_date, route, created_by) values ('{c70}', '{id70['A3']}', 'resign', 'pending', '{d70(0)}', '{{p}}', '{uw}')")
+    go(o70, '#/home'); go(o70, '#/approvals'); o70.locator('#page tbody tr', has_text='استقالة').first.click(); o70.wait_for_selector('#dlg [name=deal]'); shot70(o70, 'resign_deal'); o70.click('#mok'); o70.wait_for_selector('#merr .err'); ok('اتُّفق' in o70.inner_text('#merr'), 'resignation (0370): not approved before the answer about the notice')
+    o70.select_option('#dlg [name=deal]', '0'); modal_ok(o70); o70.wait_for_timeout(700); ok(sql(f"select end_date::text from employees where id='{id70['A3']}'") == d70(30), 'resignation (0370): no agreement: his last day is the end of the thirty days')
     ok(not [x for x in o70.errors + w70.errors if 'favicon' not in x], 'no script errors (0370): ' + '; '.join((o70.errors + w70.errors)[:3])); o70.context.close(); w70.context.close()
     # ---------- 0370 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
