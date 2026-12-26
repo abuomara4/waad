@@ -55,7 +55,7 @@ function donut(rows, fmt = v => String(v)) {
 
 VIEWS['#/hrdash'] = async page => {
   if (!(isHR() || has('finance'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمالية.</div>'; return; }
-  const [d, nit0, ref] = await Promise.all([db.rpc('hr_dashboard', { p_company: S.cid }), db.rpc('nit_now', { p_company: S.cid }).catch(() => null), hrRef(null, today())]);   // 0304: Nitaqat's weighted ratio
+  const [d, nit0, ref] = await Promise.all([db.rpc('hr_dashboard', { p_company: S.cid }), hrCan('hr_emp') ? db.rpc('nit_now', { p_company: S.cid }).catch(() => null) : null, hrRef(null, today())]);   // 0304: Nitaqat's weighted ratio
   // 0342: headcount, turnover and Saudization from the one HR reference every HR screen reads
   const nit = ref ? { pct: ref.nit_pct } : nit0; if (ref) { d.active = ref.headcount; d.saudi = ref.saudi; d.turnover = ref.turnover; }
   const nm = x => (LANG === 'en' && x.name_en) || x.name;

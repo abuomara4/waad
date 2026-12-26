@@ -24,8 +24,9 @@ end $$;
 create or replace function public.employees_branch_need() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then perform public.emp_branch_need(new.company_id, true, null, new.branch_id);
-  -- a scheduled change was checked when it was scheduled (job_change_schedule); any HR officer may open the page that applies it
-  elsif new.branch_id is distinct from old.branch_id and coalesce(current_setting('waad.job_source', true), '') <> 'scheduled' then
+  -- a scheduled change was checked when it was scheduled (job_change_schedule); any HR officer may open the page that applies it. A transfer
+  -- request was filed by someone and goes through its route: whoever takes the last step finishes it (move_apply)
+  elsif new.branch_id is distinct from old.branch_id and coalesce(current_setting('waad.job_source', true), '') <> 'scheduled' and coalesce(current_setting('waad.move_ok', true), '') <> 'on' then
     perform public.emp_branch_need(new.company_id, false, old.branch_id, new.branch_id);
   end if;
   return new;
@@ -69,6 +70,13 @@ select pg_temp.patch('hire_candidate', 'phone, email, full_name_en, job_title_en
 select pg_temp.patch('hire_candidate', $a$then o.title_en end)$a$, $b$then o.title_en end, nullif(p_emp->>'branch_id', '')::uuid)$b$);
 select pg_temp.patch('job_change_schedule', $a$  insert into public.job_changes($a$, $b$  if p_new ? 'branch_id' and nullif(p_new->>'branch_id', '')::uuid is distinct from e.branch_id then perform public.emp_branch_need(co, false, e.branch_id, nullif(p_new->>'branch_id', '')::uuid); end if;   -- 0367
   insert into public.job_changes($b$);
+
+select pg_temp.patch('move_apply', $a$  update public.employees set$a$, $b$  perform set_config('waad.move_ok', 'on', true);   -- 0367
+  update public.employees set$b$);
+select pg_temp.patch('move_apply', $a$  perform set_config('waad.sal_on', '', true); perform set_config('waad.sal_reason', '', true);$a$, $b$  perform set_config('waad.sal_on', '', true); perform set_config('waad.sal_reason', '', true); perform set_config('waad.move_ok', '', true);$b$);
+-- a request without any step is approved as it is filed: there the one who files it is the one who moves
+select pg_temp.patch('request_file', $a$  if cardinality(rt) = 0 then perform$a$, $b$  if cardinality(rt) = 0 and v_br is not null and v_br is distinct from e.branch_id then perform public.emp_branch_need(p_company, false, e.branch_id, v_br); end if;   -- 0367
+  if cardinality(rt) = 0 then perform$b$);
 
 /* ================= 2. the expiry list ================= */
 -- The end of probation asked, per person and per day of the probation, two questions, and before that who is asking. Now: the calculation

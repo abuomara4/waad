@@ -42,7 +42,7 @@ async function cardReceiptOpen(id) {
 VIEWS['#/cards'] = async page => {
   if (!can('je')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
   const q = new URLSearchParams((location.hash.split('?')[1] || '')), st = q.get('s') || 'open', cf = q.get('c') || '';
-  const [cards, emps, txs, sets] = await Promise.all([db.rpc('corp_card_summary', { p_company: S.cid }).catch(() => db.get('corp_cards', { company_id: 'eq.' + S.cid, select: 'id,name,last4,holder_emp,card_limit,active', order: 'name' }).catch(() => [])), db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id,full_name,emp_no', order: 'full_name' }).catch(() => []),
+  const [cards, emps, txs, sets] = await Promise.all([(S.lim ? Promise.reject() : db.rpc('corp_card_summary', { p_company: S.cid })).catch(() => db.get('corp_cards', { company_id: 'eq.' + S.cid, select: 'id,name,last4,holder_emp,card_limit,active', order: 'name' }).catch(() => [])), db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id,full_name,emp_no', order: 'full_name' }).catch(() => []),
     db.get('corp_card_txns', Object.assign({ company_id: 'eq.' + S.cid, order: 'day.desc,created_at.desc', limit: 1000 }, st === 'open' ? { status: 'in.(new,explained)' } : st === 'all' ? {} : { status: 'eq.' + st }, cf ? { card_id: 'eq.' + cf } : {})),
     db.get('corp_card_settlements', { company_id: 'eq.' + S.cid, order: 'date.desc', limit: 50 }).catch(() => [])]);
   const em = {}; emps.forEach(e => em[e.id] = e.full_name); const cn = {}; cards.forEach(c => cn[c.id] = c.name + ' ••' + c.last4);
@@ -117,14 +117,14 @@ const LSR_ST = { draft: ['مسودة', 'wait'], active: ['ساري', 'ok'], ende
 VIEWS['#/lessor'] = async page => {
   if (!(can('sales') || can('je'))) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
   const [rows, parties, rep, brs] = await Promise.all([db.get('lessor_leases', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
-    db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name', order: 'name' }).catch(() => []), db.rpc('lessor_report', { p_company: S.cid, p_as_of: today() }).catch(() => null), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'code' }).catch(() => [])]);
+    db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name', order: 'name' }).catch(() => []), S.lim ? null : db.rpc('lessor_report', { p_company: S.cid, p_as_of: today() }).catch(() => null), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'code' }).catch(() => [])]);
   const pm = {}; parties.forEach(p => pm[p.id] = p.name); const EV = { 1: 'شهريا', 3: 'كل ربع سنة', 6: 'كل نصف سنة', 12: 'سنويا' };
   const mat = rep ? rep.maturity : [], yl = y => y >= 6 ? tr('بعد خمس سنوات') : tr('السنة') + ' ' + y;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('عقود التأجير (المؤجر)'))}</h1><div class="muted">${esc(tr('عقارات أو معدات تؤجرها المنشأة: لكل عقد مستأجر وإيجار ودورية، ويُصدر وعد فاتورة الإيجار لكل فترة مستحقة، ويُسجل تأمين المستأجر ورده. عقد الإيجار التشغيلي يُثبت إيراده على مدى العقد (المعيار الدولي 16، الفقرة 81).'))}</div></div>
       <div class="row" style="gap:6px"><button type="button" class="btn" id="lsrp">${esc(tr('طباعة'))}</button>${can('sales') ? `<button type="button" class="btn" id="lsrb">${esc(tr('إصدار فواتير الإيجار المستحقة'))}</button><button type="button" class="btn pri" id="lsrn">+ ${esc(tr('عقد تأجير'))}</button>` : ''}</div></div>
-    <div id="lsrr"><div class="g3"><div class="card kpi"><div class="muted small">${esc(tr('عقود سارية'))}</div><div class="v num">${rep ? rep.active : 0}</div></div>
-      <div class="card kpi"><div class="muted small">${esc(tr('إيراد التأجير آخر 12 شهرا'))}</div><div class="v">${money(rep ? rep.income : 0)}</div></div>
-      <div class="card kpi"><div class="muted small">${esc(tr('تأمينات المستأجرين المحتفظ بها'))}</div><div class="v">${money(rep ? rep.deposits_held : 0)}</div></div></div>
+    <div id="lsrr"><div class="g3"><div class="card kpi"><div class="muted small">${esc(tr('عقود سارية'))}</div><div class="v num">${rep ? rep.active : '—'}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('إيراد التأجير آخر 12 شهرا'))}</div><div class="v">${rep ? money(rep.income) : '—'}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('تأمينات المستأجرين المحتفظ بها'))}</div><div class="v">${rep ? money(rep.deposits_held) : '—'}</div></div></div>
     <div class="card"><h2>${esc(tr('الدفعات المتبقية حسب السنة (غير مخصومة)'))}</h2>${mat.length ? tbl([{ t: 'الفترة', h: m => esc(yl(+m.year)) }, { t: 'المبلغ قبل الضريبة', r: 1, h: m => money(m.amount) }], mat,
       { foot: `<td><b>${esc(tr('الإجمالي'))}</b></td><td class="r"><b>${money(mat.reduce((a, m) => a + n0(m.amount), 0))}</b></td>`, search: false }) : `<p class="muted small">${esc(tr('لا دفعات متبقية'))}</p>`}
       <p class="muted small">${esc(tr('إفصاح تحليل الاستحقاق للمؤجر: دفعات الإيجار غير المخصومة لكل سنة من السنوات الخمس القادمة ثم ما بعدها (المعيار الدولي 16، الفقرة 97).'))}</p></div>

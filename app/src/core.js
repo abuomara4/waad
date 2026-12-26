@@ -1009,7 +1009,8 @@ function ctxFetch(c) {
     db.get('zatca_settings', { company_id: 'eq.' + cid, select: 'enabled' }).catch(() => []), db.get('zatca_units', { company_id: 'eq.' + cid, enabled: 'is.true', select: 'branch_id' }).catch(() => []),
     ADMIN || DEMO ? null : db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), ADMIN || DEMO ? null : db.rpc('solo_info', { p_company: cid }).catch(() => null),
     ADMIN || DEMO ? null : db.rpc('team_access', { p_company: cid }).catch(() => null),
-    ADMIN || DEMO ? null : db.rpc('fp_mine', { p_company: cid }).catch(() => null)]);   // 0307: which board and legal records I write or read
+    ADMIN || DEMO ? null : db.rpc('fp_mine', { p_company: cid }).catch(() => null),
+    ADMIN || DEMO || [...roles].every(r => r === 'employee') && !(c.perms || []).length ? null : db.rpc('my_branch_scope', { p_company: cid }).catch(() => null)]);   // 0367: limited to branches?   // 0307: which board and legal records I write or read
   all.catch(() => {}); return all;   // awaited (and its error handled) in loadContext()
 }
 let ctxSpec = null;   // {c, p}: the context app_start sent with my_companies (bootCalls); loadContext uses it for that same entry
@@ -1029,6 +1030,7 @@ async function loadContext(pre) {
   const [[co], [sub], rn, fp, me, pf, team, grp, plan, cf, prj0, dlv0, dg, itq, lgq, gvq, rs, bm, csq, grc, zs, zu, navp, solo, ta] = raw;
   S.ta = ta || null;
   S.fp = raw.length > 25 ? raw[25] : ADMIN || DEMO ? null : await db.rpc('fp_mine', { p_company: S.cid }).catch(() => null);   // 0358: what the owner hid from me
+  S.lim = !!(raw[26] && raw[26].limited); if (raw[26]) cache.brScope = raw[26];   // 0367: limited to branches: the screens of the whole company leave the menu
   S.renew = rn; S.cf = cf || [];
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
@@ -1314,6 +1316,8 @@ const modOn = m => !m || !S.sub || ((subLive() || subRO()) && (S.sub.modules || 
 /* ===== shell & navigation ===== */
 const VIEWS = {};       // '#/path' -> async (root, arg) => void
 let NAVC = { approvals: 0 };
+// who raises purchase requests, as purchase_allowed in the database (companies.purchase_requesters)
+const mayBuy = () => { const w = (S.company || {}).purchase_requesters; return w === 'all' || !!S.hasTeam || has('owner', 'admin', 'finance', 'manager') || (w === 'selected' && !!(S.myEmp && S.myEmp.can_request_purchase)); };
 const plainEmp = () => !has('owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper');
 // «زائدة» 2026-12-22: links that appear only with a task in them stay at the top of «خدماتي»
 const NAV_TASK = new Set(['#/mytasks', '#/mygrc', '#/myres', '#/board', '#/mycount', '#/myfloor', '#/servcerts', '#/committee', '#/preboard', '#/mypetty', '#/attendance']);
@@ -1345,7 +1349,7 @@ function navItems() {
     if (typeof hrnaNav === 'function') hrnaNav(it, 'emp');   // 0319: referrals
     if (typeof hrncNav === 'function') hrncNav(it, 'emp');   // 0328: messages with my manager
     if (typeof hrnbNav === 'function') hrnbNav(it, 'emp');   // 0322: course calendar, government requests, my housing, my incentives
-    if (modOn('purch') && !can('purch')) { if (S.emp && S.canPR) it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
+    if (modOn('purch') && !can('purch')) { if (S.emp && mayBuy()) it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   /* 0325 */ if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
@@ -1704,7 +1708,7 @@ const NAV_SIMPLE = new Set(['#/home', '#/storebooks', '#/attendance', '#/myit', 
 function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
-  const mine = navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))));
+  const mine = navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)) && !(S.lim && WHOLE_ROUTES.includes(i.h))));
   NAV_MINE = new Set(mine.filter(i => i.h).map(i => i.h.split('?')[0]));   // 0371: before the merging: a screen folded into a cycle's tabs is still his
   const all = navMerge(mine);
   // 0293: the focused menu follows the activity, the size and the owner's pins (fit.js navFocus); the choice is kept in the account (navFull)
@@ -1895,6 +1899,8 @@ function tabShow(page, key) {
   if (nav.getBoundingClientRect().bottom + 80 > innerHeight || on.getBoundingClientRect().bottom > innerHeight * .55) scrollTo(0, Math.max(0, y));
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
+// figures of the whole company (need_all_branches in the database): not for someone limited to branches
+const WHOLE_ROUTES = ['#/bankmatch', '#/segments', '#/eps', '#/subledger', '#/books', '#/budgetctl', '#/treasury', '#/custgroups', '#/fcacc', '#/safetystock'];
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
@@ -1970,6 +1976,7 @@ async function route() {
   const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
+  if (S.lim && WHOLE_ROUTES.includes(path)) { page.innerHTML = `<div class="note">${esc(tr('هذه العملية على مستوى المنشأة كلها وتحتاج مستخدما يرى كل الفروع'))}</div>`; return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
   { const md = routeDenied(path); if (md) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }

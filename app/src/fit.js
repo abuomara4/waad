@@ -76,7 +76,7 @@ function fitOrder(items) {
 function fitPinned(h) { try { return (FIT.co.pins || []).includes(h); } catch (e) { return false; } }
 function fitAllowed() {
   NAV_ALL = true; let all; try { all = navItems(); } finally { NAV_ALL = false; }   // the activity screens too, so they can be pinned
-  return all.filter(i => !i.g && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))
+  return all.filter(i => !i.g && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)) && !(S.lim && WHOLE_ROUTES.includes(i.h))
     && !(TIER_ROUTES[i.h] && !tierOn(TIER_ROUTES[i.h])));
 }
 

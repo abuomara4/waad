@@ -56,7 +56,9 @@ function rpTable(title, cols, rows, href) {
 
 VIEWS['#/report'] = async page => {
   const q = new URLSearchParams(location.hash.split('?')[1] || ''), td = today();
-  if (q.get('v') === 'an' && (isHR() || isFin() || has('manager'))) return anView(page);   // «زائدة» 2026-12-22: the analytics live here (analytics.js)
+  if (q.get('v') === 'an' && (isHR() || isFin() || has('manager'))) return anView(page);
+  if (has('manager') && !isHR() && !isFin() && !(await db.rpc('report_sections', { p_company: S.cid }).catch(() => [1])).length) return anView(page);   // a manager without a section has the analytics only
+  // «زائدة» 2026-12-22: the analytics live here (analytics.js)
   let kind = RP_KIND.some(k => k[0] === q.get('k')) ? q.get('k') : 'month', [from, to] = rpPeriod(kind === 'custom' ? 'month' : kind, td);
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('f') || '') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('t') || '')) { from = q.get('f'); to = q.get('t'); }
   const st = { kind, from, to, br: q.get('b') || '', dep: q.get('d') || '', cmp: q.get('c') === 'ly' ? 'ly' : 'prev', tab: q.get('s') || '' };
