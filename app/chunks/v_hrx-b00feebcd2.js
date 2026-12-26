@@ -376,8 +376,8 @@ VIEWS['#/offers'] = async (page, arg, q) => {
     hxOn(page, 'ofr', () => modal(tr('إعادة للتعديل'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إعادة', onOk: async f => { await db.rpc('offer_decide', { p_offer: o.id, p_approve: false, p_note: f.n }); route(); } }));
     hxOn(page, 'ofl', b => busy(b, async () => { try { const t = await db.rpc('offer_send', { p_offer: o.id }); hxShare(t, 'رابط العرض الوظيفي', c.phone, 'عرضنا الوظيفي لك، اطّلع عليه واقبله من الرابط:', c.id); } catch (e) { toast(e.message); } }));
     hxOn(page, 'ofw', () => modal(tr('سحب العرض'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'سحب', onOk: async f => { await db.rpc('offer_withdraw', { p_offer: o.id, p_note: f.n }); route(); } }));
-    hxOn(page, 'ofh', async () => { const ds = await hxDepts(); modal(tr('تعيين المرشح'), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', '', 'required maxlength="20"'))}${field('تاريخ المباشرة', hxDate('hire_date', o.start_on, 1))}${field('القسم', hxPick(ds, '', 'department_id', 'قسم المنصب'))}</div>`,
-      { ok: 'تعيين', onOk: async f => { await db.rpc('offer_hire', { p_offer: o.id, p_emp: { emp_no: f.emp_no, hire_date: f.hire_date, department_id: f.department_id || null } }); cache.emps = null; toast(tr('عُيّن المرشح')); route(); } }); });
+    hxOn(page, 'ofh', async () => { const [ds, brF] = await Promise.all([hxDepts(), empBranchField(null, 'br')]); modal(tr('تعيين المرشح'), `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', '', 'required maxlength="20"'))}${field('تاريخ المباشرة', hxDate('hire_date', o.start_on, 1))}${field('القسم', hxPick(ds, '', 'department_id', 'قسم المنصب'))}${brF.html}</div>`,
+      { ok: 'تعيين', onOk: async f => { await db.rpc('offer_hire', { p_offer: o.id, p_emp: { emp_no: f.emp_no, hire_date: f.hire_date, department_id: f.department_id || null, branch_id: f.br || null } }); cache.emps = null; toast(tr('عُيّن المرشح')); route(); } }); });
     hxOn(page, 'ofp', () => printBlock($('#ofb', page), tr('العرض الوظيفي') + ' · ' + (c.full_name || '')));
     return;
   }

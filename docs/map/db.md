@@ -383,7 +383,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0217_owner_password_help.sql**: owner_has_mfa, owner_password_dismiss, owner_password_reset
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
 - **0219_rls_set_checks.sql**: my_emp_ids, perm_cos, role_cos, unscoped_cos
-- **0220_heavy_reads.sql**: att_sheet, doc_alerts, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
+- **0220_heavy_reads.sql**: att_sheet, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
 - **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no
 - **0223_rls_set_checks_2.sql**: mod_cos, my_cos
 - **0224_branch_check_once.sql**: an_open
@@ -514,4 +514,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0363_account_deletion.sql**: account_delete_cancel, account_delete_decide, account_delete_ended, account_delete_list, account_delete_may, account_delete_member_gone, account_delete_mine, account_delete_request, account_delete_run_due, account_delete_stop, account_empty, account_in_use, c19_uname, f2_push_due, former_name, retention_run_all, ro_exempt, user_label
 - **0364_personal_rows_lock.sql**: c64_patch, cs_rma_buyer, cs_rma_cp_trg, shut_cos
 - **0365_store_stock_issue.sql**: c63_patch, sl_books_can, sl_entry_live, sl_issue, sl_issue_back, sl_issue_partial, sl_issue_void, sl_note_for, store_books_count, store_books_cover, store_books_view, store_issue_late, store_issue_return, store_order_issues
-- **0366_stage_findings.sql**: emp_apply_more, employees_file_check, employees_one_id, import_employees, member_branches_set, price_pending_count, scoped_branches, scoped_emps, update_employees
+- **0366_stage_findings.sql**: emp_apply_more, employees_file_check, employees_one_id, emps_scope_need, import_employees, member_branches_set, price_pending_count, scoped_branches, scoped_emps, update_employees
+- **0367_riyadh_day_branch_hire.sql**: doc_alerts, emp_branch_need, employees_branch_need, probation_end_calc

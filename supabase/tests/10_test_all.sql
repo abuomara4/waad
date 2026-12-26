@@ -24358,6 +24358,180 @@ reset role;
 select t.ok(not has_function_privilege('anon', 'public.scoped_emps()', 'execute') and not has_function_privilege('anon', 'public.scoped_branches()', 'execute') and not has_function_privilege('anon', 'public.employees_file_check(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.employees_one_id()', 'execute'), 'stage (0366): closed to the public');
 
+-- review of 0366: records already doubled stay usable; nobody widens a double; a limited HR officer writes for his branches only, on every road
+set session_replication_role = replica; update public.employees set national_id = '1066000008' where company_id = :'c66' and emp_no = '6605'; set session_replication_role = origin;
+set role authenticated; select set_config('request.jwt.claim.sub', :'o66', false);
+update public.employees set phone = '0500006605', national_id = '1066000008', hire_date = hire_date, end_date = end_date where company_id = :'c66' and emp_no = '6605';
+select public.update_employees(:'c66', '[{"_row":2,"emp_no":"6605","phone":"0500006606"},{"_row":3,"emp_no":"6608","manager_emp_no":"6601"}]') \g /dev/null
+select t.ok((select phone = '0500006606' from public.employees where company_id = :'c66' and emp_no = '6605') and public.employees_file_check(:'c66', '[{"_row":2,"emp_no":"6605","phone":"0500006607"}]', true) = '[]',
+  'one ID (0366): two people already sharing a number: the form, the update file and its check still save the rest');
+select t.err($$update public.employees set hire_date = '2024-12-01' where company_id = '$$ || :'c66' || $$' and emp_no = '6605'$$, 'رقم الهوية مسجّل', 'one ID (0366): an earlier first day makes the double longer: refused');
+update public.employees set end_date = '2026-01-31', national_id = national_id where company_id = :'c66' and emp_no = '6605';
+select t.ok((select end_date = '2026-01-31' from public.employees where company_id = :'c66' and emp_no = '6605'), 'one ID (0366): ending one of the two is the way out, so it is allowed');
+select t.err($$update public.employees set end_date = null where company_id = '$$ || :'c66' || $$' and emp_no = '6605'$$, 'رقم الهوية مسجّل', 'one ID (0366): clearing his last day would put two people at work under one number: refused');
+select t.err($$update public.employees set end_date = '2026-06-30' where company_id = '$$ || :'c66' || $$' and emp_no = '6605'$$, 'رقم الهوية مسجّل', 'one ID (0366): a later last day too');
+update public.employees set end_date = '2025-12-31', national_id = null where company_id = :'c66' and emp_no = '6605';
+update public.employees set end_date = null where company_id = :'c66' and emp_no = '6605';
+select t.ok((select end_date is null from public.employees where company_id = :'c66' and emp_no = '6605'), 'one ID (0366): without the shared number he comes back');
+reset role;
+select id as r3_66 from public.employees where company_id = :'c66' and emp_no = '6603' \gset
+select id as j4_66 from public.employees where company_id = :'c66' and emp_no = '6604' \gset
+select id as j7_66 from public.employees where company_id = :'c66' and emp_no = '6607' \gset
+insert into public.contracts(company_id, employee_id, contract_type, start_date, end_date, first_start) values (:'c66', :'r3_66', 'fixed', '2025-01-01', '2026-12-31', '2025-01-01') returning id as k3_66 \gset
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+select t.err($$select public.update_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6603","full_name":"اسم آخر","iban":"SA0380000000608010167519"}]')$$, '6603 غير موجود', 'limited HR (0366): the update file does not find a person of another branch');
+select t.err($$select public.update_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6603","pay_basis":"daily","daily_rate":"900"}]')$$, '6603 غير موجود', 'limited HR (0366): nor his pay');
+select t.ok(public.employees_file_check(:'c66', '[{"_row":2,"emp_no":"6603","phone":"0500006603"},{"_row":3,"emp_no":"6607","phone":"0500006607"}]', true)::text ~ '^\[\{"row": 2, "error": "[^"]*غير موجود"\}\]$', 'limited HR (0366): the check of the file says the same, and passes his own people');
+select t.err($$select public.import_documents('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6603","doc_type":"iqama","doc_no":"2066000003"}]')$$, '6603 غير موجود', 'limited HR (0366): the documents file');
+select t.err($$select public.import_contracts('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6603","contract_type":"fixed","start_date":"2026-01-01","end_date":"2026-12-31"}]')$$, '6603 غير موجود', 'limited HR (0366): the contracts file');
+select t.err(q, 'خارج فروعك', 'limited HR (0366): not for a person of another branch: ' || split_part(split_part(q, 'public.', 2), '(', 1)) from (values
+  (format($$select public.salary_change(%L, 9000, 0, 0, '2026-01-01', 'زيادة')$$, :'r3_66')), (format($$select public.allowance_save(null, %L, 'بدل', null, 100, '2026-01-01', null, null)$$, :'r3_66')),
+  (format($$select public.contract_add(%L, %L, 'fixed', '2027-01-01', '2027-12-31', true, true, null)$$, :'c66', :'r3_66')), (format($$select public.contract_renew(%L, '2027-12-31')$$, :'k3_66')),
+  (format($$select public.att_set(%L, %L, '2026-01-04', '08:00', '16:00', 'تصحيح')$$, :'c66', :'r3_66')), (format($$select public.employee_delete(%L)$$, :'r3_66')),
+  (format($$select public.pen_open(%L, %L, 'A1', '2026-01-04', '2026-01-04', 'مخالفة')$$, :'c66', :'r3_66')), (format($$select public.employee_jd_set(%L, null)$$, :'r3_66')),
+  (format($$select public.reset_staff_password(%L, %L, 'Abcd-123456')$$, :'c66', :'r3_66')), (format($$select public.set_member_access(%L, %L, '{}', '{}')$$, :'c66', :'m66')),
+  (format($$select public.roster_clear(%L, array[%L, %L]::uuid[], '2026-01-01', '2026-01-02')$$, :'c66', :'j4_66', :'r3_66')), (format($$select public.salary_raise_bulk(%L, array[%L]::uuid[], 5, 0, false, '2026-01-01', 'زيادة')$$, :'c66', :'r3_66'))) v(q);
+select public.update_employees(:'c66', '[{"_row":2,"emp_no":"6607","full_name":"من فرعه"}]'), public.salary_change(:'j7_66', 5100, 0, 0, '2026-01-01', 'زيادة سنوية') \g /dev/null
+select t.ok((select full_name = 'من فرعه' and basic = 5100 from public.employees where id = :'j7_66'), 'limited HR (0366): his own people as before');
+select set_config('request.jwt.claim.sub', :'u66', false);
+select public.salary_change(:'r3_66', 5200, 0, 0, '2026-01-01', 'زيادة سنوية'), public.update_employees(:'c66', '[{"_row":2,"emp_no":"6603","phone":"0500006603"}]') \g /dev/null
+select t.ok((select basic = 5200 and phone = '0500006603' from public.employees where id = :'r3_66'), 'limited HR (0366): HR without a limit reaches every branch');
+select set_config('request.jwt.claim.sub', :'x66', false);
+select t.err($$select public.salary_change('$$ || :'r3_66' || $$', 9000, 0, 0, '2026-01-01', 'زيادة')$$, 'مصرح', 'limited HR (0366): an outsider still gets the plain refusal');
+reset role;
+-- no new one: a definer function for HR that writes a table of the employees and never looks at the branch. Left out on purpose: payroll and review
+-- rounds of the whole company, things rather than people (rooms, keys, cars), the caller's own record, and what checks inside the function it calls.
+select t.ok(x.l is null, 'limited HR (0366): every HR function that writes an employee''s record asks whose branch he is in', x.l) from (
+  select string_agg(p.proname, ' ' order by p.proname) l from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.prosrc ~ '''hr''' and p.prosrc !~ 'branch_ok|hr4_emp_ok|scoped_emps|branch_scope|scoped_branches|unscoped_cos|emps_scope_need'
+    and p.proname <> all('{apply_deemed_resignations,bonus_plan_pay,commission_to_payroll,field_privacy_set,grievance_submit,hire_candidate,ins_class_apply,key_issue,key_return,offer_hire,owner_password_reset,payroll_ot_fill,payroll_prepare,payroll_prepare_continue,pool_purge,review_create,review_cycle_add,room_cancel,start_review_cycle,vehicle_in,vehicle_out}'::text[])
+    and exists(select 1 from regexp_matches(p.prosrc, '(?:update|insert into|delete from)\s+(?:public\.)?([a-z_0-9]+)', 'g') w join pg_class c on c.relname = w[1] and c.relnamespace = 'public'::regnamespace
+                 where c.relname = 'employees' or exists(select 1 from pg_attribute a where a.attrelid = c.oid and a.attname in ('employee_id','emp_id','emp') and not a.attisdropped))) x;
+select t.ok(not has_function_privilege('authenticated', 'public.emps_scope_need(uuid[], boolean)', 'execute'), 'limited HR (0366): the helper is closed to the public');
+
+-- ================= 0367: the Saudi day; an HR officer limited to branches adds people in his branches; the expiry list =================
+reset role;
+-- 1. adding and moving people
+insert into public.job_openings(company_id, title, positions) values (:'c66', 'بائع', 5) returning id as op67 \gset
+insert into public.candidates(company_id, opening_id, full_name, stage) values (:'c66', :'op67', 'مرشح أول', 'offer') returning id as ca67 \gset
+insert into public.candidates(company_id, opening_id, full_name, stage) values (:'c66', :'op67', 'مرشح ثان', 'offer') returning id as cb67 \gset
+set role authenticated; select set_config('request.jwt.claim.sub', :'h66', false);
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) values (:'c66', '6750', 'جديد من النموذج', '2026-01-01', 4000, :'bj66') returning id as n67 \gset
+select t.ok((select branch_id = :'bj66' from public.employees where id = :'n67'), 'limited HR (0367): adds a person in his branch from the form, and sees him');
+select t.err($$insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values ('$$ || :'c66' || $$', '6751', 'بلا فرع', '2026-01-01', 1)$$, 'اختر للموظف فرعا من فروعك', 'limited HR (0367): never without a branch');
+select t.err($$insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) values ('$$ || :'c66' || $$', '6751', 'فرع آخر', '2026-01-01', 1, '$$ || :'br66' || $$')$$, 'اختر للموظف فرعا من فروعك', 'limited HR (0367): nor in another branch');
+select t.err($$select public.import_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6752","full_name":"بلا فرع","hire_date":"2026-01-01","basic":"4000"}]')$$, 'السطر 2: اختر للموظف فرعا من فروعك', 'limited HR (0367): the import, a row without a branch');
+select t.err($$select public.import_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6752","full_name":"فرع آخر","hire_date":"2026-01-01","basic":"4000","branch":"R66"}]')$$, 'السطر 2: الفرع خارج فروعك', 'limited HR (0367): the import, a row with another branch');
+select public.import_employees(:'c66', '[{"_row":2,"emp_no":"6752","full_name":"من الملف","hire_date":"2026-01-01","basic":"4000","branch":"جدة"}]') \g /dev/null
+select t.ok((select branch_id = :'bj66' from public.employees where company_id = :'c66' and emp_no = '6752'), 'limited HR (0367): the import, a row of his branch');
+select t.err($$select public.hire_candidate('$$ || :'ca67' || $$', '{"emp_no":"6753","basic":"4000"}')$$, 'اختر للموظف فرعا من فروعك', 'limited HR (0367): hiring a candidate without a branch');
+select t.err($$select public.hire_candidate('$$ || :'ca67' || $$', '{"emp_no":"6753","basic":"4000","branch_id":"$$ || :'br66' || $$"}')$$, 'اختر للموظف فرعا من فروعك', 'limited HR (0367): hiring a candidate into another branch');
+select public.hire_candidate(:'ca67', jsonb_build_object('emp_no', '6753', 'basic', 4000, 'branch_id', :'bj66')) as hi67 \gset
+select t.ok((select branch_id = :'bj66' from public.employees where id = :'hi67'), 'limited HR (0367): hiring a candidate into his branch');
+select t.err($$update public.employees set branch_id = '$$ || :'br66' || $$' where id = '$$ || :'n67' || $$'$$, 'النقل من فرع خارج فروعك أو إليه', 'limited HR (0367): moves nobody into another branch');
+select t.err($$update public.employees set branch_id = null where id = '$$ || :'n67' || $$'$$, 'النقل من فرع خارج فروعك أو إليه', 'limited HR (0367): nor out of every branch');
+select t.err($$select public.update_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6750","branch":""}]')$$, 'النقل من فرع خارج فروعك أو إليه', 'limited HR (0367): nor from the update file');
+select t.err($$select public.job_change_schedule('$$ || :'n67' || $$', public.riyadh_today() + 30, '{"branch_id":"$$ || :'br66' || $$"}', 'نقل')$$, 'النقل من فرع خارج فروعك أو إليه', 'limited HR (0367): nor on a date to come');
+update public.employees set branch_id = :'br66' where id = :'r3_66';
+select t.ok((select count(*) = 0 from public.employees where id = :'r3_66'), 'limited HR (0367): a person of another branch is not there to be moved');
+select set_config('request.jwt.claim.sub', :'o66', false);
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c66', '6754', 'بلا فرع من المالك', '2026-01-01', 4000);
+select public.hire_candidate(:'cb67', '{"emp_no":"6755","basic":"4000"}'), public.job_change_schedule(:'n67', public.riyadh_today() + 30, jsonb_build_object('branch_id', :'br66'), 'نقل') \g /dev/null
+reset role; update public.job_changes set effective_on = public.riyadh_today() where employee_id = :'n67' and status = 'scheduled'; set role authenticated;
+select set_config('request.jwt.claim.sub', :'h66', false); select public.job_changes_apply(:'c66') \g /dev/null
+reset role;
+select t.ok((select branch_id = :'br66' from public.employees where id = :'n67') and (select count(*) = 2 from public.employees where company_id = :'c66' and emp_no in ('6754','6755') and branch_id is null),
+  'limited HR (0367): the owner adds without a branch, and a move he scheduled is applied whoever opens the page');
+set role authenticated; select set_config('request.jwt.claim.sub', :'f66', false);
+select t.err($$insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) values ('$$ || :'c66' || $$', '6756', 'من المالية', '2026-01-01', 1, '$$ || :'bj66' || $$')$$, 'row-level security', 'limited finance (0367): finance adds no employees at all');
+select t.err($$select public.import_employees('$$ || :'c66' || $$', '[{"_row":2,"emp_no":"6756","full_name":"من المالية","hire_date":"2026-01-01","basic":"1","branch":"J66"}]')$$, 'مصرح|42501', 'limited finance (0367): nor by a file');
+reset role;
+
+-- 2. the expiry list: the end of probation counted as before (day by day, the slow way, as the reference)
+insert into public.holidays(company_id, day, name) select :'c66', public.riyadh_today() - g, 'عطلة ' || g from generate_series(-10, 170, 9) g on conflict do nothing;
+update public.holidays set branch_ids = array[:'br66'::uuid] where company_id = :'c66' and day = public.riyadh_today() - 8;
+update public.employees set hire_date = public.riyadh_today() - 230 + (emp_no::int % 30) * 4, probation_end = public.riyadh_today() - 60 + (emp_no::int % 30) * 4 where company_id = :'c66' and emp_no between '6601' and '6630' and end_date is null;
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, status, route, step) select company_id, id, 'leave', 'sick', public.riyadh_today() - 70 + g * 6, public.riyadh_today() - 61 + g * 6, 'approved', '{}', 0
+  from public.employees, generate_series(0, 2) g where company_id = :'c66' and emp_no between '6601' and '6630' and emp_no::int % 3 <> 1;
+create function pg_temp.pe67(p uuid) returns date language plpgsql as $$
+declare e public.employees; ex int := 0; prev int := -1; begin
+  select * into e from public.employees where id = p;
+  while ex <> prev loop prev := ex;
+    select count(*) into ex from generate_series(e.hire_date, e.probation_end + ex, interval '1 day') g
+     where exists(select 1 from public.holidays h where h.company_id = e.company_id and h.day = g::date and (h.branch_ids is null or e.branch_id = any(h.branch_ids)))
+        or exists(select 1 from public.requests q where q.employee_id = e.id and q.kind = 'leave' and q.sub = 'sick' and q.status = 'approved' and g::date between q.from_date and q.to_date);
+  end loop; return e.probation_end + ex; end $$;
+select set_config('request.jwt.claim.sub', :'o66', false) \g /dev/null
+create temp table pe67 as select id, pg_temp.pe67(id) d from public.employees where company_id = :'c66' and probation_end is not null;
+select t.ok((select count(*) = 0 from pe67 where public.probation_effective_end(id) is distinct from d) and (select count(*) >= 25 and count(distinct d) > 10 from pe67), 'expiry list (0367): the end of probation with holidays (of his branch) and sick days, as day by day');
+select t.ok(not exists((select id, d from pe67 where d between public.riyadh_today() and public.riyadh_today() + 60 and id in (select id from public.employees where end_date is null) except select employee_id, due from public.doc_alerts(:'c66', 60) where kind = 'probation')
+    union all (select employee_id, due from public.doc_alerts(:'c66', 60) where kind = 'probation' except select id, d from pe67)) and (select count(*) > 5 from public.doc_alerts(:'c66', 60) where kind = 'probation'), 'expiry list (0367): lists exactly those whose probation ends in the period');
+select t.ok((select prosrc !~ 'probation_effective_end|fp_doc\(' from pg_proc where proname = 'doc_alerts'), 'expiry list (0367): asks nothing per person that can be asked once (22 s at 5,000 people)');
+
+-- 3. the Saudi day. A zone in which it is another date than in Riyadh right now stands for a UTC server between 00:00 and 03:00
+select case when (now() at time zone 'Etc/GMT+12')::date <> public.riyadh_today() then 'Etc/GMT+12' else 'Pacific/Kiritimati' end as z67 \gset
+select t.ok((now() at time zone :'z67')::date <> public.riyadh_today(), 'Saudi day (0367): the test zone has another date now', :'z67');
+select t.ok(x.l is null, 'Saudi day (0367): no function, default, view, policy or index asks the server for the day (use public.riyadh_today())', x.l) from (select string_agg(n, ' ' order by n) l from (
+  select p.proname n from pg_proc p join pg_language g on g.oid = p.prolang where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and g.lanname in ('sql','plpgsql')
+     and regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ~* '\m(current_date|current_time|localtime|localtimestamp)\M|\m(now|clock_timestamp|statement_timestamp|transaction_timestamp)\(\)\s*::\s*(date|time)\M|''(today|now|yesterday|tomorrow)''\s*::'
+  union all select tr.n from (select 'default ' || adrelid::regclass || '.' || adnum n, adbin::text t from pg_attrdef union all select 'view ' || ev_class::regclass, ev_action::text from pg_rewrite union all select 'policy ' || polrelid::regclass || '.' || polname, coalesce(polqual::text, '') || coalesce(polwithcheck::text, '') from pg_policy
+       union all select 'check ' || conname, conbin::text from pg_constraint where conbin is not null union all select 'index ' || indexrelid::regclass, coalesce(indexprs::text, '') || coalesce(indpred::text, '') from pg_index) tr
+     join lateral (select 1 from regexp_matches(tr.t, 'SQLVALUEFUNCTION :op \d+ :type (\d+)', 'g') m where m[1] in ('1082','1083','1114','1266')) z on true where tr.n ~ '(default|view|policy|check|index) (?!pg_|information_schema)') q) x;
+-- a stored moment turned into a day, a day compared with a moment, a time typed without a zone: such a function carries «set timezone»
+select t.ok(x.l is null, 'Saudi day (0367): a function that turns a moment into a day says «at time zone ''Asia/Riyadh''» or carries set timezone', x.l) from (select string_agg(p.proname, ' ' order by p.proname) l
+  from pg_proc p join pg_language g on g.oid = p.prolang where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and g.lanname in ('sql','plpgsql') and p.proname not in ('kpi_period','adm24_push_due')   -- a date, and an appointment stored without a zone
+   and not coalesce(array_to_string(p.proconfig, ',') ~* 'timezone=.?Asia/Riyadh', false)
+   and regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '(_at|\mcheck_in|\mcheck_out)\)?\s*::\s*(date|time)\M|\m(date_trunc|to_char)\(\s*(''(day|week|month|quarter|year)''\s*,\s*)?([a-z0-9]+\.)?([a-z_]+_at|now\(\))\s*[,)]|\mextract\(\s*(year|month|day|dow|isodow|hour)\s+from\s+([a-z0-9]+\.)?([a-z_]+_at|now\(\))\s*\)|(?<!null|_at)\)?::timestamptz(?!\s+at time zone)|((?<!starts|ends)_at|\mat)\)?\s*(>=|<=|<|>|between)\s*\(?((p_(from|to|day|date|month)|[a-z]+\.(from_date|to_date))\M(?!::timestamp| at time zone)|date_trunc\()') x;
+-- and by result: every reading function answers the same in both zones
+create function pg_temp.norm67(j text) returns text language plpgsql as $$ declare m text; begin
+  for m in select distinct x[1] from regexp_matches(j, '(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d(?::\d\d)?)', 'g') x loop j := replace(j, m, 'E' || extract(epoch from m::timestamptz)::text); end loop;
+  return (select string_agg(x, '|' order by x) from regexp_split_to_table(j, '[\[\]{}]') x);   -- rows written at the same moment come in any order
+end $$;
+create function pg_temp.zones67(p_co uuid, p_uid uuid, p_zone text) returns table(fn text, res text) language plpgsql as $$
+declare r record; args text; a text; b text; q text; z text; c text; k int;
+begin
+  perform set_config('request.jwt.claim.sub', p_uid::text, false);
+  for r in select p.oid, p.proname, p.proargnames, (select array_agg(format_type(t, null) order by i) from unnest(p.proargtypes::oid[]) with ordinality u(t, i)) ty
+             from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.provolatile = 's' and p.prorettype <> 'trigger'::regtype and p.prolang <> 13 and p.prolang <> 12
+                and 'uuid' = any(select format_type(t, null) from unnest(p.proargtypes::oid[]) t) order by 2 loop
+    select string_agg(case when t = 'uuid' and (n ~ 'comp|^c$|^p_c$|_co$' or (u.i = 1 and n !~ 'emp')) then quote_literal(p_co) || '::uuid'
+        when t = 'uuid' and n ~ 'emp' then '(select id from public.employees where company_id = ' || quote_literal(p_co) || ' order by emp_no limit 1)'
+        when t = 'date' and n ~ 'from|start|_a$|_f$' then '(date_trunc(''month'', public.riyadh_today()::timestamp) - interval ''2 month'')::date' when t = 'date' and u.i = 2 and 'date' = any(r.ty[3:]) then '(public.riyadh_today() - 30)' when t = 'date' then 'public.riyadh_today()'
+        when t = 'integer' and n ~ 'year' then extract(year from public.riyadh_today())::text when t = 'integer' and n ~ 'month' then extract(month from public.riyadh_today())::text when t = 'integer' then '30' when t = 'boolean' then 'false' when t = 'jsonb' then '''{}''::jsonb' else 'null::' || t end, ', ' order by u.i)
+      into args from unnest(r.ty) with ordinality u(t, i) left join unnest(r.proargnames) with ordinality nn(n, j) on nn.j = u.i;
+    q := format('select string_agg(pg_temp.norm67(to_jsonb(x)::text), E''\n'' order by pg_temp.norm67(to_jsonb(x)::text)) from public.%I(%s) x', r.proname, args);
+    begin
+      for k in 1..3 loop   -- the third time as the first: what changes by itself is not the zone's doing
+        z := case k when 2 then p_zone else 'Asia/Riyadh' end;
+        begin perform set_config('TimeZone', z, false); execute q into b; raise exception using errcode = 'ZZ001', message = coalesce(b, '-'); exception when sqlstate 'ZZ001' then b := sqlerrm; end;
+        if k = 1 then a := b; elsif k = 2 then c := b; end if;
+      end loop;
+      fn := r.proname; res := case when a is distinct from b then 'moving' when a is distinct from c then 'DIFF' when a in ('-', '{}', '[]', 'null') then 'empty' else 'same' end;
+    exception when others then fn := r.proname; res := 'err'; end;
+    return next;
+  end loop;
+  perform set_config('TimeZone', 'Asia/Riyadh', false);
+end $$;
+create temp table z67 as select * from pg_temp.zones67(:'cid', '00000000-0000-0000-0000-000000000001', :'z67');
+select t.ok((select count(*) = 0 from z67 where res = 'DIFF') and (select count(*) > 300 from z67 where res = 'same'), 'Saudi day (0367): every reading function gives the same answer whatever the zone of the session',
+  (select count(*) filter (where res = 'same') || ' same, ' || count(*) filter (where res = 'DIFF') || ' differ: ' || coalesce(string_agg(fn, ' ') filter (where res = 'DIFF'), '') from z67));
+-- writing: defaults, «not in the future», the day of a posting
+select set_config('TimeZone', :'z67', false) \g /dev/null
+select t.ok(current_date <> public.riyadh_today(), 'Saudi day (0367): the session is on another date');
+insert into public.employee_allowances(company_id, employee_id, name, amount) values (:'c66', :'e1_66', 'بدل يوم', 1) returning start_on as so67 \gset
+select t.ok(:'so67'::date = public.riyadh_today(), 'Saudi day (0367): a default day is Riyadh''s day', :'so67');
+set role authenticated; select set_config('request.jwt.claim.sub', :'o66', false);
+insert into public.parties(company_id, kind, name) values (:'c66', 'customer', 'عميل 367') returning id as p67 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c66', 'S67', 'خدمة', 'service', 'ساعة', 100) returning id as it67 \gset
+select public.post_sales_invoice(:'c66', jsonb_build_object('party', :'p67', 'lines', jsonb_build_array(jsonb_build_object('item', :'it67', 'qty', 1, 'price', 100)))) as i67 \gset
+select t.ok((select date = public.riyadh_today() from public.sales_invoices where id = :'i67'), 'Saudi day (0367): an invoice without a date takes Riyadh''s day');
+select public.post_sales_invoice(:'c66', jsonb_build_object('party', :'p67', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'it67', 'qty', 1, 'price', 100)))) as i67b \gset
+select t.err($$select public.post_sales_invoice('$$ || :'c66' || $$', jsonb_build_object('party', '$$ || :'p67' || $$', 'date', public.riyadh_today() + 1, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'it67' || $$', 'qty', 1, 'price', 100))))$$, 'المستقبل', 'Saudi day (0367): today is accepted and tomorrow is not');
+select public.void_sales_invoice(:'i67b', 'تجربة') \g /dev/null
+reset role;
+select t.ok((select count(*) >= 2 and bool_and(date = public.riyadh_today()) from public.journal_entries where company_id = :'c66' and source_id = :'i67b'), 'Saudi day (0367): the cancelling entry is on Riyadh''s day');
+select set_config('TimeZone', 'Asia/Riyadh', false) \g /dev/null
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

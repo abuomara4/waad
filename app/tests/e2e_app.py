@@ -5099,6 +5099,47 @@ with sync_playwright() as pw:
     o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.evaluate('drawBell()'); o66.wait_for_timeout(1500); ok(not [x for x in bad66 if 'price_pending' in x], 'stage (0366): an accountant\'s home asks nothing it is refused'); sqlx(f"update members set role='owner' where company_id='{c66}' and role='accountant'")
     ok(not o66.errors, 'stage (0366): no page errors ' + '; '.join(o66.errors)[:300]); o66.context.close()
     # ---------- 0366 END ----------
+    # ---------- 0367 START: HR limited to a branch adds people in his branch only (own company) ----------
+    shots67 = os.environ.get('SHOTS67')
+    def shot67(p, n):
+        if shots67: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots67, n + '.png'), full_page=False)
+    o67 = new_page(b); signup(o67, 'day367@test.sa'); o67.wait_for_selector('#cf', timeout=45000)
+    c67 = o67.evaluate("db.rpc('create_company', { p_name: 'منشأة الفروع 367', p_vat: '300000000036703', p_cr: '1010036701' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c67}'")
+    sqlx(f"insert into branches(company_id, code, name) values ('{c67}', 'RUH', 'الرياض'), ('{c67}', 'JED', 'جدة'), ('{c67}', 'DMM', 'الدمام')")
+    br67 = {k: sql(f"select id from branches where company_id='{c67}' and code='{k}'") for k in ('RUH', 'JED', 'DMM')}
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, branch_id) values ('{c67}', '701', 'موظف من جدة', '2026-01-01', 5000, '{br67['JED']}'), ('{c67}', '702', 'موظف من الرياض', '2026-01-01', 5000, '{br67['RUH']}')")
+    sqlx(f"insert into job_openings(company_id, title, positions) values ('{c67}', 'بائع 367', 3)"); sqlx(f"insert into candidates(company_id, opening_id, full_name, stage, expected_salary) select '{c67}', id, 'مرشحة 367', 'offer', 6750 from job_openings where company_id='{c67}'")
+    h67 = new_page(b); signup(h67, 'hr367@test.sa'); h67.wait_for_selector('#cf', timeout=45000); u67 = sql("select id from auth.users where email='hr367@test.sa'")
+    sqlx(f"insert into members(company_id, user_id, role, branches, branch_strict) values ('{c67}', '{u67}', 'hr', array['{br67['JED']}']::uuid[], true)")
+    h67.reload(); h67.wait_for_selector('#nav', state='attached', timeout=30000)
+    go(h67, '#/employees'); h67.wait_for_selector('#emptbl'); t67 = h67.inner_text('#emptbl'); ok('موظف من جدة' in t67 and 'موظف من الرياض' not in t67, 'limited HR (0367): the employees page shows his branch')
+    h67.click('#ne'); h67.wait_for_selector('#dlg select[name=branch_id]')
+    ok(h67.locator('#dlg select[name=branch_id] option').all_inner_texts() == ['JED · جدة'] and h67.input_value('#dlg select[name=branch_id]') == br67['JED'], 'limited HR (0367): a new employee: his only branch, already chosen')
+    h67.fill('#dlg input[name=emp_no]', '703'); h67.fill('#dlg input[name=full_name]', 'جديد من النموذج'); h67.fill('#dlg input[name=basic]', '4500'); h67.fill('#dlg input[name=hire_date]', '2026-01-01'); h67.select_option('#dlg select[name=gosi_new]', 'false'); h67.locator('#dlg select[name=branch_id]').scroll_into_view_if_needed(); shot67(h67, 'new_employee'); modal_ok(h67)
+    ok(sql(f"select branch_id from employees where company_id='{c67}' and emp_no='703'") == br67['JED'], 'limited HR (0367): saved from the form'); h67.wait_for_function("document.querySelector('#emptbl')?.innerText.includes('جديد من النموذج')", timeout=10000)
+    H67 = ['الرقم الوظيفي', 'الاسم الكامل', 'تاريخ المباشرة (YYYY-MM-DD)', 'الراتب الأساسي', 'الفرع']
+    def xl67(rows):
+        wb = openpyxl.Workbook(); [wb.active.append(r) for r in rows]; f = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); wb.save(f); return f
+    more(h67, '#imx'); h67.set_input_files('#imf', xl67([H67, ['704', 'صف بلا فرع', '2026-01-01', 4000, None], ['705', 'صف من الرياض', '2026-01-01', 4000, 'RUH'], ['706', 'صف من جدة', '2026-01-01', 4000, 'JED']]))
+    h67.wait_for_function("document.querySelector('#impst') && !document.querySelector('#impst').innerText.includes('تجري')", timeout=20000); t67 = h67.inner_text('#imp'); shot67(h67, 'import')
+    ok('2 سطر به أخطاء' in t67 and 'اختر للموظف فرعا من فروعك' in t67 and 'خارج فروعك' in t67, 'limited HR (0367): the import names the rows without a branch of his')
+    h67.set_input_files('#imf', xl67([H67, ['706', 'صف من جدة', '2026-01-01', 4000, 'JED']])); h67.wait_for_selector('#go', timeout=20000); h67.click('#go'); h67.wait_for_selector('#dlg', state='hidden', timeout=20000)
+    ok(sql(f"select string_agg(emp_no, ',' order by emp_no) from employees where company_id='{c67}'") == '701,702,703,706', 'limited HR (0367): and brings in his own')
+    go(h67, '#/recruit'); h67.wait_for_selector('tbody tr'); h67.locator('tbody tr', has_text='بائع 367').first.click(); h67.locator('tbody tr', has_text='مرشحة 367').click(); h67.wait_for_selector('#hire'); h67.click('#hire'); h67.wait_for_selector('#dlg select[name=br]')
+    ok(h67.input_value('#dlg select[name=br]') == br67['JED'], 'limited HR (0367): hiring a candidate asks for the branch'); h67.fill('#dlg input[name=emp_no]', '707'); shot67(h67, 'hire'); modal_ok(h67)
+    ok(sql(f"select branch_id from employees where company_id='{c67}' and emp_no='707'") == br67['JED'], 'limited HR (0367): and the new colleague is in it')
+    # the owner: every branch, none if he likes; a doubled ID left from before does not lock the form
+    go(o67, '#/home'); o67.reload(); o67.wait_for_selector('#nav', state='attached', timeout=30000); go(o67, '#/employees'); o67.wait_for_selector('#emptbl'); o67.click('#ne'); o67.wait_for_selector('#dlg select[name=branch_id]')
+    ok(o67.locator('#dlg select[name=branch_id] option').count() == 4 and o67.input_value('#dlg select[name=branch_id]') == '', 'limited HR (0367): the owner still chooses any branch, or none'); o67.keyboard.press('Escape'); o67.wait_for_timeout(300)
+    sqlx(f"set session_replication_role = replica; update employees set national_id = '1000000008' where company_id='{c67}' and emp_no in ('701','702')"); go(o67, '#/home'); go(o67, '#/employees'); o67.wait_for_selector('#emptbl')
+    o67.evaluate("employeesMap(true).then(m => employeeForm(Object.values(m).find(e => e.emp_no === '702')))"); o67.wait_for_selector('#dlg input[name=phone]'); o67.fill('#dlg input[name=phone]', '0500003670'); modal_ok(o67)
+    ok(sql(f"select phone from employees where company_id='{c67}' and emp_no='702'") == '0500003670', 'one ID (0366): the form of someone whose number was already doubled still saves')
+    # the calendar and the lists asked by date: from midnight in Riyadh, whatever the database's zone
+    q67 = []; o67.on('request', lambda r: q67.append(urllib.parse.unquote(r.url))); go(o67, '#/calendar'); o67.wait_for_timeout(1500)
+    ok(any('interview_at=gte.' in u and 'T00:00:00+03:00' in u for u in q67) and not [u for u in q67 if re.search(r'(starts_at|start_at|interview_at)=gte\.[0-9-]{10}(&|$)', u)], 'Saudi day (0367): the calendar asks from midnight in Riyadh')
+    ok(not h67.errors and not o67.errors, 'limited HR (0367): no page errors ' + '; '.join(h67.errors + o67.errors)[:300]); h67.context.close(); o67.context.close()
+    # ---------- 0367 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

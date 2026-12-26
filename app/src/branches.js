@@ -7,6 +7,10 @@ async function branchesList(force) { if (force || !cache.branches) cache.branche
 async function brScope() { if (!cache.brScope) cache.brScope = (await db.rpc('my_branch_scope', { p_company: S.cid }).catch(() => null)) || { limited: false, branches: [] }; return cache.brScope; }
 async function jlBranches() { const [all, sc] = await Promise.all([branchesList(), brScope()]), act = all.filter(b => b.active);
   return { list: sc.limited ? act.filter(b => (sc.branches || []).includes(b.id)) : act, limited: !!sc.limited }; }
+// the employee's branch (0367): HR limited to branches picks one of his for a new person, and moves nobody out of or into another
+async function empBranchField(emp, name) { const [all, sc] = await Promise.all([branchesList(), brScope()]), cur = emp ? emp.branch_id : null, mine = b => (sc.branches || []).includes(b.id);
+  const list = all.filter(b => b.id === cur || (b.active && (!sc.limited || (mine(b) && (!emp || (sc.branches || []).includes(cur)))))), must = sc.limited && !(emp && !cur);
+  return { list, html: list.length || must ? field('الفرع', `<select name="${name}"${must ? ' required' : ''}>${must && (list.length === 1 || emp) ? '' : '<option value="">—</option>'}${list.map(b => opt(b.id, b.code + ' · ' + brName(b), cur)).join('')}</select>`) : '' }; }
 // a line's branch picker: «بلا فرع» = company level, offered only to members who see every branch
 const jlBrSel = (jb, v) => jb.list.length ? `<select data-br style="min-width:120px" aria-label="${esc(tr('الفرع'))}">${jb.limited ? '' : `<option value="">${esc(tr('بلا فرع'))}</option>`}${jb.list.map(b => opt(b.id, b.code + ' · ' + brName(b), v)).join('')}</select>` : '';
 const jlBrRead = el => { const x = el && el.querySelector('[data-br]'); return x ? (x.value || null) : undefined; };

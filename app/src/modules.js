@@ -142,7 +142,7 @@ const RFQ_ST = { open: ['مفتوح', 'wait'], awarded: ['تمت الترسية'
 VIEWS['#/crmlost'] = async page => {
   if (!can('sales') && !can('mkt')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const pre = ['m', 'q', 'y', 'l12', 'ly'].includes(LS.get('waad.crmlp')) ? LS.get('waad.crmlp') : 'l12', [from, to] = anPreset(pre);
-  const [rows, parties] = await Promise.all([db.get('crm_leads', Object.assign(C(), { stage: 'in.(won,lost)', and: `(closed_at.gte.${from},closed_at.lt.${new Date(Date.parse(to + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)})`,
+  const [rows, parties] = await Promise.all([db.get('crm_leads', Object.assign(C(), { stage: 'in.(won,lost)', and: `(closed_at.gte.${from}T00:00:00+03:00,closed_at.lt.${new Date(Date.parse(to + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)}T00:00:00+03:00)`,
       select: 'id,no,title,party_id,prospect,source,stage,value,lost_cat,lost_reason,closed_at', order: 'closed_at.desc', limit: 2000 })),
     db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' }))]);
   const pm = {}; parties.forEach(p => pm[p.id] = p.name);

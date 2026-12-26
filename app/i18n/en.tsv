@@ -3801,6 +3801,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر لكل سطر فرعا من فروعك	Choose one of your branches for every line
 اختر لكل عميل منشأة بحجمه ونشاطه	for each prospect pick a company of their size and activity
 اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها	Choose for each manager the reports he receives and the sections they show
+اختر للموظف فرعا من فروعك	Choose one of your branches for the employee
 اختر له طريقة أخرى من	Choose another way for him in
 اختر مؤشرا وحدا	Choose a measure and a limit
 اختر ما تسمح به	choose what you allow
@@ -11171,6 +11172,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 النقل الدولي للسلع	International transport of goods
 النقل بين شركات المجموعة	Transfers between group companies
 النقل بين منشآت المجموعة الواحدة فقط	Transfer is only between companies of the same group
+النقل من فرع خارج فروعك أو إليه يقوم به المالك أو من لا يقيده فرع	A move out of or into a branch that is not yours is made by the owner or someone without a branch limit
 النقل والإعاشة	Transport and catering
 النقل والبدلات	Transport and allowances
 النقل والبدلات والمستحقات السابقة والإضافي والمكافآت	transport, allowances, previous month's dues, overtime and bonuses

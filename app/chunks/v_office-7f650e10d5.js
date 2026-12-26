@@ -4,7 +4,7 @@ void 'v';   // not strict, as inside the page
 /* ----- 19. meeting rooms ----- */
 VIEWS['#/rooms'] = async (page, arg, q) => {
   const day = (q && q.get('d')) || today(), mgr = has('owner', 'admin', 'hr') || can('hr_cdocs') || !!(S.adm24 && S.adm24.cid === S.cid && S.adm24.team);   // 0324: the services team
-  const [rooms, bks0, em, priv, pend, brs] = await Promise.all([db.get('rooms', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'in.(booked,pending)', starts_at: 'gte.' + day + 'T00:00:00', order: 'starts_at', limit: 300 }), employeesMap(),
+  const [rooms, bks0, em, priv, pend, brs] = await Promise.all([db.get('rooms', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'in.(booked,pending)', starts_at: 'gte.' + day + 'T00:00:00+03:00', order: 'starts_at', limit: 300 }), employeesMap(),
     db.get('room_booking_private', { company_id: 'eq.' + S.cid }).catch(() => []), mgr ? db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'starts_at', limit: 200 }).catch(() => []) : [], mgr ? db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []) : []]);
   const pt = {}; priv.forEach(x => pt[x.booking_id] = x.title);   // 0309: the real title of a private meeting, for the people in it
   bks0.forEach(b => { if (pt[b.id]) b.title = '🔒 ' + pt[b.id]; else if (b.is_private) b.title = '🔒 ' + tr('اجتماع خاص'); });

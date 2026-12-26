@@ -26,7 +26,7 @@ function a24Print(title, html) {
 /* ----- 1. incoming mail and parcels ----- */
 VIEWS['#/mail'] = async (page, arg, q) => {
   const desk = a24Desk(), all = q && q.get('v') === 'all';
-  const [rows, pp, deps] = await Promise.all([db.get('mail_items', Object.assign({ company_id: 'eq.' + S.cid, order: 'received_at.desc', limit: 300 }, all ? { received_at: 'gte.' + addDays(today(), -90) } : { status: 'eq.waiting' })), a24People(), a24Deps()]);
+  const [rows, pp, deps] = await Promise.all([db.get('mail_items', Object.assign({ company_id: 'eq.' + S.cid, order: 'received_at.desc', limit: 300 }, all ? { received_at: 'gte.' + addDays(today(), -90) + 'T00:00:00+03:00' } : { status: 'eq.waiting' })), a24People(), a24Deps()]);
   const dn = {}; deps.forEach(d => dn[d.id] = d.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(desk ? 'البريد والطرود الواردة' : 'بريدي في الاستقبال'))}</h1><div class="muted small">${esc(tr('يُسجّل الاستقبال كل خطاب أو طرد يصل، فيصل للموظف تنبيه في الجرس والجوال، ويُسلَّم له بتوقيعه على شاشة الاستقبال.'))}</div></div>
       <div class="row">${desk ? `<button class="btn pri" id="mln">+ ${esc(tr('تسجيل وارد'))}</button>` : ''}</div></div>
@@ -152,7 +152,7 @@ async function a24DirOpen(x, o) {
 VIEWS['#/agenda'] = async (page, arg, q) => {
   const mg = await db.rpc('appt_managers', { p_company: S.cid }).catch(() => []), canKeep = mg.filter(m => m.mine);
   const who = (q && q.get('m')) || (canKeep[0] || {}).id || '', from = (q && q.get('d')) || today(), to = addDays(from, 13);
-  const [rows, mine, st] = await Promise.all([who ? db.get('exec_appts', { manager_emp: 'eq.' + who, starts_at: 'gte.' + from + 'T00:00:00', and: `(starts_at.lt.${addDays(to, 1)}T00:00:00)`, status: 'in.(requested,confirmed,done)', order: 'starts_at' }).catch(() => []) : [],
+  const [rows, mine, st] = await Promise.all([who ? db.get('exec_appts', { manager_emp: 'eq.' + who, starts_at: 'gte.' + from + 'T00:00:00+03:00', and: `(starts_at.lt.${addDays(to, 1)}T00:00:00+03:00)`, status: 'in.(requested,confirmed,done)', order: 'starts_at' }).catch(() => []) : [],
     db.get('exec_appts', { requested_by: 'eq.' + a24Uid(), order: 'starts_at.desc', limit: 30 }).catch(() => []), db.get('adm_settings', { company_id: 'eq.' + S.cid }).catch(() => [])]);
   const reqs = rows.filter(r => r.status === 'requested'), cal = rows.filter(r => r.status !== 'requested'), mn = {}; mg.forEach(m => mn[m.id] = m.name);
   const others = mg.filter(m => m.id !== S.emp);

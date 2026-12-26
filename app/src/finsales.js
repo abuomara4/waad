@@ -142,7 +142,7 @@ const BK_S = { booked: ['محجوز', 'wait'], done: ['تم', 'ok'], cancelled: 
 const bookUrl = t => location.origin + location.pathname + '#/book/' + t;
 VIEWS['#/bookings'] = async page => {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [pages, bks] = await Promise.all([db.get('booking_pages', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('bookings', { company_id: 'eq.' + S.cid, start_at: 'gte.' + addDays(today(), -7), order: 'start_at', limit: 300 })]);
+  const [pages, bks] = await Promise.all([db.get('booking_pages', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('bookings', { company_id: 'eq.' + S.cid, start_at: 'gte.' + addDays(today(), -7) + 'T00:00:00+03:00', order: 'start_at', limit: 300 })]);
   const pg = {}; pages.forEach(p => pg[p.id] = p);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('حجز المواعيد'))}</h1><div class="muted">${esc(tr('صفحة عامة يختار منها عملاؤك وقتا متاحا (استشارة، معاينة، صيانة) بدون تسجيل دخول، وتصل الحجوزات هنا.'))}</div></div><button class="btn pri" id="bkn">+ ${esc(tr('صفحة حجز'))}</button></div>
     <div class="card" id="bkp"><h2>${esc(tr('صفحات الحجز'))}</h2>${tbl([{ t: 'الصفحة', h: p => `<b data-nt>${esc(p.title)}</b>${p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}` }, { t: 'المدة', h: p => `<span class="num">${p.minutes}</span> ${esc(tr('دقيقة'))}` },

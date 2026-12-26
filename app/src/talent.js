@@ -231,12 +231,12 @@ async function candFiles(c, d) {
   draw();
 }
 async function hireForm(c, o, deps) {
-  const em = await employeesMap(true);
+  const [em, brF] = await Promise.all([employeesMap(true), empBranchField(null, 'br')]);
   const nums = Object.values(em).map(e => +e.emp_no).filter(n => n > 0);
   const next = String(nums.length ? Math.max(...nums) + 1 : 1000);
   const basic = c.expected_salary ? r2(c.expected_salary / 1.35) : '';
   modal('تعيين ' + c.full_name, `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}
-    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, o.department_id)).join('')}</select>`)}
+    ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, o.department_id)).join('')}</select>`)}${brF.html}
     ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
     ${field('تاريخ المباشرة', `<input type="date" name="hd" value="${today()}">`)}${field('نهاية فترة التجربة (حد أقصى 180 يوما، م53)', '<input type="date" name="pe">')}
     ${field('الراتب الأساسي', inp('basic', basic, 'type="number" step="0.01" min="0" required'))}${field('بدل السكن', inp('housing', basic ? r2(basic * 0.25) : '', 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('transport', basic ? r2(basic * 0.10) : '', 'type="number" step="0.01" min="0"'))}</div>
@@ -244,7 +244,7 @@ async function hireForm(c, o, deps) {
     wide: true, ok: 'تعيين', onOk: async f => {
       if (f.basic === '' || !(+f.basic >= 0)) throw new Error('أدخل الراتب الأساسي');
       if (f.pe && (new Date(f.pe) - new Date(f.hd)) / 864e5 > 179) throw new Error('فترة التجربة لا تزيد على 180 يوما، م53');
-      await db.rpc('hire_candidate', { p_cand: c.id, p_emp: { emp_no: f.emp_no, job_title: f.job_title, department_id: f.dep, manager_id: f.mgr, hire_date: f.hd, probation_end: f.pe, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0 } });
+      await db.rpc('hire_candidate', { p_cand: c.id, p_emp: { emp_no: f.emp_no, job_title: f.job_title, department_id: f.dep, branch_id: f.br || null, manager_id: f.mgr, hire_date: f.hd, probation_end: f.pe, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0 } });
       cache.emps = null; toast('عُيّن المرشح وأُنشئ سجل الموظف'); route();
     } });
 }

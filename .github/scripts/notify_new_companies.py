@@ -895,7 +895,7 @@ def digest_pdfs(name, dg, co=''):
             b = p.chromium.launch()
             for L in (0, 1):
                 ins = [re.sub(r'\{m\}(-?[\d.]+)', lambda x: report_pdf.M(x.group(1)), hesc(t)) for t in digest_insights(dg, L)]
-                html = report_pdf.report_html(name, dg, L, ins, _logo(), _sar_font(), time.strftime('%Y-%m-%d'), APP, co)
+                html = report_pdf.report_html(name, dg, L, ins, _logo(), _sar_font(), time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3 * 3600)), APP, co)
                 pg = b.new_page(); pg.set_content(html, wait_until='networkidle', timeout=60000); pg.evaluate('document.fonts.ready')
                 out.append(('%s-%s.pdf' % (pk(dg)[3][L], dg['cur']['from']), pdf_of(pg)))
             b.close()

@@ -82,7 +82,7 @@ VIEWS['#/gate'] = async (page, arg, q) => {
   if (tab === 'cfg') return gateCfg(box, me, ems);
 };
 async function gateLog(box, me, brSel, bn) {
-  const d0 = addDays(today(), -30), [rows, vs] = await Promise.all([db.get('gate_logs', { company_id: 'eq.' + S.cid, at: 'gte.' + d0, order: 'at.desc', limit: 2000 }), db.get('vehicles', { company_id: 'eq.' + S.cid, select: 'id,plate', active: 'is.true' }).catch(() => [])]);
+  const d0 = addDays(today(), -30), [rows, vs] = await Promise.all([db.get('gate_logs', { company_id: 'eq.' + S.cid, at: 'gte.' + d0 + 'T00:00:00+03:00', order: 'at.desc', limit: 2000 }), db.get('vehicles', { company_id: 'eq.' + S.cid, select: 'id,plate', active: 'is.true' }).catch(() => [])]);
   box.innerHTML = `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap"><button type="button" class="btn pri" id="gin">${esc(tr('+ دخول'))}</button><button type="button" class="btn" id="gout">${esc(tr('+ خروج مركبة'))}</button><button type="button" class="btn" id="gx">${esc(tr('تصدير وطباعة'))}</button></div>
     <p class="small muted">${esc(tr('آخر 30 يوما. خروج المواد يكون من التصريح المعتمد نفسه (تبويب «تصاريح إخراج المواد»).'))}</p>
     <div class="card" id="glt">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الوقت', h: r => dtm(r.at) }, { t: 'الاتجاه', h: r => `<span class="badge ${r.direction === 'in' ? 'info' : 'wait'}">${esc(tr(r.direction === 'in' ? 'دخول' : 'خروج'))}</span>` },

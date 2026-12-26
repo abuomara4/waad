@@ -73,11 +73,15 @@ end $$;
 
 /* ================= 2. one person, one ID number at a time ================= */
 -- The same ID number for two people whose work overlaps in the same company is one person paid twice: refused wherever it is typed (form,
--- import, update file). A former employee hired again under a new number is fine. Records already doubled stay until their number is edited.
+-- import, update file). A former employee hired again under a new number is fine. Records already doubled stay until their number is edited
+-- or their working period grows (clearing the last day of one of them makes two people at work again).
 create or replace function public.employees_one_id() returns trigger language plpgsql security definer set search_path = public as $$
 declare o public.employees;
 begin
   if new.national_id is null or new.national_id = '' then return new; end if;
+  -- the form and the update file send the whole row: a save that neither changes the number nor widens the working period is not refused
+  if tg_op = 'UPDATE' and new.national_id is not distinct from old.national_id and new.hire_date >= old.hire_date
+     and (old.end_date is null or coalesce(new.end_date <= old.end_date, false)) then return new; end if;
   select * into o from public.employees e where e.company_id = new.company_id and e.national_id = new.national_id and e.id <> new.id
      and (e.end_date is null or e.end_date >= new.hire_date) and (new.end_date is null or new.end_date >= e.hire_date) limit 1;
   if found then
@@ -87,7 +91,7 @@ end $$;
 revoke all on function public.employees_one_id() from public, anon, authenticated;
 create index if not exists employees_national_id on public.employees(company_id, national_id) where national_id is not null;
 drop trigger if exists employees_one_id on public.employees;
-create trigger employees_one_id before insert or update of national_id on public.employees for each row execute function public.employees_one_id();
+create trigger employees_one_id before insert or update of national_id, hire_date, end_date on public.employees for each row execute function public.employees_one_id();
 
 /* ================= 3. branches of HR and finance, set where the users are ================= */
 CREATE OR REPLACE FUNCTION public.member_branches_set(p_company uuid, p_user uuid, p_branches uuid[])
@@ -363,4 +367,82 @@ begin
 end $$;
 revoke all on function public.employees_file_check(uuid, jsonb, boolean) from public, anon;
 grant execute on function public.employees_file_check(uuid, jsonb, boolean) to authenticated;
+/* ================= 5. a person limited to his branches changes people of his branches only ================= */
+-- The rules of the tables stop him, but a definer function writes past them: these took an employee's number or a record's number and never
+-- asked whose it is, so a limited HR officer could change the pay, contract, attendance or sign-in of someone he cannot even see.
+-- p_mgr: the employee's own manager is not concerned (reviews, clearance).
+create or replace function public.emps_scope_need(p_emps uuid[], p_mgr boolean default false) returns void
+language plpgsql stable security definer set search_path = public as $$
+declare c uuid; sc uuid[]; me uuid;
+begin
+  if (select auth.uid()) is null then return; end if;
+  for c in select distinct e.company_id from public.employees e where e.id = any(p_emps) loop
+    continue when not coalesce(public.is_member(c), false);   -- an outsider gets the function's own answer
+    sc := public.branch_scope(c); continue when sc is null;
+    me := public.my_employee(c);
+    if exists(select 1 from public.employees e where e.id = any(p_emps) and e.company_id = c and not coalesce(e.branch_id = any(sc), false)
+                and e.id is distinct from me and not (p_mgr and coalesce(e.manager_id = me, false))) then
+      raise exception 'الموظف خارج فروعك' using errcode = '42501'; end if;
+  end loop;
+end $$;
+revoke all on function public.emps_scope_need(uuid[], boolean) from public, anon, authenticated;
+
+do $$
+declare r record; d text; body int; o oid; rec text := 'array(select zq.employee_id from public.%s zq where zq.id = %s)';
+begin
+  for r in select * from (values
+    -- by the employee
+    ('allowance_save', 'array[p_emp] || array(select zq.employee_id from public.employee_allowances zq where zq.id = p_id)', false),
+    ('custody_save', 'array[p_emp] || array(select zq.employee_id from public.custody_items zq where zq.id = p_id)', false),
+    ('att_device_reset', 'array[p_emp]', false), ('att_set', 'array[p_emp]', false), ('comp_credit', 'array[p_emp]', false), ('contract_add', 'array[p_emp]', false),
+    ('dsr_log', 'array[p_emp]', false), ('dsr_anonymize', 'array[p_emp]', false), ('employee_delete', 'array[p_emp]', false), ('employee_jd_set', 'array[p_emp]', false),
+    ('expat_set', 'array[p_emp]', false), ('payroll_carry_waive', 'array[p_emp]', false), ('payroll_set_line', 'array[p_emp]', false), ('wage_week_set_line', 'array[p_emp]', false),
+    ('pen_open', 'array[p_emp]', false), ('salary_change', 'array[p_emp]', false), ('sign_request_create', 'array[p_emp]', false), ('welcome_emp_set', 'array[p_emp]', false),
+    ('clearance_mark', 'array[p_emp]', true), ('feedback_request', 'array[p_employee]', true), ('review_propose', 'array[p_emp]', true),
+    ('roster_assign', 'p_emps', false), ('roster_clear', 'p_emps', false),
+    ('roster_apply', 'array(select nullif(zq->>''emp'', '''')::uuid from jsonb_array_elements(p_rows) zq) || array(select zq.id from public.employees zq where zq.department_id = p_dept)', false),
+    ('transfer_save', 'array[nullif(p->>''employee'', '''')::uuid] || array(select zq.employee_id from public.sponsor_transfers zq where zq.id = p_id)', false),
+    -- his account
+    ('link_staff_login', 'array[p_employee]', false), ('staff_login_prepare', 'array[p_employee]', false), ('invite_member', 'array[p_employee]', false), ('reset_staff_password', 'array[p_employee]', false),
+    ('set_member_access', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
+    ('custom_role_assign', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
+    ('member_branch_set', 'array(select zq.employee_id from public.members zq where zq.company_id = p_company and zq.user_id = p_user)', false),
+    ('staff_password_dismiss', format(rec, 'staff_password_requests', 'p_id'), false),
+    -- by a record of his
+    ('att_approve_ot', format(rec, 'attendance', 'p_id'), false), ('att_ot_to_comp', format(rec, 'attendance', 'p_att'), false),
+    ('contract_make_indefinite', format(rec, 'contracts', 'p_id'), false), ('contract_renew', format(rec, 'contracts', 'p_id'), false),
+    ('custody_return', format(rec, 'custody_items', 'p_id'), false), ('housing_adv_cancel', format(rec, 'housing_advances', 'p_id'), false), ('housing_adv_pay', format(rec, 'housing_advances', 'p_id'), false),
+    ('leave_advance_cancel', format(rec, 'leave_advances', 'p_id'), false), ('leave_advance_pay', format(rec, 'leave_advances', 'p_id'), false), ('leave_advance_refund', format(rec, 'leave_advances', 'p_id'), false),
+    ('leave_plan_cancel', format(rec, 'leave_plans', 'p_id'), false),
+    ('pen_decide', format(rec, 'penalties', 'p_id'), false), ('pen_grievance_decide', format(rec, 'penalties', 'p_id'), false), ('pen_grieve', format(rec, 'penalties', 'p_id'), false), ('pen_investigate', format(rec, 'penalties', 'p_id'), false),
+    ('exam_not_sat', format(rec, 'requests', 'p_id'), false), ('request_attach', format(rec, 'requests', 'p_id'), false), ('request_override', format(rec, 'requests', 'p_id'), false),
+    ('resign_defer', format(rec, 'requests', 'p_id'), false), ('sick_verify', format(rec, 'requests', 'p_id'), false), ('sign_cancel', format(rec, 'signature_requests', 'p_id'), false),
+    ('ticket_attach', format(rec, 'travel_tickets', 'p_id'), false), ('ticket_cancel', format(rec, 'travel_tickets', 'p_id'), false), ('ticket_pay', format(rec, 'travel_tickets', 'p_id'), false),
+    ('visa_close', format(rec, 'exit_visas', 'p_id'), false), ('visa_record', format(rec, 'exit_visas', 'p_id'), false),
+    ('fleet_fine_decide', 'array(select zq.emp_id from public.fleet_fines zq where zq.id = p_id)', false),
+    ('decide_review', format(rec, 'reviews', 'p_id'), true),
+    -- the reviewer named on the review writes it wherever the person works
+    ('save_review', 'array(select zq.employee_id from public.reviews zq where zq.id = p_id and zq.reviewer_id is distinct from public.my_employee(zq.company_id))', true),
+    ('review_mid_save', 'array(select zq.employee_id from public.reviews zq where zq.id = p_review and zq.reviewer_id is distinct from public.my_employee(zq.company_id))', true),
+    ('review_comp_save', 'array(select zq.employee_id from public.reviews zq where zq.id = p_review and zq.reviewer_id is distinct from public.my_employee(zq.company_id))', true),
+    -- many people at once
+    ('review_apply', 'array(select zq.employee_id from public.salary_review_lines zq where zq.review_id = p_review)', false),
+    ('department_shift_set', 'case when p_override then array(select zq.id from public.employees zq where zq.department_id = p_dept and zq.shift_id is not null) end', false),
+    ('course_assign', 'case when coalesce(cardinality(p_emps), 0) > 0 then p_emps else array(select zq.id from public.employees zq where zq.company_id = (select zc.company_id from public.courses zc where zc.id = p_course) and zq.end_date is null) end', true)
+  ) v(fn, ex, mgr) loop
+    select p.oid into strict o from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
+    d := pg_get_functiondef(o); continue when d ~ 'emps_scope_need\(';
+    body := position('AS $function$' in d);
+    if body = 0 or substr(d, body) !~* '\mbegin\M' then raise exception '0366: % is not as expected', r.fn; end if;
+    execute left(d, body - 1) || regexp_replace(substr(d, body), '\mbegin\M', 'begin' || E'\n  perform public.emps_scope_need(' || replace(r.ex, '\', '\\') || case when r.mgr then ', true' else '' end || ');   -- 0366', 'i');
+  end loop;
+  -- files: a person outside his branches is «not found», as on his screens
+  for r in select unnest(array['update_employees','import_documents','import_contracts']) fn loop
+    select p.oid into strict o from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.fn;
+    d := pg_get_functiondef(o); continue when d ~ 'mine uuid';
+    if d !~ 'emp_no = trim\(coalesce\(r->>''emp_no'', ''''\)\)' or d !~ '\mdeclare ' then raise exception '0366: % is not as expected', r.fn; end if;
+    d := regexp_replace(d, '\mdeclare ', 'declare sc uuid[] := public.branch_scope(p_company); mine uuid := public.my_employee(p_company); ');
+    execute regexp_replace(d, '(select \* into e from public\.employees where company_id = p_company and emp_no = trim\(coalesce\(r->>''emp_no'', ''''\)\))', '\1 and (sc is null or branch_id = any(sc) or id = mine)');
+  end loop;
+end $$;
 notify pgrst, 'reload schema';

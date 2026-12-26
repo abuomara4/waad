@@ -450,7 +450,7 @@ async function employeeForm(e, { linkMe } = {}) {
   const [shifts, ccs, sites] = await Promise.all([db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
     db.get('cost_centers', { company_id: 'eq.' + S.cid, order: 'code' }).catch(() => []), db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => [])]);
   const ests = await estabs();
-  const brs = typeof branchesList === 'function' ? (await branchesList()).filter(b => b.active || b.id === (e || {}).branch_id) : [];
+  const { list: brs, html: brF } = await empBranchField(e, 'branch_id');
   const sec = t => `<div class="wide muted small" style="margin:4px 0 -4px"><b>${esc(tr(t))}</b></div>`;
   const body = `<div class="fg">
     ${field('الرقم الوظيفي', inp('emp_no', v.emp_no, 'required dir="ltr"'))}${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${field('الاسم بالإنجليزية', inp('full_name_en', v.full_name_en, 'dir="ltr"'))}
@@ -498,7 +498,7 @@ async function employeeForm(e, { linkMe } = {}) {
     ${sec('جهة اتصال الطوارئ')}
     ${field('الاسم', inp('emergency_name', v.emergency_name))}${field('صلة القرابة', inp('emergency_relation', v.emergency_relation))}${field('الجوال', inp('emergency_phone', v.emergency_phone, 'dir="ltr"'))}
     ${ccs.length || sites.length || brs.length ? sec('التوزيع') : ''}
-    ${brs.length ? field('الفرع', `<select name="branch_id"><option value="">—</option>${brs.map(b => opt(b.id, b.code + ' · ' + brName(b), v.branch_id)).join('')}</select>`) : ''}
+    ${brF}
     ${ccs.length ? field('مركز التكلفة، تُحمَّل عليه رواتبه', `<select name="cost_center_id"><option value="">—</option>${ccs.filter(c => c.active !== false || c.id === v.cost_center_id).map(c => opt(c.id, c.code + ' · ' + ((LANG === 'en' && c.name_en) || c.name), v.cost_center_id)).join('')}</select>`) : ''}
     ${sites.length ? field('موقع العمل، يسجّل حضوره فيه فقط', `<select name="work_site_id"><option value="">${esc(tr('أي موقع من مواقع المنشأة'))}</option>${sites.map(w => opt(w.id, (LANG === 'en' && w.name_en) || w.name, v.work_site_id)).join('')}</select>`) : ''}
     ${ests.length ? field('المنشأة في مدد', `<select name="establishment_id"><option value="">—</option>${ests.filter(x => x.active || x.id === v.establishment_id).map(x => opt(x.id, x.name + ' · ' + x.mol_no, v.establishment_id)).join('')}</select>`) : ''}
