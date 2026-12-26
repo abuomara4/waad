@@ -1,6 +1,6 @@
 -- 0375: second round of the 500-person trial company, HR (findings E1 and E3 to E25, 2026-12-26). E2 is 0373.
 -- Functions are patched on their present bodies (what another migration changed in them stays); a patch that does not find its text stops the
--- migration. Official texts: Labor Law (site/kb/labor_law.json) and «اللائحة التنفيذية لنظام العمل وملحقاتها» (hrsd.gov.sa, April 2025):
+-- migration. No patch is anchored on a comment: the live database has the first 56 migrations without theirs. Official texts: Labor Law (site/kb/labor_law.json) and «اللائحة التنفيذية لنظام العمل وملحقاتها» (hrsd.gov.sa, April 2025):
 --   Art. 88: wages and dues within a week (two when he resigned); the employer deducts what is owed to him because of the work.
 --   Art. 107(1): an extra hour = the hour's wage + 50% of the basic wage; Reg. 22 bis(4): unused compensatory leave is paid to who leaves;
 --   model work regulation Art. 16: overtime is paid at the end of the month it was asked for in.
@@ -15,7 +15,7 @@ begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> p_n then raise exception '0375: % does not hold (% times): %', p_fn, p_n, left(p_old, 140); end if;
   execute replace(d, p_old, p_new);
 end $$;
--- a whole stretch, from its first words to its last: only when it is, letter for letter, the one this was written against
+-- a whole stretch, from its first words to its last: only when it is the one this was written against, comments and spaces aside
 create or replace function pg_temp.p75r(p_fn text, p_from text, p_to text, p_md5 text, p_new text) returns void language plpgsql as $$
 declare d text; o oid; i int; j int;
 begin
@@ -23,7 +23,7 @@ begin
   d := pg_get_functiondef(o);
   if position(p_new in d) > 0 then return; end if;
   i := position(p_from in d); j := case when i > 0 then position(p_to in substr(d, i)) end;
-  if i = 0 or coalesce(j, 0) = 0 or md5(substr(d, i, j + length(p_to) - 1)) <> p_md5 then raise exception '0375: % has changed at: %', p_fn, left(p_from, 140); end if;
+  if i = 0 or coalesce(j, 0) = 0 or md5(regexp_replace(regexp_replace(substr(d, i, j + length(p_to) - 1), '--[^\n]*', '', 'g'), '\s+', '', 'g')) <> p_md5 then raise exception '0375: % has changed at: %', p_fn, left(p_from, 140); end if;
   execute left(d, i - 1) || p_new || substr(d, i + j + length(p_to) - 1);
 end $$;
 
@@ -64,9 +64,9 @@ revoke all on function public.hour_basis_set(uuid, text) from public, anon; gran
 alter table public.payroll_lines add column if not exists ot_from date, add column if not exists day_hours numeric, add column if not exists gosi_base numeric;
 select pg_temp.p75('payroll_line_recalc', $a$prev numeric := 0; ab_amt numeric;$a$, $n$v_h numeric := public.emp_day_hours(p_emp); prev numeric := 0; ab_amt numeric;$n$);
 select pg_temp.p75('payroll_line_recalc', $a$round(g / 30 / 8 / 60 * am.late_min, 2)$a$, $n$round(g / 30 / v_h / 60 * am.late_min, 2)$n$);
-select pg_temp.p75('payroll_line_recalc', $a$overtime = round((g / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + round(am.ot_min / 60.0, 2)), 2)  -- Art. 107$a$, $n$ot_from = vas, day_hours = v_h, gosi_base = public.gosi_base(wm.rate_basic, public.gosi_housing_for(e, wm.rate_basic, wm.rate_housing)),
-    overtime = round(public.ot_by_day(p_emp, vas, vae, v_h) + (g / 30 / v_h + 0.5 * wm.rate_basic / 30 / v_h) * l.overtime_hours, 2)  -- Art. 107 (0375: each day at its wage)$n$);
-select pg_temp.p75('retro_line_delta', $a$  ot := round((wm.rate_gross / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + l.att_ot_hours), 2);   -- Art. 107$a$, $n$  ot := case when l.ot_from is null then round((wm.rate_gross / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + l.att_ot_hours), 2)   -- Art. 107
+select pg_temp.p75('payroll_line_recalc', $a$overtime = round((g / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + round(am.ot_min / 60.0, 2)), 2)$a$, $n$ot_from = vas, day_hours = v_h, gosi_base = public.gosi_base(wm.rate_basic, public.gosi_housing_for(e, wm.rate_basic, wm.rate_housing)),
+    overtime = round(public.ot_by_day(p_emp, vas, vae, v_h) + (g / 30 / v_h + 0.5 * wm.rate_basic / 30 / v_h) * l.overtime_hours, 2)$n$);
+select pg_temp.p75('retro_line_delta', $a$  ot := round((wm.rate_gross / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + l.att_ot_hours), 2);$a$, $n$  ot := case when l.ot_from is null then round((wm.rate_gross / 30 / 8 + 0.5 * wm.rate_basic / 30 / 8) * (l.overtime_hours + l.att_ot_hours), 2)   -- Art. 107
              else round(public.ot_by_day(p_emp, l.ot_from, l.att_through, l.day_hours) + (wm.rate_gross / 30 / l.day_hours + 0.5 * wm.rate_basic / 30 / l.day_hours) * l.overtime_hours, 2) end;   -- 0375$n$);
 select pg_temp.p75('comp_balance', $a$sum(days) * 8$a$, $n$sum(days) * public.emp_day_hours(p_emp)$n$, 2);
 select pg_temp.p75('hr_dashboard', $a$sum(q.days) * 8$a$, $n$sum(q.days) * public.emp_day_hours(e.id)$n$);
@@ -303,7 +303,7 @@ begin
     from (select y->>'a' a, sum(coalesce((y->>'d')::numeric, 0)) d, sum(coalesce((y->>'c')::numeric, 0)) c from jsonb_array_elements(public.settlement_je_lines(p_id, p_cr)) y group by 1) z where z.d <> 0 or z.c <> 0), '[]');
 end $$;
 revoke all on function public.settlement_entry(uuid, text) from public, anon; grant execute on function public.settlement_entry(uuid, text) to authenticated;
-select pg_temp.p75r('pay_oc_fill_final', $a$  a_eos := case when exists$a$, $b$raise exception 'لا توجد مستحقات في المخالصة'; end if;$b$, 'd57cd5049f79ced4f464d6052038ee79',
+select pg_temp.p75r('pay_oc_fill_final', $a$  a_eos := case when exists$a$, $b$raise exception 'لا توجد مستحقات في المخالصة'; end if;$b$, '8ccc78b12c273ee4b6d4214bdb00dc00',
 $n$  -- 0375: the accounts are those of settlement_parts, the same as the entry posted from #/eos
   d := public.settlement_parts(f.id); ge := (d->>'gosi')::numeric; gr := (d->>'gosi_er')::numeric;
   select coalesce(jsonb_agg(z) filter (where (z->>'amt')::numeric > 0), '[]'), (d->>'owed')::numeric + coalesce(-sum((z->>'amt')::numeric) filter (where (z->>'amt')::numeric < 0), 0) into ps, ded from jsonb_array_elements(d->'parts') z;
@@ -314,7 +314,7 @@ select pg_temp.p75('pay_oc_fill_final', $a$  if v_net <> f.total then$a$, $n$  -
 select pg_temp.p75('pay_oc_je_lines', $a$jsonb_build_object('a', ex.acc, 'd', sum(ex.v), 'cc'$a$, $n$jsonb_build_object('a', ex.acc, 'd', greatest(sum(ex.v), 0), 'c', greatest(-sum(ex.v), 0), 'cc'$n$);
 select pg_temp.p75('settlement_post', $a$  if f.total <= 0 then raise exception 'لا يوجد مبلغ يُصرف في المخالصة'; end if;$a$, $n$  if f.total < 0 then raise exception 'لا يوجد مبلغ يُصرف في المخالصة'; end if;   -- 0375: nil = his dues repaid what he owed, and that is an entry too
   if not public.is_cash_acc(f.company_id, p_cr) then raise exception 'اختر الصندوق أو البنك'; end if;$n$);
-select pg_temp.p75r('settlement_post', $a$    jsonb_build_array(jsonb_build_object('a', p_dr$a$, $b$'br', e.branch_id)));$b$, 'f8dac1fe987044315f50fafbbb7fa422',
+select pg_temp.p75r('settlement_post', $a$    jsonb_build_array(jsonb_build_object('a', p_dr$a$, $b$'br', e.branch_id)));$b$, 'e40ff421c9cc8852a0657a461b508fc2',
 $n$    public.settlement_je_lines(p_id, p_cr));   -- 0375: wages, provision, social insurance and loans, each to its account (p_dr is no longer asked)$n$);
 
 /* ================= 5. a cancelled fine goes back to him (E9) ================= */
@@ -364,7 +364,7 @@ end$a$, $n$   where id = p_emp and company_id = p_company;
   perform public.payroll_recalc_emp(p_emp);   -- 0375: the draft payroll follows, as for any change of the wage
 end$n$);
 select pg_temp.p75('gosi_report', $a$         public.gosi_base(w.rate_basic, public.gosi_housing_for(e, w.rate_basic, w.rate_housing)), l.gosi, l.employer_gosi,$a$, $n$         public.gosi_line_base(p_run, l.employee_id), l.gosi, l.employer_gosi,   -- 0375: as it was worked out$n$);
-select pg_temp.p75r('gosi_report', $a$              then (select public.gosi_base(p.rate_basic,$a$, $b$from public.wage_month(l.employee_id, pms, pme) p) end,$b$, 'e7db238f115e20fa0f57c0ceb40f3024',
+select pg_temp.p75r('gosi_report', $a$              then (select public.gosi_base(p.rate_basic,$a$, $b$from public.wage_month(l.employee_id, pms, pme) p) end,$b$, 'e9223724c148eaf80c984878c66be4f6',
 $n$              then (select public.gosi_line_base(x.run_id, l.employee_id) from public.payroll_lines x where x.run_id = any(prs) and x.employee_id = l.employee_id limit 1) end,$n$);
 select pg_temp.p75('gosi_report', $a$    cross join lateral (select * from public.wage_month(l.employee_id, ms, me)) w
 $a$, $n$    -- 0375: and whoever was paid the month by his settlement, below
@@ -383,7 +383,7 @@ select pg_temp.p75('gosi_report', $a$   order by e.emp_no;$a$, $n$   order by e.
 /* ================= 7. daily workers: approved overtime reaches the weekly wage (E7) ================= */
 alter table public.wage_week_lines add column if not exists att_ot_hours numeric not null default 0;
 select pg_temp.p75('wage_week_prepare', $a$e record; ad int;$a$, $n$e record; ad int; ao numeric; wh numeric;$n$);
-select pg_temp.p75r('wage_week_prepare', $a$    select count(distinct day) into ad from$a$, $b$check_in is not null;$b$, '832385baac23bfc4808f4e6b06559255',
+select pg_temp.p75r('wage_week_prepare', $a$    select count(distinct day) into ad from$a$, $b$check_in is not null;$b$, 'd334e681d93148d13e01ab735b7bf741',
 $n$    -- 0375: approved overtime with it. Work on his rest day or a holiday whose approved hours come to a day's wage or more is paid as overtime (Art. 107(3)), not as a day too
     wh := public.emp_day_hours(e.id);
     select count(*) filter (where not z.ot_day), coalesce(sum(z.ot_min) filter (where z.ot_day or z.wd), 0) / 60.0 into ad, ao from (
@@ -403,14 +403,14 @@ select pg_temp.p75('att_recalc', $a$    if a.check_out is not null and a.check_o
     if a.check_out is not null and a.check_out > se then extra :=$n$);
 select pg_temp.p75('attendance_flex', $a$  select coalesce(sum(round(coalesce((r.payload->>'hours')::numeric, 0) * 60)), 0)::int into pm$a$, $n$  late := least(late, full_req, 480); early := least(early, greatest(0, full_req - late));   -- 0375
   select coalesce(sum(round(coalesce((r.payload->>'hours')::numeric, 0) * 60)), 0)::int into pm$n$);
-select pg_temp.p75('att_set', $a$  perform public.att_lock_check(p_emp, p_day);                                  -- 0261$a$, $n$  -- 0375: a closed day of a leave he came back from early: his attendance is recorded first, then the leave is shortened (nothing is paid or taken twice)
+select pg_temp.p75('att_set', $a$  perform public.att_lock_check(p_emp, p_day);$a$, $n$  -- 0375: a closed day of a leave he came back from early: his attendance is recorded first, then the leave is shortened (nothing is paid or taken twice)
   if not (p_in is not null and not exists(select 1 from public.attendance x where x.employee_id = p_emp and x.day = p_day)
           and exists(select 1 from public.requests q where q.employee_id = p_emp and q.kind = 'leave' and q.status = 'approved' and p_day between q.from_date and q.to_date)
           and not exists(select 1 from public.final_settlements f where f.employee_id = p_emp and f.status in ('approved', 'paid'))) then
-    perform public.att_lock_check(p_emp, p_day); end if;                         -- 0261$n$);
+    perform public.att_lock_check(p_emp, p_day); end if;$n$);
 select pg_temp.p75('submit_request', $a$    if nullif(p_payload->>'in', '') is null and nullif(p_payload->>'out', '') is null then raise exception 'اكتب وقت الحضور أو الانصراف'; end if;$a$, $n$    if public.att_day_locked(me, p_from) then raise exception 'يوم % دخل في مسير رواتب معتمد، فلا يُعدّل حضوره بطلب: راجع الموارد البشرية', p_from; end if;   -- 0375
     if nullif(p_payload->>'in', '') is null and nullif(p_payload->>'out', '') is null then raise exception 'اكتب وقت الحضور أو الانصراف'; end if;$n$);
-select pg_temp.p75r('att_suspects', $a$     where mv.pt is not null and public.geo_km$a$, $b$> 900$b$, 'ca6c47f86f7865f7161bd90f771ff8c2',
+select pg_temp.p75r('att_suspects', $a$     where mv.pt is not null and public.geo_km$a$, $b$> 900$b$, 'a6ee02a2a328b4be7dd0e1c9d9b7466f',
 $n$     where mv.pt is not null and public.geo_km(mv.pla, mv.pln, mv.la, mv.ln) > 5 and public.geo_km(mv.pla, mv.pln, mv.la, mv.ln) / greatest(extract(epoch from mv.t - mv.pt) / 3600.0, 0.02)
          > case when public.geo_km(mv.pla, mv.pln, mv.la, mv.ln) > 300 then 900 else 120 end   -- 0375: faster than a road allows; beyond 300 km he may have flown$n$);
 select pg_temp.p75('wps_index', $a$m.d >= date_trunc('month', c.created_at)::date) y(x);$a$, $n$(m.d >= date_trunc('month', c.created_at)::date or m.d >= (select min(make_date(z.year, z.month, 1)) from public.payroll_runs z where z.company_id = c.id))) y(x);   -- 0375: also months paid in Waad before the company joined$n$);
