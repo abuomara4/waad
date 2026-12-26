@@ -83,6 +83,7 @@ jobs:
           set -o pipefail
           bash supabase/tests/run.sh | tee db.log
           grep -q ' 0 failed' db.log && ! grep -q '^FAIL' db.log
+          python3 supabase/tests/live_like.py   # the live database's first migrations carry no comments: a patch must not look for one
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)

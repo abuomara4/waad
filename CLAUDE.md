@@ -43,6 +43,7 @@ The whole frontend is concatenated into ONE self-contained HTML file and hosted 
 python3 app/build.py                 # -> app/waad-app.html  (print is code-point count, not bytes)
 python3 app/i18n/extract.py          # must say "0 missing"
 bash supabase/tests/run.sh           # must say "0 failed"   (needs docker/postgres)
+python3 supabase/tests/live_like.py  # must say "live-like: OK": text patches anchor on code, never on a comment (live 0001-0056 have none)
 deno test --allow-read supabase/functions/_shared/   # ZATCA e-invoice tests, must pass
 ```
 
