@@ -4,7 +4,7 @@ const poBadge = o => { const m = { open: ['قيد التنفيذ', 'wait'], clos
   return `<span class="badge ${m[1]}">${esc(m[0])}</span>` + (o.appr === 'pending' ? ` <span class="badge wait">${esc(tr('بانتظار الاعتماد'))}</span>` : o.appr === 'rejected' ? ` <span class="badge bad" title="${esc(o.appr_note || '')}">${esc(tr('مرفوض'))}</span>` : ''); };
 async function poLookups() {
   const [parties, items, acc] = await Promise.all([can('purch') ? db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name' })) : [], db.get('items', Object.assign(C(), { order: 'code' })), can('purch') ? accounts() : []]);
-  const pm = {}, im = {}, am = {}; parties.forEach(p => pm[p.id] = p); items.forEach(i => im[i.id] = i); acc.forEach(a => am[a.code] = a);
+  const pm = {}, im = {}, am = {}; (can('purch') ? parties : await docParties()).forEach(p => pm[p.id] = p); items.forEach(i => im[i.id] = i); acc.forEach(a => am[a.code] = a);
   const expAcc = acc.filter(a => !a.is_header && (a.type === 'exp' || a.type === 'asset') && !['1110', '1120', '1200', '1300', '1400'].includes(a.code) && a.parent_code !== '1100');
   return { parties, items, pm, im, am, expAcc };
 }
@@ -76,7 +76,7 @@ async function poForm(page, id, reqId, q) {
   const whf = await whField(doc && doc.warehouse_id, 'يُستلم في مستودع'), ccf = await ccField(doc && doc.cost_center_id), curs = (await currencies()).filter(c => c.code !== 'SAR'), ss8 = await supSet();
   page.innerHTML = `<div class="head"><div><a href="${back}" class="small back">أوامر الشراء</a><h1>${id ? 'تعديل أمر الشراء <span class="num">' + esc(doc.no) + '</span>' : 'أمر شراء جديد'}</h1>
       ${req ? `<div class="muted small">من طلب شراء ${esc((LANG === 'en' && req.employee_en) || req.employee)} · ${fdate(req.created_at)}${req.note ? ' · ' + esc(req.note) : ''}</div>` : ''}</div></div><form id="pf" class="card" novalidate>
-    <div class="fg">${field('المورد', `<select name="party">${L.parties.filter(p => p.active !== false || p.id === supSel).map(p => opt(p.id, p.name, supSel)).join('')}</select>`)}${field('التاريخ', `<input type="date" name="date" value="${doc ? doc.date : today()}" max="${today()}">`)}
+    <div class="fg">${field('المورد', `<select name="party">${partyOpts(L.parties.filter(p => p.active !== false || p.id === supSel), supSel)}</select>`)}${field('التاريخ', `<input type="date" name="date" value="${doc ? doc.date : today()}" max="${today()}">`)}
       ${field('التوريد المتوقع', `<input type="date" name="expected" value="${doc && doc.expected_date || (req && req.needed_by) || ''}">`)}
       ${curs.length ? field('العملة', `<select name="currency"><option value="">${esc(tr('ريال سعودي'))}</option>${curs.map(c => opt(c.code, c.code + ' · ' + c.name, doc && doc.currency)).join('')}</select>`) + `<div id="fxw" hidden>${field('سعر الصرف يوم الأمر', inp('fx_rate', (doc && doc.fx_rate) || '', 'type="number" min="0.000001" step="0.000001"'))}</div>` : ''}
       ${whf}${ccf}<div id="msw" style="display:contents"></div>${field('ملاحظات', inp('note', doc && doc.note), 'wide')}${field('الشروط (تظهر في المطبوع)', `<textarea name="terms" rows="2">${esc(doc && doc.terms || '')}</textarea>`, 'wide')}
@@ -111,6 +111,7 @@ async function poForm(page, id, reqId, q) {
     e.preventDefault(); const f = formData(e.target);
     if (lines.some(l => !l.what && (l.desc || '').trim())) return showErr($('#perr', page), 'اختر لكل بند الصنف أو حساب المصروف');
     const ls = lines.filter(l => l.what).map(l => { const o = { qty: +(l.qty == null ? 1 : l.qty), price: +l.price, vat: +(l.vat == null ? 15 : l.vat), desc: blank((l.desc || '').trim()) }; if (l.what.startsWith('i:')) o.item = l.what.slice(2); else o.account = l.what.slice(2); return o; });
+    if (!f.party) return showErr($('#perr', page), 'اختر المورد');
     if (!ls.length) return showErr($('#perr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0) || isNaN(l.price))) return showErr($('#perr', page), 'تحقق من الكميات والأسعار');
     const d = { party: f.party, date: f.date, expected: blank(f.expected), note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), milestone: blank(f.milestone), lines: ls, currency: f.currency || null, fx_rate: f.currency ? f.fx_rate : null, needs_cert: !!f.needs_cert }; if (id) d.id = id; if (reqId) d.request = reqId; if (q && /^[0-9a-f-]{36}$/.test(q.get('pa') || '')) d.agreement = q.get('pa');   // 0288: a release order from a framework agreement

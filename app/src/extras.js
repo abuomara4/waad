@@ -79,6 +79,9 @@ VIEWS['#/pricelists'] = async page => {
     $('#plr', d).addEventListener('click', e => { if (e.target.matches('[data-rx]')) e.target.closest('tr').remove(); });
     if ($('#pld', d)) $('#pld', d).onclick = async () => { d.close(); if (!await confirmBox(tr('حذف القائمة'), tr('يُحذف السعر الخاص من عملاء هذه القائمة ويعودون للافتراضية.'), tr('حذف'))) return; await db.rpc('price_list_delete', { p_id: l.id }); PL_CACHE.clear(); PL_HAS = null; toast(tr('حُذفت')); route(); };
   };
+  // 0368: a list is what a discount is measured against: only who approves discounts makes or changes one
+  const pc = await db.rpc('my_price_can', { p_company: S.cid }).catch(() => null);
+  if (pc && pc.list === false) { $('#pln', page).remove(); $('.head', page).insertAdjacentHTML('afterend', `<div class="note small" data-plno>${esc(tr('قوائم الأسعار يضعها ويربطها بالعملاء من يعتمد الخصومات'))}</div>`); return; }
   $('#pln', page).onclick = () => edit(null);
   bindRows(page, lists, l => edit(l));
 };

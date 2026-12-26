@@ -187,3 +187,10 @@ Deno.test('four-decimal unit prices: the price kept, line amounts and VAT in hal
   const t2 = totals({ ...d, lines: d.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price, rate: l.rate })) });
   assertEquals([t2.net, t2.lines[0].vat, t2.lines[1].vat], [2190.05, 327.53, 0.98]);
 });
+// 0368: a price agreed in a currency: 10,000 at 0.05 dollars x 3.75 = 1,875.00 (0.1875 each); 70,000 at 0.03 dollars x 3.7575 = 7,890.75, whose
+// unit price needs all its decimals for quantity x price to give the line amount (BR-KSA-EN16931-11)
+Deno.test('a unit price that came from a foreign currency gives the line amount back', () => {
+  const d: ZDoc = { ...std, lines: [{ name: 'قطعة', qty: 10000, price: 0.1875, rate: 15, amount: 1875, vat: 281.25 }, { name: 'برغي', qty: 70000, price: 7890.75 / 70000, rate: 15, amount: 7890.75, vat: 1183.61 }, { name: 'خدمة', qty: 1, price: 100, rate: 15, amount: 100, vat: 15 }] };
+  const ps = [...hashedXml(d).matchAll(/<cbc:PriceAmount currencyID="SAR">([^<]+)</g)].map(m => m[1]);
+  assertEquals(ps, ['0.1875', '0.112725', '100']); assertEquals(Math.round(70000 * Number(ps[1]) * 100) / 100, 7890.75);
+});

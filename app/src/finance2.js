@@ -38,7 +38,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
       const fi = re => h.findIndex(x => re.test(x));
       const cD = fi(/date|تاريخ/), cDesc = fi(/desc|details|narr|بيان|وصف|تفاصيل/), cRef = fi(/ref|مرجع/), cAmt = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|withdraw|مدين|سحب|خصم/), cCr = fi(/credit|deposit|دائن|إيداع|ايداع/);
       if (cD < 0 || (cAmt < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
-      const num = v => +String(v == null ? '' : v).replace(/[^\d.\-]/g, '') || 0, dt = v => { const s = String(v || '').trim(); let m;
+      const num = v => +NUMX.num(v) || 0, dt = v => { const s = String(v || '').trim(); let m;
         if ((m = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
         if ((m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return null; };
       // a bank statement debit is money out of the account (−), a credit is money in (+)

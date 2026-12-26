@@ -54,6 +54,9 @@ def more(p, sel):   # the employees page keeps its bulk actions under «المز
 def um(p, sel):
     if p.locator('#umenu').is_hidden(): p.click('#um')
     p.click(sel)
+def pick1(p):   # 0368: a new document opens without a party: take the first of the list, as the form used to
+    p.wait_for_selector('#dpt, #sf select[name=party], #pf select[name=party]', state='attached')
+    p.evaluate("(() => { const x = document.querySelector('#dpt, #sf select[name=party], #pf select[name=party]'), o = x && !x.value && [...x.options].find(o => o.value); if (o) { x.value = o.value; x.dispatchEvent(new Event('change', { bubbles: true })); } })()")
 def go(p, h): p.evaluate(f"location.hash='{h}'"); p.wait_for_timeout(350)
 def lang_open(p, code):   # the user menu can close while the page redraws after a language change: retry
     for i in range(5):
@@ -261,16 +264,16 @@ with sync_playwright() as pw:
     go(o, '#/parties/supplier'); o.click('#np'); o.fill('#dlg input[name=name]', 'شركة التوريدات'); o.fill('#dlg input[name=vat_no]', '310000000000013'); modal_ok(o)   # 0316: input VAT needs the supplier's VAT number
     go(o, '#/items'); o.click('#ni'); o.fill('#dlg input[name=name]', 'طابعة ليزر'); o.fill('#dlg input[name=sale_price]', '250'); modal_ok(o)
     # a bill not yet posted survives leaving the screen (this device, this account), and «ابدأ من جديد» clears it
-    go(o, '#/purchases/new'); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '321'); o.fill('#df input[name=ref]', 'DRAFT-1')
-    go(o, '#/home'); go(o, '#/purchases/new'); o.wait_for_selector('#ddraft')
+    go(o, '#/purchases/new'); pick1(o); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '321'); o.fill('#df input[name=ref]', 'DRAFT-1')
+    go(o, '#/home'); go(o, '#/purchases/new'); pick1(o); o.wait_for_selector('#ddraft')
     ok(o.input_value('#lb tr:nth-child(1) input[data-f=price]') == '321' and o.input_value('#df input[name=ref]') == 'DRAFT-1' and '321' in o.inner_text('#ts'), 'purchase bill: what was typed comes back after leaving the screen')
     o.click('#ddnew'); o.wait_for_function("!document.querySelector('#ddraft') && document.querySelector('#df input[name=ref]') && !document.querySelector('#df input[name=ref]').value", timeout=8000)
-    go(o, '#/purchases/new'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر')
+    go(o, '#/purchases/new'); pick1(o); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر')
     o.fill('#lb tr:nth-child(1) input[data-f=qty]', '10'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '100'); o.fill('#df input[name=ref]', 'S-77')
     o.click('#al'); o.select_option('#lb tr:nth-child(2) select[data-f=what]', label='5300 · الإيجار'); o.fill('#lb tr:nth-child(2) input[data-f=price]', '2000')
     ok(amt(o.inner_text('#tt')) == '3,450.00', 'purchase form total live = 3,450.00')
     o.click('#ds'); o.wait_for_selector('text=فاتورة مشتريات BIL-0001'); ok(True, 'purchase bill posted')
-    go(o, '#/sales/new'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=qty]', '20')
+    go(o, '#/sales/new'); pick1(o); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=qty]', '20')
     o.click('#ds'); o.wait_for_selector('#derr .err'); ok('الكمية المتوفرة' in o.inner_text('#derr'), 'cannot sell more than stock')
     o.fill('#lb tr:nth-child(1) input[data-f=qty]', '2'); ok(amt(o.inner_text('#tt')) == '575.00', 'sale price auto-filled, total 575.00')
     o.set_viewport_size({'width': 390, 'height': 844}); o.wait_for_timeout(200)
@@ -880,7 +883,7 @@ with sync_playwright() as pw:
 
     # ---------- sales cycle: quotation → order → delivery note → invoice ----------
     ok(all(inmenu(o, h) for h in ['#/quotes', '#/orders', '#/deliveries', '#/sales']), 'sales menu: quotations, orders, deliveries, invoices')
-    go(o, '#/quotes/new'); o.wait_for_selector('#sf'); o.select_option('#lb tr:nth-child(1) select[data-f=item]', label='IT-001 · طابعة ليزر')
+    go(o, '#/quotes/new'); pick1(o); o.wait_for_selector('#sf'); o.select_option('#lb tr:nth-child(1) select[data-f=item]', label='IT-001 · طابعة ليزر')
     o.fill('#lb tr:nth-child(1) input[data-f=qty]', '2'); o.fill('#lb tr:nth-child(1) input[data-f=disc]', '10'); o.fill('#lb tr:nth-child(1) input[data-f=desc]', 'مع كابل الشبكة')
     ok(amt(o.inner_text('#td')) == '50.00' and amt(o.inner_text('#tt')) == '517.50', 'quotation form: 10% line discount live (500 → 450 + VAT = 517.50) ' + o.inner_text('#tt'))
     o.fill('#sf textarea[name=terms]', 'الأسعار سارية 14 يوماً'); o.click('#ss'); o.wait_for_selector('#qac')
@@ -897,7 +900,7 @@ with sync_playwright() as pw:
     o.click('#page a[href^="#/orders/"]'); o.wait_for_selector('h1'); o.wait_for_timeout(300)
     ok('بانتظار التسليم' in o.inner_text('h1') and o.locator('#oin').count() == 0 and o.locator('#odl').count() == 1, 'fully invoiced order waits for delivery (not «مكتمل» yet); the undelivered unit can still be delivered ' + o.inner_text('h1') + str([o.locator('#oin').count(), o.locator('#odl').count()]))
     go(o, '#/orders'); o.wait_for_selector('#page tbody tr'); ok('50%' in o.inner_text('#page tbody') and '100%' in o.inner_text('#page tbody'), 'orders list shows delivery 50% / invoicing 100%')
-    o.set_viewport_size({'width': 390, 'height': 844}); go(o, '#/quotes/new'); o.wait_for_selector('#sf')
+    o.set_viewport_size({'width': 390, 'height': 844}); go(o, '#/quotes/new'); pick1(o); o.wait_for_selector('#sf')
     ok(o.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'quotation form fits a phone screen'); o.set_viewport_size({'width': 1280, 'height': 900})
 
     # ---------- purchase cycle: employee request → PO → goods receipt → supplier bill ----------
@@ -916,7 +919,7 @@ with sync_playwright() as pw:
     sqlx("update requests set status='approved' where id='" + rid + "'")
     ok(all(inmenu(o, h) for h in ['#/purchreq', '#/porders', '#/receipts', '#/purchases']), 'purchasing menu: requests, POs, receipts, bills')
     go(o, '#/purchreq'); o.wait_for_selector('#page a[href^="#/porders/new?req="]'); ok('حبر طابعة أسود' in o.inner_text('#page'), 'approved purchase request waits for a PO')
-    o.click('#page a[href^="#/porders/new?req="]'); o.wait_for_selector('#pf'); ok(o.input_value('#lb tr:nth-child(1) input[data-f=desc]') == 'حبر طابعة أسود', 'PO prefilled from the request lines')
+    o.click('#page a[href^="#/porders/new?req="]'); o.wait_for_selector('#pf'); pick1(o); ok(o.input_value('#lb tr:nth-child(1) input[data-f=desc]') == 'حبر طابعة أسود', 'PO prefilled from the request lines')
     o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '120')
     o.click('#ps'); o.wait_for_selector('#pprint'); ok('PO-0001' in o.inner_text('h1') and '690.00' in o.inner_text('#page'), 'purchase order PO-0001 saved (5 × 120 + VAT = 690)')
     txt = print_check(o, lambda: o.click('#pprint'), 'purchase order'); ok('Purchase Order' in txt and 'أمر شراء' in txt and 'Approved by' in txt, 'purchase order prints bilingual with approval signature')
@@ -1007,7 +1010,7 @@ with sync_playwright() as pw:
     go(o, '#/pricelists'); o.wait_for_selector('#pln'); o.click('#pln'); o.wait_for_selector('#dlg input[name=name]'); o.fill('#dlg input[name=name]', 'قائمة الجملة'); o.check('#dlg input[name=def]')
     o.select_option('#plr tr >> nth=0 >> [data-r=item]', pli); o.fill('#plr tr >> nth=0 >> [data-r=min]', '1'); o.fill('#plr tr >> nth=0 >> [data-r=price]', '77'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from price_lists l join price_list_rules r on r.list_id = l.id where l.name = 'قائمة الجملة' and l.is_default and r.price = 77") == '1', 'price lists: a default list with a special item price is saved')
-    go(o, '#/sales/new'); o.wait_for_selector('#lb select[data-f=what]'); o.select_option('#lb tr >> nth=0 >> select[data-f=what]', 'i:' + pli); o.wait_for_timeout(1200)
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#lb select[data-f=what]'); o.select_option('#lb tr >> nth=0 >> select[data-f=what]', 'i:' + pli); o.wait_for_timeout(1200)
     ok(o.input_value('#lb tr >> nth=0 >> [data-f=price]') == '77', 'price lists: the sales invoice takes the list price of the item')
     sqlx("delete from price_lists where name = 'قائمة الجملة'")
     sqlx("insert into employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, probation_end, basic, housing, transport) select id, '88123', 'موظف تجربة', true, 'm', 'مساعد', current_date - 60, current_date + 20, 5000, 1250, 0 from companies where name = 'شركة وعد التجريبية'")
@@ -1035,12 +1038,12 @@ with sync_playwright() as pw:
         ok(sql("select status || ':' || decided_online from sales_orders where id = '%s'" % qid) == 'converted:true' and sql("select count(*) from sales_orders where quote_id = '%s'" % qid) == '1',
            'quote link: the customer accepts without signing in and a sales order is created'); cq.close()
     else: ok(False, 'quote link: an open quotation exists to test')
-    go(o, '#/purchases/new'); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='5300 · الإيجار'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '1000'); o.fill('#df input[name=ref]', 'WHT-1')
+    go(o, '#/purchases/new'); pick1(o); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='5300 · الإيجار'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '1000'); o.fill('#df input[name=ref]', 'WHT-1')
     o.click('#ds'); o.wait_for_selector('#whtp'); o.click('#whtp'); o.wait_for_selector('#dlg select[name=t]'); o.select_option('#dlg select[name=t]', 'rent'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql("select rate::int || ':' || tax from wht_records order by created_at desc limit 1") == '5:57.50', 'withholding tax: rent at 5% held from the payment of a bill')
     go(o, '#/wht'); o.wait_for_selector('[data-wc]'); ok('57.50' in o.inner_text('#page'), 'withholding tax: the month statement lists it with its certificate')
     for ref in ('PR-1', 'PR-2'):
-        go(o, '#/purchases/new'); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='5300 · الإيجار'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '100'); o.fill('#df input[name=ref]', ref); o.click('#ds'); o.wait_for_timeout(900)
+        go(o, '#/purchases/new'); pick1(o); o.wait_for_selector('#lb tr:nth-child(1) select[data-f=what]'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='5300 · الإيجار'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '100'); o.fill('#df input[name=ref]', ref); o.click('#ds'); o.wait_for_timeout(900)
     go(o, '#/payrun'); o.wait_for_selector('#prgo')
     for ref in ('PR-1', 'PR-2'):
         bid = sql("select id from purchase_bills where supplier_ref = '%s'" % ref); o.check('[data-pb="%s"]' % bid)
@@ -1143,7 +1146,7 @@ with sync_playwright() as pw:
 
     # ---------- inventory: warehouses, transfers, counts, expiry, reorder ----------
     ok(all(inmenu(o, h) for h in ['#/items', '#/warehouses', '#/transfers', '#/counts', '#/expiry', '#/reorder']), 'inventory menu: items, warehouses, transfers, counts, expiry, reorder')
-    go(o, '#/sales/new'); o.wait_for_selector('#df'); ok(o.locator('#df select[name=warehouse]').count() == 0, 'single warehouse: no warehouse picker on documents')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#df'); ok(o.locator('#df select[name=warehouse]').count() == 0, 'single warehouse: no warehouse picker on documents')
     go(o, '#/warehouses'); o.wait_for_selector('#nw'); ok('المستودع الرئيسي' in o.inner_text('#page'), 'default main warehouse exists')
     o.click('#nw'); o.fill('#dlg input[name=code]', 'jed'); o.fill('#dlg input[name=name]', 'مستودع جدة'); o.fill('#dlg input[name=name_en]', 'Jeddah warehouse'); modal_ok(o); o.wait_for_timeout(500)
     ok('JED' in o.inner_text('#page') and 'مستودع جدة' in o.inner_text('#page'), 'second warehouse created')
@@ -1153,7 +1156,7 @@ with sync_playwright() as pw:
     o.click('#ts'); o.wait_for_selector('#tprint'); ok('TRF-0001' in o.inner_text('h1'), 'stock transfer TRF-0001 posted')
     txt = print_check(o, lambda: o.click('#tprint'), 'stock transfer'); ok('Stock Transfer Note' in txt and 'مستودع جدة' in txt, 'transfer note prints bilingual with both warehouses')
     go(o, '#/items'); o.wait_for_selector('#page tbody tr'); ok('مستودع جدة' in o.inner_text('#page'), 'items list shows quantity per warehouse')
-    go(o, '#/sales/new'); o.wait_for_selector('#df select[name=warehouse]'); ok(True, 'with two warehouses the sales invoice asks which one to issue from')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#df select[name=warehouse]'); ok(True, 'with two warehouses the sales invoice asks which one to issue from')
     go(o, '#/counts'); o.wait_for_selector('#nc'); o.click('#nc'); modal_ok(o); o.wait_for_selector('#cpost')
     ok('STC-0001' in o.inner_text('h1'), 'stock count sheet STC-0001 opened')
     row = o.locator('tr[data-l]', has_text='IT-001'); sysq = float(row.locator('td').nth(1).inner_text()); row.locator('[data-c]').fill(str(int(sysq) - 1))
@@ -1171,7 +1174,7 @@ with sync_playwright() as pw:
     ok(all(inmenu(o, h) for h in ['#/bankrec', '#/assets', '#/costcenters', '#/budgets', '#/periods']), 'finance menu: bank reconciliation, fixed assets, cost centers, budgets, period closing')
     go(o, '#/costcenters'); o.wait_for_selector('#nc'); o.click('#nc'); o.fill('#dlg input[name=code]', 'ruh'); o.fill('#dlg input[name=name]', 'فرع الرياض'); o.fill('#dlg input[name=name_en]', 'Riyadh branch'); modal_ok(o); o.wait_for_timeout(600)
     ok('RUH' in o.inner_text('#page') and 'فرع الرياض' in o.inner_text('#page'), 'cost center RUH created')
-    go(o, '#/sales/new'); o.wait_for_selector('#df select[name=cost_center]'); o.select_option('#df select[name=cost_center]', label='RUH · فرع الرياض')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#df select[name=cost_center]'); o.select_option('#df select[name=cost_center]', label='RUH · فرع الرياض')
     o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '1000'); o.click('#ds'); o.wait_for_timeout(1500)
     ok(int(sql(f"select count(*) from journal_lines l join cost_centers c on c.id=l.cost_center_id where c.code='RUH' and l.account_code like '4%'")) >= 1, 'sales invoice tags its revenue line with the cost center ' + o.inner_text('#page')[:200])
     ok('RUH' in o.inner_text('#page'), 'invoice page shows its cost center')
@@ -1208,7 +1211,7 @@ with sync_playwright() as pw:
     ok(all(inmenu(o, h) for h in ['#/cheques', '#/petty', '#/currencies', '#/opening']), 'finance menu: cheques, petty cash, currencies, opening balances')
     go(o, '#/currencies'); o.wait_for_selector('#ncu'); o.click('#ncu'); o.fill('#dlg input[name=code]', 'USD'); o.fill('#dlg input[name=name]', 'دولار أمريكي'); o.fill('#dlg input[name=name_en]', 'US dollar'); o.fill('#dlg input[name=rate]', '3.75'); modal_ok(o); o.wait_for_timeout(500)
     ok('USD' in o.inner_text('#page') and '3.75' in o.inner_text('#page'), 'currency USD added at 3.75')
-    go(o, '#/sales/new'); o.wait_for_selector('#dcur'); o.select_option('#dcur', 'USD'); o.wait_for_timeout(150)
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#dcur'); o.select_option('#dcur', 'USD'); o.wait_for_timeout(150)
     ok(o.input_value('#dfx') == '3.75', 'choosing a currency fills its current rate')
     o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '100'); o.wait_for_timeout(150)
     ok(amt(o.inner_text('#tsar')) == '431.25', 'the form shows the riyal equivalent (115 USD × 3.75)')
@@ -1218,7 +1221,7 @@ with sync_playwright() as pw:
     ok(o.locator('#chq').count() == 0, 'no cheque button on a foreign-currency invoice')
     o.click('#pay'); o.wait_for_selector('#dlg input[name=fx]'); o.fill('#dlg input[name=rate]', '3.8'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql("select (sum(credit-debit))::text from journal_lines where account_code='4950'") == '5.75', 'collecting at 3.80 books a 5.75 exchange gain')
-    go(o, '#/sales/new'); o.wait_for_selector('#df'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '400'); o.click('#ds'); o.wait_for_selector('#chq')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#df'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '400'); o.click('#ds'); o.wait_for_selector('#chq')
     o.click('#chq'); o.wait_for_selector('#dlg input[name=cheque_no]'); ok(o.input_value('#cqa') == '460', 'cheque form prefilled with the invoice balance')
     o.fill('#dlg input[name=cheque_no]', '778899'); o.fill('#dlg input[name=bank]', 'البنك الأهلي'); modal_ok(o); o.wait_for_timeout(700)
     ok('مسدد' in o.inner_text('#page') or o.locator('#pay').count() == 0, 'the cheque settles the invoice')
@@ -1533,13 +1536,13 @@ with sync_playwright() as pw:
     modal_ok(o); o.wait_for_timeout(500)
     ok(sql("select terms_days||'|'||credit_limit||'|'||email from parties where name='مؤسسة الحد الائتماني'") == '30|100.00|ar@client.test', 'customer terms, credit limit and email saved')
     ok('30' in o.inner_text('#page') and '100.00' in o.inner_text('#page'), 'customer list shows payment terms and credit limit')
-    go(o, '#/sales/new'); o.wait_for_selector('#dpt'); o.select_option('#dpt', label='مؤسسة الحد الائتماني'); o.wait_for_timeout(700)
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#dpt'); o.select_option('#dpt', label='مؤسسة الحد الائتماني'); o.wait_for_timeout(700)
     due = sql("select (current_date + 30)::text"); ok(o.input_value('#ddu') == due, 'due date follows the customer payment terms (+30 days)')
     ok('حد الائتمان' in o.inner_text('#pcr') and '100.00' in o.inner_text('#pcr'), 'invoice form shows the customer balance and credit limit')
     go(o, '#/parties/customer'); o.locator('#page tbody tr', has_text='مؤسسة الحد الائتماني').first.click(); o.wait_for_selector('#dlg input[name=active]')
     o.uncheck('#dlg input[name=active]'); modal_ok(o); o.wait_for_timeout(500)
     ok('موقوف' in o.inner_text('#page'), 'inactive customer flagged in the list')
-    go(o, '#/sales/new'); o.wait_for_selector('#dpt'); ok('مؤسسة الحد الائتماني' not in o.inner_text('#dpt'), 'inactive customer not offered on a new invoice')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#dpt'); ok('مؤسسة الحد الائتماني' not in o.inner_text('#dpt'), 'inactive customer not offered on a new invoice')
     go(o, '#/parties/customer'); o.click('#pim'); o.wait_for_selector('#ptpl')
     cf = os.path.join(tempfile.mkdtemp(), 'cust.csv'); open(cf, 'w', encoding='utf-8').write('الاسم,المدينة,مدة السداد (يوم),الرقم الضريبي\nشركة العميل المستورد,الدمام,15,\nعميل خطأ,جدة,abc,\n')
     o.set_input_files('#pimf', cf); o.wait_for_selector('#pimp .err'); ok('مدة السداد أرقام فقط' in o.inner_text('#pimp'), 'customer import shows row errors before saving')
@@ -2030,7 +2033,7 @@ with sync_playwright() as pw:
     go(o, '#/items'); o.locator('#page tbody tr', has_text='طابعة ليزر').click(); o.wait_for_selector('#dlg input[name=barcode]')
     o.fill('#dlg input[name=barcode]', '6281234567890'); o.fill('#dlg input[name=category]', 'أجهزة'); o.fill('#dlg input[name=purchase_price]', '100'); modal_ok(o); o.wait_for_timeout(400)
     ok(sql("select barcode||'|'||category||'|'||purchase_price||'|'||vat_rate from items where name='طابعة ليزر'") == '6281234567890|أجهزة|100.00|15.00', 'item barcode, category, purchase price saved')
-    go(o, '#/sales/new'); o.wait_for_selector('#dbc'); o.fill('#dbc', '6281234567890'); o.press('#dbc', 'Enter'); o.wait_for_timeout(300)
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#dbc'); o.fill('#dbc', '6281234567890'); o.press('#dbc', 'Enter'); o.wait_for_timeout(300)
     ok(amt(o.inner_text('#tt')) == '287.50', 'scanning a barcode adds the item with its price and VAT (287.50)')
     o.fill('#dbc', '6281234567890'); o.press('#dbc', 'Enter'); o.wait_for_timeout(300); ok(amt(o.inner_text('#tt')) == '575.00', 'scanning again adds one more of the same item')
     o.fill('#dbc', '000000'); o.press('#dbc', 'Enter'); ok('لا يوجد صنف' in o.inner_text('#dbm'), 'unknown barcode reported')
@@ -2414,7 +2417,7 @@ with sync_playwright() as pw:
     go(o, '#/projects/' + prj_id + '?t=plan'); o.wait_for_selector('.kcard'); o.locator('.kcard', has_text='مهمة السحب').drag_to(o.locator('.kcol[data-col=doing]')); o.wait_for_timeout(700)
     ok(sql("select status from project_tasks where title = 'مهمة السحب'") == 'doing', 'Kanban: dragging a card changes the task status')
     pcc, pms = sql("select cost_center_id::text from projects where id = '" + prj_id + "'"), sql("select id from project_milestones where project_id = '" + prj_id + "' limit 1")
-    go(o, '#/porders/new'); o.wait_for_selector('#pf select[name=cost_center]'); o.select_option('#pf select[name=cost_center]', pcc); o.wait_for_selector('#pf select[name=milestone]'); o.select_option('#pf select[name=milestone]', pms)
+    go(o, '#/porders/new'); pick1(o); o.wait_for_selector('#pf select[name=cost_center]'); o.select_option('#pf select[name=cost_center]', pcc); o.wait_for_selector('#pf select[name=milestone]'); o.select_option('#pf select[name=milestone]', pms)
     o.select_option('#lb tr:nth-child(1) select[data-f=what]', 'a:5500'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '75'); o.click('#ps'); o.wait_for_url(re.compile(r'#/porders/[0-9a-f-]{36}'))
     ok(sql("select count(*) from purchase_orders where cost_center_id = '" + pcc + "' and milestone_id = '" + pms + "'") == '1', 'purchase order: the project and milestone are saved')
     go(e, '#/mypetty'); e.wait_for_selector('#mpc'); e.click('#mpc'); e.wait_for_selector('#pcl'); e.fill('#pcl tr:nth-child(1) [data-k=desc]', 'نقل مواد'); e.fill('#pcl tr:nth-child(1) [data-k=amount]', '40'); e.fill('#pcl tr:nth-child(1) [data-k=ref]', 'R-9'); modal_ok(e); e.wait_for_timeout(600)
@@ -2449,7 +2452,7 @@ with sync_playwright() as pw:
     ok(sql("select p.name||'|'||o.total from purchase_orders o join parties p on p.id=o.party_id join rfqs r on r.po_id=o.id where r.title='توريد طابعات للفرع'") == 'مورد العروض الثاني|310.50', 'awarding the cheapest offer creates its purchase order')
     go(o, '#/items'); o.locator('#page tbody tr', has_text='طابعة ليزر').click(); o.wait_for_selector('#iua')
     o.fill('#iun', 'كرتون'); o.fill('#iuf', '6'); o.fill('#iub', '6281234500006'); o.click('#iua'); o.wait_for_function("() => (document.querySelector('#iul') || {}).innerText.includes('كرتون')", timeout=5000); ok('كرتون' in o.inner_text('#iul'), 'extra unit added to the item'); o.click('#mx')
-    go(o, '#/sales/new'); o.wait_for_selector('#ddraft'); ok(amt(o.inner_text('#tt')) == '575.00', 'an unposted invoice left earlier comes back with its lines (575.00)')
+    go(o, '#/sales/new'); pick1(o); o.wait_for_selector('#ddraft'); ok(amt(o.inner_text('#tt')) == '575.00', 'an unposted invoice left earlier comes back with its lines (575.00)')
     o.click('#ddnew'); o.wait_for_function("() => !document.querySelector('#ddraft') && document.querySelector('#dbc')")
     o.fill('#dbc', '6281234500006'); o.press('#dbc', 'Enter'); o.wait_for_timeout(300)
     ok(amt(o.inner_text('#tt')) == '1,725.00', 'scanning a carton barcode adds 6 pieces (1,725.00)')
@@ -3805,7 +3808,7 @@ with sync_playwright() as pw:
     g8.click('[data-pg="50"]'); wf8(g8, "document.querySelector('#page tbody').innerText.includes('Z060')"); g8.fill('#page [data-pgq] input', '6281000000014'); g8.press('#page [data-pgq] input', 'Enter'); wf8(g8, "document.querySelector('[data-pgt]') && document.querySelector('[data-pgt]').innerText === '1'"); ok('كأس زجاج' in g8.inner_text('#page tbody'), 'items (0308): the server finds one by its barcode')
     g8.locator('#page tbody tr').first.click(); g8.wait_for_selector('#dlg select[name=qc_hold]'); ok('متوسط مرجح للمنشأة' in g8.inner_text('#dlg'), 'items (0308): the card says how the item is costed'); g8.click('#mx')
     # an order in dollars, received by scanning, billed at the supplier's own price
-    go(g8, '#/porders/new'); g8.wait_for_selector('#pf select[name=currency]'); g8.select_option('#pf select[name=party]', label='مورد الصين 308'); g8.select_option('#pf select[name=currency]', 'USD'); wf8(g8, "+document.querySelector('[name=fx_rate]').value === 3.75")
+    go(g8, '#/porders/new'); pick1(g8); g8.wait_for_selector('#pf select[name=currency]'); g8.select_option('#pf select[name=party]', label='مورد الصين 308'); g8.select_option('#pf select[name=currency]', 'USD'); wf8(g8, "+document.querySelector('[name=fx_rate]').value === 3.75")
     g8.select_option('#lb tr:nth-child(1) select[data-f=what]', 'i:' + it8['GLS-1']); g8.fill('#lb tr:nth-child(1) input[data-f=qty]', '100'); g8.fill('#lb tr:nth-child(1) input[data-f=price]', '1.255'); ok('125.50 USD' in g8.inner_text('.dtot') and '470.63' in amt(g8.inner_text('.dtot')), 'foreign order (0308): the total in dollars, and about how much in riyals'); g8.click('#ps'); g8.wait_for_url(re.compile(r'#/porders/[0-9a-f-]{36}'))
     g8.wait_for_selector('#prc'); po8 = sql("select id from public.purchase_orders where company_id = '%s'" % c8); ok('USD' in g8.inner_text('#page') and sql("select fx_total || ' ' || total from public.purchase_orders where id = '%s'" % po8) == '125.50 470.63', 'foreign order (0308): shown in its currency, kept in riyals')
     go(s8, '#/porders/' + po8); s8.wait_for_selector('#prc'); s8.click('#prc'); s8.wait_for_selector('#prs')
@@ -4101,7 +4104,7 @@ with sync_playwright() as pw:
     go(g10, '#/salesset'); g10.wait_for_selector('#s9gs'); g10.select_option('#s9g select[name=price_dec]', '4'); g10.select_option('#s9g select[name=credit_at]', 'order'); g10.click('#s9gs'); g10.wait_for_timeout(700)
     ok(sql("select price_dec || ' ' || credit_at from public.sales_settings where company_id = '%s'" % c10) == '4 order', 'settings (0310): saved for the company')
     # an order over the limit: the panel warns, the save stops, the finance manager approves in writing, then it saves
-    go(k10, '#/orders/new'); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cu10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=qty]', '6'); k10.fill('#lb [data-f=price]', '100.1234')
+    go(k10, '#/orders/new'); pick1(k10); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cu10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=qty]', '6'); k10.fill('#lb [data-f=price]', '100.1234')
     wf10(k10, "document.querySelector('#scr').innerText.includes('يتجاوز حد الائتمان')"); ok(k10.get_attribute('#lb [data-f=price]', 'step') == '0.0001', 'price decimals (0310): the price field takes four decimals')
     k10.click('#ss'); wf10(k10, "document.querySelector('#serr').innerText.includes('تجاوز حد الائتمان')"); ok(int(sql("select count(*) from public.sales_orders where company_id = '%s' and kind = 'order'" % c10)) == 0, 'credit (0310): the salesperson cannot save an order above the limit')
     go(g10, '#/creditlog'); g10.wait_for_selector('#s9cn'); g10.click('#s9cn'); g10.select_option('#dlg select[name=p]', cu10); modal_ok(g10); g10.wait_for_selector('#dlg input[name=cap]'); g10.fill('#dlg input[name=cap]', '1000'); g10.fill('#dlg textarea[name=r]', 'عميل قديم ودفعة مقدمة الأسبوع القادم'); modal_ok(g10)
@@ -4142,7 +4145,7 @@ with sync_playwright() as pw:
     ok(not bad23, 'sales (0323): the screens open %s' % bad23)
     go(g10, '#/priceappr?t=rules'); g10.wait_for_selector('#s7vpr'); g10.fill('#s7vpr input[name=disc_limit]', '10'); g10.click('#s7vpr button.pri'); g10.wait_for_timeout(700)
     ok(sql("select disc_limit from public.sales_price_rules where company_id = '%s'" % c10) == '10.00', 'price rules (0323): the discount limit is saved from its screen')
-    go(k10, '#/quotes/new'); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cc10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=price]', '100'); k10.fill('#lb [data-f=disc]', '25')
+    go(k10, '#/quotes/new'); pick1(k10); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cc10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=price]', '100'); k10.fill('#lb [data-f=disc]', '25')
     wf10(k10, "document.querySelector('#spw').innerText.includes('خصم فوق الحد')"); k10.click('#ss'); wf10(k10, "/#\\/quotes\\/[0-9a-f-]{36}$/.test(location.hash)")
     q23 = k10.evaluate("location.hash.split('/')[2]"); ok(sql("select price_appr from public.sales_orders where id = '%s'" % q23) == 'pending', 'price rules (0323): the form warned and the quote waits for approval')
     go(g10, '#/priceappr'); g10.wait_for_selector('[data-pa]'); g10.click('[data-pa]'); modal_ok(g10); g10.wait_for_timeout(700)
@@ -4550,7 +4553,7 @@ with sync_playwright() as pw:
     # no connection: the label waits on the device and posts the same total
     g57.context.route(re.compile(r'.*/rest/v1/rpc/pos_sale.*'), lambda r: r.abort()); g57.fill('#psc', bp57); g57.press('#psc', 'Enter'); g57.click('#pok'); wf57("offQ().length === 1 && offQ()[0].doc.lines[0].bc")
     g57.context.unroute(re.compile(r'.*/rest/v1/rpc/pos_sale.*')); g57.evaluate("offFlush(true)"); wf57("offQ().length === 0"); ok(sql("select string_agg(total::text, ',' order by created_at) from public.sales_invoices where company_id = '%s'" % c57) == '276.50,37.03', 'scale (0357): a label sold without a connection posts its printed price')
-    go(g57, '#/sales/new'); g57.wait_for_selector('#dbc'); g57.fill('#dbc', bp57); g57.press('#dbc', 'Enter'); g57.fill('#dbc', bw57); g57.press('#dbc', 'Enter'); wf57("document.querySelectorAll('#lb tr').length === 2"); ok('122.25' in g57.inner_text('#tt'), 'scale (0357): the invoice form reads both labels ' + g57.inner_text('#tt'))
+    go(g57, '#/sales/new'); pick1(g57); g57.wait_for_selector('#dbc'); g57.fill('#dbc', bp57); g57.press('#dbc', 'Enter'); g57.fill('#dbc', bw57); g57.press('#dbc', 'Enter'); wf57("document.querySelectorAll('#lb tr').length === 2"); ok('122.25' in g57.inner_text('#tt'), 'scale (0357): the invoice form reads both labels ' + g57.inner_text('#tt'))
     g57.click('#ds'); wf57("/#\\/sales\\/[0-9a-f-]{30}/.test(location.hash)"); ok(sql("select count(*) from public.sales_invoices where company_id = '%s' and total = 122.25" % c57) == '1', 'scale (0357): ... and posts them')
     g57.evaluate("""async c => { const [w] = await db.get('warehouses', { company_id: 'eq.' + c }); location.hash = '#/counts/' + await db.rpc('count_open', { p_company: c, p_wh: w.id, p_note: null, p_blind: false, p_counters: null }); }""", c57); g57.wait_for_selector('#cscan'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter')
     ok(g57.input_value('tr[data-it] [data-c]') == '2.47', 'scale (0357): a count adds the weight on the label')
@@ -5099,6 +5102,98 @@ with sync_playwright() as pw:
     o66.reload(); o66.wait_for_selector('#nav', state='attached', timeout=25000); o66.evaluate('drawBell()'); o66.wait_for_timeout(1500); ok(not [x for x in bad66 if 'price_pending' in x], 'stage (0366): an accountant\'s home asks nothing it is refused'); sqlx(f"update members set role='owner' where company_id='{c66}' and role='accountant'")
     ok(not o66.errors, 'stage (0366): no page errors ' + '; '.join(o66.errors)[:300]); o66.context.close()
     # ---------- 0366 END ----------
+    # ---------- 0368 START: finance, sales and stock findings of the trial company (own company; typing goes through the keyboard) ----------
+    shots68 = os.environ.get('SHOTS68')
+    def shot68(p, n):
+        if shots68: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots68, n + '.png'), full_page=False)
+    def wf68(p, js, t=12000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+    def in68(p, mail, h='#/home'): p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
+    g68 = new_page(b); signup(g68, 'fin368@test.sa'); g68.wait_for_selector('#cf', timeout=45000)
+    c68 = g68.evaluate("db.rpc('create_company', { p_name: 'منشأة المالية 368', p_vat: '300000000036803', p_cr: '1010036801' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr','finance','sales','purch','stock','proj'], plan='enterprise', max_employees=5000 where company_id='{c68}'")
+    g68.evaluate("LS.set('waad.cid', '%s')" % c68); in68(g68, '')
+    d68 = g68.evaluate("""async () => { const c = S.cid, day = n => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+      await db.rpc('opening_post', { p_company: c, p_date: day(20), p_rows: [{ t: 'acc', a: '1110', d: 2000 }, { t: 'acc', a: '1120', d: 50000 }, { t: 'cust', name: 'عميل أ 368', amount: 1000 }], p_to_equity: true });
+      const p = async (kind, name, x) => (await db.ins('parties', Object.assign({ company_id: c, kind, name }, x)))[0].id, it = async (code, name, type, price) => (await db.ins('items', { company_id: c, code, name, type, sale_price: price }))[0].id;
+      const r = { a: (await db.get('parties', { company_id: 'eq.' + c, name: 'eq.عميل أ 368' }))[0].id, b: await p('customer', 'عميل ب 368', { district: 'حي النرجس', city: 'الرياض' }), s: await p('supplier', 'مورد 368'), x: await p('supplier', 'مورد ألمانيا 368', { country: 'DE' }) };
+      r.srv = await it('S368', 'خدمة 368', 'service', 100); r.pen = await it('P368', 'قلم 368', 'stock', 50); await db.ins('currencies', { company_id: c, code: 'USD', name: 'دولار', rate: 3.75 });
+      await db.rpc('stock_adjust', { p_company: c, p_item: r.pen, p_date: day(1), p_qty: 100, p_unit_cost: 20, p_reason: 'رصيد أول', p_opening: true });
+      r.inv = await db.rpc('post_sales_invoice_wh', { p_company: c, p_doc: { party: r.b, date: day(2), lines: [{ item: r.srv, qty: 1, price: 100, vat: 15 }] } });
+      r.pay = await db.rpc('record_payment', { p_company: c, p_doc: { direction: 'in', party: r.b, invoice: r.inv, amount: 115, date: day(1), account: '1120' } });
+      r.po = await db.rpc('po_save_wh', { p_company: c, p_doc: { party: r.s, date: day(1), lines: [{ item: r.pen, qty: 5, price: 20, vat: 0 }] } }); r.link = await db.rpc('portal_link_get', { p_party: r.a }); return r; }""")
+    # B5: numbers typed with Arabic digits, at the caret, over the selection
+    go(g68, '#/purchases/new'); g68.wait_for_selector('#dpt'); ok(g68.input_value('#dpt') == '', 'finance (0368): a new bill opens without a supplier chosen')
+    px68 = '#lb tr:nth-child(1) input[data-f=price]'; qx68 = '#lb tr:nth-child(1) input[data-f=qty]'
+    def typed68(sel, keys, before=None):
+        g68.click(sel); g68.keyboard.press('ControlOrMeta+a'); g68.keyboard.press('Backspace')
+        if before: before()
+        for k in keys: g68.keyboard.insert_text(k)
+        return g68.input_value(sel)
+    got68 = {k: typed68(px68, k) for k in ['٥٢٫٥', '٥٢.٥', '٥٢,٥', '٥٢،٥', '52,5', '٧٥٫٩٥', '١٠٠٫٧٥', '۵۲٫۵', '1,234.50', '١٬٢٣٤٫٥']}
+    want68 = {'٥٢٫٥': 52.5, '٥٢.٥': 52.5, '٥٢,٥': 52.5, '٥٢،٥': 52.5, '52,5': 52.5, '٧٥٫٩٥': 75.95, '١٠٠٫٧٥': 100.75, '۵۲٫۵': 52.5, '1,234.50': 1234.5, '١٬٢٣٤٫٥': 1234.5}
+    ok(all(float(got68[k] or 0) == v for k, v in want68.items()), 'numbers (0368): Arabic and Persian digits with every decimal and thousands sign: ' + json.dumps(got68, ensure_ascii=False))
+    typed68(px68, '٥٢٫٥'); ok(amt(g68.inner_text('#lb tr:nth-child(1) [data-amt]')) == '52.50', 'numbers (0368): the line follows')
+    g68.click(qx68); g68.keyboard.press('ControlOrMeta+a'); [g68.keyboard.insert_text(k) for k in '٢٠']; ok(g68.input_value(qx68) == '20', 'numbers (0368): typed over the selected 1: 20, not 120')
+    g68.keyboard.press('ArrowLeft'); g68.keyboard.press('Home'); g68.keyboard.insert_text('٣'); ok(g68.input_value(qx68) == '320', 'numbers (0368): in front of the caret: 320')
+    g68.click(px68); g68.keyboard.press('ControlOrMeta+a'); g68.keyboard.insert_text('١٬٢٣٤٫٥٠ ر.س'); ok(float(g68.input_value(px68)) == 1234.5, 'numbers (0368): pasted with its currency')
+    g68.fill('#df input[name=note]', ''); g68.click('#df input[name=note]'); [g68.keyboard.insert_text(k) for k in '٥،٥ متر']; ok(g68.input_value('#df input[name=note]') == '5،5 متر', 'numbers (0368): a text box keeps its commas')
+    # B2, B20: ten thousand at five cents
+    g68.click('#ds'); g68.wait_for_selector('#derr .err'); ok('اختر المورد' in g68.inner_text('#derr'), 'finance (0368): and asks for the supplier')
+    g68.select_option('#dpt', d68['s']); g68.select_option('#dcur', 'USD'); wf68(g68, "+document.querySelector('#dfx').value === 3.75"); g68.select_option('#lb select[data-f=what]', 'a:5300'); g68.fill(qx68, '10000'); g68.fill(px68, '0.05'); g68.select_option('#lb select[data-f=vat]', '0')
+    ok('500.00 USD' in g68.inner_text('#tt') and amt(g68.inner_text('#tsar')) == '1,875.00', 'currency (0368): the form in dollars, and 1,875.00 riyals'); shot68(g68, 'fx_form')
+    g68.click('#ds'); g68.wait_for_selector('#dprint'); ok('1,875.00' in g68.inner_text('#dcard') and '1,900' not in g68.inner_text('#dcard') and '0.05 USD' in g68.inner_text('#dcard'), 'currency (0368): and the posted bill says the same'); shot68(g68, 'fx_bill')
+    t68 = print_check(g68, lambda: g68.click('#dprint'), 'currency (0368): the bill') if 'print_check' in globals() or 'print_check' in locals() else ''
+    # B15: a supplier abroad
+    go(g68, '#/purchases/new'); g68.wait_for_selector('#dpt'); g68.select_option('#dpt', d68['x']); g68.wait_for_selector('#dft:not([hidden])'); g68.select_option('#lb select[data-f=what]', 'a:5300'); g68.fill(px68, '2500'); g68.select_option('#lb select[data-f=vat]', '0'); g68.click('#ds'); g68.wait_for_selector('#derr .err')
+    ok('خدمة أو بضاعة' in g68.inner_text('#derr'), 'tax (0368): a bill from abroad asks what it is'); g68.select_option('#df select[name=treat]', 'rc'); g68.click('#ds'); g68.wait_for_selector('#dprint')
+    ok(sql(f"select vat_treat||' '||rc_vat from purchase_bills where company_id='{c68}' and party_id='{d68['x']}'") == 'rc 375.00', 'tax (0368): a service: 375.00 by reverse charge')
+    # B1, B23: a voucher cancelled from the invoice
+    go(g68, '#/sales/' + d68['inv']); g68.wait_for_selector('#dpays'); ok(g68.locator('#vd').count() == 0, 'voucher (0368): a paid invoice is not cancelled')
+    g68.click('#dpays tbody tr'); g68.wait_for_selector('#pvx'); ok('البنك' in g68.inner_text('#dlg'), 'voucher (0368): it opens from its invoice, the account by name'); shot68(g68, 'voucher'); g68.click('#pvx'); g68.wait_for_selector('#dlg textarea[name=r]'); g68.fill('#dlg textarea[name=r]', 'سُجل على عميل آخر'); shot68(g68, 'voucher_void'); modal_ok(g68)
+    g68.wait_for_selector('#vd', timeout=10000); tx68 = g68.inner_text('#page'); ok('ملغى' in tx68 and 'سند إلغاء' in tx68 and '115.00' in g68.inner_text('#dcard'), 'voucher (0368): cancelled with a reason, both shown, the invoice is due again'); shot68(g68, 'invoice_after')
+    go(g68, '#/payments'); g68.wait_for_selector('#page tbody tr'); ok(g68.locator('#page tbody tr').count() == 2 and 'النوع' in g68.inner_text('#page thead'), 'voucher (0368): the list shows both'); shot68(g68, 'payments')
+    g68.locator('#page tbody tr', has_text='ملغى').first.click(); g68.wait_for_selector('#pvd'); ok('سُجل على عميل آخر' in g68.inner_text('#pvd') and g68.locator('#pvx').count() == 0, 'voucher (0368): the cancelled one says why and is not cancelled twice')
+    g68.evaluate("window.print = () => { window._pr = document.getElementById('printarea').innerText; }"); g68.click('#pvp'); wf68(g68, 'window._pr'); pr68 = g68.evaluate('window._pr'); ok('سند قبض' in pr68 and 'مائة وخمسة عشر' in pr68 and 'VOID' in pr68, 'voucher (0368): printed with the amount in words and marked cancelled'); g68.evaluate("document.getElementById('dlg').close()")
+    # B9: the first year's cash flow
+    go(g68, '#/reports?r=cf'); wf68(g68, "document.querySelector('#page').innerText.includes('النقدية آخر الفترة')"); cf68 = amt(g68.inner_text('#page')); ok('52,000.00' in cf68 and '-52,000' not in cf68, 'cash flow (0368): the first year opens with the opening balances'); shot68(g68, 'cashflow')
+    # B4: the till's limit; B8: the dashboard
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) values ('{c68}', '6801', 'كاشير 368', '2025-01-01', 4000)")
+    def staff68(mail, role, perms):
+        p = new_page(b); signup(p, mail)
+        for _ in range(60):
+            if p.evaluate("!!(S.session && S.session.access_token)"): break
+            p.wait_for_timeout(250)
+        u = p.evaluate('S.session.user.id'); sqlx(f"insert into members(company_id, user_id, role) values ('{c68}', '{u}', '{role}')")
+        for x in perms: sqlx(f"insert into member_perms(company_id, user_id, perm) values ('{c68}', '{u}', '{x}')")
+        in68(p, mail); return p
+    s68 = staff68('cash368@test.sa', 'accountant', ['sales', 'mkt', 'items'])
+    ok('محاسب' not in s68.inner_text('.cname') and 'المبيعات' in s68.inner_text('.cname'), 'role (0368): a sales representative is not called an accountant')
+    go(s68, '#/pos'); s68.wait_for_selector('#pob'); s68.click('#pob'); s68.wait_for_selector('#pdall'); s68.click('#pgrid [data-i]'); s68.wait_for_selector('#pcart [data-d]')
+    s68.click('#pdall'); [s68.keyboard.insert_text(k) for k in '15']; s68.wait_for_timeout(200); box68 = s68.input_value('#pdall'); ok(box68 == '10' and '10%' in s68.inner_text('#pcart [data-d]'), 'till (0368): 15 over a limit of 10: the box and the cart both say 10'); shot68(s68, 'till')
+    # B3: the list price and the lists
+    go(s68, '#/items'); s68.wait_for_selector('#page tbody tr'); s68.locator('#page tbody tr', has_text='خدمة 368').first.click(); s68.wait_for_selector('#dlg input[name=sale_price]'); ok(s68.locator('#dlg input[name=sale_price][readonly]').count() == 1 and s68.locator('[data-plock]').count() == 1, 'price (0368): who sells sees the list price and does not change it')
+    s68.fill('#dlg input[name=unit]', 'ساعة'); modal_ok(s68); s68.wait_for_timeout(500); ok(sql(f"select unit||' '||sale_price from items where id='{d68['srv']}'") == 'ساعة 100.0000', 'price (0368): the rest of the card is saved')
+    go(s68, '#/pricelists'); s68.wait_for_selector('[data-plno]'); ok(s68.locator('#pln').count() == 0, 'price (0368): and makes no price list')
+    # B10: the storekeeper sees and prints his receipt
+    k68 = staff68('store368@test.sa', 'storekeeper', ['stock', 'stockadj', 'items'])
+    go(k68, '#/porders/' + d68['po']); k68.wait_for_selector('#prc'); k68.click('#prc'); k68.wait_for_selector('#dlg input[name^=r_]'); modal_ok(k68); k68.wait_for_selector('#gprint', timeout=10000)
+    ok('هذه الصفحة' not in k68.inner_text('#page') and 'مورد 368' in k68.inner_text('#page'), 'receipt (0368): the storekeeper lands on his receipt, with the supplier on it'); shot68(k68, 'grn')
+    go(k68, '#/items'); k68.wait_for_selector('#page tbody tr'); hr68 = k68.evaluate("[...document.querySelectorAll('.ctabs a')].map(a => a.getAttribute('href'))"); bad68 = []
+    for h in hr68:
+        go(k68, h); k68.wait_for_timeout(700)
+        if 'هذه الصفحة ل' in k68.inner_text('#page'): bad68.append(h)
+    ok(not bad68, 'tabs (0368): no tab leads to a refusal ' + ' '.join(bad68))
+    # B6, B21: the customer's link on a small phone
+    q68 = new_page(b, mobile=True); q68.set_viewport_size({'width': 360, 'height': 740}); q68.goto(BASE + '/waad-app.html#/portal/' + d68['link']); q68.reload(); q68.wait_for_selector('.portal .kpi'); q6 = amt(q68.inner_text('.portal'))
+    ok('1,000.00' in q6 and 'رصيد سابق' in q6 and q68.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), 'customer link (0368): the opening balance is there, and the page fits 360 px'); shot68(q68, 'portal360')
+    # B16, B29: the manual entry
+    go(g68, '#/journal'); g68.wait_for_selector('#nj'); g68.click('#nj'); g68.wait_for_selector('#jl'); g68.fill('#dlg input[name=memo]', 'قيد فحص 368'); g68.fill('#dlg input[name=date]', '2020-01-01')
+    for i, (a, k) in enumerate((('5300', 'd'), ('1110', 'c')), 1): g68.select_option(f'#jl tr:nth-child({i}) [data-a]', a); g68.fill(f'#jl tr:nth-child({i}) [data-{k}]', '10')
+    g68.click('#mok'); g68.wait_for_selector('#merr .err, #merr:not(:empty)'); ok('الأرصدة الافتتاحية' in g68.inner_text('#merr'), 'journal (0368): a date before the opening balances is refused in words'); g68.fill('#jl tr:nth-child(2) [data-c]', '-10'); g68.click('#mok'); g68.wait_for_timeout(300)
+    ok('السطر 2' in g68.inner_text('#merr'), 'journal (0368): a wrong number is named by its line'); g68.evaluate("document.getElementById('dlg').close()")
+    for p, n in ((g68, 'finance'), (s68, 'sales'), (k68, 'store'), (q68, 'customer')): ok(not p.errors, f'finance (0368): no page errors ({n}) ' + ' | '.join(p.errors[:3]))
+    for p in (g68, s68, k68, q68): p.context.close()
+    # ---------- 0368 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

@@ -10,7 +10,7 @@ async function cardRowsFromFile(file) {
   const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim()), fi = re => h.findIndex(x => re.test(x));
   const cD = fi(/date|تاريخ/), cM = fi(/merchant|desc|details|narr|التاجر|بيان|وصف|تفاصيل/), cR = fi(/ref|مرجع/), cA = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|purchase|مدين|شراء|خصم/), cCr = fi(/credit|refund|دائن|استرداد/);
   if (cD < 0 || (cA < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
-  const num = v => +String(v == null ? '' : v).replace(/[^\d.\-]/g, '') || 0, dt = v => { const s = String(v || '').trim(); let m;
+  const num = v => +NUMX.num(v) || 0, dt = v => { const s = String(v || '').trim(); let m;
     if ((m = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
     if ((m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return null; };
   // on a card statement a purchase is a debit (+ owed to the bank), a refund or payment a credit (−)

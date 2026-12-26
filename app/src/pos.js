@@ -92,6 +92,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         $('#pchg', page).innerHTML = rest < 0 ? `<span class="bad">${esc(tr('المدفوع أكبر من الإجمالي'))}</span>` : rest > 0 ? `${esc(tr('الباقي آجل على العميل'))} <b class="num">${money(rest)}</b>` : `<span class="ok">${esc(tr('مدفوع بالكامل'))}</span>`; } };
     ['#prc', '#pmc', '#pmd', '#pmq'].forEach(x => { if ($(x, page)) $(x, page).oninput = upd; }); upd(); };
   const grid = $('#pgrid', page), draw = () => {
+    if ($('#perr', page) && $('#perr .err', page)) $('#perr', page).innerHTML = '';   // 0368: the cart changed, the last refusal is about another one
     const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc, bc: l.bc })) : null);
     $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => l.bc ? labelRow(l, i) : `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
         <td style="white-space:nowrap"><button class="btn sm" data-m="${i}" aria-label="-">−</button> <b class="num">${+l.qty}</b> <button class="btn sm" data-p="${i}" aria-label="+">+</button></td>
@@ -125,7 +126,8 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     try { const c = await db.rpc('pos_coupon_check', { p_company: S.cid, p_code: code, p_total: r2(cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price), 0)) });
       coupon = Object.assign({ code }, c); cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(l.disc || 0, extra(l.it))); $('#pcpm', page).textContent = tr('طُبّق الكوبون') + ': ' + c.name + ' ' + c.pct + '%'; draw();
     } catch (e) { coupon = null; $('#pcpm', page).textContent = e.message; } });
-  $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
+  $('#pdall', page).oninput = e => { let d = n0(e.target.value); if (d < 0 || !okDisc(d)) { d = d < 0 ? 0 : lim; e.target.value = d; toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); }   // 0368: what the box says is what the cart gets
+    cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
   const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
     const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
@@ -149,9 +151,12 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     loop(); };
   $('#pcl', page).onclick = () => posClose(shift.id);
   if (typeof posRetBind === 'function') posRetBind(page, shift);   // 0310: returns, exchanges and the drawer at the till
+  let selling = false;
   $('#pok', page).onclick = async () => {
+    if (selling) return;   // 0368: a second tap while the first sale is being saved or printed
     $('#perr', page).innerHTML = '';   // an old message beside a finished sale looked like a refusal
     if (!cart.length) return showErr($('#perr', page), new Error('السلة فارغة'));
+    selling = true;
     try { await busy($('#pok', page), async () => {
       const t = tot(), m = $('#ppm', page).value, v = x => $(x, page) ? r2(n0($(x, page).value)) : 0;
       let party = $('#pcu', page).value;
@@ -202,7 +207,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw();
       toast(tr('تم البيع')); if (typeof posxCast === 'function') posxCast(null, null, null, { total: t.total, change: got >= t.total ? r2(got - t.total) : 0 });
       await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
-    }); } catch (er) { showErr($('#perr', page), er); }
+    }); } catch (er) { showErr($('#perr', page), er); } finally { selling = false; }
   };
   // 0352: leaving the till no longer empties the cart: it waits on this device until the sale or the shift's end
   if (!cart.length) (LS.get('waad.poscart.' + shift.id) || []).forEach(l => { const it = sellable.find(i => i.id === l.id); if (it && l.bc) { const sc = scaleHit(l.bc, [it]); if (sc && sc.bc) cart.push({ it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); } else if (it) cart.push({ it, qty: l.qty, disc: Math.min(n0(l.disc), mgr ? 100 : extra(it) + lim) }); });

@@ -14,7 +14,9 @@ const F56 = (() => {
   }
   function totals(lines, dec) {
     const r = lines.map(l => G.line(l, { dec })), s = k => G.r2(r.reduce((a, x) => a + x[k], 0));
-    return { net: s('amount'), vat: s('vat'), gross: G.r2(s('amount') + s('vat')) };
+    const by = {}; lines.forEach((l, i) => { const v = l.vat == null ? 15 : +l.vat; by[v] = (by[v] || 0) + r[i].amount; });   // 0368: the VAT once per rate, as the order and its invoice
+    const vat = G.r2(Object.keys(by).reduce((a, v) => a + G.r2(G.r2(by[v]) * v / 100), 0));
+    return { net: s('amount'), vat, gross: G.r2(s('amount') + vat) };
   }
   function stops(points, start) {
     const has = p => p.lat != null && p.lng != null, st = start && has(start) ? start : null;

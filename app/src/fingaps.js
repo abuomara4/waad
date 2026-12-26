@@ -206,15 +206,15 @@ const EOS_B = { statutory: 'المستحق نظاما في تاريخ القوا
 VIEWS['#/subledger'] = async (page, arg, q) => {
   if (!can('reports')) return fgDeny(page);
   const d = q.get('d') || today();
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تسوية الأستاذ المساعد'))}</h1><div class="muted small">${esc(tr('رصيد الأستاذ العام لحسابات الرقابة مقابل مجموع أرصدة العملاء والموردين وقيمة المخزون. أي فرق سببه قيد يدوي أو حركة بنكية على حساب رقابة.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تسوية الأستاذ المساعد'))}</h1><div class="muted small">${esc(tr('رصيد الأستاذ العام لحسابات الرقابة مقابل مجموع أرصدة العملاء والموردين وقيمة المخزون وتكلفة سجل الأصول. أي فرق سببه قيد يدوي أو حركة بنكية على حساب رقابة.'))}</div></div>
     <div class="row"><input type="date" id="sld" value="${d}" max="${today()}" style="width:auto"><button class="btn" id="slg">${esc(tr('عرض'))}</button></div></div><div id="slb"></div>`;
   $('#slg', page).onclick = () => location.hash = '#/subledger?d=' + $('#sld', page).value;
-  try { const x = await db.rpc('subledger_recon', { p_company: S.cid, p_as_of: d }), nm = { ar: 'العملاء (ذمم مدينة)', ap: 'الموردون (ذمم دائنة)', inv: 'المخزون' };
+  try { const x = await db.rpc('subledger_recon', { p_company: S.cid, p_as_of: d }), nm = { ar: 'العملاء (ذمم مدينة)', ap: 'الموردون (ذمم دائنة)', inv: 'المخزون', fa: 'الأصول الثابتة (التكلفة)' };
     const off = Object.values(x.protected).some(v => !v);
     $('#slb', page).innerHTML = `${off ? `<div class="note">${esc(tr('حسابات الرقابة غير محمية: يمكن القيد عليها يدويا فتختلف عن مستنداتها.'))} ${can('coa') ? `<button class="btn sm pri" id="slp">${esc(tr('حماية حسابات الرقابة'))}</button>` : ''}</div>` : `<div class="note ok small">${esc(tr('حسابات الرقابة محمية من القيد اليدوي'))}</div>`}
       ${tbl([{ t: 'الحساب', h: r => `<span class="num">${esc(r.account)}</span> ${esc(tr(nm[r.k]))}` }, { t: 'الأستاذ العام', r: 1, h: r => money(r.gl) }, { t: 'الأستاذ المساعد', r: 1, h: r => money(r.sub) }, { t: 'الفرق', r: 1, h: r => `<b class="${Math.abs(n0(r.diff)) < 0.01 ? 'ok' : 'bad'}">${money(r.diff)}</b>` },
         { t: 'قيود يدوية وبنكية', r: 1, h: r => `<span class="num">${n0(x.manual[r.account])}</span>` }], x.rows)}
-      <p class="small muted">${esc(tr('المخزون: قيمة حركات المخزون حتى التاريخ مقابل الحساب 1300.'))}</p>`;
+      <p class="small muted">${esc(tr('المخزون: قيمة حركات المخزون حتى التاريخ مقابل الحساب 1300.'))}</p>${x.rows.some(r => r.k === 'fa' && Math.abs(n0(r.diff)) >= 0.01) ? `<div class="note small" data-fadiff>${esc(tr('أصول في الدفاتر وليست في سجل الأصول أو العكس: لا يُحسب لها إهلاك. أضفها إلى السجل من «الأصول الثابتة».'))} <a href="#/assets">${esc(tr('الأصول الثابتة'))}</a></div>` : ''}`;
     if ($('#slp', page)) $('#slp', page).onclick = async () => { await db.rpc('control_accounts_protect', { p_company: S.cid, p_on: true }); toast(tr('تم')); route(); };
   } catch (e) { showErr($('#slb', page), e); }
 };
@@ -554,7 +554,7 @@ VIEWS['#/vendorrec'] = async (page, arg, q) => {
       const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim()), fi = re => h.findIndex(x => re.test(x));
       const cD = fi(/date|تاريخ/), cR = fi(/ref|doc|invoice|مرجع|رقم|مستند|فاتورة/), cDr = fi(/debit|مدين/), cCr = fi(/credit|دائن/);
       if (cD < 0 || (cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمدين والدائن في الكشف'));
-      const num = v => +String(v == null ? '' : v).replace(/[^\d.\-]/g, '') || 0, dt = v => { const s = String(v || '').trim(); let m;
+      const num = v => +NUMX.num(v) || 0, dt = v => { const s = String(v || '').trim(); let m;
         if ((m = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
         if ((m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return null; };
       const lines = body.map(({ r }) => ({ date: dt(r[cD]), ref: cR >= 0 ? String(r[cR] || '') : '', debit: cDr >= 0 ? num(r[cDr]) : 0, credit: cCr >= 0 ? num(r[cCr]) : 0 })).filter(l => l.date && (l.debit || l.credit));

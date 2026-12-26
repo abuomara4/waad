@@ -18220,7 +18220,7 @@ reset role; select set_config('request.jwt.claim.sub', :'s29', false); set role 
 select public.chan_stock_file(:'ch29', false, true) as cf29 \gset
 select t.ok((select (r->>'qty')::numeric = 935 and (r->>'price')::numeric = 115 from jsonb_array_elements(:'cf29'::jsonb->'rows') r where r->>'sku' = 'IG29'), 'channels (0329): free stock and the price with VAT', :'cf29');
 select t.ok((public.chan_stock_file(:'ch29', true, false)->>'count')::int = 0, 'channels (0329): nothing changed since the last file');
-reset role; update public.items set sale_price = 120 where id = :'ig29';
+reset role; select set_config('request.jwt.claim.sub', :'f29', false); update public.items set sale_price = 120 where id = :'ig29';
 select set_config('request.jwt.claim.sub', :'s29', false); set role authenticated;
 select t.ok((select (x->>'count')::int = 1 and (x->'rows'->0->>'price')::numeric = 138 from public.chan_stock_file(:'ch29', true, false) x), 'channels (0329): only the item whose price changed');
 select public.chan_import(:'ch29', jsonb_build_array(
@@ -24357,6 +24357,216 @@ select t.err($$select public.price_pending_count('$$ || :'c66' || $$')$$, 'مص�
 reset role;
 select t.ok(not has_function_privilege('anon', 'public.scoped_emps()', 'execute') and not has_function_privilege('anon', 'public.scoped_branches()', 'execute') and not has_function_privilege('anon', 'public.employees_file_check(uuid, jsonb, boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.employees_one_id()', 'execute'), 'stage (0366): closed to the public');
+
+-- ===== 0368 START: findings of finance, sales and stock in the 500-person trial company =====
+reset role;
+\set o68 '00000000-0000-0000-0000-000000036801'
+\set f68 '00000000-0000-0000-0000-000000036802'
+\set r68 '00000000-0000-0000-0000-000000036803'
+\set k68 '00000000-0000-0000-0000-000000036804'
+\set e68 '00000000-0000-0000-0000-000000036805'
+\set x68 '00000000-0000-0000-0000-000000036806'
+insert into auth.users(id, email) values (:'o68', 'o368@test'), (:'f68', 'f368@test'), (:'r68', 'r368@test'), (:'k68', 'k368@test'), (:'e68', 'e368@test'), (:'x68', 'x368@test');
+create function t.gl68(p_co uuid, p_acc text) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(debit - credit), 0) from public.journal_lines where company_id = p_co and account_code = p_acc $$;
+create function t.paid68(p_doc uuid) returns numeric language sql security definer set search_path = public as $$ select public.paid_on(p_doc) $$;
+create function t.cf68(p_co uuid, p_from date, p_to date, p_sec text) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(amount), 0) from public.cash_flow(p_co, p_from, p_to) where section ~ p_sec $$;
+create function t.bal68(p uuid) returns numeric language sql security definer set search_path = public as $$ select public.party_balance(p) $$;
+grant execute on function t.bal68(uuid), t.gl68(uuid, text), t.paid68(uuid), t.cf68(uuid, date, date, text) to authenticated;
+select set_config('request.jwt.claim.sub', :'x68', false); select public.create_company('منشأة أخرى 368', '300000000036813', '1010036802') as d68 \gset
+select set_config('request.jwt.claim.sub', :'o68', false); select public.create_company('منشأة 368', '300000000036803', '1010036801') as c68 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c68', '6803', 'مندوب 368', '2025-01-01', 5000) returning id as er68 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c68', :'f68', 'finance', null), (:'c68', :'r68', 'accountant', :'er68'), (:'c68', :'k68', 'storekeeper', null), (:'c68', :'e68', 'employee', null);
+insert into public.member_perms(company_id, user_id, perm) values (:'c68', :'r68', 'sales'), (:'c68', :'r68', 'mkt'), (:'c68', :'r68', 'items');   -- the sales template
+insert into public.currencies(company_id, code, name, rate) values (:'c68', 'USD', 'دولار', 3.75);
+insert into public.items(company_id, code, name, type, sale_price, purchase_price) values (:'c68', 'SRV68', 'خدمة 368', 'service', 100, null) returning id as sv68 \gset
+insert into public.items(company_id, code, name, type, sale_price, purchase_price) values (:'c68', 'LST68', 'خدمة بسعر قائمة', 'service', 313.56, null) returning id as ls68 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c68', 'PCS68', 'قطعة صغيرة', 'service', 0.1875) returning id as pc68 \gset
+set role authenticated;
+select current_date - 20 as d0 \gset
+select public.opening_post(:'c68', :'d0', '[{"t":"acc","a":"1110","d":2000},{"t":"acc","a":"1120","d":50000},{"t":"acc","a":"2200","c":440},{"t":"cust","name":"عميل أ 368","amount":1000},{"t":"supp","name":"مورد س 368","amount":600}]', true) \g /dev/null
+select id as a68 from public.parties where company_id = :'c68' and name = 'عميل أ 368' \gset
+select id as s68 from public.parties where company_id = :'c68' and name = 'مورد س 368' \gset
+insert into public.parties(company_id, kind, name) values (:'c68', 'customer', 'عميل ب 368') returning id as b68 \gset
+-- ---------- a voucher recorded by mistake ----------
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'a68', 'date', current_date - 6, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv68', 'qty', 1, 'price', 100, 'vat', 15)))) as i1 \gset
+select public.record_payment(:'c68', jsonb_build_object('direction', 'in', 'party', :'a68', 'invoice', :'i1', 'amount', 115, 'date', current_date - 5, 'account', '1120')) as v1 \gset
+select l.id as jl1 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'v1' and l.account_code = '1120' \gset
+select public.bank_lines_import(:'c68', '1120', jsonb_build_array(jsonb_build_object('day', current_date - 5, 'amount', 115, 'description', 'حوالة 368'))) \g /dev/null
+select id as bl1 from public.bank_lines where company_id = :'c68' \gset
+select public.bank_match(jsonb_build_array(jsonb_build_object('line', :'bl1', 'jl', :jl1))) \g /dev/null
+select set_config('request.jwt.claim.sub', :'r68', false);
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date, 'خطأ')$$, 'غير مصرح', 'voucher (0368): a sales representative does not cancel one');
+select set_config('request.jwt.claim.sub', :'e68', false);
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date, 'خطأ')$$, 'غير مصرح', 'voucher (0368): nor a plain employee');
+select set_config('request.jwt.claim.sub', :'x68', false);
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date, 'خطأ')$$, 'غير مصرح', 'voucher (0368): nor another company');
+select set_config('request.jwt.claim.sub', :'f68', false);
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date, ' ')$$, 'سبب', 'voucher (0368): a reason is needed');
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date + 1, 'خطأ')$$, 'المستقبل', 'voucher (0368): not in the future');
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date - 6, 'خطأ')$$, 'قبل تاريخ السند', 'voucher (0368): not before the voucher');
+select set_config('request.jwt.claim.sub', :'o68', false); select public.period_close(:'c68', current_date - 3) \g /dev/null
+select set_config('request.jwt.claim.sub', :'f68', false);
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date - 4, 'خطأ')$$, 'مقفلة', 'voucher (0368): not with a date inside a closed period');
+select t.eq(t.gl68(:'c68', '1120'), 50115, 'voucher (0368): 50,000 + 115 in the bank before');
+select public.payment_void(:'v1', current_date - 2, 'سُجل على عميل آخر') as pv1 \gset
+select t.ok((:'pv1'::jsonb->>'bank_reopened')::int = 1 and (select status = 'open' and journal_line_id is null from public.bank_lines where id = :'bl1'), 'voucher (0368): the matched bank line is open again', :'pv1');
+select t.ok(t.gl68(:'c68', '1120') = 50000 and t.gl68(:'c68', '1200') = 1115 and t.paid68(:'i1') = 0, 'voucher (0368): bank 50,000, customers 1,000 + 115, the invoice is open again', t.gl68(:'c68', '1120') || ' ' || t.gl68(:'c68', '1200'));
+select t.ok((select r.date = current_date - 2 and r.source = 'reversal' and r.memo ~ 'سُجل على عميل آخر' from public.journal_entries r join public.journal_entries o on o.id = r.reverses where o.source_id = :'v1')
+   and (select amount = -115 and date = current_date - 2 and void_reason = 'سُجل على عميل آخر' and created_by = :'f68' from public.payments where void_of = :'v1'), 'voucher (0368): a dated reversing entry with its reason and its author');
+select t.ok((select count(*) = 2 and sum(credit) = 0 from public.party_statement(:'a68', current_date - 10, current_date) where kind = 'receipt')
+   and (select balance = 1115 from public.party_statement(:'a68', current_date - 10, current_date) order by d desc, no desc limit 1), 'voucher (0368): the statement shows both and ends at 1,115');
+select t.ok((select balance = 1000 from public.party_statement(:'a68', current_date - 10, current_date - 3) order by d desc, kind desc limit 1), 'voucher (0368): before the cancellation date the statement stays as it was');
+select t.err($$select public.payment_void('$$ || :'v1' || $$', current_date, 'مرة ثانية')$$, 'ملغى مسبقا', 'voucher (0368): only once');
+select t.err($$select public.payment_void('$$ || (select id from public.payments where void_of = :'v1') || $$', current_date, 'إلغاء الإلغاء')$$, 'سند إلغاء', 'voucher (0368): the counter voucher itself is final');
+select t.err($$insert into public.payments(company_id, no, direction, party_id, date, amount, account_code) values ('$$ || :'c68' || $$', 'X', 'in', '$$ || :'a68' || $$', current_date, -5, '1120')$$, 'row-level security|42501', 'voucher (0368): no negative voucher by hand');
+select public.record_payment(:'c68', jsonb_build_object('direction', 'in', 'party', :'a68', 'invoice', :'i1', 'amount', 115, 'account', '1110')) as v2 \gset
+select t.ok(t.paid68(:'i1') = 115, 'voucher (0368): and the right one is recorded');
+select public.payment_void(:'v2', current_date, 'للفحص') \g /dev/null
+select set_config('request.jwt.claim.sub', :'o68', false); select public.period_reopen(:'c68', null, 'للفحص فقط') \g /dev/null
+select set_config('request.jwt.claim.sub', :'f68', false);
+select public.void_sales_invoice(:'i1', 'فاتورة خطأ') \g /dev/null
+select t.ok((select status = 'void' from public.sales_invoices where id = :'i1') and t.gl68(:'c68', '1200') = 1000, 'voucher (0368): an invoice whose voucher was cancelled can be cancelled');
+-- an entry made from a bank line goes back too
+select public.bank_quick_post(:'bl1', '4200', 'إيراد خطأ') \g /dev/null
+select e.id as bq from public.journal_entries e where e.company_id = :'c68' and e.source = 'bank' \gset
+select public.reverse_journal(:'bq', current_date) \g /dev/null
+select t.ok((select status = 'open' from public.bank_lines where id = :'bl1') and t.gl68(:'c68', '1120') = 50000, 'voucher (0368): an entry posted from a bank line is reversed and the line is open again');
+-- withholding: net and tax go together
+select public.post_purchase_bill_wh(:'c68', jsonb_build_object('party', :'s68', 'date', current_date, 'ref', 'WHT-68', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 2000, 'vat', 0)))) as wb \gset
+select public.wht_pay(:'c68', jsonb_build_object('bill', :'wb', 'type', (select x from unnest(array['services','technical','consulting','tech','service','rent','royalty','mgmt']) x where public.wht_rate(x) is not null limit 1), 'gross', 2000, 'date', current_date, 'account', '1120')) as wr \gset
+select t.ok(-t.gl68(:'c68', '2360') > 0 and t.paid68(:'wb') = 2000, 'voucher (0368): 2,000 paid, part of it withheld');
+select public.payment_void((select tax_payment_id from public.wht_records where id = :'wr'), current_date, 'مورد خطأ') as wv \gset
+select t.ok(jsonb_array_length(:'wv'::jsonb->'voided') = 2 and t.gl68(:'c68', '2360') = 0 and t.gl68(:'c68', '1120') = 50000 and t.paid68(:'wb') = 0
+   and (public.wht_month(:'c68', current_date)->>'tax')::numeric = 0 and jsonb_array_length(public.wht_month(:'c68', current_date)->'rows') = 0, 'voucher (0368): the payment and its withheld tax are cancelled together, the month owes nothing', :'wv');
+select public.void_purchase_bill(:'wb', 'فاتورة خطأ') \g /dev/null
+-- a returned cheque stays in the statement (B28)
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv68', 'qty', 2, 'price', 100, 'vat', 15)))) as i2 \gset
+select public.cheque_save(:'c68', jsonb_build_object('direction', 'in', 'party', :'b68', 'invoice', :'i2', 'amount', 230, 'cheque_no', '368001', 'issue_date', current_date, 'due_date', current_date)) as q1 \gset
+select t.err($$select public.payment_void('$$ || (select payment_id from public.cheques where id = :'q1') || $$', current_date, 'خطأ')$$, 'الشيكات', 'voucher (0368): a cheque is returned from its own screen');
+select public.cheque_return(:'q1', current_date, 'بلا رصيد') \g /dev/null
+select t.ok((select count(*) = 2 and sum(credit) = 0 from public.party_statement(:'b68', current_date, current_date) where kind = 'receipt') and t.paid68(:'i2') = 0 and t.bal68(:'b68') = 230 and t.gl68(:'c68', '1150') = 0,
+  'cheque (0368): received and returned, both in the statement, 230 owed again');
+-- ---------- money given back at the till ----------
+select set_config('request.jwt.claim.sub', :'o68', false);
+select public.pos_shift_open(:'c68', 0) as sh68 \gset
+select (public.pos_sale(:'c68', :'sh68', jsonb_build_object('party', :'b68', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv68', 'qty', 2, 'price', 100))), 230, 0)::text) as ps68 \gset
+select id as pi68 from public.sales_invoices where company_id = :'c68' and pos_shift_id = :'sh68' \gset
+select t.err($$select public.payment_void('$$ || (select id from public.payments where invoice_id = :'pi68') || $$', current_date, 'خطأ')$$, 'نقطة البيع', 'voucher (0368): the cash of a till sale is given back at the till');
+select id as pl68 from public.sales_invoice_lines where invoice_id = :'pi68' \gset
+select public.pos_return(:'c68', :'sh68', :'pi68', jsonb_build_array(jsonb_build_object('line', :pl68, 'qty', 1)), 'cash', 'مقاس خطأ') \g /dev/null
+select t.ok(t.paid68(:'pi68') = 230 and (select sum(amount) = 345 from public.payments where invoice_id = :'pi68'), 'refund (0368): sold 230, one returned for 115, 115 given back: nothing owed either way', t.paid68(:'pi68')::text);
+select t.ok((public.company_analytics(:'c68', current_date, current_date)->'sales'->>'collected')::numeric = 115, 'refund (0368): collected 230 less 115 given back', public.company_analytics(:'c68', current_date, current_date)->'sales'->>'collected');
+select t.ok((public.company_analytics(:'c68', current_date, current_date)->'supply'->>'paid')::numeric = 0, 'refund (0368): and is not a payment to suppliers');
+-- ---------- opening balances ----------
+select t.ok((public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'sales'->>'total')::numeric = 400 and (public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'sales'->>'count')::int = 2
+   and (public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'supply'->>'purchases')::numeric = 0, 'opening (0368): sales 200 + 200, no purchases: the old debts are neither',
+   (public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'sales') #>> '{total}');
+select t.ok((public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'finance'->'vat'->>'output')::numeric = 45, 'opening (0368): VAT of the period 30 + 30 - 15, not the 440 brought forward', public.company_analytics(:'c68', :'d0'::date - 5, current_date)->'finance'->>'vat');
+select t.ok((public.dash_metric(:'c68', 'sales', :'d0'::date - 5, current_date)->>'value')::numeric = 400, 'opening (0368): the own dashboard too', public.dash_metric(:'c68', 'sales', :'d0'::date - 5, current_date)::text);
+select t.ok((public.ask_money_sum(:'c68', 'sales', :'d0'::date - 5, current_date)->>'v')::numeric = 400 and (public.ask_money_sum(:'c68', 'purch', :'d0'::date - 5, current_date)->>'v')::numeric = 0, 'opening (0368): and the assistant''s answer');
+select t.ok(coalesce(jsonb_array_length(public.spend_summary(:'c68', :'d0'::date - 5, current_date)->'suppliers'), 0) = 0, 'opening (0368): and supplier spending');
+reset role;
+select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ '(sales_invoices|purchase_bills)' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'date (between|>=)' and p.prosrc !~ 'is_opening'
+     and p.proname not in ('report_cost')), 'opening (0368): no function adds up the documents of a period with the opening ones in',
+  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ '(sales_invoices|purchase_bills)' and p.prosrc ~ 'sum\((\w+\.)?(subtotal|total)\)' and p.prosrc ~ 'date (between|>=)' and p.prosrc !~ 'is_opening'));
+select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sum\((\w+\.)?amount\)(, 0\))? from public\.payments \w+ where \w+\.(invoice_id|bill_id) = '), 'refund (0368): no function adds up a document''s vouchers without their direction',
+  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'sum\((\w+\.)?amount\)(, 0\))? from public\.payments \w+ where \w+\.(invoice_id|bill_id) = '));
+set role authenticated;
+-- cash: opened with 52,000; +115 -115, +115 -115 (vouchers), +115 -115 (bank line), +/-2,000 and the till +230 -115
+select t.ok(t.cf68(:'c68', :'d0'::date - 30, current_date, 'open') = 52000 and t.cf68(:'c68', :'d0'::date - 30, current_date, 'close') = 52115 and t.cf68(:'c68', :'d0'::date - 30, current_date, '^[123]') = 115,
+  'cash flow (0368): the first year opens with 52,000, moves by 115 and ends at 52,115', t.cf68(:'c68', :'d0'::date - 30, current_date, 'open') || ' ' || t.cf68(:'c68', :'d0'::date - 30, current_date, '^[123]'));
+select t.ok((select amount = 115 from public.cash_flow(:'c68', :'d0'::date - 30, current_date) where line = 'تحصيلات من العملاء') and t.gl68(:'c68', '1110') + t.gl68(:'c68', '1120') = 52115, 'cash flow (0368): collected 115 from customers, and the end is what the books hold');
+select t.ok(t.cf68(:'c68', :'d0'::date + 1, current_date, 'open') = 52000 and t.cf68(:'c68', :'d0'::date + 1, current_date, '^[123]') = 115, 'cash flow (0368): the same from the day after');
+select t.ok((x->>'cash_open')::numeric = 52000 and (x->>'cash_close')::numeric = 52115 and
+   (x->>'profit')::numeric + (x->>'noncash')::numeric + (select coalesce(sum((e->>'amount')::numeric), 0) from jsonb_array_elements((x->'provisions') || (x->'wc') || (x->'investing') || (x->'financing')) e) = 115,
+   'cash flow (0368): the IFRS statement ties too', x::text) from public.cash_flow_indirect(:'c68', :'d0'::date - 30, current_date) x;
+-- the customer's link
+select public.portal_link_get(:'a68') as tk68 \gset
+select public.record_payment(:'c68', jsonb_build_object('direction', 'in', 'party', :'a68', 'amount', 50, 'account', '1110')) \g /dev/null
+select public.portal_view(:'tk68') as pw68 \gset
+select t.ok((select sum((i->>'total')::numeric - (i->>'paid')::numeric - (i->>'credit')::numeric) from jsonb_array_elements(:'pw68'::jsonb->'invoices') i) - (:'pw68'::jsonb->>'on_account')::numeric = 950 and t.bal68(:'a68') = 950,
+  'customer link (0368): the opening 1,000 less 50 on account = his statement', :'pw68');
+select public.portal_link_get(:'b68') as tb68 \gset
+select t.ok((select (i->>'paid')::numeric = 115 and (i->>'credit')::numeric = 115 from jsonb_array_elements(public.portal_view(:'tb68')->'invoices') i where i->>'id' = :'pi68'), 'customer link (0368): what was given back is not «paid»');
+-- a late payment recorded, cancelled and recorded again does not change how late the customer pays: 6 days, not 4
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'a68', 'date', current_date - 8, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv68', 'qty', 1, 'price', 100, 'vat', 15)))) as i9 \gset
+select public.record_payment(:'c68', jsonb_build_object('direction', 'in', 'party', :'a68', 'invoice', :'i9', 'amount', 115, 'date', current_date - 7, 'account', '1110')) as v9 \gset
+select public.payment_void(:'v9', current_date - 3, 'مبلغ خطأ') \g /dev/null
+select public.record_payment(:'c68', jsonb_build_object('direction', 'in', 'party', :'a68', 'invoice', :'i9', 'amount', 115, 'date', current_date - 2, 'account', '1110')) \g /dev/null
+select t.ok(public.customer_360(:'c68', :'a68')::text ~ '"pay_days": 6[,}]', 'voucher (0368): days to pay ignore a cancelled voucher', substring(public.customer_360(:'c68', :'a68')::text from '"pay_days": [^,}]*'));
+-- ---------- foreign currency ----------
+select public.post_purchase_bill_wh(:'c68', jsonb_build_object('party', :'s68', 'date', current_date, 'ref', 'FX-1', 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 10000, 'price', 0.05, 'vat', 0)))) as fb \gset
+select t.ok((select total = 1875 and fx_total = 500 from public.purchase_bills where id = :'fb') and t.gl68(:'c68', '5300') = 1875 and (select fx_price = 0.05 and unit_price = 0.1875 and amount = 1875 from public.purchase_bill_lines where bill_id = :'fb'),
+  'currency (0368): 10,000 at 0.05 dollars = 500.00 = 1,875.00 riyals, not 1,900', (select total || ' ' || fx_total from public.purchase_bills where id = :'fb'));
+select public.post_purchase_bill_wh(:'c68', jsonb_build_object('party', :'s68', 'date', current_date, 'ref', 'FX-2', 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 3, 'price', 111.11, 'vat', 0), jsonb_build_object('account', '5300', 'qty', 1, 'price', 666.67, 'vat', 0)))) as fb2 \gset
+select t.ok((select total = 3750 and fx_total = 1000 from public.purchase_bills where id = :'fb2') and (select sum(amount) = 3750 from public.purchase_bill_lines where bill_id = :'fb2'), 'currency (0368): 333.33 + 666.67 dollars in two lines = 3,750.00');
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', :'pc68', 'qty', 10000, 'price', 0.05, 'vat', 15)))) as fi \gset
+select t.ok((select subtotal = 1875 and vat = 281.25 and total = 2156.25 and fx_total = 575 from public.sales_invoices where id = :'fi'), 'currency (0368): sales: 1,875.00 + 281.25, 575.00 dollars', (select total || ' ' || fx_total from public.sales_invoices where id = :'fi'));
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'pc68', 'qty', 10, 'price', 0.2, 'vat', 15, '_sa', 1, '_fa', 1)))) as tmp68 \gset
+select t.ok((select amount = 2.00 from public.sales_invoice_lines where invoice_id = :'tmp68'), 'currency (0368): a riyal amount sent from outside is not believed');
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', :'pc68', 'qty', 10, 'price', 0.2, 'vat', 15, '_sa', 1, '_fa', 1)))) as tmp68 \gset
+select t.ok((select amount = 7.50 from public.sales_invoice_lines where invoice_id = :'tmp68'), 'currency (0368): nor on an invoice in a currency');
+select public.sales_doc_save_wh(:'c68', jsonb_build_object('kind', 'order', 'party', :'b68', 'date', current_date, 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', :'pc68', 'qty', 10000, 'price', 0.05, 'vat', 15)))) as fo \gset
+select t.ok((select subtotal = 1875 and vat = 281.25 and discount = 0 and fx_total = 575 from public.sales_orders where id = :'fo'), 'currency (0368): the order says the same', (select subtotal || ' ' || vat || ' ' || discount || ' ' || fx_total from public.sales_orders where id = :'fo'));
+select id as fol from public.sales_order_lines where order_id = :'fo' \gset
+select public.order_invoice(:'fo', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :fol, 'qty', 3333)))) as fo1 \gset
+select public.order_invoice(:'fo', '{}') as fo2 \gset
+select t.ok((select subtotal = 624.94 from public.sales_invoices where id = :'fo1') and (select sum(subtotal) = 1875 from public.sales_invoices where id in (:'fo1', :'fo2')), 'currency (0368): invoiced in two parts, 166.65 and 333.35 dollars: together 1,875.00', (select string_agg(subtotal::text, ' ') from public.sales_invoices where id in (:'fo1', :'fo2')));
+reset role;
+select t.ok(public.fx_sar(array[0.01, 0.01, 0.01], 3.75) = array[0.04, 0.04, 0.03], 'currency (0368): the lines add up to round(0.03 x 3.75) = 0.11');
+select t.ok(not has_function_privilege('authenticated', 'public.fx_convert(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.pay_mirror(uuid, date, text)', 'execute') and not has_function_privilege('anon', 'public.payment_void(uuid, date, text)', 'execute'), 'finance (0368): the helpers are closed');
+set role authenticated;
+-- a quote and its invoice agree to the halala (B19)
+select public.sales_doc_save_wh(:'c68', jsonb_build_object('kind', 'order', 'party', :'b68', 'date', current_date, 'lines', (select jsonb_agg(jsonb_build_object('item', :'sv68', 'qty', 1, 'price', 100.10, 'vat', 15)) from generate_series(1, 3)))) as so19 \gset
+select public.order_invoice(:'so19', '{}') as si19 \gset
+select t.ok((select total = 345.35 from public.sales_orders where id = :'so19') and (select total = 345.35 from public.sales_invoices where id = :'si19'), 'order (0368): 300.30 + 45.05 (45.045 once, not 15.02 three times): order and invoice alike', (select total::text from public.sales_orders where id = :'so19'));
+-- ---------- the list price ----------
+select set_config('request.jwt.claim.sub', :'r68', false);
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c68' || $$', jsonb_build_object('party', '$$ || :'b68' || $$', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ls68' || $$', 'qty', 1, 'price', 100, 'vat', 15)))); set constraints all immediate$$, 'خارج قواعد', 'price (0368): the representative cannot sell at 100 what is listed at 313.56');
+select t.err($$update public.items set sale_price = 100 where id = '$$ || :'ls68' || $$'$$, 'يعتمد الخصومات', 'price (0368): nor change the list first');
+select t.err($$update public.items set vat_rate = 0 where id = '$$ || :'ls68' || $$'$$, 'يعتمد الخصومات', 'price (0368): nor its VAT');
+select t.err($$select public.price_list_save('$$ || :'c68' || $$', null, 'خصم كبير', null, 60, false, true, '[]')$$, 'قوائم الأسعار', 'price (0368): nor make a price list');
+update public.items set unit = 'ساعة', sale_price = 313.56 where id = :'ls68';
+select t.ok((select unit = 'ساعة' from public.items where id = :'ls68') and (public.my_price_can(:'c68')->>'item')::boolean = false, 'price (0368): the rest of the card is his to change, and the screen knows');
+select set_config('request.jwt.claim.sub', :'f68', false);
+select public.price_list_save(:'c68', null, 'خصم كبير', null, 60, false, true, '[]') as pl8 \gset
+select set_config('request.jwt.claim.sub', :'r68', false);
+select t.err($$update public.parties set price_list_id = '$$ || :'pl8' || $$' where id = '$$ || :'b68' || $$'$$, 'قوائم الأسعار', 'price (0368): nor give a customer a list');
+select t.err($$insert into public.parties(company_id, kind, name, price_list_id) values ('$$ || :'c68' || $$', 'customer', 'عميل بقائمة', '$$ || :'pl8' || $$')$$, 'قوائم الأسعار', 'price (0368): nor a new one with it');
+select t.err($$select public.price_list_delete('$$ || :'pl8' || $$')$$, 'قوائم الأسعار', 'price (0368): nor delete one');
+select set_config('request.jwt.claim.sub', :'k68', false);
+update public.items set sale_price = 320 where id = :'ls68';
+select t.ok((select sale_price = 320 from public.items where id = :'ls68'), 'price (0368): a storekeeper who does not sell keeps the item cards');
+select t.ok((select string_agg(name, ',' order by name) = 'عميل ب 368' from public.doc_parties(:'c68')), 'store (0368): the storekeeper reads the names on his own papers, and only those', (select string_agg(name, ',') from public.doc_parties(:'c68')));
+select set_config('request.jwt.claim.sub', :'e68', false);
+select t.err($$select public.doc_parties('$$ || :'c68' || $$')$$, 'غير مصرح', 'store (0368): not a plain employee');
+select set_config('request.jwt.claim.sub', :'x68', false);
+select t.ok(public.my_price_can(:'c68') is null, 'price (0368): an outsider learns nothing');
+select set_config('request.jwt.claim.sub', :'o68', false); update public.companies set pos_max_disc = 100 where id = :'c68';
+select set_config('request.jwt.claim.sub', :'r68', false); update public.items set sale_price = 310 where id = :'ls68';
+select t.ok((select sale_price = 310 from public.items where id = :'ls68'), 'price (0368): where discounts have no limit nothing changes');
+-- his own sale is his (B13)
+select public.post_sales_invoice_wh(:'c68', jsonb_build_object('party', :'b68', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'ls68', 'qty', 1, 'price', 310, 'vat', 15)))) as tmp68 \gset
+select t.ok((select sales_rep_id = :'er68' from public.sales_invoices where id = :'tmp68'), 'representative (0368): a sale by the sales template counts for him');
+-- ---------- dates, a first bank account, assets ----------
+select set_config('request.jwt.claim.sub', :'f68', false);
+select t.err($$select public.post_manual_journal('$$ || :'c68' || $$', current_date + 3650, 'قيد بعيد', '[{"a":"5300","d":10},{"a":"1110","c":10}]')$$, 'بعيد في المستقبل', 'date (0368): a manual entry ten years ahead is refused');
+select t.err($$select public.post_manual_journal('$$ || :'c68' || $$', '$$ || (:'d0'::date - 1) || $$', 'قيد قديم', '[{"a":"5300","d":10},{"a":"1110","c":10}]')$$, 'الأرصدة الافتتاحية', 'date (0368): nothing before the opening balances');
+select public.post_manual_journal(:'c68', :'d0', 'مصروفات السنة قبل النظام', '[{"a":"5300","d":10},{"a":"3200","c":10}]') \g /dev/null
+select t.ok(true, 'date (0368): the same day is accepted (the year''s income and expenses)');
+select public.import_parties(:'c68', 'supplier', '[{"_row":2,"name":"مورد مستورد 368","iban":"SA0380000000608010167519"}]') \g /dev/null
+select t.ok((select iban = 'SA0380000000608010167519' from public.parties where company_id = :'c68' and name = 'مورد مستورد 368') and not exists(select 1 from public.party_iban_changes where company_id = :'c68' and status = 'pending')
+, 'supplier import (0368): the first account comes with the supplier, no approval');
+reset role; select t.ok(not exists(select 1 from public.mail_outbox where company_id = :'c68' and kind = 'supiban'), 'supplier import (0368): and no «your account changed» mail'); set role authenticated;
+select public.import_parties(:'c68', 'supplier', '[{"_row":2,"name":"مورد مستورد 368","iban":"SA4420000001234567891234"}]') \g /dev/null
+select t.ok((select iban = 'SA0380000000608010167519' from public.parties where company_id = :'c68' and name = 'مورد مستورد 368') and exists(select 1 from public.party_iban_changes where company_id = :'c68' and status = 'pending'), 'supplier import (0368): a second file that changes it still waits for a second person');
+select t.ok((select (r->>'gl')::numeric = 0 and (r->>'sub')::numeric = 0 from jsonb_array_elements(public.subledger_recon(:'c68', current_date)->'rows') r where r->>'k' = 'fa'), 'assets (0368): the register is compared with its accounts');
+select public.post_manual_journal(:'c68', current_date, 'أصول بلا سجل', '[{"a":"1700","d":3000},{"a":"3100","c":3000}]') \g /dev/null
+select t.ok((select (r->>'diff')::numeric = 3000 from jsonb_array_elements(public.subledger_recon(:'c68', current_date)->'rows') r where r->>'k' = 'fa'), 'assets (0368): 3,000 in the books and not in the register shows');
+reset role;
+select t.ok((select round(sum(debit), 2) = round(sum(credit), 2) from public.journal_lines where company_id = :'c68'), 'finance (0368): the books balance');
+-- ===== 0368 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

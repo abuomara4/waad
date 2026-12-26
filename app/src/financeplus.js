@@ -64,6 +64,11 @@ async function reconView(page, id) {
       ${lines.map(l => `<tr><td><input type="checkbox" data-ln="${l.line_id}" ${l.cleared ? 'checked' : ''} ${open ? '' : 'disabled'} style="width:auto"></td><td>${fdate(l.date)}</td><td class="num">${esc(l.entry_no)}</td><td>${esc(l.memo)}</td>
         <td class="r num">${n0(l.debit) ? money(l.debit) : ''}</td><td class="r num">${n0(l.credit) ? money(l.credit) : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="muted">${esc(tr('لا توجد حركات غير مطابقة'))}</td></tr>`}</tbody></table></div>
       <p class="muted small">${esc(tr('حركة في الكشف وليست في الدفاتر (رسوم أو عمولة أو فائدة)؟ سجّلها بقيد يدوي من «القيود اليومية» ثم عد هنا.'))}</p></div>`;
+  // 0368: what was matched with the bank's file is ticked to begin with (B27); the person checks and saves
+  if (open && !lines.some(l => l.cleared)) { const m = await db.get('bank_lines', { company_id: 'eq.' + S.cid, account_code: 'eq.' + r.account_code, status: 'in.(matched,posted)', day: 'lte.' + r.statement_date, select: 'journal_line_id' }).catch(() => []);
+    const ids = new Set(m.map(x => String(x.journal_line_id))), es = new Set(lines.filter(l => ids.has(String(l.line_id))).map(l => l.entry_no)); let n = 0;
+    $$('[data-ln]', page).forEach((c, i) => { if (es.has(lines[i].entry_no)) { c.checked = true; n++; } });
+    if (n) $('.tw', page).insertAdjacentHTML('beforebegin', `<div class="note small" data-pre>${esc(tr('حُددت الحركات المطابقة بكشف البنك، راجعها ثم احفظ'))}: <b class="num">${n}</b></div>`); }
   const ln = new Map(lines.map(l => [String(l.line_id), l]));
   const calc = () => { const cb = prior + $$('[data-ln]', page).filter(c => c.checked).reduce((a, c) => { const l = ln.get(c.dataset.ln); return a + n0(l.debit) - n0(l.credit); }, 0);
     $('#rcb', page).textContent = money(cb); const df = r2(n0(r.statement_balance) - cb); $('#rdf', page).textContent = money(df); $('#rdf', page).className = 'num ' + (Math.abs(df) < 0.005 ? 'ok' : 'bad'); };
