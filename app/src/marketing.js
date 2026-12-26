@@ -7,6 +7,7 @@ const MKT_STATUS = { planned: 'مخططة', active: 'نشطة', paused: 'متو�
 const mktBadge = s => `<span class="badge ${s === 'active' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'paused' ? 'wait' : 'info'}">${esc(tr(MKT_STATUS[s] || s))}</span>`;
 const roiCls = v => v == null ? '' : (v >= 0 ? 'ok' : 'bad');
 
+const MKT_RULE = 'العميل يُحسب لحملة واحدة، حملة أول فرصة له. المفوتر والمحصل من الفواتير الصادرة بعد تلك الفرصة فقط، والمفوتر قبل الضريبة وبعد مرتجعاتها. العائد محسوب من المفوتر.';
 VIEWS['#/marketing'] = async (page, arg) => {
   if (!can('sales') && !can('mkt')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   if (arg) return campaignView(page, arg);
@@ -37,7 +38,7 @@ VIEWS['#/marketing'] = async (page, arg) => {
       { t: 'القيمة المتوقعة', r: 1, h: c => money((rm[c.id] || {}).revenue) }, { t: 'المفوتر', r: 1, h: c => money((rm[c.id] || {}).invoiced) }, { t: 'المحصل', r: 1, h: c => money((rm[c.id] || {}).collected) }, { t: 'تكلفة العميل', r: 1, h: c => money((rm[c.id] || {}).cost_per_lead) },
       { t: 'العائد %', r: 1, h: c => { const v = (rm[c.id] || {}).roi_real; return v == null ? '—' : `<span class="num ${roiCls(v)}">${v}%</span>`; } }],
       camps, { empty: 'لا توجد حملات بعد، ابدأ بحملة جديدة', onRow: true })}
-    <p class="small muted">${esc(tr('المفوتر والمحصل من عملاء الحملة منذ أول فرصة لهم فيها، والمفوتر قبل الضريبة وبعد المرتجع. العائد محسوب من المفوتر.'))}</p>`;
+    <p class="small muted">${esc(tr(MKT_RULE))}</p>`;
   $('#ncamp', page).onclick = () => campaignForm(null);
   bindRows(page, camps, c => location.hash = '#/marketing/' + c.id);
 };
@@ -86,6 +87,7 @@ async function campaignView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('فُوتر لعملاء الحملة'))}</div><div class="v num">${money(real.invoiced)}</div><div class="small muted">${esc(tr('حُصّل منهم'))}: <span class="num">${money(real.collected)}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة العميل'))}</div><div class="v num">${money(cpl)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('العائد على الإنفاق'))}</div><div class="v num ${roiCls(roi)}">${roi == null ? '—' : roi + '%'}</div></div></div>
+    <p class="small muted">${esc(tr(MKT_RULE))}</p>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('العملاء المحتملون من هذه الحملة'))}</h2><a class="btn sm pri" href="#/crm">${esc(tr('إضافة من الفرص'))}</a></div>
       ${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', h: l => `<a href="#/crm/${l.id}">${esc(l.title)}</a>` }, { t: 'العميل', h: who },
         { t: 'المرحلة', h: l => crmBadge(l.stage) }, { t: 'القيمة', r: 1, h: l => money(l.value) }], leads, { empty: 'لا يوجد عملاء مربوطون بهذه الحملة بعد، اربط الفرصة بالحملة من صفحة الفرصة' })}</div>`;

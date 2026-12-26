@@ -5,9 +5,9 @@
 const SN_ROLES = { purchasing: 'المشتريات', finance: 'المالية', management: 'الإدارة', technical: 'فني', sales: 'المبيعات', other: 'أخرى' };
 const SN_ISS = { disc: 'خصم فوق الحد', cost: 'تحت التكلفة', margin: 'هامش أقل من الحد', floor: 'تحت السعر الأدنى' };   // floor: 0341
 const snMgr = () => has('owner', 'admin', 'finance');
-async function snPeople() {
-  const ms = await membersNamed();
-  return ms.filter(m => !m.gone).map(m => ({ id: m.user_id, name: m.name }));
+async function snPeople(ids) {   // ids: who is written on a log, also after leaving
+  const ms = await membersNamed(ids);
+  return ms.filter(m => ids || !m.gone).map(m => ({ id: m.user_id, name: m.name }));
 }
 
 /* ---------- 1. contacts of a customer / supplier ---------- */

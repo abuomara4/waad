@@ -60,7 +60,7 @@ VIEWS['#/priceappr'] = async (page, arg, q) => {
     return;
   }
   if (t === 'log') {
-    const [rows, ppl] = await Promise.all([db.get('price_overrides', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 1000 }), snPeople()]);
+    const rows = await db.get('price_overrides', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 1000 }), ppl = await snPeople(rows.map(r => r.by_user));
     const un = {}; ppl.forEach(p => un[p.id] = p.name);
     const K = { request: ['طلب اعتماد', 'wait'], approval: ['اعتماد', 'ok'], rejection: ['رفض', 'bad'], role: ['ترحيل مباشر بصلاحية المعتمد', 'info'] };
     page.innerHTML = head + `<div class="row" style="margin-bottom:8px"><button type="button" class="btn" id="s7vlx">${esc(tr('تصدير وطباعة'))}</button></div><div class="card" id="s7vlt">${tbl([{ t: 'التاريخ', h: r => fdate(saT(r.at).slice(0, 10)) },

@@ -25399,6 +25399,24 @@ select t.err($$select * from public.staff_names('$$ || :'c71' || $$')$$, '42501'
 select t.err($$select public.cs_pick('$$ || :'c71' || $$')$$, '42501', 'service (0371): not for another company');
 select t.err($$select * from public.marketing_summary('$$ || :'c71' || $$')$$, '42501|غير مشمول', 'marketing (0371): not for another company');
 select t.ok(public.quick_find_more(:'c71', 'زميل') = '{"it":[],"rma":[],"case":[],"device":[],"ticket":[],"project":[]}'::jsonb, 'search (0371): another company finds nothing');
+-- who has left, and who is about to (review M3, L3)
+reset role;
+update public.employees set end_date = public.riyadh_today() + 40 where company_id = :'c71' and emp_no = '7125';
+update public.employees set end_date = '2025-06-01' where company_id = :'c71' and emp_no = '7126';
+select id as go71 from public.employees where company_id = :'c71' and emp_no = '7125' \gset
+select id as gn71 from public.employees where company_id = :'c71' and emp_no = '7126' \gset
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000007114', 'private.person@371.test') on conflict (id) do update set email = excluded.email;
+insert into public.members(company_id, user_id, role) values (:'c71', '00000000-0000-0000-0000-000000007114', 'storekeeper');
+set role authenticated; select pg_temp.as71(:'sl71') \g /dev/null
+select t.ok((select bool_and(working) and count(*) filter (where id = :'go71') = 1 and count(*) filter (where id = :'gn71') = 0 from public.staff_names(:'c71')) and (select string_agg(x::text, '') !~ '2025-06-01' and string_agg(x::text, '') !~ (public.riyadh_today() + 40)::text from public.staff_names(:'c71') x),
+  'names (0371): a departure to come is not told, and who has left is not listed');
+select t.ok((select count(*) = 1 and bool_and(full_name = 'زميل تجربة 26' and not working) from public.staff_names(:'c71', array[:'gn71']::uuid[])), 'names (0371): who has left is named only when a record asks for him, without his last day');
+select t.ok((select full_name = 'أمين مستودع' from public.staff_names(:'c71') where user_id = '00000000-0000-0000-0000-000000007114') and (select string_agg(x::text, '') !~ 'private|@' from public.staff_names(:'c71') x), 'names (0371): a user without a file is named by his job, not by his e-mail');
+select pg_temp.as71(:'pj71') \g /dev/null
+select t.ok((select end_date is null from public.project_people(:'c71') where id = :'go71'), 'names (0371): nor do the projects tell a departure to come');
+select pg_temp.as71(:'x71') \g /dev/null
+select t.err($$select * from public.staff_names('$$ || :'c71' || $$', array['$$ || :'gn71' || $$']::uuid[])$$, '42501', 'names (0371): nor by id for another company');
+reset role; delete from public.members where user_id = '00000000-0000-0000-0000-000000007114'; update public.employees set end_date = null where company_id = :'c71' and emp_no in ('7125','7126'); set role authenticated;
 -- the service agent
 select pg_temp.as71(:'cs71') \g /dev/null
 select t.ok((select x->'customers'->0->>'name' = 'عميل الحملة' and x->'customers'->0->>'tail' = '7788' and x::text !~ '0551237788' and x->'suppliers'->0->>'name' = 'مورد القطع' and x->'items' @> '[{"code":"SV71"}]' from public.cs_pick(:'c71') x)
@@ -25406,6 +25424,10 @@ select t.ok((select x->'customers'->0->>'name' = 'عميل الحملة' and x->
 select t.ok((select count(*) filter (where (x->>'cs')::boolean) = 1 and count(*) = 30 from jsonb_array_elements(public.cs_people(:'c71')) x), 'service (0371): the team is marked in the list of assignees');
 select public.ticket_save(:'c71', null, jsonb_build_object('party', :'cu71', 'subject', 'جهاز لا يعمل 371', 'kind', 'repair', 'assigned', (select id from public.staff_names(:'c71') where emp_no = '7105'))) as tk71 \gset
 select t.ok((select party_id = :'cu71' from public.service_tickets where id = :'tk71') and (public.cs_alerts(:'c71')->>'mine_new')::int = 1, 'service (0371): the ticket carries the customer, and the agent is told of it');
+-- «a representative sees his own customers» is not a rule for a service agent (review L1)
+reset role; insert into public.sales_settings(company_id, rep_own) values (:'c71', true) on conflict (company_id) do update set rep_own = true; set role authenticated;
+select t.ok((select jsonb_array_length(public.cs_pick(:'c71')->'customers') = 1), 'service (0371): an agent still finds the customers when representatives see their own only');
+reset role; update public.sales_settings set rep_own = false where company_id = :'c71'; set role authenticated;
 -- the IT desk
 select pg_temp.as71(:'e71') \g /dev/null
 select public.it_ticket_new(:'c71', 'access', 'low', 'medium', 'كلمة المرور لا تعمل 371', 'x') as ti71 \gset
@@ -25455,6 +25477,19 @@ select pg_temp.as71(:'mk71') \g /dev/null
 select t.ok((select invoiced = 1000 and collected = 650 and roi_real = 150 and leads = 3 from public.marketing_summary(:'c71')), 'campaign (0371): marketing sees 1,000 invoiced without VAT and 650 collected, once for two leads of one customer', (select row_to_json(m)::text from public.marketing_summary(:'c71') m));
 select t.ok((select sum(n) = 3 from public.crm_summary(:'c71')), 'marketing (0371): the opportunities page opens with the marketing permission');
 select t.err($$select public.crm_summary('$$ || :'x_71' || $$')$$, '42501|غير مشمول', 'marketing (0371): only of his own company');
+-- one customer, one campaign; old invoices, their returns and receipts stay out (review M2)
+reset role; select id as ol71 from public.sales_invoices where id = :'in71' \gset
+set role authenticated; select pg_temp.as71(:'sl71') \g /dev/null
+insert into public.parties(company_id, kind, name) values (:'c71', 'customer', 'عميل قديم 371') returning id as oc71 \gset
+select public.post_sales_invoice(:'c71', jsonb_build_object('party', :'oc71', 'date', public.riyadh_today() - 10, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv71', 'qty', 20, 'price', 100)))) as oi71 \gset
+select public.post_sales_invoice(:'c71', jsonb_build_object('party', :'oc71', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'sv71', 'qty', 7, 'price', 100)))) as os71 \gset
+insert into public.marketing_campaigns(company_id, name, channel, status, spent) values (:'c71', 'حملة ثانية 371', 'google', 'active', 100) returning id as cq71 \gset
+insert into public.crm_leads(company_id, title, party_id, campaign_id, value, stage) values (:'c71', 'عميل قديم يعود', :'oc71', :'cq71', 1, 'new'), (:'c71', 'عميل الحملة الأولى في الثانية', :'cu71', :'cq71', 1, 'new');
+select public.record_payment(:'c71', jsonb_build_object('direction', 'in', 'party', :'oc71', 'invoice', :'oi71', 'amount', 500, 'date', public.riyadh_today(), 'account', '1120')) \g /dev/null
+reset role; insert into public.credit_notes(company_id, no, kind, doc_id, party_id, date, reason, subtotal, vat, total) values (:'c71', 'CN-7101', 'sales', :'oi71', :'oc71', public.riyadh_today(), 'مرتجع قديم', 300, 45, 345), (:'c71', 'CN-7102', 'sales', :'in71', :'cu71', public.riyadh_today(), 'مرتجع من الحملة', 100, 15, 115); set role authenticated;
+select pg_temp.as71(:'mk71') \g /dev/null
+select t.ok((select invoiced = 0 and collected = 0 from public.marketing_summary(:'c71') where campaign_id = :'cq71'), 'campaign (0371): invoices made before the lead count for nothing, nor do their returns and receipts', (select row_to_json(m)::text from public.marketing_summary(:'c71') m where campaign_id = :'cq71'));
+select t.ok((select sum(invoiced) = 900 and sum(collected) = 650 from public.marketing_summary(:'c71')) and (select invoiced = 900 from public.marketing_summary(:'c71') where campaign_id = :'cp71'), 'campaign (0371): a customer with leads in two campaigns counts in the first one only, less the return of its invoice');
 -- a repair is billed up to what was approved, for a company too
 select pg_temp.as71(:'sl71') \g /dev/null
 select public.cs_rma_save(:'c71', null, jsonb_build_object('party', :'cu71', 'item', :'sv71', 'qty', 1, 'kind', 'repair', 'fault', 'x')) as rm71 \gset
@@ -25463,7 +25498,22 @@ select public.cs_rma_quote_send(:'rm71', '{"work":"تغيير لوحة","days":3
 select public.cs_rma_quote_decide(:'rq71', true, 'phone', 'المسؤول', null) \g /dev/null
 reset role; update public.cs_rma set labor_charge = 400 where id = :'rm71'; set role authenticated;
 select t.err($$select public.cs_rma_invoice('$$ || :'rm71' || $$')$$, 'أعلى مما وافق عليه العميل', 'repair (0371): 460 is not billed on an approval of 345');
-select t.ok((select invoice_id is null from public.cs_rma where id = :'rm71') and (select count(*) = 1 from public.sales_invoices where company_id = :'c71'), 'repair (0371): and nothing was posted');
+select t.ok((select invoice_id is null from public.cs_rma where id = :'rm71') and (select count(*) = 3 from public.sales_invoices where company_id = :'c71'), 'repair (0371): and nothing was posted');
+-- the cap stays while a newer estimate waits or is declined; estimates and no approval = no invoice (review M1)
+select public.cs_rma_quote_send(:'rm71', '{"work":"تغيير لوحة ومحرك","days":3,"amount":460}') as rr71 \gset
+select t.err($$select public.cs_rma_invoice('$$ || :'rm71' || $$')$$, 'أعلى مما وافق عليه العميل \(345', 'repair (0371): a newer estimate not yet answered does not lift the cap');
+select public.cs_rma_quote_decide(:'rr71', false, 'phone', 'المسؤول', null) \g /dev/null
+select t.err($$select public.cs_rma_invoice('$$ || :'rm71' || $$')$$, 'أعلى مما وافق عليه العميل \(345', 'repair (0371): nor does a declined one');
+select public.cs_rma_save(:'c71', null, jsonb_build_object('party', :'cu71', 'item', :'sv71', 'qty', 1, 'kind', 'repair', 'fault', 'x')) as rn71 \gset
+reset role; update public.cs_rma set labor_charge = 400 where id = :'rn71'; set role authenticated;
+select public.cs_rma_quote_send(:'rn71', '{"work":"تنظيف","days":1,"amount":345}') as rs71 \gset
+select t.err($$select public.cs_rma_invoice('$$ || :'rn71' || $$')$$, '^أُرسل للعميل تقدير ولم يوافق', 'repair (0371): an estimate never answered is no approval, said without the consumer law');
+select public.cs_rma_quote_decide(:'rs71', false, 'phone', 'المسؤول', null) \g /dev/null
+select t.err($$select public.cs_rma_invoice('$$ || :'rn71' || $$')$$, '^أُرسل للعميل تقدير ولم يوافق', 'repair (0371): nor a declined one');
+select public.cs_rma_save(:'c71', null, jsonb_build_object('party', :'cu71', 'item', :'sv71', 'qty', 1, 'kind', 'repair', 'fault', 'x')) as rp71 \gset
+reset role; update public.cs_rma set labor_charge = 10 where id = :'rp71'; set role authenticated;
+select public.cs_rma_invoice(:'rp71') as ip71 \gset
+select t.ok((select total = 11.5 from public.sales_invoices where id = :'ip71'), 'repair (0371): a business repair with no estimate at all is billed as before');
 reset role; update public.cs_rma set labor_charge = 300 where id = :'rm71'; set role authenticated;
 select public.cs_rma_invoice(:'rm71') as iv71 \gset
 select t.ok((select total = 345 from public.sales_invoices where id = :'iv71'), 'repair (0371): 300 and its VAT is');
@@ -25477,7 +25527,14 @@ select t.err($$select public.shop_order(md5('371'), 'مشتر', '12', '', '', ''
 select t.err($$select public.shop_order(md5('371'), 'مشتر', '0559876543', 'abc', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^البريد الإلكتروني غير صحيح$', 'shop (0371): a wrong e-mail in words');
 select t.ok(public.shop_order(md5('371'), 'مشتر', '٠٥٥-٩٨٧ ٦٥٤٣', '', '', '', '', :'ln71', true, null, '{"buyer":"business"}') like 'WEB-%', 'shop (0371): Arabic digits and dashes are taken');
 reset role;
-select t.ok((select phone = '055 987 6543' from public.shop_orders where company_id = :'c71'), 'shop (0371): and kept as digits');
+select t.ok((select phone = '0559876543' from public.shop_orders where company_id = :'c71'), 'shop (0371): and kept as digits');
+reset role; delete from public.shop_hits; delete from public.lead_form_hits; set role anon;
+select t.err($$select public.shop_order(md5('371'), 'مشتر', 'اتصل 12345678', '', '', '', '', '$$ || :'ln71' || $$', true, null, '{"buyer":"business"}')$$, '^رقم الجوال غير صحيح$', 'shop (0371): letters are not a mobile');
+select t.ok(public.shop_order(md5('371'), 'مشتر دولي', '00966 55 987 6543', '', '', '', '', :'ln71', true, null, '{"buyer":"business"}') like 'WEB-%' and public.shop_order(md5('371'), 'مشتر دولي', '+966 (0)55 987 6543', '', '', '', '', :'ln71', true, null, '{"buyer":"business"}') like 'WEB-%', 'shop (0371): 00966 and +966 (0) are taken');
+select t.ok(public.lead_form_submit(:'lk71', '{"name":"زائر دولي","phone":"٠٠٩٦٦ (٥٥) ٧٧٧-١٢٣٤","consent":true}') is not null, 'lead form (0371): and with brackets');
+reset role;
+select t.ok((select bool_and(phone = '+966559876543') and count(*) = 2 from public.shop_orders where company_id = :'c71' and name = 'مشتر دولي') and exists(select 1 from public.crm_leads where company_id = :'c71' and phone = '+966557771234'), 'mobiles (0371): kept in one form');
+select t.ok(public.phone_clean('0551234567') = '0551234567' and public.phone_clean('0044 20 7946 0000') = '+442079460000' and public.phone_clean('966-055 1234567') = '966551234567', 'mobiles (0371): a local or a foreign number stays what it is');
 -- the training copy, the legal request, the auditor whose access ended
 insert into public.shifts(company_id, name, start_time, end_time, break_min, flex, core_start, core_end, req_min) values (:'c71', 'مرنة 371', '07:00', '19:00', 60, true, '10:00', '14:00', 480);
 insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days, std) select :'c71', 'أسبوع مضغوط 371', '08:00', '18:30', 30, work_days[1:4], 'w' from public.shifts where company_id = :'c71' and cardinality(work_days) >= 4 limit 1;
@@ -25496,7 +25553,7 @@ select t.ok(public.my_audit_ended() is null, 'outside auditor (0371): nobody els
 select t.err($$select public.legal_request_open('$$ || :'c71' || $$', 'consultation', 'مراجعة عقد', 'x', public.riyadh_today() - 1)$$, 'مضى', 'legal request (0371): not needed yesterday');
 select t.ok(public.legal_request_open(:'c71', 'consultation', 'مراجعة عقد', 'x', public.riyadh_today()) is not null, 'legal request (0371): today is fine');
 reset role;
-select t.ok(not exists(select 1 from unnest(array['staff_names','cs_pick','it_replies','quick_find_more','my_audit_ended','marketing_summary','names_ok','require_fin_any','lat_digits']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('anon', p.oid, 'execute'))
+select t.ok(not exists(select 1 from unnest(array['staff_names','cs_pick','it_replies','quick_find_more','my_audit_ended','marketing_summary','names_ok','require_fin_any','lat_digits','phone_clean']) f join pg_proc p on p.proname = f and p.pronamespace = 'public'::regnamespace where has_function_privilege('anon', p.oid, 'execute'))
   and not has_function_privilege('authenticated', 'public.names_ok(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.require_fin_any(uuid, text[])', 'execute')
   and not exists(select 1 from pg_proc where proname = 'c71_patch'), 'trial findings (0371): closed to visitors, the helpers to everybody');
 -- ---------- 0371 END ----------
