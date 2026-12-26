@@ -46,6 +46,7 @@ def signup(p, email):
 
 def until(p, js, arg=None, timeout=None, polling=None):   # Playwright's own polls with eval inside the page, which the page's policy refuses; ask from outside
     end = time.time() + (30000 if timeout is None else timeout) / 1000
+    if not re.match(r'\s*(async\s+)?(\([^()]*\)|\w+)\s*=>', js): js = '() => !!(' + js + ')'   # an expression that ends in a function would be called, not tested
     while True:
         try:
             if p.evaluate(js, arg): return
