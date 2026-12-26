@@ -36,7 +36,7 @@ const ACP = {
     let n = 1 + (+prior || 0); for (let i = 1; i < ys.length; i++) n = ys[i] - ys[i - 1] > 2 ? 1 : n + 1; return n; },
   // kind: 'individual' (ten at most) | 'firm' (ten, to twenty with a recommendation or other offers) | 'partner' (ten)
   tenure(years, prior, kind) { const n = ACP.run(years, prior), max = kind === 'firm' ? 20 : 10;
-    return { n, max, left: Math.max(0, max - n), s: n > max ? 'over' : kind === 'firm' && n > 10 ? 'renew' : n >= 9 && n <= 10 ? 'warn' : kind === 'firm' && n >= 19 ? 'warn' : 'ok' }; },
+    return { n, max, left: Math.max(0, max - n), s: n > max ? 'over' : n >= max - 1 || n === 9 || n === 10 ? 'warn' : n > 10 ? 'renew' : 'ok' }; },
   // one office never keeps and audits the same year (art. 20/3); the server refuses it too
   clash(list, role, from, to) { return list.some(e => e.role !== role && (['owner_wait', 'sent', 'active'].includes(e.status) || e.accepted_at) && e.fy_from <= to && from <= e.fy_to); },
   balance(lines) { const d = Math.round(lines.reduce((s, l) => s + Math.round((+l.d || 0) * 100), 0)), c = Math.round(lines.reduce((s, l) => s + Math.round((+l.c || 0) * 100), 0)); return { d: d / 100, c: c / 100, ok: d === c && d > 0 }; }

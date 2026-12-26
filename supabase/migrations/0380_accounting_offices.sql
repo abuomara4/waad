@@ -11,8 +11,9 @@
 -- One rule opens a company's books, my_acct_eng_ids(), asked on every call: the person active with his own password, the office active and
 -- approved for that job, the engagement accepted by both sides and not past its end, the client given to him (or he is the manager), the
 -- company's subscription open, the finance section on, his second factor, and the company's own demand for one.
--- Nothing about the company's employees leaves: pay and staff entries go as monthly totals per account, and a text that names an employee,
--- an identity number or an IBAN is hidden (acct_clean).
+-- Pay leaves only as totals of whole months per account, whatever dates are asked (a month with one payment still shows that payment, and the
+-- consent says so); a text in which an employee's name, an identity number or an IBAN is recognised is hidden (acct_clean). A text filter is
+-- never complete: no text of Waad promises that no name can appear.
 
 create or replace function public.zz_p380(p_fn text, p_old text, p_new text) returns void language plpgsql set search_path = public as $$
 declare f record; d text; n int := 0;
@@ -59,7 +60,36 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.my_office_user(), public.my_acct_user() from public, anon, authenticated;
 select public.zz_p380('my_firm_user', 'and u.active and f.active and public.aal_ok()', 'and u.active and f.active and f.kind = ''law'' and public.aal_ok()');
-select public.zz_p380('my_firm_request_ids', 'and u.active and f.active and (', 'and u.active and f.active and f.kind = ''law'' and (');
+alter table public.law_firm_requests add column if not exists held_at timestamptz;   -- the firm sees nothing of it until the company agrees again
+select public.zz_p380('my_firm_request_ids', 'and u.active and f.active and (', 'and u.active and f.active and f.kind = ''law'' and r.held_at is null and (');
+select public.zz_p380('law_firm_inbox', 'where r.firm_id = me.firm_id and (', 'where r.firm_id = me.firm_id and r.held_at is null and (');
+select public.zz_p380(f, 'or r.firm_id <> me.firm_id or (', 'or r.firm_id <> me.firm_id or r.held_at is not null or (') from unnest(array['law_firm_request_open', 'law_firm_reply']) f;
+select public.zz_p380('law_portal_view', 'if not found or length(coalesce(p_token, '''')) <> 64 then', 'if not found or r.held_at is not null or length(coalesce(p_token, '''')) <> 64 then');
+select public.zz_p380('law_portal_reply', 'if not found then raise', 'if not found or r.held_at is not null then raise');
+select public.zz_p380('law_request_message', 'if r.status in (''closed'',''declined'') then', 'if r.held_at is not null then raise exception ''توقف اطلاع المكتب، وافق من جديد قبل المراسلة''; end if;
+  if r.status in (''closed'',''declined'') then');
+select public.zz_p380('law_chat', 'jsonb_build_object(''side'', s,', 'jsonb_build_object(''held'', r.held_at is not null, ''side'', s,');
+-- the company agrees again after the firm got a new manager or a new address
+create or replace function public.law_request_resume(p_request uuid, p_consent boolean) returns void language plpgsql security definer set search_path = public as $$
+declare r public.law_firm_requests;
+begin
+  select * into r from public.law_firm_requests where id = p_request for update;
+  if not found or not coalesce(r.company_id in (select public.legal_cos()), false) or r.id in (select public.legal_hidden_ids()) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  if not coalesce(p_consent, false) then raise exception 'وافق على مشاركة بيانات الطلب مع المكتب أولا'; end if;
+  update public.law_firm_requests set held_at = null, consent_at = now() where id = r.id;
+end $$;
+-- a request goes to the firm's address: another address is another reader, so what was agreed before waits for the company
+create or replace function public.law_firm_moved() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'law' and lower(btrim(new.email)) is distinct from lower(btrim(old.email)) then
+    update public.law_firm_requests set held_at = now() where firm_id = new.id and held_at is null; end if;
+  return new;
+end $$;
+drop trigger if exists law_firm_moved on public.law_firms;
+create trigger law_firm_moved after update of email on public.law_firms for each row execute function public.law_firm_moved();
+-- the read-only guard runs before this one knows the company (the firm's browser sends no true id): asked again with the real one
+select public.zz_p380('law_firm_files_guard', 'new.company_id := r.company_id;', 'if not public.ro_server() then perform public.ro_check(r.company_id); end if;
+  new.company_id := r.company_id;');
 select public.zz_p380('law_firms_list', 'where f.active and exists(', 'where f.active and f.kind = ''law'' and exists(');
 select public.zz_p380('law_request_open', 'where id = p_firm and active;', 'where id = p_firm and active and kind = ''law'';');
 select public.zz_p380(f, 'public.my_firm_user()', 'public.my_office_user()') from unnest(array['law_firm_me', 'law_firm_team', 'law_firm_user_prepare', 'law_firm_user_set', 'law_firm_profile_set']) f;
@@ -188,7 +218,12 @@ create table if not exists public.acct_files (
   mime text check (length(mime) <= 120),
   data text check (data is null or length(data) <= 21000000),
   size int, path text,
-  created_by uuid default auth.uid(), created_at timestamptz not null default now()
+  created_by uuid default auth.uid(), created_at timestamptz not null default now()   -- the company's own person is never here (acct_file_by)
+);
+create table if not exists public.acct_file_by (   -- who in the company sent a file: the office can read acct_files itself, so the name stands apart; no grants
+  file_id uuid primary key references public.acct_files(id) on delete cascade,
+  company_id uuid not null references public.companies(id) on delete cascade,
+  user_id uuid, who text
 );
 create table if not exists public.acct_log (   -- who of the office opened what, for the company; the name stays when the account goes
   id bigint generated always as identity primary key,
@@ -214,22 +249,28 @@ create index if not exists acct_files_rq on public.acct_files(request_id);
 create index if not exists acct_files_adj on public.acct_files(adj_id);
 create unique index if not exists acct_files_path on public.acct_files(path) where path is not null;
 create index if not exists acct_files_to_move on public.acct_files(id) where data is not null;
+create index if not exists acct_file_by_co on public.acct_file_by(company_id);
 create index if not exists acct_log_e on public.acct_log(engagement_id, at desc);
 create index if not exists acct_log_co on public.acct_log(company_id);
 create index if not exists acct_log_u on public.acct_log(user_id, at desc);
 create index if not exists audit_adjustments_eng on public.audit_adjustments(engagement_id);
 
+-- a licence number as it is compared: no spaces, dashes or slashes, digits in one form
+create or replace function public.acct_lic(p text) returns text language sql immutable set search_path = public as $$
+  select regexp_replace(lower(public.lat_digits(coalesce(p, ''))), U&'[[:space:][:punct:]–—\0640]+', '', 'g')
+$$;
 -- one office, one job, for one company and one financial year (art. 20/3). What it kept or audited before still counts after it ended.
 -- The same licence under a second registration is the same office. Two requests at once wait for each other.
 create or replace function public.acct_eng_guard() returns trigger language plpgsql security definer set search_path = public as $$
-declare lic text := (select lower(btrim(f.license_no)) from public.law_firms f where f.id = new.firm_id);
+declare lic text := (select public.acct_lic(f.license_no) from public.law_firms f where f.id = new.firm_id);
 begin
   if tg_op = 'UPDATE' and (new.company_id, new.firm_id, new.role) is distinct from (old.company_id, old.firm_id, old.role) then raise exception 'لا يتغير طرفا الارتباط ولا نوعه: أنه هذا الارتباط وأنشئ غيره'; end if;
   if new.status not in ('owner_wait', 'sent', 'active') then return new; end if;
   if tg_op = 'UPDATE' and (new.status, new.fy_from, new.fy_to, new.ends_on) is not distinct from (old.status, old.fy_from, old.fy_to, old.ends_on) then return new; end if;   -- opening the room of a past one changes nothing
+  if tg_op = 'UPDATE' and new.status = 'owner_wait' then return new; end if;   -- a step back is never refused; it is asked again on the way forward
   perform pg_advisory_xact_lock(hashtext('acct_eng:' || new.company_id));
   if exists(select 1 from public.acct_engagements x join public.law_firms f on f.id = x.firm_id
-             where x.company_id = new.company_id and x.id <> new.id and x.role <> new.role and (x.firm_id = new.firm_id or lower(btrim(f.license_no)) = lic)
+             where x.company_id = new.company_id and x.id <> new.id and x.role <> new.role and (x.firm_id = new.firm_id or public.acct_lic(f.license_no) = lic)
                and (x.status in ('owner_wait', 'sent', 'active') or x.accepted_at is not null) and x.fy_from <= new.fy_to and new.fy_from <= x.fy_to) then
     raise exception 'لا يجمع مكتب واحد بين مسك الدفاتر ومراجعة الحسابات للمنشأة نفسها في السنة المالية نفسها: المادة 20 فقرة 3 من نظام الشركات تمنع مراجع الحسابات من العمل الفني أو الإداري أو الاستشاري في الشركة التي يراجع حساباتها. اختر مكتبا آخر لأحد العملين'; end if;
   if exists(select 1 from public.acct_engagements x where x.company_id = new.company_id and x.id <> new.id and x.role = new.role and x.firm_id = new.firm_id
@@ -245,27 +286,29 @@ create trigger acct_eng_guard before insert or update on public.acct_engagements
 create or replace function public.acct_cos() returns setof uuid language sql stable security definer set search_path = public as $$
   select c from public.role_cos(array['owner', 'admin', 'finance']) c where c in (select public.unscoped_cos())
 $$;
--- the office's side: the ONE rule (see the head of this file); every function and policy below asks it
-create or replace function public.my_acct_eng_ids() returns setof uuid language sql stable security definer set search_path = public as $$
+-- the office's side: the ONE rule (see the head of this file), for one engagement or for all of his (null); every function and policy below asks it
+create or replace function public.acct_open_ids(p_eng uuid) returns setof uuid language sql stable security definer set search_path = public as $$
   select e.id from public.law_firm_users u join public.law_firms f on f.id = u.firm_id join public.acct_engagements e on e.firm_id = f.id join public.companies c on c.id = e.company_id
-   where u.user_id = (select auth.uid()) and u.active and not u.must_change_password and f.active and f.kind = 'acct' and e.role = any(f.offers)
+   where u.user_id = (select auth.uid()) and (p_eng is null or e.id = p_eng) and u.active and not u.must_change_password and f.active and f.kind = 'acct' and e.role = any(f.offers)
      and e.status = 'active' and e.consent_at is not null and e.accepted_at is not null and e.ends_on >= public.riyadh_today()
      and (u.role = 'manager' or exists(select 1 from public.acct_client_users a where a.engagement_id = e.id and a.user_id = u.user_id))
      and exists(select 1 from public.company_subscriptions s where s.company_id = e.company_id) and public.module_on(e.company_id, 'finance')
-     and (not coalesce(c.mfa_required, false) or coalesce((select auth.jwt()->>'aal'), 'aal1') = 'aal2') and public.aal_ok_in(e.company_id)
+     and (not coalesce(c.mfa_required, false) or coalesce((select auth.jwt()->>'aal'), 'aal1') = 'aal2')
+     and (coalesce(cardinality(c.allowed_ips), 0) = 0 or (select public.req_ip()) is null or public.ip_in(c.allowed_ips, (select public.req_ip()))) and (select public.aal_ok()) and not public.lock_on(e.company_id)   -- = aal_ok_in, the person's half asked once
 $$;
+create or replace function public.my_acct_eng_ids() returns setof uuid language sql stable security definer set search_path = public as $$ select public.acct_open_ids(null) $$;
 -- a file is read only within ten minutes of being opened through acct_file_open, which writes the log: no reading without a trace
 create or replace function public.my_acct_file_ids() returns setof uuid language sql stable security definer set search_path = public as $$
   select l.ref from public.acct_log l where l.user_id = (select auth.uid()) and l.what = 'file' and l.at > now() - interval '10 minutes' and l.engagement_id in (select public.my_acct_eng_ids())
 $$;
 create or replace function public.acct_side(p_eng uuid) returns text language sql stable security definer set search_path = public as $$
   select case when exists(select 1 from public.acct_engagements e where e.id = p_eng and e.company_id in (select public.acct_cos())) then 'company'
-              when p_eng in (select public.my_acct_eng_ids()) then 'firm' end
+              when p_eng in (select public.acct_open_ids(p_eng)) then 'firm' end
 $$;
 create or replace function public.acct_firm_need(p_eng uuid) returns public.acct_engagements language plpgsql stable security definer set search_path = public as $$
 declare e public.acct_engagements;
 begin
-  select * into e from public.acct_engagements where id = p_eng and id in (select public.my_acct_eng_ids());
+  select * into e from public.acct_engagements where id = p_eng and id in (select public.acct_open_ids(p_eng));
   if not found then raise exception 'غير مصرح' using errcode = '42501'; end if;
   return e;
 end $$;
@@ -340,6 +383,7 @@ begin
   if not coalesce(p_ok, false) then
     update public.acct_engagements set status = 'ended', ended_at = now(), ended_by = 'company', end_reason = 'لم يوافق المالك' where id = e.id; return; end if;
   perform public.ro_check(e.company_id);
+  if e.ends_on < public.riyadh_today() then raise exception 'انتهت مدة هذا الارتباط، أنهه وأرسل طلبا جديدا'; end if;
   if not coalesce(p_consent, false) then raise exception 'اقرأ ما سيطلع عليه المكتب ووافق عليه أولا'; end if;
   update public.acct_engagements set status = 'sent', consent_at = now(), consent_by = auth.uid(), consent_v = 1, hold_note = null where id = e.id returning * into e;
   perform public.acct_mail(e, true);
@@ -458,43 +502,56 @@ begin
   end if;
 end $$;
 
--- the entries about people: pay, its payment, advances, loans, claims, trips, end of service, leave, government fees of an employee
+-- the entries about people: pay, its payment, advances, claims, trips, petty cash held by a person, end of service, leave, government fees of an
+-- employee, board members' fees and hours of staff on a project ('loan' is the company's own borrowing). A new source about people joins this list.
 create or replace function public.acct_people_src() returns text[] language sql immutable set search_path = public as $$
-  select array['payroll', 'payroll_pay', 'advance', 'loan', 'expense', 'trip', 'petty', 'eos_prov', 'leave_prov', 'gov_fee']
+  select array['payroll', 'payroll_pay', 'advance', 'expense', 'trip', 'petty', 'eos_prov', 'leave_prov', 'gov_fee', 'board', 'project']
 $$;
--- hides a text that names an employee (his first two names together, Arabic or English), an identity number or an IBAN; a customer or a
--- supplier is hidden only when the whole name is an employee's
+-- the accounts of staff in Waad's chart: an entry typed by hand on one of them is about people too
+create or replace function public.acct_people_acc() returns text[] language sql immutable set search_path = public as $$
+  select array['1500', '2300', '2400', '2450', '2500', '2510', '2520', '5200', '5210', '5215', '5216', '5220']
+$$;
+-- hides a text in which an employee is recognised (his first name with his second or his last name, anywhere in the text, Arabic or English), an
+-- identity number or an IBAN; a customer or a supplier is hidden only when the whole name is an employee's. A nickname, a first name alone or a
+-- misspelt name passes: it lowers what is seen and guarantees nothing.
+create or replace function public.acct_words(p text) returns text[] language sql immutable set search_path = public as $$
+  select coalesce(array_agg(w order by o) filter (where w <> '' and w <> all(array[U&'\0628\0646', U&'\0627\0628\0646', U&'\0628\0646\062A', 'bin', 'ibn', 'bint'])), '{}')
+    from regexp_split_to_table(btrim(regexp_replace(public.ar_key(p), '[[:space:][:punct:]،؛؟–—]+', ' ', 'g')), ' ') with ordinality t(w, o)
+$$;
 create or replace function public.acct_clean(p_company uuid, p_rows jsonb, p_text text[], p_party text[]) returns jsonb language sql stable security definer set search_path = public as $$
   with r as materialized (select x, o from jsonb_array_elements(p_rows) with ordinality t(x, o)),
   k as materialized (select distinct x->>q.key t, q.p from r cross join (select unnest(p_text) key, false p union all select unnest(p_party), true) q where coalesce(x->>q.key, '') <> ''),
-  n as materialized (select t, p, btrim(regexp_replace(public.ar_key(t), '[[:space:][:punct:]،؛؟–—]+', ' ', 'g')) z from k),
-  e as materialized (select distinct btrim(regexp_replace(public.ar_key(v), '[[:space:][:punct:]،؛؟–—]+', ' ', 'g')) z from public.employees m cross join lateral (values (m.full_name), (m.full_name_en)) w(v) where m.company_id = p_company and length(coalesce(v, '')) >= 3),
-  e2 as materialized (select coalesce(jsonb_object_agg(z, 1), '{}') full_, coalesce(jsonb_object_agg(btrim(split_part(z, ' ', 1) || ' ' || split_part(z, ' ', 2)), 1), '{}') two from e where z <> ''),
+  -- in a text a name may carry a letter before it: لخالد، وخالد، للعتيبي
+  n as materialized (select t, p, w || case when p then '{}'::text[] else coalesce((select array_agg(case when y like U&'\0644\0644%' then U&'\0627\0644' || substr(y, 3) else substr(y, 2) end) from unnest(w) y where length(y) > 3 and y ~ U&'^[\0644\0648\0628\0641\0643]'), '{}') end w from k cross join lateral public.acct_words(k.t) w),
+  e as materialized (select distinct w from public.employees m cross join lateral (values (m.full_name), (m.full_name_en)) v(x) cross join lateral public.acct_words(v.x) w where m.company_id = p_company and cardinality(w) > 0),
+  m1 as materialized (select coalesce((select jsonb_object_agg(array_to_string(w, ' '), 1) from e), '{}') full_, coalesce((select jsonb_object_agg(w[1], 1) from e), '{}') first_,
+      coalesce((select jsonb_object_agg(q, 1) from (select w[1] || ' ' || w[2] q from e where cardinality(w) > 1 union select w[1] || ' ' || w[cardinality(w)] from e where cardinality(w) > 1 union select w[1] from e where cardinality(w) = 1) z), '{}') two),
   bad as materialized (
-    select t, p from n cross join e2 where p and e2.full_ ? n.z
+    select t, p from n cross join m1 where p and m1.full_ ? array_to_string(n.w, ' ')
     union select t, p from n where not p and (public.lat_digits(t) ~ '(^|[^0-9])[12][0-9]{9}([^0-9]|$)')
     union select t, p from n where upper(public.lat_digits(t)) ~ 'SA[ -]*[0-9]{2}([ -]*[0-9A-Z]){20}'
-    union select n.t, n.p from n cross join e2 cross join lateral string_to_array(n.z, ' ') w where not n.p and exists(select 1 from generate_subscripts(w, 1) i where e2.two ? w[i] or e2.two ? (w[i] || ' ' || w[i + 1]))),
+    union select n.t, n.p from n cross join m1 where not n.p and exists(select 1 from unnest(n.w) a where m1.first_ ? a and (m1.two ? a or exists(select 1 from unnest(n.w) b where m1.two ? (a || ' ' || b))))),
   m as materialized (select coalesce(jsonb_object_agg(t, 1) filter (where not p), '{}') a, coalesce(jsonb_object_agg(t, 1) filter (where p), '{}') b, count(*) c from bad)
   select case when (select c from m) = 0 then p_rows else coalesce((
     select jsonb_agg(r.x || coalesce((select jsonb_object_agg(q.key, 'مخفي: بيانات موظف') from (select unnest(p_text) key, false p union all select unnest(p_party), true) q where case when q.p then m.b else m.a end ? (r.x->>q.key)), '{}'::jsonb) order by r.o) from r cross join m), '[]') end
 $$;
--- the journal an office sees: the entries about people as one line for each month and account, the others as they are
-create or replace function public.acct_journal(p_company uuid, p_from date, p_to date, p_people boolean) returns jsonb language sql stable security definer set search_path = public as $$
-  with e as materialized (select e.id, e.no, e.date, e.memo, e.source, (coalesce(o2.source, o.source, e.source) = any(public.acct_people_src()) or e.source = any(public.acct_people_src())) p
+-- the journal an office sees: the entries about people as one line for each month and account, always whole months (p_m0 to p_m1), the others as they are
+create or replace function public.acct_journal(p_company uuid, p_from date, p_to date, p_people boolean, p_m0 date, p_m1 date) returns jsonb language sql stable security definer set search_path = public as $$
+  with e as materialized (select e.id, e.no, e.date, e.memo, e.source, (coalesce(o2.source, o.source, e.source) = any(public.acct_people_src()) or e.source = any(public.acct_people_src())
+              or (e.source not in ('opening', 'closing', 'allocation') and exists(select 1 from public.journal_lines s where s.entry_id = e.id and s.account_code = any(public.acct_people_acc())))) p
          from public.journal_entries e left join public.journal_entries o on o.id = e.reverses left join public.journal_entries o2 on o2.id = o.reverses
-        where e.company_id = p_company and e.date between p_from and p_to),
+        where e.company_id = p_company and e.date between least(p_from, p_m0) and greatest(p_to, p_m1)),
   z as (select e.date d, e.no, l.id i, jsonb_build_object('no', e.no, 'date', e.date, 'memo', case when e.source = 'reversal' then 'قيد عكسي' else e.memo end, 'source', e.source, 'account', l.account_code, 'debit', l.debit, 'credit', l.credit) x
-          from e join public.journal_lines l on l.entry_id = e.id where not e.p and not p_people
+          from e join public.journal_lines l on l.entry_id = e.id where not e.p and not p_people and e.date between p_from and p_to
         union all
         select (date_trunc('month', e.date) + interval '1 month - 1 day')::date, '~', 0, jsonb_build_object('no', '', 'date', (date_trunc('month', e.date) + interval '1 month - 1 day')::date, 'memo', 'إجمالي الرواتب ومستحقات الموظفين للشهر', 'source', 'payroll',
                  'account', l.account_code, 'debit', sum(l.debit), 'credit', sum(l.credit))
-          from e join public.journal_lines l on l.entry_id = e.id where e.p group by date_trunc('month', e.date), l.account_code)
+          from e join public.journal_lines l on l.entry_id = e.id where e.p and e.date between p_m0 and p_m1 group by date_trunc('month', e.date), l.account_code)
   select coalesce(jsonb_agg(x order by d, no, i, x->>'account'), '[]') from (select * from z order by d, no, i limit 50001) q
 $$;
 create or replace function public.acct_read(p_eng uuid, p_year int, p_what text, p_from date default null, p_to date default null) returns jsonb
 language plpgsql security definer set search_path = public set timezone = 'Asia/Riyadh' as $$
-declare e public.acct_engagements; b record; f date; t date; r jsonb; cut boolean := false;
+declare e public.acct_engagements; b record; f date; t date; m0 date; m1 date; r jsonb; cut boolean := false;
 begin
   e := public.acct_firm_need(p_eng);
   if p_year is null or p_year not between e.fy_from and e.fy_to then raise exception 'السنة المالية خارج ما وافقت عليه المنشأة' using errcode = '42501'; end if;
@@ -502,9 +559,12 @@ begin
   select * into b from public.fy_bounds(e.company_id, make_date(p_year, coalesce((select fy_end_month from public.companies where id = e.company_id), 12), 1));
   f := greatest(b.fy_from, coalesce(p_from, b.fy_from)); t := least(b.fy_to, coalesce(p_to, b.fy_to));
   if t < f then raise exception 'تاريخ النهاية قبل البداية'; end if;
+  -- pay is inside these reports: a shorter window than a month would show one payment to one person
+  m0 := greatest(b.fy_from, date_trunc('month', f)::date); m1 := least(b.fy_to, (date_trunc('month', t) + interval '1 month - 1 day')::date);
+  if p_what in ('tb', 'lead', 'payroll') then f := m0; t := m1; end if;
   perform public.acct_note(e, p_what, null, f || ' → ' || t);
   if p_what in ('journal', 'payroll') then
-    r := public.acct_journal(e.company_id, f, t, p_what = 'payroll');
+    r := public.acct_journal(e.company_id, f, t, p_what = 'payroll', m0, m1);
     if jsonb_array_length(r) > 50000 then r := r - 50000; cut := true; end if;
     r := public.acct_clean(e.company_id, r, array['memo'], '{}');
   elsif p_what = 'lead' then
@@ -527,6 +587,7 @@ begin
   return coalesce((select jsonb_agg(z.x order by z.k, z.c desc) from (
     select case e.status when 'sent' then 0 when 'active' then 1 else 2 end k, e.created_at c, jsonb_build_object('id', e.id, 'company', c.name, 'role', e.role, 'fy_from', e.fy_from, 'fy_to', e.fy_to, 'status', e.status, 'ends_on', e.ends_on,
       'over', e.status = 'active' and e.ends_on < td, 'open', o.ok, 'need_mfa', e.status = 'active' and coalesce(c.mfa_required, false) and coalesce((select auth.jwt()->>'aal'), 'aal1') <> 'aal2',
+      'need_ip', e.status = 'active' and coalesce(cardinality(c.allowed_ips), 0) > 0 and public.req_ip() is not null and not public.ip_in(c.allowed_ips, public.req_ip()),
       'scope', e.scope, 'appointed_by', e.appointed_by, 'appointed_on', e.appointed_on, 'contact_name', case when e.status in ('sent', 'active') then e.contact_name end, 'contact_phone', case when e.status in ('sent', 'active') then e.contact_phone end,
       'ended_at', e.ended_at, 'ended_by', e.ended_by, 'end_reason', e.end_reason, 'prior_years', e.prior_years,
       'users', case when me.role = 'manager' then (select coalesce(jsonb_agg(a.user_id), '[]') from public.acct_client_users a where a.engagement_id = e.id) end) || case when not o.ok then '{}'::jsonb else jsonb_build_object(
@@ -537,6 +598,7 @@ begin
       'deposit', case when c.fs_deposit is distinct from false then (select (b.fy_from - 1 + interval '6 months')::date from public.fy_bounds(e.company_id, td) b) end) end x
       from public.acct_engagements e join public.companies c on c.id = e.company_id cross join lateral (select e.id in (select public.my_acct_eng_ids()) ok) o
      where e.firm_id = me.firm_id and e.status <> 'owner_wait' and (e.consent_at is not null)
+       and (e.status in ('sent', 'active') or e.ended_at >= me.created_at)   -- who came later does not learn whom the office worked for
        and (me.role = 'manager' or exists(select 1 from public.acct_client_users a where a.engagement_id = e.id and a.user_id = me.user_id))) z), '[]');
 end $$;
 create or replace function public.acct_decide(p_eng uuid, p_ok boolean, p_declare jsonb, p_reason text default null) returns void language plpgsql security definer set search_path = public as $$
@@ -589,7 +651,7 @@ begin
     'entries', coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'date', j.date, 'memo', j.memo, 'lines', j.lines, 'status', j.status, 'reason', j.reason, 'by', j.by_name, 'at', j.created_at,
                  'entry', (select no from public.journal_entries where id = j.entry_id)) order by j.created_at) from public.audit_adjustments j where j.engagement_id = e.id), '[]'),
     'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'side', m.side, 'kind', m.kind, 'author', case when s = 'firm' and m.side = 'company' then 'المنشأة' else m.author end, 'body', m.body, 'at', m.created_at) order by m.created_at) from public.acct_messages m where m.engagement_id = e.id), '[]'),
-    'files', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'request', d.request_id, 'entry', d.adj_id, 'kind', d.kind, 'side', d.side, 'author', case when s = 'firm' and d.side = 'company' then 'المنشأة' else d.author end, 'name', d.file_name, 'size', d.size, 'at', d.created_at) order by d.created_at) from public.acct_files d where d.engagement_id = e.id), '[]'),
+    'files', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'request', d.request_id, 'entry', d.adj_id, 'kind', d.kind, 'side', d.side, 'author', case when s = 'company' and d.side = 'company' then coalesce((select w.who from public.acct_file_by w where w.file_id = d.id), d.author) else d.author end, 'name', d.file_name, 'size', d.size, 'at', d.created_at) order by d.created_at) from public.acct_files d where d.engagement_id = e.id), '[]'),
     'log', case when s = 'company' then coalesce((select jsonb_agg(jsonb_build_object('who', l.who, 'what', l.what, 'detail', l.detail, 'at', l.at) order by l.at desc) from (select * from public.acct_log l0 where l0.engagement_id = e.id order by l0.at desc limit 200) l), '[]') end);
 end $$;
 create or replace function public.acct_say(p_eng uuid, p_body text, p_kind text default 'msg') returns void language plpgsql security definer set search_path = public as $$
@@ -662,11 +724,17 @@ begin
 end $$;
 select public.zz_p380('audit_adj_decide', '''تسوية مقترحة من المدقق — '' || x.memo', 'case when exists(select 1 from public.acct_engagements g where g.id = x.engagement_id and g.role = ''books'') then ''قيد مقترح من مكتب المحاسبة — '' else ''تسوية مقترحة من المدقق — '' end || x.memo');
 
--- a second manager account made from a new set-up link (the first manager left, or somebody else got the link): no company's books open to it
--- until that company agrees again. So whoever sends the links, Waad's team included, gains nothing by it
-select public.zz_p380('law_firm_user_claim', 'insert into public.law_firm_users(user_id, firm_id,', 'if x.invite_token is not null and exists(select 1 from public.law_firm_users where firm_id = x.firm_id) then
-    update public.acct_engagements set status = ''owner_wait'', consent_at = null, consent_by = null, hold_note = ''أُنشئ للمكتب حساب مدير جديد برابط إعداد جديد، فتوقف اطلاعه حتى توافقوا من جديد'' where firm_id = x.firm_id and status in (''sent'', ''active'') and ends_on >= public.riyadh_today();
-  end if;
+-- whoever makes a manager's account from a set-up link gets no company's data by it: every engagement of the office, past its end or not, and with
+-- or without an account left in the office, waits until that company agrees again. So whoever sends the links, Waad's team included, gains nothing.
+-- A law firm the same, for every request; only the very first link ever used is spared: it went to the address the requests themselves went to
+-- (another address holds them: law_firm_moved).
+create or replace function public.office_hold(p_firm uuid, p_token text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.acct_engagements set status = 'owner_wait', consent_at = null, consent_by = null, hold_note = 'أُنشئ للمكتب حساب مدير جديد برابط إعداد جديد، فتوقف اطلاعه حتى توافقوا من جديد' where firm_id = p_firm and status in ('sent', 'active');
+  if exists(select 1 from public.law_firm_invites where firm_id = p_firm and used_at is not null and token <> p_token) then
+    update public.law_firm_requests set held_at = now() where firm_id = p_firm and held_at is null; end if;
+end $$;
+select public.zz_p380('law_firm_user_claim', 'insert into public.law_firm_users(user_id, firm_id,', 'if x.invite_token is not null then perform public.office_hold(x.firm_id, x.invite_token); end if;
   insert into public.law_firm_users(user_id, firm_id,');
 
 /* ---------- files: Waad's file store, its checks and the company's space ---------- */
@@ -679,9 +747,28 @@ begin
   if new.kind = 'report' and not (s = 'firm' and e.role = 'audit') then raise exception 'تقرير المراجعة يرفعه مراجع الحسابات'; end if;
   if new.request_id is not null and not exists(select 1 from public.acct_requests r where r.id = new.request_id and r.engagement_id = e.id) then raise exception 'الطلب غير موجود'; end if;
   if new.adj_id is not null and not exists(select 1 from public.audit_adjustments j where j.id = new.adj_id and j.engagement_id = e.id) then raise exception 'القيد المقترح غير موجود'; end if;
-  new.company_id := e.company_id; new.side := s; new.author := public.acct_name(e.company_id); new.created_by := auth.uid(); new.created_at := now(); new.path := null;
+  if not public.ro_server() then perform public.ro_check(e.company_id); end if;   -- a0_ro_guard ran before the company was known (the office's browser sends no true id)
+  new.company_id := e.company_id; new.side := s; new.created_at := now(); new.path := null;
+  if s = 'firm' then new.author := public.acct_name(e.company_id); new.created_by := auth.uid(); else new.author := 'المنشأة'; new.created_by := null; end if;
   if (select count(*) from public.acct_files where engagement_id = e.id and side = s and created_at > now() - interval '1 hour') >= 40 then raise exception 'ملفات كثيرة، حاول لاحقا'; end if;
   return new;
+end $$;
+create or replace function public.acct_files_by() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.side = 'company' then insert into public.acct_file_by(file_id, company_id, user_id, who) values (new.id, new.company_id, auth.uid(), public.acct_name(new.company_id)); end if;
+  return new;
+end $$;
+-- the company takes back room in its file space; the auditor's signed report and the line in the log stay
+create or replace function public.acct_file_delete(p_file uuid) returns void language plpgsql security definer set search_path = public as $$
+declare d public.acct_files; e public.acct_engagements;
+begin
+  select * into d from public.acct_files where id = p_file for update;
+  if not found then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  e := public.acct_co_need(d.engagement_id);
+  if not coalesce(public.has_role(e.company_id, array['owner', 'admin']), false) then raise exception 'يحذفه المالك أو مدير النظام' using errcode = '42501'; end if;
+  if d.kind = 'report' then raise exception 'تقرير مراجع الحسابات لا يُحذف'; end if;
+  perform public.acct_note(e, 'delete', d.id, d.file_name);
+  delete from public.acct_files where id = d.id;
 end $$;
 create or replace function public.acct_file_open(p_file uuid) returns void language plpgsql security definer set search_path = public as $$
 declare d public.acct_files; e public.acct_engagements;
@@ -696,10 +783,11 @@ begin
   if not 'acct_files' = any(a) then
     execute format('create or replace function public.file_tables() returns text[] language sql immutable as %L', 'select ' || quote_literal((a || 'acct_files'::text)::text) || '::text[]'); end if;
   -- the engagement (it must be ended whatever the subscription), the office's own staff list and the log are written for a read-only company too
-  foreach x in array array['acct_engagements', 'acct_client_users', 'acct_log'] loop if not x = any(r) then r := r || x; end if; end loop;
+  foreach x in array array['acct_engagements', 'acct_client_users', 'acct_log', 'acct_file_by'] loop if not x = any(r) then r := r || x; end if; end loop;
   if r is distinct from public.ro_exempt() then
     execute format('create or replace function public.ro_exempt() returns text[] language sql immutable set search_path = public as %L', 'select ' || quote_literal(r::text) || '::text[]'); end if;
   execute format('drop trigger if exists aa_acct_files_guard on public.%I', t); execute format('create trigger aa_acct_files_guard before insert on public.%I for each row execute function public.acct_files_guard()', t);
+  execute format('drop trigger if exists acct_files_by on public.%I', t); execute format('create trigger acct_files_by after insert on public.%I for each row execute function public.acct_files_by()', t);
   execute format('drop trigger if exists aa_file_size on public.%I', t); execute format('create trigger aa_file_size before insert or update of data, size, path on public.%I for each row execute function public.file_size_guard()', t);
   execute format('drop trigger if exists ab_file_type on public.%I', t); execute format('create trigger ab_file_type before insert or update of file_name, mime, data on public.%I for each row execute function public.file_type_guard(''file_name'', ''mime'', ''data'')', t);
   execute format('drop trigger if exists files_quota on public.%I', t); execute format('create trigger files_quota before insert or update of data on public.%I for each row execute function public.files_quota_guard()', t);
@@ -709,10 +797,10 @@ begin
     execute format('drop trigger if exists a0_ro_guard on public.%I', x); execute format('create trigger a0_ro_guard before insert or update or delete on public.%I for each row execute function public.ro_guard()', x); end loop;
   foreach x in array array['acct_engagements', 'acct_requests'] loop
     execute format('drop trigger if exists %I on public.%I', 'audit_' || x, x); execute format('create trigger %I after insert or delete or update on public.%I for each row execute function public.audit_trigger()', 'audit_' || x, x); end loop;
-  foreach x in array array['acct_engagements', 'acct_client_users', 'acct_requests', 'acct_messages', 'acct_files', 'acct_log'] loop
+  foreach x in array array['acct_engagements', 'acct_client_users', 'acct_requests', 'acct_messages', 'acct_files', 'acct_log', 'acct_file_by'] loop
     execute format('alter table public.%I enable row level security', x); execute format('revoke all on public.%I from public, anon, authenticated', x);
     execute format('drop policy if exists %I on public.%I', x || '_co', x);
-    if x <> 'acct_client_users' then   -- the company reads its own; the office reads through the functions, files aside
+    if x not in ('acct_client_users', 'acct_file_by') then   -- the company reads its own; the office reads through the functions, files aside
       execute format('create policy %I on public.%I for select to authenticated using (company_id in (select public.acct_cos()))', x || '_co', x); execute format('grant select on public.%I to authenticated', x); end if;
   end loop;
 end $$;
@@ -750,11 +838,11 @@ select public.zz_p380('platform_law_firms', '''users'', (select count(*) from pu
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_eng_guard', 'acct_side', 'acct_firm_need', 'acct_co_need', 'acct_name', 'acct_note', 'acct_mail', 'audit_rows',
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_open_ids', 'acct_lic', 'acct_words', 'acct_people_acc', 'acct_files_by', 'office_hold', 'law_firm_moved', 'acct_eng_guard', 'acct_side', 'acct_firm_need', 'acct_co_need', 'acct_name', 'acct_note', 'acct_mail', 'audit_rows',
       'acct_people_src', 'acct_clean', 'acct_journal', 'acct_user_off', 'acct_files_guard') loop
     execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('acct_cos', 'my_acct_eng_ids', 'my_acct_file_ids', 'acct_offices', 'acct_engage', 'acct_approve', 'acct_end', 'acct_extend',
-      'acct_company', 'acct_waiting', 'acct_deposit_set', 'acct_size', 'acct_read', 'acct_clients', 'acct_decide', 'acct_assign', 'acct_room', 'acct_say', 'acct_req_add', 'acct_req_send', 'acct_req_decide', 'acct_propose', 'acct_file_open') loop
+      'acct_company', 'acct_waiting', 'acct_deposit_set', 'acct_size', 'acct_read', 'acct_clients', 'acct_decide', 'acct_assign', 'acct_room', 'acct_say', 'acct_req_add', 'acct_req_send', 'acct_req_decide', 'acct_propose', 'acct_file_open', 'acct_file_delete', 'law_request_resume') loop
     execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f); end loop;
 end $$;
 drop function public.zz_p380(text, text, text);

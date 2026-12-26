@@ -1554,6 +1554,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنهاه المكتب	Ended by the office
 أنهته المنشأة	Ended by the company
 أنهه أولا	finish it first
+أنهه وأرسل طلبا جديدا	end it and send a new request
 أنهه وسجّل عقدا جديدا	end it and record a new one
 أنهِ أمر الإنتاج أولا	finish the production order first
 أنهِ أي جلسة لا تعرفها	End any session you do not recognise
@@ -1793,6 +1794,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أوافق	I agree
 أوافق تماما	strongly agree
 أوافق على	I agree to the
+أوافق على اطلاع المكتب من جديد	I agree again to the office's access
 أوافق على الإصلاح والتكلفة	I approve the repair and the cost
 أوافق على التأجيل	I agree to the postponement
 أوافق على تصدير واحد	I approve one export
@@ -8181,6 +8183,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الرواتب والمشترك مع الموارد البشرية	Payroll and what is shared with HR
 الرواتب والمصروفات	Salaries and expenses
 الرواتب والمكافآت	Salaries and bonuses
+الرواتب ومستحقات الموظفين مبالغ مجمعة لأشهر كاملة في كل حساب	Pay and staff dues are totals of whole months for each account
 الرواتب ومستحقات الموظفين مبالغ مجمعة لكل شهر وحساب	Pay and staff dues as totals for each month and account
 الرواتب ونهاية الخدمة	Payroll and end of service
 الرياض	Riyadh
@@ -11886,6 +11889,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 انتهت مدة العقد	The lease term has ended
 انتهت مدة المطالبة	The claim period has ended
 انتهت مدة خصم السداد المبكر أو لا يوجد خصم لهذا الطرف	The early settlement discount period has ended or there is no discount for this party
+انتهت مدة هذا الارتباط	This engagement is past its end
 انتهت مدة هذا التصريح	This permit has expired
 انتهت مدة هذا الطلب	This request has expired
 انتهت مدته	Expired
@@ -13048,6 +13052,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تأكد منه مع الموارد البشرية	check it with HR
 تأكد موعدك	Your appointment is confirmed
 تأكدت من جهود التحصيل ومن إشعار العميل وفق شروط المادة	I have confirmed the collection efforts and the customer notice under the conditions of Article
+تأكدوا من المكتب أولا	Check with the office first
 تأكيد	Confirm
 تأكيد الأمر والمواعيد	Confirm the order and dates
 تأكيد الإرسال	Confirm sending
@@ -14059,6 +14064,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تسليم ورقة العد	Hand in the count sheet
 تسليمات اكتملت	Deliveries completed
 تسليمات لم تكتمل	Failed deliveries
+تسمح المنشأة بالدخول من شبكات محددة فقط	The company allows sign-in from certain networks only
 تسميات التقدير غير صحيحة	The rating labels are invalid
 تسويات أرصدة الحسابات	Account balance reconciliations
 تسويات التوحيد	Consolidation adjustments
@@ -14677,6 +14683,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغيّر العقد عن المعتمد	The contract differs from what was approved
 تغيّر المحضر بعد عرضه	The minutes changed after they were shown
 تغيّر المستند عن المعتمد	The document changed from what was approved
+تغيّر بريد المكتب أو أُنشئ له مدير جديد	The office's e-mail changed or a new manager was made for it
 تغيّر بعد القبول	Changed after acceptance
 تغيّر رصيد	The balance changed for
 تغيّر سعر	The price changed for
@@ -14852,6 +14859,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تقرير مجلس الإدارة وتقرير الحوكمة	Board report and governance report
 تقرير محفظة المشاريع	Project portfolio report
 تقرير مراجع الحسابات	The auditor's report
+تقرير مراجع الحسابات لا يُحذف	The auditor's report is not deleted
 تقرير مراكز التكلفة	Cost centers report
 تقرير من خارج التدقيق الداخلي	Report from outside internal audit
 تقرير موارد بشرية	HR report
@@ -15382,6 +15390,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 توقعات المبيعات	Sales forecast
 توقف	paused
 توقف إرسال الإشعارات الآلية	Automatic notifications stopped reaching
+توقف اطلاع المكتب	The office's access has stopped
 توقف الاطلاع	Access has stopped
 توقف التواصل	Stopped responding
 توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة	sign-in to it from the same network stops until the time is over
@@ -16563,6 +16572,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حذف سجل الموظف	Delete the employee record
 حذف ضريبة استيراد	Delete import VAT
 حذف ضريبة التصرفات العقارية	Delete real estate transaction tax
+حذف مستند	Delete a document
 حذف مصروف مُرحّل للمالك ومدير النظام والمدير المالي فقط	Only the owner, system admin or finance manager may delete a posted cost
 حذف من الأرشيف	Delete from the archive
 حذف من الجوال	Delete from the phone
@@ -22019,6 +22029,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فتنتهي في	so it ends on
 فتنقل أحد أوامره	and you move one of its orders
 فتوقف اطلاعه حتى توافقوا من جديد	so its access stopped until you agree again
+فتوقف اطلاعه على هذا الطلب ومحادثته ومستنداته حتى توافقوا من جديد	so its access to this request, its chat and documents stopped until you agree again
 فتُباع قبل وصول فاتورة المورد	so they can be sold before the supplier bill arrives
 فتُحسب غيابا إن لم يعملوا	so they count as absence if they do not work
 فتُحسم من المسيرات دون قيد جديد لأن رصيدها ضمن الأرصدة الافتتاحية	so they are deducted from payrolls with no new entry because their balance is in the opening balances
@@ -22248,6 +22259,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فلا تعمل المطابقة إلا لموظف وافق عليها بنفسه من جواله	so matching works only for an employee who agreed himself from his phone
 فلا تغلق النافذة	do not close the window
 فلا تفتح لغيرك ما لا تراه	so you cannot open to others what you do not see
+فلا تكتبوا أسماء الموظفين في البيان	so do not write employees' names in the description
 فلا تكررها هنا	so do not repeat them here
 فلا تنشره	so do not share it
 فلا تنطبق عليه مهلتا	so the periods do not apply to it:
@@ -22800,6 +22812,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قد يكون الرمز منسوخا أو الخطاب غير صادر من وعد	The code may be copied or the letter was not issued from Waad
 قد يكون المالك هو المبلَّغ عنه	The owner may be the person reported
 قد يكون سببه طلبات أخرى في التقرير أو مبالغ مردودة	It may come from other orders in the report or refunded amounts
+قد يمر اسم كُتب ناقصا أو بخطأ	a name written in part or misspelt may pass
 قديم	old
 قديمة	Old
 قدّره واستفد من خبرته	Recognise them and use their experience
@@ -23144,6 +23157,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قيود	Entries
 قيود اقترحها المكتب	Entries the office proposed
 قيود الرواتب	Payroll entries
+قيود الرواتب ومستحقات الموظفين مبلغ واحد لكل شهر وحساب	Pay and staff entries are one amount for each month and account
 قيود الضرائب	Tax entries
 قيود اليومية	Journal entries
 قيود بانتظار الاعتماد	Entries awaiting approval
@@ -23570,6 +23584,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 كما يحسبه مسير الرواتب	as the payroll counts it
 كمامة	Face mask
 كمبيوتر	Computer
+كمخالصة نهائية	a final settlement for example
 كميات في المستودع لا تُباع ولا تُصرف حتى يُبتّ فيها	Quantities in the warehouse that are not sold or issued until they are decided
 كميات محجوزة للجودة	Quantities on quality hold
 كمية	Quantity
@@ -30643,6 +30658,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وافق على قراءة البريد	Allow reading the mail
 وافق على مشاركة بيانات الطلب مع المكتب أولا	Agree to share the request with the firm first
 وافق على نص العقد أولا	Agree to the contract text first
+وافق من جديد قبل المراسلة	agree again before you write
 وافقت	You approved
 وافقت الجمعية العامة	Approved by the general assembly
 وافقت في	You agreed on
@@ -30825,6 +30841,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
 والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة من	legal affairs, advanced approval routes and the board from
 والشركة الداخلة في الموحد تقدّم إقرار معلومات	and a company inside the consolidated one files an information return
+والشهر الذي فيه موظف واحد أو صرف واحد	A month with one employee or one payment
 والشهرة وهبوط قيمتها	goodwill and its impairment
 والصق الاستعلام وضع مفتاحك مكان	then paste the query and put your key in place of
 والصق رمز الربط في خانته واحفظ	paste the link code in its field and save
@@ -30990,6 +31007,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والموردون	suppliers
 والموردين	and suppliers
 والموظف يرى ما كُلف به فقط	and a staff member sees only what they were given
+والميزان والقوائم لأشهر كاملة دائما	and the trial balance and statements always cover whole months
 والميزانيات والخطط	budgets and plans
 والنتيجة	and the outcome
 والنتيجة من الأهداف والجدارات والأهداف الرئيسية	and the result from goals, competencies and OKRs
@@ -31903,6 +31921,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا يشمل الأنشطة التمويلية والتأمين والصناديق التي لها أحكام خاصة	and does not cover finance, insurance and funds, which have their own rules
 ولا يصدر الإشعار الدائن ولا يتحرك المخزون حتى يُعتمد	no credit note is issued and no stock moves until it is approved
 ولا يصدر تقرير ينقصه سعر	and no report is produced while a rate is missing
+ولا يضمن ذلك	and does not guarantee it
 ولا يطّلع الفريق على محتواها	and the team never sees their content
 ولا يظهر البلاغ في سجل التغييرات	and the report never appears in the change log
 ولا يعتمد أحد أمرا أنشأه	and no one approves an order they created
@@ -32158,6 +32177,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومن يستلمه من داخل النظام وخارجه	who receives them inside and outside the system
 ومن يعدّل الملف يستطيع تغييره	and whoever edits the file can change it
 ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا	and anyone who opens it has the click recorded and sees a short lesson
+ومن يقارن الدفاتر قبل الصرف وبعده قد يستنتج مبلغه	Someone who compares the books before and after a payment may work out its amount
 ومن يمسح رمزه يرى أنه مسحوب	and anyone scanning its code sees it was withdrawn
 ومنذ متى	and since when
 ومنشأتك تجعله إلزاميا للإدارة فلا يمكن إيقافه من هنا	and your company makes it compulsory for management, so it cannot be turned off here
@@ -32272,6 +32292,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويبقى شاغرا عند خروج شاغله	and stays vacant when its holder leaves
 ويبقى في الأرشيف بنصوصه السابقة	and it stays in the archive with its earlier versions
 ويبقى في السجل	and stays in the record
+ويبقى في السجل أنه حُذف	and the log keeps that it was deleted
 ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط	Waad keeps only a short record of the deletion and the subscription payments
 ويبقى قابلا للتعديل ويخضع لقواعد الخصم	it can still be changed and follows the discount rules
 ويبقى مؤشر الرواتب نفسه لمن يرى الأجور	The payroll indicator itself stays for those who see pay
@@ -32314,6 +32335,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويختار المعتمد واحدا من كل نوع	and the approver picks one of each kind
 ويخرج أجر الشهر الأخير من مسير الشهر لأنه يُصرف في المخالصة	and the last month's wage leaves the month's payroll because the settlement pays it
 ويخرج من مسودة المسير التي لم يوقّعها أحد	and he leaves a draft payroll nobody has signed
+ويخفي وعد البيان الذي يتعرف فيه على اسم موظف	Waad hides a description in which it recognises an employee's name
 ويدخل الصنف بتكلفة ما استهلكه	and the item comes in at the cost of what it consumed
 ويدخل كل واحد برمز المكتب واسم المستخدم	and each signs in with the firm code and a username
 ويراه الطرفان فقط	and only the two sides see it
@@ -32733,6 +32755,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يحددها مدير المبيعات أو المالك أو الموارد البشرية	the sales manager, the owner or HR sets them
 يحدّث مالكها نسبة الإنجاز من	its owner updates the progress from
 يحذف الرسالة كاتبها	Its writer deletes the message
+يحذفه المالك أو مدير النظام	The owner or an administrator deletes it
 يحذفها المالك أو الإدارة أو المالية	the owner, administration or finance deletes it
 يحسب وعد الفرق لكل شهر	Waad calculates the difference for each month
 يحفظه مدير المشروع ويعتمده مكتب المشاريع	the project manager saves it and the project office approves it
@@ -32760,6 +32783,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يخضع العرض لاستكمال المتطلبات وتوقيع العقد	The offer is subject to completing the requirements and signing the contract
 يخطر المشتري البائع بالنقص أو العيب خلال	the buyer notifies the seller of a shortage or defect within
 يخفض	reduces
+يخفي وعد البيان الذي يتعرف فيه على اسم موظف أو رقم هوية أو آيبان	Waad hides a description in which it recognises an employee's name, an ID number or an IBAN
 يخفي وعد كل بيان فيه اسم موظف أو رقم هوية أو آيبان	Waad hides any description with an employee's name, an ID number or an IBAN
 يدخل البدل مسير الشهر إذا كان ساريا في آخر يوم منه	An allowance enters a month's payroll if active on its last day
 يدخل البدل مسير الشهر إذا كان سارياً في آخر يوم منه	An allowance enters a month's payroll if active on its last day
@@ -33070,6 +33094,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يظهر في المتجر الإلكتروني	Shown in the online store
 يظهر في فواتير المبيعات	shown on sales invoices
 يظهر في كل رسالة	shown in every message
+يظهر فيه مبلغ ذلك الشخص	shows that person's amount
 يظهر لكل شخص ما تسمح به صلاحياته فقط	Each person sees only what their permissions allow
 يظهر للعميل في بوابته	shown to the customer in his portal
 يظهر للمنشآت الأخرى ما ينشره فريق وعد فقط	Other companies see only what the Waad team publishes
@@ -33400,6 +33425,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ينتظر تأكيد البريد	Address waiting for confirmation
 ينتظر تأكيدك	waiting for your confirmation
 ينتظر فحص الجودة	Waits for quality inspection
+ينتظر موافقتكم من جديد	waits for you to agree again
 ينتقل بين وعد ومتجرك هذا فقط	Between Waad and this store of yours only
 ينتقل فريقه إلى مديره الحالي	their team moves to their current manager
 ينتقل مقعدك لأول من في قائمة الانتظار	Your seat goes to the first on the waiting list
@@ -33703,6 +33729,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يُحذف حسابك بعد	Your account is deleted after
 يُحذف سجل	This deletes the record of
 يُحذف في	Deleted on
+يُحذف نهائيا	It is deleted for good
 يُحذف نهائيا ما تجاوز مدة الحفظ المحفوظة	Everything past the saved retention period is permanently deleted
 يُحسب الاستحقاق القادم من التكرار	The next due date is computed from the frequency
 يُحسب الراتب والتأمينات	Pay and GOSI are calculated

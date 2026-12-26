@@ -170,13 +170,13 @@ function lawItem(x, mine) {
 }
 // opens the chat of one request; me = the firm user (firm portal) or null (company side); after = redraw the list behind it
 async function lawChat(id, me, after) {
-  const x = await db.rpc('law_chat', { p_request: id }), side = x.side, live = ['sent', 'accepted'].includes(x.status);
+  const x = await db.rpc('law_chat', { p_request: id }), side = x.side, live = ['sent', 'accepted'].includes(x.status) && !x.held;
   const phone = side === 'company' ? x.firm_phone : x.contact_phone, wa = p => 'https://wa.me/' + String(p).replace(/[^0-9]/g, '').replace(/^0/, '966');
   const other = side === 'company' ? x.firm : x.company;
   const team = me && me.role === 'manager' && live ? await db.rpc('law_firm_team').catch(() => []) : [];
   const req = me ? await db.rpc('law_firm_request_open', { p_request: id }).catch(() => null) : null;
   const canDecide = me && x.status === 'sent' && (me.role === 'manager' || !req || !req.assigned_to || req.assigned_to === (S.session.user || {}).id);
-  const d = modal(other, `<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+  const d = modal(other, `${x.held && side === 'company' ? `<div class="note" style="margin-bottom:8px">${esc(tr('تغيّر بريد المكتب أو أُنشئ له مدير جديد، فتوقف اطلاعه على هذا الطلب ومحادثته ومستنداته حتى توافقوا من جديد. تأكدوا من المكتب أولا.'))}<div style="margin-top:6px"><button type="button" class="btn sm pri" id="lcres">${esc(tr('أوافق على اطلاع المكتب من جديد'))}</button></div></div>` : ''}<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
         <span class="badge ${LFR_ST[x.status][1]}">${esc(tr(side === 'firm' ? LFR_ST[x.status][0] : { sent: 'بانتظار رد المكتب', accepted: 'قبل المكتب', declined: 'اعتذر المكتب', closed: 'مغلق' }[x.status]))}</span>
         ${live ? `<button type="button" class="btn sm pri" data-lcall="audio">📞 ${esc(tr('مكالمة صوتية'))}</button><button type="button" class="btn sm pri" data-lcall="video">🎥 ${esc(tr('مكالمة فيديو'))}</button>` : ''}
         ${phone ? `<a class="btn sm" href="tel:${esc(String(phone).replace(/[^0-9+]/g, ''))}">${esc(tr('اتصال بالهاتف'))}</a><a class="btn sm" href="${esc(wa(phone))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a>` : ''}</div>
@@ -193,6 +193,7 @@ async function lawChat(id, me, after) {
         <p class="small muted" style="margin:4px 0 0">${esc(tr('المستند حتى 15 ميجابايت، ويُحفظ في وعد ويراه طرفا الطلب فقط.'))}</p>` : ''}
       ${!me && live ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('إغلاق الطلب وتقييم المكتب'))}</summary><div class="row" style="gap:6px;margin-top:6px"><select id="lcrate" style="width:auto">${[5, 4, 3, 2, 1].map(n => opt(n, '★'.repeat(n), '')).join('')}</select><button type="button" class="btn sm" id="lcclose">${esc(tr('إغلاق الطلب'))}</button></div></details>` : ''}`,
     { wide: true });
+  if ($('#lcres', d)) $('#lcres', d).onclick = () => busy($('#lcres', d), async () => { try { await db.rpc('law_request_resume', { p_request: id, p_consent: true }); d.close(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   const log = $('#lclog', d); log.scrollTop = log.scrollHeight;
   let last = x.now, stop = false;
   const pull = async () => { if (stop || !d.open) return; try { const y = await db.rpc('law_chat', { p_request: id, p_after: last }); last = y.now;
