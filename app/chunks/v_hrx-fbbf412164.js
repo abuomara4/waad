@@ -485,7 +485,7 @@ VIEWS['#/interviews'] = async (page, arg, q) => {
   const mine = await db.rpc('my_interviews', { p_company: S.cid }).catch(() => []);
   const when = t => new Date(t).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const myCard = `<div class="card"><h2>${esc(tr('مقابلاتي القادمة'))}</h2><div id="ivm">${tbl([{ t: 'الموعد', h: s => `<span class="num">${esc(when(s.starts_at))}</span>` }, { t: 'المرشح', h: s => esc(s.candidate || '') }, { t: 'الوظيفة', h: s => esc(uN(s.job) || '') },
-    { t: 'النوع', h: s => esc(tr(HRX_MODE[s.mode] || s.mode)) + (s.place ? ' · ' + esc(uT(s.place)) : '') }], mine, { onRow: true, empty: 'لا توجد مقابلات قادمة' })}</div></div>`;
+    { t: 'النوع', h: s => esc(tr(HRX_MODE[s.mode] || s.mode)) + (s.place ? ' · ' + esc(uN(s.place)) : '') }], mine, { onRow: true, empty: 'لا توجد مقابلات قادمة' })}</div></div>`;
   if (!rec) { page.innerHTML = hxHead('مقابلاتي', '') + myCard; bindRows($('#ivm', page), mine, s => hrxIcs(s.starts_at, s.minutes, tr('مقابلة') + ': ' + (s.candidate || ''), s.place || s.link || '')); return; }
   const ops = await hxGet('job_openings', { status: 'eq.open', select: 'id,title', order: 'created_at.desc' }), op = (q && q.get('o')) || (ops[0] || {}).id;
   const [slots, cands, em] = op ? await Promise.all([hxGet('interview_slots', { opening_id: 'eq.' + op, order: 'starts_at', starts_at: 'gte.' + new Date(Date.now() - 864e5).toISOString() }),

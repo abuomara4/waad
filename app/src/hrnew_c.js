@@ -44,7 +44,7 @@ async function hncLists(page) {
   const bn = Object.fromEntries(brs.map(b => [b.id, b.name]));
   page.innerHTML = hncHead('قوائم التفتيش', 'اكتب بنود كل قائمة؛ البند الحرج يفتح مخالفة ولو كان وحده.', `<a class="btn" href="#/safetyinsp">${esc(tr('رجوع'))}</a>` + hncBtn('sln', '+ قائمة', 'pri'))
     + `<div class="card" id="slrows">${tbl([{ t: 'القائمة', h: c => esc(uN(c.name)) + (c.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'البنود', r: 1, h: c => `<span class="num">${(c.items || []).length}</span>` },
-      { t: 'التكرار', h: c => esc(tr(hncFreq[c.freq] || c.freq)) }, { t: 'الفرع', h: c => esc(bn[c.branch_id] || tr('كل الفروع')) }, { t: 'المكان', h: c => esc(uT(c.place) || '') }], lists, { onRow: true, empty: 'لا توجد قوائم' })}</div>
+      { t: 'التكرار', h: c => esc(tr(hncFreq[c.freq] || c.freq)) }, { t: 'الفرع', h: c => esc(bn[c.branch_id] || tr('كل الفروع')) }, { t: 'المكان', h: c => esc(uN(c.place) || '') }], lists, { onRow: true, empty: 'لا توجد قوائم' })}</div>
     <p class="muted small">${esc(tr('أمثلة للبنود: طفايات الحريق صالحة ومفحوصة، مخارج الطوارئ خالية، صندوق الإسعافات مكتمل، معدات الوقاية مستعملة، التمديدات الكهربائية سليمة، التخزين على الرفوف آمن.'))}</p>`;
   const form = c => modal(tr(c ? 'تعديل قائمة التفتيش' : 'قائمة تفتيش جديدة'), `<div class="fg">${field('اسم القائمة', inp('name', c ? c.name : '', 'required maxlength="150"'), 'wide')}
       ${field('التكرار', `<select name="freq">${Object.entries(hncFreq).map(([k, t]) => opt(k, tr(t), c ? c.freq : 'weekly')).join('')}</select>`)}
@@ -108,7 +108,7 @@ async function hncInspView(page, id) {
   page.innerHTML = hncHead(s.checklist_name, fdate(s.done_on) + ' · ' + (s.inspector_name || ''), `<a class="btn" href="#/safetyinsp">${esc(tr('رجوع'))}</a>` + hncBtn('sipr', 'طباعة')
       + (open ? hncBtn('siact', 'الإجراء التصحيحي') + hncBtn('sicl', 'إغلاق بعد التحقق', 'pri') : ''))
     + `<div id="sibody"><div class="grid">${hncKpi('النتيجة', s.score == null ? '—' : s.score + '%')}${hncKpi('غير مطابق', s.n_fail, s.n_fail ? 'bad' : '')}${hncKpi('بنود حرجة غير مطابقة', s.n_crit, s.n_crit ? 'bad' : '')}</div>
-      <div class="card"><p>${esc(tr('الفرع'))}: <b>${esc(bn[s.branch_id] || '—')}</b> · ${esc(tr('المكان'))}: <b>${esc(uT(s.place) || '—')}</b>${s.lat ? ` · <a href="https://www.google.com/maps?q=${+s.lat},${+s.lng}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a>` : ''}</p>
+      <div class="card"><p>${esc(tr('الفرع'))}: <b>${esc(bn[s.branch_id] || '—')}</b> · ${esc(tr('المكان'))}: <b>${esc(uN(s.place) || '—')}</b>${s.lat ? ` · <a href="https://www.google.com/maps?q=${+s.lat},${+s.lng}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a>` : ''}</p>
       ${tbl([{ t: '#', h: (a, i) => `<span class="num">${(s.answers || []).indexOf(a) + 1}</span>` }, { t: 'البند', h: a => esc(a.q) + (a.crit ? ` <span class="badge bad">${esc(tr('حرج'))}</span>` : '') },
         { t: 'النتيجة', h: a => `<span class="badge ${R[a.r][1]}">${esc(tr(R[a.r][0]))}</span>` }, { t: 'ملاحظة', h: a => esc(uN(a.note) || '') }], s.answers || [], { page: false, search: false })}</div>
       ${ph.length ? `<div class="card"><h2>${esc(tr('الصور'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${ph.filter(p => /^data:image\/(jpeg|png|webp);base64,/.test(p.data)).map(p => `<figure style="margin:0"><img src="${esc(p.data)}" alt="" style="max-width:240px;max-height:240px;border-radius:6px"><figcaption class="small muted">${esc(tr('البند'))} <span class="num">${p.item + 1}</span></figcaption></figure>`).join('')}</div></div>` : ''}

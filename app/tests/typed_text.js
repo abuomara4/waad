@@ -10,15 +10,17 @@
      node --expose-internals app/tests/typed_text.js --fix      writes the marks
      node --expose-internals app/tests/typed_text.js --all      every marked and unmarked place, for a review by eye
    A place that is not typed text (a label written in the code) gets the comment  nt-ok  on its line or an entry in OK below. */
-const fs = require('fs'), path = require('path'), acorn = require('internal/deps/acorn/acorn/dist/acorn');
+const fs = require('fs'), path = require('path');
+let acorn; try { acorn = require('internal/deps/acorn/acorn/dist/acorn'); if (typeof acorn.parse !== 'function') throw new Error('no parse'); } catch (e) {
+  console.error('typed_text.js cannot check anything: the parser inside Node is not reachable in Node ' + process.version + '. Run it as «node --expose-internals app/tests/typed_text.js» with the Node version pinned in .github/workflows/deploy.yml (' + e.message.split('\n')[0] + ')'); process.exit(1); }
 const SRC = path.join(__dirname, '..', 'src');
-const HARD = new Set(('title subject resolution body description agenda minutes summary scope purpose terms comment comments reply response lesson place location address area details detail '
-  + 'text desc about answer full_name party customer supplier employee emp item project person who owner_name by_name approved_by_name approved_name requester_name requested_name prepared_name decided_name '
+const HARD = new Set(('title subject resolution body description agenda minutes summary scope purpose terms comment comments reply response lesson details detail '
+  + 'text desc about answer full_name party customer supplier employee emp item project person who by_name approved_by_name approved_name requester_name requested_name prepared_name decided_name '
   + 'decided_by_name created_by_name maker_name contact_name from_name to_name counterparty prospect contact driver landlord agent firm assignee decision action_plan root_cause impact evidence remedy').split(' '));
-const SOFT = new Set('name label note notes reason memo job job_title dept department branch warehouse unit category cat account shift profession activity decide_note decision_note void_reason review_note done_note reject_note fail_reason'.split(' '));
+const SOFT = new Set('name label place location address area owner_name note notes reason memo job job_title dept department branch warehouse unit category cat account shift profession activity decide_note decision_note void_reason review_note done_note reject_note fail_reason'.split(' '));
 const SKIP_FILE = /^(i18n_|assistant|ics\.|help_lib|guide_lib|forms_lib|laws|qr|jsqr|numpure|cpm|words|whatif|cvmatch|dpa_text|receipt_text)/;
 // titles Waad itself writes in some tables (the violations list, a department's tasks for a new employee): the whole phrase is translated
-const SEEDED = { 'penalties.js': ['title', 'description'], 'hrx.js': ['title'], 'onboarding.js': ['title'], 'hrt75.js': ['text'], 'report.js': ['job'], 'predict.js': ['job', 'department'] };
+const SEEDED = { 'penalties.js': ['title', 'description'], 'hrx.js': ['title'], 'onboarding.js': ['title'], 'hrt75.js': ['text'], 'supply8.js': ['text'], 'report.js': ['job'], 'predict.js': ['job', 'department'] };
 const OK = {};   // file: ['x.title', '*.title'] shown through the translator on purpose
 const SINK = { esc: [0], opt: [1], modal: [0], toast: [0], confirmBox: [0, 1], kpi: [0, 1], dlg: [0] };
 const QUIET = new Set(['tr', 'uT', 'uN', 'fdate', 'saT', 'money', 'moneyN', 'moneyP', 'r2', 'n0', 'nums', 'encodeURIComponent', 'escN', 'xClean', 'trTo', 'xT', 'parseInt', 'Number', 'pairLbl']);

@@ -231,14 +231,14 @@ async function dnView(page, id) {
 /* ----- bilingual printouts: quotation, sales order, delivery note ----- */
 function salesSheet({ kind, doc, lines, party, im, order }) {
   const c = S.company || {}, dn = kind === 'dn';
-  const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
+  const enOf = nameEn;
   const two = (ar, en) => `<div>${esc(ar)}</div>${en && en !== ar ? `<div class="iv-en" dir="ltr">${esc(en)}</div>` : ''}`;
   const L = (ar, en) => `<div>${ar}</div><div class="iv-en" dir="ltr">${en}</div>`;
   const title = { quote: ['عرض سعر', 'Quotation'], order: ['أمر بيع', 'Sales Order'], dn: ['إشعار تسليم', 'Delivery Note'] }[kind];
   const itm = l => { const it = im[l.item_id] || {}; return two(it.name || '', it.name_en || enOf(it.name || '')) + (l.description ? `<div class="small">${esc(uT(l.description))}</div>` : ''); };
   const row = (ar, en, v, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const head = `<div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(uN(c.name) || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(uN(c.address))}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>`;
   const meta = `<table class="iv-meta"><tbody>
       <tr><td>${L('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}${doc.rev ? ' / R' + doc.rev : ''}</td><td>${L('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>

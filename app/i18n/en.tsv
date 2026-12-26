@@ -270,6 +270,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أجهزة فات موعد معايرتها	Devices past calibration
 أجهزة مثبت عليها	Devices with it installed
 أجهزة محدّثة	devices updated
+أجهزة نقاط البيع	Point of sale devices
 أجهزة وأثاث ومعدات	devices, furniture and equipment
 أجهزتي	My devices
 أجهزتي وجلساتي	My devices and sessions
@@ -6526,6 +6527,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 البنود والمستخلصات	Items and claims
 البنوك	Banks
 البوابة	Portal
+البوابة الرئيسية	Main gate
 البوابة ليست بانتظار الاعتماد	The gate is not waiting for approval
 البوابة معتمدة أو بانتظار الاعتماد فلا تتغير	The gate is approved or waiting for approval, so it does not change
 البوليصة	Bill of lading
@@ -13516,6 +13518,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تحصيل تنفيذ	Enforcement collection
 تحصيل شيك	Cheque collected
 تحصيل عند التسليم	Cash on delivery
+تحصيل قيمة فواتير توريد	Collection of supply invoices
 تحصيل لا يصل في هذا الافتراض	Collections that do not arrive in this case:
 تحصيل مبلغ	Collected an amount
 تحصيل مع المندوبين	Cash held by drivers
@@ -13652,6 +13655,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تدخل من الموقع بحساب قوقل أو مايكروسوفت	Do you sign in on the website with Google or Microsoft
 تدخلها من اتفاقيتك مع الصندوق	you enter it from your agreement with the fund
 تدريب	Training
+تدريب على الجهاز الجديد	Training on the new device
 تدريب فريقي ومستنداته	My team's training and documents
 تدريبي	My training
 تدعو لتيسير الاتصال المباشر به	encourages easier direct contact with that member
@@ -15039,6 +15043,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تمديد خطاب ضمان	Letter of guarantee extended
 تمديد فترة التجربة	Extend the probation
 تمديد مدة	Extension of time
+تمديد نقطة كهرباء	New power point
 تمديد وتعويض	Extension and compensation
 تمر على سلسلة الموافقات بالترتيب	Goes through the approval chain in order
 تمر كل إضافة بفحوصات النظام نفسها وتُسجَّل باسم من أنشأ المفتاح	Every addition goes through the system's own checks and is recorded under the key's maker
@@ -15199,6 +15204,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 توريد أجهزة	Equipment supply
 توريد اسمي	Deemed supply
 توريد السلع العسكرية المؤهلة	Supply of qualifying military goods
+توريد سنوي	Annual supply
 توريد ضريبة الاستقطاع	Paying the withholding tax
 توريد عقار	Real estate supply
 توريد وسائل النقل المؤهلة	Supply of a qualifying means of transport
@@ -17243,6 +17249,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 خلال سنة	Within a year
 خلال سنتين	Within two years
 خلايا المصفوفة غير صحيحة	The matrix cells are invalid
+خلف الكواليس	Behind the scenes
 خليفة	Successor
 خمس قوائم على الأكثر	Five lists at most
 خمس محاولات خاطئة خلال ربع ساعة توقف الكاشير	Five wrong attempts within 15 minutes stop the cashier.
@@ -18535,6 +18542,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رُوجعت هذه الفاتورة مسبقا	This invoice was already reviewed
 زائدة	Redundant
 زائر	Visitor
+زائر الموقع	Website visitor
 زائر حاضر الآن	Walk-in visitor
 زائر متوقع	Expected visitor
 زاتكا	ZATCA
@@ -18596,6 +18604,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 زِد قيمة العقد بأمر تغيير أولا	raise the contract value by a change order first
 س	h
 سؤال	Question
+سؤال الأسبوع	Question of the week
 سؤال الرأي كل	Ask for feedback every
 سؤال في أول سطر ثم الخيارات	question on the first line, then the options
 سؤال في كل سطر	one question per line
@@ -20259,6 +20268,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ضوابط رئيسية لم تُختبر	Key controls not tested
 ضوابط غير فعالة	Ineffective controls
 ضيافة	hospitality
+ضيافة اجتماع العميل	Hospitality for a client meeting
 ضيافة وسياحة	Hospitality and tourism
 ضيّق الفترة لرؤية المزيد	narrow the period to see more
 طابعة	Printer
@@ -20406,6 +20416,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلب الوظائف لمدراء الأقسام والموارد البشرية	Requesting positions is for department managers and HR
 طلب انضمام	Application to join
 طلب بانتظار اعتمادك	A request is waiting for your approval
+طلب بطاقة دخول	Access card request
 طلب بيع	Sales order
 طلب تجهيز تلقائي للموظف الجديد	Automatic setup ticket for a new employee
 طلب تحويل	Transfer request
@@ -20924,6 +20935,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عرض ملفات الموظفين	View employee files
 عرض ملفات الموظفين والمستندات والعقود	View employee files, documents and contracts
 عرض مورد	Supplier offer
+عرض نهاية السنة	Year-end offer
 عرض وطباعة	View and print
 عرض وظيفي	Offer
 عرضكم الفني	Your technical offer
@@ -21007,6 +21019,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عقد سنوي مثلا	a yearly contract, for example
 عقد سنوي يُدفع بأقساط شهرية	Yearly contract paid in monthly instalments
 عقد صيانة	maintenance contract
+عقد صيانة الأجهزة السنوي	Annual device maintenance contract
 عقد صيانة وتشغيل	Maintenance and operation contract
 عقد عمل ساري	An active employment contract
 عقد غير السعودي محدد المدة	A non-Saudi's contract is fixed-term
@@ -21858,6 +21871,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فحص قوائم العقوبات	Sanctions list screening
 فحص كل الموظفين	Check all employees
 فحص لوحات تعليمات السلامة	Safety instruction signs check
+فحص لوحة الكهرباء	Electrical panel inspection
 فحص مخارج الطوارئ وإنارتها	Emergency exits and lighting inspection
 فحوص الجودة	Quality inspections
 فحوص جودة لم تنجح	Failed quality inspections
@@ -21951,6 +21965,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فريق التنفيذ	Service team
 فريق الجودة	Quality team
 فريق الخدمات الإدارية	Administrative services team
+فريق الدعم	Support team
 فريق الشؤون الحكومية	Government relations team
 فريق المبيعات كله	The whole sales team
 فريق المشروع	Project team
@@ -22493,6 +22508,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قاعات الاجتماعات والتدريب	Meeting and training rooms
 قاعة	Room
 قاعة اجتماعات	Meeting room
+قاعة الاجتماعات	Meeting room
 قاعة جديدة	New room
 قاعة خاصة	Private room
 قاعدة	Rule
@@ -22735,6 +22751,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قسّمها	split it
 قسّمها إلى بنود لتقارن كل بند بالفعلي	Split it into lines to compare each line with actuals
 قصة	Story
+قصة عميل	A customer story
 قصير الأجل	short-term
 قصّر الفترة لتنزيل الباقي	shorten the period to download the rest
 قضايا انتهت	Cases closed
@@ -25842,6 +25859,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لوحة المؤشرات	Dashboard
 لوحة المالك	Owner dashboard
 لوحة المالية	Finance dashboard
+لوحة المدير	Manager's dashboard
 لوحة الموارد البشرية	HR dashboard
 لوحة الموارد البشرية والامتثال	HR dashboard and compliance
 لوحة جديدة	New board
@@ -26987,6 +27005,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مراجعة صور البصمة	Punch photo review
 مراجعة صور الحضور	Attendance photo review
 مراجعة عقد	Contract review
+مراجعة عقد توريد جديد	Review of a new supply contract
 مراجعة فاتورة محام	Counsel invoice review
 مراجعة فرق	Review a difference
 مراجعة قانونية	Legal review
@@ -27646,6 +27665,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مطالبة بنفس المبلغ والفئة خلال 30 يوما	A claim with the same amount and category within 30 days
 مطالبة جديدة	New claim
 مطالبة شهرية	Monthly claim
+مطالبة مستحقات نهاية خدمة	End of service claim
 مطالبة مصروفات	Expense claim
 مطبق	Implemented
 مطبق جزئيا	Partially implemented

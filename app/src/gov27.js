@@ -65,7 +65,7 @@ async function govShareCall(mt) {
   $('#scm', d).onclick = () => { const ids = picked(); if (!ids.length) return toast(tr('اختر المساهمين')); busy($('#scm', d), () => mark(ids, $('#scv', d).value).catch(e => toast(e.message))); };
   $('#scp', d).onclick = () => { const ids = picked(); if (!ids.length) return toast(tr('اختر المساهمين'));
     const el = document.createElement('div'); el.innerHTML = r.rows.filter(h => ids.includes(h.id)).map(h => `<div style="page-break-after:always"><h2>${esc(uN(co.name) || '')}</h2><h3>${esc(tr('دعوة لحضور الجمعية العامة'))} <span class="num">${esc(m.no)}</span></h3>
-      <p style="white-space:pre-wrap">${esc(text(h))}</p>${h.address ? `<p class="small">${esc(tr('العنوان'))}: ${esc(uT(h.address))}</p>` : ''}<p class="small">${esc(tr('أمانة المجلس'))}</p></div>`).join('');
+      <p style="white-space:pre-wrap">${esc(text(h))}</p>${h.address ? `<p class="small">${esc(tr('العنوان'))}: ${esc(uN(h.address))}</p>` : ''}<p class="small">${esc(tr('أمانة المجلس'))}</p></div>`).join('');
     exportMenu(el, tr('دعوات الجمعية') + ' ' + m.no); };
 }
 

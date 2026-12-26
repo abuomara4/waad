@@ -220,7 +220,7 @@ async function grnView(page, id) {
 /* ----- bilingual printouts: purchase order, goods received note ----- */
 function poSheet({ kind, doc, lines, party, L, order }) {
   const c = S.company || {}, grn = kind === 'grn';
-  const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
+  const enOf = nameEn;
   const two = (ar, en) => `<div>${esc(ar)}</div>${en && en !== ar ? `<div class="iv-en" dir="ltr">${esc(en)}</div>` : ''}`;
   const B = (ar, en) => `<div>${ar}</div><div class="iv-en" dir="ltr">${en}</div>`;
   const title = grn ? ['سند استلام بضاعة', 'Goods Received Note'] : ['أمر شراء', 'Purchase Order'];
@@ -228,7 +228,7 @@ function poSheet({ kind, doc, lines, party, L, order }) {
     const a = L.am[l.account_code] || {}; return two(a.name || l.account_code, a.name_en || enOf(a.name || '')) + (l.description ? `<div class="small">${esc(uT(l.description))}</div>` : ''); };
   const row = (ar, en, v) => `<tr><td>${B(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const head = `<div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(uN(c.name) || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(uN(c.address))}</div>` : ''}</div></div>
       <div class="iv-title">${B(title[0], title[1])}</div></div>`;
   const meta = `<table class="iv-meta"><tbody>
       <tr><td>${B('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}</td><td>${B('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>

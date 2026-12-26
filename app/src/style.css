@@ -183,7 +183,7 @@ body.printing #printarea .pdoc.winv{display:flex;min-height:268mm}
 #printarea .pdoc{font-size:11pt}
 #printarea .pfit th,#printarea .pfit td{white-space:normal;padding:5px 6px;font-size:12px}
 #printarea .pfit td.r,#printarea .pfit td.num,#printarea .pfit .num{white-space:nowrap}
-#printarea .rpch{overflow:visible}#printarea .rpch text{font-size:12px;fill:#444}#printarea .rpch .rphit{fill:transparent}
+#printarea .swq,#printarea .rpatt,#printarea .rvnote{break-inside:avoid}#printarea .rpch{overflow:visible}#printarea .rpch text{font-size:12px;fill:#444}#printarea .rpch .rphit{fill:transparent}
 .ph-t{white-space:normal}
 @media print{.tw{overflow:visible!important;box-shadow:none}.grid>.card:has(table),.rvg>.card:has(table){grid-column:1/-1}body:not(.printing) .tw td:not(.r):not(.num),body:not(.printing) .tw th{white-space:normal}tr,.kpi,svg.chart{break-inside:avoid}thead{display:table-header-group}h2,h3{break-after:avoid}}
 /* team leave calendar */

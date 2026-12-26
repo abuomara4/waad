@@ -111,7 +111,7 @@ VIEWS['#/traincal'] = async page => {
     + `<div class="card"><div class="tw"><table class="tcal"><thead><tr>${days.map(d => `<th>${esc(tr(d))}</th>`).join('')}</tr></thead><tbody>${HNB.calWeeks(y, m).map(w => `<tr>${w.map(d => `<td style="vertical-align:top;min-width:80px;height:64px${d === today() ? ';outline:2px solid var(--brand-blue,#217FE1)' : ''}">${d ? `<div class="num muted small">${+d.slice(8)}</div>`
         + on(d).map(c => `<a href="#" class="badge ${c.mine || c.waiting_me ? 'ok' : 'info'}" data-tc="${esc(c.id)}" style="display:block;margin:2px 0;white-space:normal">${esc(LANG === 'en' && c.title_en || uT(c.title))}</a>`).join('') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h2>${esc(tr('دورات الشهر'))}</h2><div id="tct">${tbl([{ t: 'الدورة', h: c => esc(LANG === 'en' && c.title_en || uT(c.title)) }, { t: 'الأيام', h: c => fdate(c.start) + (c.end !== c.start ? ' – ' + fdate(c.end) : '') },
-      { t: 'الوقت', h: c => c.from_t ? hnbNum(String(c.from_t).slice(0, 5) + (c.to_t ? '–' + String(c.to_t).slice(0, 5) : '')) : '—' }, { t: 'القاعة', h: c => esc(c.room || uT(c.location) || '—') },
+      { t: 'الوقت', h: c => c.from_t ? hnbNum(String(c.from_t).slice(0, 5) + (c.to_t ? '–' + String(c.to_t).slice(0, 5) : '')) : '—' }, { t: 'القاعة', h: c => esc(c.room || uN(c.location) || '—') },
       { t: 'المقاعد', r: 1, h: seats }, { t: 'الانتظار', r: 1, h: c => hnbNum(c.waiting) }, { t: hr ? 'التسجيل الذاتي' : 'حالتي', h: c => hr ? (c.self ? hnbBdg('مفتوح', 'ok') : '—') : mine(c) }], list, { onRow: true, empty: 'لا توجد دورات هذا الشهر' })}</div></div>`;
   const open = c => hr ? hnbCourse(c) : hnbCourseMe(c);
   $$('[data-tc]', page).forEach(a => a.onclick = e => { e.preventDefault(); open(list.find(c => c.id === a.dataset.tc)); });
@@ -120,7 +120,7 @@ VIEWS['#/traincal'] = async page => {
 function hnbCourseMe(c) {
   const can = c.self && c.start > today() && (!c.until || c.until >= today());
   const d = modal(LANG === 'en' && c.title_en || uT(c.title), `<p>${fdate(c.start)}${c.end !== c.start ? ' – ' + fdate(c.end) : ''}${c.from_t ? ' · <span class="num">' + esc(String(c.from_t).slice(0, 5)) + '</span>' : ''}</p>
-    <p>${esc(tr('القاعة'))}: ${esc(c.room || uT(c.location) || '—')}${c.provider ? ' · ' + esc(c.provider) : ''}${c.hours ? ' · ' + hnbNum(c.hours) + ' ' + esc(tr('ساعة')) : ''}</p>
+    <p>${esc(tr('القاعة'))}: ${esc(c.room || uN(c.location) || '—')}${c.provider ? ' · ' + esc(c.provider) : ''}${c.hours ? ' · ' + hnbNum(c.hours) + ' ' + esc(tr('ساعة')) : ''}</p>
     <p>${esc(tr('المقاعد'))}: ${c.capacity ? hnbNum(c.used + ' / ' + c.capacity) : hnbNum(c.used)}${c.until ? ' · ' + esc(tr('آخر موعد للتسجيل')) + ' ' + fdate(c.until) : ''}</p>
     <div class="row" style="gap:6px">${c.mine || c.waiting_me ? (c.start > today() ? hnbBtn('tcw', 'انسحاب') : '') : can ? hnbBtn('tce', c.capacity && c.used >= c.capacity ? 'انضم لقائمة الانتظار' : 'سجّلني', 'pri') : `<span class="muted small">${esc(tr('التسجيل في هذه الدورة عن طريق الموارد البشرية'))}</span>`}</div>`, {});
   hnbOn(d, 'tce', b => busy(b, async () => { try { const r = await db.rpc('train_enroll', { p_training: c.id }); toast(tr(r === 'seat' ? 'سُجّلت في الدورة' : 'أُضفت إلى قائمة الانتظار')); d.close(); route(); } catch (e) { toast(e.message); } }));
@@ -375,7 +375,7 @@ VIEWS['#/myhousing'] = async page => {
   const h = await db.rpc('my_housing', { p_company: S.cid }).catch(() => null);
   if (!h) return hnbNo(page);
   page.innerHTML = hnbHead('سكني', 'سكنك وبلاغات الصيانة وحافلتك ووجباتك.', h.unit ? hnbBtn('mhn', 'بلاغ صيانة', 'pri') : '')
-    + `<div class="grid">${hnbKpi('السكن', h.unit ? esc(uN(h.unit.name)) : esc(tr('لست مسكّنا في سكن المنشأة')), h.unit && h.unit.location ? esc(uT(h.unit.location)) : '')}
+    + `<div class="grid">${hnbKpi('السكن', h.unit ? esc(uN(h.unit.name)) : esc(tr('لست مسكّنا في سكن المنشأة')), h.unit && h.unit.location ? esc(uN(h.unit.location)) : '')}
       ${h.ride ? hnbKpi('الحافلة', esc(h.ride.route), esc(tr('الذهاب')) + ' <span class="num">' + esc(String(h.ride.go || '—').slice(0, 5)) + '</span> · ' + esc(tr('العودة')) + ' <span class="num">' + esc(String(h.ride.back || '—').slice(0, 5)) + '</span>'
         + (h.ride.dest ? ' · ' + esc(h.ride.dest) : '') + (h.ride.plate ? ' · <span class="num">' + esc(h.ride.plate) + '</span>' : '') + (h.ride.driver ? ' · ' + hnbNm(h.ride.driver) : '')) : ''}
       ${h.meals.length ? hnbKpi('الوجبات', h.meals.map(m => (m.meals || []).map(x => esc(tr(HNB_MEALS[x]))).join('، ')).join(' · '), esc(h.meals.map(m => m.provider || uN(m.name)).join('، '))) : ''}</div>
@@ -436,7 +436,7 @@ async function hnbInsp(page, id) {
   if (!r) { page.innerHTML = `<div class="err">${esc(tr('غير موجود'))}</div>`; return; }
   const u = units.find(x => x.id === r.unit_id) || {}, ed = r.status === 'draft', s = HNB.inspScore(r.results);
   page.innerHTML = hnbHead('محضر تفتيش السكن', u.name + ' · ' + fdate(r.insp_on), `<a class="btn" href="#/housinginsp">${esc(tr('رجوع'))}</a>` + hnbBtn('hpx', 'تصدير وطباعة') + (ed ? hnbBtn('hps', 'حفظ') + hnbBtn('hpf', 'اعتماد المحضر', 'pri') : ''))
-    + `<div id="hpbody"><div class="card"><p><b>${esc(tr('السكن'))}</b>: ${esc(uN(u.name) || '')}${u.location ? ' · ' + esc(uT(u.location)) : ''} · <b>${esc(tr('التاريخ'))}</b>: ${fdate(r.insp_on)} · <b>${esc(tr('الأسرّة'))}</b> <span class="num">${r.beds}</span> · <b>${esc(tr('الساكنون'))}</b> <span class="num ${r.occupants > r.beds ? 'bad' : ''}">${r.occupants}</span></p>
+    + `<div id="hpbody"><div class="card"><p><b>${esc(tr('السكن'))}</b>: ${esc(uN(u.name) || '')}${u.location ? ' · ' + esc(uN(u.location)) : ''} · <b>${esc(tr('التاريخ'))}</b>: ${fdate(r.insp_on)} · <b>${esc(tr('الأسرّة'))}</b> <span class="num">${r.beds}</span> · <b>${esc(tr('الساكنون'))}</b> <span class="num ${r.occupants > r.beds ? 'bad' : ''}">${r.occupants}</span></p>
       <div class="fg">${field('المفتش', inp('inspector', r.inspector || '', 'maxlength="120"' + (ed ? '' : ' readonly')))}</div>
       ${tpl && tpl.source ? `<p class="muted small">${esc(tr('مصدر القائمة'))}: ${esc(tpl.source)}</p>` : ''}</div>
     <div class="card"><h2>${esc(tr('البنود'))} <span class="muted small num">${s.ok} / ${s.items}</span></h2><div class="tw"><table><thead><tr><th>#</th><th>${esc(tr('البند'))}</th><th>${esc(tr('مطابق'))}</th><th>${esc(tr('ملاحظة'))}</th></tr></thead><tbody>

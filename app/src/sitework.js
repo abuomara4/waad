@@ -89,7 +89,7 @@ function ptwView(w, prj, projects) {
   if ($('#ptwc', d)) $('#ptwc', d).onclick = () => modal(tr('إغلاق التصريح'), field('ملاحظة الإغلاق', inp('r', '', 'maxlength="500"'), 'wide'), { ok: 'إغلاق', onOk: async f => { await db.rpc('permit_act', { p_id: w.id, p_act: 'close', p_note: f.r }); toast(tr('تم')); route(); } });
   $('#ptwp', d).onclick = () => { const n = document.createElement('div');
     n.innerHTML = `<h2 style="text-align:center">${esc(tr('تصريح عمل في الموقع'))} <span class="num">${esc(w.no)}</span></h2>
-      ${tbl([{ t: 'البند', h: x => esc(tr(x[0])) }, { t: '', h: x => x[1] }], [['المشروع', esc(prj ? prj.no + ' · ' + uN(prj.name) : '')], ['نوع التصريح', esc(w.type_name)], ['المنطقة', esc(uT(w.area))], ['العمل المطلوب', esc(w.work || '')],
+      ${tbl([{ t: 'البند', h: x => esc(tr(x[0])) }, { t: '', h: x => x[1] }], [['المشروع', esc(prj ? prj.no + ' · ' + uN(prj.name) : '')], ['نوع التصريح', esc(w.type_name)], ['المنطقة', esc(uN(w.area))], ['العمل المطلوب', esc(w.work || '')],
         ['طالب التصريح', esc(uT(w.requested_name) || '')], ['صالح من', ptwT(w.valid_from)], ['صالح إلى', ptwT(w.valid_to)], ['الحالة', esc(tr(PTW_ST[w.status] || w.status))], ['اعتمده', esc(uT(w.approved_name) || '')]], { page: false, search: false })}
       <h3>${esc(tr('قائمة الاحتياطات'))}</h3><ul>${(w.checklist || []).map(c => `<li>${c.done ? '☑' : '☐'} ${esc(uT(c.item))}</li>`).join('')}</ul>
       <div style="display:flex;justify-content:space-between;margin-top:40px"><div>${esc(tr('طالب التصريح'))}: ____________</div><div>${esc(tr('المعتمد'))}: ____________</div></div>`;
@@ -115,7 +115,7 @@ async function prjHousingTab(body, p) {
   const x = await db.rpc('project_housing', { p_project: p.id });
   body.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('عمال المشروع المسكَّنون'))}</div><div class="v num">${n0(x.workers)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة السكن الشهرية على المشروع'))}</div><div class="v num">${money(x.cost)}</div></div></div>
-    <div class="card"><h2>${esc(tr('سكن عمال المشروع'))}</h2>${tbl([{ t: 'الوحدة', h: u => esc(uN(u.name)) + (u.dedicated ? ` <span class="badge ok">${esc(tr('مخصصة للمشروع'))}</span>` : '') }, { t: 'الموقع', h: u => esc(uT(u.location) || '') },
+    <div class="card"><h2>${esc(tr('سكن عمال المشروع'))}</h2>${tbl([{ t: 'الوحدة', h: u => esc(uN(u.name)) + (u.dedicated ? ` <span class="badge ok">${esc(tr('مخصصة للمشروع'))}</span>` : '') }, { t: 'الموقع', h: u => esc(uN(u.location) || '') },
       { t: 'عمال المشروع', r: 1, h: u => `<span class="num">${u.workers}</span>` }, { t: 'الأسرّة', r: 1, h: u => `<span class="num">${u.beds}</span>` }, { t: 'الإيجار الشهري', r: 1, h: u => money(u.rent_month) }, { t: 'حصة المشروع', r: 1, h: u => money(u.cost) }],
       x.units || [], { page: false, search: false, empty: 'لا يوجد عمال مسكَّنون لهذا المشروع' })}
       <p class="small muted">${esc(tr('يُسكَّن العمال ويُحدَّد مشروعهم في «سكن العمال» لدى الموارد البشرية. حصة المشروع = الإيجار ÷ الأسرّة × أسرّة عماله، والوحدة المخصصة للمشروع يتحمل إيجارها كاملا عدا أسرّة عمال المشاريع الأخرى.'))}</p></div>`;

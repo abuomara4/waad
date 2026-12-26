@@ -63,7 +63,7 @@ function letterHtml(l, { head = true } = {}) {
     <main class="lt-main"><h1 class="lt-title">${title}</h1><p class="lt-to">${to}</p>${body}
       <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div>${l.verify_token && typeof verifyQr === 'function' ? `<div class="lt-qr" style="max-width:62mm">${verifyQr(l.verify_token, en, 64)}</div>` : ''}<div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div>
       ${l.revoked_at ? `<div style="color:#b91c1c;font-weight:700;border:2px solid #b91c1c;padding:2mm;text-align:center;margin:3mm 0">${en ? 'Withdrawn by the company' : 'سحبته المنشأة'}</div>` : ''}</main>
-    <footer class="lt-foot">${c.address ? esc(uT(c.address)) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`, { en, head });
+    <footer class="lt-foot">${c.address ? esc(uN(c.address)) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`, { en, head });
 }
 
 /* print exactly one A4 page with zero page margins (the sheet carries its own) */
@@ -136,7 +136,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
  
   const ct = sale && typeof cpContact === 'function' ? cpContact() : {}, wn = sale && !cn && typeof cpWarrantyNote === 'function' ? cpWarrantyNote(party, doc.date) : '';   // 0360: the seller's contact and what was paid
   if (cn) { doc = Object.assign({}, cn, { due_date: null, status: 'posted' }); paid = 0; }
-  const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
+  const enOf = nameEn;
   const two = (ar, en) => `<div>${esc(ar)}</div>${en && en !== ar ? `<div class="iv-en" dir="ltr">${esc(en)}</div>` : ''}`;
   const L = (ar, en) => `<div>${ar}</div><div class="iv-en" dir="ltr">${en}</div>`;
   const dn = !cn && doc.doc_type === 'debit';
@@ -148,7 +148,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
   const row = (ar, en, v) => `<tr><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const html = `<div class="iv${held ? ' iv-held' : ''}" dir="rtl" data-nt>${held ? `<div class="iv-draft">${L('مسودة غير معتمدة من زاتكا، لا تُسلَّم للعميل', 'DRAFT, not cleared by ZATCA. Not for the customer')}</div>` : ''}
     <div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(uN(c.name) || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || uT(c.address))}</div>` : ''}${ct.phone || ct.email ? `<div class="ph-ids">${ct.phone ? 'هاتف <bdi dir="ltr">Tel.</bdi> <bdi dir="ltr" class="num">' + esc(ct.phone) + '</bdi>' : ''}${ct.phone && ct.email ? ' · ' : ''}${ct.email ? '<bdi dir="ltr">' + esc(ct.email) + '</bdi>' : ''}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || uN(c.address))}</div>` : ''}${ct.phone || ct.email ? `<div class="ph-ids">${ct.phone ? 'هاتف <bdi dir="ltr">Tel.</bdi> <bdi dir="ltr" class="num">' + esc(ct.phone) + '</bdi>' : ''}${ct.phone && ct.email ? ' · ' : ''}${ct.email ? '<bdi dir="ltr">' + esc(ct.email) + '</bdi>' : ''}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>
     <table class="iv-meta"><tbody>
       <tr><td>${cn ? L('رقم الإشعار', 'Credit note No.') : dn ? L('رقم الإشعار', 'Debit note No.') : L('رقم الفاتورة', 'Invoice No.')}</td><td class="num">${esc(doc.no)}</td><td>${L('تاريخ الإصدار', 'Issue date')}</td><td class="num">${esc(fdate(doc.date))}${sale && doc.created_at ? ' <span class="small">' + esc(new Date(doc.created_at).toTimeString().slice(0, 5)) + '</span>' : ''}</td></tr>

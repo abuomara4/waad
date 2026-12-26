@@ -57,16 +57,38 @@ function trRun(run) {
 const XM = '\u2060', xMark = t => XL === 'ur' && /[؀-ۿ]/.test(t) ? XM + t.split(XM).join('') + XM : t;
 const xClean = s => typeof s === 'string' && s.includes(XM) ? s.split(XM).join('') : s;
 // G32: what a person typed is never rebuilt from the words the dictionary knows (a board resolution
-// came out as «Approval For branch opened Dammam»). uT(v): typed text, shown as written, or under the English name its owner gave the record. uN(v): a name or a note that may
-// also be one of Waad's own (a default account, a note the system writes): translated only when the dictionary knows the whole of it.
-// Both use the marks above, so they work in a title, an option and an attribute alike. app/tests/typed_text.js lists the places without them.
-const TYPED_AR = /[\u0600-\u06ff\u00ab\u00bb]/;
+// came out as «Approval For branch opened Dammam»). uT(v): typed text, shown as written, or under the name its owner gave the record in
+// this language. uN(v): a name or a note that may also be one of Waad's own (a default account): translated only when the dictionary
+// knows the whole of it. A text the database wrote round a typed value (sys_texts.js: a memo, a ticket's subject) has its own words
+// translated and the value left as it is. All use the marks above, so they work in a title, an option and an attribute alike.
+// app/tests/typed_text.js lists the places without them.
+const TYPED_AR = /[\u0600-\u06ff\u00ab\u00bb]/, AR_AT = /^[\u0621-\u064a]/;
+const rawMark = v => (TYPED_AR.test(v) ? XM + v + XM : v);
+const ownName = v => { const k = v.trim().replace(/\s+/g, ' '), n = EN_NAMES[k], d = XL && typeof XLD !== 'undefined' && XLD[XL]; return n == null ? null : d && d[k] != null ? d[k] : n; };
+const knownAll = v => { const runs = v.match(AR_RUN); return !runs || trNum(v) != null || (runs.every(r => xlGet(r) != null) && runs.some(r => r.length > 1)); };   // «م73» beside other words is an article; «م3» alone is a unit
+// a value inside a system text, or a text the system joined with « · » (nobody types it): each part by itself, translated when it is wholly known
+const byDots = v => v.split(/( · )/).map(p => p === ' · ' || !TYPED_AR.test(p) ? p : knownAll(p) ? trTo(p) : rawMark(ownName(p) || p)).join('');
+let SYS_BY = null;   // the templates by their first two letters
+function sysText(v) {
+  if (typeof SYS_TEXTS === 'undefined') return null;
+  if (!SYS_BY) { SYS_BY = new Map(); for (const p of SYS_TEXTS) { const k = p[0].slice(0, 2); if (!SYS_BY.has(k)) SYS_BY.set(k, []); SYS_BY.get(k).push(p); } }
+  const lit = s => { const t = trTo(s); return /[\u0621-\u064a]/.test(t) && XL !== 'ur' ? rawMark(s) : t; };   // words the dictionary lacks stay whole
+  for (const p of SYS_BY.get(v.slice(0, 2)) || []) {
+    if (!v.startsWith(p[0])) continue; let at = p[0].length, out = lit(p[0]), good = true;
+    if (/[\u0621-\u064a]\s$/.test(p[0]) && AR_AT.test(v.slice(at))) continue;   // the words simply go on: a sentence somebody typed
+    for (let i = 1; i < p.length && good; i++) { const last = i === p.length - 1, e = p[i] === '' ? v.length : last && v.endsWith(p[i]) ? v.length - p[i].length : v.indexOf(p[i], at); if (e < at) { good = false; break; }
+      const g = v.slice(at, e); out += byDots(g) + lit(p[i]); at = e + p[i].length; }
+    if (good) return out + byDots(v.slice(at)); }
+  return v.includes(' · ') ? byDots(v) : null; }
+// the English line of a two-language sheet (invoice, order): the name its owner gave, or a text the dictionary knows whole; never one rebuilt word by word
+const nameEn = s => { const t = trTo(s), v = String(s == null ? '' : s), n = EN_NAMES[v.trim().replace(/\s+/g, ' ')]; return n != null ? n : t !== s && knownAll(v) ? t : ''; };
 function uT(v) { if (LANG !== 'en' || typeof v !== 'string' || !TYPED_AR.test(v) || v.includes(XM)) return v;
-  const n = EN_NAMES[v.trim().replace(/\s+/g, ' ')]; return XM + (n != null ? n : v) + XM; }
+  const n = ownName(v); if (n != null) return XM + n + XM;
+  if ((typeof SYS_WHOLE !== 'undefined' && SYS_WHOLE.has(v.trim())) || (typeof DEMO !== 'undefined' && DEMO && knownAll(v))) return v;   // the public demo: its sample titles are Waad's own, with their translations
+  return sysText(v) || rawMark(v); }
 function uN(v) { if (LANG !== 'en' || typeof v !== 'string' || !TYPED_AR.test(v) || v.includes(XM)) return v;
   if (typeof EN_OK !== 'undefined' && !EN_OK) return v;   // the dictionary is not here yet: the page is translated when it comes
-  const runs = v.match(AR_RUN); if (!runs || trNum(v) != null || runs.every(r => xlGet(r) != null) && runs.some(r => r.length > 1)) return v;   // «م73» beside other words is an article; «م3» alone is a unit
-  return uT(v); }
+  return knownAll(v) ? v : uT(v); }
 // a sentence with numbers in it is translated whole when the dictionary has it with a place for each number ({1}, {2}): cut at the
 // numbers, its pieces came out in the wrong order
 const NUM_RUN = /\u2066[^\u2069]*\u2069|[\d٠-٩](?:[\d٠-٩.,:\/-]*[\d٠-٩])?/g;
@@ -422,7 +444,7 @@ const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوم�
   'شهر': ['شهر واحد', 'شهرين', 'أشهر', 'شهرا', 'month', 'months'], 'تذكرة': ['تذكرة واحدة', 'تذكرتين', 'تذاكر', 'تذكرة', 'ticket', 'tickets'], 'قرار': ['قرار واحد', 'قرارين', 'قرارات', 'قرارا', 'resolution', 'resolutions'],
   'طلب': ['طلب واحد', 'طلبين', 'طلبات', 'طلبا', 'request', 'requests'], 'منشور': ['منشور واحد', 'منشورين', 'منشورات', 'منشورا', 'post', 'posts'] };
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
-  if (LANG === 'en') return n + ' ' + xT(u, n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
+  if (LANG === 'en') return n + ' ' + xT(n === 1 ? u : f[3], n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
 // the Hijri date (Umm al-Qura, the calendar the browser carries) beside the Gregorian one when the company chose it (0303 print settings)
 const HIJ = new Map();
@@ -674,7 +696,7 @@ function printHead(title) {
   const c = S.company || {}, pp = printPrefs(), ids = pp.ids === false ? '' : [c.cr_no && 'السجل التجاري ' + c.cr_no, c.vat_no && 'الرقم الضريبي ' + c.vat_no].filter(Boolean).join(' · ');
   const col = /^#[0-9a-f]{6}$/i.test(pp.color || '') ? pp.color : '', lg = pp.logo || 'start';
   const logo = c.logo && lg !== 'none' ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : '';
-  return `${pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(uN(pp.label))}</div>` : ''}<div class="ph"${col ? ` style="border-bottom-color:${col}"` : ''}><div class="ph-brand"${lg === 'center' ? ' style="flex-direction:column;align-items:center;text-align:center;flex:1"' : lg === 'end' ? ' style="flex-direction:row-reverse"' : ''}>${logo}<div><div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(uN(c.name) || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : ''}</div></div>
+  return `${pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(uN(pp.label))}</div>` : ''}<div class="ph"${col ? ` style="border-bottom-color:${col}"` : ''}><div class="ph-brand"${lg === 'center' ? ' style="flex-direction:column;align-items:center;text-align:center;flex:1"' : lg === 'end' ? ' style="flex-direction:row-reverse"' : ''}>${logo}<div><div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(uN(c.name) || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(uN(c.address))}</div>` : ''}</div></div>
     <div class="ph-meta">${title ? `<div class="ph-t">${esc(title).replace(/\d+[-\/]\d+[-\/]\d+/g, m => `<span style="white-space:nowrap">${m}</span>`)}</div>` : ''}<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div></div></div>`;
 }
 const printFoot = () => { const pp = Object.assign({}, printPrefs()); if (typeof EXPORT_MARK !== 'undefined' && EXPORT_MARK) pp.label = [pp.label, EXPORT_MARK].filter(Boolean).join(' · ');   // 0332: the exporter's name on the paper
@@ -701,32 +723,52 @@ function printWith(node, pageCss) {
   pa.replaceChildren(node); PRINT_END = done;
   window.addEventListener('afterprint', done);
   printWhenReady(pa, () => { if (over) return; const go = () => { if (!over) window.print(); }, b = paperBox(pageCss); if (!b || !node.querySelector || !node.querySelector('table,.kpi')) return go();
-    const turn = r => { if (r === 'land') st.textContent = pageCss.replace('portrait', 'landscape'); go(); };
+    const turn = r => { if (r === 'land') st.textContent = pageCss.replace(/size:\s*([^;}]+)/, (m, s) => 'size:' + s.replace(/\bportrait\b/, '').trim() + ' landscape'); go(); };
     // a wide screen lays the sheet out as the paper does; a phone's own rules (cards instead of tables) do not, so there it is measured in a frame
     if (window.innerWidth >= 800) turn(paperTry(pa, node, b)); else paperFrame(node, b.w, () => paperTry(node.parentElement, node, b)).then(r => { pa.replaceChildren(node); turn(r); }, () => { if (node.parentElement !== pa) pa.replaceChildren(node); go(); }); });
 }
 // G28: no figure is ever cut on paper. A printed table used to keep the screen's scroll box: what did not fit its half of the page was cut
 // off, and paper cannot be swiped. Every sheet (print window and PDF file alike) goes through paperFit: words wrap, a table that does not fit
-// beside another takes the whole width, then the page turns to landscape, and what is still too wide is drawn smaller. Amounts never wrap.
+// beside another takes the whole width, it is drawn smaller down to 7 pt, then the page turns to landscape,
+// then its columns are split into parts with the first one again. Amounts never wrap.
 const PX_MM = 96 / 25.4, PAPERS = { a4: [210, 297], a5: [148, 210], a3: [297, 420], letter: [215.9, 279.4], legal: [215.9, 355.6] };
 function paperBox(css) {   // the printable width in px of «@page{size:A4 portrait;margin:12mm}»; null when it names no known sheet
   const s = (String(css).match(/size:\s*([^;}]+)/) || [])[1] || '', p = PAPERS[(s.match(/[a-z]+\d?/i) || [''])[0].toLowerCase()], mm = parseFloat((String(css).match(/margin:\s*([\d.]+)mm/) || [])[1] || 0); if (!p) return null;
   const land = /landscape/.test(s); return { w: Math.floor(((land ? p[1] : p[0]) - 2 * mm) * PX_MM), wide: land ? null : Math.floor((p[1] - 2 * mm) * PX_MM) }; }
-function paperFit(doc) {   // the sheet is laid out at the paper's width; answers the smallest scale it had to use
-  let min = 1; const room = el => { const c = getComputedStyle(el); return el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); }, box = t => t.closest('.tw') || t.parentElement;
-  const over = t => { const b = box(t); return b && b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1; };   // the box is not zoomed itself, so every browser measures it alike
-  const ts = [...doc.querySelectorAll('table')].filter(t => !t.parentElement.closest('table'));
-  for (const t of ts) if (over(t)) { t.classList.add('pfit'); for (const c of t.querySelectorAll('td')) if (/\d/.test(c.textContent) && !/[A-Za-z\u0621-\u064a]/.test(c.textContent)) c.style.whiteSpace = 'nowrap'; }   // a date breaks at its hyphens
-  for (const t of ts) if (over(t)) { for (let c = t, p = t.parentElement; p && p !== doc.parentElement; c = p, p = p.parentElement) if (/grid/.test(getComputedStyle(p).display)) c.style.gridColumn = '1 / -1'; }
-  for (const t of ts) for (let i = 0; i < 4 && over(t); i++) { const z = (+t.style.zoom || 1) * box(t).clientWidth / box(t).scrollWidth * (i ? 0.97 : 0.995); t.style.zoom = z.toFixed(3); min = Math.min(min, z); }
+const PT7 = 9.34;   // 7 pt on paper, in px: no table is drawn smaller; what still does not fit is split
+const boxOf = t => t.closest('.tw') || t.parentElement, overBox = t => { const b = boxOf(t); return !!b && b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1; };   // the box is not zoomed itself, so every browser measures it alike
+// the sheet is laid out at the paper's width. Answers false when a table would have to be drawn below 7 pt (nothing is final then), unless `last`:
+// the columns of such a table then go under each other in parts, each with the first column again
+function paperFit(doc, last) {
+  const room = el => { const c = getComputedStyle(el); return el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); };
+  const ts = [...doc.querySelectorAll('table')].filter(t => !t.parentElement.closest('table')), fixed = t => !!t.closest('.dl,.a4');   // a designed sheet keeps its one table
+  for (const t of ts) if (overBox(t)) { t.classList.add('pfit'); for (const c of t.querySelectorAll('td')) if (/\d/.test(c.textContent) && !/[A-Za-z\u0621-\u064a]/.test(c.textContent)) c.style.whiteSpace = 'nowrap'; }   // a date breaks at its hyphens
+  for (const t of ts) if (overBox(t)) { for (let c = t, p = t.parentElement; p && p !== doc.parentElement; c = p, p = p.parentElement) if (/grid/.test(getComputedStyle(p).display)) c.style.gridColumn = '1 / -1'; }
+  const minZ = t => { let f = 99; for (const r of [...t.rows].slice(0, 6)) for (const c of r.cells) for (const e of [c, ...c.querySelectorAll('*')]) if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) f = Math.min(f, parseFloat(getComputedStyle(e).fontSize)); return Math.min(1, PT7 / f); };
+  const zoomTo = (t, floor) => { for (let i = 0; i < 4 && overBox(t); i++) { const z = (+t.style.zoom || 1) * boxOf(t).clientWidth / boxOf(t).scrollWidth * (i ? 0.985 : 0.995); if (z < floor) { t.style.zoom = floor.toFixed(3); return !overBox(t); } t.style.zoom = z.toFixed(3); } return !overBox(t); };
+  for (const t of ts) if (overBox(t)) { if (fixed(t)) { zoomTo(t, 0.01); continue; } const m = minZ(t); if (zoomTo(t, m)) continue; if (!last) return false; for (const p of splitCols(t, m)) if (overBox(p)) zoomTo(p, 0.01); }   // one amount wider than the sheet is the only thing left to shrink
   // a headline amount wider than its box
-  for (const k of doc.querySelectorAll('.kpi')) for (const v of k.querySelectorAll('.v,b')) { const r = room(k), w = v.scrollWidth; if (w > r * 0.93 && r > 0 && /\d/.test(v.textContent)) { v.style.fontSize = Math.floor(parseFloat(getComputedStyle(v).fontSize) * Math.min(1, r / w * 0.9)) + 'px'; v.style.whiteSpace = 'nowrap'; } }
-  return min; }
+  for (const k of doc.querySelectorAll('.kpi')) for (const v of k.querySelectorAll('.v,b')) { const r = room(k), w = v.scrollWidth; if (w > r * 0.93 && r > 0 && /\d/.test(v.textContent)) { v.style.fontSize = Math.max(PT7, Math.floor(parseFloat(getComputedStyle(v).fontSize) * Math.min(1, r / w * 0.9))) + 'px'; v.style.whiteSpace = 'nowrap'; } }
+  return true; }
+// a table as several, side by side columns put under each other; the first column comes again in each. Cells over several columns or rows keep
+// the part of their span that lies in the piece
+function splitCols(t, zoom) {
+  t.style.zoom = zoom.toFixed(3); const secs = [...t.children].filter(s => s.rows), map = new Map(); let n = 0;
+  for (const s of secs) { const busy = []; [...s.rows].forEach((r, ri) => { let c = 0; for (const x of r.cells) { while (busy[c] > ri) c++; map.set(x, [c, x.colSpan]); for (let k = 0; k < x.colSpan; k++) busy[c + k] = ri + (x.rowSpan || 1); c += x.colSpan; n = Math.max(n, c); } }); }
+  const w = Array(n).fill(0); for (const [x, [c, sp]] of map) if (sp === 1) w[c] = Math.max(w[c], x.offsetWidth); const all = w.reduce((a, x) => a + x, 0) || 1;
+  const avail = boxOf(t).clientWidth / boxOf(t).scrollWidth * all * 0.97, parts = []; let cur = [0], sum = w[0];
+  for (let c = 1; c < n; c++) { if (cur.length > 1 && sum + w[c] > avail) { parts.push(cur); cur = [0]; sum = w[0]; } cur.push(c); sum += w[c]; } parts.push(cur);
+  if (parts.length < 2) return [t];
+  const wrap = t.closest('.tw'), at = wrap || t, out = []; let after = at;
+  for (const cols of parts) { const q = t.cloneNode(false), inc = new Set(cols); q.removeAttribute('id'); q.dataset.part = out.length + 1;
+    for (const s of secs) { const s2 = s.cloneNode(false); for (const r of s.rows) { const r2 = r.cloneNode(false); for (const x of r.cells) { const [c, sp] = map.get(x); let k = 0; for (let i = c; i < c + sp; i++) if (inc.has(i)) k++; if (!k) continue; const y = x.cloneNode(true); if (sp > 1) y.colSpan = k; r2.appendChild(y); } s2.appendChild(r2); } q.appendChild(s2); }
+    const b = wrap ? wrap.cloneNode(false) : q; if (wrap) b.appendChild(q); if (out.length) b.style.marginTop = '10px'; after.after(b); after = b; out.push(q); }
+  at.remove(); return out; }
 const paperReset = doc => { doc.querySelectorAll('.pfit').forEach(t => t.classList.remove('pfit')); doc.querySelectorAll('table').forEach(t => { t.style.zoom = ''; }); doc.querySelectorAll('.kpi .v,.kpi b').forEach(v => { v.style.fontSize = ''; }); };
 // fits the sheet to the width of its paper; 'land' when a wide table is readable only on the paper turned round
 function paperTry(host, node, b) {
-  const old = host.getAttribute('style'); let out = ''; const at = w => { host.style.cssText = `display:block;position:absolute;left:-20000px;top:0;width:${w}px`; };
-  try { at(b.w); const a = paperFit(node); if (a < 0.72 && b.wide) { paperReset(node); at(b.wide); if (paperFit(node) > a) out = 'land'; else { paperReset(node); at(b.w); paperFit(node); } } } catch (_) { /* printed as it is */ }
+  const old = host.getAttribute('style'); let out = ''; const fr = host.ownerDocument !== document && host.ownerDocument.defaultView.frameElement, at = w => { if (fr) fr.style.width = w + 'px'; host.style.cssText = `display:block;position:absolute;left:${fr ? 0 : -20000}px;top:0;width:${w}px`; };
+  try { at(b.w); if (!paperFit(node, !b.wide || !!node.querySelector('.dl,.a4') || /\b(dl|a4)\b/.test(node.className))) { paperReset(node); at(b.wide); out = 'land'; paperFit(node, true); } } catch (_) { /* printed as it is */ }
   if (old == null) host.removeAttribute('style'); else host.setAttribute('style', old); return out; }
 // the sheet laid out in a hidden page of its own as wide as the paper, with the print rules on and its fonts loaded
 async function paperFrame(node, w, use) {
@@ -777,7 +819,7 @@ async function waadInvoicePrint(id, credit) {
   const qr = v.tax && typeof QR !== 'undefined' ? QR.svg(QR.zatca({ seller: s.name, vat: s.vat, time: new Date(v.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), total: v.total, tax: v.vat }), 120) : '';
   const n = document.createElement('div'); n.className = 'pdoc winv';
   n.innerHTML = `<div class="wi-head"><div class="wi-brand"><img class="wi-logo" src="${LOGO_L}" alt="${esc(tr('وعد'))}"><div class="wi-co">${esc(uN(s.name) || 'شركة وعد لتقنية المعلومات')}
-        ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(uT(s.address))}</div>` : ''}</div></div>
+        ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(uN(s.address))}</div>` : ''}</div></div>
       <div class="wi-qr">${qr}</div></div>
     <div class="wi-title"><div><b>${esc(t)}</b> <span dir="ltr">${te}</span></div><div class="wi-meta">${esc(tr(v.credit ? 'رقم الإشعار' : 'رقم الفاتورة'))}: <b class="num">${esc(v.no || '')}</b>${v.credit ? ` · ${esc(tr('عن الفاتورة'))} <b class="num">${esc(v.ref || '')}</b> <span class="num">${esc(v.ref_date || '')}</span>` : ''} · ${esc(tr('التاريخ'))}: <b class="num">${esc(v.date)}</b></div></div>
     <div class="wi-to"><span class="muted">${esc(tr('العميل'))}</span> <b>${esc(uN(b.name) || '')}</b>${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}</div>

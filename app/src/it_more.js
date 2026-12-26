@@ -494,11 +494,11 @@ const IT_MORE = {
     const qp = new URLSearchParams(location.hash.split('?')[1] || ''), cur = qp.get('a'), aus = await db.get('it_audits', { company_id: 'eq.' + S.cid, order: 'started_at.desc', limit: 50 });
     if (cur) { const au = aus.find(x => x.id === cur); if (!au) return;
       const [lines, miss] = await Promise.all([db.get('it_audit_lines', { audit_id: 'eq.' + cur, order: 'seen_at.desc' }), db.rpc('it_audit_missing', { p_audit: cur })]);
-      box.innerHTML = `<div class="card"><a href="#/it?t=audits" class="small back">${esc(tr('جرد الأجهزة'))}</a><h2>${esc(uT(au.title))} ${au.location ? `· ${esc(uT(au.location))}` : ''} <span class="badge">${esc(tr(au.status === 'open' ? 'مفتوح' : 'مغلق'))}</span></h2>
+      box.innerHTML = `<div class="card"><a href="#/it?t=audits" class="small back">${esc(tr('جرد الأجهزة'))}</a><h2>${esc(uT(au.title))} ${au.location ? `· ${esc(uN(au.location))}` : ''} <span class="badge">${esc(tr(au.status === 'open' ? 'مفتوح' : 'مغلق'))}</span></h2>
         ${au.status === 'open' ? `<div class="row" style="gap:8px;flex-wrap:wrap"><input id="itsc" dir="ltr" autocomplete="off" style="max-width:320px" placeholder="${esc(tr('امسح الباركود أو اكتب رقم الجهاز ثم اضغط إدخال'))}">
           ${'BarcodeDetector' in window ? `<button type="button" class="btn" id="itcam">${esc(tr('المسح بكاميرا الجوال'))}</button>` : ''}<button class="btn danger" id="itac">${esc(tr('إغلاق الجرد'))}</button></div><div class="small" id="itsm" role="status" style="margin-top:6px"></div>` : ''}
         <p class="small">${esc(tr('عُثر عليها'))}: <b class="num">${lines.length}</b> · ${esc(tr('لم يُعثر عليها بعد'))}: <b class="num ${miss.length ? 'bad' : ''}">${miss.length}</b></p></div>
-        <div class="card" style="margin-top:14px"><h2>${esc(tr('لم يُعثر عليها'))}</h2>${tbl([{ t: 'الجهاز', h: a => `<b class="num">${esc(a.tag)}</b> ${esc(tr(IT_KIND[a.kind] || ''))}` }, { t: 'الموقع', h: a => esc(uT(a.location) || '—') }, { t: 'الموظف', h: a => esc(uT(a.employee) || '—') },
+        <div class="card" style="margin-top:14px"><h2>${esc(tr('لم يُعثر عليها'))}</h2>${tbl([{ t: 'الجهاز', h: a => `<b class="num">${esc(a.tag)}</b> ${esc(tr(IT_KIND[a.kind] || ''))}` }, { t: 'الموقع', h: a => esc(uN(a.location) || '—') }, { t: 'الموظف', h: a => esc(uT(a.employee) || '—') },
           { t: '', h: a => au.status === 'closed' ? `<button class="btn sm danger" data-lost="${a.id}">${esc(tr('مفقود'))}</button>` : '' }], miss, { empty: 'لا يوجد', cards: true })}</div>`;
       const scan = async v => { v = String(v || '').trim(); if (!v) return; const r = await db.rpc('it_audit_scan', { p_audit: cur, p_code: v }).catch(e => ({ err: e.message }));
         $('#itsm', box).innerHTML = r.err ? `<span class="bad">${esc(r.err)}</span>` : !r.found ? `<span class="bad">${esc(tr('غير مسجل'))}: ${esc(v)}</span>` : `<span class="ok">${esc(r.tag)} · ${esc(tr(IT_KIND[r.kind] || ''))}${r.employee ? ' · ' + esc(uT(r.employee)) : ''}${r.again ? ' · ' + esc(tr('مُسح من قبل')) : ''}</span>`;
@@ -516,7 +516,7 @@ const IT_MORE = {
       note: 'افتح جردا (للمنشأة كلها أو لموقع)، وامسح ملصق كل جهاز بقارئ الباركود أو بكاميرا الجوال، ثم أغلقه لترى الأجهزة التي لم يُعثر عليها. اطبع الملصقات من تبويب الأجهزة.',
       onRow: a => { if (a) { location.hash = '#/it?t=audits&a=' + a.id; return; } dlg(tr('جرد جديد'), `<div class="fg">${field('العنوان', inp('t', tr('جرد') + ' ' + today(), 'required maxlength="120"'))}${field('الموقع (اختياري)', inp('l', '', 'maxlength="120"'))}</div>`,
         async f => { const [n] = await db.ins('it_audits', { company_id: S.cid, title: f.t.trim(), location: blank(f.l), by_name: (S.myEmp && S.myEmp.full_name) || null }); setTimeout(() => { location.hash = '#/it?t=audits&a=' + n.id; }, 50); }); },
-      cols: [{ t: 'الجرد', h: a => esc(uT(a.title)) + (a.location ? `<div class="small muted">${esc(uT(a.location))}</div>` : '') }, { t: 'الحالة', h: a => `<span class="badge ${a.status === 'open' ? 'wait' : 'ok'}">${esc(tr(a.status === 'open' ? 'مفتوح' : 'مغلق'))}</span>` }, { t: 'البداية', h: a => itDT(a.started_at) }] });
+      cols: [{ t: 'الجرد', h: a => esc(uT(a.title)) + (a.location ? `<div class="small muted">${esc(uN(a.location))}</div>` : '') }, { t: 'الحالة', h: a => `<span class="badge ${a.status === 'open' ? 'wait' : 'ok'}">${esc(tr(a.status === 'open' ? 'مفتوح' : 'مغلق'))}</span>` }, { t: 'البداية', h: a => itDT(a.started_at) }] });
   },
   // CMDB: items, their dependencies and the impact map
   async cmdb(box, ctx) {
@@ -570,7 +570,7 @@ const IT_MORE = {
           { k: 'location', l: 'مثبتة على', max: 200 }, { k: 'ci_id', l: 'العنصر', t: 'sel', blank: 1, o: cis.map(x => [x.id, x.name]) }, { k: 'issued_on', l: 'تاريخ الإصدار', t: 'date' }, { k: 'expires_on', l: 'تاريخ الانتهاء', t: 'date', req: 1 },
           { k: 'owner_emp', l: 'المسؤول', t: 'emp' }, { k: 'auto_renew', l: 'تجديد تلقائي', t: 'bool' }, { k: 'active', l: 'نشطة', t: 'bool', d: true }, { k: 'notes', l: 'ملاحظات (سجلات DNS وغيرها)', t: 'area', max: 2000, w: 1 }],
         c, ctx, { del: true, files: true, extra: () => itFilesBox() }),
-      cols: [{ t: 'الاسم', h: c => `<b dir="ltr">${esc(uN(c.name))}</b><div class="small muted">${esc(tr(IT_CERTK[c.kind]))}${c.issuer ? ' · ' + esc(c.issuer) : ''}</div>` }, { t: 'مثبتة على', h: c => esc(uT(c.location) || '—') },
+      cols: [{ t: 'الاسم', h: c => `<b dir="ltr">${esc(uN(c.name))}</b><div class="small muted">${esc(tr(IT_CERTK[c.kind]))}${c.issuer ? ' · ' + esc(c.issuer) : ''}</div>` }, { t: 'مثبتة على', h: c => esc(uN(c.location) || '—') },
         { t: 'تنتهي', h: c => fdate(c.expires_on) + ` <span class="badge ${left(c) < 0 ? 'bad' : left(c) <= 30 ? 'wait' : ''}">${left(c) < 0 ? esc(tr('منتهية')) : left(c) + ' ' + esc(tr('يوم'))}</span>` }, { t: 'تجديد تلقائي', h: c => c.auto_renew ? '✓' : '—' }] });
   },
   // access review campaigns

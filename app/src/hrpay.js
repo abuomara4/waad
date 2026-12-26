@@ -83,7 +83,7 @@ async function hrlView(token) {
     const b = o.booked;
     body = `<div class="card"><h2>${esc(tr('اختر موعد المقابلة'))}${o.job ? ': <span data-nt>' + esc(uN(o.job)) + '</span>' : ''}</h2>
       ${b ? `<div class="note">${esc(tr('موعدك'))}: <span class="num">${esc(new Date(b.starts_at).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', dateStyle: 'full', timeStyle: 'short' }))}</span>
-          · ${esc(tr(HRX_MODE[b.mode] || b.mode))}${b.place ? ' · <span data-nt>' + esc(uT(b.place)) + '</span>' : ''}${/^https:\/\//i.test(b.link || '') ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(tr('رابط المقابلة'))}</a>` : ''}</div>
+          · ${esc(tr(HRX_MODE[b.mode] || b.mode))}${b.place ? ' · <span data-nt>' + esc(uN(b.place)) + '</span>' : ''}${/^https:\/\//i.test(b.link || '') ? ` · <a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(tr('رابط المقابلة'))}</a>` : ''}</div>
           <button class="btn sm" id="hlics">${esc(tr('إضافة إلى التقويم'))}</button>` : ''}
       ${o.expired ? `<div class="note">${esc(tr('انتهت صلاحية الرابط'))}</div>` : (o.slots || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${o.slots.map(s => `<button type="button" class="btn" data-slot="${esc(s.id)}"><span class="num">${esc(new Date(s.starts_at).toLocaleString(dLoc('ar-SA-u-nu-latn'), { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span> · ${esc(tr(HRX_MODE[s.mode] || s.mode))}</button>`).join('')}</div>`
         : b ? '' : `<p class="muted">${esc(tr('لا توجد مواعيد متاحة الآن، ستتواصل معك الموارد البشرية.'))}</p>`}</div>`;

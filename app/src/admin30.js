@@ -303,7 +303,7 @@ async function a3Fines(box, bt) {
   const open = async f => {
     const st = ADM30.fineStage(f), fs = await a3Files('fine', f.id);
     const d = modal(f.no + ' · ' + f.kind, `<p class="small">${a3T(f.violated_at)} · <span data-nt>${esc(vn[f.vehicle_id] || '')}</span> · ${money(f.amount)} · ${admB(A3_FINE, st)}</p>
-      <p class="small">${esc(tr('السائق'))}: <b data-nt>${esc(en[f.emp_id] || tr('غير محدد'))}</b>${f.place ? ' · <span data-nt>' + esc(uT(f.place)) + '</span>' : ''}${f.due_date ? ' · ' + esc(tr('آخر موعد للسداد')) + ' ' + fdate(f.due_date) : ''}</p>
+      <p class="small">${esc(tr('السائق'))}: <b data-nt>${esc(en[f.emp_id] || tr('غير محدد'))}</b>${f.place ? ' · <span data-nt>' + esc(uN(f.place)) + '</span>' : ''}${f.due_date ? ' · ' + esc(tr('آخر موعد للسداد')) + ' ' + fdate(f.due_date) : ''}</p>
       ${f.decide_note ? `<p class="small">${esc(tr('القرار'))}: <span data-nt>${esc(f.decide_note)}</span> · <span data-nt>${esc(f.decided_name || '')}</span></p>` : ''}${f.emp_note ? `<p class="small">${esc(tr('رد الموظف'))}: <span data-nt>${esc(f.emp_note)}</span></p>` : ''}
       ${f.emp_answer === 'agreed' ? `<p class="small ok">${esc(tr('وافق الموظف كتابيا في وعد'))} · ${a3T(f.emp_answer_at)} · ${esc(tr('الأقساط'))} <span class="num">${f.inst}</span></p>` : ''}${f.paid_on ? `<p class="small">${esc(tr('سُددت في'))} ${fdate(f.paid_on)}</p>` : ''}
       ${a3FilesHtml(fs, f.status)}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${st === 'open' ? `<button type="button" class="btn" id="ffe">${esc(tr('تعديل'))}</button><button type="button" class="btn pri" id="ffd">${esc(tr('القرار'))}</button>` : ''}
@@ -341,7 +341,7 @@ async function a3Acc(box, bt) {
   a3Act(bt, '#fan', () => form(null));
   const open = async a => {
     const fs = await a3Files('accident', a.id), op = a.status === 'open', cs = a.claim_status;
-    const d = modal(a.no + ' · ' + (vn[a.vehicle_id] || ''), `<p class="small">${a3T(a.happened_at)}${a.place ? ' · <span data-nt>' + esc(uT(a.place)) + '</span>' : ''} · ${esc(tr('السائق'))}: <b data-nt>${esc(en[a.emp_id] || tr('غير محدد'))}</b>${a.injuries ? ' · <span class="badge bad">' + esc(tr('إصابات')) + '</span>' : ''}</p>
+    const d = modal(a.no + ' · ' + (vn[a.vehicle_id] || ''), `<p class="small">${a3T(a.happened_at)}${a.place ? ' · <span data-nt>' + esc(uN(a.place)) + '</span>' : ''} · ${esc(tr('السائق'))}: <b data-nt>${esc(en[a.emp_id] || tr('غير محدد'))}</b>${a.injuries ? ' · <span class="badge bad">' + esc(tr('إصابات')) + '</span>' : ''}</p>
       <div class="card" style="white-space:pre-wrap" data-nt>${esc(a.description)}</div>
       <p class="small">${esc(tr('رقم تقرير نجم أو المرور'))}: <span class="num">${esc(a.report_no || '—')}</span> · ${esc(tr('الخطأ'))}: ${esc(tr(A3_FAULT[a.fault]))}${a.fault_pct != null ? ' <span class="num">' + a.fault_pct + '%</span>' : ''} · ${esc(tr('تقدير الضرر'))}: ${a.damage_est != null ? money(a.damage_est) : '—'}</p>
       <h3>${esc(tr('مطالبة التأمين'))} ${admB(A3_CLAIM, cs)}</h3><p class="small">${[a.insurer, a.policy_no && tr('الوثيقة') + ' ' + a.policy_no, a.claim_no && tr('المطالبة') + ' ' + a.claim_no].filter(Boolean).map(esc).join(' · ')}</p>

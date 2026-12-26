@@ -40,7 +40,7 @@ VIEWS['#/projects'] = async (page, arg) => {
       <div class="card kpi"><div class="muted small">${esc(tr('المفوتر'))}</div><div class="v num">${money(sum('invoiced'))}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('التكلفة الفعلية'))}</div><div class="v num">${money(sum('cost') + sum('unposted_labor'))}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('الهامش المتوقع'))}</div><div class="v num ${sum('margin') < 0 ? 'bad' : 'ok'}">${money(sum('margin'))}</div></div></div>
-    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'المشروع', h: p => `<b>${esc(uN(p.name))}</b><div class="small muted">${esc(nm(em[p.manager_id]))}${p.location ? ' · ' + esc(uT(p.location)) : ''}</div>` },
+    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'المشروع', h: p => `<b>${esc(uN(p.name))}</b><div class="small muted">${esc(nm(em[p.manager_id]))}${p.location ? ' · ' + esc(uN(p.location)) : ''}</div>` },
       { t: 'الحالة', h: p => prjBadge(p.status) + ' ' + prjFlags(rm[p.id] || {}, p) }, { t: 'الإنجاز', h: p => progBar((rm[p.id] || {}).progress) },
       { t: 'العقد', r: 1, h: p => money((rm[p.id] || {}).contract) }, { t: 'التكلفة', r: 1, h: p => money(n0((rm[p.id] || {}).cost) + n0((rm[p.id] || {}).unposted_labor)) },
       { t: 'الهامش المتوقع', r: 1, h: p => { const m = (rm[p.id] || {}).margin; return m == null ? '—' : `<span class="num ${n0(m) < 0 ? 'bad' : ''}">${money(m)}</span>`; } }],
@@ -107,7 +107,7 @@ async function projectView(page, id) {
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
   page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(uN(p.name))} <span class="muted num small">${esc(p.no)}</span></h1>
-      <div class="muted small">${prjBadge(p.status)} ${prjFlags(r, p)} · ${esc(tr(PRJ_BILLING[p.billing] || p.billing))}${p.party_id ? ' · ' + esc(pm[p.party_id] || '') : ''}${p.manager_id ? ' · ' + esc(tr('مدير المشروع')) + ': ' + esc(nm(em[p.manager_id])) : ''}${p.location ? ' · ' + esc(uT(p.location)) : ''}${p.due_date ? ' · ' + esc(tr('التسليم')) + ' ' + fdate(p.due_date) : ''}</div></div>
+      <div class="muted small">${prjBadge(p.status)} ${prjFlags(r, p)} · ${esc(tr(PRJ_BILLING[p.billing] || p.billing))}${p.party_id ? ' · ' + esc(pm[p.party_id] || '') : ''}${p.manager_id ? ' · ' + esc(tr('مدير المشروع')) + ': ' + esc(nm(em[p.manager_id])) : ''}${p.location ? ' · ' + esc(uN(p.location)) : ''}${p.due_date ? ' · ' + esc(tr('التسليم')) + ' ' + fdate(p.due_date) : ''}</div></div>
       <div class="row"><button class="btn" id="pportal">${esc(tr('رابط للعميل'))}</button>${prjOffice() ? `<button class="btn" id="pedit">${esc(tr('تعديل'))}</button>` : ''}</div></div>
     <div class="seg" style="margin-bottom:12px">${TABS.map(([k, t]) => `<a class="${tab === k ? 'on' : ''}" href="#/projects/${id}?t=${k}">${esc(tr(t))}${k === 'hours' && pend.some(x => x.project_id === id) ? ` <span class="badge wait num">${pend.filter(x => x.project_id === id).length}</span>` : ''}</a>`).join('')}</div>
     <div id="pbody"></div>`;

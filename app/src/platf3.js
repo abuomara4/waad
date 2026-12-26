@@ -10,7 +10,7 @@ function printHeadLayout(title, ppIn) {
   const part = k => k === 'logo' ? (c.logo && pp.logo !== 'none' ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : '')
     : k === 'name' ? `<div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(uN(c.name) || '')}</div>`
     : k === 'ids' ? (ids ? `<div class="ph-ids">${esc(ids)}</div>` : '')
-    : k === 'address' ? (c.address ? `<div class="ph-ids">${esc(uT(c.address))}</div>` : '')
+    : k === 'address' ? (c.address ? `<div class="ph-ids">${esc(uN(c.address))}</div>` : '')
     : k === 'title' ? (title ? `<div class="ph-t">${esc(title)}</div>` : '')
     : k === 'date' ? `<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div>`
     : k === 'label' ? (pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(uN(pp.label))}</div>` : '') : '';

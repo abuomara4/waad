@@ -69,22 +69,40 @@ let PDF_CSS = null;
 const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
 // a row, a chart or a line never lies across two pages of the PDF: what would be cut starts the next page, a table with its header again
 function pdfBreaks(doc, H) {
-  const M = 45, top0 = doc.getBoundingClientRect().top, done = new Set(), el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
-  for (const e of el) { const r = e.getBoundingClientRect(); if (!r.height) continue; const y = r.top - top0, head = e.closest('thead'), b1 = head && head.parentElement.tBodies[0] && head.parentElement.tBodies[0].rows[0], h = /^H[123]$/.test(e.tagName) ? r.height + 110 : r.height + (b1 ? b1.getBoundingClientRect().height + 4 : 0);   // a title or a header row never stays behind alone if (h > H - 2 * M) continue;
-    let p = Math.floor(y / H); const lim = (p + 1) * H - M, first = p * H + M; let to = y + h > lim ? (p + 1) * H + M : p > 0 && y < first - 1 ? first : 0; if (!to) continue;
-    const gap = Math.ceil(to - y);
-    if (head) { const w = e.closest('.tw') || e.closest('table'), g = doc.ownerDocument.createElement('div'); g.style.height = gap + 'px'; w.before(g); }
-    else if (e.tagName === 'TR') { const tb = e.closest('table'), hd = tb.tHead && tb.tHead.rows[0], z = +tb.style.zoom || 1, g = doc.ownerDocument.createElement('tr'); g.innerHTML = `<td colspan="${e.cells.length}" style="border:0;padding:0;height:${gap / z}px;background:#fff"></td>`; e.before(g);
+  const M = 45, top0 = doc.getBoundingClientRect().top, full = H - 2 * M, D = doc.ownerDocument, done = new Set(), yOf = e => e.getBoundingClientRect().top - top0, hOf = e => e.getBoundingClientRect().height;
+  const el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
+  // a frame moves whole, with what stands beside it: never an empty border at the foot of a page and its text on the next (S6)
+  const framed = e => { let b = null; for (let p = e.parentElement; p && p !== doc; p = p.parentElement) { if (p.closest('table,.tw')) return null; const c = getComputedStyle(p); if (['Top', 'Bottom', 'Left', 'Right'].some(s => parseFloat(c['border' + s + 'Width']) > 0 && c['border' + s + 'Style'] !== 'none') && hOf(p) <= full && !p.querySelector('table')) b = p; } return b; };
+  const mates = e => { const p = e.parentElement; if (!p || !/grid|flex/.test(getComputedStyle(p).display)) return [e]; const y = yOf(e); return [...p.children].filter(x => Math.abs(yOf(x) - y) < 3); };
+  const down = (e, gap) => mates(e).map(x => [x, (parseFloat(getComputedStyle(x).marginTop) || 0) + gap]).forEach(([x, m]) => { x.style.marginTop = m + 'px'; });
+  for (const e of el) {
+    const h0 = hOf(e); if (!h0) continue; const head = e.closest('thead'), b1 = head && head.parentElement.tBodies[0] && head.parentElement.tBodies[0].rows[0];
+    const h = /^H[123]$/.test(e.tagName) ? h0 + 110 : h0 + (b1 ? hOf(b1) + 4 : 0);   // a title or a header row never stays behind alone
+    if (h > full) { breakLines(e, H, M, top0); continue; }   // taller than a page: it goes on, line by line
+    const y = yOf(e), p = Math.floor(y / H), lim = (p + 1) * H - M, first = p * H + M, to = y + h > lim ? (p + 1) * H + M : p > 0 && y < first - 1 ? first : 0; if (!to) continue;
+    const gap = Math.ceil(to - y), fr = e.tagName === 'TR' ? null : framed(e);
+    if (fr && yOf(fr) < to) { down(fr, Math.ceil(to - yOf(fr))); continue; }
+    if (head) { const w = e.closest('.tw') || e.closest('table'), g = D.createElement('div'); g.style.height = gap + 'px'; w.before(g); }
+    else if (e.tagName === 'TR') { const tb = e.closest('table'), hd = tb.tHead && tb.tHead.rows[0], z = +tb.style.zoom || 1, g = D.createElement('tr'); g.innerHTML = `<td colspan="${[...e.cells].reduce((a, x) => a + x.colSpan, 0)}" style="border:0;padding:0;height:${gap / z}px;background:#fff"></td>`; e.before(g);
       if (hd && e.closest('tbody') && !done.has(e)) { const c = hd.cloneNode(true); g.after(c); } }
-    else if (e.tagName.toLowerCase() === 'svg' || e.tagName === 'IMG') { const g = doc.ownerDocument.createElement('div'); g.style.height = gap + 'px'; e.before(g); }
-    else e.style.marginTop = (parseFloat(getComputedStyle(e).marginTop) || 0) + gap + 'px';
+    else if (e.tagName.toLowerCase() === 'svg' || e.tagName === 'IMG') { const g = D.createElement('div'); g.style.height = gap + 'px'; e.before(g); }
+    else down(e, gap);
     done.add(e); } }
+// a text taller than a page: a line that would lie across two pages starts the next one
+function breakLines(e, H, M, top0) {
+  const D = e.ownerDocument, w = D.createTreeWalker(e, 4), nodes = []; while (w.nextNode()) if (w.currentNode.data.trim()) nodes.push(w.currentNode);
+  for (let nd of nodes) for (let from = 0, turn = 0; turn < 400; turn++) {
+    const r = D.createRange(), box = k => { r.setStart(nd, k); r.setEnd(nd, k + 1); return r.getBoundingClientRect(); }, len = nd.data.length; let hit = -1, to = 0;
+    for (let k = from; k < len; k += 12) { const q = box(k); if (!q.height) continue; const p = Math.floor((q.top - top0) / H), lim = (p + 1) * H - M; if (q.bottom - top0 > lim) { hit = k; to = (p + 1) * H + M; break; } }
+    if (hit < 0) break;
+    const y = box(hit).top; let k = hit; while (k > from && box(k - 1).top > y - 2) k--;   // the beginning of that line
+    const g = D.createElement('span'); g.style.cssText = `display:block;height:${Math.max(0, Math.ceil(to - (y - top0)))}px`; const rest = nd.splitText(k); rest.parentNode.insertBefore(g, rest); nd = rest; from = 1; } }
 async function pdfPages(node) {
   // laid out in a hidden page as wide as the paper, with the print rules on (core.js paperFrame), so what is measured is what is drawn (G28)
   const doc = node.cloneNode(true); if (LANG === 'en') trWalk(doc);   // a sheet that was never on the screen has not met the translator yet (its letterhead stayed Arabic)
   let W = PDF_W, H = PDF_H;
   const lay = (w, h) => { W = w; H = h; return paperFrame(doc, w, pa => {
-    doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = w + 'px'; const z = paperFit(doc); if (z < 0.72 && w === PDF_W && !doc.classList.contains('dl') && !doc.querySelector('.dl')) return null;
+    doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = w + 'px'; if (!paperFit(doc, w !== PDF_W || doc.classList.contains('dl') || !!doc.querySelector('.dl,.a4'))) return null;
     if (typeof dlPages === 'function') dlPages(doc);   // 0358: a designed sheet breaks between rows and repeats the table's header
     if (!doc.classList.contains('dl')) pdfBreaks(doc, h);
     const n = Math.max(1, Math.ceil((doc.getBoundingClientRect().height - 46) / h));   // the sheet's own bottom margin alone makes no page
