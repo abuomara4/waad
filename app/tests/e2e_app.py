@@ -2,7 +2,7 @@ import time
 """End-to-end test of waad-app.html against the local Supabase emulator (devserver/start.sh must be running)."""
 import datetime, re, sys, os, json, urllib.request, urllib.parse, tempfile
 import openpyxl
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, Page
 # the app and the database count days in Riyadh time (0087); a runner in UTC must too, or tests fail after 21:00 UTC
 def ksa_today(): return (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).date()
 
@@ -44,6 +44,16 @@ def signup(p, email):
     p.fill('input[name=email]', email); p.fill('input[name=password]', PW); p.fill('input[name=password2]', PW); p.check('input[name=agree]')
     p.click('#ab')
 
+def until(p, js, arg=None, timeout=None, polling=None):   # Playwright's own polls with eval inside the page, which the page's policy refuses; ask from outside
+    end = time.time() + (30000 if timeout is None else timeout) / 1000
+    while True:
+        try:
+            if p.evaluate(js, arg): return
+        except Exception as e:   # the page is moving to another address: ask the next one
+            if not re.search('context was destroyed|navigat|Cannot find context', str(e)): raise
+        if time.time() > end: raise TimeoutError('never came true: ' + js[:200])
+        p.wait_for_timeout(50)
+Page.wait_for_function = until
 def seen(p, js, ms=15000):   # wait for the result itself, not for a fixed time (a loaded machine is slower); the check after it says what is missing
     try: p.wait_for_function(js, timeout=ms)
     except Exception: pass
