@@ -14,7 +14,7 @@ p{font-size:27px;color:#cbd5e1;margin-top:18px;line-height:1.6}.tags{display:fle
 .tags span{border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 22px;font-size:24px;color:#e2e8f0}</style></head><body>
 <img class="ph" src="HERO"><div class="fd" style="position:absolute"></div>
 <div class="top"><img src="LOGO"><div class="tag">حلول دقيقة .. لوعد موثوق</div></div>
-<div><h1>إدارة المنشأة كاملة<br>في <b>نظام واحد</b></h1><p>للشركات والمجموعات متعددة الفروع.</p></div>
+<div><h1>إدارة المنشأة كاملة<br>في <b>نظام واحد</b></h1><p>للشركات والمجموعات متعددة الفروع</p></div>
 <div></div></body></html>'''.replace('LOGO', logo).replace('HERO', 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(D, 'img', 'hero-ar-2800.webp'), 'rb').read()).decode())
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1200, 'height': 630})
