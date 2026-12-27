@@ -21710,7 +21710,7 @@ update public.company_subscriptions set modules = array_remove(modules, 'sales')
 select set_config('request.jwt.claim.sub', :'o55', false); set role authenticated;
 select t.err(format('select public.content_save(%L, %L)', :'c55', '{"title":"محاولة","channel":"x"}'), '42501', 'plan (0355): no sales section, no marketing'); select t.ok((select count(*) from public.content_posts) = 0 and (select count(*) from public.pay_surveys) = 1, 'plan (0355): ... nor its rows; pay stays with HR');
 reset role; update public.company_subscriptions set modules = :'md55' where company_id = :'c55';
-select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 24 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
+select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 25 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
 select t.ok((select x->'tables' ? 'content_posts' and x->'tables' ? 'pay_surveys' and not x->'tables' ? 'mail_outbox' from public.company_export_data(:'c55', false) x), 'export (0355): the company''s own copy holds the new records');
 -- ================= 0355 END =================
 -- ================= 0358 START: who sees ID, IBAN and pay (in the database), the body layout of invoices and letters =================

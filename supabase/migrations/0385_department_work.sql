@@ -85,10 +85,10 @@ begin
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('drop policy if exists %I on public.%I', t || '_r', t);
     -- a task is read by whoever reads one of its people (that table's own rules answer), and by whoever set it
-    execute format('create policy %I on public.%I for select to authenticated using (%s)', t || '_r', t, case t
-      when 'work_tasks' then 'id in (select p.task_id from public.work_task_people p) or (created_by = (select auth.uid()) and company_id in (select public.my_cos()))'
-      when 'work_asks' then 'company_id in (select public.my_cos())' else who end);
-    execute format('grant select on public.%I to authenticated', t);
+    if t <> 'work_asks' then   -- read through its functions only
+      execute format('create policy %I on public.%I for select to authenticated using (%s)', t || '_r', t, case t
+        when 'work_tasks' then 'id in (select p.task_id from public.work_task_people p) or (created_by = (select auth.uid()) and company_id in (select public.my_cos()))' else who end);
+      execute format('grant select on public.%I to authenticated', t); end if;
     if t in ('work_logs','work_files','work_task_people') then
       execute format('drop policy if exists branch_scope on public.%I', t);
       execute format('create policy branch_scope on public.%I as restrictive for all to authenticated using (%s) with check (%s)', t, br, br); end if;
