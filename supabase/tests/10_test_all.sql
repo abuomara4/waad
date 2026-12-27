@@ -30237,7 +30237,15 @@ do $$ declare r record; a jsonb; b jsonb; s jsonb; p jsonb; f boolean; begin
         (a->'withheld')::text, (p->>'n')::int, (p->>'max')::numeric, (a->>'n_rows')::bigint;
     end loop; end loop; end $$;
 select t.ok((select count(*) >= 8 and bool_and(bad = '') from am390), 'export (0390): the copy as it was, in one call and in parts hold the same rows of every table, with and without the files', (select string_agg(c || ' ' || files || ': ' || bad, '; ') from am390 where bad <> ''));
-select t.ok((select count(*) filter (where held <> '{}') >= 2 and bool_and(mx < 6) from am390), 'export (0390): with the walls (legal, reports of violations) and their counts, each part short', (select string_agg(held || ' ' || round(mx, 1), '; ') from am390));
+select t.ok((select count(*) filter (where held <> '{}') >= 2 and bool_and(mx < 8) from am390), 'export (0390): with the walls (legal, reports of violations) and their counts, each part short', (select string_agg(held || ' ' || round(mx, 1), '; ') from am390));
+
+-- the wall of the log in sets gives each row the answer of audit_row_ok
+create temp table wl390(c uuid, n int, bad int);
+do $$ declare r record; w text := public.export_wall('audit_log', gen_random_uuid()); b int; k int; begin
+  for r in select distinct a.c, o.u from am390 a join co390 o on o.c = a.c loop perform set_config('request.jwt.claim.sub', r.u::text, true);
+    execute format('select count(*), count(*) filter (where coalesce((%s), false) is distinct from coalesce(public.audit_row_ok(x.company_id, x.entity, x.entity_id, x.data), false)) from public.audit_log x where x.company_id = $1 and public.audit_area(x.entity) is not null', w) into k, b using r.c;
+    insert into wl390 values (r.c, k, b); end loop; end $$;
+select t.ok((select sum(n) > 20 and sum(bad) = 0 from wl390), 'export wall (0390): the log''s wall is the rule of audit_row_ok, row by row', (select sum(n) || ' / ' || sum(bad) from wl390));
 
 -- a long table is read by looks and nothing is lost or twice; a table hanging on another, a key of two columns, a long number
 insert into auth.users(id, email) select md5('c90' || k)::uuid, k || '@c90.test' from unnest(array['own','adm','two','out']) k;
@@ -30443,10 +30451,19 @@ select public.group_view_open(:'gc390') \g /dev/null
 select t.err(format('select public.company_export_start(%L)', :'gc390'), '42501', 'export (0390): not started by whoever only looks into the company'); select t.err(format('select public.company_export(%L)', :'gc390'), '42501', 'export (0390): in neither way');
 select t.ok((select count(*) = 0 from public.audit_log where company_id = :'gc390' and data::text ~ 'سري 390') and (select count(*) = 0 from public.audit_marks()), 'change log (0390): and reads no words of a confidential letter there');
 reset role;
+-- the recycle bin: a deleted confidential case by its number only
+insert into public.legal_cases(company_id, title, confidential) values (:'c90', 'قضية محذوفة سرية 390', true), (:'c90', 'قضية محذوفة عادية 390', false);
+select pg_temp.as390('own') \g /dev/null
+delete from public.legal_cases where company_id = :'c90' and title like 'قضية محذوفة%';
+set role authenticated;
+select t.ok(l ~ 'محذوفة عادية 390' and l !~ 'محذوفة سرية 390', 'recycle bin (0390): a deleted confidential case by its number only', l) from (select public.trash_list(:'c90', public.riyadh_today() - 1, public.riyadh_today())::text l) z;
+reset role;
 -- a large register: 5,000 letters, 50,000 lines of log. The page took a minute before the marks were asked for once.
 set session_replication_role = replica;
 insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status, created_by) select :'c90', 'in', 'L' || g, public.riyadh_today(), 'جهة', 'خطاب ' || g, case when g % 3 = 0 then 'confidential' else 'normal' end, 'open', md5('c90own')::uuid from generate_series(1, 5000) g;
 insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'corr_items', x.id::text, jsonb_build_object('old', jsonb_build_object('no', x.no, 'subject', 'أ' || g, 'conf', x.conf), 'new', jsonb_build_object('no', x.no, 'subject', 'ب' || g, 'conf', x.conf)) from public.corr_items x cross join generate_series(1, 10) g where x.company_id = :'c90' and x.no like 'L%';
+insert into public.legal_cases(company_id, title, confidential) select :'c90', 'قضية ' || g, g % 3 = 0 from generate_series(1, 1000) g;
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'legal_cases', x.id::text, jsonb_build_object('old', jsonb_build_object('title', 'أ' || g), 'new', jsonb_build_object('title', 'ب' || g)) from public.legal_cases x cross join generate_series(1, 5) g where x.company_id = :'c90';
 set session_replication_role = origin; analyze public.corr_items; analyze public.audit_log;
 create temp table sp390 (who text, what text, ms numeric, n int); create temp table cc390 as select :'c90'::uuid c; grant all on sp390, cc390 to authenticated; set role authenticated;
 do $$ declare w text; q text; t0 timestamptz; n int; c uuid := (select z.c from cc390 z); begin

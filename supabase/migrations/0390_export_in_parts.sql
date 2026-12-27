@@ -181,8 +181,27 @@ do $$ declare d text; p text[]; i int; begin
     -- whose hidden cases: those hidden from the person himself, and for somebody who is not of the company (the platform's copy) every confidential one
     if position('hid text := ''(select public.legal_hidden_ids())''' in d) = 0 then raise exception '0390: export_wall has changed (hidden cases)'; end if;
     d := replace(d, 'hid text := ''(select public.legal_hidden_ids())''', 'hid text := format(''(select public.export_legal_hidden(%L))'', p_company)');
+    -- the rule of audit_row_ok for the log, asked in sets and not of every row by itself (a legal department's log took 2 to 8 ms a row)
+    if position('return ''(public.audit_area(entity) is null or public.audit_row_ok(company_id, entity, entity_id, data))''' in d) = 0 then raise exception '0390: export_wall has changed (log)'; end if;
+    d := replace(d, 'return ''(public.audit_area(entity) is null or public.audit_row_ok(company_id, entity, entity_id, data))''', 'return ''case coalesce(public.audit_area(x.entity), '''''''') when '''''''' then true when ''''gov'''' then x.company_id in (select public.gov_read_cos())
+      when ''''legal'''' then x.company_id in (select public.legal_dept_read_cos()) and public.audit_ref(x.entity, x.entity_id, x.data) not in (select h::text from public.legal_hidden_ids() h)
+        and (x.entity <> ''''legal_invoice_lines'''' or coalesce(x.data->''''new''''->>''''invoice_id'''', x.data->>''''invoice_id'''') in (select i.id::text from public.legal_invoices i where (i.case_id is null or i.case_id not in (select public.legal_hidden_ids())) and (i.matter_id is null or i.matter_id not in (select public.legal_hidden_ids()))))
+      else false end''');
     execute d;
   end if;
+end $$;
+
+-- the same sets in the pages of the change log: 1,000 cases made a page of 500 changes take five seconds, each row asking which cases are hidden
+do $$ declare w text := replace(public.export_wall('audit_log', gen_random_uuid()), 'x.', 'a.'); begin
+  if position('audit_row_ok' in w) > 0 or position('case coalesce(public.audit_area(a.entity)' in w) <> 1 then raise exception '0390: the wall of the log has another form'; end if;
+  perform public.zz_p390('field_changes_page', '(public.audit_area(a.entity) is null or public.audit_row_ok(a.company_id, a.entity, a.entity_id, a.data))', '(' || w || ')');
+  perform public.zz_p390('field_changes', '(public.audit_area(a.entity) is null or public.audit_row_ok(a.company_id, a.entity, a.entity_id, a.data))', '(' || w || ')', 2);
+  -- the recycle bin: a deleted record of the legal or the governance department by its number only, to whoever may not read them and when it was confidential
+  perform public.zz_p390('trash_list', '''label'', left(coalesce(', '''label'', left(coalesce(case when not coalesce((' || w || '), false) or (public.audit_area(a.entity) = ''legal'' and a.data->>''confidential'' = ''true'') then coalesce(a.data->>''no'', ''—'') end, ');
+  -- and which tables it covers asked once for each table, not for each row (half a second for 5,000 deletions)
+  perform public.zz_p390('trash_list', 'and public.trash_ok_table(a.entity)', 'and a.entity in (select y.e from (select distinct b.entity e from public.audit_log b where b.company_id = p_company and b.action = ''delete'' and b.at >= (p_from::timestamp at time zone ''Asia/Riyadh'')
+             and b.at < ((p_to + 1)::timestamp at time zone ''Asia/Riyadh'') offset 0) y where public.trash_ok_table(y.e))');
+  perform public.zz_p390('area_changes', 'public.audit_row_ok(l.company_id, l.entity, l.entity_id, l.data)', '(' || replace(w, 'a.', 'l.') || ')');
 end $$;
 
 /* ================= the copy in one call (the tests, older clients, the sample) ================= */
@@ -304,7 +323,7 @@ end $$;
 
 -- one part of the copy, the first, then the next: for about a second or four megabytes, whichever comes first (a look inside it: 3,000 rows or 1.5
 -- megabytes). A part may be asked for again while it is the last one given (the answer was lost on the way), not an earlier one: a start gives one copy.
-create or replace function public.company_export_part(p_start uuid, p_n int default 1) returns jsonb language plpgsql security definer set search_path = public as $$
+create or replace function public.company_export_part(p_start uuid, p_n int default 1) returns jsonb language plpgsql security definer set search_path = public set timezone to 'Asia/Riyadh' as $$
 declare s public.export_starts; pl public.export_places; lastn int; t0 timestamptz := clock_timestamp(); i int; aft jsonb; total int; tbl text; cond text; wall text; r record; q text; lim int := 500; win text; hi bigint; top bigint;
   held jsonb; names text[] := '{}'; vals jsonb[] := '{}'; rows jsonb; got int; hid int; sz bigint; lastk jsonb; size bigint := 0; more boolean; t1 timestamptz; fence boolean;
 begin
