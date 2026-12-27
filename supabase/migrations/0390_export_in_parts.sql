@@ -27,9 +27,9 @@ revoke all on function public.zz_p390(text, text, text, int) from public, anon, 
 --    an unsubscribe link; and hashes short secrets can be guessed from, sessions, and the marks behind an anonymous suggestion. A database test reads
 --    every exported column's name and stops at a new one that looks like a secret and has no reason written beside it.
 create or replace function public.export_secret_col(p_table text, p_col text) returns boolean language sql immutable set search_path = public as $$
-  select p_col ~ '^(secret|token|key_hash|private_pem|private_key|nonce|chat_key|shop_key|att_device_hash|refresh|pw|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key)$' or p_col ~ '_token$' or p_col ~ '^csid_'
-      or (p_table = 'kiosk_pins' and p_col = 'hash') or (p_table = 'invites' and p_col = 'code') or (p_table in ('mkt_unsub_keys', 'kiosk_punch_keys') and p_col = 'key') $$;
-select public.zz_p390('export_scrub', '|att_device_hash|csid_', '|att_device_hash|refresh|pw|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key|csid_');
+  select p_col ~ '^(secret|token|key_hash|private_pem|private_key|nonce|chat_key|shop_key|att_device_hash|refresh|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key)$' or p_col ~ '_token$' or p_col ~ '^csid_'
+      or (p_table = 'kiosk_pins' and p_col = 'hash') or (p_table = 'invites' and p_col = 'code') or (p_table in ('mkt_unsub_keys', 'kiosk_punch_keys') and p_col = 'key') or (p_table = 'report_outsider_keys' and p_col = 'pw') $$;
+select public.zz_p390('export_scrub', '|att_device_hash|csid_', '|att_device_hash|refresh|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key|csid_');
 
 -- 2. the change log of a confidential record: a system admin who may not open a confidential letter, or an owner a confidential directive he is no party
 --    to, read its words in «سجل التغييرات» (#/changes: field_changes, field_changes_page), in the recycle bin's titles and in the table itself.

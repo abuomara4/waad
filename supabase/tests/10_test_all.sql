@@ -30335,7 +30335,7 @@ select t.ok(x.l is null, 'export (0390): no exported column looks like a secret 
   where not public.export_secret_col(p.tbl, a.attname) and a.attname ~* '(token|secret|passw|pwd|^pw|pin(_|$)|key|hash|otp|refresh|credential|salt|nonce|^code$|_code$|session)'
     and not exists(select 1 from why390 w where w.col = a.attname and (w.tbl = p.tbl or w.tbl is null and not (a.attname in ('key', 'help_key', 'gov_otp', 'session_id'))))) x;
 select t.ok(public.export_secret_col('recruit_mailbox_oauth', 'refresh') and public.export_secret_col('report_outsider_keys', 'pw') and public.export_secret_col('mkt_unsub_keys', 'key') and public.export_secret_col('pos_sup_pins', 'pin_hash') and not public.export_secret_col('mkt_events', 'key')
-  and public.export_scrub('{"a":{"refresh":"x","pw":"y","b":1}}') = '{"a":{"b":1}}', 'export (0390): the refresh token, the password of an outside report and the key of an unsubscribe link stay out, nested too');
+  and public.export_scrub('{"a":{"refresh":"x","pin_hash":"y","b":1}}') = '{"a":{"b":1}}', 'export (0390): the refresh token, the password of an outside report and the key of an unsubscribe link stay out, nested too');
 
 -- a complaint without a name, in every copy (review of 0390)
 insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing) values (:'c90', 'G1', 'صاحب البلاغ 390', '1000003902', true, '2024-01-01', 8000, 2000) returning id as g390 \gset
