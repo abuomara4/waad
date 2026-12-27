@@ -15394,8 +15394,8 @@ reset role;
 select t.ok(not exists(select 1 from public.audit_log where company_id = :'c9' and (data::text like '%سر خاص%' or data::text like '%النص الأصلي 309%' or data::text like '%النص المعدل 309%')), 'chat (0309): the change log carries no chat text');
 select set_config('request.jwt.claim.sub', :'o9', false);
 select t.ok((select x->'tables'->'chat_post_versions' = '[]'::jsonb and x->'tables'->'chat_review_log' = '[]'::jsonb and not (x->'tables'->'chat_posts')::text like '%سر خاص%'
-    and not exists(select 1 from jsonb_array_elements(x->'tables'->'chat_channels') c where c->>'kind' <> 'channel') from (select public.company_export_data(:'c9', false) x) z),
-  'chat (0309): the company''s export holds the company-wide channels only');
+    and not exists(select 1 from jsonb_array_elements(x->'tables'->'chat_channels') c where c->>'kind' not in ('channel', 'dept')) from (select public.company_export_data(:'c9', false) x) z),
+  'chat (0309, 0390): the company''s export holds the company-wide channels and the rooms of departments only');
 -- archived and announcement channels
 select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
 select public.chat_channel_archive(:'ch9');
@@ -30253,7 +30253,7 @@ set role authenticated; create temp table txt90 as select x::text v from (select
 select t.ok((select count(*) > 10 and not bool_or(v ~ 'سر390|INVITE390X') and not bool_or(v like '%' || :'x90' || '%') from txt90), 'export (0390): no part carries a secret word or another company');
 set role authenticated;
 select t.ok((select public.company_export_part((:'s90'::jsonb->>'start')::uuid, 60)->'parts'->0 = public.company_export_part((:'s90'::jsonb->>'start')::uuid, 60)->'parts'->0), 'export (0390): the same part may be asked for again');
-select t.err(format('select public.company_export_part(%L, 1, %L)', :'s90'::jsonb->>'start', '["1","2","3","4"]'), 'الموضع غير صحيح', 'export (0390): a made-up place is refused'); select t.ok((select x->'next' = 'null' and x->'parts' = '[]' from public.company_export_part((:'s90'::jsonb->>'start')::uuid, 999999) x), 'export (0390): past the end there is nothing');
+select t.err(format('select public.company_export_part(%L, 1, %L)', :'s90'::jsonb->>'start', '["1","2","3","4","5","6","7","8","9"]'), 'الموضع غير صحيح', 'export (0390): a made-up place is refused'); select t.ok((select x->'next' = 'null' and x->'parts' = '[]' from public.company_export_part((:'s90'::jsonb->>'start')::uuid, 999999) x), 'export (0390): past the end there is nothing');
 -- who may
 select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), '42501', 'export (0390): the start of one person serves nobody else: ' || w) from unnest(array['two','adm','out']) w cross join lateral (select pg_temp.as90(w)) s;
 select pg_temp.as90('own') \g /dev/null
@@ -30263,10 +30263,13 @@ select t.err('select * from public.export_starts', 'permission denied', 'export 
 select t.err(format('select public.platform_export_start(%L, %L)', :'c90', 'x'), '42501|غير مصرح', 'export (0390): the platform''s way is the platform''s');
 reset role; set role anon; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'permission denied', 'export (0390): nobody without signing in'); reset role;
 -- the right is asked for at every part, and the start ends
-select pg_temp.as90('own') \g /dev/null
+select pg_temp.as90('two') \g /dev/null
 update public.members set role = 'admin' where company_id = :'c90' and user_id = md5('c90own')::uuid;
-set role authenticated; select t.err(format('select public.company_export_part(%L, 200)', :'s90'::jsonb->>'start'), 'لمالك المنشأة فقط', 'export (0390): an owner no more, the next part is refused'); reset role;
+set role authenticated; select pg_temp.as90('own') \g /dev/null
+select t.err(format('select public.company_export_part(%L, 200)', :'s90'::jsonb->>'start'), 'لمالك المنشأة فقط', 'export (0390): an owner no more, the next part is refused'); reset role;
+select pg_temp.as90('two') \g /dev/null
 update public.members set role = 'owner' where company_id = :'c90' and user_id = md5('c90own')::uuid;
+select pg_temp.as90('own') \g /dev/null
 update public.export_starts set expires_at = now() - interval '1 second' where id = (:'s90'::jsonb->>'start')::uuid;
 set role authenticated; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'انتهت مهلة', 'export (0390): an expired start is refused');
 -- five an hour, both ways counted together
@@ -30287,6 +30290,34 @@ select t.ok((select status = 'used' from public.platform_export_requests(:'c90')
 select pg_temp.as90('two') \g /dev/null
 select t.err(format('select public.company_export_part(%L)', :'w90'::jsonb->>'start'), '42501', 'export consent (0390): the platform''s start does not serve the owner');
 reset role; select t.ok((select count(*) = 1 from public.company_exports_log where company_ref = :'c90' and with_files) and (select count(*) = 1 from public.audit_log where company_id = :'c90' and data->>'by' = 'waad' and action = 'export'), 'export consent (0390): in the exports log and the company''s change log');
+-- private conversations and their files stay out, a department's room is in it from the owner's line on (review of 0390)
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing) values (:'c90', 'W1', 'وليد 390', '1000003901', true, '2024-01-01', 8000, 2000) returning id as e90 \gset
+insert into public.departments(company_id, name) values (:'c90', 'قسم الحائط') returning id as d90 \gset
+insert into public.chat_channels(company_id, kind, name, members, dept_id, lead_emp, created_by) values (:'c90', 'dm', null, array[md5('c90adm')::uuid, md5('c90two')::uuid], null, null, md5('c90adm')::uuid), (:'c90', 'group', 'مجموعة الحائط', array[md5('c90adm')::uuid, md5('c90two')::uuid], null, null, md5('c90adm')::uuid),
+  (:'c90', 'team', null, null, null, :'e90', null), (:'c90', 'exec', null, null, null, null, null), (:'c90', 'channel', 'قناة الحائط', null, null, null, md5('c90adm')::uuid), (:'c90', 'dept', null, null, :'d90', null, null);
+create temp table w90 as select c.kind from public.chat_channels c where c.company_id = :'c90';
+do $$ declare r record; v bigint; c uuid := (select company_id from public.employees where national_id = '1000003901'); k text; ch uuid; begin
+  foreach k in array array['before', 'after', 'gone'] loop
+    for r in select distinct kind from w90 loop
+      select id into ch from public.chat_channels where company_id = c and kind = r.kind;
+      insert into public.chat_posts(channel_id, company_id, user_id, body) values (ch, c, md5('c90adm')::uuid, 'نص390 ' || r.kind || ' ' || k) returning id into v;
+      insert into public.chat_files(post_id, channel_id, company_id, user_id, file_name, mime, size, data) values (v, ch, c, md5('c90adm')::uuid, 'ملف390-' || r.kind || '-' || k || '.txt', 'text/plain', 3, 'YWJj');
+      insert into public.msg_tr(src, ref, lang, body, company_id) values ('chat', v::text, 'en', 'tr390 ' || r.kind || ' ' || k, c);
+      if k = 'gone' then update public.chat_posts set deleted_at = now(), body = '' where id = v; end if;
+    end loop;
+    if k = 'before' then update public.chat_channels set owner_after = (select max(p.id) from public.chat_posts p where p.channel_id = chat_channels.id) where company_id = c and kind = 'dept'; end if;
+  end loop; end $$;
+insert into public.team_msgs(company_id, kind, from_user, from_emp, from_name, to_emp, recipients, scope, subject, body) values (:'c90', 'msg', md5('c90adm')::uuid, :'e90', 'وليد', :'e90', array[:'e90']::uuid[], null, 'خاص390', 'لمديري فقط 390');
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'c90', 'in', 'IN-390-1', public.riyadh_today(), 'جهة', 'خطاب سري 390', 'confidential', 'open') returning id as ci90 \gset
+insert into public.corr_refs(company_id, item_id, from_user, from_name, to_user, to_name, note, status) values (:'c90', :'ci90', md5('c90adm')::uuid, 'مدير', md5('c90two')::uuid, 'مالك', 'توجيه سري 390', 'open');
+insert into public.exec_directives(company_id, no, issuer_emp, to_emp, subject, body, conf, status, due_on) values (:'c90', 'D-390', :'e90', :'e90', 'توجيه 390', 'أمر سري 390', 'confidential', 'open', public.riyadh_today() + 5);
+delete from ex90 where true; create temp table wall90 as select public.company_export_data(:'c90', true) x;
+create temp table seen90 as select t.k tbl, coalesce(string_agg(r->>coalesce(case t.k when 'chat_files' then 'file_name' else 'body' end, ''), '|' order by r->>'id'), '') v from wall90, unnest(array['chat_posts','chat_files','msg_tr']) t(k), jsonb_array_elements(x->'tables'->t.k) r group by 1;
+select t.ok((select count(*) = 3 and bool_and(v !~ '(dm|group|team|exec)' and v ~ 'channel.before' and v ~ 'channel.after' and v ~ 'dept.after' and v !~ 'dept.before') and bool_and(tbl = 'chat_posts' or v !~ 'gone') from seen90), 'export wall (0390): messages, files and translations of company channels, and of a department''s room from the owner''s line; nothing private, no file of a deleted message', (select string_agg(tbl || ': ' || v, E'\n') from seen90));
+select t.ok((select (x->'withheld'->>'chat_posts')::int = 13 and (x->'withheld'->>'chat_files')::int = 15 and (x->'withheld'->>'msg_tr')::int = 15 and (x->'withheld'->>'chat_channels')::int = 4 and x->'withheld' ?& array['team_msgs','corr_items','corr_refs','exec_directives'] from wall90), 'export wall (0390): what is held back is counted', (select x->>'withheld' from wall90));
+select t.ok((select not ((x->'tables') - 'audit_log')::text ~ '(لمديري فقط|سري) 390' from wall90), 'export wall (0390): nor a message to a manager, a confidential letter''s referral or a confidential directive');
+select set_config('request.jwt.claim.sub', md5('c90two')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select t.ok((select (pg_temp.parts90((public.export_begin(:'c90', true, 'owner')->>'start')::uuid)->'held') = (select x->'withheld' from wall90)), 'export wall (0390): the parts hold back the same');
 -- a company whose subscription ended still takes its data
 update public.company_subscriptions set status = 'active', sub_ends = public.riyadh_today() - 400 where company_id = :'x90';
 set role authenticated; select pg_temp.as90('out') \g /dev/null
@@ -30294,6 +30325,7 @@ select t.ok((select jsonb_array_length(x->'tables') > 900 from public.company_ex
 reset role;
 select t.ok(not exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'export_starts') and exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'audit_log'), 'export (0390): the starts are not part of the copy');
 select t.ok((select r.fast and r.pk = 'x.at, x.id' from public.export_row_sql('audit_log', :'c90', true) r) and (select r.fast and r.pk = 'x.id' from public.export_row_sql('chat_posts', :'c90', true) r), 'export (0390): the change log and the chat are read by the company''s own index');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select public.company_purge_do(:'x90', 'اختبار 390', false) \g /dev/null
 select t.ok(not exists(select 1 from public.export_starts where company_id = :'x90'), 'export (0390): the starts go with their company');
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null

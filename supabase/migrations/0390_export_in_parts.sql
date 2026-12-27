@@ -61,6 +61,34 @@ create or replace function public.export_row_sql(p_tbl text, p_company uuid, p_f
          coalesce((select string_agg(format('coalesce(pg_column_size(x.%I), 0)', a.nm), ' + ') from a where a.attlen = -1 and a.atttypid in ('text'::regtype, 'jsonb'::regtype, 'json'::regtype, 'bytea'::regtype)), '0') || ' + ' || (select count(*) * 25 from a),
          (select string_agg(format('x.%I', k.nm), ', ' order by k.n) from k), (select 'jsonb_build_array(' || string_agg(format('x.%I::text', k.nm), ', ' order by k.n) || ')' from k), (select array_agg(k.ty order by k.n) from k), exists(select 1 from v) $$;
 
+/* ================= what the owner's copy holds back: private conversations and their files ================= */
+-- 0307's walls had the messages of private chats, not the files sent with them: a file of a chat between two people was in the owner's copy. Whoever may
+-- read a record in the system decides here too: company-wide channels; a department's room from the line the owner reads it from (0386, owner_after);
+-- never a chat between two, a group, a manager's team group or the management rooms; nor a deleted message's file. The same for what only its two parties
+-- read (team_msgs, 0328), what hangs on a confidential letter (corr_refs) or a hidden legal case (legal_invoice_lines), and a confidential directive.
+-- Everything held back is counted. x = the row being asked about.
+do $$ declare d text; p text[]; i int; begin
+  select pg_get_functiondef(o.oid) into strict d from pg_proc o where o.pronamespace = 'public'::regnamespace and o.proname = 'export_wall';
+  if position('owner_after' in d) = 0 then
+    p := array[
+      'if p_table = ''chat_channels'' then return ''kind = ''''channel''''''; end if;',
+      'if p_table = ''chat_channels'' then return ''(kind = ''''channel'''' or (kind = ''''dept'''' and dept_id is not null))''; end if;
+  if p_table = ''chat_posts'' then return ''exists(select 1 from public.chat_channels c where c.id = x.channel_id and (c.kind = ''''channel'''' or (c.kind = ''''dept'''' and c.dept_id is not null and x.id > c.owner_after)))''; end if;
+  if p_table = ''chat_files'' then return ''exists(select 1 from public.chat_posts p join public.chat_channels c on c.id = p.channel_id where p.id = x.post_id and p.deleted_at is null and (c.kind = ''''channel'''' or (c.kind = ''''dept'''' and c.dept_id is not null and p.id > c.owner_after)))''; end if;
+  if p_table in (''team_msgs'', ''team_msg_reads'') then return ''false''; end if;
+  if p_table = ''corr_refs'' then return ''item_id in (select i.id from public.corr_items i where i.conf = ''''normal'''')''; end if;
+  if p_table = ''exec_directives'' then return ''conf = ''''normal''''''; end if;
+  if p_table = ''legal_invoice_lines'' then return ''invoice_id not in (select i.id from public.legal_invoices i where i.case_id in '' || hid || '' or i.matter_id in '' || hid || '')''; end if;',
+      'if p_table in (''chat_posts'',''chat_reads'') then', 'if p_table = ''chat_reads'' then',
+      'on c.id = p.channel_id where c.kind = ''''channel''''))''; end if;', 'on c.id = p.channel_id where p.deleted_at is null and (c.kind = ''''channel'''' or (c.kind = ''''dept'''' and c.dept_id is not null and p.id > c.owner_after))))''; end if;'];
+    for i in 1..3 loop
+      if (length(d) - length(replace(d, p[i * 2 - 1], ''))) <> length(p[i * 2 - 1]) then raise exception '0390: export_wall has changed (%)', i; end if;
+      d := replace(d, p[i * 2 - 1], p[i * 2]);
+    end loop;
+    execute d;
+  end if;
+end $$;
+
 /* ================= the copy in one call (the tests, older clients, the sample) ================= */
 create or replace function public.company_export_data(p_company uuid, p_files boolean) returns jsonb language plpgsql security definer set search_path = public as $$
 declare t record; s record; wall text; k7 int; held jsonb := '{}'; rows jsonb; names text[] := '{}'; vals jsonb[] := '{}'; n int := 0; tot int := 0; anyone boolean;
