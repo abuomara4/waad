@@ -13,7 +13,7 @@ MAIN = {'owner': '#/home #/reports #/employees #/approvals #/analytics #/payroll
         'sales': '#/home #/pos #/invoices #/crm #/customers', 'storekeeper': '#/home #/stock #/items', 'purchasing': '#/home #/bills #/suppliers #/orders', 'manager': '#/home #/approvals #/deptwork #/chat #/team', 'employee': '#/home #/me #/mywork #/chat #/payslips #/leave'}
 OKEN = re.compile(r'^(pdf|excel|xlsx?|csv|json|xml|api|zatca|iban|sar|vat|gosi|qr|url|https?|www|com|test|waad|word|png|jpe?g|wps|sso|otp|totp|gps|kpi|okr|sku|usd|eur|aed|ifrs|swot|crm|erp|pos|sms|whatsapp|email|google|microsoft|outlook|gmail|apple|android|iphone|ios|chrome|safari|id|ok|b2b|b2c|smtp|imap|ip|mrp|rfq|rfid|nfc|zoom|teams|slack|hr|it|cv|ai|bi|pdpl|iso|coso|cobit|itil|haccp|fifo|lifo|abc|raci|dcf|npv|irr|ebitda|xbrl|ubl|csid|csr|prj|inv|bil|tkt|mat|lead|cmp|trf|[a-z]{1,3})$', re.I)
 def bad_number(t): return sorted({m.group(0)[:40] for m in re.finditer(r'\bNaN\b|\bundefined\b|\bnull\b|Infinity|\[object |Invalid Date|\d+\.\d{5,}', t)})
-res = dict(part='crawl', pages=[], errors=[], logins=[]); calls = {}
+res = dict(part='crawl', pages=[], errors=[], logins=[]); calls = {}; UID = {}
 def settle(p, limit=20):
     t = time.time(); quiet = .3
     while time.time() - t < limit:
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
                 if role not in rl: continue
                 uid = sql(f"select u.id from auth.users u join members m on m.user_id = u.id where u.id = s10.u('{k}', {rl[role]})"); email = sql(f"select email from auth.users where id = s10.u('{k}', {rl[role]})")
                 if not uid: continue
-                ok = [o for o in others if not (k in ('c802', 'c309') and o == W['g' + k[1:]]['brand'])]; c, p = newpage(b, uid, email, co['id'], A.phone); who = k + ':' + role; res['logins'].append([who, round(p.boot, 2)])
+                ok = [o for o in others if not (k in ('c802', 'c309') and o == W['g' + k[1:]]['brand'])]; c, p = newpage(b, uid, email, co['id'], A.phone); who = k + ':' + role; UID[who] = uid; res['logins'].append([who, round(p.boot, 2)])
                 if A.record: calls[who] = {'boot': [list(x) for x in p.reqs]}
                 if p.errs: res['errors'].append([who, 'boot', p.errs[:3]])
                 rs = p.evaluate('Object.keys(VIEWS)') if A.routes == 'all' else (MAIN.get(role, '#/home').split() if A.routes == 'main' else A.routes.split(','))
@@ -67,6 +67,8 @@ with sync_playwright() as pw:
                 print(who, 'phone' if A.phone else 'desktop', len(mine), 'pages,', sum(bool(x['errs']) for x in mine), 'with errors,', sum(x['empty'] for x in mine), 'empty,', sum(bool(x['nums']) for x in mine), 'odd numbers,', sum(bool(x['other']) for x in mine), 'foreign words, median', statistics.median([x['secs'] for x in mine] or [0]), 's', flush=True)
     b.close(); res['secs'] = round(time.time() - t0)
 json.dump(res, open(f'{S10}/out/{A.out}.json', 'w'), ensure_ascii=False, indent=1)
+if A.record:
+    f = S10 + '/roles.json'; old = json.load(open(f)) if os.path.exists(f) else {}; json.dump({**old, **UID}, open(f, 'w'))
 if A.record: json.dump(calls, open(f'{S10}/out/{A.out}-calls.json', 'w'), ensure_ascii=False)
 P = res['pages']; s = sorted(x['secs'] for x in P) or [0]
 print(json.dumps(dict(pages=len(P), errors=sum(bool(x['errs']) for x in P), refused_calls=sum(bool(x['bad']) for x in P), empty=sum(x['empty'] for x in P), odd=sum(bool(x['nums']) for x in P), english=sum(bool(x['eng']) for x in P), foreign=sum(bool(x['other']) for x in P), wide=sum(x['wide'] > 0 for x in P), p50=s[len(s) // 2], p95=s[int(len(s) * .95)], max=s[-1], secs=res['secs'])))
