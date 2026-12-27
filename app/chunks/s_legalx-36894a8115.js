@@ -47,7 +47,7 @@ if (dept) page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشؤون ا
       <a class="btn" href="#/mylegal">${esc(tr('طلباتي القانونية'))}</a></div>
     <div class="grid" style="margin-bottom:14px">${[['قضايا منظورة', al.cases_open], ['المطالبات على المنشأة', money(al.exposure)], ['طلبات مفتوحة', al.requests_open], ['طلبات تجاوزت موعدها', al.requests_late]]
 .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
-    ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('خلال الأسبوعين القادمين'))}</h2>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div>` : ''}
+    ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('خلال الأسبوعين القادمين'))}</h2><div data-lf>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div></div>` : ''}
     <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/legal?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="lgbody"></div>`;
 if (dept) { roGate(page, legalW(), 'تطلع على سجلات الشؤون القانونية دون تعديل: يكتبها من عيّنتهم في الفريق القانوني.', 'legal_team_set'); const lb = document.createElement('div'); $('.head', page).after(lb); legalOrphans(lb); }
 const box = $('#lgbody', page);
