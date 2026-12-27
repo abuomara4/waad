@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('أسرع في كل الأجهزة: أول فتحة للنظام صارت أقل من نصف حجمها، وصفحة إدارة وعد أقل من الربع، وبقية الشاشات تصل عند فتحها',
+   'Faster on every device: the first opening of the system is less than half its former size, the Waad admin page less than a quarter, and the other screens arrive when they are opened'),
   ('طباعة الأدلة والحاسبات في الموقع: تختار النص والحاسبة أو النص فقط أو الحاسبة فقط، والنص قبل الحاسبة، ولا تطبع معها الأدلة ذات الصلة',
    'Printing guides and calculators on the website: choose the text and the calculator, the text only or the calculator only. The text comes before the calculator, and related guides are not printed'),
   ('الموقع كله بسبع لغات: الأدلة والمقالات والسياسات والأوصاف الوظيفية والقاموس والأخبار والتحديثات بالأردية والهندية والفلبينية والبنغالية والصينية أيضا',

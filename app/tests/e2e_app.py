@@ -2780,7 +2780,6 @@ with sync_playwright() as pw:
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
     o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')
-    if not o.locator('.asm.bot').last.locator('[data-act]').count(): o.wait_for_timeout(3000); print('ASK82', o.locator('.asm').count(), o.locator('.asm.bot').last.inner_text()[:300].replace('\n', ' '), '|', o.evaluate('location.hash'), o.errors[-3:], flush=True)
     ok(o.locator('.asm.bot').last.locator('[data-act]').first.inner_text() == 'إعداد مسير شهر', 'assistant: «how do I run payroll» offers the payroll screen\'s own «prepare a month» button')
     o.click('#mx'); o.evaluate("localStorage.setItem('waad.asfab', '1')"); go(o, '#/home'); o.wait_for_selector('#asfab:not([hidden])')
     o.click('#asfab'); o.wait_for_selector('#dlg[open] #asq'); ok('رشيد' in o.inner_text('#dlg .dh'), 'assistant: the «Ask Rasheed» corner button opens Rasheed on any screen')
@@ -6262,6 +6261,7 @@ end $$;""")
     sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, end_date, basic, is_saudi) values ('{c90}', '7911', 'غادر أمس', '2024-01-01', current_date - 1, 5000, true), ('{c90}', '7912', 'يغادر غدا', '2024-01-01', current_date + 1, 5000, true), ('{c90}', '7913', 'يبدأ غدا', current_date + 1, null, 5000, true)")
     o90.reload(); o90.wait_for_selector('#nav', state='attached', timeout=40000); o90.evaluate("waadReady()")
     o90.evaluate("location.hash = '#/dash/hr'"); o90.wait_for_function("/عدد الموظفين/.test(document.querySelector('#page').innerText)", timeout=30000)
+    parts(o90)
     s90 = {'hr_dashboard': o90.evaluate("db.rpc('hr_dashboard', { p_company: S.cid }).then(r => r.active)"), 'home': o90.evaluate("homeFigures(true).then(r => r.emps)"), 'ref': o90.evaluate("hrRef(null, today()).then(r => r.headcount)"), 'nit': o90.evaluate("employeesMap(true).then(m => nitPool(Object.values(m)).length)"),
       'analytics': o90.evaluate("(async () => { const f = today().slice(0, 4) + '-01-01', t = today().slice(0, 4) + '-12-31', d = await db.rpc('company_analytics', { p_company: S.cid, p_from: f, p_to: t }), a = d.hr.headcount; await anHrRef(d, f, t); return a === d.hr.headcount && d.hr.leavers === 1 ? a : [a, d.hr.headcount, d.hr.leavers]; })()"),
       'rasheed': o90.evaluate("asIntent('كم عدد الموظفين').then(r => +/([0-9]+)/.exec(r.text)[1])")}
