@@ -1,7 +1,4 @@
 void 's';
-const CV_PART = { must: 'المهارات المطلوبة', nice: 'المهارات المفضلة', years: 'سنوات الخبرة', edu: 'المؤهل', langs: 'اللغات', certs: 'الشهادات المهنية' };
-const CV_LANG = { ar: 'العربية', en: 'الإنجليزية', fr: 'الفرنسية', ur: 'الأوردية', hi: 'الهندية', tl: 'الفلبينية' };
-const CV_PERS = { age: 'العمر وتاريخ الميلاد', gender: 'الجنس', nationality: 'الجنسية', marital: 'الحالة الاجتماعية', religion: 'الديانة', photo_id: 'أرقام الهوية أو الجواز' };
 async function cvOcrCanvas(cv) { return ocrText(cv); }   
 async function cvText(f) {
 const bin = (await fileBytes('candidate_files', f.id, f)).u;
@@ -67,25 +64,6 @@ await db.upd('candidates', { id: 'eq.' + c.id }, { cv_score: m.score, cv_match: 
 Object.assign(c, { cv_score: m.score, cv_match: keep });
 return keep;
 }
-function cvResultHtml(m) {
-if (!m) return '';
-const b = CV_BAND[m.band] || ['—', ''];
-const ev = list => list.map(x => `<li><b data-nt>${esc(x.term)}</b> <span class="small muted" dir="auto">«${esc(uT(x.evidence))}»</span></li>`).join('');
-return `<div class="row" style="gap:12px;align-items:center"><div class="cvscore ${b[1]}"><span class="num">${m.score == null ? '—' : m.score}</span><small>/100</small></div>
-      <div><b>${esc(tr(b[0]))}</b><div class="small muted">${esc(tr('الملف'))}: <span dir="auto">${esc(m.file || '')}</span></div></div></div>
-    ${tbl([{ t: 'البند', h: p => esc(tr(CV_PART[p.k])) }, { t: 'الوزن', r: 1, h: p => `<span class="num">${Math.round(p.w)}</span>` }, { t: 'المحقق', r: 1, h: p => `<b class="num">${Math.round(p.got * 100)}%</b>` },
-{ t: 'التفصيل', h: p => p.k === 'years' ? `<span class="num">${m.years}</span> ${esc(tr('من'))} <span class="num">${m.req.years}</span> ${esc(tr('سنوات'))}` : p.k === 'edu' ? esc(tr(CV_EDU[m.edu] || 'لم يُذكر')) + ' / ' + esc(tr(CV_EDU[m.req.edu]))
-: p.k === 'langs' ? (m.req.langs || []).map(l => `${(m.langs || []).includes(l) ? '✓' : '✗'} ${esc(tr(CV_LANG[l]))}`).join(' · ') : p.k === 'certs' ? (m.req.certs || []).map(x => `${(m.certs || []).includes(x) ? '✓' : '✗'} ${esc(cvSkill(x))}`).join(' · ') : `<span class="num">${esc(uT(p.detail))}</span>` }], m.parts, {})}
-    ${m.matched.length ? `<h3>${esc(tr('ما وُجد من المطلوب'))}</h3><ul class="cvev">${ev(m.matched)}</ul>` : ''}
-    ${m.missing.length ? `<h3>${esc(tr('ما لم يُذكر في السيرة'))}</h3><p>${m.missing.map(x => `<span class="badge bad" data-nt>${esc(x)}</span>`).join(' ')}</p>` : ''}
-    ${m.nice_matched.length ? `<h3>${esc(tr('ميزات مفضلة موجودة'))}</h3><ul class="cvev">${ev(m.nice_matched)}</ul>` : ''}
-    <div class="note"><b>${esc(tr('غير مرتبط بالوظيفة (لم يدخل في الدرجة)'))}</b>
-      ${m.unrelated.length ? `<div>${esc(tr('مهارات وشهادات في السيرة لا تطلبها الوظيفة:'))} ${m.unrelated.map(k => `<span class="badge">${esc(cvSkill(k))}</span>`).join(' ')}</div>` : ''}
-      ${m.personal.length ? `<div>${esc(tr('معلومات شخصية وُجدت وتُجاهَل في التقييم:'))} ${m.personal.map(k => esc(tr(CV_PERS[k]))).join('، ')}</div>` : ''}
-      ${!m.unrelated.length && !m.personal.length ? `<div>${esc(tr('لا شيء.'))}</div>` : ''}</div>
-    <p class="small muted">${esc(tr('التحليل يساعد في الفرز ولا يرفض أحدا: الاسم والعمر والجنس والجنسية والحالة الاجتماعية لا تدخل في الدرجة، والقرار للموارد البشرية بعد قراءة السيرة.'))}</p>`;
-}
-function cvShow(c, m) { modal(tr('تحليل السيرة') + ': ' + uT(c.full_name), cvResultHtml(m), { wide: true, ok: 'إغلاق', onOk: () => {} }); }
 async function cvAnalyseAll(o, cands, btn) {
 const fs = await db.get('candidate_files', { company_id: 'eq.' + S.cid, candidate_id: 'in.(' + cands.map(c => c.id).join(',') + ')', select: 'candidate_id' }).catch(() => []);
 const todo = cands.filter(c => fs.some(f => f.candidate_id === c.id)); let done = 0, bad = 0;

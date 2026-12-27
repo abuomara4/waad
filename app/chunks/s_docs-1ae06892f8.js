@@ -175,7 +175,6 @@ const c = cons[0];
 return `<div class="card"><h2>مستنداتي وعقدي</h2>${c ? `<p class="small">العقد: ${esc(CT_T[c.contract_type])} من ${fdate(c.start_date)}${c.end_date ? ' إلى ' + fdate(c.end_date) : ''}. <span class="muted">${esc(noticeTxt(c))}</span></p>` : ''}
     ${docs.length ? tbl([{ t: 'المستند', h: d => esc(docName(d)) }, { t: 'الرقم', h: d => `<span class="num">${esc(d.doc_no || '—')}</span>` }, { t: 'تاريخ الانتهاء', h: d => fdate(d.expiry_date) }], docs) : ''}</div>`;
 }
-const LTR_KIND = { salary: 'تعريف بالراتب', employment: 'تعريف بالعمل بدون راتب', embassy: 'خطاب للسفارة', bank: 'خطاب للبنك', service: 'شهادة خدمة' };
 const LTR_COLS = [{ t: 'الرقم', h: l => `<span class="num">${esc(l.ref_no)}</span>` }, { t: 'النوع', h: l => esc(LTR_KIND[l.kind]) + (l.kind === 'salary' && !l.with_salary ? '، بدون راتب' : '') },
 { t: 'اللغة', h: l => l.lang === 'en' ? 'إنجليزي' : 'عربي' }, { t: 'موجّه إلى', h: l => esc(l.addressee || 'إلى من يهمه الأمر') }, { t: 'تاريخ الإصدار', h: l => fdate(l.data && l.data.date) }];
 async function lettersSection(page, e) {
@@ -188,20 +187,6 @@ if ($('#lsal', page)) $('#lsal', page).onclick = () => letterDialog(e, 'salary')
 $$('[data-lk]', page).forEach(b => b.onclick = () => letterDialog(e, b.dataset.lk));
 $('#lsvc', page).onclick = () => left ? letterDialog(e, 'service') : toast('شهادة الخدمة تصدر عند انتهاء الخدمة، سجّل تاريخ نهاية الخدمة في بيانات الموظف أولا (م64)');
 }
-const LETTER_TO = [
-['جهات حكومية', [['وزارة الموارد البشرية والتنمية الاجتماعية', 'Ministry of Human Resources and Social Development'], ['وزارة الداخلية', 'Ministry of Interior'],
-['المديرية العامة للجوازات', 'General Directorate of Passports'], ['وزارة الخارجية', 'Ministry of Foreign Affairs'], ['وزارة العدل', 'Ministry of Justice'],
-['وزارة التعليم', 'Ministry of Education'], ['وزارة الصحة', 'Ministry of Health'], ['المؤسسة العامة للتأمينات الاجتماعية', 'General Organization for Social Insurance'],
-['صندوق التنمية العقارية', 'Real Estate Development Fund'], ['صندوق تنمية الموارد البشرية (هدف)', 'Human Resources Development Fund (HRDF)']]],
-['البنوك', [['البنك الأهلي السعودي', 'Saudi National Bank'], ['مصرف الراجحي', 'Al Rajhi Bank'], ['بنك الرياض', 'Riyad Bank'], ['البنك السعودي الأول', 'Saudi Awwal Bank'],
-['البنك العربي الوطني', 'Arab National Bank'], ['البنك السعودي الفرنسي', 'Banque Saudi Fransi'], ['البنك السعودي للاستثمار', 'Saudi Investment Bank'],
-['مصرف الإنماء', 'Alinma Bank'], ['بنك البلاد', 'Bank Albilad'], ['بنك الجزيرة', 'Bank AlJazira']]],
-['السفارات', [['سفارة الولايات المتحدة الأمريكية', 'Embassy of the United States of America'], ['سفارة المملكة المتحدة', 'British Embassy'], ['سفارة فرنسا', 'Embassy of France'],
-['سفارة ألمانيا', 'Embassy of Germany'], ['سفارة كندا', 'Embassy of Canada'], ['سفارة أستراليا', 'Australian Embassy'], ['سفارة إيطاليا', 'Embassy of Italy'],
-['سفارة إسبانيا', 'Embassy of Spain'], ['سفارة هولندا', 'Embassy of the Netherlands'], ['سفارة سويسرا', 'Embassy of Switzerland'], ['سفارة اليابان', 'Embassy of Japan'],
-['سفارة كوريا الجنوبية', 'Embassy of the Republic of Korea'], ['سفارة الصين', 'Embassy of China'], ['سفارة الهند', 'Embassy of India'], ['سفارة باكستان', 'Embassy of Pakistan'],
-['سفارة مصر', 'Embassy of Egypt'], ['سفارة الأردن', 'Embassy of Jordan'], ['سفارة الفلبين', 'Embassy of the Philippines'], ['سفارة تركيا', 'Embassy of Türkiye'], ['سفارة ماليزيا', 'Embassy of Malaysia']]],
-['جهات أخرى', [['شركة التمويل', 'Finance company'], ['المؤجر / مكتب العقار', 'Landlord / real estate office'], ['المدرسة / الجامعة', 'School / University'], ['المستشفى', 'Hospital']]]];
 async function letterDialog(e, kind, req) {
 const rq = (req && req.payload && req.payload.ltr) || {}; if (rq.kind) kind = rq.kind;
 const self = !isHR(), co = LS.get('waad.enco.' + S.cid) || '';

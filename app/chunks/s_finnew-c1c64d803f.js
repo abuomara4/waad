@@ -104,7 +104,6 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('حركات بطاقة ا�
 { t: '', h: t => ['new', 'explained'].includes(t.status) ? `<button type="button" class="btn sm ${t.status === 'new' ? 'pri' : ''}" data-mcx="${t.id}">${esc(tr(t.status === 'new' ? 'بيان' : 'تعديل'))}</button>` : '' }], txs, { empty: 'لا توجد حركات' })}</div>`;
 $$('[data-mcx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.mcx), false));
 };
-function cardNavEmp(it) { if (S.myCard) it.push({ h: '#/mycards', t: 'بطاقة الشركة', pill: S.myCard > 0 ? S.myCard : null }); }
 const LSR_ST = { draft: ['مسودة', 'wait'], active: ['ساري', 'ok'], ended: ['منتهٍ', ''], cancelled: ['ملغى', 'bad'] };
 VIEWS['#/lessor'] = async page => {
 if (!(can('sales') || can('je'))) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }

@@ -1,41 +1,4 @@
 void 's';
-const RPT_K = [['day', 'التقرير اليومي', 'يصل كل ليلة عند منتصف الليل عن اليوم المنتهي بمبيعاته وتحصيله وحضوره والاعتمادات المنتظرة وأهم التنبيهات'],
-['week', 'التقرير الأسبوعي', 'يصل عند منتصف الليل مع بداية يوم الأحد عن الأسبوع المنتهي من الأحد إلى السبت'], ['month', 'التقرير الشهري', 'يصل عند منتصف الليل أول يوم في الشهر عن الشهر السابق'],
-['quarter', 'التقرير الربعي', 'يصل عند منتصف الليل أول يوم بعد نهاية كل ربع من السنة المالية'],
-['half', 'التقرير النصف سنوي', 'يصل عند منتصف الليل أول يوم بعد نهاية كل نصف من السنة المالية'], ['year', 'التقرير السنوي', 'يصل عند منتصف الليل أول يوم بعد نهاية السنة المالية']];   
-function reportsBox(box, co) {
-const on = Object.assign({ day: false, week: true, month: true, quarter: true, half: true, year: true }, (co && co.reports) || {}), owner = has('owner', 'admin');
-box.innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b>${esc(tr('تقارير الإدارة بالإيميل'))}</b>
-    <div class="small muted" style="margin:2px 0 8px">${esc(tr('تصل لبريد المالك في ملفين PDF (عربي وإنجليزي) بلوحات تحليل لكل قسم ومقارنة بالفترة السابقة وبنفس الفترة من العام الماضي.'))}</div>
-    <div class="small muted" style="margin:0 0 6px">${esc(tr('كل الأوقات بتوقيت الرياض'))}</div>
-    ${RPT_K.map(([k, t, h]) => `<label class="row small" style="gap:6px;margin:3px 0"><input type="checkbox" data-rk="${k}" style="width:auto" ${on[k] ? 'checked' : ''} ${owner ? '' : 'disabled'}> <b>${esc(tr(t))}</b> <span class="muted">— ${esc(tr(h))}</span></label>`).join('')}
-    ${owner ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rptreq">${esc(tr('طلب تقرير لفترة الآن'))}</button>
-      <a class="btn sm ghost" href="#/report">${esc(tr('افتح التقرير التفاعلي'))}</a><a class="btn sm ghost" href="#/rptsent">${esc(tr('التقارير المرسلة ومستلمون من خارج النظام'))}</a></div>
-      <div id="rcpbox" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px"></div>` : ''}</div>`;
-if (!owner) return;
-recipientsBox($('#rcpbox', box));
-$$('[data-rk]', box).forEach(c => c.onchange = async () => { const v = {}; $$('[data-rk]', box).forEach(x => v[x.dataset.rk] = x.checked);
-try { await db.rpc('reports_set', { p_company: S.cid, p: v }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
-$('#rptreq', box).onclick = () => {
-const y = +today().slice(0, 4), m = +today().slice(5, 7), q = Math.floor((m - 1) / 3) + 1;
-const d = modal(tr('طلب تقرير لفترة'), `<div class="fg">${field('نوع التقرير', `<select id="rqk">${[['week', 'أسبوعي'], ['month', 'شهري'], ['quarter', 'ربعي'], ['half', 'نصف سنوي'], ['year', 'سنوي'], ['custom', 'فترة محددة']].map(([k, t]) => opt(k, tr(t), 'month')).join('')}</select>`)}
-      <div data-rq="week">${field('الأسبوع الذي يبدأ في (الأحد)', `<input type="date" id="rqw" value="${addDays(today(), -new Date(today()).getDay() - 7)}" max="${today()}">`)}</div>
-      <div data-rq="month">${field('الشهر', `<input type="month" id="rqm" value="${m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0')}" max="${today().slice(0, 7)}">`)}</div>
-      <div data-rq="quarter">${field('الربع', `<select id="rqq">${[1, 2, 3, 4].map(n => opt(n, 'Q' + n, q === 1 ? 4 : q - 1)).join('')}</select>`)}</div>
-      <div data-rq="half">${field('النصف', `<select id="rqh">${opt(1, tr('النصف الأول'), m > 6 ? 1 : 2)}${opt(2, tr('النصف الثاني'), m > 6 ? 1 : 2)}</select>`)}</div>
-      <div data-rq="quarter half year">${field('السنة المالية المنتهية في سنة', `<input type="number" id="rqy" min="2020" max="${y + 1}" value="${q === 1 || m <= 6 ? y - 1 : y}">`)}</div>
-      <div data-rq="custom">${field('من', `<input type="date" id="rqf" value="${y}-01-01" max="${today()}">`)}${field('إلى', `<input type="date" id="rqt" value="${today()}" max="${today()}">`)}</div></div>
-      <p class="small muted">${esc(tr('يصل التقرير لبريدك خلال 10 دقائق تقريبا. حتى 5 تقارير في اليوم.'))}</p>`, { ok: 'إرسال الطلب', onOk: async () => {
-const k = $('#rqk', d).value, yy = +$('#rqy', d).value; let a, b;
-if (k === 'week') { a = $('#rqw', d).value; b = addDays(a, 6); }
-else if (k === 'month') { a = $('#rqm', d).value + '-01'; b = eom(+a.slice(0, 4), +a.slice(5, 7)); }
-
-else if (['quarter', 'half', 'year'].includes(k)) { const fe = n0(S.company.fy_end_month) || 12, [fs] = RPX.fyBounds(`${yy}-${String(fe).padStart(2, '0')}-01`, fe), mo = k === 'quarter' ? (+$('#rqq', d).value - 1) * 3 : k === 'half' ? (+$('#rqh', d).value - 1) * 6 : 0;
-const inside = new Date(Date.UTC(+fs.slice(0, 4), +fs.slice(5, 7) - 1 + mo, 15)).toISOString().slice(0, 10); [a, b] = RPX.period(k, inside, fe); }
-else { a = $('#rqf', d).value; b = $('#rqt', d).value; }
-await db.rpc('report_request', { p_company: S.cid, p_kind: k, p_from: a, p_to: b }); toast(tr('يصل التقرير لبريدك خلال 10 دقائق تقريبا')); } });
-const sw = () => { const k = $('#rqk', d).value; $$('[data-rq]', d).forEach(x => x.hidden = !x.dataset.rq.split(' ').includes(k)); }; $('#rqk', d).onchange = sw; sw(); };
-}
 const RPT_MOD = { hr: 'hr', recruit: 'hr', train: 'hr', fin: 'finance', sales: 'sales', cs: 'sales', purch: 'purch', stock: 'stock', mfg: 'stock', proj: 'proj' };
 const RPT_KS = [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['quarter', 'ربعي'], ['half', 'نصف سنوي'], ['year', 'سنوي']];
 const rptSecFor = role => ({ hr: ['hr'], finance: ['fin', 'sales', 'purch', 'stock'], accountant: ['fin'], storekeeper: ['stock', 'purch'], admin: ['exec'], itadmin: ['it'] })[role] || [];

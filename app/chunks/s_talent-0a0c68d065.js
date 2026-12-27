@@ -144,9 +144,6 @@ $('#cverr', d).innerHTML = ''; draw();
 ev.target.value = ''; };
 draw();
 }
-const hireSaid = (f, day) => { if (!f.nationality) throw new Error(tr('اختر الجنسية: عليها تُحسب التأمينات والتوطين')); if (!f.gender) throw new Error(tr('اختر الجنس: عليه أنواع من الإجازات والحقوق'));
-if (f.nationality === 'SA' && day >= '2024-07-03' && !f.gosi_new) throw new Error('حدد نظام التأمينات للموظف السعودي: السابق إن كان مسجلا قبل 3 يوليو 2024، أو الجديد');
-return { nationality: f.nationality, gender: f.gender, gosi_new: f.nationality === 'SA' && f.gosi_new ? f.gosi_new : null }; };
 async function hireForm(c, o, deps) {
 const [em, brF] = await Promise.all([employeesMap(true), empBranchField(null, 'br')]);
 const nums = Object.values(em).map(e => +e.emp_no).filter(n => n > 0);

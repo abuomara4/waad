@@ -1,6 +1,4 @@
 void 's';
-const IBAN_ST = { pending: ['بانتظار الاعتماد', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], initial: ['الحساب الأول', 'info'] };
-const IBAN_SRC = { staff: 'موظف', portal: 'المورد من رابطه', import: 'استيراد', initial: 'عند الإضافة', registration: 'طلب التسجيل' };
 const linkUrl = (kind, t) => location.origin + location.pathname + '#/' + kind + '/' + t;
 const pxTabs = (base, tabs, cur) => `<div class="tabs">${tabs.map(([k, t, n]) => `<a class="tab ${k === cur ? 'on' : ''}" href="${base}/${k}">${esc(tr(t))}${n ? ` <span class="pill">${n}</span>` : ''}</a>`).join('')}</div>`;
 async function supFileUp(inputEl, kind) { const f = inputEl && inputEl.files && inputEl.files[0]; if (!f) return null; const a = await readAttachment(f); return { kind, name: a.name, mime: a.mime, data: a.data }; }
@@ -68,12 +66,6 @@ box.innerHTML = `<p class="muted small">${esc(tr('مؤشر داخلي من بي�
 rows, { empty: 'لا يوجد موردون' })}`;
 $$('[data-ss]', box).forEach(b => b.onclick = () => supStatusDialog(rows.find(x => x.party === b.dataset.ss)));
 }
-function supStatusDialog(x) {
-modal(tr('حالة المورد') + ' · ' + uN(x.name), `<div class="fg">${field('الحالة', `<select name="st">${Object.entries(SUPQ_ST).map(([k, v]) => opt(k, tr(v[0]), x.status)).join('')}</select>`)}
-      ${field('حتى تاريخ (للإيقاف المؤقت)', `<input type="date" name="until" value="${esc(x.until || '')}">`)}${field('السبب', inp('reason', x.reason || ''), 'wide')}</div>
-    <p class="muted small">${esc(tr('المورد المحظور أو الموقوف لا يُصدر له أمر شراء ولا رابط طلب عروض أسعار. رفع الحظر للمالك أو الإدارة أو المالية. كل تغيير يُسجَّل.'))}</p>`,
-{ onOk: async f => { await db.rpc('supplier_status_set', { p_party: x.party, p_status: f.st, p_reason: blank(f.reason), p_until: blank(f.until) }); toast(tr('تم الحفظ')); route(); } });
-}
 async function sqDocs(box) {
 const rows = await db.rpc('supplier_docs_due', { p_company: S.cid }), td = today();
 box.innerHTML = tbl([{ t: 'المورد', h: x => `<a href="#/statement/${x.party}" data-nt>${esc(x.name)}</a>` }, { t: 'المستند', h: x => esc(tr(SUP_DOCS[x.kind] || x.kind)) + (x.no ? ` <span class="num small">${esc(x.no)}</span>` : '') },
@@ -97,45 +89,6 @@ $$('[data-ok]', box).forEach(b => b.onclick = () => modal(tr('اعتماد تغ�
 $$('[data-no]', box).forEach(b => b.onclick = () => modal(tr('رفض'), field('سبب الرفض', '<textarea name="n" rows="3" required></textarea>'),
 { ok: 'رفض', onOk: async f => { await db.rpc('iban_change_decide', { p_change: b.dataset.no, p_ok: false, p_note: f.n || '' }); toast(tr('رُفض')); route(); } }));
 $$('[data-cx]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('iban_change_cancel', { p_change: b.dataset.cx }); route(); } catch (e) { toast(e.message); } }));
-}
-async function supFile(page, p) {
-if (p.kind !== 'supplier' || !can('purch')) return;
-const [files, hist, isup, items, cats] = await Promise.all([db.get('supplier_files', { party_id: 'eq.' + p.id, quote_id: 'is.null', select: 'id,kind,doc_no,expiry,file_name,source,created_at', order: 'created_at.desc' }),
-db.get('party_iban_changes', { party_id: 'eq.' + p.id, order: 'requested_at.desc', limit: 20 }), db.get('item_suppliers', { party_id: 'eq.' + p.id }),
-db.get('items', Object.assign(C(), { select: 'id,code,name' })), db.get('spend_categories', Object.assign(C(), { order: 'name' })).catch(() => [])]);
-const im = {}; items.forEach(i => im[i.id] = i); const td = today();
-const card = document.createElement('div'); card.className = 'card';
-card.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2>${esc(tr('ملف المورد'))} ${supBadge(p.sup_status)}</h2>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="sfrec">${esc(tr('التقييم والمخاطر والتقنية'))}</button><button class="btn sm" id="sfcl">${esc(tr('التصنيف والمحتوى المحلي'))}</button><button class="btn sm" id="sfst">${esc(tr('الحالة'))}</button><button class="btn sm" id="sfpl">${esc(tr('رابط بوابة المورد'))}</button></div></div>
-    ${p.sup_status_reason ? `<p class="small">${esc(p.sup_status_reason)}</p>` : ''}
-    <dl class="kv"><dt>${esc(tr('حجم المنشأة'))}</dt><dd>${esc(p.size_class ? tr(SUP_SIZE[p.size_class]) : '—')}</dd><dt>${esc(tr('محلي أو أجنبي'))}</dt><dd>${esc(tr(!p.country || p.country === 'SA' ? 'محلي' : 'أجنبي'))}</dd>
-      <dt>${esc(tr('نسبة المحتوى المحلي'))}</dt><dd>${p.local_content_pct != null ? `<span class="num">${p.local_content_pct}%</span>` : '—'}${p.lc_cert_expiry ? ` <span class="small muted">${esc(tr('الشهادة حتى'))} ${fdate(p.lc_cert_expiry)}</span>` : ''}</dd>
-      <dt>${esc(tr('فئة الإنفاق'))}</dt><dd>${esc(uN((cats.find(c => c.id === p.spend_cat_id) || {}).name) || '—')}</dd>
-      <dt>${esc(tr('الحساب البنكي'))}</dt><dd><span class="num" dir="ltr">${esc(ibanMask(p.iban))}</span>${p.bank_name ? ' · ' + esc(p.bank_name) : ''} <button class="btn sm" data-ibreq="${p.id}">${esc(tr('طلب تغيير'))}</button>${hist.some(h => h.status === 'pending') ? ` <span class="badge wait">${esc(tr('تغيير بانتظار الاعتماد'))}</span>` : ''}</dd></dl>
-    <h3>${esc(tr('المستندات والشهادات'))}</h3>${tbl([{ t: 'المستند', h: f => `<a href="#" data-sf="${f.id}">${esc(tr(SUP_DOCS[f.kind] || f.kind))}</a>` + (f.source === 'portal' ? ` <span class="badge info">${esc(tr('من المورد'))}</span>` : '') },
-{ t: 'الرقم', h: f => `<span class="num">${esc(f.doc_no || '—')}</span>` }, { t: 'ينتهي', h: f => f.expiry ? `<span class="num">${fdate(f.expiry)}</span>${f.expiry < td ? ` <span class="badge bad">${esc(tr('منتهٍ'))}</span>` : ''}` : '—' },
-{ t: '', h: f => `<button class="btn sm danger" data-sfd="${f.id}" aria-label="${esc(tr('حذف'))}">×</button>` }], files, { empty: 'لا توجد مستندات', search: false })}
-    <div class="row" style="margin-top:8px"><button class="btn sm" id="sfadd">+ ${esc(tr('مستند'))}</button></div>
-    <h3>${esc(tr('الأصناف ومهل التوريد'))}</h3>${tbl([{ t: 'الصنف', h: x => esc(uN((im[x.item_id] || {}).name) || '') + (x.preferred ? ` <span class="badge ok">${esc(tr('المفضّل'))}</span>` : '') }, { t: 'مهلة التوريد (يوم)', r: 1, h: x => x.lead_days ?? '—' },
-{ t: 'الحد الأدنى للطلب', r: 1, h: x => x.moq ?? '—' }, { t: 'العبوة', r: 1, h: x => x.pack_qty ?? '—' }, { t: 'السعر', r: 1, h: x => money(x.price) }], isup, { empty: 'لا توجد أصناف', search: false })}
-    <p class="small"><a href="#/itemsup">${esc(tr('موردو الأصناف ومهل التوريد'))}</a></p>
-    <h3>${esc(tr('سجل الحساب البنكي'))}</h3>${tbl([{ t: 'التاريخ', h: h => fdate(h.requested_at) }, { t: 'إلى', h: h => `<span class="num" dir="ltr">${esc(ibanMask(h.new_iban))}</span>` }, { t: 'المصدر', h: h => esc(tr(IBAN_SRC[h.source] || h.source)) },
-{ t: 'الحالة', h: h => `<span class="badge ${(IBAN_ST[h.status] || [])[1]}">${esc(tr((IBAN_ST[h.status] || [h.status])[0]))}</span>` }], hist, { empty: 'لا يوجد سجل', search: false })}`;
-page.appendChild(card);
-$('#sfrec', card).onclick = () => supRecords(p).catch(e => toast(e.message));   
-$$('[data-sf]', card).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.sf, 'supplier_files'); });
-$$('[data-sfd]', card).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('حذف المستند'), tr('يُحذف المستند من ملف المورد. متابعة؟'), 'حذف')) return; await db.del('supplier_files', { id: 'eq.' + b.dataset.sfd }); route(); });
-$('#sfadd', card).onclick = () => { const d = modal(tr('مستند المورد'), `<div class="fg">${field('النوع', `<select name="kind">${Object.entries(SUP_DOCS).filter(([k]) => k !== 'tender').map(([k, v]) => opt(k, tr(v))).join('')}</select>`)}${field('الرقم', inp('no', '', 'maxlength="60"'))}
-      ${field('تاريخ الانتهاء', '<input type="date" name="expiry">')}<div class="wide"><label>${esc(tr('الملف (PDF أو صورة)'))}</label><input type="file" id="sff" accept=".pdf,image/*"></div></div>`, {
-onOk: async f => { const up = await supFileUp($('#sff', d), f.kind); if (!up && !f.no) throw new Error(tr('أرفق الملف أو اكتب رقمه'));
-await db.ins('supplier_files', Object.assign({ company_id: S.cid, party_id: p.id, kind: f.kind, doc_no: blank(f.no), expiry: blank(f.expiry) }, up ? { file_name: up.name, mime: up.mime, data: up.data } : { file_name: tr(SUP_DOCS[f.kind]) })); toast(tr('تم الحفظ')); route(); } }); };
-$('#sfst', card).onclick = () => supStatusDialog({ party: p.id, name: p.name, status: p.sup_status, reason: p.sup_status_reason, until: p.sup_status_until });
-$('#sfcl', card).onclick = () => modal(tr('التصنيف والمحتوى المحلي'), `<div class="fg">${field('حجم المنشأة', `<select name="size"><option value="">—</option>${Object.entries(SUP_SIZE).map(([k, v]) => opt(k, tr(v), p.size_class)).join('')}</select>`)}
-      ${field('نسبة المحتوى المحلي %', inp('lc', p.local_content_pct ?? '', 'type="number" min="0" max="100" step="0.01"'))}${field('انتهاء شهادة المحتوى المحلي', `<input type="date" name="lce" value="${esc(p.lc_cert_expiry || '')}">`)}
-      ${field('فئة الإنفاق', `<select name="cat">${none(p.spend_cat_id)}${cats.map(c => opt(c.id, uN(c.name), p.spend_cat_id)).join('')}</select>`)}${field('البنك', inp('bank', p.bank_name || ''))}</div>
-    <p class="muted small">${esc(tr('التصنيف ونسبة المحتوى المحلي لتقارير الإنفاق المحلي الداخلية؛ متطلبات هيئة المحتوى المحلي والمشتريات الحكومية للتحقق.'))}</p>`,
-{ onOk: async f => { await db.rpc('supplier_class_set', { p_party: p.id, p_doc: { size_class: f.size, lc_pct: f.lc, lc_expiry: f.lce, spend_cat: f.cat, bank: f.bank } }); toast(tr('تم الحفظ')); route(); } });
-$('#sfpl', card).onclick = () => supPortalDialog(p);
 }
 async function supPortalDialog(p, again) {
 const t = await db.rpc('supplier_portal_link', { p_party: p.id, p_new: !!again }), url = linkUrl('sup', t);
@@ -539,37 +492,6 @@ if (!lines.length) return showErr($('#cte', page), tr('اختر صنفا واح�
 try { await db.rpc('submit_request', { p_company: S.cid, p_kind: 'purchase', p_sub: null, p_from: blank($('#ctd', page).value), p_to: null, p_amount: null, p_payload: { lines }, p_note: blank($('#ctn', page).value) });
 toast(tr('أُرسل الطلب')); location.hash = '#/requests'; } catch (er) { showErr($('#cte', page), er); } });
 };
-async function supPortalView(token) {
-document.title = tr('بوابة المورد') + ' · ' + tr('وعد');
-$('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
-let o = null; try { o = await db.rpc('supplier_portal_view', { p_token: token }); } catch (e) { o = null; }
-const box = $('.portal');
-if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
-const s = o.supplier, act = (a, d) => db.rpc('supplier_portal_act', { p_token: token, p_action: a, p_doc: d });
-box.innerHTML = pxPortalHead(o, tr('بوابة المورد') + ' · ' + s.name) + `
-    <div class="card"><h2>${esc(tr('بياناتنا لديكم'))}</h2><dl class="kv"><dt>${esc(tr('السجل التجاري'))}</dt><dd class="num">${esc(s.cr || '—')}</dd><dt>${esc(tr('الرقم الضريبي'))}</dt><dd class="num">${esc(s.vat || '—')}</dd>
-      <dt>${esc(tr('الحساب البنكي'))}</dt><dd><span class="num" dir="ltr">${esc(s.iban || '—')}</span>${s.bank ? ' · ' + esc(s.bank) : ''}${o.iban_pending ? ` <span class="badge wait">${esc(tr('طلب التغيير إلى'))} <span dir="ltr">${esc(o.iban_pending.new || '')}</span> ${esc(tr('بانتظار اعتماد المنشأة'))}</span>` : ''}</dd></dl>
-      <button class="btn sm" id="spib">${esc(tr('طلب تغيير الحساب البنكي'))}</button></div>
-    <div class="card"><h2>${esc(tr('أوامر الشراء المفتوحة'))}</h2>${o.orders.length ? o.orders.map(x => `<div class="card" style="box-shadow:none;border:1px solid var(--line)"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b class="num">${esc(x.no)}</b><span>${fdate(x.date)} · ${curAmt(x.total, x.currency)}${x.revision ? ' · ' + esc(tr('الإصدار')) + ' ' + x.revision : ''}</span></div>
-        <form data-po="${x.id}"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('البند'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('المستلم'))}</th><th>${esc(tr('موعد التوريد'))}</th></tr></thead><tbody>${x.lines.map(l => `<tr><td>${esc(uT(l.desc) || '')}</td><td class="num">${qtyTxt(l.qty)}</td><td class="num">${qtyTxt(l.received)}</td>
-          <td><input type="date" name="d_${l.id}" value="${esc(l.promised || x.expected || '')}" aria-label="${esc(tr('موعد التوريد'))}"></td></tr>`).join('')}</tbody></table></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">${field('رقم تأكيدكم (اختياري)', inp('ref', x.ref || '', 'maxlength="120"'))}<button class="btn sm pri">${esc(tr(x.confirmed ? 'تحديث التأكيد' : 'تأكيد الأمر والمواعيد'))}</button>${x.confirmed ? `<span class="badge ok">${esc(tr('مؤكد'))} ${fdate(x.confirmed)}</span>` : ''}</div></form></div>`).join('') : `<p class="muted">${esc(tr('لا توجد أوامر مفتوحة'))}</p>`}</div>
-    <div class="card"><h2>${esc(tr('مستنداتنا وشهاداتنا'))}</h2>${o.docs.length ? `<ul>${o.docs.map(d => `<li>${esc(tr(SUP_DOCS[d.kind] || d.kind))}${d.no ? ' <span class="num">' + esc(d.no) + '</span>' : ''}${d.expiry ? ' · ' + esc(tr('ينتهي')) + ' ' + fdate(d.expiry) : ''}</li>`).join('')}</ul>` : `<p class="muted">${esc(tr('لا توجد مستندات'))}</p>`}
-      <form id="spdf"><div class="fg">${field('النوع', `<select name="kind">${Object.entries(SUP_DOCS).filter(([k]) => !['tender', 'iban'].includes(k)).map(([k, v]) => opt(k, tr(v))).join('')}</select>`)}${field('الرقم', inp('no', '', 'maxlength="60"'))}${field('تاريخ الانتهاء', '<input type="date" name="expiry">')}
-        <div class="wide"><input type="file" id="spdff" accept=".pdf,image/*" aria-label="${esc(tr('الملف'))}"></div></div><div id="spde"></div><button class="btn sm pri" id="spds">${esc(tr('رفع المستند'))}</button></form></div>
-    <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
-$('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); supPortalView(token); };
-$$('form[data-po]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const v = formData(f), x = o.orders.find(y => y.id === f.dataset.po);
-try { await busy($('button', f), () => act('confirm', { order: x.id, ref: v.ref || null, lines: x.lines.map(l => ({ line: l.id, promised: v['d_' + l.id] || null })) })); toast(tr('شكرا لكم، وصل التأكيد')); supPortalView(token); } catch (er) { toast(er.message); } });
-$('#spdf').onsubmit = async e => { e.preventDefault(); const v = formData(e.target), fl = $('#spdff').files[0];
-try { if (!fl) throw new Error(tr('أرفق الملف')); await busy($('#spds'), async () => { const a = await readAttachment(fl); await act('doc', { kind: v.kind, no: v.no || null, expiry: v.expiry || null, name: a.name, mime: a.mime, data: a.data }); }); toast(tr('وصل المستند')); supPortalView(token); } catch (er) { showErr($('#spde'), er); } };
-$('#spib').onclick = () => { const d = modal(tr('طلب تغيير الحساب البنكي'), `<div class="fg">${field('الآيبان الجديد', inp('iban', '', 'dir="ltr" maxlength="34" required'))}${field('البنك', inp('bank', ''))}${field('سبب التغيير', inp('reason', '', 'required'), 'wide')}
-      <div class="wide"><label>${esc(tr('شهادة الآيبان أو خطاب البنك باسم المنشأة'))}</label><input type="file" id="spibf" accept=".pdf,image/*"></div></div>
-    <p class="small muted">${esc(tr('لا يسري التغيير حتى تتحقق منه المنشأة وتعتمده، ويبقى الحساب الحالي معتمدا حتى ذلك الحين.'))}</p>`, {
-ok: 'إرسال', onOk: async f => { const v = (f.iban || '').replace(/\s/g, '').toUpperCase(); if (!supIbanOk(v)) throw new Error(tr('الآيبان غير صحيح (تحقق من الأرقام)'));
-const fl = $('#spibf', d).files[0]; if (!fl) throw new Error(tr('أرفق شهادة الآيبان أو خطاب البنك باسم المنشأة')); const a = await readAttachment(fl);
-await act('iban', { iban: v, bank: f.bank || null, reason: f.reason, file: { name: a.name, mime: a.mime, data: a.data } }); toast(tr('وصل طلبكم، ويُعتمد بعد التحقق')); setTimeout(() => supPortalView(token), 300); } }); };
-}
 const SUPR_ST = { pending: ['بانتظار التأهيل', 'wait'], approved: ['معتمد', 'ok'], suspended: ['موقوف', 'wait'], blocked: ['محظور', 'bad'] };
 async function supRecords(p) {
 const nil = () => null, yr = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), pc = v => v == null ? '—' : `<span class="num">${v}%</span>`;

@@ -84,22 +84,20 @@ def statements(src, cut=None):
     marks[0] = 0
     return [src[a:b] for a, b in zip(marks, marks[1:] + [n])]
 
-def bare(s):   # the code without its comments (words inside texts count: onclick="name()")
-    return re.sub(r'(^|[\s;{}(),])//[^\n]*|/\*.*?\*/', r'\1', s, flags=re.S)
-
 def split(files, movable, first=()):
     """files {name: source} of the page and everything loaded with it; movable = the names that may be cut.
     -> {name: (what stays, what moves, [screens], [stand-ins])} for the files worth cutting"""
-    st = {f: statements(s) for f, s in files.items() if f in movable}
-    words = {f: set(WORD.findall(bare(s))) for f, s in files.items()}
-    code = '\n'.join(bare(s) for s in files.values())
+    st = {f: statements(s) for f, s in files.items() if f in movable}   # from the file as written: its indentation tells where a statement goes on
+    files = {f: slim(s) for f, s in files.items()}   # words are read without the comments, and never by a pattern: «image/*» in a text opens no comment
+    words = {f: set(WORD.findall(s)) for f, s in files.items()}
+    code = '\n'.join(files.values())
     given = set(re.findall(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])', code))   # names some code assigns
     from collections import Counter
     seen = Counter(re.findall(r"VIEWS\['(#/[\w-]+)'\]", code)); uses = Counter(w for ws in words.values() for w in ws)
     soon = set().union(*(words[g] for g in first)) if first else set()   # what the first screens ask for right after sign-in stays whole
     out = {}
     for f in movable:
-        S = st[f]; B = [bare(x).strip() for x in S]
+        S = st[f]; B = [slim(x).strip() for x in S]
         names = [(DECL.match(b).group(1) if DECL.match(b) else None) for b in B]
         # `const a = 1, b = 2;` at the top level: every name after a comma is not seen by DECL, so such a statement stays
         multi = [bool(n and re.match(r'(?:const|let|var) ', b) and re.search(r"^(?:const|let|var) (?:\{|\[)|;\s*(?:const|let|var|function|async|class) ", b)) for n, b in zip(names, B)]

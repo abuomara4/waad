@@ -222,11 +222,3 @@ return `<div class="card" id="trob" style="margin:10px 0;padding:10px 12px"><b c
     ${add ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><select id="tok" aria-label="${esc(tr('النوع'))}">${Object.entries(TRO_K).map(([k, t]) => opt(k, tr(t))).join('')}</select><input id="tov" placeholder="${esc(tr('الجهة'))}" maxlength="120" style="width:140px">
       <input id="tot" placeholder="${esc(tr('التفاصيل'))}" maxlength="500" style="width:180px"><input id="top" type="number" min="0" step="0.01" placeholder="${esc(tr('السعر'))}" style="width:100px"><button type="button" class="btn sm pri" id="toa">${esc(tr('إضافة'))}</button></div>` : ''}</div>`;
 }
-function bindTripOpts(d, r, again) {
-const box = $('#trob', d); if (!box) return;
-const redo = () => { d.close(); again(); };
-if ($('#toa', box)) $('#toa', box).onclick = async () => { try { if (($('#tov', box).value || '').trim().length < 2) throw new Error(tr('اكتب الجهة')); if ($('#top', box).value === '') throw new Error(tr('اكتب السعر'));
-await db.rpc('trip_option_add', { p_request: r.id, p_kind: $('#tok', box).value, p_vendor: $('#tov', box).value, p_details: $('#tot', box).value || null, p_price: +$('#top', box).value }); redo(); } catch (e) { toast(e.message); } };
-$$('[data-toc]', box).forEach(b => b.onclick = async () => { try { await db.rpc('trip_option_choose', { p_id: b.dataset.toc }); redo(); } catch (e) { toast(e.message); } });
-$$('[data-tod]', box).forEach(b => b.onclick = async () => { try { await db.rpc('trip_option_del', { p_id: b.dataset.tod }); redo(); } catch (e) { toast(e.message); } });
-}

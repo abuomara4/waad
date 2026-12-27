@@ -64,16 +64,6 @@ const two = HT75.addM(today(), -24); if (!n && !rs.some(r => r.kind === 'leave' 
 const c = document.createElement('div'); c.className = 'card'; c.id = 'nurm'; c.innerHTML = `<h2>${esc(tr('ساعة الرضاعة'))}</h2><p class="small">${n ? `<b>${esc(tr(NUR_AT[n.at]))}</b> · ${esc(tr('حتى'))} <span class="num">${fdate(n.to_date)}</span>` : esc(tr('لك ساعة مدفوعة كل يوم عمل لمدة 24 شهرا من تاريخ الوضع. اختاري وقتها فلا يُحسب عليك تأخير أو خروج مبكر.'))}</p><button type="button" class="btn sm" id="nurmb">${esc(tr(n ? 'تعديل الوقت' : 'اختيار الوقت'))}</button>`;
 page.appendChild(c); $('#nurmb', c).onclick = () => nurDialog(n || null, null);
 }
-const LV_FIX = { maternity: '12 أسبوعا (84 يوما) بأجر كامل، منها ستة أسابيع بعد الوضع إلزامية، وتبدأ من أربعة أسابيع قبل التاريخ المرجح (م151). ولك التمديد شهرا بدون أجر. وإذا تأخر الوضع فنقص ما بعده عن ستة أسابيع فالباقي إجازة بدون أجر.', iddah: 'أربعة أشهر وعشرة أيام من تاريخ الوفاة بأجر كامل، والتمديد للحامل حتى الوضع بدون أجر (م160).' };
-function lvForm(D) {
-const g = n => D.querySelector(`[name=${n}]`), sub = g('sub'); if (!sub || !g('event')) return;
-const fill = ev => { if (!g('kind') || g('kind').value !== 'leave') return; const s = sub.value, mat = s === 'maternity', b = $('#lvfx', D);
-const eb = g('event').closest('[data-k]'); if (mat) eb.hidden = false; const lab = eb.querySelector('label'); if (lab) lab.textContent = tr(mat ? 'تاريخ الوضع أو تاريخه المرجح في التقرير الطبي' : 'تاريخ الواقعة (الزواج/الوفاة/الولادة)');
-b.textContent = LV_FIX[s] ? tr(LV_FIX[s]) : ''; b.hidden = !LV_FIX[s];
-if (ev && ['sub', 'from', 'event', 'kind'].includes(ev.target.name)) { if (['iddah', 'iddahn'].includes(s)) g('from').value = g('event').value; const to = HT75.leaveEnd(s, g('from').value, mat ? null : g('event').value); if (to) { g('to').value = to; } } };
-g('event').closest('[data-k]').insertAdjacentHTML('afterend', '<div class="wide"><p class="small" id="lvfx" style="margin:0" hidden></p></div>');
-D.addEventListener('change', fill); fill();
-}
 async function resignDeal(r) {
 if (r.kind !== 'resign' || !isHR()) return ''; const [c] = await db.get('contracts', { employee_id: 'eq.' + r.employee_id, status: 'eq.active', order: 'start_date.desc', limit: 1 }).catch(() => []), was = ((r.payload || {}).notice_deal || {}).agreed;
 if (c && c.contract_type === 'fixed') return `<p class="small muted">${esc(tr('عقد محدد المدة: ينتهي بقبول الاستقالة ولا مهلة إشعار لها (م2، م79 مكرر).'))}</p>`;

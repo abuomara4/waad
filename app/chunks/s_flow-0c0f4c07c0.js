@@ -1,44 +1,5 @@
 void 's';
 const TT_ST = { approved: 'بانتظار الصرف', issued: 'صُرفت', cancelled: 'ملغاة' };
-const ttSt = t => t.status === 'cancelled' ? 'ملغاة' : t.mode === 'cash' ? (t.status === 'issued' ? 'صُرف البدل' : 'بانتظار صرف البدل من المالية') : t.status === 'issued' ? 'سُلّمت التذكرة' : 'بانتظار إرفاق التذكرة من الموارد البشرية';
-const ttCls = t => t.status === 'issued' ? 'ok' : t.status === 'cancelled' ? '' : 'wait';
-const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} · ${esc(uN(f.name))}</button>`).join(' ');
-async function openTravelFile(id) {
-const w = window.open('', '_blank');
-try { const a = await fileBytes('travel_files', id);
-const url = URL.createObjectURL(new Blob([a.u], { type: /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(a.mime) ? a.mime : 'application/octet-stream' })); if (w) w.location = url; else location.href = url;
-} catch (er) { if (w) w.close(); toast(er.message); }
-}
-const bindTravelFiles = root => $$('[data-tfile]', root).forEach(b => b.onclick = () => openTravelFile(b.dataset.tfile));
-const VZ_ST = { requested: 'بانتظار الإصدار', issued: 'صدرت', returned: 'عاد', not_returned: 'لم يعد', cancelled: 'ملغاة' };
-const VZ_T = { single: 'خروج وعودة مفردة', multiple: 'خروج وعودة متعددة' };
-const TM = { ticket: 'تذكرة تحجزها المنشأة', cash: 'بدل نقدي' };
-function journeyHtml(r, tl, acts) {
-if (!tl) return `<p class="small muted">${esc(tr('مسار الاعتماد'))}: ${r.route.map(s => esc(tr(STEP[s]))).join(' ← ')}</p>`;
-const ic = { done: ['✓', 'ok'], current: ['◀', 'info'], rejected: ['✗', 'bad'], cancelled: ['—', 'muted'], skipped: ['○', 'muted'], waiting: ['○', 'muted'] };
-const nm = s => (LANG === 'en' && s.by_en) || s.by;
-const rows = [`<li class="jr"><span class="jd ok">●</span><div><b>${esc(tr('أُرسل الطلب'))}</b> ${fdt(tl.submitted_at)}</div></li>`]
-.concat(tl.steps.map(s => { const [i, c] = ic[s.state] || ic.waiting;
-return `<li class="jr ${s.state}"><span class="jd ${c}">${i}</span><div><b>${esc(tr(STEP[s.step] || s.step))}</b>
-        ${s.state === 'done' ? ` · ${esc(tr('اعتمده'))} ${esc(nm(s) || '')} ${fdt(s.at)}` : s.state === 'rejected' ? ` · <span class="bad">${esc(tr('رفضه'))} ${esc(nm(s) || '')}</span> ${fdt(s.at)}`
-: s.state === 'current' ? ` · <span class="${s.overdue ? 'bad' : 'muted'}">${esc(tr('بانتظاره'))} ${esc(waitTxt(s.since))}${s.overdue ? ' · ' + esc(tr('تجاوز المهلة')) + ' (' + tl.sla_days + ' ' + esc(tr('يوم')) + ')' : ''}</span>`
-: s.state === 'waiting' ? ` <span class="muted small">${esc(tr('لم يصل بعد'))}</span>` : ''}
-        ${s.note ? `<div class="small">${esc(uN(s.note))}</div>` : ''}</div></li>`; }))
-.concat(r.status === 'approved' && tl.decided_at ? [`<li class="jr"><span class="jd ok">★</span><div><b>${esc(tr('اعتُمد الطلب نهائيا'))}</b> ${fdt(tl.decided_at)}</div></li>`] : [])
-.concat(r.status === 'cancelled' ? [`<li class="jr"><span class="jd muted">—</span><div><b>${esc(tr('ألغاه الموظف'))}</b> ${fdt(tl.decided_at)}</div></li>`] : [])
-.concat((acts || []).filter(a => a.action === 'attached').map(a => `<li class="jr"><span class="jd muted">+</span><div>${esc(tr('أُرفق مستند'))} ${fdt(a.at)}</div></li>`));
-return `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc(tr('مسار الطلب'))}</b><ul class="journey">${rows.join('')}</ul></div>`;
-}
-function travelBox(r, tl) {
-const p = r.payload || {}, t = tl && tl.ticket, v = tl && tl.visa;
-if (!t && !v && !p.ticket && !p.visa) return '';
-const tk = t ? `${esc(tr(TM[t.mode]))} · ${esc(tr('المسافرون'))} <span class="num">${t.persons}</span> · ${badgeT(ttSt(t), ttCls(t))}${t.mode === 'cash' && t.amount != null ? ' · <span class="num">' + money(t.amount) + '</span>' : ''}${t.ref ? ' · ' + esc(tr('رقم الحجز')) + ' <span class="num">' + esc(t.ref) + '</span>' : ''}${(t.files || []).length ? '<div class="row" style="margin-top:6px">' + tfBtns(t.files) + '</div>' : ''}`
-: p.ticket ? `${esc(tr(TM[p.ticket.mode]))} · ${esc(tr('المسافرون'))} <span class="num">${p.ticket.persons}</span>` : '';
-const vz = v ? `${esc(tr(VZ_T[v.visa_type]))} · ${badgeT(v.status === 'requested' ? 'بانتظار إرفاق التأشيرة من الموارد البشرية' : VZ_ST[v.status], v.status === 'returned' ? 'ok' : v.status === 'not_returned' ? 'bad' : v.status === 'cancelled' ? '' : v.status === 'issued' ? 'ok' : 'wait')}${v.visa_no ? ' · ' + esc(tr('رقم التأشيرة')) + ' <span class="num">' + esc(v.visa_no) + '</span>' : ''}${v.expires_on ? ' · ' + esc(tr('آخر موعد للعودة')) + ' ' + fdate(v.expires_on) : ''}${v.returned_on ? ' · ' + esc(tr('عاد في')) + ' ' + fdate(v.returned_on) : ''}${(v.files || []).length ? '<div class="row" style="margin-top:6px">' + tfBtns(v.files) + '</div>' : ''}`
-: p.visa ? esc(tr(VZ_T[p.visa.type])) : '';
-return `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc(tr('السفر'))}</b>${tk ? `<div class="small" style="margin-top:4px">${esc(tr('التذكرة'))}: ${tk}</div>` : ''}${vz ? `<div class="small" style="margin-top:4px">${esc(tr('التأشيرة'))}: ${vz}</div>` : ''}</div>`;
-}
-const badgeT = (t, c) => `<span class="badge ${c || ''}">${esc(tr(t))}</span>`;
 const WF_KINDS = ['leave', 'permit', 'punch', 'advance', 'expense', 'purchase', 'trip', 'cert', 'update', 'ticket', 'visa', 'resign', 'settle', 'overtime', 'remote', 'move'];
 const DEF_ROUTE = { leave: 'mphg', permit: 'mp', cert: 'p', punch: 'mp', advance: 'mphfg', resign: 'mphgf', settle: 'phfg', expense: 'mfg', ticket: 'mphf', visa: 'mph', update: 'p', purchase: 'mfg', trip: 'mpf', overtime: 'mp', remote: 'mp', move: 'mphfg' };
 VIEWS['#/workflows'] = async page => {

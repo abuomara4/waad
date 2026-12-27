@@ -140,60 +140,6 @@ const comments = ['peer', 'report'].flatMap(k => (s[k] && s[k].comments) || []);
 return `<div class="card" style="margin-top:12px"><b>${esc(tr('تقييم 360'))}</b><div class="tw"><table><thead><tr><th></th>${FB_C.map(([, t]) => `<th class="r small">${esc(tr(t))}</th>`).join('')}</tr></thead><tbody>${['self', 'peer', 'report'].map(row).join('')}</tbody></table></div>
     ${comments.length ? `<ul class="small">${comments.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}<p class="muted small">${esc(tr('متوسط الزملاء والفريق يظهر من رأيين فأكثر، وبدون أسماء.'))}</p></div>`;
 }
-async function careersLinkDialog() {
-const tok = await db.rpc('careers_link_get', { p_company: S.cid }), pg = await db.rpc('careers_page_get', { p_company: S.cid }).catch(() => null) || {}, cf = pg.cfg || {}, ops = await db.get('job_openings', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,public' }).catch(() => []), shown = ops.filter(o => o.public).length;
-const url = location.origin + location.pathname + (pg.slug ? '#/jobs/' + pg.slug : '#/careers/' + tok);
-const m = modal(tr('صفحة الوظائف'), `<p class="small" style="margin-top:0">${esc(tr('رابط عام لمنشأتك يعرض الوظائف التي فعّلت لها «تظهر في صفحة الوظائف». انشره في موقعك أو حساباتك، والمتقدمون يصلون مباشرة إلى قائمة المرشحين.'))}</p>${shown < ops.length || !ops.length ? `<div class="note small" id="crn">${esc(tr(shown ? 'وظائف مفتوحة لا تظهر في الصفحة' : 'لا تعرض الصفحة أي وظيفة الآن'))}${ops.length ? ` · <span class="num">${ops.length - shown}</span>` : ''}. ${esc(tr('افتح الوظيفة وفعّل «تظهر في صفحة الوظائف العامة».'))}</div>` : ''}
-    <input id="curl" readonly dir="ltr" value="${esc(url)}"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="ccp">${esc(tr('نسخ الرابط'))}</button>
-    <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a><button type="button" class="btn sm" id="cnew">${esc(tr('رابط جديد (يلغي القديم)'))}</button></div>
-    <details style="margin-top:12px"${pg.slug ? '' : ' open'}><summary><b>${esc(tr('رابط مختصر وهوية المنشأة'))}</b></summary><fieldset id="cpf" class="fg" style="margin-top:8px;border:0;padding:0;min-width:0">
-      ${field('الاسم المختصر في الرابط (بالإنجليزية)', inp('slug', pg.slug || '', 'dir="ltr" placeholder="my-company" maxlength="40" pattern="[a-z][a-z0-9-]{2,39}"'))}${field('لون المنشأة', `<input type="color" name="color" value="${esc(cf.color || '#217FE1')}">`)}
-      ${field('موقع المنشأة', inp('website', cf.website || '', 'dir="ltr" placeholder="https://"'))}<div></div>
-      ${field('عن المنشأة', `<textarea name="about" rows="3" maxlength="1500">${esc(cf.about || '')}</textarea>`, 'wide')}${field('About (English)', `<textarea name="about_en" rows="2" maxlength="1500" dir="ltr">${esc(cf.about_en || '')}</textarea>`, 'wide')}
-      ${field('لماذا تعمل معنا (المزايا)', `<textarea name="benefits" rows="3" maxlength="1500">${esc(cf.benefits || '')}</textarea>`, 'wide')}${field('Why join us (English)', `<textarea name="benefits_en" rows="2" maxlength="1500" dir="ltr">${esc(cf.benefits_en || '')}</textarea>`, 'wide')}
-      <div class="wide"><button type="button" class="btn pri" id="cpfs">${esc(tr('حفظ'))}</button></div></fieldset>
-      <p class="muted small">${esc(tr('الشعار من إعدادات المنشأة. الرابط على نطاق وعد الحالي حتى يُربط نطاق خاص.'))}</p></details>`, { ok: 'تم' });
-$('#cpfs', m).onclick = async () => { const f = formData($('#cpf', m));
-try { await db.rpc('careers_page_set', { p_company: S.cid, p_slug: f.slug || null, p_cfg: { color: f.color, website: f.website, about: f.about, about_en: f.about_en, benefits: f.benefits, benefits_en: f.benefits_en } }); toast(tr('تم الحفظ')); $('#dlg').close(); careersLinkDialog(); } catch (e) { toast(e.message); } };
-$('#ccp', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast(tr('نُسخ الرابط')); };
-$('#cnew', m).onclick = async () => { await db.rpc('careers_link_get', { p_company: S.cid, p_new: true }); $('#dlg').close(); careersLinkDialog(); };
-}
-const CAND_MSG = { interview: 'دعوة مقابلة', offer: 'عرض وظيفي', docs: 'طلب مستندات', regret: 'اعتذار', general: 'رسالة عامة' };
-function candidateText(c, o, k, lang, x) {
-const T = s => lang === 'en' ? trTo(s) : s, en = lang === 'en', name = (en && c.full_name_en) || c.full_name, job = (en && o.title_en) || o.title, co = (en && S.company.name_en) || S.company.name, loc = en ? 'en-GB' : 'ar-SA-u-ca-gregory';
-const hi = `${T('السلام عليكم')} ${name}${en ? ',' : '،'}\n`, bye = `\n\n${T('مع التحية')}\n${T('الموارد البشرية')} · ${co}`, day = v => new Date(v).toLocaleDateString(loc, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-if (k === 'interview') {
-const ty = c.interview_type, label = T({ onsite: 'مقابلة شخصية', remote: 'مقابلة عن بعد', phone: 'مقابلة هاتفية' }[ty] || 'مقابلة'), dt = c.interview_at ? new Date(c.interview_at) : null, L = [];
-L.push(dt ? `${T('الموعد')}: ${day(dt)} ${T('الساعة')} ${dt.toLocaleTimeString(en ? 'en-GB' : 'ar-SA', { hour: '2-digit', minute: '2-digit' })}` : T('سنؤكد لك موعد المقابلة قريبا.'));
-if (ty === 'onsite') { L.push(c.interview_place ? `${T('المكان')}: ${c.interview_place}` : T('سنرسل لك عنوان المقابلة.'), T('نرجو إحضار الهوية ونسخة من السيرة الذاتية.')); }
-else if (ty === 'remote') { L.push(c.interview_link ? `${T('رابط المقابلة')}: ${c.interview_link}` : T('سنرسل لك رابط المقابلة.'), T('نرجو الدخول قبل الموعد بخمس دقائق والتأكد من الكاميرا والصوت.')); }
-else if (ty === 'phone') { L.push(`${T('سنتصل بك على الرقم')}: ${c.phone || ''}`, T('نرجو أن تكون في مكان هادئ وقت المكالمة.')); }
-else { if (c.interview_link) L.push(`${T('رابط المقابلة')}: ${c.interview_link}`); if (c.interview_place) L.push(`${T('المكان')}: ${c.interview_place}`); }
-return { s: `${T('دعوة')} ${label} · ${job} · ${co}`, b: `${hi}${T('يسرّنا دعوتك إلى')} ${label} ${T('لوظيفة')} «${job}» ${T('في')} ${co}.\n${L.join('\n')}\n${T('نرجو تأكيد حضورك بالرد على هذه الرسالة.')}${bye}` };
-}
-if (k === 'offer') { const L = [x.salary ? `${T('الراتب الشهري')}: ${money(x.salary)}` : '', x.start ? `${T('تاريخ المباشرة')}: ${day(x.start)}` : '', x.until ? `${T('نرجو الرد قبل')}: ${day(x.until)}` : ''].filter(Boolean);
-return { s: `${T('عرض وظيفي')} · ${job} · ${co}`, b: `${hi}${T('يسرّنا أن نقدم لك عرضا وظيفيا لوظيفة')} «${job}» ${T('في')} ${co}.${L.length ? '\n' + L.join('\n') : ''}\n${T('يخضع العرض لاستكمال المتطلبات وتوقيع العقد. نرجو إبلاغنا بقرارك بالرد على هذه الرسالة.')}${bye}` }; }
-if (k === 'docs') return { s: `${T('طلب مستندات')} · ${job} · ${co}`, b: `${hi}${T('لاستكمال طلبك لوظيفة')} «${job}»${en ? ',' : '،'} ${T('نرجو تزويدنا بنسخة من الهوية والمؤهلات وشهادات الخبرة.')}${bye}` };
-if (k === 'regret') return { s: `${T('بشأن طلبك لوظيفة')} ${job} · ${co}`, b: `${hi}${T('نشكرك على اهتمامك بوظيفة')} «${job}» ${T('في')} ${co}. ${T('بعد دراسة الطلبات قررنا عدم المضي في طلبك حاليا، ونتمنى لك التوفيق.')}${bye}` };
-return { s: `${job} · ${co}`, b: `${hi}\n${bye}` };
-}
-function candidateMessage(c, o) {
-const def = c.stage === 'offer' ? 'offer' : c.stage === 'rejected' ? 'regret' : c.stage === 'interview' || c.interview_at ? 'interview' : c.stage === 'screening' ? 'docs' : 'general', wa = waPhone(c.phone);
-const m = modal(tr('مراسلة المرشح') + ' · ' + uT(c.full_name), `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
-    <div class="fg">${field('نوع الرسالة', `<select id="cmk">${Object.keys(CAND_MSG).map(k => opt(k, tr(CAND_MSG[k]), def)).join('')}</select>`)}${field('لغة الرسالة', `<select id="cml">${opt('ar', 'العربية', LANG)}${opt('en', 'English', LANG)}</select>`)}
-      <div class="wide fg" id="cmo" style="margin:0">${field('الراتب المعروض', '<input id="cms" type="number" min="0" step="0.01">')}${field('تاريخ المباشرة', '<input id="cmd" type="date">')}${field('آخر موعد للرد', '<input id="cmu" type="date">')}</div>
-      ${field('عنوان البريد', '<input id="cmt" maxlength="200">', 'wide')}${field('نص الرسالة', '<textarea id="ivm" rows="9"></textarea>', 'wide')}</div><div id="cmn"></div>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn wa" id="cww" target="_blank" rel="noopener">${esc(tr('إرسال واتساب'))}</a><a class="btn" id="cmg" target="_blank" rel="noopener">Gmail</a><a class="btn" id="cmo365" target="_blank" rel="noopener">Outlook</a><a class="btn" id="cma">${esc(tr('تطبيق البريد'))}</a><button type="button" class="btn" id="ivc">${esc(tr('نسخ'))}</button></div>`, { ok: 'تم', wide: true });
-const links = () => { const s = $('#cmt', m).value, b = $('#ivm', m).value, q = encodeURIComponent, to = c.email || '';
-$('#cww', m).href = 'https://wa.me/' + wa + '?text=' + q(b); $('#cww', m).hidden = !wa;
-$('#cmg', m).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(s)}&body=${q(b)}`; $('#cmo365', m).href = `https://outlook.office.com/mail/deeplink/compose?to=${q(to)}&subject=${q(s)}&body=${q(b)}`; $('#cma', m).href = `mailto:${q(to)}?subject=${q(s)}&body=${q(b)}`;
-['#cmg', '#cmo365', '#cma'].forEach(x => $(x, m).hidden = !to); };
-const fill = () => { const k = $('#cmk', m).value, t = candidateText(c, o, k, $('#cml', m).value, { salary: +$('#cms', m).value || 0, start: $('#cmd', m).value, until: $('#cmu', m).value }); $('#cmo', m).hidden = k !== 'offer'; $('#cmt', m).value = t.s; $('#ivm', m).value = t.b;
-const miss = []; if (!wa) miss.push(tr('لا يوجد رقم جوال صالح للمرشح')); if (!c.email) miss.push(tr('لا يوجد بريد للمرشح')); if (k === 'interview' && !c.interview_at) miss.push(tr('لم يُحدد موعد المقابلة')); if (k === 'interview' && !c.interview_type) miss.push(tr('لم يُحدد نوع المقابلة')); if (k === 'interview' && c.interview_type === 'remote' && !c.interview_link) miss.push(tr('لا يوجد رابط للمقابلة')); if (k === 'interview' && c.interview_type === 'onsite' && !c.interview_place) miss.push(tr('لا يوجد مكان للمقابلة'));
-$('#cmn', m).innerHTML = miss.length ? `<div class="note warn small">${miss.map(esc).join(' · ')}</div>` : ''; links(); };
-['#cmk', '#cml', '#cms', '#cmd', '#cmu'].forEach(x => $(x, m).addEventListener('change', fill)); $('#cmt', m).oninput = links; $('#ivm', m).oninput = links; fill();
-$('#ivc', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#ivm', m).value); toast(tr('نُسخ')); };
-}
 const ANN_URL_MAX = { gmail: 7000, outlook: 7000, mail: 1900 }, ANN_BATCH = 50, ANN_WA_MAX = 900;
 function annMailUrl(kind, from, bcc, subject, body) {
 const q = encodeURIComponent, b = bcc.join(',');
