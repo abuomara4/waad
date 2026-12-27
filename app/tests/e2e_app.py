@@ -3412,7 +3412,7 @@ with sync_playwright() as pw:
     ok('9,825.00' in sp.inner_text('#tnet .tout'), 'website tools: net salary = 10,800 gross minus 975 GOSI')
     kdir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'site'))
     sp.goto('file://' + kdir + '/knowledge.html'); sp.wait_for_selector('.kn-tile')
-    ok(sp.locator('.kn-tile').count() == 7 and sp.locator('header a[href="knowledge.html"]').count() == 1, 'website knowledge: the hub links blog, policies, job descriptions, glossary, tools, regulation news and updates')
+    ok(sp.locator('.kn-tile').count() == 8 and sp.locator('.kn-tile[href="dates-2027.html"]').count() == 1 and sp.locator('header a[href="knowledge.html"]').count() == 1, 'website knowledge: the hub links blog, policies, job descriptions, glossary, tools, regulation news, updates and the dates of the year')
     sp.goto('file://' + kdir + '/blog.html'); sp.wait_for_selector('.kn-tile'); n_art = sp.locator('.kn-tile').count()
     sp.goto('file://' + kdir + '/blog-end-of-service.html'); sp.wait_for_selector('.kn-art h2')
     ok(n_art >= 25 and 'المادة 84' in sp.inner_text('.kn-art') and '45,000' in sp.inner_text('.kn-art'), 'website guides: 25+ articles cited to the Labor Law, with worked examples')
