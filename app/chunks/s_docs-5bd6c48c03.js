@@ -262,6 +262,11 @@ const CON_IMPORT_COLS = [
 ['monthly_paid', 'الأجر (شهري/غير شهري)', 'pay|monthly|monthly_paid|الاجر'],
 ['renewal_clause', 'شرط تجديد تلقائي (نعم/لا)', 'auto renewal|renewal clause|renewal_clause|تجديد تلقائي'],
 ['notes', 'ملاحظات', 'notes|note|ملاحظة']];
+const DOC_TYPE_IN = { iqama: 'iqama|اقامة|الاقامة|هوية مقيم|residence|residence permit|resident id', national_id: 'national_id|national id|هوية|الهوية|الهوية الوطنية|هوية وطنية|id',
+passport: 'passport|جواز|جواز السفر|جواز سفر', work_permit: 'work_permit|work permit|رخصة العمل|رخصة عمل', health: 'health|health certificate|الشهادة الصحية|شهادة صحية',
+driving: 'driving|driving license|driving licence|رخصة القيادة|رخصة قيادة', other: 'other|اخرى|مستند اخر|مستند آخر|آخر|اخر' };
+const docTypeOf = v => { const n = normHead(v); if (!n) return ''; for (const [k, a] of Object.entries(DOC_TYPE_IN)) if (a.split('|').some(x => normHead(x) === n) || normHead(DOC_T[k]) === n || normHead(trTo(DOC_T[k])) === n) return k; return '?'; };
+const yesNo = v => { const n = normHead(v); return !n ? '' : /^(نعم|yes|y|true|1|شهري|monthly|محدد المدة|محدد|fixed|fixed-term|fixed term|limited)$/.test(n) ? 'true' : /^(لا|no|n|false|0|غير شهري|not monthly|non-monthly|non monthly|غير محدد المدة|غير محدد|indefinite|indefinite-term|open-ended|open ended|unlimited)$/.test(n) ? 'false' : '?'; };
 async function readSheetFile(file) {
 const buf = await file.arrayBuffer();
 const rows = /\.csv$/i.test(file.name) ? readCsv(new TextDecoder().decode(buf)) : await readXlsx(buf);

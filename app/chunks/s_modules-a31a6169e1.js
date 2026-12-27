@@ -351,6 +351,7 @@ if ($('#ntp', page)) $('#ntp', page).onclick = () => form(null);
 if (edit) bindRows(page, rows, form);
 };
 const REP_P = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة']];
+const repKpi = (t, v, cls = '', sub = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div>${sub ? `<div class="muted small">${sub}</div>` : ''}</div>`;
 const repPct = v => v == null ? '—' : `<span class="num ${n0(v) >= 100 ? 'ok' : n0(v) < 50 ? 'bad' : ''}">${n0(v)}%</span>`;
 function repTargetDlg(emp, name, after) {
 const mo = today().slice(0, 7);

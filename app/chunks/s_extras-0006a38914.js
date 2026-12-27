@@ -80,6 +80,7 @@ if (pc === false) { $('#pln', page).remove(); $('.head', page).insertAdjacentHTM
 $('#pln', page).onclick = () => edit(null);
 bindRows(page, lists, l => edit(l));
 };
+const PL_CACHE = new Map(); let PL_HAS = null;
 async function listPriceFor(party, item, qty) {
 if (!party || !item) return null;
 if (PL_HAS === null || PL_HAS.cid !== S.cid || Date.now() - PL_HAS.at > 60000) { PL_CACHE.clear(); PL_HAS = { cid: S.cid, at: Date.now(), v: (await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id', limit: 1 }).catch(() => [])).length > 0,

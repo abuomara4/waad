@@ -1,4 +1,12 @@
 void 's';
+const soExpired = o => o.kind === 'quote' && o.status === 'open' && o.valid_until < today();
+const soBadge = (o, p) => {
+if (soExpired(o)) return '<span class="badge bad">منتهي</span>';
+if (o.kind === 'order' && o.status === 'closed' && !o.reason && p && n0(p.d) < n0(p.q)) return `<span class="badge wait">${esc(tr('مفوتر، بانتظار التسليم'))}</span>`;
+const m = { open: [o.kind === 'quote' ? 'مفتوح' : 'قيد التنفيذ', 'wait'], accepted: ['مقبول', 'ok'], rejected: ['مرفوض', 'bad'], converted: ['حُوّل إلى أمر بيع', 'ok'],
+closed: [o.reason ? 'مغلق' : 'مكتمل', o.reason ? '' : 'ok'], cancelled: ['ملغى', ''] }[o.status] || [o.status, ''];
+return `<span class="badge ${m[1]}">${esc(m[0])}</span>`;
+};
 const soNet = (price, disc) => r2(n0(price) * (1 - n0(disc) / 100));
 async function soLookups() {
 const [parties, items] = await Promise.all([can('sales') ? db.get('parties', Object.assign(C(), { kind: 'eq.customer', order: 'name' })) : [], db.get('items', Object.assign(C(), { order: 'code' }))]);

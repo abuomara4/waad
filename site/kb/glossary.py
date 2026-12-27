@@ -89,7 +89,7 @@ GROUPS = [
   ('سند الاستلام', 'Goods receipt', 'مستند يثبت استلام البضاعة وكميتها وحالتها.', 'A document proving goods were received, how many and in what condition.'),
   ('المطابقة الثلاثية', 'Three-way match', 'مطابقة فاتورة المورد مع أمر الشراء وسند الاستلام قبل السداد.', 'Matching a supplier bill with the PO and goods receipt before paying.'),
   ('تقييم الموردين', 'Supplier rating', 'قياس الموردين في الجودة والسعر والالتزام بالمواعيد.', 'Scoring suppliers on quality, price and timeliness.'),
-  ('مدة التوريد', 'Lead time', 'المدة من طلب الشراء حتى الاستلام.', 'The time from order to receipt.')]),
+  ('مدة التوريد', 'Lead time', 'المدة من طلب الشراء حتى الاستلام.', 'The time from the purchase request to receipt.')]),
  ('stock', 'المخزون والمستودعات', 'Inventory and warehouses', [
   ('الصنف', 'Item', 'سلعة أو خدمة تشترى أو تباع أو تخزن.', 'A good or service bought, sold or stocked.'),
   ('وحدة القياس', 'Unit of measure', 'الوحدة التي يعد بها الصنف كالحبة والكرتون والكيلو.', 'The unit an item is counted in, such as piece, carton or kilo.'),

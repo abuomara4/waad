@@ -4,6 +4,15 @@ const PRJ_BILLING = { fixed: 'مقطوعية (سعر ثابت)', hourly: 'زمن
 const TS_STATUS = { submitted: ['بانتظار الاعتماد', 'wait'], approved: ['معتمدة', 'ok'], rejected: ['مرفوضة', 'bad'] };
 const prjBadge = s => `<span class="badge ${s === 'active' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'on_hold' ? 'wait' : 'info'}">${esc(tr(PRJ_STATUS[s] || s))}</span>`;
 const prjPct = v => v == null ? '—' : `<span class="num">${(+v).toFixed(0)}%</span>`;
+const progBar = pg => { const a = n0(pg && pg.actual), p = pg && pg.planned;
+return `<div title="${esc(tr('الفعلي'))} ${a}% · ${esc(tr('المخطط'))} ${p == null ? '—' : p + '%'}" style="min-width:110px"><div style="height:7px;border-radius:4px;background:var(--line3);overflow:hidden"><div style="height:100%;width:${Math.min(a, 100)}%;background:${p != null && a + 10 < p ? 'var(--bad)' : 'var(--ok,#16a34a)'}"></div></div>
+    ${p == null ? '' : `<div style="height:3px;border-radius:2px;background:var(--line3);margin-top:2px;overflow:hidden"><div style="height:100%;width:${Math.min(p, 100)}%;background:var(--muted)"></div></div>`}<div class="small muted num">${a}%${p == null ? '' : ' / ' + p + '%'}</div></div>`; };
+const prjFlags = (r, p) => { const f = [], a = n0(r.progress && r.progress.actual), pl = r.progress && r.progress.planned;
+if (pl != null && a + 10 < pl) f.push(`<span class="badge bad">${esc(tr('متأخر عن الخطة'))}</span>`);
+const cost = n0(r.cost) + n0(r.unposted_labor);
+if (n0(r.cost_budget) > 0 && cost > n0(r.cost_budget) * Math.max(a, 1) / 100 + 0.01 && a < 100 && cost > 0) f.push(`<span class="badge wait">${esc(tr('التكلفة أسرع من الإنجاز'))}</span>`);
+if (n0(r.cost_budget) > 0 && cost > n0(r.cost_budget)) f.push(`<span class="badge bad">${esc(tr('تجاوز موازنة التكلفة'))}</span>`);
+return f.join(' '); };
 VIEWS['#/projects'] = async (page, arg) => {
 if (!prjOffice() && !S.myPM) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
 if (arg) return projectView(page, arg);

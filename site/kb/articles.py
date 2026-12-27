@@ -148,7 +148,7 @@ ARTICLES = [
   sar='مدد الإجازات الخاصة بأجر كامل كما حددها النظام بعد تعديلاته.', sen='The fully paid special leaves as set by the amended law.',
   body=[('الزواج والوفاة', 'Marriage and bereavement',
          'للعامل إجازة بأجر كامل خمسة أيام عند زواجه، أو عند وفاة زوجه أو أحد أصوله أو فروعه، وثلاثة أيام عند وفاة أخيه أو أخته، تحسب من تاريخ الواقعة (المادة 113).',
-         'Five fully paid days on marriage or the death of a spouse, parent or child, and three days on the death of a sibling, counted from the event (Article 113).'),
+         'Five fully paid days on marriage or the death of a spouse or of any ascendant or descendant (parents, grandparents, children, grandchildren), and three days on the death of a sibling, counted from the event (Article 113).'),
         ('المولود', 'A new baby',
          'للعامل ثلاثة أيام بأجر كامل عند ولادة مولود له، خلال سبعة أيام من تاريخ الولادة، ولصاحب العمل طلب الوثائق المؤيدة (المادة 113).',
          'Three fully paid days on the birth of a child, within seven days of the birth; the employer may ask for supporting documents (Article 113).'),

@@ -290,6 +290,11 @@ headcount: ['عدد الموظفين', 'n', 1], new_hires: ['المعيّنون 
 open_tickets: ['تذاكر مفتوحة', 'n', 1], sales_by_month: ['المبيعات شهريا', 'rows'], top_customers: ['أكبر العملاء', 'rows'], top_items: ['الأصناف الأكثر مبيعا', 'rows'], headcount_by_dept: ['الموظفون حسب الإدارة', 'rowsn', 1],
 
 net_sales: ['صافي المبيعات بعد المرتجعات', 'money'], profit: ['صافي الربح', 'money'], payroll: ['تكلفة الرواتب', 'money'], saudization: ['نسبة نطاقات الموزونة', 'pct', 1] };
+const DBL = (m, f, t) => { const q = 'from=' + f + '&to=' + t;
+return ({ sales: '#/sales?' + q, net_sales: '#/sales?' + q, sales_by_month: '#/sales?' + q, purchases: '#/purchases?' + q, collections: '#/payments', payments_out: '#/payments',
+expenses: '#/reports?r=is&' + q, profit: '#/reports?r=is&' + q, receivables: '#/reports?r=ar', payables: '#/reports?r=ap', cash: '#/reports?r=ledger&code=1120&' + q, overdue: '#/dunning',
+headcount: '#/employees', new_hires: '#/employees', headcount_by_dept: '#/employees', on_leave_today: '#/leavecal', stock_value: '#/items', low_stock: '#/items', top_items: '#/items',
+open_tickets: '#/tickets', top_customers: '#/parties/customer', payroll: '#/payroll', saudization: '#/nitaqat' })[m] || ''; };
 const DBP = { month: 'هذا الشهر', quarter: 'هذا الربع', year: 'هذه السنة', last30: 'آخر 30 يوما', last365: 'آخر 12 شهرا' };
 function dpRange(p) { const t = new Date(today()); const iso = d => d.toISOString().slice(0, 10);
 if (p === 'quarter') return [iso(new Date(Date.UTC(t.getUTCFullYear(), Math.floor(t.getUTCMonth() / 3) * 3, 1))), today()];

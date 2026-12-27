@@ -20,11 +20,13 @@ def slim(src):
     for a, b, how in cut: out += [src[at:a], how]; at = b
     return ''.join(out) + src[at:]
 
-def statements(src, cut=None):
-    """[text] of the top-level statements: a new one starts at a line whose first column holds code, outside every bracket and template."""
+def statements(src, cut=None, names=None):
+    """[text] of the top-level statements: a new one starts at a line whose first column holds code, outside every bracket and template,
+    or after a «;» (or a «}» and a declaring word) further along the same line. names, when given, gets (place, name) of everything declared."""
     out, cur, depth, i, n, tpl = [], [], 0, 0, len(src), []
     line_start = True; prev = ''; start = 0
-    marks = []
+    marks = []; want = False   # want: the next word is a name being declared
+    KEY = {'const', 'let', 'var', 'function', 'class', 'async'}; last = ''; kind = ''
     while i < n:
         c = src[i]
         if line_start:
@@ -72,8 +74,26 @@ def statements(src, cut=None):
             prev = 'v'; continue
         m = WORD.match(src, i)
         if m:
-            prev = 'k' if m.group(0) in ('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'await', 'yield') else 'v'; i = m.end(); continue
+            w = m.group(0)
+            if depth == 0 and not tpl:
+                if w in KEY and last == '}' and (not marks or marks[-1] != i): marks.append(i); kind = ''
+                if marks and marks[-1] == i: kind = w if w in KEY else ''
+                elif kind == 'async' and w == 'function': kind = 'function'
+                elif want or (kind in ('const', 'let', 'var', 'function', 'class') and last in KEY):
+                    if names is not None: names.append((i, w))
+                    if kind in ('function', 'class'): kind = 'done'
+                want = False
+            last = w
+            prev = 'k' if w in ('return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'await', 'yield') else 'v'; i = m.end(); continue
         if c.isdigit(): prev = 'v'; i += 1; continue
+        if depth == 0 and not tpl:
+            want = c == ',' and kind in ('const', 'let', 'var')
+            if c in '{[' and last in ('const', 'let', 'var') and names is not None: names.append((i, None))   # taken apart: { a, b } = …
+            if c == ';':
+                j = i + 1
+                while j < n and src[j] in ' \t': j += 1
+                if j < n and src[j] not in '\r\n' and src[j:j + 2] not in ('//', '/*'): marks.append(j)
+        last = c
         if c in '([{': depth += 1; prev = '('
         elif c in ')]}': depth -= 1; prev = 'v'
         else: prev = '('
@@ -88,7 +108,7 @@ def split(files, movable, first=()):
     """files {name: source} of the page and everything loaded with it; movable = the names that may be cut.
     -> {name: (what stays, what moves, [screens], [stand-ins])} for the files worth cutting"""
     st = {f: statements(s) for f, s in files.items() if f in movable}   # from the file as written: its indentation tells where a statement goes on
-    files = {f: slim(s) for f, s in files.items()}   # words are read without the comments, and never by a pattern: «image/*» in a text opens no comment
+    files0 = files; files = {f: slim(s) for f, s in files.items()}   # words are read without the comments, and never by a pattern: «image/*» in a text opens no comment
     words = {f: set(WORD.findall(s)) for f, s in files.items()}
     code = '\n'.join(files.values())
     given = set(re.findall(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])', code))   # names some code assigns
@@ -98,13 +118,18 @@ def split(files, movable, first=()):
     out = {}
     for f in movable:
         S = st[f]; B = [slim(x).strip() for x in S]
-        names = [(DECL.match(b).group(1) if DECL.match(b) else None) for b in B]
-        # `const a = 1, b = 2;` at the top level: every name after a comma is not seen by DECL, so such a statement stays
-        multi = [bool(n and re.match(r'(?:const|let|var) ', b) and re.search(r"^(?:const|let|var) (?:\{|\[)|;\s*(?:const|let|var|function|async|class) ", b)) for n, b in zip(names, B)]
+        got = []; statements(files0[f], None, got); at, ends = 0, []
+        for x in S: at += len(x); ends.append(at)
+        own = [[] for _ in S]; k = 0
+        for pos, nm in got:
+            while pos >= ends[k]: k += 1
+            own[k].append(nm)
+        names = [(o[0] if o else None) for o in own]
+        multi = [None in o for o in own]   # { a, b } = … at the top level: stays
         other = {w for w in words[f] if uses[w] > 1}
         keep, stand = set(), {}
         W = [set(WORD.findall(b)) for b in B]
-        extra = [set(re.findall(r'[,\s]([A-Za-z_$][\w$]*) = ', b.split('\n')[0])) if n and re.match(r'(?:const|let|var) ', b) else set() for n, b in zip(names, B)]
+        extra = [set(o[1:]) - {None} for o in own]   # const a = 1, b = 2: every name after the first
         for i, b in enumerate(B):
             v = VIEW.match(b)
             if v:

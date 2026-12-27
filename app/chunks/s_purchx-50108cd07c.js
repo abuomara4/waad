@@ -1,5 +1,6 @@
 void 's';
 const linkUrl = (kind, t) => location.origin + location.pathname + '#/' + kind + '/' + t;
+const copyBtn = (url, d) => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(tr('نُسخ الرابط'))).catch(() => { const i = $('input[readonly]', d); if (i) i.select(); }); };
 const pxTabs = (base, tabs, cur) => `<div class="tabs">${tabs.map(([k, t, n]) => `<a class="tab ${k === cur ? 'on' : ''}" href="${base}/${k}">${esc(tr(t))}${n ? ` <span class="pill">${n}</span>` : ''}</a>`).join('')}</div>`;
 async function supFileUp(inputEl, kind) { const f = inputEl && inputEl.files && inputEl.files[0]; if (!f) return null; const a = await readAttachment(f); return { kind, name: a.name, mime: a.mime, data: a.data }; }
 VIEWS['#/supqual'] = async (page, arg) => {

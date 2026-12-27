@@ -65,6 +65,7 @@ $('#lchu').onclick = () => lawCallHang('ended');
 $('#lcmu').onclick = e => { const t = LCALL.stream && LCALL.stream.getAudioTracks()[0]; if (!t) return; t.enabled = !t.enabled; e.target.textContent = tr(t.enabled ? 'كتم الصوت' : 'إلغاء الكتم'); };
 if ($('#lccam')) $('#lccam').onclick = e => { const t = LCALL.stream && LCALL.stream.getVideoTracks()[0]; if (!t) return; t.enabled = !t.enabled; e.target.textContent = tr(t.enabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا'); };
 }
+const lawCallState = s => { const e = $('#lcst'); if (e) e.textContent = s; };
 async function lawMedia(kind) {
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(tr('هذا المتصفح لا يدعم المكالمات'));
 try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === 'video' ? { width: { ideal: 1280 }, height: { ideal: 720 } } : false }); }

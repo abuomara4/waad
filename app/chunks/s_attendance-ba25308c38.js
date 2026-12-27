@@ -1,4 +1,5 @@
 void 's';
+const spanMin = (a, b) => { if (!a || !b) return 0; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); const d = m(b) - m(a); return d <= 0 ? d + 1440 : d; };
 const lateCell = r => mins(r.late_min) + (n0(r.permit_min) ? ` <span class="small ok">(استئذان ${mins(r.permit_min)})</span>` : '');
 const shiftRow = x => ({ company_id: S.cid, name: x.name, name_en: x.name_en, start_time: x.start_time, end_time: x.end_time, break_min: x.break_min, ramadan_start: x.ramadan_start, ramadan_end: x.ramadan_end });
 async function shiftPick(v) { if (!String(v || '').startsWith('lib:')) return v; const x = shiftLibrary().find(l => l.id === v.slice(4)); if (!x) throw new Error(tr('اختر وردية واحدة على الأقل'));
@@ -157,6 +158,7 @@ ok: 'تحويل', onOk: async f => { await db.rpc('att_ot_to_comp', { p_att: r.a
 return d;
 }
 const holBranches = (brs, ids) => `<div class="wide" style="margin:8px 0"><b class="small">${esc(tr('الفروع التي تنطبق عليها العطلة (بلا اختيار = كل الفروع)'))}</b><div class="row" style="gap:10px;flex-wrap:wrap">${brs.map(b => `<label class="row small" style="gap:4px"><input type="checkbox" name="hb_${esc(b.id)}" style="width:auto"${(ids || []).includes(b.id) ? ' checked' : ''}> ${esc(brName(b))}</label>`).join('')}</div></div>`;
+const holPicked = (f, brs) => { const x = brs.filter(b => f['hb_' + b.id]).map(b => b.id); return x.length && x.length < brs.length ? x : null; };
 async function attSettings(box) {
 const hbr = await branchesList().catch(() => []);
 const [sites, shifts, hols] = await Promise.all([db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('holidays', { company_id: 'eq.' + S.cid, order: 'day.desc' })]);

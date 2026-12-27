@@ -105,6 +105,7 @@ return null;
 }
 const asNav = h => navItems().some(i => i.h === h);
 const asHRD = async () => (AS_HRD && Date.now() - AS_HRD.t < 60000 ? AS_HRD.d : (AS_HRD = { t: Date.now(), d: await db.rpc('hr_dashboard', { p_company: S.cid }) }).d);
+const asDT = k => { const a = (typeof DOC_T !== 'undefined' && DOC_T[k]) || k || ''; return aW(a, tr(a)); };
 const asNo = () => asCard({ text: aW('هذه المعلومة ليست ضمن صلاحيات حسابك. إن كنت تحتاجها فاطلبها من الموارد البشرية أو مالك المنشأة.', 'This is not within your account\'s permissions. If you need it, ask HR or the company owner.') });
 const asNums = q => [...String(q).replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0).replace(/(\d),(?=\d{3})/g, '$1')
 .matchAll(/(\d+(?:\.\d+)?)\s*([^\d\s]*)/g)].map(m => ({ v: +m[1], w: AE.norm(m[2] || '') }));
@@ -360,6 +361,10 @@ const rows = await db.rpc('assistant_misses', { p_company: S.cid }).catch(() => 
 modal(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'), `<p class="small muted">${esc(aW('آخر 90 يوما، دون أسماء من سألوا. أرسل ما يتكرر إلى فريق وعد ليضاف إلى رشيد.', 'The last 90 days, without who asked. Send what repeats to the Waad team so it is added to Rasheed.'))}</p>
     ${rows.length ? tbl([{ t: aW('السؤال', 'Question'), h: x => esc(x.q) }, { t: aW('مرات', 'Times'), r: 1, h: x => `<b class="num">${x.n}</b>` }, { t: aW('آخر مرة', 'Last'), h: x => fdate(saT(x.last_at).slice(0, 10)) }], rows) : `<p class="muted">${esc(aW('لا توجد أسئلة بعد.', 'No questions yet.'))}</p>`}`, { wide: true });
 }
+const asQN = s => String(s || '').toLowerCase().replace(/[ً-ْٰ]/g, '').replace(/[یىې]/g, 'ي').replace(/[ہۃةھ]/g, 'ه').replace(/ک/g, 'ك').replace(/ے/g, 'ي').replace(/[أإآ]/g, 'ا');
+const asQG = ws => { const lat = ws.filter(w => /^[a-z]/.test(w)), oth = ws.filter(w => !/^[a-z]/.test(w)).map(asQN);
+const re = [lat.length ? new RegExp('(^|[^a-z])(' + lat.join('|') + ')') : null, oth.length ? new RegExp('(' + oth.join('|') + ')') : null].filter(Boolean);
+return s => re.some(r => r.test(s)); };
 const AQ_MY = ['my', 'mine', 'net', 'میرا', 'میری', 'میرے', 'نیٹ', 'मेरा', 'मेरी', 'मेरे', 'नेट', 'ko', 'aking', 'akin', 'আমার', 'নেট', '我'];
 const AQ_LEAVE = ['leave', 'vacation', 'holiday', 'bakasyon', 'liban', 'day off', 'چھٹی', 'چھٹیاں', 'چھٹیوں', 'رخصت', 'छुट्टी', 'छुट्टियां', 'छुट्टियाँ', 'अवकाश', 'ছুটি', '假'];
 const AQ_HOW = ['how do', 'how to', 'how can', 'apply', 'request', 'file', 'paano', 'mag-apply', 'magapply', 'humingi', 'mag-file', 'magfile', 'کیسے', 'كيسي', 'درخواست', 'اپلائی', 'कैसे', 'आवेदन', 'अप्लाई', 'अनुरोध', 'কিভাবে', 'কীভাবে', 'আবেদন', '怎么', '如何', '申请', '请假'];

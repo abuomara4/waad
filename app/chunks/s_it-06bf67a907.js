@@ -39,6 +39,7 @@ const box = $('#itkbs', d); if (!box) return;
 box.innerHTML = rows.length ? `<div class="note"><b>${esc(tr('قد تجد الحل هنا قبل إرسال الطلب'))}</b>${itKbList(rows.slice(0, 5))}</div>` : '';
 $$('[data-kb]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); d.close(); itKbOpen(a.dataset.kb, () => toast(tr('سعدنا بحل مشكلتك'))); }); }, 400); });
 }
+const itFormK = (c, k) => { const f = ((c && c.fields) || []).find(x => x.key === k); return k === 'level' ? tr('المستوى') : k === 'days' ? tr('المدة بالأيام') : f ? uT(f.label) : k; };
 async function itTicketView(t) {
 const team = itTeam(), cats = t.form && t.catalog_id ? await db.get('it_catalog', { id: 'eq.' + t.catalog_id, select: 'id,fields' }).catch(() => []) : [];
 const [notes, tasks] = await Promise.all([db.get('it_ticket_notes', { ticket_id: 'eq.' + t.id, order: 'at' }).catch(() => []), db.get('it_ticket_tasks', { ticket_id: 'eq.' + t.id, order: 'sort' }).catch(() => [])]);

@@ -18,6 +18,8 @@ const CS_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأرب
 let CS_ME = null, CS_ME_AT = 0, CS_ME_CO = null;
 async function csMe() { if (!CS_ME || CS_ME_CO !== S.cid || Date.now() - CS_ME_AT > 60000) { CS_ME = await db.rpc('cs_me', { p_company: S.cid }).catch(() => null); CS_ME_AT = Date.now(); CS_ME_CO = S.cid; } return CS_ME; }
 const csDeny = page => { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق خدمة العملاء.'))}</div>`; };
+const csNm = (o, ar = 'name', en = 'name_en') => o ? escN(o[ar], o[en]) : '—';
+const csDur = ms => { const a = Math.abs(ms), m = Math.round(a / 6e4); return m < 60 ? m + ' ' + tr('دقيقة') : m < 2880 ? Math.round(m / 60) + ' ' + tr('ساعة') : Math.round(m / 1440) + ' ' + tr('يوم'); };
 const csTime = t => t ? saT(t) : '—';
 function csSla(t) {
 if (['resolved', 'closed'].includes(t.status)) { const late = t.resolve_due && t.resolved_at > t.resolve_due; return t.resolve_due ? `<span class="badge ${late ? 'bad' : 'ok'}">${esc(tr(late ? 'تجاوزت الهدف' : 'ضمن الهدف'))}</span>` : '—'; }
@@ -28,6 +30,7 @@ const left = new Date(due) - Date.now();
 return `<span class="badge ${left < 0 ? 'bad' : left < 36e5 ? 'wait' : ''}" title="${esc(csTime(due))}">${esc(tr(what))} · ${esc(left < 0 ? tr('متأخرة') + ' ' + csDur(left) : tr('خلال') + ' ' + csDur(left))}</span>`;
 }
 const csLate = t => !['resolved', 'closed', 'waiting'].includes(t.status) && ((!t.first_reply_at && t.response_due && new Date(t.response_due) < new Date()) || (t.resolve_due && new Date(t.resolve_due) < new Date()));
+const csFields = (cats, id) => { const c = cats.find(x => x.id === id); if (!c) return []; const p = cats.find(x => x.id === c.parent_id); return [...(p ? p.fields : []), ...c.fields]; };
 function csFieldsHtml(fs, vals = {}) {
 return fs.map(f => { const v = vals[f.key] == null ? '' : vals[f.key], n = 'cf_' + f.key, rq = f.required ? ' required' : '';
 const input = f.type === 'select' ? `<select name="${n}"${rq}><option value="">—</option>${(f.options || []).map(o => opt(o, o, v)).join('')}</select>`
@@ -36,6 +39,8 @@ const input = f.type === 'select' ? `<select name="${n}"${rq}><option value="">�
 return field(f.label, input); }).join('');
 }
 const csData = el => formData({ elements: el.querySelectorAll('[name]') });
+const csCustom = f => { const o = {}; Object.entries(f).forEach(([k, v]) => { if (k.startsWith('cf_') && v !== '') o[k.slice(3)] = v; }); return o; };
+const catName = (cats, id) => { const c = cats.find(x => x.id === id); if (!c) return ''; const p = cats.find(x => x.id === c.parent_id); return (p ? (LANG === 'en' && p.name_en || uN(p.name)) + ' › ' : '') + (LANG === 'en' && c.name_en || uN(c.name)); };
 const catOpts = (cats, v) => cats.filter(c => !c.parent_id && c.active).map(c => opt(c.id, LANG === 'en' && c.name_en || uN(c.name), v) + cats.filter(s => s.parent_id === c.id && s.active).map(s => opt(s.id, '— ' + (LANG === 'en' && s.name_en || uN(s.name)), v)).join('')).join('');
 const CS_SRC = { staff: 'من موظف', portal: 'من بوابة العميل', email: 'بالبريد', mail: 'بالبريد', chat: 'من محادثة الموقع', api: 'من نظام مربوط' };
 function csEvTxt(e, b) {
@@ -44,7 +49,10 @@ if (e.kind === 'assigned') return e.target_emp || e.detail ? ` — <span data-nt
 const d = e.kind === 'created' ? (CS_SRC[e.detail] ? tr(CS_SRC[e.detail]) : '') : e.kind === 'csat' ? '' : ['status', 'reopened', 'priority'].includes(e.kind) && /→/.test(e.detail || '') ? e.detail.split('→').map(st).join(LANG === 'en' ? ' → ' : ' ← ') : e.detail || '';
 return (d ? ` — <span data-nt>${esc(d)}</span>` : '') + (e.target_emp ? ` · ${csNm(b.em[e.target_emp])}` : '');
 }
+const pplOpts = (ppl, v) => { const f = l => l.map(e => opt(e.id, LANG === 'en' && e.name_en || uN(e.name), v)).join(''), t = ppl.filter(e => e.cs), r = ppl.filter(e => !e.cs);
+return !t.length || !r.length ? f(ppl) : `<optgroup label="${esc(tr('فريق خدمة العملاء'))}">${f(t)}</optgroup><optgroup label="${esc(tr('بقية الموظفين'))}">${f(r)}</optgroup>`; };
 async function csPick() { if (!cache.csPick) { const r = await db.rpc('cs_pick', { p_company: S.cid }).catch(() => null); if (!r) return { customers: [], items: [], suppliers: [] }; cache.csPick = r; } return cache.csPick; }
+const csCust = l => { const n = {}; l.forEach(p => n[p.name] = (n[p.name] || 0) + 1); return l.filter(p => p.name !== 'عميل نقدي').map(p => Object.assign({}, p, { name: n[p.name] > 1 && p.tail ? p.name + ' · …' + p.tail : p.name })); };
 async function csBase() {
 
 const meP = csMe(), [me, ppl, teams, cats, ps] = await Promise.all([meP, db.rpc('cs_people', { p_company: S.cid }).catch(() => []), db.get('cs_teams', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),

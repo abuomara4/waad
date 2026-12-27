@@ -1,4 +1,7 @@
 void 's';
+const AP_RN = r => ROLES[r] || { sales: 'مسؤول المبيعات', purch: 'مسؤول المشتريات' }[r] || r;   
+const apStep = (s, mem) => { const nm = u => ((mem || []).find(m => m.user_id === u) || {}).name || tr('شخص محدد'), rs = s.roles || (s.role ? [s.role] : []), us = s.users || (s.user ? [s.user] : []);
+return rs.map(r => tr(AP_RN(r))).concat(us.map(nm)).join(s.mode === 'all' ? ' + ' : ' / ') + (us.length > 1 ? ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : ''); };
 async function apMembers() {
 const [mem, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), employeesMap()]);
 return mem.map(m => ({ user_id: m.user_id, role: m.role, name: (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8)) }));

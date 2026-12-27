@@ -1,4 +1,5 @@
 void 's';
+const wvFirst = (ar, en) => { const a = String(ar || '').trim().split(/\s+/)[0] || '', e = String(en || '').trim().split(/\s+/)[0] || ''; return LANG === 'en' ? (e || a) : a; };
 let wvAC = null;
 function wvSfx(kind, muted) {
 if (muted) return;
@@ -15,7 +16,9 @@ else if (kind === 'click') tone(1800, 0, 0.04, 0.06, 'triangle');
 else if (kind === 'chime') { tone(784, 0, 0.9, 0.08); tone(1175, 0.08, 0.9, 0.06); tone(1568, 0.16, 1.1, 0.05); }
 } catch (e) {   }
 }
+const wvIn = (html, d, kind = 'rise', extra = '') => `<div class="wv-in wv-${kind}" style="--d:${d}s${extra ? ';' + extra : ''}">${html}</div>`;
 const wvLogo = () => `<\u0069mg class="wv-logo" src="${LOGO_D}" alt="وعد Waad">`;
+const wvCoLogo = () => { const l = wvC().logo; return l && /^(data:image\/|https:\/\/)/.test(l) ? `<\u0069mg class="wv-colog" src="${esc(l)}" alt="">` : ''; };
 const wvList = (items, d0) => `<ul class="wv-list">${items.map((x, i) => `<li class="wv-in wv-side" style="--d:${(d0 + i * 0.45).toFixed(2)}s"><span class="wv-ic">${x[0]}</span><span><b>${esc(x[1])}</b>${x[2] ? `<small>${esc(x[2])}</small>` : ''}</span></li>`).join('')}</ul>`;
 function wvOwnerScenes() {
 const name = wvFirst(S.myEmp && S.myEmp.full_name, S.myEmp && S.myEmp.full_name_en), co = wvCo();
@@ -48,6 +51,7 @@ secs.forEach(k => (GUIDE[k] ? GUIDE[k].items : []).filter(it => (!it.when || it.
 .forEach(it => { if (out.length < 4 && !out.some(o => o.id === it.id)) out.push(it); }));
 return out;
 }
+const wvInit = n => { const p = String(n || '').trim().split(/\s+/); return (p[0] || '').slice(0, 1) + (p.length > 1 ? p[p.length - 1].slice(0, 1) : ''); };
 const wvT = (ar, en) => (LANG === 'en' && en ? en : ar) || '';
 const WV_WEEK = [['أكمل بياناتك وصورتك في «ملفي»', 'Complete your details in «My profile»'], ['اقرأ سياسات المنشأة وأقرّ بها', 'Read and accept the company policies'],
 ['وقّع عقدك ومستنداتك من «توقيعاتي»', 'Sign your contract and documents in «My signatures»'], ['اجلس مع مديرك واتفقا على أهداف فترة التجربة', 'Meet your manager and agree your probation goals'],

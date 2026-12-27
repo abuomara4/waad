@@ -74,6 +74,8 @@ def um(p, sel):
 def pick1(p):   # 0368: a new document opens without a party: take the first of the list, as the form used to
     p.wait_for_selector('#dpt, #sf select[name=party], #pf select[name=party]', state='attached')
     p.evaluate("(() => { const x = document.querySelector('#dpt, #sf select[name=party], #pf select[name=party]'), o = x && !x.value && [...x.options].find(o => o.value); if (o) { x.value = o.value; x.dispatchEvent(new Event('change', { bubbles: true })); } })()")
+def parts(p):   # the test calls an inner function by its name: the parts of the system that hold it are loaded first (app/split.py)
+    p.evaluate("Promise.all(Object.keys(WAAD_CHUNKS).filter(k => /^s_/.test(k)).map(needChunk)).then(() => 1)")
 def go(p, h): p.evaluate(f"location.hash='{h}'"); p.wait_for_timeout(350)
 def lang_open(p, code):   # the user menu can close while the page redraws after a language change: retry
     for i in range(5):
@@ -1941,6 +1943,7 @@ with sync_playwright() as pw:
     o.evaluate("document.addEventListener('click', e => { if (e.target.closest('#awn')) e.preventDefault(); }, true)"); o.fill('#asf', 'hr@example.com'); o.wait_for_timeout(100); o.select_option('#asp', 'outlook'); o.wait_for_timeout(100)
     ann_o = o.get_attribute('#asb a[data-mb]', 'href'); o.click('#awn'); o.wait_for_timeout(200)
     ok(ann_o.startswith('https://outlook.office.com/') and 'to=hr%40example.com' in ann_o and 'staff5001' not in ann_o.split('bcc=')[0] and o.inner_text('#awn') != ann_next, 'announcements: the sender mailbox is used, staff stay in BCC, and WhatsApp moves to the next employee')
+    parts(o)
     ann_b = o.evaluate("(() => { const m = Array.from({ length: 130 }, (_, i) => 'employee' + i + '@example.com'), r = annMailBatches('gmail', '', m, 'عنوان', 'نص'), l = annMailBatches('mail', '', ['a@b.co'], 'عنوان', 'ن'.repeat(900)), w = annWaText({ title: 'ت', body: 'ن'.repeat(2000) }, 'شركة', 'البقية', 'https://x'); return [r.links.reduce((s, x) => s + x.n, 0), Math.max(...r.links.map(x => x.n)), Math.max(...r.links.map(x => x.url.length)), l.withBody, w.length < 1000 && w.includes('https://x')]; })()")
     ok(ann_b[0] == 130 and ann_b[1] <= 50 and ann_b[2] <= 7000 and ann_b[3] is False and ann_b[4] is True, 'announcements: large lists are split into safe batches and long texts are never cut silently')
     o.click('#mx'); o.wait_for_timeout(200)
@@ -2620,6 +2623,7 @@ with sync_playwright() as pw:
     go(o, '#/forms'); o.wait_for_selector('.fcard'); ok(o.locator('.fcard').count() >= 10, 'forms: the HR library is listed')
     ok(o.evaluate("Object.keys(FORM_DEPTS).every(d => formCanDept(d))"), 'forms: the owner sees the forms of every department')
     ok(o.evaluate("FORM_LIB.filter(x => x.dept === 'gov').map(x => x.k).sort().join()") == 'bcp_plan,cyber_checklist,pdpl_register,pdpl_requests' and o.locator('#nav a[href="#/forms?d=gov"]').count() == 1, 'forms: the governance and compliance section holds its four forms and has a menu link')
+    parts(o)
     fl_chk = o.evaluate("""(() => { const bad = [], per = {}; FORM_LIB.forEach(x => { per[x.dept] = (per[x.dept] || 0) + 1; const t = libAsTpl(x);
       for (const en of [false, true]) { const V = formVals(t, { en, no: 'F-1', who: {}, deps: [] }), html = formFillText(en ? t.body_en : t.body_ar, V, {}, null, en);
         if (/\{[^}]*\}/.test(html.replace(/<[^>]*>/g, ''))) bad.push(x.k + (en ? ' en' : ' ar')); }
@@ -4710,6 +4714,7 @@ with sync_playwright() as pw:
         p59 = page59(); p59.wait_for_selector('[data-go=up]'); signup(p59, 'cap359@waad.test'); p59.wait_for_selector('#cf', timeout=20000); ok(p59.evaluate("TS59.opts[0].sitekey === '1x00000000000000000000AA' && TS59.opts[0].appearance === 'interaction-only'"), 'robot check (0359): on, a sign-up carries its token')
         cc59 = p59.evaluate("db.rpc('create_company', { p_name: 'منشأة التحقق' })"); p59.evaluate("c => db.ins('employees', { company_id: c, emp_no: '77', full_name: 'موظف التحقق', is_saudi: true, gender: 'm', job_title: 'بائع', hire_date: '2024-01-01', basic: 4000 })", cc59); p59.reload(); p59.wait_for_selector('#nav')
         em59 = sql("select id from public.employees where company_id = '%s' and emp_no = '77'" % cc59)
+        parts(p59)
         p59.evaluate("id => employeesMap(true).then(m => createStaffLogin(m[id]))", em59); p59.wait_for_selector('#dlg[open] select[name=role]'); p59.click('#mok'); p59.wait_for_function("document.querySelector('#dlg[open]') && !document.querySelector('#dlg select[name=role]')", timeout=15000)
         ok(sql("select count(*) from public.members where employee_id = '%s'" % em59) == '1' and p59.evaluate('TS59.n') >= 1, 'robot check (0359): HR makes an employee account from the dialog')
         ok(p59.evaluate("Promise.all([authApi.checkPassword('cap359@waad.test', '%s'), authApi.checkPassword('cap359@waad.test', 'nope')])" % PW) == [True, False], 'robot check (0359): the current password is checked when changing it')
@@ -5241,6 +5246,7 @@ with sync_playwright() as pw:
         h67.wait_for_timeout(800); ok(r67['lim'] and r67['n'] > 40 and not r67['out'] and not bad67 and not h67.errors, f"limited to a branch (0366): {role67} opens the {r67['n']} pages of the menu, nothing refused " + ' '.join(r67['out'][:4] + bad67[:4] + h67.errors[:2])[:400])
     # a sign-in made for an employee starts with the branch of his record, seen and changed in the dialog (0373)
     for no73, pick73 in (('703', None), ('706', '')):
+        parts(o67)
         go(o67, '#/home'); go(o67, '#/employees'); o67.wait_for_selector('#emptbl'); o67.evaluate("no => employeesMap(true).then(m => createStaffLogin(Object.values(m).find(e => e.emp_no === no)))", no73); o67.wait_for_selector('#dlg[open] select[name=branch]')
         ok(o67.input_value('#dlg select[name=branch]') == br67['JED'], f'sign-in (0373): the dialog shows the branch of the employee record ({no73})')
         if pick73 is not None: o67.select_option('#dlg select[name=branch]', pick73)
@@ -5509,6 +5515,7 @@ with sync_playwright() as pw:
     as71(['employee', 'itadmin']); go(p71, '#/it?t=access'); p71.wait_for_function("document.querySelector('#page').innerText.includes('زميل تجربة 21')", timeout=20000); ok('انتهت خدمته' in p71.inner_text('#itbody') and '2025-06-01' not in p71.inner_text('#page') and '1900' not in p71.inner_text('#page'), 'names (0371): a record of somebody who has left names him, without his last day')
     go(p71, '#/it?t=software'); p71.locator('#page tr[data-row]').filter(has_text='برنامج 371').first.click(); p71.wait_for_selector('#dlg select[name=own]'); p71.wait_for_function("document.querySelector('#dlg select[name=own]').selectedOptions[0].textContent === 'زميل تجربة 22'", timeout=15000); ok('زميل تجربة 21' not in p71.inner_text('#dlg select[name=own]'), 'names (0371): the saved one by name, the others who left not offered'); p71.keyboard.press('Escape')
     p71.route('**/rpc/staff_names', lambda r: r.abort()); f71 = p71.evaluate("(async () => { delete cache.names; return (await staffNames()).length; })()"); p71.unroute('**/rpc/staff_names'); ok(f71 == 0 and p71.evaluate("staffNames().then(x => x.length)") > 20, 'names (0371): one failed answer does not leave the lists empty')
+    parts(p71)
     p71.route('**/rpc/cs_pick', lambda r: r.abort()); p71.evaluate("csPick()"); p71.unroute('**/rpc/cs_pick'); ok(p71.evaluate("!cache.csPick"), 'service (0371): nor the list of customers')
     # the same when his name cannot be read at all, and when a list arrives empty
     as71(['employee'], [], 'legal_team'); p71.evaluate("db.ins('legal_cases', { company_id: S.cid, no: 'CASE-7101', title: 'دعوى 371', kind: 'labor', our_role: 'defendant' })"); sqlx(f"update legal_cases set employee_id='{em71('7125')}', party_id=(select id from parties where company_id='{c71}' and kind='customer') where company_id='{c71}'")
@@ -5882,6 +5889,7 @@ with sync_playwright() as pw:
     if shots83: g83.locator('#printarea').screenshot(path=os.path.join(shots83, 'wide_print.png'))
     g83.emulate_media(media='screen'); g83.set_viewport_size({'width': 1280, 'height': 900}); g83.evaluate("window.print = window.__p83; window.dispatchEvent(new Event('afterprint'))")
     m83p = new_page(b, mobile=True); m83p.click('[data-go=in]'); m83p.fill('input[name=email]', 'trial83@test.sa'); m83p.fill('input[name=password]', PW); m83p.click('#ab'); m83p.wait_for_selector('#nav', state='attached', timeout=25000); m83p.wait_for_timeout(800)
+    parts(m83p)
     m83p.evaluate(W83); seen(m83p, 'window.__n83 > 0'); m83p.emulate_media(media='print'); m83p.set_viewport_size({'width': 1032, 'height': 700}); ph83 = m83p.evaluate("() => [document.querySelectorAll('#printarea table').length, new Set([...document.querySelectorAll('#printarea td.r')].map(c => c.closest('table').tHead.rows[0].cells[c.cellIndex].innerText + c.parentElement.rowIndex)).size, (%s)(document.querySelector('#printarea .pdoc')), [...document.head.querySelectorAll('style')].some(s => /@page\\{size:A4 landscape/.test(s.textContent))]" % CUT83); ok(ph83[1:] == [24, [], True], f'paper (G28): the same from a phone {ph83}')
     m83p.context.close()
     # the PDF file: upright and landscape pages in one file, each with its own size and nothing squeezed; no table under 7 pt: twenty amounts go into

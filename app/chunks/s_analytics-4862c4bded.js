@@ -2,6 +2,10 @@ void 's';
 const anFmt = (v, f) => v == null || v === '' ? '—' : f === 'money' ? money(v) : f === 'pct' ? (Math.abs(n0(v)) > 300 ? tr('غير ذي دلالة') : r2(n0(v)) + '%') : f === 'num' ? String(r2(n0(v))) : String(v);
 const anChg = (v, p) => p == null || n0(p) === 0 ? null : r2((n0(v) - n0(p)) / Math.abs(n0(p)) * 100);
 const anNm = x => (LANG === 'en' && x.name_en) || uN(x.name);
+const AN_TG = [['payroll_ratio', 'تكلفة الرواتب من الإيرادات (حد أعلى %)', 40], ['top_customer', 'حصة أكبر عميل من المبيعات (حد أعلى %)', 30], ['turnover', 'معدل الدوران في الفترة (حد أعلى %)', 10],
+['margin', 'هامش صافي الربح (حد أدنى %)', null], ['gross_margin', 'هامش الربح الإجمالي (حد أدنى %)', null], ['dso', 'أيام التحصيل (حد أعلى)', null],
+['saudi', 'نسبة نطاقات الموزونة (حد أدنى %)', null], ['budget_var', 'تجاوز المصروفات للموازنة (حد أعلى %)', null], ['net_sales_growth', 'نمو صافي المبيعات (حد أدنى %)', null]];
+const anTarget = k => { const v = ((S.company || {}).kpi_targets || {})[k]; return v != null && v !== '' ? n0(v) : (AN_TG.find(x => x[0] === k) || [])[2]; };
 const anQ = (d, o) => new URLSearchParams(Object.assign({ from: d.from, to: d.to }, o || {})).toString();
 function anModel(d, lt) {
 const S_ = [], ltn = {}; (lt || []).forEach(l => ltn[l.code] = LANG === 'en' ? l.name_en : l.name_ar);
@@ -110,6 +114,7 @@ s.tables.forEach(t => out.push({ name: tr(t.t), rows: [t.cols.map(c => tr(c[0]))
 }
 return out;
 }
+const anCsvCell = v => { const t = String(csvSafe(v)); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 const anCsv = flat => '\ufeff' + flat.map(s => [[s.name], ...s.rows].map(r => r.map(anCsvCell).join(',')).join('\r\n')).join('\r\n\r\n');
 function anWord(model, title, sub) {
 const rtl = LANG !== 'en', e = esc, cell = 'border:1px solid #cbd5e1;padding:4px 6px';

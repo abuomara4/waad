@@ -4,6 +4,7 @@ const a3T = ts => ts ? `<span class="num">${esc(ADM30.riyadh(ts))}</span>` : '';
 const a3Now = () => ADM30.riyadh(Date.now()).replace(' ', 'T');
 const a3No = page => { page.innerHTML = `<div class="err">${esc(tr('غير مصرح'))}</div>`; };
 const a3Seg = (base, cur, tabs) => `<div class="seg" style="margin-bottom:10px">${tabs.map(([k, t]) => `<a class="${cur === k ? 'on' : ''}" href="${base}?t=${k}">${esc(tr(t))}</a>`).join('')}</div>`;
+const a3Act = (root, sel, fn) => { const b = $(sel, root); if (b) b.onclick = () => Promise.resolve().then(fn).catch(e => toast(e.message)); };
 const A3_TRIP = { requested: ['بانتظار القرار', 'wait'], approved: ['معتمدة بلا سيارة', 'info'], rejected: ['مرفوضة', 'bad'], assigned: ['جاهزة', 'info'], started: ['في الطريق', 'info'], done: ['انتهت', 'ok'], cancelled: ['ملغاة', ''] };
 const A3_FINE = { open: ['بانتظار القرار', 'wait'], company: ['على المنشأة', 'info'], paid: ['مسددة', 'ok'], waiting: ['بانتظار موافقة الموظف', 'wait'], agreed: ['وافق الموظف', 'info'],
 deducting: ['تُخصم من الراتب', 'ok'], objected: ['اعترض الموظف', 'bad'], void: ['ملغاة', ''] };

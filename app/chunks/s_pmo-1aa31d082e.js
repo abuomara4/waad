@@ -12,6 +12,7 @@ const CH_SEC = [['purpose', 'الغرض من المشروع'], ['objectives', '�
 const CM_CH = { meeting: 'اجتماع', email: 'بريد إلكتروني', report: 'تقرير', portal: 'بوابة العميل', chat: 'محادثة', letter: 'خطاب', other: 'أخرى' };
 const CM_FQ = { daily: 'يومي', weekly: 'أسبوعي', biweekly: 'كل أسبوعين', monthly: 'شهري', milestone: 'عند كل مرحلة', adhoc: 'عند الحاجة' };
 const pmoB = (M, s) => s ? `<span class="badge ${(M[s] || [])[1] || ''}">${esc(tr((M[s] || [s])[0]))}</span>` : '—';
+const pmoName = (em, id) => { const e = em && em[id]; return e ? ((LANG === 'en' && e.full_name_en) || uT(e.full_name)) : ''; };
 const pmoTxt = v => v ? `<div class="small" data-nt style="white-space:pre-wrap">${esc(v)}</div>` : '<span class="muted">—</span>';
 const pmoSet = () => (S.company || {}).pmo_settings || {};
 const pmoTabs = (base, tabs, cur) => `<div class="seg" style="margin-bottom:12px">${tabs.map(([k, t]) => `<a class="${cur === k ? 'on' : ''}" href="${base}${k}">${esc(tr(t))}</a>`).join('')}</div>`;

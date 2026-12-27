@@ -1,6 +1,10 @@
 void 's';
 const AG_BILL = { none: ['بدون فوترة دورية', 'No periodic billing', 0], once: ['دفعة واحدة', 'One payment', 0], monthly: ['شهريا', 'Monthly', 1], quarterly: ['كل 3 أشهر', 'Every 3 months', 3], semiannual: ['كل 6 أشهر', 'Every 6 months', 6], annual: ['سنويا', 'Yearly', 12] };
 const AG_ST = { draft: ['مسودة', ''], active: ['ساري', 'ok'], ended: ['منتهٍ', ''], terminated: ['مُنهى', 'bad'] };
+function agLeft(a) { if (!a.end_date || a.status !== 'active') return null; return Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5); }
+const agSelf = a => !!(a.auto_renew && a.renew_months && a.renew_set_on && a.end_date && (!a.lifecycle || a.lifecycle === 'signed') && a.end_date >= a.renew_set_on && a.end_date >= addDaysU(today(), -31));   
+const agDue = a => { const d = agLeft(a); return d != null && !agSelf(a) && d <= Math.max(a.notice_days, 7) + (a.auto_renew ? 14 : 0); };
+const agRenews = a => { const d = agLeft(a); return d != null && agSelf(a) && d <= a.notice_days + 14; };
 function agBadge(a) { const d = agLeft(a); if (d == null) return `<span class="badge ${AG_ST[a.status][1]}">${esc(tr(AG_ST[a.status][0]))}</span>`;
 if (d < 0 && !agSelf(a)) return `<span class="badge bad">${esc(tr('انتهى ولم يُجدد'))}</span>`;
 if (agSelf(a)) return `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>${d <= Math.max(a.notice_days, 7) + 14 ? ` <span class="badge info">${esc(tr('يتجدد في'))} <span class="num">${esc(addDaysU(a.end_date, 1))}</span></span>` : ''}`;

@@ -1,8 +1,12 @@
 void 's';
 const PR_F = { resign: 'قدّم استقالة', no_raise: 'بدون زيادة منذ سنتين', low_review: 'تقييم أداء منخفض', absence: 'غياب أعلى من المعتاد', new: 'خدمة أقل من سنة', high_potential: 'إمكانات عالية (مطلوب في السوق)',
 late30: 'يتأخر أكثر من 30 يوما', overdue: 'عليه مبالغ متأخرة', buying_less: 'قلّت مشترياته للنصف' };
+const prScore = (n, hi = 60, mid = 30) => `<span class="badge ${n >= hi ? 'bad' : n >= mid ? 'wait' : 'ok'}"><span class="num">${n}</span></span>`;
 const prCard = (t, v, s) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v">${v}</div>${s ? `<div class="small muted">${s}</div>` : ''}</div>`;
 const prSec = (t, note, body) => `<div class="card"><h2>${esc(tr(t))}</h2>${note ? `<p class="small muted" style="margin-top:-4px">${esc(tr(note))}</p>` : ''}${body}</div>`;
+const prBars = (vals, labels, colorOf) => { const mx = Math.max(1, ...vals.map(v => Math.abs(v)));
+return `<div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px;align-items:end;height:120px">${vals.map((v, i) => `<div title="${esc(labels[i])}: ${esc(moneyN(v))}" style="height:${Math.max(2, Math.round(Math.abs(v) / mx * 116))}px;background:${colorOf(v, i)};border-radius:4px 4px 0 0"></div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px" class="small muted num">${labels.map(l => `<div class="barlbl">${esc(l)}</div>`).join('')}</div>`; };
 const prDo = (items, note) => `<div class="card prdo"><h2>💡 ${esc(tr('ماذا نفعل؟'))}</h2><p class="small muted" style="margin-top:-4px">${esc(tr(note || 'توصيات من التوقعات أدناه، مرتبة بالأهم. هي اقتراحات لمساعدتك على القرار، والقرار لك.'))}</p>
   ${items.length ? `<ol class="prdol">${items.map(i => `<li${i.lvl ? ` class="${i.lvl}"` : ''}>${i.html}${i.go ? ` <a class="small" href="${esc(i.go)}">${esc(tr(i.goLabel || 'افتح'))}</a>` : ''}</li>`).join('')}</ol>` : `<p class="muted">${esc(tr('لا توجد إجراءات مطلوبة الآن.'))}</p>`}</div>`;
 const prB = x => `<b data-nt>${esc(x)}</b>`;

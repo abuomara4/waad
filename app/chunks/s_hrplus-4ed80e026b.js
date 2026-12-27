@@ -28,6 +28,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('لوحة الموارد �
     </div></div>`;
 $('#dprn', page).onclick = () => printBlock($('#dsh', page), tr('لوحة الموارد البشرية'));
 };
+const weekStart = d => { const x = new Date(d + 'T12:00:00Z'); return addDaysU(d, -x.getUTCDay()); };   
 VIEWS['#/roster'] = async (page, arg, q) => {
 if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
 const p = new URLSearchParams(location.hash.split('?')[1] || ''), ws = weekStart(p.get('w') || today()), dep = p.get('d') || '', we = addDaysU(ws, 6);

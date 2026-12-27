@@ -15,6 +15,7 @@ const EXP_SECTIONS = [
 [['المخزون', 'Inventory'], ['items', 'item_units', 'item_serials', 'warehouses', 'stock_moves', 'stock_batches', 'stock_counts', 'stock_count_lines', 'stock_transfers', 'stock_transfer_lines']],
 [['التسويق والمشاريع', 'Marketing and projects'], ['crm_leads', 'crm_activities', 'marketing_campaigns', 'projects', 'project_tasks']],
 [['المنشأة والمستخدمون', 'Company and users'], ['companies', 'company_subscriptions', 'members', 'member_perms', 'invites', 'company_documents', 'vehicles', 'custom_fields', 'record_notes', 'code_lookups', 'audit_log', 'access_log']]];
+const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 async function exportZip(d, companyName, getFile) {
 const tables = d.tables || {}, files = [], done = new Set(), ar = LANG !== 'en';

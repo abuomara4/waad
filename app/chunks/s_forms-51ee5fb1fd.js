@@ -35,9 +35,51 @@ $$('[data-fd]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set
 $$('[data-fi]', page).forEach(b => b.onclick = () => formFill(list[+b.dataset.fi]));
 if ($('#fnew', page)) $('#fnew', page).onclick = () => formEdit({ dept: cur });
 };
+const plusDays = (d, n) => new Date(new Date(String(d).slice(0, 10) + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 async function lastRequest(empId, kind, statuses = ['approved']) {
 return (await db.get('requests', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + empId, kind: 'eq.' + kind, status: 'in.(' + statuses.join(',') + ')', order: 'created_at.desc', limit: 1 }).catch(() => []))[0];
 }
+const FORM_PRE = {
+
+cyber_checklist: async () => ({ date: today(), items: FORM_SEED.cyber_checklist.map(([a, b]) => `${a} / ${b} — ☐ ${FORM_SEED.yesno}`).join('\n') }),
+pbc_list: async () => ({ items: FORM_SEED.pbc_list.map(([a, b]) => `${a} / ${b} — `).join('\n') }),
+pdpl_register: async () => ({ asof: today(), contact: [(S.company || {}).name, (S.company || {}).owner_phone, S.session && S.session.user.email].filter(Boolean).join(' · '),
+acts: FORM_SEED.pdpl_register.map(r => r.map(([a, b]) => `${a} / ${b}`).join(' — ')).join('\n') }),
+hire_decision: async e => ({ start: e.hire_date }),
+clearance: async e => { const it = await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []);
+return { last: e.end_date || '', reason: EOS_REASONS[e.end_reason] || e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n') }; },
+joining: async e => ({ date: e.hire_date }),
+custody: async e => { const it = (await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []));
+return it.length ? { items: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n'), value: String(it.reduce((a, x) => a + n0(x.value), 0)) } : {}; },
+leave_form: async e => { const r = await lastRequest(e.id, 'leave', ['approved', 'pending']); return r ? { type: await leaveName(r.sub), from: r.from_date, to: r.to_date, days: String(r.days || '') } : {}; },
+return_leave: async e => { const r = await lastRequest(e.id, 'leave'); return r ? { from: r.from_date, to: r.to_date, back: r.to_date ? plusDays(r.to_date, 1) : '' } : {}; },
+permission: async e => { const r = await lastRequest(e.id, 'permit', ['approved', 'pending']); return r ? { date: r.from_date, reason: r.note || '' } : {}; },
+resignation_accept: async e => { const r = await lastRequest(e.id, 'resign', ['approved', 'pending']); return { date: r ? saT(r.created_at).slice(0, 10) : '', last: e.end_date || (r && r.to_date) || '' }; },
+termination: async e => ({ last: e.end_date || '', reason: EOS_REASONS[e.end_reason] || e.end_reason || '' }),
+advance_request: async e => { const r = await lastRequest(e.id, 'advance', ['approved', 'pending']); return r ? { amount: String(r.amount || ''), reason: r.note || '' } : {}; },
+promotion: async e => ({ date: today() }), transfer: async e => ({ date: today() }), salary_change: async e => ({ date: today(), basic: String(e.basic || ''), housing: String(e.housing || ''), transport: String(e.transport || '') }),
+probation_confirm: async e => ({ date: today() }),
+payment_reminder: async p => { const o = await openDocs(p.id, 'sales'); return o.length ? { amount: o.reduce((a, x) => a + x.rem, 0).toFixed(2), invoices: o.map(x => x.no).join('، '), due: plusDays(today(), 7) } : { due: plusDays(today(), 7) }; },
+balance_confirm: async p => { const o = await openDocs(p.id, p.kind === 'supplier' ? 'purchases' : 'sales'), c = S.company || {};
+return { date: today(), amount: o.reduce((a, x) => a + x.rem, 0).toFixed(2), side: p.kind === 'supplier' ? p.name : c.name }; },
+delivery_ack: async p => { const inv = (await db.get('sales_invoices', { company_id: 'eq.' + S.cid, party_id: 'eq.' + p.id, status: 'eq.posted', order: 'date.desc', limit: 1 }).catch(() => []))[0];
+if (!inv) return { date: today() };
+const ln = await db.get('sales_invoice_lines', { invoice_id: 'eq.' + inv.id, select: 'qty,item_id' }).catch(() => []);
+const its = ln.length ? await db.get('items', { id: 'in.(' + [...new Set(ln.map(l => l.item_id))].join(',') + ')', select: 'id,name' }).catch(() => []) : [];
+const nm = Object.fromEntries(its.map(i => [i.id, i.name]));
+return { ref: inv.no, date: inv.date, items: ln.map(l => (nm[l.item_id] || '') + ' × ' + n0(l.qty)).join('\n') }; },
+supply_delay: async p => { const po = (await db.get('purchase_orders', { company_id: 'eq.' + S.cid, party_id: 'eq.' + p.id, status: 'eq.open', order: 'date.desc', limit: 1 }).catch(() => []))[0];
+return po ? { po: po.no, due: po.expected_date || '', by: plusDays(today(), 7) } : { by: plusDays(today(), 7) }; },
+final_notice: async p => { const o = await openDocs(p.id, 'sales'); return o.length ? { amount: o.reduce((a, x) => a + x.rem, 0).toFixed(2), invoices: o.map(x => x.no).join('، '), due: plusDays(today(), 3) } : { due: plusDays(today(), 3) }; },
+debt_ack: async p => { const o = await openDocs(p.id, 'sales'); return { date: today(), amount: o.reduce((a, x) => a + x.rem, 0).toFixed(2), due: plusDays(today(), 30) }; },
+installments: async p => { const o = await openDocs(p.id, 'sales'); return { total: o.reduce((a, x) => a + x.rem, 0).toFixed(2), first: plusDays(today(), 30) }; },
+salary_bank_letter: async e => ({ iban: e.iban || '' }),
+petty_request: async e => ({ until: plusDays(today(), 30) }),
+po_cancel: async p => { const po = (await db.get('purchase_orders', { company_id: 'eq.' + S.cid, party_id: 'eq.' + p.id, status: 'eq.open', order: 'date.desc', limit: 1 }).catch(() => []))[0]; return po ? { po: po.no } : {}; },
+inspection: async p => { const b = (await db.get('purchase_bills', { company_id: 'eq.' + S.cid, party_id: 'eq.' + p.id, status: 'eq.posted', order: 'date.desc', limit: 1 }).catch(() => []))[0]; return { date: today(), ref: b ? b.no : '' }; },
+quote_cover: async p => ({ valid: plusDays(today(), 15) }),
+return_supplier: async p => { const b = (await db.get('purchase_bills', { company_id: 'eq.' + S.cid, party_id: 'eq.' + p.id, status: 'eq.posted', order: 'date.desc', limit: 1 }).catch(() => []))[0]; return b ? { ref: b.no } : {}; },
+};
 async function formFill(t) {
 const kinds = t.subject === 'party' ? ['customer', 'supplier'] : ['customer', 'supplier'].includes(t.subject) ? [t.subject] : [];
 const [emps, parties] = await Promise.all([t.subject === 'employee' ? employeesMap().catch(() => ({})) : {},
@@ -129,6 +171,7 @@ const FORM_CSS = `@page{size:A4 portrait;margin:14mm}
     .fsheet .ft{text-align:center;font-size:17pt;margin:0 0 8mm;color:#1f3b57}.fsheet .fb p{margin:0 0 4mm;text-align:justify}
     .fsheet .fblank{color:#888}.fsheet .fsl{font-weight:700;margin-bottom:6mm}.fsheet .fsn{font-size:10pt;color:#333;margin-top:3mm}`;
 let FORM_PREVIEW = null;
+const sarFace = () => { for (const x of document.querySelectorAll('style')) { const m = /@font-face\{font-family:WaadSAR;[^}]*\}/.exec(x.textContent); if (m) return m[0]; } return ''; };
 const formOut = (w, css) => formFit(w, css).then(() => FORM_PREVIEW ? FORM_PREVIEW(w, css) : printWith(w, css));
 const FORM_PAGE = 272 / 25.4 * 96, FORM_FIT = `.gsheet.gt1 .gt th,.gsheet.gt1 .gt td{padding:.5mm 2mm}.gsheet.gt1 .gtx td{padding:1.5mm 3mm;line-height:1.5}.gsheet.gt1 .gnotes{min-height:9mm}.gsheet.gt1 .gh,.gsheet.gt1 .gnh{margin-top:2mm;padding-top:.5mm;padding-bottom:.5mm}.gsheet.gt1 .ft{margin-bottom:2mm}
     .gsheet.gt2 .gpage{display:block;min-height:0}.gsheet.gt2 .gtx,.gsheet.gt2 .gt{page-break-inside:auto;break-inside:auto}.gsheet.gt2 .gnotes{min-height:12mm}.gsheet .gsum{display:none}.gsheet.gt2 .gend{break-inside:avoid}.gsheet.gt2 .gsum{display:block;border:.6pt solid #8a99a8;padding:1.5mm 2mm;margin-top:3mm;font-weight:700}`;

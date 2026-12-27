@@ -7,6 +7,7 @@ const KEY_K = { key: 'مفتاح', card: 'بطاقة دخول', badge: 'بطاق
 const KEY_ST = { available: ['متاح', 'ok'], issued: ['مسلّم', 'info'], lost: ['مفقود', 'bad'], retired: ['خارج الخدمة', ''] };
 const SUG_C = { process: 'إجراءات العمل', cost: 'خفض التكاليف', service: 'خدمة العملاء', safety: 'السلامة', workplace: 'بيئة العمل', tech: 'التقنية', other: 'أخرى' };
 const SUG_ST = { new: ['جديد', 'wait'], review: ['قيد الدراسة', 'info'], accepted: ['مقبول', 'ok'], rejected: ['غير مقبول', 'bad'], done: ['نُفّذ', 'ok'] };
+const admrB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
 const dtm = v => v ? `<span class="num">${esc(saT(v))}</span>` : '—';
 async function qrCam(onText) {
 if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return toast(tr('لا توجد كاميرا متاحة لهذا المتصفح، اكتب الرمز أو استخدم قارئ باركود'));
@@ -263,6 +264,7 @@ payables: ['الذمم الدائنة', 'money'], payroll: ['تكلفة الرو
 const BSC_PN = { financial: 'المالية', customer: 'العملاء', process: 'العمليات الداخلية', learning: 'التعلم والنمو', people: 'الموظفون', risk: 'المخاطر' };
 const RISK_C = { strategic: 'استراتيجي', financial: 'مالي', operational: 'تشغيلي', compliance: 'التزام', it: 'تقنية', people: 'موظفون', safety: 'سلامة', reputation: 'سمعة' };
 const bpFmt = (v, k) => v == null ? '—' : k === 'money' ? money(v) : k === 'pct' ? `<span class="num">${r2(v)}%</span>` : `<span class="num">${Number(v).toLocaleString('en-US')}</span>`;
+const bpChg = (v, p) => v == null || p == null || !n0(p) ? '' : (() => { const c = r2((n0(v) - n0(p)) / Math.abs(n0(p)) * 100); return `<span class="small ${c >= 0 ? 'ok' : 'bad'} num">${c >= 0 ? '+' : ''}${c}%</span>`; })();
 VIEWS['#/boardpack'] = async (page, arg) => {
 if (!(has('owner', 'admin', 'finance') || (typeof govR === 'function' && govR()))) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للإدارة العليا والمالية وفريق الحوكمة.'))}</div>`; return; }
 const [rows, bodies] = await Promise.all([db.get('board_packs', { company_id: 'eq.' + S.cid, order: 'created_at.desc', select: 'id,no,title,period_from,period_to,status,body_id,created_by,issued_at', limit: 200 }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);

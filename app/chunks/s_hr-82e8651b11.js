@@ -608,6 +608,11 @@ const lineOther = l => r2(n0(l.transport) + n0(l.allowances) + n0(l.arrears) + n
 const lineDed = l => r2(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid) + n0(l.housing_paid) + n0(l.carry_in));
 const BANK_F = { '': '— فارغ —', national_id: 'رقم الهوية / الإقامة', name: 'اسم الموظف', name_en: 'اسم الموظف بالإنجليزي', emp_no: 'الرقم الوظيفي', iban: 'الآيبان', account: 'رقم الحساب (من الآيبان)',
 bank_code: 'رمز البنك', basic: 'الراتب الأساسي', housing: 'بدل السكن', other: 'الدخل الآخر', deductions: 'الاستقطاعات', gross: 'الإجمالي', net: 'صافي الراتب', month: 'الشهر (YYYY-MM)', pay_date: 'تاريخ الصرف', currency: 'العملة (SAR)', remarks: 'البيان' };
+const bankGuess = h => { h = String(h || '').toLowerCase();
+return /iban|آيبان|ايبان/.test(h) ? 'iban' : /account|حساب/.test(h) ? 'account' : /national|iqama|هوية|إقامة|اقامة|id ?no|civil/.test(h) ? 'national_id' : /bank|بنك|swift/.test(h) ? 'bank_code'
+: /name|اسم/.test(h) ? (/en|english|إنجليزي/.test(h) ? 'name_en' : 'name') : /basic|أساسي|اساسي/.test(h) ? 'basic' : /hous|سكن/.test(h) ? 'housing' : /other|آخر|اخرى|أخرى|allow/.test(h) ? 'other'
+: /deduct|استقطاع|خصم/.test(h) ? 'deductions' : /net|صافي|amount|المبلغ/.test(h) ? 'net' : /gross|إجمالي|اجمالي/.test(h) ? 'gross' : /emp|وظيفي|staff/.test(h) ? 'emp_no' : /curr|عملة/.test(h) ? 'currency'
+: /month|شهر|period/.test(h) ? 'month' : /date|تاريخ/.test(h) ? 'pay_date' : /remark|desc|بيان|ملاحظ/.test(h) ? 'remarks' : ''; };
 function payCell(k, l, e, run) {
 const ym = run.year + '-' + String(run.month).padStart(2, '0'), iban = String(e.iban || '').replace(/\s/g, '').toUpperCase(), bank = SA_BANKS[iban.slice(4, 6)];
 return { national_id: e.national_id || '', name: e.full_name || '', name_en: e.full_name_en || '', emp_no: e.emp_no || '', iban, account: iban.slice(6).replace(/^0+/, ''), bank_code: bank ? bank[0] : '',
@@ -813,6 +818,7 @@ anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), bas
 else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
 toast(tr('تم التصدير'));
 }
+const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 const nitTabs = cur => `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${[['now', 'النسبة الحالية وماذا لو'], ['plan', 'المتوسط على 26 أسبوعا والخطط']].map(([k, t]) => `<a href="#/nitaqat${k === 'now' ? '' : '?t=' + k}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
 VIEWS['#/nitaqat'] = async (page, arg, q) => {
 if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }

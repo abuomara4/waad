@@ -7,6 +7,7 @@ const SP_ST = { draft: ['مسودة', 'wait'], submitted: ['معروضة للا�
 const INI_ST = { planned: 'مخطط لها', active: 'قيد التنفيذ', on_hold: 'متوقفة', done: 'منجزة', cancelled: 'ملغاة' };
 const g27pct = v => v == null ? '—' : `<span class="num">${v}%</span>`;
 const g27url = h => location.origin + location.pathname + h;
+const g27wa = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return d.length >= 9 ? d : ''; };
 const stratW = () => govW() || has('owner');
 const INDEP_Q = ['هل يملك العضو أو أحد أقاربه نسبة مؤثرة من أسهم المنشأة أو من شركة في مجموعتها؟', 'هل يمثل جهة تملك نسبة مؤثرة من أسهم المنشأة أو من شركة في مجموعتها؟',
 'هل له قرابة بأحد أعضاء المجلس أو كبار التنفيذيين في المنشأة أو مجموعتها؟', 'هل عمل في المنشأة أو مجموعتها أو لدى مراجع حساباتها أو كبار مورديها خلال المدة التي تحددها اللائحة؟',
@@ -114,6 +115,7 @@ on27(box, '#g27nn', () => dlg(tr('مسير مكافآت جديد'), `<div class=
 async f => { await db.rpc('gov_remun_prepare', { p_company: S.cid, p_from: f.f, p_to: f.t, p_note: blank(f.n) }); }, { ok: tr('إعداد المسير') }));
 bindRows($('#g27n', box), runs, r => remunRunDlg(r, w, rsl.filter(x => (x.outcome || 'approved') === 'approved')));
 }
+const on27 = (box, s, f) => { const x = $(s, box); if (x) x.onclick = f; };
 function remunRunDlg(r, w, rsl) {
 const own = has('owner'), d = modal(r.no, `<div id="rrd"><h2>${esc(tr('مسير مكافآت أعضاء المجالس واللجان'))} <span class="num">${esc(r.no)}</span></h2><p class="small">${esc(tr('الفترة'))} <span class="num">${esc(r.from)} – ${esc(r.to)}</span> · ${bdg(...G27_RUN[r.status])}${r.note ? ' · ' + esc(uN(r.note)) : ''}</p>
     ${tbl([{ t: 'العضو', h: l => `<b>${esc(l.member)}</b><div class="small muted">${esc(uT(l.body))}</div>` }, { t: 'اجتماعات', r: 1, h: l => String(l.meetings) }, { t: 'البدلات', r: 1, h: l => money(l.meeting_amt) }, { t: 'أيام العضوية', r: 1, h: l => String(l.days) },

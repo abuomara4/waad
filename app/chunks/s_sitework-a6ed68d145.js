@@ -6,6 +6,9 @@ const PTW_SUGGEST = [
 ['العمل على ارتفاع', ['فحص السقالة أو المنصة قبل الاستخدام', 'حزام أمان كامل مربوط بنقطة تثبيت', 'تطويق المنطقة أسفل العمل', 'تثبيت الأدوات ضد السقوط']],
 ['الأماكن المحصورة', ['قياس الغازات والأكسجين قبل الدخول', 'تهوية المكان', 'مراقب عند المدخل طوال العمل', 'خطة إنقاذ ومعداتها جاهزة']],
 ['الأعمال الكهربائية', ['فصل التيار وقفله ووضع بطاقة عليه', 'التحقق من انعدام الجهد', 'أدوات ومعدات معزولة', 'عامل مؤهل للعمل الكهربائي']]];
+const ptwT = ts => { if (!ts) return '—'; const d = new Date(ts), p = n => String(n).padStart(2, '0');
+return `<span class="num">${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}</span>`; };
+const ptwLocal = ts => { const d = ts ? new Date(ts) : new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const ptwSafety = () => has('owner', 'admin', 'hr') || (typeof hrCan === 'function' && hrCan('hr_emp'));
 const ptwBadge = w => `<span class="badge ${PTW_CLS[w.status] || ''}">${esc(tr(PTW_ST[w.status] || w.status))}</span>` + (PTW.expired(w, new Date()) ? ` <span class="badge bad">${esc(tr('منتهي الصلاحية'))}</span>` : '');
 const ptwCols = (pj) => [{ t: 'الرقم', h: w => `<span class="num">${esc(w.no)}</span>` }, ...(pj ? [{ t: 'المشروع', h: w => esc(pj[w.project_id] || '') }] : []),
