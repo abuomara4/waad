@@ -76,7 +76,7 @@ const EXP_T = {
   items: ['الأصناف', 'Items'], item_units: ['وحدات الأصناف', 'Item units'], item_serials: ['الأرقام التسلسلية', 'Serial numbers'], warehouses: ['المستودعات', 'Warehouses'], stock_moves: ['حركات المخزون', 'Stock moves'],
   stock_batches: ['الدفعات', 'Batches'], stock_counts: ['الجرد', 'Stock counts'], stock_count_lines: ['سطور الجرد', 'Count lines'], stock_transfers: ['التحويلات', 'Transfers'], stock_transfer_lines: ['سطور التحويلات', 'Transfer lines'],
   crm_leads: ['العملاء المحتملون', 'Leads'], crm_activities: ['أنشطة العملاء', 'CRM activities'], marketing_campaigns: ['الحملات', 'Campaigns'], projects: ['المشاريع', 'Projects'], project_tasks: ['مهام المشاريع', 'Project tasks'],
-  companies: ['بيانات المنشأة', 'Company'], company_subscriptions: ['الاشتراك', 'Subscription'], members: ['المستخدمون', 'Users'], member_perms: ['الصلاحيات', 'Permissions'], invites: ['الدعوات', 'Invites'],
+  companies: ['بيانات المنشأة', 'Company'], group_delegates: ['التفويض بالاطلاع', 'View-only delegations'], group_view_opens: ['زيارات الاطلاع', 'View-only visits'], company_subscriptions: ['الاشتراك', 'Subscription'], members: ['المستخدمون', 'Users'], member_perms: ['الصلاحيات', 'Permissions'], invites: ['الدعوات', 'Invites'],
   company_documents: ['مستندات المنشأة', 'Company documents'], vehicles: ['السيارات', 'Vehicles'], custom_fields: ['الحقول المخصصة', 'Custom fields'], record_notes: ['الملاحظات', 'Notes'], code_lookups: ['محاولات رمز المنشأة', 'Code lookups'],
   audit_log: ['سجل التدقيق', 'Audit log'],
   access_log: ['سجل الوصول', 'Access log'],

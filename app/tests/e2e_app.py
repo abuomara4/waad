@@ -6343,6 +6343,67 @@ end $$;""")
         ok(r['lo'] and not r['bad'], f'account menu {w}x{h}: signing out is in reach and every line opens ' + str(r)); o93.keyboard.press('Escape'); o93.click('#um') if o93.locator('#umenu').is_visible() else None
     ok(not o93.errors, 'rules (0382): no page errors ' + '; '.join(o93.errors)[:400]); o93.context.close()
     # ---------- 0382 END ----------
+    # ---------- 0384 START: the group's owner lets people look into a subsidiary, view only (own companies) ----------
+    shots95 = os.environ.get('SHOTS95')
+    def shot95(p, n, full=False):
+        if shots95: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots95, n + '.png'), full_page=full)
+    def fresh95(p): p.reload(); p.wait_for_selector('#nav', state='attached', timeout=40000); p.evaluate("waadReady()")
+    o95 = new_page(b); signup(o95, 'o384@test.sa'); o95.wait_for_selector('#cf', timeout=45000)
+    p95 = o95.evaluate("db.rpc('create_company', { p_name: 'الأم القابضة 384', p_vat: '300000000038453', p_cr: '1010038451' })"); mods95 = "status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj']"
+    sqlx(f"update company_subscriptions set {mods95} where company_id='{p95}'"); fresh95(o95)
+    g95 = o95.evaluate(f"db.rpc('group_create', {{ p_company: '{p95}', p_name: 'مجموعة 384' }})"); s95 = o95.evaluate(f"db.rpc('group_company_create', {{ p_group: '{g95}', p_name: 'المصنع الفرعي 384', p_vat: '300000000038463', p_cr: '1010038452', p_consent: true }})")
+    sqlx(f"update company_subscriptions set {mods95} where company_id='{s95}'"); o95.evaluate(f"db.rpc('demo_seed', {{ p_company: '{s95}' }})")
+    c95 = new_page(b); signup(c95, 'cfo384@test.sa'); c95.wait_for_selector('#cf', timeout=45000); d95 = new_page(b); signup(d95, 'buy384@test.sa'); d95.wait_for_selector('#cf', timeout=45000)
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, job_title) values ('{p95}', 'F384', 'فهد المدير المالي', '2022-01-01', 20000, true, 'المدير المالي')")
+    sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{p95}', u.id, 'finance', e.id from auth.users u, employees e where u.email='cfo384@test.sa' and e.company_id='{p95}' and e.emp_no='F384'"); sqlx(f"insert into members(company_id, user_id, role) select '{p95}', u.id, 'accountant' from auth.users u where u.email='buy384@test.sa'")
+    fresh95(c95); ok(c95.locator('#cs').count() == 0, 'delegate (0384): one company, no switcher')
+    # the owner names him
+    fresh95(o95); go(o95, '#/settings'); o95.wait_for_selector('#gdn', timeout=30000, state='attached'); o95.evaluate("document.querySelector('#gdlg').scrollIntoView()"); ok('لا يوجد تفويض' in o95.inner_text('#gdlg'), 'delegate (0384): the card, empty'); shot95(o95, 'card_empty')
+    o95.evaluate("document.querySelector('#gdn').click()"); o95.wait_for_selector('#dlg[open] select[name=u]'); o95.click('#mok'); o95.wait_for_timeout(200); ok('اختر الشخص' in o95.inner_text('#merr'), 'delegate (0384): nobody chosen, said so')
+    u95 = lambda e: sql(f"select id from auth.users where email='{e}'")
+    o95.select_option('#dlg select[name=u]', u95('cfo384@test.sa')); ok(o95.locator('#dlg [data-vwc]').count() == 1 and o95.locator(f'#dlg [data-vwc="{s95}"]').is_checked(), 'delegate (0384): only the companies where he has no account')
+    o95.check('#dlg [data-vws=finance]'); o95.check('#dlg [data-vws=all]'); ok(not o95.locator('#dlg [data-vws=finance]').is_checked() and o95.locator('#vwhr').is_visible(), 'delegate (0384): «everything» covers the rest, and the pay is mentioned')
+    o95.fill('#dlg input[name=why]', 'متابعة أداء المصنع'); o95.fill('#dlg input[name=until]', str(ksa_today() + datetime.timedelta(days=90)))
+    for w95 in (390, 820, 1366):
+        o95.set_viewport_size({'width': w95, 'height': 900}); shot95(o95, f'dialog_{w95}'); ok(o95.evaluate("document.querySelector('#dlg').scrollWidth <= document.querySelector('#dlg').clientWidth + 1"), f'delegate (0384): the dialog fits {w95} px')
+    o95.set_viewport_size({'width': 1280, 'height': 900}); modal_ok(o95); seen(o95, "document.querySelector('#gdlg').innerText.includes('فهد المدير المالي')"); t95 = o95.inner_text('#gdlg'); ok('المصنع الفرعي 384' in t95 and 'كل الإدارات' in t95 and 'لم يفتحها بعد' in t95 and 'فعّال' in t95, 'delegate (0384): in the list')
+    o95.evaluate(f"db.rpc('group_delegate_add', {{ p_group: '{g95}', p_user: '{u95('buy384@test.sa')}', p_companies: ['{s95}'], p_scopes: ['purch', 'stock'], p_until: null, p_reason: 'متابعة المشتريات' }})")
+    # he opens it
+    fresh95(c95); ok('المصنع الفرعي 384 · اطلاع فقط' in c95.inner_text('#cs') and c95.evaluate('S.cid') == p95 and c95.locator('.vwbar').count() == 0, 'delegate (0384): the subsidiary is in his list, his own company open')
+    c95.select_option('#cs', s95); c95.wait_for_selector('.vwbar', timeout=30000); c95.wait_for_timeout(1500); b95 = c95.inner_text('.vwbar'); ok('اطلاع فقط' in b95 and 'بتفويض من مالك المجموعة' in b95 and c95.evaluate('!!S.view'), 'delegate (0384): the strip says view only ' + b95)
+    m95 = c95.evaluate("[...document.querySelectorAll('#nav a')].map(a => a.getAttribute('href'))"); ok('#/employees' in m95 and '#/journal' in m95 and '#/parties/customer' in m95 and not {'#/users', '#/permissions', '#/penalties', '#/approvals', '#/settings'} & set(m95), 'delegate (0384): the menu holds what he sees, without users, permissions and penalties'); os.environ.get('SWEEP95') and print('MENU', m95)
+    for h95, sel95, n95 in (('#/home', '#page *', 'home'), ('#/employees', '#page tbody tr', 'employees'), ('#/sales', '#page *', 'sales'), ('#/payroll', '#page *', 'payroll')):
+        go(c95, h95); c95.wait_for_selector(sel95, timeout=20000); c95.wait_for_timeout(1200)
+        for w95 in (390, 820, 1366):
+            c95.set_viewport_size({'width': w95, 'height': 900}); c95.wait_for_timeout(250); ok(c95.locator('.vwbar').is_visible() and c95.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'delegate (0384): {h95} with the strip fits {w95} px'); shot95(c95, f'v_{n95}_{w95}')
+        c95.set_viewport_size({'width': 1280, 'height': 900}); x95 = c95.evaluate("[...document.querySelectorAll('#page .btn.pri, #page .btn.danger, #page button')].filter(x => x.offsetParent && (/^[+＋]/.test(x.textContent.trim()) || x.matches('.pri:not([data-vwr]),.danger:not([data-vwr])'))).map(x => x.textContent.trim())")
+        ok(not x95, f'delegate (0384): {h95} offers nothing to add or save {x95}')
+    go(c95, '#/users'); c95.wait_for_selector('[data-vwshut]'); ok(True, 'delegate (0384): a page outside it says so')
+    # every write is refused, by the screen and by the database behind it
+    r95 = c95.evaluate("db.upd('employees', { company_id: 'eq.' + S.cid }, { basic: 1 }).then(() => 'saved', e => e.message)"); ok('للاطلاع فقط' in r95, 'delegate (0384): the screen refuses a change')
+    r95 = c95.evaluate("api('/rest/v1/employees?company_id=eq.' + S.cid, { method: 'PATCH', body: { basic: 1 } }).then(() => 'saved', e => e.message)"); ok('للاطلاع فقط' in r95 and sql(f"select count(*) from employees where company_id='{s95}' and basic=1") in (0, '0'), 'delegate (0384): and so does the database ' + str(r95))
+    r95 = c95.evaluate("db.rpc('post_manual_journal', { p_company: S.cid, p_date: today(), p_memo: 'قيد', p_lines: [{ a: '1120', d: 10 }, { a: '3100', c: 10 }] }).then(() => 'saved', e => e.message)"); ok('للاطلاع فقط' in r95, 'delegate (0384): no journal either ' + str(r95))
+    if os.environ.get('SWEEP95'):   # every screen of the menu opens (by hand: it takes minutes)
+        for h95 in m95:
+            c95.evaluate(f"location.hash='{h95}'"); c95.wait_for_timeout(1300); z95 = c95.evaluate("(document.querySelector('#page .err') || {}).innerText || ''"); print('SWEEP', h95, z95[:160], flush=True)
+    # the purchaser: his two departments
+    fresh95(d95); d95.select_option('#cs', s95); d95.wait_for_selector('.vwbar', timeout=30000); d95.wait_for_timeout(1200); m95 = d95.evaluate("[...document.querySelectorAll('#nav a')].map(a => a.getAttribute('href'))"); ok('#/items' in m95 and '#/purchreq' in m95 and not {'#/employees', '#/payroll', '#/journal'} & set(m95), 'delegate (0384): purchasing and stock alone ' + str(len(m95)))
+    # back home, and the visit in the owner's list
+    c95.click('#vwback'); c95.wait_for_function(f"S.cid === '{p95}' && !S.view && !document.querySelector('.vwbar')", timeout=30000); ok(True, 'delegate (0384): one tap back to his own company'); go(c95, '#/journal'); c95.wait_for_timeout(800); ok(c95.locator('#page.ro7, #page .ro7').count() == 0, 'delegate (0384): where he works as before')
+    go(o95, '#/home'); go(o95, '#/settings'); o95.wait_for_selector('#gdlg [data-vwo]', timeout=30000, state='attached'); o95.evaluate("document.querySelector('#gdlg [data-vwo]').click()"); o95.wait_for_selector('#dlg[open]'); ok(str(ksa_today()) in o95.inner_text('#dlg'), 'delegate (0384): the days he opened it'); shot95(o95, 'visits'); o95.keyboard.press('Escape')
+    for w95 in (390, 820, 1366):
+        o95.set_viewport_size({'width': w95, 'height': 900}); o95.wait_for_timeout(200); o95.evaluate("document.querySelector('#gdlg').scrollIntoView()"); shot95(o95, f'card_{w95}'); ok(o95.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'delegate (0384): the card fits {w95} px')
+    o95.set_viewport_size({'width': 1280, 'height': 900})
+    # the subsidiary's own management
+    o95.evaluate(f"switchCompany('{s95}', '#/settings')"); o95.wait_for_function(f"S.cid === '{s95}'", timeout=30000); o95.wait_for_selector('#gvwc h2', timeout=30000, state='attached'); ok('فهد المدير المالي' in o95.text_content('#gvwc'), 'delegate (0384): the subsidiary sees who may look'); o95.evaluate("document.querySelector('#gvwc').scrollIntoView()"); shot95(o95, 'sub_card')
+    # English
+    c95.evaluate("setLang('en')"); c95.wait_for_timeout(2500); fresh95(c95); c95.wait_for_timeout(1000); c95.select_option('#cs', s95); c95.wait_for_selector('.vwbar', timeout=30000); c95.wait_for_timeout(1500); e95 = c95.inner_text('.vwbar'); ok('View only' in e95 and not re.search('[\u0600-\u06ff]', e95), 'delegate (0384): the strip in English ' + e95); shot95(c95, 'en_home')
+    # ended by the owner while his page is open: nothing answers, and after a reload it is gone
+    o95.evaluate(f"db.rpc('group_delegates_list', {{ p_group: '{g95}' }}).then(l => Promise.all(l.filter(d => !d.state).map(d => db.rpc('group_delegate_end', {{ p_id: d.id }}))))"); ok(c95.evaluate(f"db.get('employees', {{ company_id: 'eq.{s95}' }}).then(r => r.length)") == 0, 'delegate (0384): ended, the records stop at once')
+    fresh95(c95); ok(c95.evaluate('S.cid') == p95 and c95.locator('#cs').count() == 0, 'delegate (0384): and the company leaves his list')
+    er95 = [x for p in (o95, c95, d95) for x in p.errors]; ok(not er95, 'delegate (0384): no page errors ' + '; '.join(er95)[:500])
+    for p in (o95, c95, d95): p.context.close()
+    # ---------- 0384 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
