@@ -427,7 +427,7 @@ const t = aT(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0
 async function asTopic(id) {
 const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
 if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
-const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
+const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || ''), id: d.i }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
 
 return AKM.q[id] ? await asAnswer1(AKM.q[id]) || (id.startsWith('data:') ? asNo() : null) : null;
 }

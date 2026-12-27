@@ -23,7 +23,7 @@
   var TOPIC = {}; docs.forEach(function (d) { if (d.c === 'k') TOPIC['fact:' + d.i] = d; });
   // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
   function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
-  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
+  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
   function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed

@@ -9624,3 +9624,11 @@ fact:unfair	نفصله لان راتبه عالي يصير
 fact:unfair	يبون يستغنون عني عشان راتبي كبير
 data:mybalance	what is my leave balance
 data:mybalance	how many leave days do I have left
+fact:flex-work	العمل المرن له اجازات ومكافاه
+fact:flex-work	موظف بعقد مرن كم ساعه يشتغل
+fact:hr-guards	الحارس كم ساعه يداوم
+fact:hr-guards	عمال النظافه كم ساعات دوامهم
+fact:vat-import	اشترينا برنامج من شركه امريكيه نحسب ضريبه
+fact:vat-import	reverse charge vat on foreign services
+fact:gosi-gcc	موظف كويتي كم تاميناته
+fact:gosi-gcc	gosi for gcc nationals

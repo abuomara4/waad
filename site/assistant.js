@@ -283,7 +283,7 @@ const AE = (() => {
     if (/(غرامه|غرم|\bfine)/.test(n) && w && !/(زكاه|ضريب|تاخير الاقرار)/.test(n)) return 'fine';
     if (/(ضريب|vat|مضافه)/.test(n) && !/(استقطاع|زكاه|withholding)/.test(n) && (s.guess || s.rest[0] || s.wage) && !s.people && !/(راتب|2024|2025|2026|2027|عندنا|علينا|سعر (باقه|وعد|النظام|الاشتراك)|باقه|ماده|يلزم|نسجل|اسجل|تسجيل|دخلنا|بالسنه)/.test(n)) return 'vat';
     if (s.pct === 15 && (s.rest[0] || s.guess)) return 'vat';
-    if (/(مرض|مريض|sick)/.test(n) && s.days && !w && /(بعد (ال)?(\d+|ثلاثين|تسعين|ستين|شهر)|after \d+)/.test(n) && /(نسبه|كم|راتب|اجر|يوقف|ينزل|يصير|rate|pay|percent)/.test(n) && !/(اخذت|اخذ |عندي|taken)/.test(n)) return 'sickafter';
+    if (/(مرض|مريض|sick)/.test(n) && s.days && !w && /(بعد (ال)?(\d+|ثلاثين|تسعين|ستين|شهر)|(\d+|ثلاثين|ستين|تسعين) يوم \S+ (و)?بعدها|after \d+)/.test(n) && /(نسبه|كم|راتب|اجر|يوقف|ينزل|يصير|rate|pay|percent)/.test(n) && !/(اخذت|اخذ |عندي|taken)/.test(n)) return 'sickafter';
     if (/(مرض|مريض|sick)/.test(n) && !/(زميلي|صاحبي) مريض/.test(n) && s.days && (w || Q_HOWM.test(n) || /(تنقسم|تتوزع|تتقسم|كيف تنحسب|كيف تحسب)/.test(n))) return 'sick';
     if ((lv || /(رصيد|تمتعت|unused|leave days)/.test(n)) && s.days && w && !/(مرض|sick)/.test(n)) return 'lvpay';
     if (/(مهله|بدل|فتره) (ال)?(انذار|اشعار|مهله)/.test(n) && w && Q_FIRE.test(n) && !Q_EOS.test(n)) return 'nbreak';
@@ -388,6 +388,8 @@ const AE = (() => {
     if (kind === 'sick') { const r = SUM.sick(w || 0, s.days, s.prev);
       return Object.assign({ title: ['أجر الإجازة المرضية', 'Sick leave pay'], law: 117, text: F('{0} يوم إجازة مرضية في السنة المرضية الواحدة: {1} يوم بأجر كامل، و{2} يوم بثلاثة أرباع الأجر، و{3} يوم دون أجر (المادة 117).', '{0} days of sick leave in one sick-leave year: {1} at full pay, {2} at three-quarters and {3} unpaid (Article 117).', s.days, r.a, r.b, r.c) + (s.prev ? ' ' + F('حُسبت بعد {0} يوم سابقة في السنة نفسها.', 'Counted after {0} earlier days in the same year.', s.prev) : '')
         + (w ? ' ' + F('لراتب {0} ريال يصرف عنها {1} ريال، أي ينقص {2} ريال عن أجر الأيام كاملة.', 'On SAR {0} that pays SAR {1}, SAR {2} less than full pay for those days.', M(w), M(r.pay), M(r2(w / 30 * s.days - r.pay))) : '') + (r.over ? ' ' + W('وما زاد على 120 يوما خارج مدة الإجازة المرضية في النظام.', 'Beyond 120 days is outside the sick leave the law gives.') : '') }, tool('tsick', 'حاسبة الإجازة المرضية', 'Sick leave calculator')); }
+    if (kind === 'vat' && /(^| )(ال)?ضريبه (كانت |طلعت |قيمتها |مبلغها )?\d/.test(n) && /(اصل|كم (المبلغ )?قبل|المبلغ الاصلي|كم المبلغ|كم الفاتوره|الاساس)/.test(n)) { const v = s.guess || s.rest[0] || s.wage, b = r2(v / 0.15);
+      return Object.assign({ title: ['المبلغ من قيمة الضريبة', 'The amount from the VAT'], ref: W('هيئة الزكاة والضريبة والجمارك (zatca.gov.sa)', 'ZATCA (zatca.gov.sa)'), text: F('إذا كانت الضريبة 15% هي {0} ريال فالمبلغ قبلها {1} ريال ({0} ÷ 0.15)، والإجمالي {2} ريال.', 'If the 15% VAT is SAR {0}, the amount before it is SAR {1} ({0} ÷ 0.15) and the total SAR {2}.', M(v), M(b), M(r2(b + v))) }, tool('tvat', 'حاسبة الضريبة', 'VAT calculator')); }
     if (kind === 'vat') { const a = s.guess || s.rest[0] || s.wage, inc = /(شامل|شامله|مع الضريبه|includ|inclusive)/.test(n) && !/(غير شامل|exclud)/.test(n), r = SUM.vat(a, inc);
       return Object.assign({ title: ['ضريبة القيمة المضافة 15%', 'VAT 15%'], ref: W('هيئة الزكاة والضريبة والجمارك (zatca.gov.sa)', 'ZATCA (zatca.gov.sa)'), text: F('قبل الضريبة {0} ريال، والضريبة 15% {1} ريال، والإجمالي {2} ريال.', 'Before VAT SAR {0}, VAT 15% SAR {1}, total SAR {2}.', M(r.net), M(r.v), M(r.t)) + (inc ? '' : ' ' + W('اعتبرت المبلغ قبل الضريبة؛ إن كان شاملا لها فاكتب «شامل».', 'I took the amount as before VAT; if it includes VAT, type «inclusive».')) }, tool('tvat', 'حاسبة الضريبة', 'VAT calculator')); }
     if (kind === 'nit') return Object.assign({ title: ['نسبة السعوديين', 'Share of Saudis'], text: F('{0} سعوديين من {1} موظفين = {2}%، إذا كان أجر كل سعودي (الأساسي والسكن) 4,000 ريال فأكثر. ومن 3,000 إلى أقل من 4,000 يحتسب نصف موظف، ومن 25 أبريل 2027 يصبح الحد 5,000. والتصنيف الفعلي ما تعرضه منصة قوى.', '{0} Saudis out of {1} staff = {2}%, if each Saudi\'s wage (basic and housing) is SAR 4,000 or more. From 3,000 to under 4,000 counts as half, and from 25 April 2027 the threshold is 5,000. The actual band is what Qiwa shows.', s.saudis, s.people, r2(s.saudis / s.people * 100)), ref: W('القراران الوزاريان 61706 و88444 (hrsd.gov.sa)', 'Ministerial decisions 61706 and 88444 (hrsd.gov.sa)') }, tool('tnit', 'حاسبة نطاقات', 'Nitaqat calculator'));
@@ -453,6 +455,9 @@ const AE = (() => {
     const any = ['wage', 'basic', 'housing', 'years', 'months', 'days', 'hours'].some(k => s[k] != null) || s.guess != null, few = n.split(' ').length;
     const merge = more => { const o = Object.assign({}, C.slots); ['wage', 'basic', 'housing', 'transport', 'years', 'months', 'days', 'hours', 'date', 'neu', 'exp'].forEach(k => { if (s[k] != null) o[k] = s[k]; }); if (s.wage != null || s.guess != null) { delete o.basic; delete o.housing; delete o.guess; o.wage = s.wage || s.guess; if (s.basic != null) o.basic = s.basic; } if (s.years != null && s.months == null) delete o.months; return { q, calc: C.calc, slots: Object.assign(o, more, { rest: [] }), n: C.n + ' ' + n }; };
     const own = sumKind(n, s);   // a question that is a sum by itself starts afresh
+    // the second question belongs to the topic before it when that topic knows it (kb/rasheed.py FOLLOW)
+    const M_ = typeof AKM !== 'undefined' ? AKM : typeof window !== 'undefined' ? window.AKM : null, nx = M_ && M_.n && M_.n[C.id || C.calc];
+    if (nx && (few <= 3 || (LEAD.test(n) && few <= 9)) && s.guess == null && s.wage == null) { const x = nx.find(y => new RegExp(y[0]).test(n)); if (x) return { q: x[1] }; }
     if (C.ask === 'first' && C.calc && few <= 9 && (s.neu != null || s.exp === 1)) return merge();
     if (C.ask && C.calc && few <= 7 && !own) { if (any) return merge(); const v = s.rest[0]; if (v != null && few <= 3) return merge({ [C.ask]: v }); if (/^سنتان$/.test(n)) return merge({ years: 2 }); }
     if (C.price && s.people && few <= 7 && !own && !Q_PRICE.test(n) && !/(ادفع|اشتراك|باقه|تكلفه|pay|plan)/.test(n)) return { q: C.fam + ' ' + s.people + ' موظف' };
@@ -516,7 +521,7 @@ const AE = (() => {
      { id } answer it · { ask: [ids] } «which one do you mean?» · null = nothing known. The pattern's topic gets a head start; the first
      topic answers only when it is clearly ahead of the next one, and a rule of the law must be further ahead than a screen. */
   // a question of the rule («هل يجوز»، «كم مدة»، «بالنظام»), a question of the way («كيف»، «وين القى»)
-  const RULE_Q = /(^| )(هل|يجوز|يحق|نقدر|اقدر|يقدر|يقدرون|لازم|ملزم|ملزمه|الزامي|متي|كم (مده|يوم|ساعه|سنه|شهر|اقصي|اقل|اكثر|الحد|غرامه|فتره)|اقصي|الحد|عقوبه|العقوبه|عقوبته|غرامه|نظاما|بالنظام|القانون|بالقانون|قانونا|علي مين|مين يدفع|من يدفع|يدفع|يلزم|يلزمني|ممنوع|تنحسب|ينحسب|وش نسوي|وش الاجراء|له مكافاه|لها|can|must|may|is it (legal|allowed)|allowed|how (long|many|much)|when)( |$)/, WAY_Q = /(^| )(في النظام|في وعد|بوعد|كيف (احسب (مخالص|رواتب|مسير)\S*|اضيف|اسوي|اطبع|ادخل|اربط|اطلع|ارفع|اقدم|استورد|اصدر|الموظف)|وين|فين|how (do|can) i|where)( |$)/;
+  const RULE_Q = /(^| )(هل|يجوز|يحق|نقدر|اقدر|يقدر|يقدرون|لازم|ملزم|ملزمه|الزامي|متي|كم (مده|يوم|ساعه|سنه|شهر|اقصي|اقل|اكثر|الحد|غرامه|فتره)|اقصي|الحد|عقوبه|العقوبه|عقوبته|غرامه|نظاما|بالنظام|القانون|بالقانون|قانونا|علي مين|مين يدفع|من يدفع|يدفع|يلزم|يلزمني|ممنوع|تنحسب|ينحسب|وش نسوي|وش الاجراء|له مكافاه|لها|can|must|may|is it (legal|allowed)|allowed|how (long|many|much)|when)( |$)/, WAY_Q = /(^| )(في النظام|في وعد|بوعد|اكسل|excel|كيف (احسب (مخالص|رواتب|مسير)\S*|اضيف|اسوي|اطبع|ادخل|اربط|اطلع|ارفع|اقدم|استورد|اصدر|الموظف)|وين|فين|how (do|can) i|where)( |$)/;
   const asRule = n => RULE_Q.test(n) && !WAY_Q.test(n);
   const WANT = /(^| )(ابي|ابغي|ابغا|نبي|نبغي|عايز|i want)( |$)/;   // «ابي اقدر زكاة الشركه» asks for the screen
   function decide(M, r, h0, q) {
@@ -598,7 +603,7 @@ const AE = (() => {
   // the answer from the sums, the prices, the law's articles and the texts; null when it needs the screens or the search. C keeps the
   // thread of the talk for the next question
   function brain(docs, q, E, C, f) {
-    const n = norm(q), s = f && f.calc ? f.slots : slots(q), kind = f && f.calc ? f.calc : sumKind(n, s), keep = o => { Object.assign(C, { q, n, calc: null, slots: {}, ask: null, fam: '', how: '', price: 0, metric: '' }, o); };
+    const n = norm(q), s = f && f.calc ? f.slots : slots(q), kind = f && f.calc ? f.calc : sumKind(n, s), keep = o => { Object.assign(C, { q, n, calc: null, id: '', slots: {}, ask: null, fam: '', how: '', price: 0, metric: '' }, o); };
     if (isOut(n)) { keep({}); return outCard(E); }
     const spec = !(f && f.calc) && kind ? fact(docs, q) : null;   // a rule asked beside its years («على الأساسي بس ولا الكل») before the sum's own question
     if (kind) { const c = sum(kind, s, f && f.calc ? f.n : n, E); if (c && !(c.ask && !/^(unfair|gosi|net)$/.test(kind) && spec && !/^(eos|eos-resign|eos-fired|eos-death|ot|gosi|gosi-new|unfair|lv-annual|probation|probation-days|notice)$/.test(spec.i))) { keep({ calc: kind, slots: s, ask: c.ask || null, n: f && f.calc ? f.n : n, fam: { eos: 'مكافاه نهايه الخدمه', unfair: 'مكافاه نهايه الخدمه', gosi: 'التامينات', net: 'التامينات', ot: 'اجر العمل الاضافي', sick: 'اجازه', annual: 'اجازه', lvpay: 'اجازه', vat: 'ضريبه القيمه المضافه', nit: 'نطاقات', prob: 'عقد العمل' }[kind] || 'الاجر' }); if (c.law) c.lawx = law(docs, c.law); delete c.law; c.calc = kind; c.slots = s; c.asked = f && f.calc ? f.n + ' ' + n : n; return c; } }
@@ -606,7 +611,7 @@ const AE = (() => {
     if (!(two && ff)) { const lf = lawFind(docs, q); if (lf && !(ff && /(كم|هل|متي|وش الفرق)/.test(n) && ff.n === lf.n)) { keep({ fam: '' }); return lawCard(lf, E.W); } }
     const p = !(ff && /^(sub-|plan-|old-|trial)/.test(ff.i) && !s.people && !(ff.i === 'plan-what' && Q_PRICE.test(n))) && price(q, E, !E.app); if (p) { p.slots = slots(q); p.asked = n; const pl = PLANS.find(x => x.k.test(n)); keep({ price: 1, fam: 'سعر باقه ' + (pl ? norm(pl.n[0]) : '') }); return p; }
     if (ff) { const c = factCard(docs, ff, E), k = { 'eos-resign': 'eos', eos: 'eos', 'eos-fired': 'eos', gosi: 'gosi', ot: 'ot' }[ff.i];
-      keep({ fam: norm(ff.f || '') });
+      keep({ fam: norm(ff.f || ''), id: ff.i });
       if (k && /(كم|احسب|how much)/.test(n) && /(لي|لنا|علي|مني|خدمتي|مكافاتي|خدمتي|حقتي|حقي|راتبي|يطلع|يطلعلي|اخذ|يعطوني|يخصم|ينخصم|my|i get|me)( |$)|يطلعلي/.test(n) && !/(نسبه|كيف|(^| )متي)/.test(n)) { const a = sum(k, Object.assign({}, s, { guess: null, wage: null, basic: null }), n, E); if (a && a.ask) { c.ask = a.ask; c.opts = a.opts; c.text += ' ' + E.W('أحسبها لك: ', 'I can work it out: ') + a.text; Object.assign(C, { calc: k, slots: s, ask: a.ask, n }); } }
       return c; }
     return null;
@@ -639,7 +644,7 @@ const AE = (() => {
   var TOPIC = {}; docs.forEach(function (d) { if (d.c === 'k') TOPIC['fact:' + d.i] = d; });
   // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
   function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
-  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
+  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
   function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
