@@ -3,8 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
-  ('طلب عرض أو تجربة أو عرض سعر من الموقع (0392): نموذج واحد بالاسم والجوال وإيميل العمل والمنشأة وعدد الموظفين، ورد خلال يوم عمل. ونافذة ترحيب تختار منها ما تحتاجه',
-   'Ask for a demo, a trial or a price quote on the website (0392): one form with the name, mobile, work e-mail, company and number of employees, answered within one business day. And a greeting window to pick what you need'),
+  ('طلب عرض أو تجربة أو عرض سعر من الموقع (0392): نموذج واحد بالاسم والجوال وإيميل العمل والمنشأة وعدد الموظفين، ورد خلال يوم عمل. ورشيد يرحب بالزائر ويعرض عليه ما يحتاجه',
+   'Ask for a demo, a trial or a price quote on the website (0392): one form with the name, mobile, work e-mail, company and number of employees, answered within one business day. And Rasheed welcomes the visitor and offers what they need'),
   ('لوحات التحكم: التحليل قبل الأرقام. أربعة أرقام رئيسية ثم الرسوم والمؤشرات مقابل أهدافها، ثم باقي الأرقام تحتها. المبالغ الكبيرة مختصرة (12.4 مليون)، والمبلغ كاملا عند الضغط على الرقم',
    'Dashboards: the analysis comes before the figures. Four main figures, then the charts and the indicators against their targets, then the other figures below. Large amounts are shortened (12.4M), with the full amount behind a click'),
   ('تأمينات غير السعودي (0391): الحد الأدنى للأجر المحسوب 400 ريال لمن يخضع لفرع الأخطار المهنية وحده، و1,500 للسعودي، حسب المادة 19 من لائحة التسجيل والاشتراكات. والمسيرات المعتمدة لا تتغير',

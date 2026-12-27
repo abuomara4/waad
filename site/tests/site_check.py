@@ -332,11 +332,14 @@ with sync_playwright() as pw:
         until(g, "() => !document.getElementById('rqd').hidden", ms=5000)
         ok(sent[-1]['phone'] == '0501112392' and sent[-1]['kind'] == 'trial' and sent[-1]['needs'] == ['hr'] and word in g.inner_text('#rqd') and g.is_visible('#rqt'), 'request form (%s): sent once with the mobile as 05XXXXXXXX, then the thank-you' % (lc or 'ar'))
     g.goto('file://' + os.path.join(SITE, 'tools.html')); g.fill('#teos input[name=wage]', ''); g.click('#teos input[name=wage]'); g.keyboard.type('٥٢٠٠'); ok(g.input_value('#teos input[name=wage]') == '5200', 'website: Arabic digits typed in a calculator are written once')
-    # the greeting: opens by itself, over the photo and not over the button, and stays away once closed
+    # the greeting (0392): Rasheed's chat opens by itself, he writes the welcome, never over the headline; a question goes to him; closed, it stays away
     gc = b.new_context(locale='ar-SA', viewport={'width': 1440, 'height': 800}); gc.route(re.compile(r'^https?://'), lambda r: r.abort()); g = gc.new_page()
-    g.goto('file://' + os.path.join(SITE, 'index.html') + '?greet=1'); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.wait_for_timeout(400)
-    ok(g.evaluate("() => { const a = document.getElementById('greet').getBoundingClientRect(), c = document.querySelector('.hph .cta a').getBoundingClientRect(); return a.right <= c.left || a.left >= c.right || a.top >= c.bottom || a.bottom <= c.top; }"), 'greeting: it does not cover the main button')
-    g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
+    g.goto('file://' + os.path.join(SITE, 'index.html') + '?greet=1'); until(g, "() => document.getElementById('greet').classList.contains('told')", ms=9000)
+    ok(g.evaluate("() => { const a = document.getElementById('greet').getBoundingClientRect(), h = document.querySelector('.hph h1').getBoundingClientRect(), r = document.getElementById('asbtn').getBoundingClientRect(); return a.top >= h.bottom && a.bottom <= r.top && Math.abs(a.right - r.right) < 2; }") and 'أهلا بك في وعد' in g.inner_text('#greet'), 'greeting: Rasheed opens above his button, writes the welcome, and leaves the headline in view')
+    ok(g.is_visible('#greet a[href="request.html"]') and not g.evaluate('!!window.waadAssistant'), 'greeting: it offers the demo itself, and his files are not loaded yet')
+    g.fill('#grq', 'كم السعر؟'); g.press('#grq', 'Enter'); until(g, "() => document.querySelectorAll('#aspanel.on .asm').length >= 3", ms=15000)
+    ok(not g.is_visible('#greet') and g.locator('#aspanel .asm.me').inner_text() == 'كم السعر؟', 'greeting: a question written there is answered by Rasheed')
+    g.evaluate("localStorage.removeItem('waad.greet')"); g.reload(); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
