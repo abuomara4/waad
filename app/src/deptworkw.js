@@ -6,6 +6,7 @@ function workNav(it, who) {
   const push = x => { if (!it.some(y => y.h === x.h)) it.push(x); }, w = (S.work && S.work.cid === S.cid && S.work) || {}, n = (w.wait || 0) + (w.confirm || 0) + (w.replies || 0);
   const dept = { h: '#/deptwork', t: isHR() ? 'عمل الأقسام' : 'عمل فريقي', pill: n || undefined };
   if (who === 'emp') { if (S.emp) push({ h: '#/mywork', t: 'عملي', pill: (w.tasks || 0) + (w.marked || 0) + (w.confirmed || 0) || undefined }); if (w.lead && !isMgr() && !isHR()) push(dept); return; }
+  if (who === 'mgr' && !S.hasTeam && !w.lead) return;   // the role «manager» with nobody under him: the page would only tell him so
   push(dept);
 }
 async function workNotifs(add, safe) {

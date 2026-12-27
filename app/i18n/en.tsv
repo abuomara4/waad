@@ -1575,6 +1575,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنت مرتبط بهذا النظام أو غيّرت إجاباته	You are tied to this system or changed its answers
 أنت مسجل في الدورة	You are enrolled in the course
 أنت معفى من تسجيل الحضور	You are exempt from attendance
+أنت من أصحاب هذه المهمة وتُقاس بها	You are on this task and measured by it
 أنت من أعدّ المخالصة	You prepared the settlement
 أنثى	Female
 أنجز هذا الشهر	Done this month
@@ -1837,6 +1838,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو قيداً يدوياً	or a manual entry
 أو كل	or every
 أو كوّن مخصص خسائر الائتمان إن تعذّر	or book an expected credit loss allowance if it cannot be collected
+أو لأسبوع بدأ قبل سبعة أيام على الأكثر	or for a week that began at most seven days ago
 أو لأصل منخفض القيمة	or a low-value asset
 أو لأصل منخفض القيمة يُعفى ويُسجل مصروفا عند الدفع	or for a low-value asset is exempt and recorded as an expense when paid
 أو لأي شخص ما تختاره من الإدارات	or any person the departments you choose
@@ -13775,6 +13777,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تبقى الرسائل المسجلة	The recorded messages stay
 تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا	Signed contracts and their scans stay after a company is deleted for good
 تبقى المنشأة كما هي ببياناتها واشتراكها	The company stays as it is, with its data and subscription
+تبقى المهام باسم القسم بعد حذفه	The tasks stay under the department's name after it is deleted
 تبقى تسوية التحصيل	The collection settlement stays
 تبقى تعمل بالباقة والتاريخ نفسهما باشتراك مستقل ومساحة خاصة بها	it keeps working on the same plan and date, with a subscription and file space of its own
 تبقى صلاحياته الحالية	current permissions stay
@@ -15019,8 +15022,10 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تغطية إعلامية	Media coverage item
 تغير الراتب	Salary change
 تغير الرواتب	Payroll change
+تغير السجل بعد أن فتحته	The log changed after you opened it
 تغير الصافي	Net change
 تغير المصروفات الأخرى	Other spending change
+تغير ما كتبه الموظف بعد أن فتحت الصفحة	What the employee wrote changed after you opened the page
 تغيرات حقوق الملكية	Changes in equity
 تغيرت مستندات هذه الفترة بعد تقديم إقرارها	Documents of this period changed after its return was filed
 تغيير	Change
@@ -15226,6 +15231,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تقرأ ما كُتب منذ	you read what was written since
 تقرؤها أمانة المجلس وتدرجها في اجتماع	The board secretariat reads it and adds it to a meeting
 تقرر توقيع الجزاء الآتي وفق جدول المخالفات والجزاءات	the following penalty is imposed per the violations and penalties table
+تقريبا	about
 تقريبي	Approximate
 تقريبية	Approximate
 تقرير	Report
@@ -16689,6 +16695,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حتى لا يعطّل دخوله أحد من الشبكة نفسها	so that nobody on the same network can hold up the sign-in
 حتى لا يُجزّأ الشراء تحت الحد	so a purchase is not split below the limit
 حتى لو لم تنفذ تدريبا	even if it gave no training
+حتى نهاية أمس	to the end of yesterday
 حتى يبقى السجل صحيحا وقابلا للتحقق	so the register stays correct and verifiable
 حتى يحصّله البنك	until the bank collects it
 حتى يرفعه الفريق القانوني	until the legal team lifts it
@@ -16989,6 +16996,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حذف القائمة	Delete the list
 حذف القاعدة	Delete the rule
 حذف القالب	Delete the template
+حذف القسم	Delete the department
 حذف القناة	Delete channel
 حذف اللوحة	Delete board
 حذف المالك	Delete the owner
@@ -18315,6 +18323,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع الاسم والنوع والتاريخين	Check the name, type and both dates
 راجع البنود	Check the lines
 راجع البيانات	Check the details
+راجع الجديد ثم أكده	Read the new one, then confirm it
 راجع الحالات الخاصة مع مختص	review special cases with a specialist
 راجع الحقول ثم أعد المحاولة	Check the fields and try again
 راجع الدرس وأعد المحاولة	review the lesson and try again
@@ -18338,6 +18347,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع المهنة في الإقامة إذا كان العمل الفعلي مختلفا عنها	Review the occupation on the iqama if the actual work differs
 راجع الموارد البشرية	contact HR
 راجع النسب والحدود	Check the percentages and limits
+راجع النص الجديد ثم قيّمه	Read the new text, then mark it
 راجع الوقت المثالي	check the ideal time
 راجع تقدير احتماله	Review its likelihood
 راجع توزيع العمل أو جداول الورديات	review how work is shared or the shift rosters
@@ -19499,6 +19509,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سجل إفصاحات المجلس والإدارة التنفيذية	Disclosure register of the board and executive management
 سجل اعتماد الخصومات والأسعار	Discount and price approval log
 سجل اعتمادات الائتمان	Credit approvals log
+سجل الأسبوع لهذا الأسبوع	A week's log is for this week
 سجل الأسهم العادية	Ordinary share register
 سجل الأصول الضريبي	Tax asset register
 سجل الأعضاء والحضور	Members and attendance
@@ -19611,6 +19622,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سجلات عمل تنتظر تقييمك	work logs waiting for your mark
 سجلات عمل مطلوبة	Work logs asked for
 سجلات عملك عند منشأتك	Your work records at your company
+سجلات عمله	Their work logs
 سجلت الموارد البشرية تعديلا آخر	HR recorded another change
 سجلته المنشأة	Recorded by the company
 سجلك أنت يعدّله المالك أو يُعتمد بطلب يوافق عليه غيرك	Your own record is changed by the owner, or through a request someone else approves
@@ -22182,6 +22194,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عيّنه	Appointed by
 عُبئ	Filled
 عُثر عليها	Found
+عُدّل	Changed
 عُدّل الأجر	Wage changed
 عُدّل النص فأُرسل للمراجعة القانونية	The text was edited, so it was sent for legal review
 عُدّل نص القالب	The template text was edited
@@ -23176,6 +23189,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فيصل للموظف تنبيه في الجرس والجوال	the employee is alerted in the bell and on the phone
 فيظهر عرضه في المقارنة مباشرة	and the quote appears in the comparison at once
 فيظهر للموظفين في	it shows to employees in
+فيعدلها أو ينهيها من فوقك	so somebody above you changes or ends it
 فيعرض	so it shows
 فيعرف الصنف ووزنه أو سعره	and so knows the item and its weight or price
 فيقترح وعد الجدول	so Waad suggests the schedule
@@ -25590,6 +25604,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يمكن تعديل الإضافي	overtime can no longer be changed
 لا يمكن تعديله أو حذفه	It cannot be edited or deleted
 لا يمكن تعيين مرشح مرحلته	Cannot hire a candidate whose stage is
+لا يمكن حذف الموظف	The employee cannot be deleted
 لا يمكن حذف الموظف لوجود حركات مرتبطة به	The employee can't be deleted: records are linked to him
 لا يمكن ربطه بهذه الطريقة	cannot be connected this way
 لا يمكن طلب تعديل الحقل	You cannot request a change to the field
@@ -28660,6 +28675,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مضى	has passed
 مضى على التسجيل دون اتصال أكثر من	The offline punch is older than
 مضى على الدراسة أكثر من سنة	The survey is more than a year old
+مضى على هذا السجل أكثر من سبعة أيام	This log is more than seven days old
 مضى من المدة	Time gone
 مضى موعد الصرف ولم يُسجّل صرف المسير	The payment date has passed and the payroll is not marked paid
 مضى يوم التبديل	The swap day has passed
@@ -29890,6 +29906,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مهام خارج الخطة	Audits outside the plan
 مهام راجع مديرك نسبة إنجازك فيها	tasks where your manager reviewed your percentage
 مهام غير منجزة	Unfinished tasks
+مهام في الفترة	Tasks in the period
 مهام كل وظيفة ومؤهلاتها	The duties and qualifications of each job
 مهام كُلّف بها من التقرير	Tasks given from the report
 مهام متأخرة	Late tasks
@@ -29898,6 +29915,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مهام مفتوحة من الاجتماعات	Open actions from meetings
 مهام مقترحة	Suggested tasks
 مهام ميدانية مسندة إليك	field jobs assigned to you
+مهام هذا القسم	This department's tasks
 مهامي	My tasks
 مهامي المفتوحة	My open tasks
 مهامي الميدانية	My field jobs
@@ -30367,6 +30385,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نزّل ملف الطلبات من لوحة متجرك	Download the orders file from your store's dashboard
 نزّل نسختك أولا من	Download your copy first from
 نساء	Women
+نسب إنجاز أكدها المدير	Percentages the manager confirmed
 نسب إنجاز المهمة	Percentages of the task
 نسب إنجاز تنتظر تأكيدك	percentages waiting for you to confirm
 نسب الاحتجاز والاسترداد من عقد المشروع	The retention and recovery rates come from the project contract
@@ -31912,6 +31931,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والمنفذ	and port
 والمنفذ نفسه في البرنامج	and the same port in the program
 والمهام	and tasks
+والمهام التي مضى موعدها	and the tasks past their date
 والمهام المتأخرة	and late tasks
 والمهام المنتهية	and the tasks that ended
 والمهام تصبح مهاما بتواريخها ومددها وعلاقاتها	and the tasks become tasks with their dates, durations and links
@@ -33166,6 +33186,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومنهم أعضاء مجلس الإدارة	including board members
 ومهام التدقيق الداخلي وملاحظاتها حتى تُغلق	and internal audit engagements and their findings until closed
 ومهام الموارد البشرية لفريقها	and HR tasks for their team
+ومهام كُتب فيها إنجازه	and tasks with their written progress
 ومهامي ونسبة إنجازي	my tasks and my percentage
 ومهلة	and a deadline of
 ومهلة إبلاغ الجهة المختصة عن التسرب	and the deadline to notify the authority of a breach
@@ -34081,6 +34102,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يظهر أعلى الفواتير والخطابات والنماذج المطبوعة	Shown at the top of printed invoices, letters and forms
 يظهر أول	The first
 يظهر أول فحص خلال دقائق	The first check shows within minutes
+يظهر إذا كان معك خمسة زملاء أو أكثر لديهم مهام	Shown when five or more of your colleagues have tasks
 يظهر الاختبار في آخر دليل الموظف ودليل المدير	The quiz is at the end of the employee and manager guides
 يظهر البيان في المتجر قبل إرسال الطلب	The statement shows in the store before the order is sent
 يظهر التعارض أدناه وعند اعتماد طلب صلاحية	The conflict shows below and when an access request is approved
