@@ -677,6 +677,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **sitepure.js**: HSG, PTW
 - **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView
 - **spend.js**: journalExport
+- **statdates.js**: SD_W, sdCard, sdCols, sdFacts, sdLeft, sdMonth, sdName, sdNotifs, sdRows, sdSrc, sdText
 - **stores61.js**: s61At, s61Back, s61Bdg, s61Card, s61Chk, s61Inv, s61Items, s61Late, s61Match, s61Order, s61Orders, s61Pick, s61Set, s61Start, s61Tbl
 - **stores61pure.js**: STP
 - **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs

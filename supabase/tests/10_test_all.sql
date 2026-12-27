@@ -29452,6 +29452,90 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
 select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0382 END =====
 
+-- ===== 0387 START: the statutory HR dates ahead, on this company (own company; the days are fixed, so it reads the same any year) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000387' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@387.test' from generate_series(1, 6) g on conflict do nothing;
+\set o95 '00000000-0000-0000-0000-000000038701'
+\set e95 '00000000-0000-0000-0000-000000038702'
+\set x95 '00000000-0000-0000-0000-000000038703'
+\set hb95 '00000000-0000-0000-0000-000000038704'
+\set h95 '00000000-0000-0000-0000-000000038705'
+create function pg_temp.as95(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as95(:'x95') \g /dev/null
+set role authenticated; select public.create_company('منشأة أخرى 387', null, '1010038799') as cx95 \gset
+select pg_temp.as95(:'o95') \g /dev/null
+select public.create_company('منشأة المواعيد 387', null, '1010038701') as c95 \gset
+reset role; select public.riyadh_today() as td95 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td95'::date + 30, modules = array['hr'], max_employees = 500 where company_id in (:'c95', :'cx95');
+insert into public.branches(company_id, code, name) values (:'c95', 'RUH', 'الرياض 387') returning id as br95 \gset
+insert into public.branches(company_id, code, name) values (:'c95', 'JED', 'جدة 387') returning id as bj95 \gset
+-- title, Saudi, hired, basic, sponsorship, branch. gcc = no work permit is needed, so the permit list stays its own
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, sponsorship, branch_id) select :'c95', v.no, 'زميل 387 ' || v.no, v.t, v.s, v.h::date, v.b, 0, v.sp, case when v.no < '20' then :'br95'::uuid else :'bj95'::uuid end from (values
+  ('01', 'أخصائي إدارة مشاريع', true, '2020-01-01', 9000, null), ('02', 'أخصائي إدارة مشاريع', true, '2020-01-01', 9000, null), ('03', 'مهندس إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'), ('20', 'مدير إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'), ('21', 'أخصائي إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'),
+  ('04', 'أخصائي تحليل مالي', false, '2020-01-01', 9000, 'gcc'),
+  ('05', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('06', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('07', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('08', 'مراجع داخلي', true, '2020-01-01', 4400, null), ('09', 'مراجع داخلي', false, '2020-01-01', 7000, 'gcc'),
+  ('10', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('11', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('12', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('13', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('14', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'),
+  ('22', 'حارس', true, '2020-01-01', 3500, null), ('23', 'حارس', true, '2020-01-01', 5000, null), ('24', 'حارس', true, '2025-01-01', 8000, null),
+  ('30', 'عامل', false, '2020-01-01', 2000, null), ('31', 'عامل', false, '2020-01-01', 2000, null), ('32', 'عامل', false, '2026-06-29', 2000, null), ('33', 'عامل', false, '2026-06-30', 2000, null), ('34', 'عامل', false, '2020-01-01', 2000, 'gcc'),
+  ('35', 'عامل', false, '2020-01-01', 2000, 'ajeer'), ('36', 'عامل', false, '2020-01-01', 2000, 'company'), ('37', 'عامل', false, '2020-01-01', 2000, null)) v(no, t, s, h, b, sp);
+insert into public.employee_documents(company_id, employee_id, doc_type, expiry_date) select :'c95', e.id, 'work_permit', v.x::date from (values ('30', '2025-12-30'), ('31', '2025-12-31'), ('36', '2024-01-01'), ('36', '2027-03-01'), ('37', null)) v(no, x) join public.employees e on e.company_id = :'c95' and e.emp_no = v.no;
+insert into public.members(company_id, user_id, role, employee_id) select :'c95', :'e95', 'employee', id from public.employees where company_id = :'c95' and emp_no = '31';
+insert into public.members(company_id, user_id, role) values (:'c95', :'hb95', 'hr'), (:'c95', :'h95', 'hr');
+update public.members set branches = array[:'br95'::uuid], branch_strict = true where company_id = :'c95' and user_id = :'hb95';
+create function pg_temp.d95(c uuid, d date, k text, o text, pay boolean default true) returns jsonb language sql as $$ select x from jsonb_array_elements(public.stat_dates_core(c, d, true, pay, true)) x where x->>'code' = k and x->>'on' = o $$;
+
+-- the figures: each from the place that holds it
+select t.ok((select bool_and((s->>'url') ~ '^https://([a-z]+\.)?(hrsd|gosi)\.gov\.sa/') from public.stat_dates, jsonb_array_elements(sources) s), 'dates (0387): every row has its official page');
+select t.ok((select string_agg((x->>'on') || ' ' || (x->>'code') || ' ' || coalesce(x->>'pct', '-') || ' ' || coalesce(x->>'min', '-'), ', ' order by x->>'on', x->>'code') from jsonb_array_elements(public.stat_dates_core(:'c95', '2026-12-27', true, true, true)) x)
+  = '2026-12-31 permit_2026 - -, 2027-02-14 pm 70 3, 2027-04-25 nitaqat - -, 2027-05-09 eng_tech 35 5, 2027-05-23 finance 50 2, 2027-06-17 bus_gov 70 1, 2027-06-17 bus_private 35 1, 2027-06-17 log_broker 35 3, 2027-06-17 log_port_mgr 50 1, 2027-06-17 log_rail 50 3, 2027-06-17 log_sea 30 3, 2027-06-17 tow_truck 20 1, 2027-07-01 gosi_2027 - -, 2027-10-27 acc 60 5',
+  'dates (0387): the eight dates of 2027, their percentages and their least workers', (select string_agg((x->>'on') || ' ' || (x->>'code') || ' ' || coalesce(x->>'pct', '-') || ' ' || coalesce(x->>'min', '-'), ', ' order by x->>'on', x->>'code') from jsonb_array_elements(public.stat_dates_core(:'c95', '2026-12-27', true, true, true)) x));
+select t.ok((select (x->>'total')::int = 5 and (x->>'saudis')::int = 2 and (x->>'required')::int = 4 and (x->>'need')::int = 2 and (x->>'now_pct')::numeric = 40 and (x->>'mine')::boolean and (x->>'days')::int = 49 from pg_temp.d95(:'c95', '2026-12-27', 'pm', '2027-02-14') x), 'dates (0387): project management, the guide''s own example: 2 of 5, two short');
+select t.ok((select (x->>'total')::int = 1 and not (x->>'mine')::boolean and (x->>'need')::int = 0 from pg_temp.d95(:'c95', '2026-12-27', 'finance', '2027-05-23') x), 'dates (0387): one finance worker is under the least number: not concerned');
+select t.ok((select (x->>'total')::int = 0 and not (x->>'mine')::boolean from pg_temp.d95(:'c95', '2026-12-27', 'eng_tech', '2027-05-09') x), 'dates (0387): a job that leaves the list on that day is not counted for it');
+select t.ok((select (x->>'saudis')::int = 4 and (x->>'counted')::int = 3 and (x->>'required')::int = 3 and (x->>'need')::int = 0 from pg_temp.d95(:'c95', '2026-12-27', 'acc', '2027-10-27') x)
+  and (select (x->>'counted')::int = 4 from pg_temp.d95(:'c95', '2026-12-27', 'acc', '2027-10-27', false) x), 'dates (0387): an accountant under his wage is not counted, and who may not see wages is not told so');
+select t.ok((select (x->>'total')::int = 2 and (x->>'less')::int = 2 and (x->>'full')::int = 5000 and (select string_agg((p->>'no') || ':' || (p->>'w0') || '>' || (p->>'w1') || ':' || (p->>'gap')::numeric::int, ' ') from jsonb_array_elements(x->'people') p) = '22:0.5>0:1500 08:1>0.5:600'
+    and (x->>'now_pct')::numeric > (x->>'then_pct')::numeric from pg_temp.d95(:'c95', '2026-12-27', 'nitaqat', '2027-04-25') x), 'dates (0387): Nitaqat: the Saudis under 5,000, what each counts today and then; 5,000 itself is enough');
+select t.ok((select (x->>'hidden')::boolean and not x ? 'people' and not x ? 'total' from pg_temp.d95(:'c95', '2026-12-27', 'nitaqat', '2027-04-25', false) x), 'dates (0387): without the wages permission no count under a wage');
+select t.ok((select (x->>'total')::int = 1 and (x->>'emp')::numeric = 40 and (x->>'er')::numeric = 40 and (x->>'step')::numeric = 0.5 and (x->>'unsure')::int = 1 and x->'people'->0->>'no' = '24' from pg_temp.d95(:'c95', '2026-12-27', 'gosi_2027', '2027-07-01') x), 'dates (0387): GOSI: half a percent of 8,000 on each side, for the new system only');
+select t.ok((select x ? 'total' and not x ? 'er' and not x ? 'people' from pg_temp.d95(:'c95', '2026-12-27', 'gosi_2027', '2027-07-01', false) x), 'dates (0387): and no money without the wages permission');
+select t.ok((select bool_and(public.gosi_annuity(true, on_date) - public.gosi_annuity(true, on_date - 1) = 0.5) from public.stat_dates where kind = 'gosi'), 'dates (0387): each GOSI date is a real step of the payroll''s own figure');
+select t.ok((select (x->>'expired')::int = 1 and (x->>'none')::int = 1 and (select string_agg(p->>'no', ' ') from jsonb_array_elements(x->'people') p) = '30 32' from pg_temp.d95(:'c95', '2026-12-27', 'permit_2026', '2026-12-31') x),
+  'dates (0387): permits: over 12 months expired, or none over 6 months; not a renewed one, a Gulf national, a lent worker or a permit with no date');
+select t.ok(pg_temp.d95(:'c95', '2027-03-01', 'permit_2026', '2026-12-31') is not null and pg_temp.d95(:'c95', '2027-03-02', 'permit_2026', '2026-12-31') is null and pg_temp.d95(:'cx95', '2027-01-01', 'permit_2026', '2026-12-31') is null, 'dates (0387): after the day it stays 60 days while somebody is in it');
+select t.ok((select x->>'on' = '2028-04-25' and (x->>'full')::int = 6000 from pg_temp.d95(:'c95', '2027-12-27', 'nitaqat', '2028-04-25') x) and (select (x->>'pct')::int = 70 from pg_temp.d95(:'c95', '2027-12-27', 'acc', '2028-10-27') x), 'dates (0387): next year''s dates come by themselves');
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, sponsorship, branch_id) select :'c95', '4' || g, 'طاه 387 ' || g, 'طاهي', false, '2020-01-01', 3000, 0, 'gcc', :'bj95' from generate_series(1, 5) g;
+select t.ok(pg_temp.d95(:'c95', '2026-12-27', 'tour_cook', '2027-01-03') is null, 'dates (0387): tourism only for a tourism company');
+update public.companies set industry = 'hospitality' where id = :'c95';
+select t.ok((select (x->>'need')::int = 2 and (x->>'mine')::boolean from pg_temp.d95(:'c95', '2026-12-27', 'tour_cook', '2027-01-03') x), 'dates (0387): and there from the same count as its own screen');
+select t.ok(public.stat_stage(-1) is null and public.stat_stage(0) = 7 and public.stat_stage(7) = 7 and public.stat_stage(8) is null and public.stat_stage(30) = 30 and public.stat_stage(23) is null and public.stat_stage(90) = 90 and public.stat_stage(91) is null, 'dates (0387): reminders at 90, 30 and 7 days');
+
+-- who reads it
+set role authenticated; select pg_temp.as95(:'o95') \g /dev/null
+select t.ok((select (x->>'whole')::boolean and (x->>'pay')::boolean from public.statutory_dates(:'c95') x), 'dates (0387): the owner sees the whole company');
+select t.ok((select not exists(select 1 from jsonb_array_elements(x->'rows') r where r ? 'people') from public.statutory_dates(:'c95', false) x), 'dates (0387): the short form has no names');
+select pg_temp.as95(:'hb95') \g /dev/null
+select t.ok((select not (x->>'whole')::boolean and not exists(select 1 from jsonb_array_elements(x->'rows') r, jsonb_array_elements(coalesce(r->'people', '[]')) p where p->>'no' >= '20') from public.statutory_dates(:'c95') x), 'dates (0387): HR of one branch reads that branch');
+select pg_temp.as95(:'e95') \g /dev/null
+select t.err($$select public.statutory_dates('$$ || :'c95' || $$')$$, '42501', 'dates (0387): not an employee');
+select pg_temp.as95(:'x95') \g /dev/null
+select t.err($$select public.statutory_dates('$$ || :'c95' || $$')$$, '42501', 'dates (0387): not another company'); select t.err($$select public.statutory_dates(null)$$, '42501', 'dates (0387): nor nobody''s');
+select t.err($$insert into public.stat_dates select * from public.stat_dates$$, 'permission|denied', 'dates (0387): the official rows are read only');
+select t.err($$select public.stat_dates_core('$$ || :'c95' || $$', current_date, true, true, true)$$, 'permission|denied', 'dates (0387): the inner function is closed'); select t.err($$select * from public.stat_push_due()$$, 'permission|denied', 'dates (0387): and the notices');
+reset role;
+
+-- the phone: counts, no names, the person's own branches, once each
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) select u::uuid, 'https://push.test/387/' || u, 'p', 'a' from unnest(array[:'o95', :'hb95', :'e95', :'x95']) u;
+insert into public.stat_dates select 'permit_t387', kind, :'td95'::date + 5, title_ar, title_en, text_ar, text_en, '{"expired_months": 12, "none_months": 0}', sources, checked_on from public.stat_dates where code = 'permit_2026';
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, branch_id) values (:'c95', '50', 'بلا رخصة 387', 'عامل', false, '2020-01-01', 2000, 0, :'bj95');
+create temp table p95 as select * from public.stat_push_due() q where q.key like 'sd:permit_t387:%';
+select t.ok((select count(*) = 1 and bool_and(user_id = :'o95' and url = '#/compliance?t=dates' and body ~ 'العدد [0-9]+' and body !~ 'زميل|بلا رخصة') from p95), 'dates (0387): the phone tells the owner a count and no name; not the branch without any, the employee or a company with none', (select string_agg(user_id || ' ' || body, ' / ') from p95));
+select t.ok(public.notif_cat('sd:x') = 'reminders' and public.notif_cat('pr:x') = 'reminders', 'dates (0387): under «reminders» in the notice settings');
+insert into public.push_sent(user_id, key) select user_id, key from p95; select t.ok(not exists(select 1 from public.stat_push_due() q where q.key like 'sd:permit_t387:%'), 'dates (0387): told once');
+select t.ok(coalesce(current_setting('request.jwt.claim.sub', true), '') = '', 'dates (0387): the job leaves nobody signed in');
+delete from public.stat_dates where code = 'permit_t387'; delete from public.push_sent where key like 'sd:%'; delete from public.push_subscriptions where endpoint like 'https://push.test/387/%';
+-- ===== 0387 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
