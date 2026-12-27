@@ -1133,6 +1133,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعدّه	Prepared by
 أعدّه واعتمده	Prepared and approved by
 أعدّها	Prepared by
+أعرف ذلك وأريد إرسالها	I know, and I want to send them
 أعرف ذلك وأريد إرسالها له	I know, and I want to send them
 أعرف هذا الموظف	I know this employee
 أعزب	Single
@@ -8088,6 +8089,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الدور غير موجود	Role not found
 الدور غير موجود أو موقوف	The role is not found or is stopped
 الدور في المشروع	Role in the project
+الدور في وعد لا يعرض هذه الأرقام عادة	Their role in Waad does not normally show these figures
 الدورات الإلكترونية	Online courses
 الدورات التدريبية	Training courses
 الدورات الحضورية بقاعاتها وسعتها	Classroom courses with their rooms and capacity
@@ -15003,6 +15005,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تعيين	Hire
 تعيين الرمز	Set the PIN
 تعيين المرشح	Hire the candidate
+تعيين المستلم	Assign
 تعيين المقترحين	Assign the suggested managers
 تعيين جدول	Assign roster
 تعيين جدول للقسم	Set department roster
@@ -19476,6 +19479,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سترة عاكسة	Reflective vest
 ستصل إلى	It will reach
 ستصل البلاغات إلى المالك	Reports will go to the owner
+ستصل بالبريد خارج النظام	They will arrive by e-mail, outside the system
 ستصله على بريده خارج النظام	They will reach their e-mail, outside the system
 ستظهر المعاينة بالتغييرات فقط	The preview shows only the changes
 ستعود	Will come back
@@ -32195,6 +32199,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتُعدَّل لكل سجل بحسب اتفاقيتك	and are edited per record to match your agreement
 وتُعطى دون مقابل	is free of charge
 وتُفتح البيانات بعد تسجيل الدخول	and the data opens after signing in
+وتُفتح تقارير هذه الإدارات داخل النظام أيضا ولأي فترة	and the reports of these departments also open inside the system, for any period
 وتُفحص كل	and are checked every
 وتُقاس عليها المسافات بعد ذلك	and distances are measured to it from then on
 وتُقيد العمولة والهامش من البنك	and the fee and margin are booked from the bank

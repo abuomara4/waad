@@ -29848,6 +29848,69 @@ reset role;
 select t.err('delete from public.chat_room_rules', 'لا تُحذف', 'room members (0386): the record of who was in stays');
 select t.ok(public.export_wall('chat_room_rules', :'c96') = 'false', 'room members (0386): it is not in the company''s export, like the rooms');
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_usual','report_to_mail','co_uname','report_sec_kinds','report_secs_on','chat_dept_places','chat_post_shown','chat_room_boss','chat_top','reports_due') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'reports and rooms (0386): inner helpers are closed');
+-- a queued trial copy of somebody who left (review M1)
+insert into public.members(company_id, user_id, role, employee_id) select :'c96', pg_temp.u96('hrb'), 'employee', id from public.employees where company_id = :'c96' and emp_no = 'hrb';
+delete from public.report_requests where company_id = :'c96'; set role authenticated; select pg_temp.as96('own') \g /dev/null
+select public.report_to_save(:'c96', pg_temp.u96('a1'), '{"fin":["month"]}'), public.report_to_try(:'c96', pg_temp.u96('a1'), 'month') \g /dev/null
+reset role; select t.ok((select count(*) = 1 from public.reports_due() d where d.company_id = :'c96' and d.request_id is not null), 'reports to (0386): a trial copy waits for the job');
+update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c96' and emp_no = 'a1';
+select t.ok(not exists(select 1 from public.reports_due() d where d.company_id = :'c96' and d.request_id is not null), 'reports to (0386): not sent to somebody whose service ended meanwhile');
+update public.employees set end_date = null where company_id = :'c96' and emp_no = 'a1'; update public.report_requests set created_at = now() - interval '2 days' where company_id = :'c96';
+select t.ok(not exists(select 1 from public.reports_due() d where d.company_id = :'c96' and d.request_id is not null), 'reports to (0386): nor kept for the day he comes back');
+update public.report_requests set created_at = now() where company_id = :'c96'; delete from public.members where company_id = :'c96' and user_id = pg_temp.u96('a1');
+select t.ok(not exists(select 1 from public.reports_due() d where d.company_id = :'c96' and d.request_id is not null), 'reports to (0386): nor to an account taken out of the company');
+-- a guest whose service ended and starts again (review L1)
+set role authenticated; select pg_temp.as96('a2') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('hrb'), 'guest') \g /dev/null
+reset role; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c96' and emp_no = 'hrb'; set role authenticated; select pg_temp.as96('a2') \g /dev/null
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'أثناء غيابها');
+reset role; update public.employees set end_date = public.riyadh_today() + 30 where company_id = :'c96' and emp_no = 'hrb'; set role authenticated; select pg_temp.as96('hrb') \g /dev/null
+select t.ok(public.is_member(:'c96') and (select count(*) = 0 from public.chat_posts where channel_id = :'ra96') and (select not (x->>'in')::boolean from public.chat_room_state(:'ra96') x), 'room members (0386): a guest whose service ended does not come back to her place, nor to what was written meanwhile');
+select pg_temp.as96('a2') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('hrb'), 'guest') \g /dev/null
+reset role; update public.employees set end_date = public.riyadh_today() + 60 where company_id = :'c96' and emp_no = 'hrb';
+select t.ok((select ended_at is null from public.chat_room_rules where channel_id = :'ra96' and user_id = pg_temp.u96('hrb') order by from_at desc limit 1), 'room members (0386): a date to come moved forward ends nothing');
+update public.members set employee_id = null where company_id = :'c96' and user_id = pg_temp.u96('hrb');
+select t.ok(not exists(select 1 from public.chat_room_rules where user_id = pg_temp.u96('hrb') and ended_at is null), 'room members (0386): the account on another record is a new start');
+-- who could act on a request: never fewer than can_act lets through (the phone job)
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status, step_user, created_at) select :'c96', e.id, 'leave', 'annual', public.riyadh_today() + 10, public.riyadh_today() + 11, 2, array[p], 0, 'pending', case when p = 'u' then pg_temp.u96('b1') end, now() - make_interval(days => d)
+  from public.employees e cross join unnest(array['m','n','p','f','g','h','u','b']) p cross join unnest(array[0, 9]) d where e.company_id = :'c96' and e.emp_no in ('ha', 'a2', 'hb', 'sta');
+update public.companies set request_escalate_days = 5, hr_manager = pg_temp.u96('b1') where id = :'c96';
+insert into public.approval_delegations(company_id, from_user, to_user, from_date, to_date) values (:'c96', pg_temp.u96('hb'), pg_temp.u96('sta'), public.riyadh_today(), public.riyadh_today() + 1);
+insert into public.member_perms(company_id, user_id, perm) values (:'c96', pg_temp.u96('a2'), 'purch') on conflict do nothing;
+create temp table am96(w text, n int, missed int, wrong int);
+do $$ declare k text; c uuid := (select company_id from public.members where user_id = md5('c96ha')::uuid); begin
+  foreach k in array array['own','adm','ha','a2','hb','b1','sta','hrb'] loop
+    perform set_config('request.jwt.claim.sub', md5('c96' || k)::uuid::text, true);
+    insert into am96 select k, count(*) filter (where ok), count(*) filter (where ok and x.sure is null), count(*) filter (where x.sure and not ok) from (select public.can_act(r, r.route[r.step + 1]) ok, a.sure from public.requests r left join public.act_maybe() a on a.id = r.id where r.company_id = c and r.status = 'pending') x; end loop; end $$;
+select t.ok((select sum(missed) = 0 and sum(wrong) = 0 and sum(n) > 40 and count(*) filter (where n > 0) >= 6 from am96), 'phone job (0386): the one answer for all requests is that of can_act, person by person', (select string_agg(w || ' ' || n || '/' || missed || '/' || wrong, ', ') from am96));
+-- the permanent deletion of a company with chat, its record, guests, report rows, daily logs and tasks (review P1)
+set role authenticated; select pg_temp.as96('a2') \g /dev/null
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'قبل التعديل') returning id as m9 \gset
+select public.chat_post_edit(:m9, 'بعد التعديل') \g /dev/null
+reset role; insert into public.chat_review_log(company_id, post_id, by_user, reason) values (:'c96', :m9, pg_temp.u96('own'), 'تحقيق رقم 386');
+insert into public.work_tasks(company_id, scope, department_id, title, period, from_day, due_on) values (:'c96', 'dept', :'da96', 'زيارة العملاء', 'month', public.riyadh_today(), public.riyadh_today() + 20) returning id as wt96 \gset
+insert into public.work_task_people(company_id, task_id, employee_id) select :'c96', :'wt96', id from public.employees where company_id = :'c96' and emp_no = 'sta';
+insert into public.work_logs(company_id, employee_id, day, body, task_id) select :'c96', id, public.riyadh_today(), 'زرت عميلين', :'wt96' from public.employees where company_id = :'c96' and emp_no = 'sta' returning id as wl96 \gset
+select pg_temp.as96('sta') \g /dev/null
+insert into public.work_files(company_id, log_id, employee_id, file_name, mime, data) select :'c96', :'wl96', id, 'صورة.txt', 'text/plain', 'YWJj' from public.employees where company_id = :'c96' and emp_no = 'sta';
+select t.ok((select count(*) from public.chat_posts where company_id = :'c96') > 5 and exists(select 1 from public.chat_post_versions where company_id = :'c96') and exists(select 1 from public.chat_room_rules where company_id = :'c96') and exists(select 1 from public.chat_files where company_id = :'c96')
+  and exists(select 1 from public.report_recipients where company_id = :'c96') and exists(select 1 from public.report_requests where company_id = :'c96') and exists(select 1 from public.work_tasks where company_id = :'c96') and exists(select 1 from public.work_task_people where company_id = :'c96') and exists(select 1 from public.work_logs where company_id = :'c96') and exists(select 1 from public.work_files where company_id = :'c96'), 'purge (0386): the company holds chat, its record, guests, reports, logs and tasks');
+select public.company_purge_do(:'c96', 'اختبار الحذف مع المحادثات', false) \g /dev/null
+select t.ok(not exists(select 1 from public.companies where id = :'c96') and not exists(select 1 from public.chat_posts where company_id = :'c96') and not exists(select 1 from public.chat_room_rules where company_id = :'c96') and not exists(select 1 from public.chat_post_versions where company_id = :'c96') and not exists(select 1 from public.report_recipients where company_id = :'c96') and not exists(select 1 from public.work_tasks where company_id = :'c96') and not exists(select 1 from public.work_task_people where company_id = :'c96') and not exists(select 1 from public.work_logs where company_id = :'c96') and not exists(select 1 from public.work_files where company_id = :'c96'),
+  'purge (0386): a company with chat is deleted for good, all of it');
+-- and by the way of an owner whose company was never approved
+select pg_temp.as96('out') \g /dev/null
+set role authenticated; select public.chat_ensure(:'x96') \g /dev/null
+insert into public.chat_channels(company_id, kind, name, created_by) values (:'x96', 'channel', 'قناة عامة', pg_temp.u96('out')) returning id as cx96 \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'cx96', :'x96', 'مرحبا') returning id as mx96 \gset
+select public.chat_post_edit(:mx96, 'مرحبا بكم') \g /dev/null
+reset role; update public.company_subscriptions set status = 'pending' where company_id = :'x96';
+insert into public.account_deletions(user_id, company_id, who, role, status, run_at) values (pg_temp.u96('out'), :'x96', 'out@c96.test', 'owner', 'approved', now() - interval '1 minute');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select public.account_delete_run_due() \g /dev/null
+select t.ok(not exists(select 1 from public.companies where id = :'x96') and not exists(select 1 from public.chat_posts where id = :mx96), 'purge (0386): the daily job deletes an unapproved company that has a chat', (select status || ' ' || coalesce(decided_at::text, '-') from public.account_deletions where user_id = pg_temp.u96('out')));
+select t.err($$delete from public.chat_posts$$, 'لا تُحذف', 'purge (0386): outside a deletion the kept chat still holds') from (select 1 where exists(select 1 from public.chat_posts)) x;
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0386 END =====
 

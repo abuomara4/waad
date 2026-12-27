@@ -21,6 +21,7 @@ async function c96People(box, load, row, { ph = 'ابحث بالاسم أو ال
 /* ---------------- 1. who gets the reports ---------------- */
 VIEWS['#/reportto'] = async page => {
   if (!S.premium) { page.innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); return; }
+  c96Usual.clear();
   const [own, deps, brs] = await Promise.all([db.rpc('report_own_depts', { p_company: S.cid }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name,name_en' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,name_en' }).catch(() => [])]);
   const cx = { own: own || [], deps, brs }, SEC = c96Secs(cx), sep = xT('، ', ', '), ttl = (arr, src) => arr.map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(sep), nm = id => { const x = deps.find(z => z.id === id) || brs.find(z => z.id === id); return x ? c96Nm(x) : ''; };
   let q = '', rows = [], total = 0, all = 0, turn = 0;
@@ -53,6 +54,13 @@ function c96Add(cx, done) {
     r => `<button type="button" class="btn sm${r.has ? '' : ' pri'}" data-rtu="${r.user_id}">${esc(tr(r.has ? 'تعديل' : 'اختيار'))}</button>`,
     { group: false, bind: l => $$('[data-rtu]', l).forEach(b => b.onclick = () => { d.close(); c96Edit(b.dataset.rtu, cx, done); }) });
 }
+// before saving (owner's decision 2026-12-27: warn, and allow): the one warning of this screen. depts and people are names; ok = already ticked
+const c96Warn = (depts, people, ok) => depts.length ? `<div class="note warn" id="rtwarn" role="status"><b>${esc(tr('بيشوف أرقام'))}: ${esc(depts.join(xT('، ', ', ')))}</b>${people ? `<div data-nt>${esc(people.join(xT('، ', ', ')))}</div>` : ''}<div class="small">${esc(tr('الدور في وعد لا يعرض هذه الأرقام عادة. ستصل بالبريد خارج النظام، وتُفتح تقارير هذه الإدارات داخل النظام أيضا ولأي فترة، والقرار لك.'))}</div>
+      <label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" id="rtok" style="width:auto"${ok ? ' checked' : ''}> ${esc(tr('أعرف ذلك وأريد إرسالها'))}</label></div>` : '';
+function c96Agree(d) { if (!$('#rtwarn', d) || $('#rtok', d).checked) return; $('#rtwarn', d).scrollIntoView({ block: 'center' }); throw new Error(tr('أكد أولا أنك تريد إرسال أرقام خارج عمله المعتاد')); }
+// is this department outside the person's work? asked of the server once for each person
+const c96Usual = new Map();
+async function c96Outside(user, section) { const k = S.cid + user; if (!c96Usual.has(k)) c96Usual.set(k, await db.rpc('report_to_person', { p_company: S.cid, p_user: user })); return C96.outside({ [section]: ['week'] }, c96Usual.get(k).usual).length > 0; }
 // one person: the departments, the periods (one set for all, or a set for each), the warning, stop
 async function c96Edit(user, cx, done) {
   let r; try { r = await db.rpc('report_to_person', { p_company: S.cid, p_user: user }); } catch (e) { toast(e.message); return; }
@@ -73,11 +81,10 @@ async function c96Edit(user, cx, done) {
     ${r.active ? `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" id="rcpoff" style="width:auto"> ${esc(tr('إيقاف إرسال التقارير له'))}</label>` : ''}`, { wide: true, onOk: async () => {
       if ($('#rcpoff', d) && $('#rcpoff', d).checked) { await db.rpc('report_to_stop', { p_company: S.cid, p_user: user }); toast(tr('تم الحفظ')); done(); return; }
       const b = C96.bad(plan); if (b) throw new Error(tr(b === 'none' ? 'اختر إدارة واحدة على الأقل' : 'اختر موعدا واحدا على الأقل لكل إدارة'));
-      if (C96.toAgree(plan, r.usual, saved).length && !($('#rtok', d) || {}).checked) { $('#rtw', d).scrollIntoView({ block: 'center' }); throw new Error(tr('أكد أولا أنك تريد إرسال أرقام خارج عمله المعتاد')); }
+      c96Agree(d);
       await db.rpc('report_to_save', { p_company: S.cid, p_user: user, p_plan: plan, p_dept: ($('#rcpd', d) || {}).value || null, p_branch: ($('#rcpb', d) || {}).value || null }); toast(tr('تم الحفظ')); done(); } });
   const warn = () => { const o = C96.toAgree(plan, r.usual, saved), was = ($('#rtok', d) || {}).checked && $('#rtw', d).dataset.o === o.join(); $('#rtw', d).dataset.o = o.join();
-    $('#rtw', d).innerHTML = o.length ? `<div class="note warn" id="rtwarn" role="status"><b>${esc(tr('بيشوف أرقام'))}: ${esc(o.map(k => k === 'exec' ? tr('كل الإدارات') : nameOf(k)).join(xT('، ', ', ')))}</b><div class="small">${esc(tr('دوره في وعد لا يعرض له هذه الأرقام عادة. ستصله على بريده خارج النظام، والقرار لك.'))}</div>
-      <label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" id="rtok" style="width:auto"${was ? ' checked' : ''}> ${esc(tr('أعرف ذلك وأريد إرسالها له'))}</label></div>` : ''; };
+    $('#rtw', d).innerHTML = c96Warn(o.map(k => k === 'exec' ? tr('كل الإدارات') : nameOf(k)), null, was); };
   const draw = () => { const w = $('#rtsq', d).value; $('#rtb', d).hidden = each;
     $('#rts', d).innerHTML = SEC.filter(([k, t]) => arHit([t, tr(t)], w)).map(([k, t]) => { const on = !!plan[k];
       return `<div class="c96s"><label class="row small" style="gap:8px"><input type="checkbox" data-rs2="${k}" style="width:auto"${on ? ' checked' : ''}> <b>${esc(tr(t))}</b>${k === 'exec' ? ` <span class="muted">${esc(tr('التقرير الكامل بكل الإدارات'))}</span>` : !on && C96.carried(plan, k) ? ` <span class="muted">${esc(tr(C96.UNDER[k] === 'fin' ? 'ضمن تقرير المالية' : 'ضمن تقرير الموارد البشرية'))}</span>` : ''}</label>${on && each ? chips('data-rtk="' + k + '"', plan[k], tr(t)) : ''}</div>`; }).join('') || `<p class="small muted">${esc(tr('لا توجد نتائج'))}</p>`;

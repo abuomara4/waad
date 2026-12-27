@@ -1435,8 +1435,12 @@ def reports():
             d = zdg(raw)
             link = APP + '#/report?k=day&f=%s&t=%s' % (r['from_date'], r['from_date'])
             res = day_brief(r['name'], d, secs) and (True if c and c.get('delivery') == 'link' else day_mail(r['name'], d, secs, link, r['company_id']))   # a company that sends links only makes no file
+            if not res and r['request_id']:   # 0386: a trial copy was promised: a quiet day is told, not kept silent
+                nm = report_pdf.sec_names(secs, d.get('df')) or [('كل الإدارات', 'All departments')]; kt = 'التقرير اليومي · %s · %s' % ('، '.join(x[0] for x in nm), r['name'])
+                res = letter(kt, ['لا يوجد ما يُذكر في هذا اليوم (%s): لا حركة ولا شيء ينتظر المتابعة في هذه الإدارات. التقرير اليومي يصل في الأيام التي فيها ما يُذكر.' % r['from_date']], btn=(link, 'افتح التقرير'),
+                             en=('Daily report · %s · %s' % (', '.join(x[1] for x in nm), r['name']), ['Nothing to report for this day (%s): no activity and nothing waiting in these departments. The daily report arrives on days with something to tell.' % r['from_date']], 'Open the report'))
             if not res: mark(True); copy_done(c, 'quiet'); skip += 1; continue
-            if c and c.get('delivery') == 'link': res = copy_link_mail(r['name'], 'day', r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
+            elif c and c.get('delivery') == 'link' and res is True: res = copy_link_mail(r['name'], 'day', r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
             ok = mail_co(r['company_id'], r['email'], res[2] if len(res) > 2 else 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1], res[3] if len(res) > 3 else (), pics=res[4] if len(res) > 4 else ())
             mark(ok); copy_done(c, 'sent' if ok else 'failed'); n += ok; bad += not ok; continue
         dg = zdg(raw)
