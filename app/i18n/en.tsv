@@ -1074,7 +1074,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعد احتساب المسير المسودة ليظهر أثره	Recalculate the draft payroll to see its effect
 أعد احتساب المسير ليدخلوا فيه	Recalculate the payroll so that they are in it
 أعد احتساب بنده أولا	Recalculate the line first
-أعد احتساب ذلك المسير أو احذف البند من هذا	recalculate that payroll or delete the line from this one
 أعد الإرسال	Send again
 أعد الإرسال الآن	Resend now
 أعد الاختبار	Retake the quiz
@@ -1115,7 +1114,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعدّه	Prepared by
 أعدّه واعتمده	Prepared and approved by
 أعدّها	Prepared by
-أعدّها بزر	prepare them with the button
 أعرف هذا الموظف	I know this employee
 أعزب	Single
 أعضاء	members
@@ -1994,6 +1992,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام أجر دخلت في مسير آخر	wage days that are in another payroll
 أيام أو متأخرة	days or overdue
 أيام أول شهر صُرفت مرتين	Days of the first month paid twice
+أيام أُغلقت بعد المراجعة	Days closed after review
 أيام إجازة غير مستخدمة	Unused leave days
 أيام إجازة في الفترة	Leave days in the period
 أيام إعادة فتح الطلب بعد حله	Days to reopen a ticket after it is resolved
@@ -2057,7 +2056,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام دون سبب	days without a reason
 أيام رحلات عمل معتمدة حُسمت غيابا في مسيرات معتمدة	Approved business trip days deducted as absence in approved payrolls
 أيام رحلات عمل وإجازات معتمدة حُسمت غيابا في مسيرات معتمدة	Days of approved trips and leaves deducted as absence in approved payrolls
-أيام صُرفت خارج الدورة وبالمسير الشهري	Days paid off-cycle and by the monthly payroll
 أيام ضائعة	Days lost
 أيام على الأقل	days minimum
 أيام عمل	working days
@@ -2065,6 +2063,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام عمل المصنع	The factory's working days
 أيام عمل ضاعت بسببها	Working days lost
 أيام عمل لم تدخل في أي مسير	Days worked that are in no payroll
+أيام عمل ليست في أي مسير ولا في هذه المخالصة	Days worked that are in no payroll and not in this settlement
 أيام عمل متتالية	working days in a row
 أيام عند عدم تطابق جوهري	days of a substantial non-conformity
 أيام فوق طاقة المركز	Days above the centre's capacity
@@ -2073,7 +2072,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أيام كل فئة	Days per class
 أيام لتقرر	days to decide
 أيام للإرجاع و	days to return and
-أيام لم تدخل في مسير	Days in no payroll
 أيام ما بعد خمس سنوات لا تقل عن أيام ما قبلها	Days after five years are not less than the days before
 أيام متتالية	consecutive days
 أيام مجانية حصلت عليها	Free days earned
@@ -3118,6 +3116,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إغلاق الصلاحية	Revoke access
 إغلاق الطلب	Close the ticket
 إغلاق الطلب وتقييم المكتب	Close the request and rate the firm
+إغلاق القيد	Close the entry
 إغلاق المتابعة	Close the follow-up
 إغلاق المراجعة	Close review
 إغلاق المرتجع	Close the return
@@ -3391,8 +3390,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إن لم تطلبه فافتح وعد وتراجع عنه	If you did not ask for it, open Waad and take it back
 إن لم تكن لها مهام	if it has no tasks
 إن لم تكن متأكدا فاسأل محاسبك	ask your accountant if you are not sure
-إن لم تُصرف أيامهم خارج وعد فاصرفها بمسير خارج الدورة	If their days were not paid outside Waad, pay them with an off-cycle run
-إن لم تُصرف بمسير اليومية فاصرفها بمسير خارج الدورة	If they were not paid by the weekly payroll, pay them with an off-cycle run
 إن لم يظهر النص في لينكدإن فألصقه	If the text does not appear on LinkedIn, paste it
 إن لم يكن بريد المنشأة مضبوطا تُحفظ النسخة برابطها هنا لترسلها بنفسك	If the company mailbox is not set up, the copy is kept here with its link for you to send yourself
 إن لم يكن بريدك فلا تؤكده	If it is not yours, do not confirm it
@@ -5560,6 +5557,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب ملاحظة الاعتماد	Write the approval note
 اكتب ملاحظة المراجعة	Write the review note
 اكتب ملاحظة عند عدم التطابق	Write a note when it is not a match
+اكتب ملاحظة من	Write a note of
 اكتب ملاحظة… وأشر إلى زميل ليصله تنبيه	Write a note… and mention a colleague to alert them
 اكتب ملاحظتك	Write your comment
 اكتب ملخص الإدارة	Write the management summary
@@ -15422,6 +15420,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تمت الموافقة	Approved
 تمت مراجعته	Reviewed
 تمت معالجة هذه التسوية	This settlement has been processed
+تمت معالجتها	Handled
 تمت وأُغلقت	Done and closed
 تمديد	Extend
 تمديد الاطلاع	Extend access
@@ -17740,7 +17739,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 دخل في مخالصة الموظف المعتمدة	is in the employee's approved settlement
 دخل في مسير الشهر المعتمد	Included in the month's approved payroll
 دخل في مسير رواتب معتمد	is in an approved payroll
-دخلت أيام من هذا الأسبوع في مسير آخر معتمد	Days of this week are already in another approved payroll
 دخلت أيام من هذا الأسبوع في مسير شهري معتمد	Days of this week are in an approved monthly payroll
 دخلت بكلمة مرور مؤقتة	You signed in with a temporary password
 دخلت بكلمة مرور مؤقتة من الموارد البشرية	You signed in with a temporary password from HR
@@ -18122,6 +18120,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع	review
 راجع أمر البيع	review the sales order
 راجع أمر البيع والفاتورة	review the sales order and the invoice
+راجع أولا ما بجانب كل اسم من مسيرات خارج الدورة والمخالصات	First check the off-cycle runs and settlements beside each name
+راجع أولا هل صُرف بمسير خارج الدورة	first check whether it was paid in an off-cycle run
+راجع أولا هل صُرفت بمسير خارج الدورة	first check whether they were paid in an off-cycle run
 راجع إجراءات الغياب وإبلاغ الجهات	Follow the absence procedures and notify the authorities
 راجع إعداد الضريبة	review the VAT setting
 راجع إقراراتك الضريبية	Check your VAT returns
@@ -18144,7 +18145,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع الدرس وأعد المحاولة	review the lesson and try again
 راجع الربط ثم احفظ	Check the links, then save
 راجع السبب	see the reason
-راجع السبب واصرفه بمسير خارج الدورة	Check why, and pay it with an off-cycle run
 راجع السياسة وحاول مرة أخرى	review the policy and try again
 راجع الصنف في لوحة المتجر	review the item in the store's dashboard
 راجع الطلب	Review the request
@@ -20464,7 +20464,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صرف مواد للمشروع	Issue materials to the project
 صرف مواد مع الاستلام	Materials issued with the receipt
 صرف مواد من المخزون	Issue materials from stock
-صرف هذه الأيام	Pay these days
 صرف وحدة بديلة	Issue a replacement unit
 صعب الاستخدام	Hard to use
 صعوبة في المراجعة	Audit difficulty
@@ -22847,7 +22846,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في المستودع فعليا	Physically in the warehouse
 في المسودة موظف ليس من المنشأة	The draft has an employee who is not in the company
 في المسير	In the payroll
-في المسير أيام دخلت في مسير شهري أو أسبوعي	This run has days that are already in a monthly or weekly payroll
 في المسير الرئيسي	In the main payroll
 في المسير وليس في الفاتورة	In the payroll run but not in the invoice
 في المشروع	in the project
@@ -22886,8 +22884,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في رمضان	In Ramadan
 في سجل الأنظمة وفي أدوار وعد وصلاحياته	in the systems register and in Waad's roles and permissions
 في سلسلة الفرع مستندات لم تصل زاتكا بعد	The branch chain still has documents that have not reached ZATCA
-في صفحة المسيرات	on the payrolls page
 في صفحة أم القرى يكون ذلك نحو	on the Umm Al-Qura page, that is about
+في صفحة المسيرات	on the payrolls page
 في صفحة المنشأة	on the company page
 في صفحة واحدة	on one page
 في صورة البصمة أكثر من وجه	The punch photo shows more than one face
@@ -23207,6 +23205,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قد تجد الحل هنا قبل إرسال الطلب	You may find the answer here before sending the request
 قد تحمل الملفات اسم من أنشأها أو مكان التصوير	Files may carry the name of who made them or where a picture was taken
 قد تخطئ	it can be wrong
+قد تكون صُرفت في	May have been paid in
+قد تكون هذه الأيام صُرفت يدويا	These days may have been paid by hand
 قد لا تكون كل مبيعات تلك السنوات مسجلة في وعد	Not all sales of those years may be recorded in Waad
 قد يختلف يوم عن إعلان الوزارة	A day may differ from the ministry's announcement
 قد يستغرق الربط دقيقة	Linking may take a minute
@@ -25092,6 +25092,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا مستندات للمنشأة أو سيارات تنتهي قريبا	No company documents or vehicles expiring soon
 لا مستندات مطلوبة	No documents needed
 لا مستندات منتهية أو قريبة الانتهاء	No documents expired or near expiry
+لا مسير خارج الدورة ولا مخالصة له منذ ذلك الشهر في وعد	No off-cycle run and no settlement for him in Waad since that month
 لا مسير له في وعد	it has no payroll in Waad
 لا مشاريع في البرنامج بعد	No projects in the programme yet
 لا مضمون البلاغ	not the report's content
@@ -26517,8 +26518,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لنا عليه	Receivable from them
 لنشاطك	For your business
 لنظام المراقبة	for the monitoring system
-له أيام لم تدخل في مسير	He has days in no payroll
-له بند في مسير هذا الشهر المسودة	He has a line in a draft payroll of this month
+له بند في مسير شهري مسودة	He has a line in a draft monthly payroll
 له حساب	has an account
 له دخول	Has sign-in
 له رقم ضريبي فيُعامل كتاجر ما لم تحدد غير ذلك	Has a VAT number, so is treated as a trader unless you choose otherwise
@@ -26894,6 +26894,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ماذا لو	What if
 ماذا لو تغيّر	What if this changes
 ماذا نفعل	What should we do
+ماذا وجدت	What did you find
 ماذا يرى كل دور	What each role sees
 ماذا يقيس	What it measures
 ماذا يُنسخ	What to back up
@@ -28208,6 +28209,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مسير الشهر السابق لم يُعتمد وفيه أجره وإضافيه	The payroll of the month before is not approved, and his wage and overtime are in it
 مسير الشهر معتمد	The month's payroll is approved
 مسير جديد	New payroll run
+مسير خارج الدورة	Off-cycle run
 مسير رواتب	Payroll run
 مسير رواتب بانتظار اعتماد المالية	Payroll awaiting finance approval
 مسير رواتب بانتظار اعتماد الموارد البشرية	Payroll awaiting HR approval
@@ -29177,7 +29179,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من المتأثر	Who is affected
 من المحادثة	From chat
 من المدقق	From the auditor
-من المسير أو من	from the payroll or from
 من المشتريات من	of purchases from
 من المصدر	From the source
 من المطالبة	From claim
@@ -32453,6 +32454,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا ترسله في رسالة أو بريد	and do not send it in a message or e-mail
 ولا تزيد بإضافة فرعية	and do not grow when a subsidiary is added
 ولا تستطيع الدخول بعدها إلى طلباتك وقسائمك	After that you cannot open your requests and payslips
+ولا تصرف شيئا قبل التأكد	and pay nothing before you are sure
 ولا تصل صورة ولا بيانات وجه إلى جهة خارج وعد	and no photo or face data reaches anyone outside Waad
 ولا تظهر فيه رواتب الموظفين أو هوياتهم أو حساباتهم البنكية	and it never shows employees' salaries, IDs or bank accounts
 ولا تفصح عن المعلومات الداخلية لأحد	and do not disclose inside information to anyone
@@ -32516,6 +32518,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا يشمل الأنشطة التمويلية والتأمين والصناديق التي لها أحكام خاصة	and does not cover finance, insurance and funds, which have their own rules
 ولا يصدر الإشعار الدائن ولا يتحرك المخزون حتى يُعتمد	no credit note is issued and no stock moves until it is approved
 ولا يصدر تقرير ينقصه سعر	and no report is produced while a rate is missing
+ولا يصرف وعد شيئا	and Waad pays nothing
 ولا يضمن ذلك	and does not guarantee it
 ولا يطّلع الفريق على محتواها	and the team never sees their content
 ولا يظهر البلاغ في سجل التغييرات	and the report never appears in the change log
@@ -32530,6 +32533,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا يعتمدها من أعدّها	and the person who prepared it cannot approve it
 ولا يعتمدها من طلبها	and whoever asked for it does not approve it
 ولا يعرف الفريق المنشآت ولا يطلع على بياناتها	and the team does not know which companies, nor sees their data
+ولا يعرف وعد ذلك	and Waad can not know it
 ولا يعطي غيره صلاحية ترى أكثر منه	and does not give others a permission that sees more
 ولا يعمل إذا تغيّر نص العقد	and it stops working if the contract text changes
 ولا يعمل إلا لموظف يوافق عليه بنفسه	and it works only for an employee who agrees himself
@@ -33041,6 +33045,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويمكن أن يشحن المورد مباشرة إلى العميل	and the supplier can ship directly to the customer
 ويمكن أن يغيّر الرد الجاهز الحالة والأولوية عند إرساله	A canned reply may also change the status and priority when sent
 ويمكن إدخالها لكل شهر إذا لم يكن الحضور في وعد	and can be entered for each month if attendance is not in Waad
+ويمكن إعادة فتحه	It can be opened again
 ويمكن تعديلها في الأمر قبل الإرسال	and can be edited in the order before sending
 ويمكن تعديلها قبل الاعتماد	and can be changed before approval
 ويمكن تعديلها هنا قبل الترحيل	and can be changed here before posting
@@ -34605,6 +34610,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يُغلق التصويت	Voting closes
 يُغلق التوجيه بعد إفادة المنفّذ بالإنجاز	A directive is closed after the doer reports it done
 يُغلق الرد بسند صرف للعميل	a refund is closed with a payment voucher to the customer
+يُغلق القيد بملاحظتك واسمك وتاريخ اليوم	The entry is closed with your note, your name and today's date
 يُغلق المرتجع بعد شحنه	The return is closed after it is shipped
 يُغلق المشروع من قائمة الإغلاق	The project is closed from the closing checklist
 يُغلق الموعد بسند الصرف نفسه	The date is closed by the payment voucher itself
