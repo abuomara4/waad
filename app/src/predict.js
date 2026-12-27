@@ -53,7 +53,7 @@ async function prFinance(box) {
     ${prSec('موعد تحصيل العملاء ومخاطر التعثر', 'من تاريخ سداد كل عميل: كم يوما يتأخر عادة بعد الاستحقاق، ومتى يُتوقع سداد فواتيره المفتوحة، ومؤشر خطر من 0 إلى 100.',
       tbl([{ t: 'العميل', h: c => `<span data-nt>${esc(c.name)}</span>` }, { t: 'يتأخر عادة', r: 1, h: c => `${esc(arCount(+c.avg_late, 'يوم'))}` }, { t: 'المفتوح', r: 1, h: c => money(c.open_amount) },
         { t: 'السداد المتوقع', h: c => c.expected.slice(0, 3).map(x => `<span class="small num">${esc(x.no)}: ${fdate(x.expected)}</span>`).join('<br>') }, { t: 'الخطر', h: c => prScore(c.risk) },
-        { t: 'الأسباب', h: c => `<span class="small">${c.reasons.map(r => esc(tr(PR_F[r] || r))).join('، ')}</span>` }], cu.slice(0, 50), { empty: 'لا توجد فواتير عملاء كافية' }))}
+        { t: 'الأسباب', h: c => `<span class="small">${c.reasons.map(r => esc(tr(PR_F[r] || r))).join('، ')}</span>` }], cu, { empty: 'لا توجد فواتير عملاء كافية' }))}
     ${prSec('مصروفات غير معتادة (آخر 30 يوما)', 'قيد مصروف أعلى بكثير من المعتاد لنفس الحساب (أكبر من المتوسط بثلاثة انحرافات معيارية وضعفه على الأقل).',
       tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'الحساب', h: x => `<span class="num">${esc(x.account_code)}</span> ${esc(uN(x.account))}` }, { t: 'المبلغ', r: 1, h: x => `<b>${money(x.amount)}</b>` },
         { t: 'المعتاد', r: 1, h: x => money(x.usual) }, { t: 'أضعاف', r: 1, h: x => `<span class="num bad">×${+x.times}</span>` }, { t: 'البيان', h: x => `<span class="small" data-nt>${esc(x.memo || '')}</span>` }], ol, { empty: 'لا توجد مصروفات غير معتادة' }))}

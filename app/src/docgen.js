@@ -7,7 +7,8 @@ const dgTxt = (() => { const d = document.createElement('div'); return h => { d.
 // the rows of one table as text: a long table drawn in pages (core.js tbl) gives every row (after its search), not only those drawn
 function tableRows(tb) {
   const w = tb.closest && tb.closest('[data-tm]'), t = w && typeof TBLS !== 'undefined' && TBLS.get(w.dataset.tm);
-  const rowsOf = list => Array.from(list || []).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
+  const nt = !t && typeof lfNoteOf === 'function' && lfNoteOf(tb); if (nt) toast(nt);   // 0389: a list being searched: its shown rows, said
+  const rowsOf = list => Array.from(list || []).filter(r => !r.classList.contains('lfx')).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
   if (!t) { if (w && typeof toast === 'function') toast(tr('الجدول أطول من المعروض: أعد فتح الصفحة ثم صدّره ليدخل كل صف'));   // 0342: never a silent cut
     return rowsOf(tb.rows); }
   return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
@@ -146,11 +147,14 @@ async function pdfSave(nodes, name) {
 }
 
 /* ----- the export menu: every format for a block of the page ----- */
+// 0389: which rows the file takes: those of the search when a table is being searched, or every row
+function lfFileNote(root) { const ns = [...root.querySelectorAll('table')].map(t => { const w = t.closest('[data-tm]'), p = w && TBLS.get(w.dataset.tm); return p ? (p.idx.length < p.rows.length ? `${tr('الصفوف المطابقة للبحث فقط')} «${p.q || ''}»: ${p.idx.length} ${tr('من')} ${p.rows.length}` : null) : lfNoteOf(t); }).filter(Boolean);
+  return ns.length ? ns.join(' · ') + '. ' + tr('امسح البحث ليدخل الكل.') : tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'); }
 async function exportMenu(root, name, title) {
   name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
   if (typeof exportGate === 'function' && !await exportGate()) return;   // 0332: the company may keep exports to people with the right
   const hasT = !!root.querySelector('table');
-  const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
+  const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(lfFileNote(root))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
       <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' || typeof pptxSave === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button>${typeof odtSave === 'function' ? '<button type="button" class="btn" data-xf="odt">ODT</button>' : ''}<button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
   $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;

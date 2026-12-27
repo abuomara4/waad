@@ -223,7 +223,7 @@ VIEWS['#/bins'] = async (page, arg, q) => {
   const live = bins.filter(b => b.active);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مواقع التخزين'))}</h1><div class="muted">${esc(tr('الرفوف والصفوف داخل المستودع. مكان الصنف سجل مستقل لا يغيّر كمية المخزون ولا قيمته.'))}</div></div>
       <div class="row" style="gap:6px"><select id="bwh" aria-label="${esc(tr('المستودع'))}">${whs.map(w => opt(w.id, uN(w.name), wh)).join('')}</select><button type="button" class="btn" id="bnew">+ ${esc(tr('موقع'))}</button><button type="button" class="btn pri" id="bput">${esc(tr('تخزين أو نقل'))}</button></div></div>
-    <div class="card"><h2>${esc(tr('المواقع'))}</h2>${live.length ? live.map(b => `<span class="badge" style="margin:2px">${esc(b.code)}${b.name ? ' · ' + esc(uN(b.name)) : ''}</span>`).join('') : `<p class="muted">${esc(tr('لا توجد مواقع بعد'))}</p>`}</div>
+    <div class="card"><h2>${esc(tr('المواقع'))}</h2>${live.length ? `<div data-lf>${live.map(b => `<span class="badge" style="margin:2px">${esc(b.code)}${b.name ? ' · ' + esc(uN(b.name)) : ''}</span>`).join('')}</div>` : `<p class="muted">${esc(tr('لا توجد مواقع بعد'))}</p>`}</div>
     ${tbl([{ t: 'الصنف', h: x => `<span class="num">${esc(x.code)}</span> ${esc(uN(x.name))}` }, { t: 'في المستودع', r: 1, h: x => qtyTxt(x.on_hand) },
       { t: 'المواقع', h: x => x.bins.map(b => `<span class="badge">${esc(b.code)}: ${qtyTxt(b.qty)}</span>`).join(' ') || '—' },
       { t: 'غير مخزّن في موقع', r: 1, h: x => n0(x.unplaced) > 0 ? `<span class="wait">${qtyTxt(x.unplaced)}</span>` : '0' }], st, { empty: 'لا مخزون في هذا المستودع' })}`;

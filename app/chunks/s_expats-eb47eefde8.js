@@ -15,7 +15,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الموظفون غير �
     <div class="grid">${[['غير السعوديين', o.total], ['على كفالة المنشأة', sp.company || 0], ['على كفالة أخرى أو أجير', (sp.other || 0) + (sp.ajeer || 0) + (sp.family || 0)], ['نقل كفالة قيد الإجراء', sp.transfer || 0],
 ['مستندات تنتهي خلال 30 يوما', d30.length], ['خارج المملكة الآن', o.abroad.length]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     ${(sp.unset || 0) ? `<div class="note">⚠️ ${esc(tr('موظفون غير سعوديين بدون حالة كفالة'))}: <b class="num">${sp.unset}</b> · ${esc(tr('حدّدها من الجدول أدناه'))}</div>` : ''}
-    <div class="card" id="xpe"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(tr('الموظفون'))}</h2>${xs.length > 300 ? '' : `<input type="search" id="xpq" placeholder="${esc(tr('بحث بالاسم أو الرقم أو الجنسية'))}" aria-label="${esc(tr('بحث بالاسم أو الرقم أو الجنسية'))}" style="flex:1;min-width:160px;max-width:320px">`}${hr && (sp.unset || 0) ? `<button type="button" class="btn sm" id="xpm">${esc(tr('تحديد الكفالة لعدة موظفين'))}</button>` : ''}</div>${tbl([{ t: 'الموظف', h: e => `<span data-nt>${esc(e.full_name)}</span> <span class="small muted num">${esc(e.emp_no)}</span>` },
+    <div class="card" id="xpe"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(tr('الموظفون'))}</h2>${hr && (sp.unset || 0) ? `<button type="button" class="btn sm" id="xpm">${esc(tr('تحديد الكفالة لعدة موظفين'))}</button>` : ''}</div>${tbl([{ t: 'الموظف', h: e => `<span data-nt>${esc(e.full_name)}</span> <span class="small muted num">${esc(e.emp_no)}</span>` },
 { t: 'الجنسية', h: e => esc(e.nationality && typeof natName === 'function' ? natName(e.nationality) : '—') }, { t: 'رقم الإقامة', h: e => `<span class="num">${esc(e.national_id || '—')}</span>` },
 { t: 'الكفالة', h: e => sb(e.sponsorship) + (e.sponsor_name ? `<div class="small muted" data-nt>${esc(e.sponsor_name)}</div>` : '') }, { t: 'المهنة في الإقامة', h: e => `<span data-nt>${esc(e.iqama_job || '—')}</span>` },
 { t: 'رقم الحدود', h: e => `<span class="num">${esc(e.border_no || '—')}</span>` }], xs, { empty: 'لا يوجد موظفون غير سعوديين', onRow: hr })}</div>
@@ -36,7 +36,6 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الموظفون غير �
       <p class="small muted">${esc(tr('راجع المهنة في الإقامة إذا كان العمل الفعلي مختلفا عنها.'))}</p></div>` : ''}
     <div class="card"><h2>${esc(tr('نهاية خدمة غير السعوديين: الخروج النهائي'))}</h2>${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'نهاية الخدمة', h: x => fdate(x.end) },
 { t: 'الخروج النهائي', h: x => x.exit ? esc(tr(FEX[x.exit])) + (x.exit_on ? ' ' + fdate(x.exit_on) : '') : `<span class="badge wait">${esc(tr('لم يُسجّل'))}</span>` }], o.leaving, { empty: 'لا يوجد' })}</div>`;
-if ($('#xpq', page)) $('#xpq', page).oninput = ev => { const q = ev.target.value.trim().toLowerCase(); $$('#xpe tbody tr', page).forEach(tr0 => { tr0.hidden = !!q && !tr0.textContent.toLowerCase().includes(q); }); };
 if (!hr) return;
 
 if ($('#xpm', page)) $('#xpm', page).onclick = () => { const un = xs.filter(e => !e.sponsorship);

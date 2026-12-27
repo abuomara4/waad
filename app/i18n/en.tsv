@@ -5605,6 +5605,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب كيف وافق	Write how they agreed
 اكتب كيف وافق المرشح	Describe how the candidate consented
 اكتب كيف يبلغك العميل بالفسخ	Write how the customer tells you of a cancellation
+اكتب للوصول إلى الباقي	Type to reach the rest
 اكتب لماذا لا يلزم إبلاغ الجهة المختصة	Write why the authority need not be told
 اكتب لماذا لم يُحل	Write why it was not resolved
 اكتب لنا سؤالك أو المشكلة التي واجهتك	Write us your question or the problem you ran into
@@ -6696,6 +6697,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 البحث الشامل	Global search
 البحث عن الفروقات	Find differences
 البحث عن موظف متاح	Find an available employee
+البحث في آخر	Searching the latest
 البحث والتطوير	Research and development
 البحث يفتح أي صفحة أو سجل بسرعة	Search opens any page or record quickly
 البدء المرغوب	Wanted start
@@ -8907,6 +8909,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الصفحة الرسمية للأمم المتحدة	The United Nations official page
 الصفقات والتأسيس والتراخيص والتحقيقات الداخلية	Transactions, incorporations, licences and internal investigations
 الصفوف المربوطة بنوع مستند ودور معتمد تتحول إلى قواعد في	Rows linked to a document type and approver role become rules in
+الصفوف المطابقة للبحث فقط	Only the rows that match the search
 الصق الرمز هنا	Paste the code here
 الصق الرمز هنا واضغط	Paste the code here and press
 الصق رابط الموقع من تطبيق الخرائط	Paste the location link from the maps app
@@ -10369,6 +10372,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المجلس والحوكمة والشؤون القانونية	Board, governance and legal affairs
 المجلس واللجان	Board and committees
 المجموع	Total
+المجموع لكل الصفوف	the total is of every row
 المجموع لكل الطلبات والقائمة تعرض أقدم	The totals are for all orders, the list shows the oldest
 المجموعات	Groups
 المجموعات للعملاء فقط	Groups are for customers only
@@ -12148,6 +12152,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 امسح الباركود أو اكتب رمز الصنف ثم	Scan the barcode or type the item code, then
 امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال	Scan the barcode or type the item code, then press Enter
 امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال, كل مسحة تزيد المعدود	Scan the barcode or type the item code, then press Enter, each scan adds one
+امسح البحث ليدخل الكل	clear the search to include every row
 امسح الرمز التالي من التطبيق	Scan this code with the app
 امسح الرمز للتأكد أن المنشأة أصدرت هذا الخطاب وأنه قائم	Scan the code to confirm the company issued this letter and it still stands
 امسح الملصق أو اكتب رمز الأصل	Scan the label or enter the asset code
@@ -13290,6 +13295,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بيانات المكالمة ناقصة	Call data is incomplete
 بيانات المكتب	Firm details
 بيانات المنشأة	Company details
+بيانات المنشأة والشعار	Company details and logo
 بيانات الموظف المرسلة	Employee data sent
 بيانات الموظفين ورواتبهم وحضورهم وطلباتهم	Employees' data, pay, attendance and requests
 بيانات الموظفين ورواتبهم وحضورهم وطلباتهم والتوظيف	Employees' data, pay, attendance, requests and recruitment
@@ -19629,6 +19635,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سجل كل موظف في ملفه	Each employee's history is in his file
 سجل مبادرات التحول الرقمي	Digital transformation initiatives
 سجل محذوف	Deleted record
+سجل محمّل فقط	loaded records only
 سجل مخاطر المنشأة بالاحتمال والأثر	The company's risk register by likelihood and impact
 سجل مخاطر المنشأة بالاحتمال والأثر وخريطتها	The company's risk register by likelihood and impact, with its map
 سجل مرتبط	Linked record
@@ -21696,6 +21703,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عرض أو كوبون	Promotion or coupon
 عرض الأسماء	Show the names
 عرض الأصل	Show original
+عرض الأقدم المطابق	Show older matches
 عرض الترجمة	Show translation
 عرض الجزاءات وتقييم الأداء	View penalties and performance reviews
 عرض الحضور وتقويم الإجازات	View attendance and the leave calendar
@@ -32907,6 +32915,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولا شبكة داخلية	nor an internal network
 ولا شركاء لأحدهم أو عاملين لديه أو من أقاربه	nor partners, employees or relatives of any of them
 ولا شيء غيره	nothing else
+ولا شيء في الأقدم	nothing in the older ones
 ولا مقابل الإشعار إن لم يُراعَ	or pay in lieu of notice if notice was not given
 ولا ننصح بذلك	and we do not recommend it
 ولا يؤثر على مستحقاتك	and it does not affect your dues

@@ -123,9 +123,9 @@ VIEWS['#/accesslog'] = async (page, arg, q) => {
       <div class="row"><button class="btn" id="alx">${esc(tr('تنزيل CSV'))}</button></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><input type="date" id="alf" value="${esc(from)}" style="width:auto" aria-label="${esc(tr('من'))}"><input type="date" id="alt" value="${esc(to)}" style="width:auto" aria-label="${esc(tr('إلى'))}">
       <select id="alk" style="width:auto" aria-label="${esc(tr('النوع'))}"><option value="">${esc(tr('كل الأنواع'))}</option>${Object.keys(ACCESS_K).map(x => opt(x, tr(ACCESS_K[x]), k)).join('')}</select>
-      <input id="alq" placeholder="${esc(tr('بحث بالاسم'))}" style="width:auto" aria-label="${esc(tr('بحث بالاسم'))}"></div>
+      <input id="alq" type="search" placeholder="${esc(tr('بحث بالاسم'))}" style="width:auto" aria-label="${esc(tr('بحث بالاسم'))}"></div>
     <div id="alb"></div><p class="muted small">${esc(tr('يسجل ما يُفتح من شاشات النظام وعمليات التصدير. فتح الشخص لبياناته هو لا يُسجل، وتكرار الفتح خلال 10 دقائق يُحسب مرة واحدة.'))}</p>`;
-  const draw = () => { const t = $('#alq', page).value.trim(), r2w = rows.filter(r => !t || (String(r.actor_name || '') + ' ' + String(r.employee_name || '')).includes(t));
+  const draw = () => { const t = $('#alq', page).value.trim(), r2w = rows.filter(r => arHit([r.actor_name, r.employee_name], t));
     $('#alb', page).innerHTML = tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(saT(r.at))}</span>` }, { t: 'من', h: r => esc(r.actor_name || '') }, { t: 'ماذا فتح', h: r => esc(what(r)) }, { t: 'عنوان IP', h: r => `<span class="num" dir="ltr">${esc(r.ip || '—')}</span>` }, { t: 'الجهاز', h: r => `<span class="small" dir="ltr">${esc(dev(r.ua) || '—')}</span>` }], r2w, { empty: 'لا توجد سجلات في هذه الفترة' }); return r2w; };
   draw(); $('#alq', page).oninput = draw; ['#alf', '#alt', '#alk'].forEach(x => $(x, page).onchange = go);
   $('#alx', page).onclick = () => { const c = v => '"' + String(csvSafe(v)).replace(/"/g, '""') + '"', csv = '\ufeff' + [[tr('الوقت'), tr('من'), tr('ماذا فتح'), tr('عنوان IP'), tr('الجهاز')].map(c).join(',')].concat(draw().map(r => [saT(r.at), r.actor_name, what(r), r.ip, dev(r.ua)].map(c).join(','))).join('\n');

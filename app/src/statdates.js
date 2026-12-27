@@ -31,7 +31,7 @@ const sdText = r => r.kind === 'loc' ? tr('يسري على من عنده في ه
   : r.kind === 'nit' ? `${tr('الاحتساب الكامل من')} ${money(r.full)}، ${tr('والنصف من')} ${money(r.half)}. ${r.hidden ? tr('الأعداد لمن يحق له الاطلاع على الرواتب.') : ''}`
   : (LANG === 'en' ? r.text_en : r.text) + (r.unsure ? ' ' + tr('منهم من لم يُحدد نظامه في ملفه، وعددهم') + ' ' + r.unsure + '.' : '');
 const SD_GO = { loc: ['#/profwage', 'أجور المهن ونسبها'], nit: ['#/nitaqat', 'نطاقات والتوطين'], gosi: ['#/employees', 'الموظفون'], permit: ['#/docs', 'الوثائق'] };
-const sdCols = r => [{ t: 'الموظف', h: p => `<a href="#/employees/${esc(p.id)}">${esc(p.name)}</a> <span class="muted small num">${esc(p.no || '')}</span>` }].concat(
+const sdCols = r => [{ t: 'الموظف', h: p => `<a href="#/employees/${esc(p.id)}">${esc(uN(p.name))}</a> <span class="muted small num">${esc(p.no || '')}</span>` }].concat(
   r.kind === 'permit' ? [{ t: 'انتهاء الرخصة', h: p => p.exp ? fdate(p.exp) : `<span class="badge bad">${esc(tr('لا رخصة مسجلة'))}</span>` }, { t: 'تاريخ المباشرة', h: p => fdate(p.hired) }]
   : r.kind === 'nit' ? [{ t: 'الأجر', r: 1, h: p => money(p.wage) }, { t: 'يحتسب اليوم', r: 1, h: p => String(+p.w0) }, { t: 'بعد الموعد', r: 1, h: p => String(+p.w1) }, { t: 'للاحتساب كاملا', r: 1, h: p => money(p.gap) }]
   : [{ t: 'زيادة على المنشأة', r: 1, h: p => money(p.er) }, { t: 'ينقص من الصافي', r: 1, h: p => money(p.emp) }]);

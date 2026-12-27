@@ -42,7 +42,7 @@ function raSettings(st) {
 PV.renewals = async page => {
   const [all, st] = await Promise.all([db.rpc('platform_health'), db.rpc('platform_renewal_settings')]);
   const due90 = all.filter(r => (r.days != null && r.days >= 0 && r.days <= 90 && r.status === 'active') || ['grace', 'readonly', 'closed'].includes(r.phase)).sort((a, b) => a.score - b.score);
-  const onb = all.filter(r => r.onboarding_due), rows = platAll ? all : all.slice(0, PCAP);
+  const onb = all.filter(r => r.onboarding_due), rows = all;
   const acts = r => `<a href="#/company/${esc(r.id)}" class="btn sm">${esc(tr('المنشأة'))}</a>${pcan('subs') ? ` <button type="button" class="btn sm" data-rt="${esc(r.id)}" data-k="${r.review_due ? 'review' : r.onboarding_due ? 'onboarding' : 'renewal'}">${esc(tr('سجّل مكالمة'))}</button>` : ''} <button type="button" class="btn sm" data-rl="${esc(r.id)}">${esc(tr('السجل'))}</button>`;
   const cols = [{ t: 'المنشأة', h: r => `<b>${esc(uN(r.name))}</b><div class="small muted">${esc(r.plan || '')} · <span class="badge ${(RA_PHASE[r.phase] || [])[1] || ''}">${esc(tr((RA_PHASE[r.phase] || [r.phase])[0]))}</span>${r.yearly ? ' · ' + esc(tr('سنوي')) : ''}</div>` },
     { t: 'الصحة', h: r => raScore(r.score) + (r.drop ? ` <span class="badge bad">${esc(tr('هبوط'))} <span class="num">${r.prev_score}→${r.score}</span></span>` : '') },
@@ -63,9 +63,8 @@ PV.renewals = async page => {
     <h2>${esc(tr('متابعة البداية'))}</h2><p class="small muted">${esc(tr('منشآت مضى عليها'))} <span class="num">${esc(st.onboarding_days)}</span> ${esc(tr('يوما ولم تكمل الخطوات الأساسية: الموظفون والآيبان وأول مسير معتمد. اتصل بها وسجّل المكالمة.'))}</p>
     <div class="card">${tbl([cols[0], { t: 'الخطوات', h: r => ['employees', 'iban', 'payroll'].map(k => `<span class="badge ${r.setup[k] ? 'ok' : 'bad'}">${esc(tr({ employees: 'الموظفون', iban: 'الآيبان', payroll: 'أول مسير' }[k]))}</span>`).join(' ') },
       { t: 'التسجيل', h: r => `<span class="num">${esc(r.created)}</span>` }, cols[8]], onb, { empty: 'لا توجد متابعات مستحقة' })}</div>
-    <h2>${esc(tr('كل المنشآت'))}</h2><div class="card">${tbl(cols, rows, { empty: 'لا توجد منشآت' })}${capNote(all.length, 'rall')}</div>
+    <h2>${esc(tr('كل المنشآت'))}</h2><div class="card">${tbl(cols, rows, { empty: 'لا توجد منشآت' })}</div>
     <details class="card"><summary>${esc(tr('طريقة حساب الصحة'))} <span class="badge wait">${esc(tr('للتحقق'))}</span></summary><p class="small">${esc(tr('من 100: النشاط 40 (نسبة من دخلوا هذا الأسبوع 25، وآخر دخول 15)، والأقسام المستعملة من أقسام الباقة في 30 يوما 30، والعادة الشهرية 20 (مسير معتمد خلال 45 يوما، وفاتورة إذا كانت المبيعات في الباقة)، والبداية والدعم 10 (اكتمال الخطوات الأساسية 5، ولا تذاكر مفتوحة 5). جيد من 70، ويحتاج متابعة من 40. الهبوط: نقص 20 نقطة عن لقطة الأسبوع الماضي.'))}</p></details>`;
-  capBind(page, 'rall');
   $$('[data-rt]', page).forEach(b => b.onclick = () => { const r = all.find(x => x.id === b.dataset.rt); if (r) raTouch(r, b.dataset.k); });
   $$('[data-rl]', page).forEach(b => b.onclick = () => { const r = all.find(x => x.id === b.dataset.rl); if (r) raLog(r).catch(e => toast(e.message)); });
   if ($('#rass', page)) $('#rass', page).onclick = ev => busy(ev.target, async () => {

@@ -138,6 +138,7 @@ jobs:
           SHOTS=/tmp/shots python3 app/tests/e2e_part.py 2   # part 1 runs at the same time in the job «browser1»
           python3 app/tests/sw_test.py   # the installed app: saved copy first, update notice, parts on demand, offline
           python3 app/tests/demo_test.py   # the public demo: recorded sample data only, nothing sent anywhere, saving refused
+          python3 app/tests/search_test.py   # every long list and every long choice of every screen has a search (0389)
       - name: The tested files are the built files
         run: sha256sum --quiet -c app/RELEASE.sha256
       - uses: actions/upload-artifact@v4

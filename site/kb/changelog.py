@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('خانة بحث في كل قائمة طويلة وكل اختيار طويل (0389)، تفهم اختلاف الكتابة وتصل إلى السجلات الأقدم، والبحث الشامل يجد المستندات والطلبات والإعدادات',
+   "A search box in every long list and long choice (0389): it forgives spelling differences and reaches older records, and the global search finds documents, requests and settings"),
   ('«عملي» و«عمل الأقسام» (0385): يكتب الموظف ما أنجزه كل يوم أو أسبوع ويرفق ملفاته، ويقيّمه مديره بملاحظة يراها. ومهام وأهداف بلا حد للعدد، للقسم كله أو لأشخاص، بنسبة إنجاز يؤكدها المدير ويطلع عليها المالك',
    "My work and the departments' work (0385): employees write what they did each day or week with files, and their manager marks it with a remark they see. Any number of tasks and goals, for a whole department or for people, with a percentage the manager confirms and the owner can see"),
   ('«من تصله التقارير» (0386): حدد لكل شخص الإدارات التي يصله تقريرها وموعد كل إدارة، مع تنبيه قبل إرسال أرقام خارج عمله ونسخة تجربة فورية',

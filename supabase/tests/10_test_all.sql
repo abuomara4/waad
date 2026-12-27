@@ -30107,6 +30107,43 @@ commit; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 delete from public.stat_dates where code = 'permit_t387'; delete from public.push_sent where key like 'sd:%'; delete from public.push_subscriptions where endpoint like 'https://push.test/387/%';
 -- ===== 0387 END =====
 
+-- ===== 0389 START: a search in every place (list_find, quick_find, quick_find_docs) =====
+reset role; insert into auth.users(id, email) select ('00000000-0000-0000-0389-00000000000' || i)::uuid, 's97_' || i || '@test' from generate_series(1, 4) i on conflict do nothing;
+create or replace function pg_temp.as97(i int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0389-00000000000' || i, false) $$;
+select pg_temp.as97(1) \g /dev/null
+set role authenticated; select public.create_company('شركة البحث', '300000000000003', '1010000389') as c97 \gset
+select pg_temp.as97(4) \g /dev/null
+select public.create_company('شركة أخرى للبحث', '300000000000003', '1010000390') as x97 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c97', 'S1', 'أروى الأحمد', true, 'f', 'محاسبة', '2024-01-01', 7000) returning id as e97 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c97', 'S2', 'ماجد العادي', true, 'm', 'مندوب', '2024-01-01', 6000) returning id as f97 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c97', '00000000-0000-0000-0389-000000000003', 'employee', :'f97') on conflict do nothing;
+insert into public.parties(company_id, kind, name) values (:'c97', 'customer', 'مؤسسة الإبداع') returning id as p97 \gset
+insert into public.sales_orders(company_id, no, kind, date, party_id, status) values (:'c97', 'SO-0389', 'order', '2026-12-01', :'p97', 'open');
+insert into public.cheques(company_id, no, direction, party_id, cheque_no, bank, amount, issue_date, due_date, status) values (:'c97', 'CHQ-0389', 'in', :'p97', '778899', 'بنك', 12345.50, '2026-12-01', '2027-01-01', 'open') returning id as q97 \gset
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values (:'c97', :'e97', 'leave', 'annual', '2026-12-01', '2026-12-02', 2, 'approved', '{h}') returning id as r97 \gset
+set role authenticated; select pg_temp.as97(1) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '٧٧٨٨') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '12,345') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '0389 ابداع') = array[:'q97'::uuid],
+  'search (0389): an older cheque by its party in any spelling, its number in any digits, its amount, and two words of different fields');
+select t.ok(public.list_find(:'c97', 'cheques', 'لا يوجد') = '{}' and public.list_find(:'c97', 'cheques', 'x') = '{}' and public.list_find(:'c97', 'cheques', '%%') = '{}' and public.list_find(:'c97', 'cheques', null) = '{}', 'search (0389): nothing found, one letter, signs and nothing typed give no rows');
+select t.ok(public.list_find(:'c97', 'requests', 'اروى') = array[:'r97'::uuid] and public.list_find(:'c97', 'employees', 'اروي الاحمد') = array[:'e97'::uuid], 'search (0389): a request by the name of its person');
+select t.ok(public.list_find(:'c97', 'no_such_table', 'اروى') is null and public.list_find(:'c97', 'pg_class', 'اروى') is null and public.list_find(:'c97', 'cheques; drop table x', 'اروى') = '{}', 'search (0389): only a list of the company''s records');
+select t.ok(jsonb_array_length(public.quick_find_docs(:'c97', 'ابداع')->'so') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', 'so-٠٣٨٩')->'so') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', '778899')->'chq') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', 'اروى')->'req') = 1 and public.quick_find_docs(:'c97', 'x') = '{}',
+  'search (0389): the whole system finds an order by its customer or number, a cheque, a request');
+select pg_temp.as97(3) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') is not distinct from '{}'::uuid[] and public.list_find(:'c97', 'requests', 'اروى') = '{}' and not exists(select 1 from jsonb_each(public.quick_find_docs(:'c97', '389')) z where z.value <> '[]') and public.quick_find_docs(:'c97', 'اروى')->'req' = '[]', 'search (0389): an employee finds nothing he may not open');
+select pg_temp.as97(4) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') = '{}' and public.list_find(:'c97', 'employees', 'اروى') = '{}' and not exists(select 1 from jsonb_each(public.quick_find_docs(:'c97', 'ابداع')) z where z.value <> '[]') and public.quick_find(:'c97', 'ابداع')->'party' = '[]', 'search (0389): another company''s owner finds nothing');
+reset role;
+select t.ok(not has_function_privilege('anon', 'public.list_find(uuid,text,text)', 'execute') and not has_function_privilege('anon', 'public.quick_find_docs(uuid,text)', 'execute') and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('list_find', 'quick_find', 'quick_find_docs') and p.prosecdef), 'search (0389): not for a visitor, and always as the person himself');
+-- every table a screen can ask for: the question is well formed
+do $$ declare r text; n int := 0; bad text := ''; begin
+  for r in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' loop
+    begin if public.list_find(gen_random_uuid(), r, 'اختبار 12') is not null then n := n + 1; end if; exception when others then bad := bad || r || ': ' || sqlerrm || '; '; end; end loop;
+  perform t.ok(n > 500 and bad = '', 'search (0389): every list of records can be asked (' || n || ') ' || left(bad, 300)); end $$;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+-- ===== 0389 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

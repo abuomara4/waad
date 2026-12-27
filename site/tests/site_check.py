@@ -186,6 +186,20 @@ with sync_playwright() as pw:
             if pth.startswith('https://site.test/') and not os.path.isfile(os.path.join(SITE, pth[len('https://site.test/'):] + ('index.html' if pth.endswith('/') else ''))): lost.append((l or 'ar', pth))
     ok(not wrong, 'status page: says the services work, in the page\'s own language and digits, in all seven languages %s' % wrong[:3])
     ok(not lost, 'Ask Rasheed: opens and its links lead somewhere in all seven languages %s' % lost[:3])
+    # 0389: a search on every long list (guides, policies, jobs, glossary, news, updates, questions, calculators), in all seven languages
+    LONG = [('blog', '[data-kn-item]', 'مكافأه نهايه'), ('policies', '[data-kn-item]', 'الاجازات'), ('jobs', '[data-kn-item]', 'محاسب'), ('glossary', '[data-kn-item]', 'zakat'), ('news', '[data-kn-item]', 'ضريبه'), ('updates', '[data-kn-item]', 'الرواتب'), ('contact', '.faq details', 'التجربه المجانيه'), ('pricing', '.faq details', 'اشتراك'), ('tools', '[data-tool]', 'الاجازه')]; nofind = []
+    for l in LANGS:
+        for p, it, q in LONG:
+            h.goto('https://site.test/%s%s.html' % (l + '/' if l else '', p), wait_until='domcontentloaded'); h.wait_for_timeout(40)
+            if h.locator('.kn-search').count() != 1: nofind.append((l or 'ar', p, 'boxes: %d' % h.locator('.kn-search').count())); continue
+            shown = lambda: h.evaluate("s => [...document.querySelectorAll(s)].filter(x => getComputedStyle(x).display !== 'none' && !x.closest('.kn-x')).length", it)
+            n0 = shown(); word = q if not l else h.evaluate("s => { const e = [...document.querySelectorAll(s)].filter(x => x.offsetParent)[1]; return (e.innerText.match(/[^\\s\\d.,،():·?؟«»\\/]{3,}/) || [''])[0]; }", it)
+            h.fill('.kn-search', word); a = shown(); h.fill('.kn-search', 'qqzzqq'); z = shown(); h.fill('.kn-search', ''); e0 = shown()
+            if not (word and a >= 1 and z == 0 and e0 == n0): nofind.append((l or 'ar', p, word, n0, a, z, e0))
+            if l and l != 'ur' and p != 'tools' and re.search('[ء-ي]', h.get_attribute('.kn-search', 'placeholder')): nofind.append((l, p, 'Arabic placeholder'))
+    ok(not nofind, 'website search (0389): every long list has one box that finds, empties and comes back, in all seven languages %s' % nofind[:6])
+    h.goto('https://site.test/jobs.html'); h.wait_for_timeout(50); h.keyboard.press('/'); ok(h.evaluate("document.activeElement.className") == 'kn-search', 'website search (0389): «/» goes to the box')
+    h.fill('.kn-search', 'مدير المحاسبه'); ok(h.locator('[data-kn-item]:visible').count() >= 1, 'website search (0389): words in any order and spelling')
     miss = {}
     for l in LANGS[1:]:
         for p in sorted(glob.glob(os.path.join(SITE, l, '*.html'))):

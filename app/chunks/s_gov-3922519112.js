@@ -36,7 +36,7 @@ al.findings_overdue ? [`${esc(tr('ملاحظات مراجعة متأخرة'))}: 
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('مجلس الإدارة'))}</h1><div class="muted">${esc(tr(top ? 'المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها، وجدول الصلاحيات.' : 'المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها.'))}</div></div>${top ? `<a class="btn" href="#/doa">${esc(tr('جدول الصلاحيات'))}</a>` : ''}</div>
     <div class="grid" style="margin-bottom:14px">${[['قرارات قيد المتابعة', al.open], ['قرارات متأخرة', al.overdue.length], ['مستحقة خلال أسبوعين', al.due_soon], ['اجتماعات قادمة', al.meetings.length]]
 .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${t === 'قرارات متأخرة' && v ? 'bad' : ''}">${v}</div></div>`).join('')}</div>
-    ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('ما يحتاج انتباهك'))}</h2>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div>` : ''}
+    ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('ما يحتاج انتباهك'))}</h2><div data-lf>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div></div>` : ''}
     <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/gov?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="gvbody"></div>`;
 roGate(page, govW(), 'تطلع على سجلات المجلس دون تعديل: يكتبها من عيّنتهم في أمانة المجلس.', 'gov_team_set');
 const box = $('#gvbody', page);

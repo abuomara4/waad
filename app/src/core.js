@@ -291,14 +291,24 @@ const viewErr = () => new ApiError(tr('صلاحيتك في هذه المنشأة
 const viewReads = (...ts) => ts.some(t => !/جديد|\bnew\b/i.test(String(t || '')) && /^\s*(طباعة|تصدير|تنزيل|عرض|بحث|احسب|حساب|تصفية|تطبيق|print|export|download|view|show|search|calculate|filter|apply)/i.test(String(t || '')));
 const VIEW_SHUT = new Set(['mywork', 'deptwork', 'reportto', 'settings', 'users', 'permissions', 'roles', 'delegate', 'fieldprivacy', 'secaudit', 'accesslog', 'approvals', 'myappr', 'docappr', 'migrate', 'support', 'ideas', 'chat', 'teamchat', 'penalties', 'safety', 'safetyinsp', 'safetykpi', 'pip', 'grievances', 'legal', 'gov', 'grc', 'iaudit', 'deleteaccount']);
 const viewShut = h => !!S.view && VIEW_SHUT.has(String(h || '').split('?')[0].split('/')[1] || '');
+// 0389: a read that came back as long as its limit holds the latest rows only: remembered (S.caps, emptied by every screen opened), so a search
+// box over it never looks in a part of the records without a word (listfind.js lfOlder). S.older: the older rows the person asked to see
+function capSeen(t, q, r) {
+  if (!Array.isArray(r) || +q.limit < 50 || r.length < +q.limit || typeof LF_MIN === 'undefined') return r;
+  const key = t + qs(q), old = S.older && S.older.h === location.hash && S.older.rows.find(x => x.key === key), have = new Set(r.map(x => x.id).filter(Boolean));
+  (S.caps = S.caps || []).push({ t: have.size ? t : null, q, key, n: r.length, have }); if (old) { const more = old.rows.filter(x => !have.has(x.id)); more.forEach(x => have.add(x.id)); S.caps[S.caps.length - 1].n += more.length; return r.concat(more); }
+  return r;
+}
+const CAP_N = new Set([50, 60, 100, 150, 200, 300, 400, 500, 600, 1000, 1500, 2000, 3000, 5000]);
+const capRpc = r => { for (const a of Array.isArray(r) ? [r] : r && typeof r === 'object' ? Object.values(r) : []) if (Array.isArray(a) && CAP_N.has(a.length) && a[0] && typeof a[0] === 'object') (S.caps = S.caps || []).push({ t: null, n: a.length }); };
 const db = {
   get: (t, q = {}) => { const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
-      .then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
+      .then(r => own ? capSeen(t, q, r) : r).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
   upd: (t, q, patch) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
   del: (t, q) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
-  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
+  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); capRpc(r); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
 // ZATCA Phase 2: a company linked to Fatoora sends its sales documents from the server (function «zatca», chain order).
 // The app only asks it to start: right after a sales invoice / credit / debit note is posted, and when a finance user opens it.
@@ -529,7 +539,7 @@ function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, ca
   return (paged && search ? tblTop(id) : '') + `<div class="tw${cards ? ' tcards' : ''}${sticky ? ' tstick' : ''}"${paged ? ` data-tm="${id}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${t.idx.slice(0, t.shown).map(i => tblRow(t, i)).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>${paged ? tblBar(id) : ''}`;
 }
 // 0370: the search stands above the list, where it is seen; it was under the first 200 rows
-const tblTop = id => `<div class="tmbar tmtop row"><input type="search" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
+const tblTop = id => `<div class="tmbar tmtop row"><input type="search" class="lsq" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
   return `<div class="tmbar row" data-tmb="${id}">
     <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
@@ -572,7 +582,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   t.shown = b.dataset.tmall ? t.idx.length : t.shown + TBL_PAGE * 2; tblDraw(id, from); });
 document.addEventListener('input', e => { const id = e.target.dataset && e.target.dataset.tmq, t = id && TBLS.get(id); if (!t) return;
   clearTimeout(t.qt); t.qt = setTimeout(() => { const v = arWords(e.target.value); t.q = e.target.value;
-    if (v.length && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ')).map(arKey);
+    if (v.length && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ')).map(lfKey);
     t.idx = v.length ? t.rows.map((_, i) => i).filter(i => arHas(t.txt[i], v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
 function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = ev => { if (!rowSkip(ev)) fn(rows[+tr.dataset.row]); });
   if (root) [...(root.matches && root.matches('[data-tm]') ? [root] : []), ...$$('[data-tm]', root)].forEach(w => { const t = TBLS.get(w.dataset.tm); if (t && t.rows === rows) t.fn = fn; }); }
@@ -712,7 +722,7 @@ const printFoot = () => { const pp = Object.assign({}, printPrefs()); if (typeof
 function expandPaged(orig, cp) {
   const os = [...(orig.matches && orig.matches('[data-tm]') ? [orig] : []), ...orig.querySelectorAll('[data-tm]')], cs = [...(cp.matches && cp.matches('[data-tm]') ? [cp] : []), ...cp.querySelectorAll('[data-tm]')];
   os.forEach((w, k) => { const t = TBLS.get(w.dataset.tm), c = cs[k], tb = c && c.querySelector('tbody'); if (!t || !tb) return; tb.innerHTML = t.idx.map(i => tblRow(t, i)).join(''); });
-  cp.querySelectorAll('.tmbar').forEach(x => x.remove());
+  cp.querySelectorAll('.tmbar').forEach(x => x.remove()); if (typeof lfPrint === 'function') lfPrint(cp);
 }
 // print only `node` (one prepared sheet, or a copy of part of the page): everything else is hidden for this job
 let PRINT_CAPTURE = null;   // docgen.js docCapture: take the prepared sheet instead of printing it (PDF file, private link)
@@ -722,6 +732,7 @@ function printWith(node, pageCss) {
   // 0336: the classification (e.g. «سري») across every printed page when the company turns the watermark on
   if (node && node.prepend && printPrefs().wm && printPrefs().label && !node.querySelector('.pwm')) { const w = document.createElement('div'); w.className = 'pwm'; w.setAttribute('aria-hidden', 'true'); w.textContent = printPrefs().label; node.prepend(w); }
   if (node && node.querySelector && node.querySelector('[data-tm]')) expandPaged(node, node);   // 0342: a copied long table prints every row, not the 200 drawn
+  if (node && node.querySelectorAll && typeof lfPrint === 'function') lfPrint(node);   // 0389: the rows of the search only, and the paper says so
   let pa = document.getElementById('printarea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printarea'; document.body.appendChild(pa); }
   if (PRINT_END) PRINT_END();   // a second press while the first still waits for its fonts
   const st = document.createElement('style'); st.textContent = pageCss; document.head.appendChild(st);
@@ -2041,12 +2052,6 @@ function markWide(root = document) {
   });
 }
 window.addEventListener('resize', () => { clearTimeout(markWide.t); markWide.t = setTimeout(() => markWide(), 250); });
-const LIST_SEARCH = new Set(['#/users', '#/petty', '#/facilities', '#/parties', '#/sales', '#/purchases', '#/payments', '#/warehouses', '#/quotes', '#/orders', '#/receipts', '#/deliveries', '#/costcenters', '#/cheques', '#/assets', '#/journal']);
-function listSearch(page) {
-  const tw = $('.tw', page), rows = tw ? $$('tbody tr', tw) : []; if (rows.length < 8 || $('.lsq', page) || tw.dataset.tm) return;   // a long list has its own search over every row (tbl)
-  tw.insertAdjacentHTML('beforebegin', `<input type="search" class="lsq" placeholder="${esc(tr('بحث في القائمة'))}" aria-label="${esc(tr('بحث في القائمة'))}" style="margin-bottom:10px;max-width:360px">`);
-  const q = $('.lsq', page); q.oninput = () => { const v = arWords(q.value); rows.forEach(r => r.hidden = !arHit(r.textContent, v)); };
-}
 // 0371: on a phone the figures and the rows of tabs stand above the content, so a tapped tab looked dead: the page moves down to the tabs, with
 // the content of the chosen one under them (only when the same page opens again with another tab, never on its first opening)
 function tabShow(page, key) {
@@ -2125,7 +2130,7 @@ async function route() {
   if (!VIEWS[key]) {   // 0366: say it, and leave the right address behind
     if (/^#\/[^/]/.test(path)) { toast(tr('هذه الصفحة غير موجودة، فتحنا لك الرئيسية')); history.replaceState(null, '', location.pathname + location.search + '#/home'); }
     key = '#/home'; arg = ''; }
-  S.ro7 = !!S.view;
+  S.ro7 = !!S.view; S.caps = []; if (S.older && S.older.h !== location.hash) S.older = null;
   $('#side') && $('#side').classList.remove('open');
   drawNav();
   // each navigation renders into its own container, so a slow earlier page can never overwrite a newer one
@@ -2144,7 +2149,7 @@ async function route() {
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
   try { NAMES_WANT.clear(); await VIEWS[key](page, arg, new URLSearchParams(q || ''));
     if (NAMES_WANT.size && page.isConnected && await namesOf([...NAMES_WANT]) && page.isConnected && !$('#dlg').open) return route();   // 0371: a record names somebody who has left
-    if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+    if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();

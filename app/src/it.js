@@ -257,7 +257,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
       <a class="btn" href="#/myit">${esc(tr('طلب دعم تقني'))}</a></div>
     <div class="grid" style="margin-bottom:14px">${[['طلبات مفتوحة', al.tickets_open], ['متأخرة عن المستهدف', al.tickets_late, 1], ['تأخرت أول استجابة', al.response_late, 1], ['بلا مكلّف', al.unassigned], ['حوادث كبرى قائمة', al.majors, 1], ['حوادث أمنية مفتوحة', al.sec_open, 1], ['صلاحيات تحتاج مراجعة', al.review_due], ['تنبيهات', alerts.length]]
       .map(([t, v, b]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${b && v ? 'bad' : ''}">${v || 0}</div></div>`).join('')}</div>
-    ${alerts.length ? `<details class="card" style="margin-bottom:14px" ${tab === 'tickets' ? 'open' : ''}><summary><b>${esc(tr('ما يحتاج انتباهك'))}</b> <span class="badge num">${alerts.length}</span></summary>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</details>` : ''}
+    ${alerts.length ? `<details class="card" style="margin-bottom:14px" ${tab === 'tickets' ? 'open' : ''}><summary><b>${esc(tr('ما يحتاج انتباهك'))}</b> <span class="badge num">${alerts.length}</span></summary><div data-lf>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div></details>` : ''}
     <nav class="tabs ctabs" style="margin-bottom:6px;flex-wrap:wrap" aria-label="${esc(tr('أقسام تقنية المعلومات'))}">${IT_SECTIONS.map(s => `<a href="#/it?t=${s[2][0][0]}" class="${s === sec ? 'on' : ''}">${esc(tr(s[1]))}</a>`).join('')}</nav>
     ${sec[2].length > 1 ? `<nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${sec[2].map(([k, t]) => `<a href="#/it?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav>` : ''}<div id="itbody"></div>`;
   // «زائدة» 2026-12-22: a small company's IT page without the heavy registers: CMDB, endpoint compliance, vulnerabilities and the controls
@@ -279,8 +279,8 @@ VIEWS['#/it'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${esc(tr('مفتوحة'))} <span class="badge num">${open.length}</span></h2>
         <div class="row" style="gap:6px;flex-wrap:wrap">${[['all', 'الكل'], ['mine', 'المسندة إلي'], ['none', 'بلا مكلّف'], ['late', 'المتأخرة']].map(([k, x]) => `<a class="btn sm ${k === flt ? 'pri' : ''}" href="#/it?t=tickets&f=${k}">${esc(tr(x))}</a>`).join('')}</div></div>
         ${tbl(cols, open, { onRow: true, empty: 'لا توجد طلبات مفتوحة', cards: true })}</div>
-      <div class="card" style="margin-top:14px"><h2>${esc(tr('منتهية'))}</h2>${tbl(cols.concat([{ t: 'التقييم', h: t => itStars(t.csat) }]), done.slice(0, 100), { onRow: true, empty: 'لا توجد', cards: true })}</div>`;
-    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done.slice(0, 100), itTicketView); openById(tk, itTicketView);
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('منتهية'))}</h2>${tbl(cols.concat([{ t: 'التقييم', h: t => itStars(t.csat) }]), done, { onRow: true, empty: 'لا توجد', cards: true })}</div>`;
+    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done, itTicketView); openById(tk, itTicketView);
     db.rpc('it_esc_seen', { p_company: S.cid }).catch(() => {});
   }
 

@@ -1786,7 +1786,7 @@ with sync_playwright() as pw:
         ok('عقد نظافة المكتب' in o.inner_text('#agrd'), 'contracts (0315): a provider contract with no review is listed as due')
         o.locator('#agrd tr', has_text='عقد نظافة المكتب').locator('[data-agrv]').click(); o.wait_for_selector('#dlg[open] #slrn'); ok(True, 'contracts (0315): «قيّم» opens the service levels and review')
         o.keyboard.press('Escape'); sqlx("delete from agreements where title = 'عقد نظافة المكتب'")
-    go(o, '#/parties/customer'); o.wait_for_selector('#page tbody tr'); ok(o.locator('.lsq').count() == (1 if o.locator('#page tbody tr').count() >= 8 else 0), 'long lists get a quick search box')
+    go(o, '#/parties/customer'); o.wait_for_selector('#page tbody tr'); ok(o.locator('.lsq').count() == (1 if o.locator('#page tbody tr').count() > 8 else 0), 'long lists get a quick search box')
     # the owner's home dashboard, forms inside each section, finance right under HR in the menu
     go(o, '#/home'); o.wait_for_selector('#odash .ansec', timeout=20000)
     ok(o.locator('#odash .ansec').count() == 1 and o.locator('#odash .ansec table').count() == 0 and o.locator('#odash .kpi').count() >= 4, 'home: the owner sees the overview dashboard, without long tables')
@@ -4275,8 +4275,8 @@ with sync_playwright() as pw:
     ok(not bad41, 'sales and supply (0341): the screens open %s' % bad41)
     go(g10, '#/mfgcost?t=var'); g10.wait_for_selector('#svsc'); ok('الفترات المقفلة' in g10.inner_text('#page'), 'variances (0341): the period can be closed from the variance screen')
     sf41 = g10.evaluate("""() => { const s = document.createElement('select'); s.innerHTML = Array.from({ length: 40 }, (_, i) => opt('v' + i, i === 7 ? 'مؤسسة الأمل' : 'عميل ' + i)).join(''); document.querySelector('#page').appendChild(s);
-      selFind(s, null); const q = s.previousElementSibling; q.value = 'امل'; q.dispatchEvent(new Event('input')); const r = [q.className, s.options.length, s.value]; s.remove(); q.remove(); return r; }""")
-    ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341): a long list gets a search box that finds «الأمل» from «امل» %s' % sf41)
+      selFind(s, null); s.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); const q = document.querySelector('.sfp .sfq'); q.value = 'امل'; q.dispatchEvent(new Event('input')); const n = document.querySelectorAll('.sfp .sfi').length; document.querySelector('.sfp .sfi').click(); const r = [q.className, n, s.value]; s.remove(); return r; }""")
+    ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341, 0389): a long list opens with a search that finds «الأمل» from «امل» %s' % sf41)
     for p10 in (g10, k10): p10.context.close()
     # ===== 0355 BEGIN: marketing and HR free batch (job share, pay against a survey, marketing e-mail, public relations, content calendar) =====
     def wf55(p, js, t=10000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
@@ -6595,6 +6595,27 @@ end $$;""")
     er96 = [x for p in (o96, h96, e96, f96) for x in p.errors]; ok(not er96, 'reports and rooms (0386): no page errors ' + '; '.join(er96)[:500])
     for p in (o96, h96, e96, f96): p.context.close()
     # ---------- 0386 END ----------
+    # ---------- 0389 START: a search box in every place, over the real server (own company; the walk of every screen is app/tests/search_test.py) ----------
+    o97 = new_page(b); signup(o97, 'o389@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
+    c97 = o97.evaluate("db.rpc('create_company', { p_name: 'شركة البحث 389', p_vat: '300000000038953', p_cr: '1010038951' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c97}'")
+    sqlx(f"insert into parties(company_id, kind, name) select '{c97}', 'customer', 'عميل الاختبار ' || i from generate_series(1, 60) i; insert into parties(company_id, kind, name) values ('{c97}', 'customer', 'مؤسسة الأمل')")
+    # 260 vouchers more than the 300 the screen loads; the oldest belongs to «مؤسسة الأمل»
+    sqlx(f"set session_replication_role = replica; insert into payments(company_id, no, direction, party_id, date, amount, account_code, created_at) select '{c97}', 'RV-' || lpad(i::text, 5, '0'), 'in', (select id from parties where company_id = '{c97}' and name = case when i = 1 then 'مؤسسة الأمل' else 'عميل الاختبار ' || (1 + i % 60) end), date '2025-01-01' + i, 100 + i, '1110', now() - (600 - i) * interval '1 hour' from generate_series(1, 560) i; insert into employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values ('{c97}', '9001', 'أروى الشهري', true, 'f', 'محاسبة', '2024-01-01', 7000); insert into requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) select '{c97}', id, 'leave', 'annual', '2026-12-01', '2026-12-02', 2, 'pending', array['h'] from employees where company_id = '{c97}' and emp_no = '9001'; set session_replication_role = origin")
+    o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()")
+    go(o97, '#/payments'); o97.wait_for_selector('#page .lsq', timeout=20000); ok(o97.locator('#page tbody tr').count() == 300, 'search (0389): the screen loads its latest 300 vouchers')
+    o97.fill('#page .lsq', 'الامل'); o97.wait_for_selector('#page [data-lfmore]', timeout=15000); ok(o97.locator('#page tbody tr:visible').count() == 0 and '(1)' in o97.inner_text('#page [data-lfmore]'), 'search (0389): an older voucher is found on the server by its party')
+    o97.click('#page [data-lfmore]'); o97.wait_for_function("[...document.querySelectorAll('#page tbody tr')].filter(r => r.getClientRects().length).length === 1"); ok('RV-00001' in o97.inner_text('#page tbody') and o97.input_value('#page .lsq') == 'الامل', 'search (0389): and shown in the list, the text still in the box')
+    o97.fill('#page .lsq', 'rv-٠٠٥٦٠'); o97.wait_for_function("/ولا شيء في الأقدم/.test(document.querySelector('#page .lfn').textContent)"); ok(o97.locator('#page tbody tr:visible').count() == 1, 'search (0389): when nothing older matches, it says so')
+    # Ctrl+K: a voucher, a request, a setting; ?find= fills the box of the list that opens
+    o97.keyboard.press('Control+k'); o97.wait_for_selector('#gsq'); o97.fill('#gsq', 'RV-00002'); o97.wait_for_selector('.gsi:has-text("RV-00002")'); o97.click('.gsi:has-text("RV-00002")'); o97.wait_for_function("(document.querySelector('#page .lsq') || {}).value === 'RV-00002'"); o97.wait_for_selector('#page [data-lfmore]', timeout=15000); ok(True, 'search (0389): a voucher from the search of the whole system opens in its list')
+    o97.keyboard.press('Control+k'); o97.fill('#gsq', 'اروي'); o97.wait_for_function("/الموظفون/.test(document.querySelector('#gsr').innerText) && /الطلبات/.test(document.querySelector('#gsr').innerText)"); ok(True, 'search (0389): a person and her request')
+    o97.fill('#gsq', 'كلمة المرور'); o97.wait_for_selector('.gsi:has-text("الأمان والدخول")'); o97.click('.gsi:has-text("الأمان والدخول")'); o97.wait_for_selector('#secc:visible', timeout=20000); ok('tab=sec' in location_hash(o97), 'search (0389): a part of the settings opens on its tab')
+    # a customer the list does not hold is found on the server (party_find) and can be chosen
+    go(o97, '#/sales/new'); o97.wait_for_selector('#dpt', timeout=20000); o97.evaluate("() => { const s = document.querySelector('#dpt'); [...s.options].filter(x => /الأمل/.test(x.text)).forEach(x => x.remove()); }"); o97.locator('#dpt').dispatch_event('mousedown'); o97.wait_for_selector('.sfp .sfq'); o97.fill('.sfp .sfq', 'الامل'); o97.wait_for_selector('.sfp .sfi:has-text("مؤسسة الأمل")', timeout=10000); o97.click('.sfp .sfi:has-text("مؤسسة الأمل")')
+    ok(o97.evaluate("document.querySelector('#dpt').selectedOptions[0].text") == 'مؤسسة الأمل', 'search (0389): a customer the list did not hold is found and chosen')
+    ok(not o97.errors, 'search (0389): no page errors ' + '; '.join(o97.errors)[:400]); o97.context.close()
+    # ---------- 0389 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
