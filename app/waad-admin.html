@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="790908a7c628">
+<meta name="waad-build" content="63638a074d98">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-JB8aJn3rjy5PEcBk90zG24bdFwhHUVgwgMh2d1KotAA=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-UAY7sQfKVasVpFPbHwG1R+KLH4cM+0lrxj9KpVNo2tc=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -910,7 +910,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-485ca55dd2.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-df1dbfb903.js"};
 
 
 
@@ -4103,18 +4103,17 @@ const EXP_WAIT = [600, 2000, 5000];
 async function exportFetch(key, begin, tell, rpc = (f, a) => db.rpc(f, a), sleep = ms => new Promise(r => setTimeout(r, ms))) {
 let run = EXP_RUN[key];
 if (run && Date.now() > run.until) run = EXP_RUN[key] = null;
-if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, after: null, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
+if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
 const show = () => tell && tell({ tables: run.done, of: run.st.tables.length, rows: run.rows }); show();
 while (run.at) {
 let r;
 for (let i = 0; ; i++) {
-try { r = await rpc('company_export_part', { p_start: run.st.start, p_at: run.at, p_after: run.after }); break; }
+try { r = await rpc('company_export_part', { p_start: run.st.start, p_n: run.at }); break; }
 catch (e) { if (e.code === '42501' || (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) { delete EXP_RUN[key]; throw e; }   
 if (i >= EXP_WAIT.length) throw e; await sleep(EXP_WAIT[i]); } }
 for (const [t, rows] of r.parts) { const to = run.tables[t] || (run.tables[t] = []); if (to.length) run.many.add(t); for (const x of rows) to.push(x); run.rows += rows.length; }
-for (const [t, n] of Object.entries(r.withheld || {})) run.withheld[t] = (run.withheld[t] || 0) + n;
-if (run.after || (r.next && r.next.after)) [run.after && run.st.tables[run.at - 1], r.next && r.next.after && run.st.tables[r.next.at - 1]].forEach(t => t && run.many.add(t));
-run.at = r.next ? r.next.at : 0; run.after = r.next ? r.next.after : null; run.done = r.done; run.end = r.at; show();
+if (r.withheld) run.withheld = r.withheld;   
+run.at = r.next || 0; run.done = r.done; run.end = r.at; show();
 }
 delete EXP_RUN[key];
 

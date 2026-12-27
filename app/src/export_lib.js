@@ -165,26 +165,25 @@ const fieldTitle = k => { if (!k) return ''; const x = EXP_C[k] || EXP_C[k.repla
 const expPick = p => xT(p[0], p[1]);
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-/* 0390: the copy is read in short parts (a signed-in call is stopped at 8 s): begin() starts it on the server, then company_export_part goes from place to
-   place. A part that failed is asked again; when it still fails, what was read stays in the page and the next press goes on from the same place (EXP_RUN,
+/* 0390: the copy is read in short parts (a signed-in call is stopped at 8 s): begin() starts it on the server, then company_export_part is asked for the first
+   part, the next, and so on (the server keeps the place). A part that failed is asked again; when it still fails, what was read stays in the page and the next press goes on from the same place (EXP_RUN,
    by key; nothing of it is kept on the device). tell({tables, of, rows}) = the progress. Returns the shape company_export had, between two times. */
 const EXP_RUN = {};
 const EXP_WAIT = [600, 2000, 5000];
 async function exportFetch(key, begin, tell, rpc = (f, a) => db.rpc(f, a), sleep = ms => new Promise(r => setTimeout(r, ms))) {
   let run = EXP_RUN[key];
   if (run && Date.now() > run.until) run = EXP_RUN[key] = null;
-  if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, after: null, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
+  if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
   const show = () => tell && tell({ tables: run.done, of: run.st.tables.length, rows: run.rows }); show();
   while (run.at) {
     let r;
     for (let i = 0; ; i++) {
-      try { r = await rpc('company_export_part', { p_start: run.st.start, p_at: run.at, p_after: run.after }); break; }
+      try { r = await rpc('company_export_part', { p_start: run.st.start, p_n: run.at }); break; }
       catch (e) { if (e.code === '42501' || (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) { delete EXP_RUN[key]; throw e; }   // a refusal, not a fault (expired, no longer his right): from the start
         if (i >= EXP_WAIT.length) throw e; await sleep(EXP_WAIT[i]); } }
     for (const [t, rows] of r.parts) { const to = run.tables[t] || (run.tables[t] = []); if (to.length) run.many.add(t); for (const x of rows) to.push(x); run.rows += rows.length; }
-    for (const [t, n] of Object.entries(r.withheld || {})) run.withheld[t] = (run.withheld[t] || 0) + n;
-    if (run.after || (r.next && r.next.after)) [run.after && run.st.tables[run.at - 1], r.next && r.next.after && run.st.tables[r.next.at - 1]].forEach(t => t && run.many.add(t));
-    run.at = r.next ? r.next.at : 0; run.after = r.next ? r.next.after : null; run.done = r.done; run.end = r.at; show();
+    if (r.withheld) run.withheld = r.withheld;   // with the last part only
+    run.at = r.next || 0; run.done = r.done; run.end = r.at; show();
   }
   delete EXP_RUN[key];
   // a table read in several looks came by its key: back to the order it was written in
