@@ -71,7 +71,7 @@ function site(lang) {
 // an answer as one text: what the person reads, and where it sends them
 function flat(a, T) {
   const t = x => (x == null ? '' : typeof x === 'string' ? x : T(x));
-  const body = [t(a.title), a.note, a.text, ...(a.list || []), ...(a.steps || []).map(t)].filter(Boolean).join('\n');
+  const body = [t(a.title), a.note, a.text, ...(a.list || []), ...(a.steps || []).map(t)].concat(a.took || [], ...(a.also || []).map(x => [t(x.title), x.text, x.ref])).filter(Boolean).join('\n');
   return { text: body, title: t(a.title), ref: a.ref || '', law: a.lawx ? a.lawx.n : a.law ? +((String(t(a.title) + JSON.stringify(a.title))).match(/Article (\d+)/) || [])[1] || null : null, go: a.go || a.link || '', act: a.act || '', rel: a.rel || [], unsure: !!(a.sugg || a.unsure || a.out), raw: a };
 }
 module.exports = { app, site, FIG, ROLES, TODAY, NOW };

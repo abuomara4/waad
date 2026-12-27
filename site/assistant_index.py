@@ -125,9 +125,10 @@ def fact_docs(app):
 
 def model(app):   # kb/rasheed_model.json (node site/assistant_model.js): the website keeps only the topics it can answer
     m = json.load(open(os.path.join(D, 'kb', 'rasheed_model.json'), encoding='utf-8'))
-    ids = {d['i'] for d in fact_docs(app)}
+    facts = fact_docs(app); ids = {d['i'] for d in facts}
     keep = lambda i: i[5:] in ids if i.startswith('fact:') else app or i.startswith(('price:', 'calc:', 'out'))
-    return dict(c=[x for x in m['c'] if keep(x[0])], q={k: v for k, v in DATA.items() if app or k.startswith(('price:', 'calc:'))}, g=[x.split() for x in SAME])
+    return dict(c=[x for x in m['c'] if keep(x[0])], q={k: v for k, v in DATA.items() if app or k.startswith(('price:', 'calc:'))}, g=[x.split() for x in SAME],
+                l=[d['i'] for d in facts if d.get('n') or 'نظام' in (d.get('r') or '') or 'هيئة' in (d.get('r') or '') or 'وزار' in (d.get('r') or '')])
 
 def dump(docs): return json.dumps(docs, ensure_ascii=False, separators=(',', ':'))
 

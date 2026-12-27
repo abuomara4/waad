@@ -485,7 +485,13 @@ async function asTopic(id) {
   return AKM.q[id] ? asAnswer1(AKM.q[id]) : null;
 }
 // the patterns answer; the second reader (AE.topics) agrees, doubts (then the person chooses) or finds the topic the patterns missed
+// a law answer, a figure or a price says what he understood, and offers the next nearest topics (engine `frame`)
 async function asAnswer(q0, id) {
+  const a = await asAnswer2(q0, id); if (id || !a || typeof AKM === 'undefined' || !(a.calc || a.price || a.id)) return a;
+  const q = AE.arz(asIndex().docs, XL !== 'ur' ? AE.say(q0) : q0); return AE.frame(asIndex().docs, AKM, q, a, AE.topics(AKM, q, asCanTopic), asE(), asTitle);
+}
+const asCanTopic = t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t));
+async function asAnswer2(q0, id) {
   try {
     if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
     if (XL !== 'ur') q0 = AE.say(q0);
@@ -546,15 +552,15 @@ function asSuggestions() {
 function asMsgHtml(m) {
   if (m.me) return `<div class="asm me" dir="auto">${esc(m.q)}</div>`;
   const a = m.a;
-  return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot">${a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
+  return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot">${a.und ? AE.headHtml(a, asE(), esc) : a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
     ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
-    ${a.lawx ? `<details class="aslawx"><summary>${esc(aW('نص ' + a.lawx.tt[0] + ' من نظام العمل', a.lawx.tt[1] + ' (official text, Arabic)'))}</summary><p class="aslaw" dir="rtl" lang="ar">${esc(a.lawx.tx)}</p></details>` : ''}
+    ${AE.lawHtml(a.lawx, asE(), esc)}
     ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
     ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => `<button type="button" class="chip" data-q="${esc(r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
-    ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}</div></div>`;
+    ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}${AE.tailHtml(a, asE(), esc)}</div></div>`;
 }
 async function asDo(act, d) {
   const [kind, a, b, c] = act.split(':');

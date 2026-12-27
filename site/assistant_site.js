@@ -26,9 +26,14 @@
   function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
+  // a law answer, a figure or a price says what he understood, and offers the next nearest topics (engine `frame`)
   function answer(q0, id) {
     if (id && (TOPIC[id] || M.q[id])) return byTopic(id);
-    q0 = AE.say(q0); var n0 = AE.norm(q0), a = answer1(q0), x, b, h, k;
+    q0 = AE.arz(docs, AE.say(q0)); var a = answer2(q0);
+    return a && (a.calc || a.price || a.id) ? AE.frame(docs, M, q0, a, AE.topics(M, q0), E, title) : a;
+  }
+  function answer2(q0) {
+    var n0 = AE.norm(q0), a = answer1(q0), x, b, h, k;
     if (AE.isOut(n0)) return out();
     if (!a && (x = AE.arz(docs, q0)) !== q0) { q0 = x; a = answer1(x); }   // Arabic in Latin letters
     if (!a && (x = AE.fix(docs, q0)) !== q0) a = answer1(x);
@@ -67,13 +72,13 @@
   function msg(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
     var a = m.a;
-    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
+    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
       (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
-      (a.lawx ? '<details class="aslawx"><summary>' + esc(W('نص ' + a.lawx.tt[0] + ' من نظام العمل', 'Labor Law, ' + a.lawx.tt[1].replace('Labor Law, ', '') + ' (official text, Arabic)')) + '</summary><p class="aslaw" dir="rtl" lang="ar">' + esc(a.lawx.tx) + '</p></details>' : '') +
+      AE.lawHtml(a.lawx, E, esc) +
       (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(url(a.link)) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
       (a.opts && a.opts.length ? '<div class="asr">' + a.opts.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r.t || r) + '"' + (r.id ? ' data-t="' + esc(r.id) + '"' : '') + '>' + esc(r.t || r) + '</button>'; }).join('') + '</div>' : '') +
-      (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
+      (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + AE.tailHtml(a, E, esc) + '</div></div>';
   }
   window.__asAnswer = answer; window.__asPatterns = answer1; window.__asReset = function () { C = {}; };   // the tests ask here (app/tests/rasheed_test.js)
   window.waadAssistant = function () {

@@ -155,11 +155,11 @@ if (typeof WAAD_CHUNKS !== 'undefined' && 'serviceWorker' in navigator) navigato
   b.innerHTML = `<span>${esc(tr('نسخة جديدة من وعد جاهزة'))}</span> <button type="button" class="btn sm pri">${esc(tr('تحديث الآن'))}</button>`;
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); });
 // only the parts this person can use (review 2026-12-15: every user fetched all 14, 12 MB, five languages they never read): their own
-// worker's language, English, Rasheed's knowledge, and the forms and calculators for the management roles; nothing on a data saver or a slow line
+// worker's language, English, and the forms and calculators for the management roles; nothing on a data saver or a slow line
 function chunkPrefetchList() {
   if (typeof WAAD_CHUNKS === 'undefined') return [];
   const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) return [];
-  const n = ['en', 'akb']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
+  const n = ['en']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
   if (S.session && !plainEmp()) n.push('forms', 'tools', ...Object.keys(WAAD_CHUNKS).filter(k => /^[vs]_/.test(k)));   // and the screens loaded on first visit
   return n.filter(k => WAAD_CHUNKS[k]).map(k => WAAD_CHUNKS[k]);
 }

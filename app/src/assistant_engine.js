@@ -490,11 +490,64 @@ const AE = (() => {
     const t = h[0], o = h[1] || { id: '', s: 0 };
     if (isOutId(t.id) && r) return t.s >= 0.15 && t.s - o.s >= DEC.law ? null : { id: r };
     if (isOutId(t.id) || (!r && isOutId(o.id) && o.s > t.s * 0.7)) return null;   // it sounds like what others asked outside the domain
-    if (t.s - o.s >= (/^(fact|calc)/.test(t.id) ? DEC.law : DEC.gap)) return { id: t.id };
+    if (t.s - o.s >= (isLaw(M, t.id) || /^calc/.test(t.id) ? DEC.law : /^fact/.test(t.id) ? DEC.text : DEC.gap)) return { id: t.id };
     const l = h.filter(x => !isOutId(x.id) && x.id !== 'data:' && x.s >= t.s * 0.5).map(x => x.id).slice(0, 4);   // the pattern's own topic is always among them
     return { ask: r && r !== 'data:' && !l.includes(r) ? l.slice(0, 3).concat(r) : l };
   }
-  const DEC = { data: 0.08, rule: 0.05, screen: 0.025, law: 0.045, gap: 0.015, low: 0.045 };   // set on 1,800 natural questions it had not learned
+  const DEC = { data: 0.08, rule: 0.05, screen: 0.025, law: 0.06, text: 0.045, gap: 0.015, low: 0.045 };   // set on 1,800 natural questions it had not learned
+  // ---- a direct answer on the law, a figure or a price is framed: what he understood, what he took from the question, the condition of the
+  // question the answer does not cover (its own topic answers beside it, or he says so), and the next nearest topics in one tap ----
+  // [id, its name, the question holds it, the answer covers it, the topic that answers it]
+  const COND = [
+    ['left', ['المدة الباقية من العقد', 'the time left on the contract'], n => /(باقي|باقيه|متبقي|بقي|remaining|left)/.test(n) && /(عقد|contract)/.test(n) && !/(رصيد|اجاز|leave)/.test(n), /(باقي|باقيه|المتبقيه|remaining|months left)/, 'unfair'],
+    ['probation', ['أثناء فترة التجربة', 'during probation'], n => /(تحت التجربه|فتره التجربه|اثناء التجربه|بالتجربه|في التجربه|شهور التجربه|probation)/.test(n), /(التجربه|تجربه|probation)/, 'probation-end'],
+    ['birth', ['الحمل والوضع', 'pregnancy and birth'], n => /((^| )(حامل|الحمل|الوضع|ولدت|ولاده|الولاده|امومه|الامومه)( |$)|pregnan|maternity|gave birth)/.test(n), /(الوضع|وضعها|حامل|ولاد|حمل|رضاع|مولود|maternity|birth|pregnan|nursing)/, 'lv-maternity'],
+    ['sick', ['الإجازة المرضية', 'sick leave'], n => /(مرضيه|المرضيه|sick leave)/.test(n), /(مرض|sick)/, 'lv-sick'],
+    ['annual', ['رصيد الإجازة السنوية', 'annual leave balance'], n => /(رصيد (ال)?اجاز|اجازاتي|الاجازه السنويه|اجازه سنويه|annual leave|unused leave)/.test(n), /(اجازته|اجازه|الاجازه|leave)/, 'lv-left'],
+    ['notice', ['مهلة الإشعار', 'the notice period'], n => /((^| )(ال)?اشعار( |$)|مهله (ال)?انذار|notice)/.test(n) && !/(اشعار (دائن|مدين|داين)|بدون اشعار|دون اشعار)/.test(n), /(اشعار|مهله|notice)/, 'notice'],
+    ['eos', ['مكافأة نهاية الخدمة', 'the end-of-service award'], n => /(مكافاه نهايه|نهايه (ال)?خدم|مكافاتي|المكافاه|gratuity|end of service)/.test(n), /(مكافاه|المكافاه|award)/, 'eos'],
+    ['ot', ['العمل الإضافي', 'overtime'], n => /(اوفرتايم|(ال)?ساعات (ال)?اضافيه|العمل الاضافي|overtime)/.test(n), /(اضافي|اضافيه|overtime)/, 'ot'],
+    ['ramadan', ['في رمضان', 'in Ramadan'], n => /(رمضان|ramadan)/.test(n), /(رمضان|ramadan)/i, 'hr-ramadan'],
+    ['saned', ['ساند', 'SANED'], n => /(ساند|saned)/.test(n), /(ساند|saned)/i, 'gosi-saned'],
+    ['gosi', ['التأمينات', 'GOSI'], n => /(التامينات|تامينات|gosi)/.test(n), /(تامين|gosi|contribution)/i, 'gosi'],
+    ['resign', ['الاستقالة', 'resignation'], n => Q_RES.test(n) && !/(ما|لا|مو|بدون) (ابي |ابغي )?(استقال|استقيل)/.test(n), /(استقال|مستقيل|من العامل|ترك العمل|ترك العامل|انهاه العامل|الطرفين|الطرف الذي|resign|leaves|either party)/, 'eos-resign'],
+    ['fired', ['الفصل من العمل', 'dismissal'], n => /(فصلوني|فصلني|يفصلني|يفصلوني|طردوني|فنشوني|انهوا? (عقدي|خدمات)|fired|dismissed|terminated)/.test(n), /(صاحب العمل|فصل|انهاء|الطرف الذي|terminat|dismiss|employer)/, 'unfair'],
+    ['fixed', ['العقد محدد المدة', 'a fixed-term contract'], n => /(عقد[^ ]* (ال)?محدد|محدد المده|fixed)/.test(n) && !/(غير|مو|مب|مش|ما هو) (ال)?محدد/.test(n), { test: x => /(محدد المده|محدده المده|المده الباقيه|fixed)/.test(x.replace(/غير (ال)?محدده? المده/g, '')) }, ''],
+    ['part', ['الدوام الجزئي أو المرن', 'part-time or flexible work'], n => /(دوام جزيي|بدوام جزيي|جزيي|العمل المرن|part.?time)/.test(n), /(جزيي|مرن|part.?time)/, ''],
+    ['expat', ['غير سعودي', 'not a Saudi'], n => /((^| )(انا|موظف|عامل|عمال|سايق|مهندس|راتب) (اجنبي|وافد|مقيم|هندي|مصري|باكستاني|بنقالي|بنغالي|فلبيني|يمني|سوداني|سوري|اردني)( |$)|غير (ال)?سعودي|وافد|اجنبي|expat|foreign|non saudi)/.test(n), /(غير السعودي|غير سعودي|وافد|اقامه|expat|non saudi|non-saudi|foreign)/i, ''],
+  ];
+  const TOOK = [['guess', ['المبلغ', 'the amount'], 1], ['wage', ['الأجر', 'wage'], 1], ['basic', ['الأساسي', 'basic'], 1], ['housing', ['السكن', 'housing'], 1], ['transport', ['النقل والبدلات', 'transport and allowances'], 1], ['years', ['سنوات الخدمة', 'years of service']], ['months', ['الأشهر', 'months']], ['left', ['الأشهر الباقية من العقد', 'months left on the contract']], ['days', ['الأيام', 'days']], ['prev', ['أيام سابقة', 'earlier days']], ['hours', ['الساعات', 'hours']], ['people', ['عدد الموظفين', 'employees']], ['saudis', ['السعوديون', 'Saudis']]];
+  function took(a, E) { const s = a.slots || {}, n = a.asked || '', o = TOOK.filter(t => s[t[0]] != null && !(t[0] === 'guess' && (s.wage || s.basic))).map(t => E.W(t[1][0], t[1][1]) + ' ' + (t[2] ? E.M(s[t[0]]) : Math.round(s[t[0]] * 100) / 100));
+    if (s.guess == null && s.rest && s.rest.length && !s.wage && !s.basic && a.calc) o.unshift(E.W('المبلغ', 'the amount') + ' ' + E.M(s.rest[0]));
+    if (/^(eos|unfair|nbreak)$/.test(a.calc || '')) { if (Q_RES.test(n)) o.push(E.W('الاستقالة', 'resignation')); else if (Q_FIRE.test(n)) o.push(E.W('الإنهاء من صاحب العمل', 'ended by the employer')); }
+    if (/^(gosi|net)$/.test(a.calc || '') && s.exp != null) o.push(s.exp ? E.W('غير سعودي', 'not a Saudi') : E.W('سعودي', 'Saudi'));
+    if (a.price) PLANS.filter(p => p.k.test(n)).forEach(p => o.push(E.T(p.n)));
+    return o; }
+  // the parts of «كم مهلة الاشعار وهل لي مكافاه»: each with its own question word
+  const parts = n => n.split(/\s+(?=و(?:كم|هل|متي|وش|ايش|كيف|يحق|اقدر|يقدر|ينفع|لو|مين)(?: |$))|\s+(?:and|also)\s+(?=how|what|when|can|is|do)/).map(x => x.replace(/^و/, '').trim()).filter(x => x.split(' ').length >= 2);
+  const isLaw = (M, id) => !!M && !!M.l && M.l.includes(id.replace(/^fact:/, ''));
+  function frame(docs, M, q, a, h, E, title) {
+    if (!a || a.out || a.ask === 'which' || !(a.calc || a.price || a.id)) return a;
+    const id = a.id ? 'fact:' + a.id : a.price ? 'price:all' : '', lawish = a.calc || isLaw(M, id);
+    if (!lawish && !a.price && !/^(sub-|plan-|trial|old-)/.test(a.id)) return a;   // security, features and how-to say it in their own title
+    const n = norm(q), top = d => docs.find(x => x.c === 'k' && x.i === d), body = norm([].concat(a.title || '', a.text || '', a.list || [], a.ref || '').join(' '));
+    a.und = 1; const t = took(a, E); if (t.length) a.took = t;
+    if (lawish) { const seen = [a.id], add = (d, why) => { if (!d || seen.includes(d.i) || same(M, 'fact:' + d.i, id) || (a.also || []).length > 1 || (a.calc && d.n && new RegExp('(^| )' + Math.floor(d.n) + '( |$)').test(body))) return;   // an article the sum already applied is not a second topic seen.push(d.i); const c = factCard(docs, d, E); (a.also || (a.also = [])).push({ id: d.i, title: c.title, text: c.text, ref: c.ref, lawx: c.lawx, why }); };
+      const ps = parts(n); if (ps.length > 1) ps.forEach(p => { const d = fact(docs, p); if (d && isLaw(M, 'fact:' + d.i)) add(d, ''); });
+      const all = () => body + ' ' + norm((a.also || []).map(x => [].concat(x.title, x.text).join(' ')).join(' '));
+      COND.forEach(([k, name, asks, covers, topic]) => { if (!asks(n) || covers.test(all())) return; const near = h.slice(0, 5).map(x => top(x.id.replace('fact:', ''))).find(d => d && isLaw(M, 'fact:' + d.i) && covers.test(norm([].concat(d.tt || d.t, E.T(d.xx || d.x)).join(' '))));
+        const d = near || (topic && top(topic)); if (d && (a.also || []).length < 2) add(d, E.W(name[0], name[1])); if (!covers.test(all())) (a.miss || (a.miss = [])).push(E.W(name[0], name[1])); }); }
+    const own = E.T(a.title), used = [id].concat((a.also || []).map(x => 'fact:' + x.id)), l = [];
+    h.forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
+    if (a.miss && !a.also && !l.some(x => x.id === 'fact:contract-expat') && a.miss.includes(E.W('غير سعودي', 'not a Saudi')) && title('fact:contract-expat')) l.splice(2, 1, { t: title('fact:contract-expat'), id: 'fact:contract-expat' });
+    if (l.length) { a.near = l; delete a.rel; }
+    return a; }
+  // the frame as HTML, the same in the system and on the website
+  const lawHtml = (x, E, esc) => (x ? `<details class="aslawx"${String(x.tx).length < 420 ? ' open' : ''}><summary>${esc(E.W('نص ' + x.tt[0] + ' من نظام العمل', x.tt[1] + ' (official text, Arabic)'))}</summary><p class="aslaw" dir="rtl" lang="ar">${esc(x.tx)}</p></details>` : '');
+  const headHtml = (a, E, esc) => `<div class="asund">${esc(E.W('سؤالك عن:', 'You asked about:'))} <b>${esc(E.T(a.title))}</b></div>` + (a.took ? `<div class="asref">${esc(E.W('أخذت من سؤالك:', 'Taken from your question:'))} ${esc(a.took.join(' · '))}</div>` : '');
+  const tailHtml = (a, E, esc) => (a.also || []).map(x => `<div class="asalso"><div class="asund">${x.why ? esc(E.F('وعن «{0}» في سؤالك:', 'On «{0}» in your question:', x.why)) + ' ' : ''}<b>${esc(E.T(x.title))}</b></div><p>${esc(x.text)}</p>${x.ref ? `<div class="asref">${esc(E.W('المرجع: ', 'Source: ') + x.ref)}</div>` : ''}${lawHtml(x.lawx, E, esc)}</div>`).join('')
+    + (a.miss ? `<p class="asmissn">${esc(E.F('ذكرت في سؤالك: {0}. هذا الجواب لا يذكر هذا الشرط.', 'You mentioned: {0}. This answer does not deal with that condition.', a.miss.join('، ')))}</p>` : '')
+    + (a.near ? `<div class="asr">${esc(E.W('مو هذا سؤالك؟', 'Not your question?'))} ${a.near.map(r => `<button type="button" class="chip" data-q="${esc(r.t)}" data-t="${esc(r.id)}">${esc(r.t)}</button>`).join('')}</div>` : '');
   // the verb of a «how do I» question, kept for the next one («كيف اضيف عميل» → «طيب والمورد»)
   const howOf = n => { const m = n.match(/^(.*?(?:كيف|وين|ابي|ابغي|how (?:do i|to|can i))\s+\S+)/); return m ? m[1] : ''; };
   // the answer from the sums, the prices, the law's articles and the texts; null when it needs the screens or the search. C keeps the
@@ -503,15 +556,15 @@ const AE = (() => {
     const n = norm(q), s = f && f.calc ? f.slots : slots(q), kind = f && f.calc ? f.calc : sumKind(n, s), keep = o => { Object.assign(C, { q, n, calc: null, slots: {}, ask: null, fam: '', how: '', price: 0, metric: '' }, o); };
     if (isOut(n)) { keep({}); return outCard(E); }
     const spec = !(f && f.calc) && kind ? fact(docs, q) : null;   // a rule asked beside its years («على الأساسي بس ولا الكل») before the sum's own question
-    if (kind) { const c = sum(kind, s, f && f.calc ? f.n : n, E); if (c && !(c.ask && kind !== 'unfair' && spec && !/^(eos|eos-resign|eos-fired|eos-death|ot|gosi|gosi-new|unfair|lv-annual|probation|probation-days|notice)$/.test(spec.i))) { keep({ calc: kind, slots: s, ask: c.ask || null, n: f && f.calc ? f.n : n, fam: { eos: 'مكافاه نهايه الخدمه', unfair: 'مكافاه نهايه الخدمه', gosi: 'التامينات', net: 'التامينات', ot: 'اجر العمل الاضافي', sick: 'اجازه', annual: 'اجازه', lvpay: 'اجازه', vat: 'ضريبه القيمه المضافه', nit: 'نطاقات', prob: 'عقد العمل' }[kind] || 'الاجر' }); if (c.law) c.lawx = law(docs, c.law); delete c.law; return c; } }
+    if (kind) { const c = sum(kind, s, f && f.calc ? f.n : n, E); if (c && !(c.ask && kind !== 'unfair' && spec && !/^(eos|eos-resign|eos-fired|eos-death|ot|gosi|gosi-new|unfair|lv-annual|probation|probation-days|notice)$/.test(spec.i))) { keep({ calc: kind, slots: s, ask: c.ask || null, n: f && f.calc ? f.n : n, fam: { eos: 'مكافاه نهايه الخدمه', unfair: 'مكافاه نهايه الخدمه', gosi: 'التامينات', net: 'التامينات', ot: 'اجر العمل الاضافي', sick: 'اجازه', annual: 'اجازه', lvpay: 'اجازه', vat: 'ضريبه القيمه المضافه', nit: 'نطاقات', prob: 'عقد العمل' }[kind] || 'الاجر' }); if (c.law) c.lawx = law(docs, c.law); delete c.law; c.calc = kind; c.slots = s; c.asked = f && f.calc ? f.n + ' ' + n : n; return c; } }
     const two = n.match(/(?:^| )(\d{2,3})(?= ).*(?: |و)(\d{2,3})(?= |$)/), ff = fact(docs, q);
     if (!(two && ff)) { const lf = lawFind(docs, q); if (lf && !(ff && /(كم|هل|متي|وش الفرق)/.test(n) && ff.n === lf.n)) { keep({ fam: '' }); return lawCard(lf, E.W); } }
-    const p = !(ff && /^(sub-|plan-|old-|trial)/.test(ff.i) && !s.people) && price(q, E, !E.app); if (p) { const pl = PLANS.find(x => x.k.test(n)); keep({ price: 1, fam: 'سعر باقه ' + (pl ? norm(pl.n[0]) : '') }); return p; }
+    const p = !(ff && /^(sub-|plan-|old-|trial)/.test(ff.i) && !s.people) && price(q, E, !E.app); if (p) { p.slots = slots(q); p.asked = n; const pl = PLANS.find(x => x.k.test(n)); keep({ price: 1, fam: 'سعر باقه ' + (pl ? norm(pl.n[0]) : '') }); return p; }
     if (ff) { const c = factCard(docs, ff, E), k = { 'eos-resign': 'eos', eos: 'eos', 'eos-fired': 'eos', gosi: 'gosi', ot: 'ot' }[ff.i];
       keep({ fam: norm(ff.f || '') });
       if (k && /(كم|احسب|how much)/.test(n) && /(لي|لنا|علي|مني|خدمتي|مكافاتي|خدمتي|حقتي|حقي|راتبي|يطلع|يطلعلي|اخذ|يعطوني|يخصم|ينخصم|my|i get|me)( |$)|يطلعلي/.test(n) && !/(نسبه|كيف|(^| )متي)/.test(n)) { const a = sum(k, Object.assign({}, s, { guess: null, wage: null, basic: null }), n, E); if (a && a.ask) { c.ask = a.ask; c.opts = a.opts; c.text += ' ' + E.W('أحسبها لك: ', 'I can work it out: ') + a.text; Object.assign(C, { calc: k, slots: s, ask: a.ask, n }); } }
       return c; }
     return null;
   }
-  return { norm, tokens, stem, index, search, has, expand, docText, lawFind, lawCard, lawCited, slots, SUM, PLANS, price, fact, fits, factCard, sum, sumKind, fix, follow, howOf, brain, outCard, isOut, say, arz, cnt, same, decide, DEC, topics, feats, slot, B64, SURE: nq => (nq >= 5 ? 0.72 : nq >= 3 ? 0.8 : 0.9) };
+  return { norm, tokens, stem, index, search, has, expand, docText, lawFind, lawCard, lawCited, slots, SUM, PLANS, price, fact, fits, factCard, sum, sumKind, fix, follow, howOf, brain, outCard, isOut, say, arz, cnt, same, decide, frame, headHtml, tailHtml, lawHtml, DEC, topics, feats, slot, B64, SURE: nq => (nq >= 5 ? 0.72 : nq >= 3 ? 0.8 : 0.9) };
 })();
