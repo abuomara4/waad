@@ -280,7 +280,7 @@ async function dbAll(first, page) {
 // 0358: someone from whom the owner hid IDs, IBANs or pay (S.fp = {id: 'mask' | 'reveal', …}) reads and writes these tables through the
 // masked views; for everybody else S.fp is null and nothing changes. The database refuses the real rows either way
 const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents', 'insurance_members', 'candidates', 'penalties', 'requests', 'letters', 'job_changes', 'timesheets', 'expat_recruits', 'org_plans', 'project_status_reports', 'board_packs', 'strat_reviews', 'production_orders']);
-const dbT = t => typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;
+const dbT = t => typeof S !== 'undefined' && S.view && t === 'companies' ? 'companies_vw' : typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;   // 0384: a company somebody only looks into, without its public keys
 const fpHid = (r, k) => !!(r && Array.isArray(r.fp_hidden) && r.fp_hidden.includes(k));
 const FP_DOTS = '••••••';
 // 0362: the punch photos are not readable from the table (att_photos), so «everything» of an attendance row is named
@@ -1128,7 +1128,7 @@ async function loadContext(pre) {
   const spec = ctxSpec; ctxSpec = null;
   // 0384: a subsidiary he looks into is opened first (the visit is noted, then its records answer); refused, it says why and his own company opens
   const isV = x => (x.roles || []).includes('viewer'); S.view = null;
-  if (isV(c)) { try { S.view = await db.rpc('group_view_open', { p_company: c.company_id }); } catch (e) { if (e.status === 401) throw e; const own = S.companies.find(x => !isV(x)); if (!own) throw e; toast(e.message); c = own; } }
+  if (isV(c)) { try { S.view = Object.assign(await db.rpc('group_view_open', { p_company: c.company_id }), { day: today() }); } catch (e) { if (e.status === 401) throw e; const own = S.companies.find(x => !isV(x)); if (!own) throw e; toast(e.message); c = own; } }
   const raw = await (spec && ctxSame(spec.c, c) ? spec.p : ctxFetch(c));
   S.cid = c.company_id; LS.set('waad.cid', S.cid); companyReset(); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
   // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
@@ -1708,6 +1708,7 @@ function shell() {
 const daysAr = n => n === 0 ? 'اليوم آخر يوم' : n === 1 ? 'متبقي يوم واحد' : n === 2 ? 'متبقي يومان' : n <= 10 ? `متبقي ${n} أيام` : `متبقي ${n} يوما`;
 // 0384: the strip on every screen of a company somebody only looks into
 function viewBar(box) {
+  if (typeof viewKeep === 'function') viewKeep();   // gview.js, once the rest of the page is here
   const own = S.companies.find(c => !(c.roles || []).includes('viewer'));
   box.innerHTML = `<div class="subbar vwbar" role="status"><span><b>${esc(tr('اطلاع فقط'))}</b><span class="vwl"> · ${esc(tr('ترى بيانات هذه المنشأة بتفويض من مالك المجموعة، ولا تغيّر فيها شيئا'))}</span>${S.view.until ? ` · ${esc(tr('حتى'))} <span class="num">${esc(S.view.until)}</span>` : ''}</span>
     ${own ? `<button type="button" class="btn sm" id="vwback">${esc(tr('العودة إلى منشأتي'))}</button>` : ''}</div>`;

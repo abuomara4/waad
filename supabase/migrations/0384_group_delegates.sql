@@ -67,7 +67,7 @@ create or replace function public.view_state(d public.group_delegates) returns t
     when not exists(select 1 from public.members m join public.companies c on c.id = m.company_id
                      where m.user_id = d.user_id and c.group_id = d.group_id and m.company_id <> d.company_id and public.member_live(m.employee_id, m.role)) then 'left'
     when not exists(select 1 from public.company_groups g join public.members m on m.company_id = d.company_id and m.user_id = g.owner
-                     where g.id = d.group_id and (m.role in ('owner','admin') or m.extra_roles && array['admin'])) then 'grantor'
+                     where g.id = d.group_id and (m.role in ('owner','admin') or m.extra_roles && array['admin']) and public.member_live(m.employee_id, m.role)) then 'grantor'
     when not exists(select 1 from public.companies c where c.group_id = d.group_id and public.tier_ok(c.id, 'enterprise')) then 'tier' end $$;
 
 -- the rules the subsidiary set for its managers' sign-in hold for the delegate too, for that company alone (they never close his own company to him)
@@ -75,6 +75,7 @@ create or replace function public.view_sec(p_company uuid) returns text language
 declare c public.companies; u uuid := auth.uid(); j jsonb := auth.jwt(); em text; ip text := public.req_ip(); a2 boolean; amr jsonb; started timestamptz;
 begin
   if not coalesce(public.aal_ok(), false) then return 'account'; end if;
+  if exists(select 1 from public.lock_mine()) then return 'lock'; end if;   -- locked at home by wrong passwords: no subsidiary opens either
   a2 := coalesce(j->>'aal', 'aal1') = 'aal2'; amr := j->'amr';
   select * into c from public.companies where id = p_company;
   if c.id is null then return 'company'; end if;
@@ -92,8 +93,8 @@ begin
   return null;
 end $$;
 
--- the companies the caller looks into now, with what he sees in each. It opens only after group_view_open noted the visit (24 hours), so no look is
--- left out of the log. Computed once per statement; an account without a delegation leaves at the first line
+-- the companies the caller looks into now, with what he sees in each. It opens only after group_view_open noted a visit of today,
+-- made since this delegation began, so no look is left out of the log and a changed scope asks for its own visit. Computed once per statement; an account without a delegation leaves at the first line
 create or replace function public.view_rows() returns table(company_id uuid, scopes text[]) language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare u uuid := auth.uid(); k text; c text;
@@ -103,7 +104,7 @@ begin
   c := current_setting('waad.vw_rows', true);
   if c is null or left(c, length(k)) <> k then
     c := k || coalesce((select string_agg(d.company_id::text || ':' || array_to_string(d.scopes, '+'), ',') from public.group_delegates d
-      where d.user_id = u and d.ended_at is null and exists(select 1 from public.group_view_opens o where o.company_id = d.company_id and o.user_id = u and o.last_at > now() - interval '24 hours')
+      where d.user_id = u and d.ended_at is null and exists(select 1 from public.group_view_opens o where o.company_id = d.company_id and o.user_id = u and o.day = public.riyadh_today() and o.last_at >= d.created_at)
         and public.view_state(d) is null and public.view_sec(d.company_id) is null), '');
     perform set_config('waad.vw_rows', c, true);
   end if;
@@ -120,7 +121,7 @@ create or replace function public.view_roles(p_scopes text[]) returns text[] lan
   select array(select r from (values ('hr', 'hr'), ('finance', 'finance')) v(s, r) where s = any(p_scopes) or 'all' = any(p_scopes)) $$;
 -- penalties and their investigations, and work injuries, are in no scope
 create or replace function public.view_perm(p_scopes text[], p_perm text) returns boolean language sql immutable set search_path = public as $$
-  select coalesce(p_perm not in ('hr_disc', 'hr_safety') and ('all' = any(p_scopes) or public.perm_module(p_perm) = any(p_scopes)
+  select coalesce(p_perm not in ('hr_disc', 'hr_safety') and (p_perm not in ('mkt', 'price', 'stockadj') or p_scopes && array['all', 'sales', 'stock']) and ('all' = any(p_scopes) or public.perm_module(p_perm) = any(p_scopes)
     or ('finance' = any(p_scopes) and public.dept_perm('finance', p_perm)) or ('hr' = any(p_scopes) and public.dept_perm('hr', p_perm))), false) $$;
 
 -- the note the guard reads: this right came from a delegation in that company (c: asked of that company; s: one of a set)
@@ -140,6 +141,9 @@ create or replace function public.view_in(p_company uuid) returns boolean langua
 -- sales, purchasing, stock or projects only: the staff list is not part of them
 create or replace function public.view_no_staff(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists(select 1 from public.view_rows() v where v.company_id = p_company and not v.scopes && array['all','hr','finance']) $$;
+-- finance alone: the invoices and customers the books are built on, not the salespeople's leads
+create or replace function public.view_nolead_cos() returns setof uuid language sql stable security definer set search_path = public as $$
+  select v.company_id from public.view_rows() v where not v.scopes && array['all','sales'] $$;
 -- a seat as the field privacy of the company reads it (0358): the same limits as its own HR and finance
 create or replace function public.view_seat(p_company uuid) returns public.members language plpgsql stable security definer set search_path = public as $$
 declare m public.members; r text[];
@@ -218,19 +222,147 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['penalties','pip_plans','pip_checkins','safety_incidents','exit_interviews','request_attachments','record_notes','att_face_checks','att_face_auto','chat_channels',
-    'staff_password_requests','owner_password_requests','invites','portal_links','csat_requests','agreement_signatures','gift_cards'] loop
+  foreach t in array array['penalties','pip_plans','pip_checkins','safety_incidents','exit_interviews','request_attachments','record_notes','att_face_checks','att_face_auto','chat_channels','absence_warnings','fleet_accidents','nursing_hours',
+    'staff_password_requests','owner_password_requests','members','member_perms','member_grants','invites','portal_links','csat_requests','agreement_signatures','gift_cards',
+    -- keys of a public page or a gate pass: with one of them anybody can write to the company from outside
+    'booking_pages','lead_forms','mkt_events','mkt_event_regs','cs_settings','grc_settings','doc_shares','report_copies','material_passes','visitors','phish_targets','kudos'] loop
     execute format('drop policy if exists view_closed on public.%I', t);
     execute format('create policy view_closed on public.%I as restrictive for all using (company_id not in (select public.view_cos()))', t);
   end loop;
+  -- a record of a kind that names a violation, an illness or a medical check, inside a table he may read
+  drop policy if exists view_closed on public.signature_requests;
+  create policy view_closed on public.signature_requests as restrictive for all using (kind <> 'penalty' or company_id not in (select public.view_cos()));
+  drop policy if exists view_closed on public.candidate_checks;
+  create policy view_closed on public.candidate_checks as restrictive for all using (kind <> 'medical' or company_id not in (select public.view_cos()));
+  drop policy if exists view_closed on public.employee_documents;
+  create policy view_closed on public.employee_documents as restrictive for all using (doc_type <> 'health' or company_id not in (select public.view_cos()));
+  drop policy if exists view_closed on public.requests;
+  create policy view_closed on public.requests as restrictive for all using (kind <> 'leave' or coalesce(sub, '') <> 'sick' or company_id not in (select public.view_cos()));
+  foreach t in array array['crm_leads','crm_activities'] loop
+    execute format('drop policy if exists view_nolead on public.%I', t);
+    execute format('create policy view_nolead on public.%I as restrictive for all using (company_id not in (select public.view_nolead_cos()))', t);
+  end loop;
+  -- the company's own row: read without its public keys, code and network lists (companies_vw, below)
+  drop policy if exists view_closed on public.companies;
+  create policy view_closed on public.companies as restrictive for all using (id not in (select public.view_cos()));
 end $$;
+do $$
+declare cols text;
+begin
+  select string_agg(case when a.attname in ('careers_token','careers_slug','chat_key','shop_key','code','ref_code','allowed_ips','allowed_domains') then format('null::%s as %I', format_type(a.atttypid, a.atttypmod), a.attname) else format('c.%I', a.attname) end, ', ' order by a.attnum)
+    into cols from pg_attribute a where a.attrelid = 'public.companies'::regclass and a.attnum > 0 and not a.attisdropped;
+  execute 'create or replace view public.companies_vw with (security_barrier = true, security_invoker = false) as select ' || cols || ' from public.companies c where c.id in (select public.view_cos())';
+end $$;
+revoke all on public.companies_vw from public, anon, authenticated;
+grant select on public.companies_vw to authenticated;
+
+/* ================= a customer's link is no longer kept in the row it opens ================= */
+-- a quote, a project page and a change order kept the key of the customer's page in a column anybody who reads the record could read, and with it
+-- answer in the customer's name from outside. The key now lives in link_keys, which nobody reads: the functions that hand out a link (quote_link_get,
+-- project_portal_link, co_send, co_link) give it to those who may send it, never to a delegate; the public pages look it up. Links already sent keep working
+create table if not exists public.link_keys (
+  company_id uuid not null references public.companies(id) on delete cascade, tbl text not null check (tbl in ('sales_orders','projects','project_change_orders')),
+  row_id uuid not null, secret text not null unique, created_at timestamptz not null default now(), primary key (tbl, row_id));
+create index if not exists link_keys_company on public.link_keys(company_id);
+alter table public.link_keys enable row level security;
+revoke all on public.link_keys from public, anon, authenticated;
+drop trigger if exists a0_ro_guard on public.link_keys;
+create trigger a0_ro_guard before insert or update or delete on public.link_keys for each row execute function public.ro_guard();
+create or replace function public.link_row(p_tbl text, p_secret text) returns uuid language sql stable security definer set search_path = public as $$
+  select k.row_id from public.link_keys k where k.tbl = p_tbl and k.secret = p_secret $$;
+create or replace function public.link_key(p_tbl text, p_id uuid) returns text language sql stable security definer set search_path = public as $$
+  select k.secret from public.link_keys k where k.tbl = p_tbl and k.row_id = p_id and not public.view_on(k.company_id) $$;
+create or replace function public.link_put(p_company uuid, p_tbl text, p_id uuid, p_secret text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if public.view_on(p_company) then raise exception 'صلاحيتك في هذه المنشأة للاطلاع فقط: لا إضافة ولا تعديل ولا حذف' using errcode = '42501'; end if;
+  if p_secret is null then delete from public.link_keys where tbl = p_tbl and row_id = p_id;
+  else insert into public.link_keys(company_id, tbl, row_id, secret) values (p_company, p_tbl, p_id, p_secret) on conflict (tbl, row_id) do update set secret = excluded.secret, created_at = now(); end if;
+end $$;
+do $$
+declare t record;
+begin
+  for t in select * from (values ('sales_orders', 'accept_token'), ('projects', 'portal_token'), ('project_change_orders', 'token')) v(tb, c) loop
+    execute format('alter table public.%I disable trigger user', t.tb);
+    execute format('insert into public.link_keys(company_id, tbl, row_id, secret) select company_id, %L, id, %I from public.%I where %I is not null on conflict do nothing', t.tb, t.c, t.tb, t.c);
+    execute format('update public.%I set %I = null where %I is not null', t.tb, t.c, t.c);
+    execute format('alter table public.%I enable trigger user', t.tb);
+    execute format('comment on column public.%I.%I is %L', t.tb, t.c, 'always empty since 0384: the key is in link_keys');
+  end loop;
+  perform public.zz_p384('quote_link_get', 'if o.accept_token is not null then return o.accept_token; end if;', 't := public.link_key(''sales_orders'', p_id); if t is not null then return t; end if;');
+  perform public.zz_p384('quote_link_get', 'update public.sales_orders set accept_token = t where id = p_id;', 'perform public.link_put(o.company_id, ''sales_orders'', p_id, t);');
+  perform public.zz_p384('quote_view', 'where accept_token = p_token and', 'where id = public.link_row(''sales_orders'', p_token) and');
+  perform public.zz_p384('quote_respond', 'where accept_token = p_token and', 'where id = public.link_row(''sales_orders'', p_token) and');
+  perform public.zz_p384('quote_pick_public', 'where accept_token = p_token and', 'where id = public.link_row(''sales_orders'', p_token) and');
+  perform public.zz_p384('project_portal_link', 'select portal_token into t from public.projects where id = p_project;', 't := public.link_key(''projects'', p_project);');
+  perform public.zz_p384('project_portal_link', 'update public.projects set portal_token = t where id = p_project;', 'perform public.link_put(c, ''projects'', p_project, t);');
+  perform public.zz_p384('project_portal_off', 'perform public.require_proj_of(p_project); update public.projects set portal_token = null where id = p_project;', 'perform public.link_put(public.require_proj_of(p_project), ''projects'', p_project, null);');
+  perform public.zz_p384('project_portal_view', 'where portal_token = p_token;', 'where id = public.link_row(''projects'', p_token);');
+  perform public.zz_p384('co_view', 'where token = p_token;', 'where id = public.link_row(''project_change_orders'', p_token);');
+  perform public.zz_p384('co_decide', 'where token = p_token;', 'where id = public.link_row(''project_change_orders'', p_token);');
+  perform public.zz_p384('co_save', 'status = ''draft'', token = null, decided_by_name', 'status = ''draft'', decided_by_name');
+  perform public.zz_p384('co_save', '  return oid;', '  if o.id is not null then perform public.link_put(p.company_id, ''project_change_orders'', oid, null); end if;   -- the old link stops with the old terms
+  return oid;');
+  perform public.zz_p384('co_send', 'update public.project_change_orders set status = ''sent'', token = coalesce(token, t) where id = p_id returning token into t;', 't := coalesce(public.link_key(''project_change_orders'', p_id), t);
+  perform public.link_put(o.company_id, ''project_change_orders'', p_id, t);
+  update public.project_change_orders set status = ''sent'' where id = p_id;');
+  perform public.zz_p384('waited_bell', 'o.token is not null', 'exists(select 1 from public.link_keys lk where lk.tbl = ''project_change_orders'' and lk.row_id = o.id)');
+end $$;
+-- the link of a change order already sent, for whoever may send it
+create or replace function public.co_link(p_id uuid) returns text language plpgsql stable security definer set search_path = public as $$
+declare o public.project_change_orders;
+begin
+  perform public.doc_scope_need('project_change_orders', p_id);
+  select * into o from public.project_change_orders where id = p_id;
+  if not found then raise exception 'أمر التغيير غير موجود'; end if;
+  perform public.require_proj_of(o.project_id);
+  return public.link_key('project_change_orders', p_id);
+end $$;
+revoke all on function public.link_row(text, text), public.link_key(text, uuid), public.link_put(uuid, text, uuid, text) from public, anon, authenticated;
+revoke all on function public.co_link(uuid) from public, anon;
+grant execute on function public.co_link(uuid) to authenticated;
 select public.fp_rebuild();   -- the masked views carry the policies of their tables
+create or replace function public.view_refuse(p_company uuid) returns void language plpgsql stable security definer set search_path = public as $$
+begin if public.view_on(p_company) then raise exception 'هذه الصفحة ليست ضمن تفويض الاطلاع' using errcode = '42501'; end if; end $$;
+revoke all on function public.view_refuse(uuid) from public, anon, authenticated;
 do $$   -- grievances, penalties, injuries, faces, and an employee's whole personal file (0287) through their functions
 begin
   perform public.zz_p384('att_face_can', 'select coalesce(', 'select not public.view_on(p_company) and coalesce(');
   perform public.zz_p384('dsr_export', 'if not public.has_role(p_company, array[''owner'',''admin'',''hr'']) then', 'if public.view_on(p_company) or not public.has_role(p_company, array[''owner'',''admin'',''hr'']) then');
   perform public.zz_p384('project_links', '  return jsonb_build_object(', '  if public.view_on(p.company_id) then return jsonb_build_object(''safety'', ''[]''::jsonb, ''ip'', ''[]''::jsonb); end if;   -- injuries and the legal department
   return jsonb_build_object(');
+  perform public.zz_p384('compliance_more', '''injury_gosi'', (public.safety_due(p_company)->>''gosi'')::int', '''injury_gosi'', case when public.view_on(p_company) then 0 else (public.safety_due(p_company)->>''gosi'')::int end');
+  perform public.zz_p384('compliance_more', '''safety_open'', (public.safety_due(p_company)->>''late'')::int', '''safety_open'', case when public.view_on(p_company) then 0 else (public.safety_due(p_company)->>''late'')::int end');
+  perform public.zz_p384('compliance_more', 'where p.griev_on is not null and p.griev_on_decided is null', 'where not public.view_on(p_company) and p.griev_on is not null and p.griev_on_decided is null');
+  -- the staff list is not part of sales, purchasing, stock or projects: a name by its number (on a document he reads) stays, the list does not
+  perform public.zz_p384('org_can_see', '= ''all'' and public.is_member(p_company)', '= ''all'' and public.is_member(p_company) and not public.view_no_staff(p_company)');
+  perform public.zz_p384('chat_people', 'if not public.is_member(p_company) then', 'if not public.is_member(p_company) or public.view_on(p_company) then');
+  perform public.zz_p384('staff_names', 'if not public.names_ok(p_company) then', 'if not public.names_ok(p_company) or (p_ids is null and public.view_no_staff(p_company)) then');
+  -- the keys of public pages, kiosks and patrol points
+  perform public.zz_p384('careers_link_get', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']);', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']); perform public.view_refuse(p_company);');
+  perform public.zz_p384('careers_page_get', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']);', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']); perform public.view_refuse(p_company);');
+  perform public.zz_p384('job_share', 'if o.id is null or not coalesce(', 'if o.id is null or public.view_on(o.company_id) or not coalesce(');
+  perform public.zz_p384('gpoint_qr', 'if not coalesce(public.adm_desk(p_company), false) then', 'if public.view_on(p_company) or not coalesce(public.adm_desk(p_company), false) then');
+  perform public.zz_p384('kiosk_can', 'select public.has_role(p_company, array[''owner'',''admin'',''hr'']) or public.fin_can(p_company, ''hr_att'')', 'select not public.view_on(p_company) and (public.has_role(p_company, array[''owner'',''admin'',''hr'']) or public.fin_can(p_company, ''hr_att''))');
+  perform public.zz_p384('staff_email', 'and public.is_member(p_company) and', 'and public.is_member(p_company) and not public.view_on(p_company) and');
+  -- sick leave: the days stay in the payroll, whose sickness it was does not
+  perform public.zz_p384('employee_360', 'from public.requests r where r.employee_id = e.id order by', 'from public.requests r where r.employee_id = e.id and not (r.sub is not distinct from ''sick'' and public.view_on(p_company)) order by');
+  perform public.zz_p384('employee_360', 'from public.employee_documents d where d.employee_id = e.id)', 'from public.employee_documents d where d.employee_id = e.id and not (d.doc_type = ''health'' and public.view_on(p_company)))');
+  perform public.zz_p384('att_sheet', '    lv.sub, a.id,', '    case when lv.sub = ''sick'' and public.view_on(p_company) then ''leave'' else lv.sub end, a.id,');
+  perform public.zz_p384('request_timeline', 'if not found then raise exception ''الطلب غير موجود''; end if;', 'if not found then raise exception ''الطلب غير موجود''; end if;
+  if r.kind = ''leave'' and r.sub = ''sick'' then perform public.view_refuse(r.company_id); end if;');
+  perform public.zz_p384('sick_preview', 'me := public.my_employee(e.company_id);', 'me := public.my_employee(e.company_id); perform public.view_refuse(e.company_id);');
+  perform public.zz_p384('pr_absence', 'declare d date := public.riyadh_today();
+begin', 'declare d date := public.riyadh_today();
+begin
+  perform public.view_refuse(p_company);');
+  -- people to choose from: without HR or finance only those a document names
+  perform public.zz_p384('project_people', 'from public.employees e where e.company_id = p_company;', 'from public.employees e where e.company_id = p_company and (not public.view_no_staff(p_company)
+    or e.id in (select x.manager_id from public.projects x where x.company_id = p_company union select x.employee_id from public.project_members x join public.projects y on y.id = x.project_id where y.company_id = p_company));');
+  perform public.zz_p384('cs_people', 'from public.employees e where e.company_id = p_company and (', 'from public.employees e where e.company_id = p_company and (not public.view_no_staff(p_company) or exists(select 1 from public.cs_team_members t where t.company_id = e.company_id and t.employee_id = e.id)) and (');
+  perform public.zz_p384('appt_managers', 'if not coalesce(public.is_member(p_company), false) then', 'if public.view_on(p_company) or not coalesce(public.is_member(p_company), false) then');
+  perform public.zz_p384('kudos_wall', 'if not public.is_member(p_company) then', 'if public.view_on(p_company) or not public.is_member(p_company) then');
+  -- «not (unknown)» let anybody decide an item of an access review that names no reviewer
+  perform public.zz_p384('it_review_decide', 'if not ((i.reviewer_user = (select auth.uid()) and public.aal_ok_in(i.company_id)) or public.has_role(i.company_id, array[''owner''])) then', 'if not coalesce((i.reviewer_user = (select auth.uid()) and public.aal_ok_in(i.company_id)) or public.has_role(i.company_id, array[''owner'']), false) then');
   -- it made the default warehouse before asking who is calling
   perform public.zz_p384('wave_candidates', 'declare dw uuid := public.wh_default(p_company);', 'declare dw uuid;');
   perform public.zz_p384('wave_candidates', '  return coalesce((select jsonb_agg(', '  if not public.view_on(p_company) then dw := public.wh_default(p_company); end if;
@@ -357,7 +489,7 @@ end $$;
 revoke all on function public.co_sub_readonly(uuid) from public, anon, authenticated;
 
 /* ================= the delegate's side ================= */
--- opening the subsidiary: the visit is noted (day, times, how often), then its records answer him for 24 hours
+-- opening the subsidiary: the visit is noted (day, times, how often), then its records answer him until the day ends
 create or replace function public.group_view_open(p_company uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare d public.group_delegates; why text;
 begin
@@ -383,7 +515,7 @@ language sql stable security definer set search_path = public as $$
       from public.members m join public.companies c on c.id = m.company_id
      where m.user_id = auth.uid() and public.member_live(m.employee_id, m.role)
     union all
-    select c.id, c.name, x.r[1], null, c.code, false, x.r || 'viewer'::text,
+    select c.id, c.name, x.r[1], null, null::text, false, x.r || 'viewer'::text,
            array(select p from unnest(array['sales','mkt','price','purch','stock','stockadj','items','proj']) p where public.view_perm(d.scopes, p)), c.group_id, d.created_at, true
       from public.group_delegates d join public.companies c on c.id = d.company_id
       cross join lateral (select case when d.scopes && array['all','finance','hr'] then array(select y from unnest(array['finance','hr']) y where y = any(d.scopes) or 'all' = any(d.scopes)) else array['accountant'] end r) x
@@ -396,6 +528,7 @@ begin
   perform public.zz_p384('app_start', '  cid := (c->>''company_id'')::uuid; emp :=', '  if c->''roles'' ? ''viewer'' then
     begin perform public.group_view_open((c->>''company_id'')::uuid); exception when others then return jsonb_build_object(''mfa'', mfa, ''plat'', plat, ''comps'', comps, ''c'', c, ''ctx'', null); end; end if;
   cid := (c->>''company_id'')::uuid; emp :=');
+  perform public.zz_p384('app_start', 'select jsonb_agg(to_jsonb(t)) from public.companies t where t.id = cid)', 'select jsonb_agg(to_jsonb(t)) from public.companies t where t.id = cid), (select jsonb_agg(to_jsonb(t)) from public.companies_vw t where t.id = cid)');
   -- a deleted account keeps no look; an account with one in force is in use
   perform public.zz_p384('account_empty', 'update public.group_readers set active = false, removed_at = now() where user_id = p_user and active;', 'update public.group_readers set active = false, removed_at = now() where user_id = p_user and active;
   update public.group_delegates set ended_at = now(), end_reason = ''account'' where user_id = p_user and ended_at is null;');
@@ -483,7 +616,7 @@ end $$;
 create or replace function public.view_json(d public.group_delegates) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', d.id, 'company_id', d.company_id, 'company', (select c.name from public.companies c where c.id = d.company_id), 'user_id', d.user_id, 'name', public.view_name(d.user_id, d.group_id),
     'scopes', to_jsonb(d.scopes), 'since', d.created_at, 'until', d.until, 'reason', d.reason, 'state', public.view_state(d), 'ended_at', d.ended_at,
-    'opens', coalesce((select jsonb_agg(jsonb_build_object('day', o.day, 'first', o.first_at, 'last', o.last_at, 'n', o.n) order by o.day desc) from (select * from public.group_view_opens v where v.company_id = d.company_id and v.user_id = d.user_id
+    'opens', coalesce((select jsonb_agg(jsonb_build_object('day', o.day, 'first', greatest(o.first_at, d.created_at), 'last', least(o.last_at, coalesce(d.ended_at, o.last_at)), 'n', o.n) order by o.day desc) from (select * from public.group_view_opens v where v.company_id = d.company_id and v.user_id = d.user_id
         and v.last_at >= d.created_at and v.first_at <= coalesce(d.ended_at, now()) order by v.day desc limit 60) o), '[]'::jsonb)) $$;
 create or replace function public.group_delegates_list(p_group uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
@@ -497,12 +630,12 @@ begin
   return coalesce((select jsonb_agg(public.view_json(x) order by (public.view_state(x) is null) desc, x.created_at desc) from (select * from public.group_delegates d where d.company_id = p_company order by d.ended_at desc nulls first, d.created_at desc limit 100) x), '[]'::jsonb);
 end $$;
 
-revoke all on function public.view_state(public.group_delegates), public.view_sec(uuid), public.view_rows(), public.view_on(uuid), public.view_roles(text[]), public.view_perm(text[], text), public.view_mark(text, uuid),
+revoke all on function public.view_state(public.group_delegates), public.view_sec(uuid), public.view_rows(), public.view_on(uuid), public.view_roles(text[]), public.view_perm(text[], text), public.view_mark(text, uuid), 
   public.view_has(uuid, text[]), public.view_can(uuid, text), public.view_in(uuid), public.view_no_staff(uuid), public.view_seat(uuid), public.view_direct(text), public.view_stop(uuid), public.view_guard(), public.view_open_tables(),
   public.group_delegates_settle(), public.group_delegates_company(), public.group_delegate_need(uuid), public.view_name(uuid, uuid), public.view_json(public.group_delegates) from public, anon, authenticated;
-revoke all on function public.view_cos(), public.seat_cos(), public.my_cos(), public.my_companies(), public.group_view_open(uuid), public.group_delegate_people(uuid), public.group_delegate_add(uuid, uuid, uuid[], text[], date, text), public.group_delegate_end(uuid),
+revoke all on function public.view_cos(), public.view_nolead_cos(), public.seat_cos(), public.my_cos(), public.my_companies(), public.group_view_open(uuid), public.group_delegate_people(uuid), public.group_delegate_add(uuid, uuid, uuid[], text[], date, text), public.group_delegate_end(uuid),
   public.group_delegates_list(uuid), public.company_viewers(uuid) from public, anon;
-grant execute on function public.view_cos(), public.seat_cos(), public.my_cos(), public.my_companies(), public.group_view_open(uuid), public.group_delegate_people(uuid), public.group_delegate_add(uuid, uuid, uuid[], text[], date, text), public.group_delegate_end(uuid),
+grant execute on function public.view_cos(), public.view_nolead_cos(), public.seat_cos(), public.my_cos(), public.my_companies(), public.group_view_open(uuid), public.group_delegate_people(uuid), public.group_delegate_add(uuid, uuid, uuid[], text[], date, text), public.group_delegate_end(uuid),
   public.group_delegates_list(uuid), public.company_viewers(uuid) to authenticated;
 drop function public.zz_p384(text, text, text, boolean);
 notify pgrst, 'reload schema';

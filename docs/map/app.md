@@ -554,7 +554,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **grc8.js**: b64Save, bscMap, c23Notifs, dxUsage, myGrc8, qmsReviewTab, scoreB, stratHtml, stratReviews, vqFiles8, vqFilesReview8
 - **grc9.js**: gpOtpBar, gpOtpDlg, gpSessKey, gpTk, grc9Team, planRevise, pushTestBind, pushTestBtn, qTeamTab, wbxCard
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
-- **gview.js**: grpDelegatesCard, viewTidy, viewersCard, vwCols, vwDay, vwNew, vwOpens, vwScopes, vwWire
+- **gview.js**: grpDelegatesCard, viewKeep, viewTidy, viewersCard, vwCols, vwDay, vwNew, vwOpens, vwScopes, vwWire
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeMonthDemo, homeTasks, leaveBalance, ownerPwBanner, rToday

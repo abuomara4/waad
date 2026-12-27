@@ -7953,6 +7953,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الدفاتر	Books
 الدفاتر الزكوية والضريبية	Zakat and tax books
 الدفاتر غير مقفلة حتى	Books not closed through
+الدفاتر والقوائم والضريبة والرواتب	Books, statements, tax and payroll
 الدفاتر والقوائم والضريبة والفواتير والرواتب	Books, statements, tax, invoices and payroll
 الدفاع المدني	Civil Defense
 الدفتر المحاسبي هو الأساس	The accounting ledger is the basis
@@ -9212,6 +9213,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 العملاء المحتملون من هذه الحملة	Leads from this campaign
 العملاء مقارنة بالفترة السابقة	Customers against the previous period
 العملاء والعروض والفواتير	Customers, quotes and invoices
+العملاء والعملاء المحتملون والعروض والفواتير	Customers, leads, quotes and invoices
 العملاء والمنتجات	Clients and products
 العملاء والموردون	Customers and suppliers
 العملاء والموردون المحجوزون	Customers and suppliers on hold
@@ -13161,6 +13163,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بيانات المنشأة	Company details
 بيانات الموظف المرسلة	Employee data sent
 بيانات الموظفين ورواتبهم وحضورهم وطلباتهم	Employees' data, pay, attendance and requests
+بيانات الموظفين ورواتبهم وحضورهم وطلباتهم والتوظيف	Employees' data, pay, attendance, requests and recruitment
 بيانات الوجه بيانات شخصية حساسة	Face data is sensitive personal data
 بيانات امتثال الأجهزة قديمة	Device compliance data is old
 بيانات تجريبية	Sample data
@@ -31327,6 +31330,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والإبلاغ بأي تأخر	and telling them of any delay
 والإجراءات التصحيحية حتى تثبت فاعليتها	and corrective actions until they are shown to work
 والإشعارات الآلية	and webhooks
+والإصابات والإجازات المرضية ومرفقات طلبات الموظفين	injuries, sick leave and attachments of employees' requests
 والإصابات ومرفقات طلبات الموظفين	injuries and attachments of employees' requests
 والإضافي والحسميات غير المعتادة	and overtime and unusual deductions
 والإعفاءات تُسجل بسببها	and exemptions are recorded with their reason
@@ -32824,6 +32828,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومعها آخر قسيمة راتب	with the last payslip
 ومعها المستندات التي تحتاجها	with the documents you need
 ومعها المنشأة التي تدفع	the paying company included
+ومعها سجلات الموظفين وفواتير العملاء والموردين والمخزون والمشاريع التي تُبنى عليها	along with the employee records, customer and supplier invoices, stock and projects they are built on
 ومعها ملف	with a file
 ومفتاحك في جسم الطلب	and your key in the request body
 ومقارنتها بالفعلي	compared with actuals

@@ -2164,7 +2164,7 @@ with sync_playwright() as pw:
     go(o, '#/projects/' + cprj + '?t=changes'); o.wait_for_selector('#nco'); o.click('#nco'); o.wait_for_selector('#dlg input[name=title]')
     o.fill('#dlg input[name=title]', 'إضافة غرفة حارس'); o.fill('#dlg input[name=value]', '25000'); o.fill('#dlg input[name=days]', '10'); modal_ok(o); o.wait_for_timeout(500)
     o.locator('#pbody tbody tr').first.click(); o.wait_for_selector('#cos'); o.click('#cos'); o.wait_for_timeout(800)
-    tok = sql("select token from project_change_orders where title='إضافة غرفة حارس'")
+    tok = sql("select k.secret from link_keys k join project_change_orders o on o.id = k.row_id where o.title='إضافة غرفة حارس'")
     cx = b.new_context(bypass_csp=True, locale='ar-SA'); cx.add_init_script(INIT); cp = cx.new_page(); cp.goto(BASE + '/waad-app.html#/co/' + tok); cp.wait_for_selector('#coy')
     ok('إضافة غرفة حارس' in cp.inner_text('body'), 'change order: the customer opens it by the private link without signing in')
     cp.fill('#cof input[name=n]', 'م. خالد العمري'); cp.click('#coy'); cp.wait_for_timeout(1000); cx.close()
@@ -6396,6 +6396,12 @@ end $$;""")
     o95.set_viewport_size({'width': 1280, 'height': 900})
     # the subsidiary's own management
     o95.evaluate(f"switchCompany('{s95}', '#/settings')"); o95.wait_for_function(f"S.cid === '{s95}'", timeout=30000); o95.wait_for_selector('#gvwc h2', timeout=30000, state='attached'); ok('فهد المدير المالي' in o95.text_content('#gvwc'), 'delegate (0384): the subsidiary sees who may look'); o95.evaluate("document.querySelector('#gvwc').scrollIntoView()"); shot95(o95, 'sub_card')
+    # the customer's link of a change order: kept apart from the record, still copied by whoever sends it, never by the delegate
+    j95 = o95.evaluate(f"db.ins('projects', {{ company_id: '{s95}', no: 'P-95', name: 'مشروع الفرعية 384' }}).then(r => r[0].id)"); k95 = o95.evaluate(f"db.rpc('co_save', {{ p_project: '{j95}', p_doc: {{ title: 'أمر تغيير 384', value: 9000 }} }})"); l95 = o95.evaluate(f"db.rpc('co_send', {{ p_id: '{k95}' }})")
+    go(o95, '#/projects/' + j95); o95.wait_for_timeout(1500); o95.locator('#page').get_by_text('أوامر التغيير', exact=True).first.click(); o95.wait_for_timeout(1200)
+    if o95.locator('#page tbody tr', has_text='أمر تغيير 384').count(): o95.locator('#page tbody tr', has_text='أمر تغيير 384').first.click(); o95.wait_for_selector('#dlg[open] #cou'); ok(l95 in o95.input_value('#cou'), 'links (0384): the link of a change order sent is shown to copy'); o95.keyboard.press('Escape')
+    else: ok(False, 'links (0384): the change order is listed ' + o95.inner_text('#page')[:200])
+    c95.select_option('#cs', s95); c95.wait_for_selector('.vwbar', timeout=30000); ok(c95.evaluate(f"Promise.all([db.rpc('co_link', {{ p_id: '{k95}' }}), db.get('project_change_orders', {{ id: 'eq.{k95}' }}), db.get('companies', {{ id: 'eq.{s95}' }})]).then(([l, r, c]) => l === null && r.length === 1 && !JSON.stringify(r).includes('{l95}') && c.length === 1 && !c[0].code)"), 'links (0384): the delegate reads the record without its link'); c95.click('#vwback'); c95.wait_for_function("!S.view", timeout=30000)
     # English
     c95.evaluate("setLang('en')"); c95.wait_for_timeout(2500); fresh95(c95); c95.wait_for_timeout(1000); c95.select_option('#cs', s95); c95.wait_for_selector('.vwbar', timeout=30000); c95.wait_for_timeout(1500); e95 = c95.inner_text('.vwbar'); ok('View only' in e95 and not re.search('[\u0600-\u06ff]', e95), 'delegate (0384): the strip in English ' + e95); shot95(c95, 'en_home')
     # ended by the owner while his page is open: nothing answers, and after a reload it is gone

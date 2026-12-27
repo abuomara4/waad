@@ -1,8 +1,8 @@
 'use strict';
 /* ===== 0384: looking into a subsidiary without changing it. The group's owner names one or more people, the companies and what they see (a card in the group's settings); the subsidiary's owner and admins see who may look and the days they did. The delegate finds the company
    in his switcher (core.js csOpt, viewBar). The refusal of every change is the database's (0384_group_delegates.sql). ===== */
-const VW_SCOPE = { all: ['كل الإدارات', 'المالية والموارد البشرية والمبيعات والمشتريات والمخزون والمشاريع'], finance: ['المالية', 'الدفاتر والقوائم والضريبة والفواتير والرواتب'],
-  hr: ['الموارد البشرية', 'بيانات الموظفين ورواتبهم وحضورهم وطلباتهم'], sales: ['المبيعات', 'العملاء والعروض والفواتير'], purch: ['المشتريات', 'الموردون والأوامر وفواتيرهم'],
+const VW_SCOPE = { all: ['كل الإدارات', 'المالية والموارد البشرية والمبيعات والمشتريات والمخزون والمشاريع'], finance: ['المالية', 'الدفاتر والقوائم والضريبة والرواتب، ومعها سجلات الموظفين وفواتير العملاء والموردين والمخزون والمشاريع التي تُبنى عليها'],
+  hr: ['الموارد البشرية', 'بيانات الموظفين ورواتبهم وحضورهم وطلباتهم والتوظيف'], sales: ['المبيعات', 'العملاء والعملاء المحتملون والعروض والفواتير'], purch: ['المشتريات', 'الموردون والأوامر وفواتيرهم'],
   stock: ['المخزون', 'الأصناف والمستودعات والحركات'], proj: ['المشاريع', 'المشاريع ومستخلصاتها'] };
 const VW_END = { owner: 'أنهاه مالك المجموعة', date: 'انتهت مدته', left: 'لم يعد مستخدما في المجموعة', company: 'خرجت المنشأة من المجموعة', member: 'صار مستخدما في المنشأة', grantor: 'لم يعد مالك المجموعة يدير المنشأة', replaced: 'حل محله تفويض أحدث', account: 'حُذف حسابه', tier: 'متوقف: مجموعات الشركات في باقة «مؤسسات»' };
 const vwScopes = s => (s || []).map(x => esc(tr((VW_SCOPE[x] || [x])[0]))).join('، ');
@@ -41,7 +41,7 @@ async function vwNew(g, done) {
       <fieldset class="wide" style="border:0;padding:0;margin:0"><legend class="small"><b>${esc(tr('ما يطلع عليه'))}</b></legend><div class="vwscope">${Object.entries(VW_SCOPE).map(([k, [t, x]]) => `<label><input type="checkbox" data-vws="${k}"><span><b>${esc(tr(t))}</b><br><span class="small muted">${esc(tr(x))}</span></span></label>`).join('')}</div></fieldset>
       ${field('ينتهي في (اختياري)', inp('until', '', `type="date" min="${today()}"`))}${field('السبب', inp('why', '', 'required minlength="3" maxlength="300"'), 'wide')}</div>
     <p class="note small" id="vwhr" hidden>${esc(tr('سيرى رواتب موظفي المنشأة وبياناتهم الشخصية. فوّض من يحتاجها لعمله فقط.'))}</p>
-    <p class="muted small">${esc(tr('تبقى مغلقة عنه: الجزاءات والتحقيقات والتظلمات والبلاغات، والإصابات ومرفقات طلبات الموظفين، والقضايا ومجلس الإدارة والمحادثات، والمستخدمون والصلاحيات وإعدادات المنشأة.'))}</p>`,
+    <p class="muted small">${esc(tr('تبقى مغلقة عنه: الجزاءات والتحقيقات والتظلمات والبلاغات، والإصابات والإجازات المرضية ومرفقات طلبات الموظفين، والقضايا ومجلس الإدارة والمحادثات، والمستخدمون والصلاحيات وإعدادات المنشأة.'))}</p>`,
   { ok: 'تفويض', wide: true, onOk: async f => {
     const cos = $$('[data-vwc]:checked', d).map(x => x.dataset.vwc), sc = $$('[data-vws]:checked', d).map(x => x.dataset.vws);
     if (!f.u) throw new Error('اختر الشخص'); if (!cos.length) throw new Error('اختر منشأة واحدة على الأقل'); if (!sc.length) throw new Error('اختر ما يطلع عليه');
@@ -70,8 +70,11 @@ function viewTidy(root) {
   $$('button,a.btn', root).forEach(b => { const t = (b.textContent || '').trim(), main = b.matches('.pri,.danger');
     if (/^[+＋]|جديد|\bnew\b/i.test(t) || word(t, VW_WRITE)) b.dataset.vwx = 1; else if (main && (viewReads(t) || word(t, VW_READ))) b.dataset.vwr = 1; });
 }
-if (!ADMIN) {
+// started once by core.js viewBar
+function viewKeep() {
+  if (viewKeep.on) return; viewKeep.on = true;
   let q = 0; new MutationObserver(() => { if (S.view && !q) { q = 1; requestAnimationFrame(() => { q = 0; viewTidy($('#page')); }); } }).observe(document.documentElement, { childList: true, subtree: true });
-  // the look lasts 24 hours from the visit the database noted: a page left open notes the new visit
-  setInterval(() => { if (S.view && S.session && navigator.onLine !== false && document.visibilityState === 'visible') db.rpc('group_view_open', { p_company: S.cid }).catch(e => { if (e.status === 403) { toast(e.message); boot(); } }); }, 30 * 60000);
+  // the look lasts until the day ends (Riyadh): a page left open notes the visit of the new day
+  const again = () => { if (S.view && S.view.day !== today() && S.session && navigator.onLine !== false && document.visibilityState === 'visible') { const v = S.view; v.day = today(); db.rpc('group_view_open', { p_company: S.cid }).then(() => route()).catch(e => { if (e.status === 403) { toast(e.message); boot(); } else v.day = null; }); } };
+  setInterval(again, 60000); document.addEventListener('visibilitychange', again);
 }

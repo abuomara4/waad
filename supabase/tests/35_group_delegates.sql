@@ -63,7 +63,7 @@ select t.ok(not public.is_member(:'b84') and (select count(*) = 0 from public.ac
 create function pg_temp.no84(q text, n text) returns void language sql as $$ select t.err(q, 'للاطلاع فقط', 'view only (0384): ' || n) $$;
 select pg_temp.no84(format('insert into public.analytic_dims(company_id, slot, name) values (%L, %L, %L)', :'a84', '1', 'مركز'), 'nothing is added to a table directly');
 update public.companies set name = 'اسم آخر' where id = :'a84';
-select t.ok((select name = 'الفرعية أ 384' from public.companies where id = :'a84'), 'view only (0384): the company''s settings are not even his to try');
+select t.ok((select name = 'الفرعية أ 384' from public.companies_vw where id = :'a84'), 'view only (0384): the company''s settings are not even his to try');
 select pg_temp.no84(format('select public.post_manual_journal(%L, public.riyadh_today(), %L, %L::jsonb)', :'a84', 'قيد', '[{"a":"1120","d":10},{"a":"3100","c":10}]'), 'no journal is posted');
 select pg_temp.no84(format('select public.payroll_approve(%L)', :'pr84'), 'no payroll is approved');
 select pg_temp.no84(format('select public.account_rename(%L, %L, %L, %L)', :'a84', '1100', 'صندوق آخر', 'Cash'), 'no account is renamed');
@@ -129,10 +129,86 @@ select pg_temp.as84('hrm') \g /dev/null
 select t.ok((select count(*) = 0 from public.employees where company_id = :'a84') and (select count(*) = 1 and max(iban) like '%•%' from public.employees_fp where company_id = :'a84'), 'delegate (0384): what the subsidiary hides from its HR is hidden from him', (select max(iban) from public.employees_fp where company_id = :'a84'));
 reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 delete from public.field_privacy where company_id = :'a84';
--- ---------- the ends ----------
-update public.group_view_opens set last_at = now() - interval '25 hours' where company_id = :'a84'; select pg_temp.as84('hrm') \g /dev/null
+-- ---------- after the review of 27 December ----------
+-- a changed delegation asks for its own visit, and the list says when it was
+select pg_temp.as84('own') \g /dev/null
 set role authenticated;
-select t.ok(not public.is_member(:'a84') and public.group_view_open(:'a84') is not null, 'delegate (0384): a day later the visit is noted again') ; select t.ok(public.is_member(:'a84'), 'delegate (0384): then it answers');
+select public.group_delegate_add(:'g84', pg_temp.u84('buy'), array[:'a84']::uuid[], array['all'], null, 'توسيع الاطلاع') \g /dev/null
+select pg_temp.as84('buy') \g /dev/null
+select t.ok(not public.is_member(:'a84') and (select count(*) = 0 from public.accounts where company_id = :'a84'), 'delegate (0384): a wider scope is not read on the visit of the old one');
+select public.group_view_open(:'a84') \g /dev/null
+select t.ok(public.is_member(:'a84') and public.fin_can(:'a84', 'reports'), 'delegate (0384): its own visit opens it');
+select pg_temp.as84('adm') \g /dev/null
+select t.ok((select jsonb_array_length(x->'opens') = 1 and (x->'opens'->0->>'first')::timestamptz >= (x->>'since')::timestamptz from jsonb_array_elements(public.company_viewers(:'a84')) x where x->>'state' is null and x->>'user_id' = pg_temp.u84('buy')::text), 'delegate (0384): and is shown with it, not with an older one');
+-- a customer's link: given to whoever sends it, never read from the record
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+insert into public.parties(company_id, kind, name) values (:'a84', 'customer', 'عميل الفرعية') returning id as cu84 \gset
+insert into public.sales_orders(company_id, kind, no, date, valid_until, party_id, status, subtotal, vat, total) values (:'a84', 'quote', 'Q-384', public.riyadh_today(), public.riyadh_today() + 9, :'cu84', 'open', 100, 15, 115) returning id as q84 \gset
+insert into public.projects(company_id, no, name) values (:'a84', 'P-384', 'مشروع الفرعية') returning id as j84 \gset
+insert into public.project_change_orders(company_id, project_id, no, date, title, value_delta) values (:'a84', :'j84', 'CO-384', public.riyadh_today(), 'أمر تغيير', 9000) returning id as co84 \gset
+select pg_temp.as84('own') \g /dev/null
+set role authenticated;
+select public.quote_link_get(:'q84') as k84 \gset
+select public.project_portal_link(:'j84', false) as pk84 \gset
+select public.co_send(:'co84') as ck84 \gset
+select t.ok(public.quote_link_get(:'q84') = :'k84' and public.project_portal_link(:'j84', false) = :'pk84' and public.co_link(:'co84') = :'ck84' and public.co_send(:'co84') = :'ck84' and length(:'k84') = 64, 'links (0384): the same link each time, for whoever sends it');
+select t.ok((select accept_token is null from public.sales_orders where id = :'q84') and (select portal_token is null from public.projects where id = :'j84') and (select token is null from public.project_change_orders where id = :'co84'), 'links (0384): no key is left in the record itself');
+select t.err('select * from public.link_keys', 'permission denied', 'links (0384): and their table is closed to everybody');
+select pg_temp.as84('buy') \g /dev/null
+select t.ok((select count(*) = 1 from public.sales_orders where id = :'q84') and (select count(*) = 1 from public.projects where id = :'j84'), 'delegate (0384): he reads the quote and the project');
+select t.err(format('select public.quote_link_get(%L)', :'q84'), 'للاطلاع فقط', 'delegate (0384): the customer''s link of a quote is not given to him');
+select t.err(format('select public.project_portal_link(%L, false)', :'j84'), 'للاطلاع فقط', 'delegate (0384): nor of a project'); select t.err(format('select public.co_send(%L)', :'co84'), 'للاطلاع فقط', 'delegate (0384): nor of a change order'); select t.ok(public.co_link(:'co84') is null, 'delegate (0384): nor to copy');
+select t.ok((select count(*) = 0 from public.companies where id = :'a84') and (select count(*) = 1 and bool_and(code is null and shop_key is null and chat_key is null and careers_token is null) from public.companies_vw where id = :'a84') and (select count(*) = 0 from public.companies_vw where id <> :'a84'), 'delegate (0384): the company''s own row without its code and public keys');
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+set role anon;
+select t.ok((public.quote_view(:'k84')) is not null and public.project_portal_view(:'pk84') is not null and public.co_view(:'ck84') is not null, 'links (0384): the customer''s pages open as before');
+select public.co_decide(:'ck84', true, 'العميل', null) \g /dev/null
+select public.quote_respond(:'k84', false, 'العميل', 'السعر مرتفع') \g /dev/null
+reset role; select t.ok((select status = 'approved' from public.project_change_orders where id = :'co84') and (select status = 'rejected' from public.sales_orders where id = :'q84'), 'links (0384): and the customer still answers');
+-- what names a violation, a grievance or an illness
+insert into public.signature_requests(company_id, employee_id, kind, title, body) values (:'a84', :'e84', 'penalty', 'إشعار جزاء', 'مخالفة غياب'), (:'a84', :'e84', 'contract', 'عقد', 'عقد العمل');
+insert into public.absence_warnings(company_id, employee_id, kind, contract_year, days, issued_on) values (:'a84', :'e84', 'total', '2026-01-01', 11, public.riyadh_today());
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status, note) values (:'a84', :'e84', 'leave', 'sick', public.riyadh_today() - 40, public.riyadh_today() - 38, 3, '{p}', 1, 'approved', 'تقرير طبي');
+insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, description, step, action, daily_wage, fine, status, griev_on, griev_text) values (:'a84', :'e84', (select min(code) from public.violation_types), public.riyadh_today() - 60, public.riyadh_today() - 60, 'تأخر', 1, 'warn', 100, 0, 'applied', public.riyadh_today() - 40, 'تظلم');
+select pg_temp.as84('own') \g /dev/null
+set role authenticated;
+select t.ok((public.compliance_more(:'a84')->>'griev_late')::int = 1, 'closed files (0384): its owner is told of a late answer to a grievance');
+select pg_temp.as84('buy') \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(kind = 'contract') from public.signature_requests where company_id = :'a84') and (select count(*) = 0 from public.absence_warnings) and (select count(*) = 0 from public.requests_fp where sub = 'sick') and (select count(*) = 0 from public.requests where sub = 'sick')
+  and (select count(*) = 0 from public.members where company_id = :'a84') and (select count(*) = 0 from public.member_perms where company_id = :'a84'), 'closed files (0384): neither the notice of a penalty, a warning, a sick leave, nor the users are read, by «everything» either');
+select t.ok((public.compliance_more(:'a84')->>'griev_late')::int = 0, 'closed files (0384): nor is he told of the grievance');
+-- the staff list
+select pg_temp.as84('own') \g /dev/null
+select public.group_delegate_add(:'g84', pg_temp.u84('buy'), array[:'a84']::uuid[], array['sales','purch','stock','proj'], null, 'أربع إدارات') \g /dev/null
+select pg_temp.as84('buy') \g /dev/null
+select public.group_view_open(:'a84') \g /dev/null
+select t.ok((select count(*) = 0 from public.org_chart(:'a84')), 'delegate (0384): without HR or finance no organisation chart'); select t.err(format('select * from public.staff_names(%L)', :'a84'), '42501', 'delegate (0384): nor the list of names'); select t.err(format('select * from public.chat_people(%L)', :'a84'), '42501', 'delegate (0384): nor the people of the chat');
+select t.ok((select full_name = 'سالم الفرعي' from public.staff_names(:'a84', array[:'e84']::uuid[])), 'delegate (0384): a name on a document he reads stays');
+-- finance alone: customers and invoices, not leads
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+insert into public.crm_leads(company_id, no, title, prospect) values (:'a84', 'L-1', 'عميل محتمل', 'شركة');
+set role authenticated; select pg_temp.as84('buy') \g /dev/null
+select t.ok((select count(*) = 1 from public.crm_leads where company_id = :'a84'), 'delegate (0384): leads belong to sales');
+select pg_temp.as84('cfo') \g /dev/null
+select public.group_view_open(:'a84') \g /dev/null
+select t.ok((select count(*) = 0 from public.crm_leads where company_id = :'a84') and (select count(*) >= 1 from public.parties where company_id = :'a84'), 'delegate (0384): finance alone sees the customers, not the leads');
+-- locked at home, and the group owner's own seat
+reset role; update public.companies set lock_after = 3, lock_minutes = 60 where id = :'p84';
+insert into public.login_events(user_id, ok, at) select pg_temp.u84('cfo'), false, now() - interval '1 minute' from generate_series(1, 6);
+set role authenticated; select t.ok(not public.is_member(:'p84') and not public.is_member(:'a84'), 'delegate (0384): an account locked at home opens no subsidiary');
+reset role; delete from public.login_events where user_id = pg_temp.u84('cfo'); update public.companies set lock_after = null where id = :'p84';
+set role authenticated; select t.ok(public.is_member(:'a84'), 'delegate (0384): unlocked, it opens again'); reset role;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+begin;
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, end_date) values (:'a84', 'O1', 'المالك', '1000003850', true, '2020-01-01', 1, public.riyadh_today() - 1) returning id as oe84 \gset
+alter table public.members disable trigger user; update public.members set role = 'admin', employee_id = :'oe84' where company_id = :'a84' and user_id = pg_temp.u84('own'); alter table public.members enable trigger user;
+select pg_temp.as84('cfo') \g /dev/null
+select t.ok(not public.is_member(:'a84'), 'delegate (0384): when the group owner''s own seat there has ended, so has what he gave');
+rollback;
+-- ---------- the ends ----------
+update public.group_view_opens set day = day - 1, first_at = first_at - interval '1 day', last_at = last_at - interval '1 hour' where company_id = :'a84'; select pg_temp.as84('hrm') \g /dev/null
+set role authenticated;
+select t.ok(not public.is_member(:'a84') and public.group_view_open(:'a84') is not null, 'delegate (0384): a visit of yesterday does not open today, however recent') ; select t.ok(public.is_member(:'a84'), 'delegate (0384): then it answers');
 reset role; update public.group_delegates set until = public.riyadh_today() - 1 where user_id = pg_temp.u84('hrm'); set role authenticated;
 select t.ok(not public.is_member(:'a84') and (select count(*) = 1 from public.my_companies()), 'delegate (0384): on its date it ends by itself'); select t.err(format('select public.group_view_open(%L)', :'a84'), 'انتهى تفويضك', 'delegate (0384): and says so');
 select pg_temp.as84('own') \g /dev/null
@@ -155,7 +231,7 @@ select t.ok((select count(*) = 1 from jsonb_array_elements(public.group_delegate
 -- membership there replaces it
 select pg_temp.as84('own') \g /dev/null
 insert into public.members(company_id, user_id, role) values (:'a84', pg_temp.u84('buy'), 'accountant'); select public.group_delegates_settle() \g /dev/null
-select t.ok((select end_reason = 'member' from public.group_delegates where user_id = pg_temp.u84('buy')), 'delegate (0384): an account in the subsidiary takes its place');
+select t.ok((select end_reason = 'member' from public.group_delegates where user_id = pg_temp.u84('buy') order by created_at desc limit 1), 'delegate (0384): an account in the subsidiary takes its place');
 select t.ok((select count(*) >= 6 from public.audit_log where company_id = :'a84' and entity = 'group_delegates'), 'delegate (0384): every change is in the subsidiary''s log');
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname ~ '^view_' and p.proname not in ('view_cos') or p.proname in ('group_delegates_settle', 'group_delegate_need')) and p.prorettype <> 'trigger'::regtype
    and p.proname in ('view_state','view_sec','view_rows','view_on','view_roles','view_perm','view_mark','view_has','view_can','view_in','view_no_staff','view_seat','view_direct','view_stop','view_open_tables','view_name','view_json','group_delegates_settle','group_delegate_need') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'delegate (0384): helpers are closed');
