@@ -96,7 +96,7 @@
       '<form class="asin" id="asf"><input id="asq" type="text" autocomplete="off" enterkeyhint="send" aria-label="' + esc(W('اكتب سؤالك', 'Type your question')) + '" placeholder="' + esc(W('اكتب سؤالك…', 'Type your question…')) + '"><button type="submit" class="btn gold">' + esc(W('إرسال', 'Send')) + '</button></form>' +
       '<div class="asnote">' + esc(W('يجيب من محتوى موقع وعد فقط، ولا يرسل ما تكتبه إلى أي جهة.', 'Answers from Waad\'s own site content; what you type is not sent anywhere.')) + '</div>';
     var lg = p.querySelector('#aslog'), q = p.querySelector('#asq');
-    var draw = function () { lg.innerHTML = log.map(msg).join(''); lg.scrollTop = lg.scrollHeight; };
+    var draw = function () { lg.innerHTML = log.map(msg).join(''); var l = lg.lastElementChild; lg.scrollTop = lg.scrollHeight; if (l && l.offsetHeight > lg.clientHeight) lg.scrollTop += l.getBoundingClientRect().top - lg.getBoundingClientRect().top - 6; };
     window.__asAsk = ask;
     function ask(t, id) { t = String(t || '').trim(); if (!t) return; log.push({ me: 1, q: t }); log.push({ a: answer(t, id) }); if (log.length > 40) log = log.slice(-40); draw(); }
     p.querySelector('#asf').onsubmit = function (e) { e.preventDefault(); var v = q.value; q.value = ''; ask(v); };

@@ -544,7 +544,8 @@ const AE = (() => {
       COND.forEach(([k, name, asks, covers, topic]) => { if (!asks(n) || covers.test(all())) return; const near = h.slice(0, 5).map(x => top(x.id.replace('fact:', ''))).find(d => d && isLaw(M, 'fact:' + d.i) && covers.test(norm([].concat(d.tt || d.t, E.T(d.xx || d.x)).join(' '))));
         const d = near || (topic && top(topic)); if (d && (a.also || []).length < 2) add(d, E.W(name[0], name[1])); if (!covers.test(all())) (a.miss || (a.miss = [])).push(E.W(name[0], name[1])); }); }
     const own = E.T(a.title), used = [id].concat((a.also || []).map(x => 'fact:' + x.id)), l = [];
-    h.forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
+    // beside a law answer the law's topics come first
+    (lawish ? h.filter(x => isLaw(M, x.id)).concat(h.filter(x => !isLaw(M, x.id))) : h).forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
     if (a.miss && !a.also && !l.some(x => x.id === 'fact:contract-expat') && a.miss.includes(E.W('غير سعودي', 'not a Saudi')) && title('fact:contract-expat')) l.splice(2, 1, { t: title('fact:contract-expat'), id: 'fact:contract-expat' });
     if (l.length) { a.near = l; delete a.rel; }
     return a; }
@@ -673,7 +674,7 @@ const AE = (() => {
       '<form class="asin" id="asf"><input id="asq" type="text" autocomplete="off" enterkeyhint="send" aria-label="' + esc(W('اكتب سؤالك', 'Type your question')) + '" placeholder="' + esc(W('اكتب سؤالك…', 'Type your question…')) + '"><button type="submit" class="btn gold">' + esc(W('إرسال', 'Send')) + '</button></form>' +
       '<div class="asnote">' + esc(W('يجيب من محتوى موقع وعد فقط، ولا يرسل ما تكتبه إلى أي جهة.', 'Answers from Waad\'s own site content; what you type is not sent anywhere.')) + '</div>';
     var lg = p.querySelector('#aslog'), q = p.querySelector('#asq');
-    var draw = function () { lg.innerHTML = log.map(msg).join(''); lg.scrollTop = lg.scrollHeight; };
+    var draw = function () { lg.innerHTML = log.map(msg).join(''); var l = lg.lastElementChild; lg.scrollTop = lg.scrollHeight; if (l && l.offsetHeight > lg.clientHeight) lg.scrollTop += l.getBoundingClientRect().top - lg.getBoundingClientRect().top - 6; };
     window.__asAsk = ask;
     function ask(t, id) { t = String(t || '').trim(); if (!t) return; log.push({ me: 1, q: t }); log.push({ a: answer(t, id) }); if (log.length > 40) log = log.slice(-40); draw(); }
     p.querySelector('#asf').onsubmit = function (e) { e.preventDefault(); var v = q.value; q.value = ''; ask(v); };

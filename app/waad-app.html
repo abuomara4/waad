@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="3d1512fc4471">
+<meta name="waad-build" content="b3c0bb879eab">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-SWDlE8ggxjDF5P5HHy+NC/s+6L0UUlAg3gItR45Wzfs=' 'sha256-fLchOR1N0QgxXrl69TJdoOSb0Zx7J0McnWsv4PiOjMk=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-43wRM83PiybKDgSNPU33u/s9/5uzoCOPhuUaeo5WGFY=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-fLchOR1N0QgxXrl69TJdoOSb0Zx7J0McnWsv4PiOjMk=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -10339,7 +10339,8 @@ const all = () => body + ' ' + norm((a.also || []).map(x => [].concat(x.title, x
 COND.forEach(([k, name, asks, covers, topic]) => { if (!asks(n) || covers.test(all())) return; const near = h.slice(0, 5).map(x => top(x.id.replace('fact:', ''))).find(d => d && isLaw(M, 'fact:' + d.i) && covers.test(norm([].concat(d.tt || d.t, E.T(d.xx || d.x)).join(' '))));
 const d = near || (topic && top(topic)); if (d && (a.also || []).length < 2) add(d, E.W(name[0], name[1])); if (!covers.test(all())) (a.miss || (a.miss = [])).push(E.W(name[0], name[1])); }); }
 const own = E.T(a.title), used = [id].concat((a.also || []).map(x => 'fact:' + x.id)), l = [];
-h.forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
+
+(lawish ? h.filter(x => isLaw(M, x.id)).concat(h.filter(x => !isLaw(M, x.id))) : h).forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
 if (a.miss && !a.also && !l.some(x => x.id === 'fact:contract-expat') && a.miss.includes(E.W('غير سعودي', 'not a Saudi')) && title('fact:contract-expat')) l.splice(2, 1, { t: title('fact:contract-expat'), id: 'fact:contract-expat' });
 if (l.length) { a.near = l; delete a.rel; }
 return a; }
@@ -10444,7 +10445,8 @@ const d = modal(aW('رشيد · مساعد وعد', 'Rasheed · Waad assistant')
     <p class="small muted" style="margin:6px 0 0">${esc(aW('يجيب من محتوى وعد وبيانات منشأتك حسب صلاحيتك، ولا يرسل شيئا خارج النظام.', 'Answers from Waad\'s content and your company\'s data within your permissions; nothing is sent outside the system.'))} ${esc(aW('الأسئلة التي لا يعرف رشيد جوابها تُحفظ 90 يوما دون اسمك، ويراها مالك المنشأة ومسؤولو النظام فيها لتحسين الإجابات.', 'Questions Rasheed cannot answer are kept for 90 days without your name; the company owner and its admins see them to improve the answers.'))} · <a href="#/help" id="ashelp">${esc(aW('كل الشروحات', 'All guides'))}</a></p>${has('owner', 'admin') ? `<p class="small" style="margin:4px 0 0"><a href="#" id="asmiss">${esc(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'))}</a></p>` : ''}</div>`, { wide: true });
 d.classList.add('asdlg'); const hb = $('.dh b', d); if (hb) hb.insertAdjacentHTML('afterbegin', `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span> `);
 const log = $('#aslog', d), q = $('#asq', d);
-const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); log.scrollTop = log.scrollHeight; };
+const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); const l = log.lastElementChild; log.scrollTop = log.scrollHeight; if (l && l.offsetHeight > log.clientHeight) log.scrollTop += l.getBoundingClientRect().top - log.getBoundingClientRect().top - 6;   
+};
 let autoT = 0;   
 const ask = async (text, id) => { text = String(text || '').trim(); if (!text) return; clearTimeout(autoT); AS.log.push({ me: 1, q: text }); AS.log.push({ a: asCard({ text: '…' }) }); draw();
 const a = await asAnswer(text, id); AS.log[AS.log.length - 1] = { a }; if (AS.log.length > 40) AS.log = AS.log.slice(-40); draw();

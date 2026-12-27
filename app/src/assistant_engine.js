@@ -543,7 +543,8 @@ const AE = (() => {
       COND.forEach(([k, name, asks, covers, topic]) => { if (!asks(n) || covers.test(all())) return; const near = h.slice(0, 5).map(x => top(x.id.replace('fact:', ''))).find(d => d && isLaw(M, 'fact:' + d.i) && covers.test(norm([].concat(d.tt || d.t, E.T(d.xx || d.x)).join(' '))));
         const d = near || (topic && top(topic)); if (d && (a.also || []).length < 2) add(d, E.W(name[0], name[1])); if (!covers.test(all())) (a.miss || (a.miss = [])).push(E.W(name[0], name[1])); }); }
     const own = E.T(a.title), used = [id].concat((a.also || []).map(x => 'fact:' + x.id)), l = [];
-    h.forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
+    // beside a law answer the law's topics come first
+    (lawish ? h.filter(x => isLaw(M, x.id)).concat(h.filter(x => !isLaw(M, x.id))) : h).forEach(x => { if (l.length > 2 || isOutId(x.id) || !/^(fact|route)/.test(x.id) || used.some(u => same(M, u, x.id)) || l.some(y => same(M, y.id, x.id))) return; const t = title(x.id); if (t && t !== own && !l.some(y => y.t === t)) l.push({ t, id: x.id }); });
     if (a.miss && !a.also && !l.some(x => x.id === 'fact:contract-expat') && a.miss.includes(E.W('غير سعودي', 'not a Saudi')) && title('fact:contract-expat')) l.splice(2, 1, { t: title('fact:contract-expat'), id: 'fact:contract-expat' });
     if (l.length) { a.near = l; delete a.rel; }
     return a; }

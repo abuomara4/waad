@@ -596,7 +596,8 @@ function assistantOpen() {
     <p class="small muted" style="margin:6px 0 0">${esc(aW('يجيب من محتوى وعد وبيانات منشأتك حسب صلاحيتك، ولا يرسل شيئا خارج النظام.', 'Answers from Waad\'s content and your company\'s data within your permissions; nothing is sent outside the system.'))} ${esc(aW('الأسئلة التي لا يعرف رشيد جوابها تُحفظ 90 يوما دون اسمك، ويراها مالك المنشأة ومسؤولو النظام فيها لتحسين الإجابات.', 'Questions Rasheed cannot answer are kept for 90 days without your name; the company owner and its admins see them to improve the answers.'))} · <a href="#/help" id="ashelp">${esc(aW('كل الشروحات', 'All guides'))}</a></p>${has('owner', 'admin') ? `<p class="small" style="margin:4px 0 0"><a href="#" id="asmiss">${esc(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'))}</a></p>` : ''}</div>`, { wide: true });
   d.classList.add('asdlg'); const hb = $('.dh b', d); if (hb) hb.insertAdjacentHTML('afterbegin', `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span> `);
   const log = $('#aslog', d), q = $('#asq', d);
-  const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); log.scrollTop = log.scrollHeight; };
+  const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); const l = log.lastElementChild; log.scrollTop = log.scrollHeight; if (l && l.offsetHeight > log.clientHeight) log.scrollTop += l.getBoundingClientRect().top - log.getBoundingClientRect().top - 6;   // a long answer shows from its first line: what he understood
+    };
   let autoT = 0;   // a pending «open it for you» is dropped when the person asks something else
   const ask = async (text, id) => { text = String(text || '').trim(); if (!text) return; clearTimeout(autoT); AS.log.push({ me: 1, q: text }); AS.log.push({ a: asCard({ text: '…' }) }); draw();
     const a = await asAnswer(text, id); AS.log[AS.log.length - 1] = { a }; if (AS.log.length > 40) AS.log = AS.log.slice(-40); draw();
