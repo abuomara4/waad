@@ -25954,6 +25954,7 @@ insert into public.leave_advances(company_id, employee_id, request_id, from_date
 insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, payload) values (:'c75', :'e2', 'leave', 'sick', 'approved', :'td75'::date + 30, :'td75'::date + 31, 2, '{"doc_ref":"PSL370002"}');
 select t.ok((select from_date = :'td75'::date + 32 and to_date = :'td75'::date + 36 and days = 5 from public.requests where id = :'ad75') and (select from_date = :'td75'::date + 32 and to_date = :'td75'::date + 36 and amount = 1333.35 from public.leave_advances where request_id = :'ad75'), 'sick (0370): the advance follows the leave');
 -- L3: asked before it began, answered on its fourth day
+delete from public.attendance where id = :'at75';   -- the Friday he worked: on a Monday it falls on the first day of this leave
 insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step) values (:'c75', :'e4', 'leave', 'annual', 'approved', :'td75'::date - 3, :'td75'::date + 6, 10, '{hr}', 1) returning id as lt75 \gset
 insert into public.leave_changes(company_id, request_id, employee_id, act, old_from, old_to, old_days, new_days, reason) values (:'c75', :'lt75', :'e4', 'cancel', :'td75'::date - 3, :'td75'::date + 6, 10, 0, 'تغيّر السفر') returning id as kt75 \gset
 select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
