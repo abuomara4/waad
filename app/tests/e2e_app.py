@@ -2682,7 +2682,7 @@ with sync_playwright() as pw:
     o.wait_for_selector('#rdept [data-rdep=legal]'); ok(o.locator('#rdept [data-rdep]').count() >= 10 and 'خدمة العملاء' in o.inner_text('#rdept') and 'تقنية المعلومات' in o.inner_text('#rdept'), 'reports (0345): a row for every department')
     sqlx(f"insert into departments(company_id, name) select '{o.evaluate('S.cid')}', 'الأمن الصناعي' where not exists(select 1 from departments where company_id = '{o.evaluate('S.cid')}' and name = 'الأمن الصناعي')")
     go(o, '#/home'); o.wait_for_timeout(300); go(o, '#/reportto'); o.wait_for_selector('#rdept [data-rdep^="d:"]'); ok('الأمن الصناعي' in o.inner_text('#rdept'), 'reports (0346): a department the company added has its own row')
-    o.click('#rdept [data-rdep=legal]'); o.wait_for_selector('#dlg[open] [data-rdu]'); o.check(f'#dlg [data-rdu="{rcp_u}"]'); modal_ok(o); o.wait_for_timeout(900)
+    o.click('#rdept [data-rdep=legal]'); o.wait_for_selector('#dlg[open] [data-rdu]'); o.check(f'#dlg [data-rdu="{rcp_u}"]'); o.wait_for_selector('#dlg #rtwarn'); ok('بيشوف أرقام' in o.inner_text('#dlg #rtwarn'), 'reports (0386): a department outside his work is said before saving, on this card too'); o.check('#dlg #rtok'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select ('legal' = any(sections) and 'sales' = any(sections) and 'day' = any(kinds))::text from report_recipients where user_id = '{rcp_u}'") == 'true' and 'تعديل' in o.inner_text('#rdept [data-rdep=legal]'),
        'reports (0345): the owner sends a department report to its manager, beside what he already gets')
     # 0345: the daily e-mail opens the interactive report on its own day, with the company's name and Waad's
