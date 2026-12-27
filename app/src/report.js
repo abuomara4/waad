@@ -69,7 +69,7 @@ VIEWS['#/report'] = async page => {
   if (bsc && bsc.limited && Array.isArray(bsc.branches)) { brs = brs.filter(b => bsc.branches.includes(b.id)); if (!st.br && brs[0]) st.br = brs[0].id; }
   page.innerHTML = `${anRepSeg(0)}<div class="ph2"><h1>${esc(tr('التقرير التفاعلي'))}</h1><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="rppdf">${esc(tr('طباعة / حفظ PDF'))}</button>
       <button type="button" class="btn" id="rpxl">${esc(tr('Excel وصيغ أخرى'))}</button>
-      <button type="button" class="btn" id="rpmail">${esc(tr('إرسال PDF لبريدي'))}</button></div></div>
+      <button type="button" class="btn" id="rpmail">${esc(tr('إرسال PDF لبريدي'))}</button>${has('owner', 'admin') ? `<a class="btn" href="#/reportto">${esc(tr('من تصله التقارير'))}</a>` : ''}</div></div>
     <div class="card rpctl"><div class="rpf">
       ${field('نوع التقرير', `<select id="rpk">${RP_KIND.map(([k, t]) => opt(k, tr(t), st.kind)).join('')}</select>`)}
       ${field('من', `<input type="date" id="rpa" value="${st.from}" max="${td}">`)}${field('إلى', `<input type="date" id="rpb" value="${st.to}">`)}

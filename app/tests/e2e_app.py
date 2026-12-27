@@ -2671,14 +2671,17 @@ with sync_playwright() as pw:
     o.wait_for_selector('#rptbox [data-rk=day]'); o.check('#rptbox [data-rk=day]'); o.wait_for_timeout(900)
     ok(sql(f"select (reports->>'day')::text from companies where id='{o.evaluate('S.cid')}'") == 'true', 'reports: the owner switches on the daily morning report')
     ok('يصل كل ليلة عند منتصف الليل' in o.inner_text('#rptbox') and 'كل الأوقات بتوقيت الرياض' in o.inner_text('#rptbox'), 'reports: each periodic report shows when it arrives (midnight, Riyadh time, 0296)')
-    o.wait_for_selector('#rcpadd'); o.click('#rcpadd'); o.wait_for_selector('#dlg[open] #rcpu'); rcp_u = o.eval_on_selector('#rcpu', 'e => e.value'); o.click('#mok')
-    o.wait_for_selector('#dlg[open] [data-rk2=day]'); o.check('#dlg [data-rk2=day]'); o.check('#dlg [data-rs2=sales]'); modal_ok(o); o.wait_for_timeout(900)
+    # 0386: the people moved from the settings to a screen of their own
+    o.click('#rcplink'); o.wait_for_selector('#rtadd'); o.click('#rtadd'); o.wait_for_selector('#dlg[open] [data-rtu]'); rcp_u = o.get_attribute('#dlg [data-rtu]', 'data-rtu'); o.click('#dlg [data-rtu]')
+    o.wait_for_selector('#dlg[open] [data-rtb]'); o.check('#dlg [data-rtb][value=day]'); o.check('#dlg [data-rs2=sales]')
+    if o.locator('#rtok').count(): o.check('#rtok')
+    modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select (active and 'day' = any(kinds) and 'sales' = any(sections))::text from report_recipients where user_id = '{rcp_u}'") == 'true'
-       and o.locator('#rcpbox [data-rcp]').count() == 1, 'reports: the owner sends a manager his own reports and department sections')
+       and o.locator('#rtt [data-rte]').count() == 1, 'reports: the owner sends a manager his own reports and department sections')
     # 0345: each department's report to its manager, from one table
     o.wait_for_selector('#rdept [data-rdep=legal]'); ok(o.locator('#rdept [data-rdep]').count() >= 10 and 'خدمة العملاء' in o.inner_text('#rdept') and 'تقنية المعلومات' in o.inner_text('#rdept'), 'reports (0345): a row for every department')
     sqlx(f"insert into departments(company_id, name) select '{o.evaluate('S.cid')}', 'الأمن الصناعي' where not exists(select 1 from departments where company_id = '{o.evaluate('S.cid')}' and name = 'الأمن الصناعي')")
-    go(o, '#/home'); o.wait_for_timeout(300); go(o, '#/settings'); o.wait_for_selector('#rdept [data-rdep^="d:"]'); ok('الأمن الصناعي' in o.inner_text('#rdept'), 'reports (0346): a department the company added has its own row')
+    go(o, '#/home'); o.wait_for_timeout(300); go(o, '#/reportto'); o.wait_for_selector('#rdept [data-rdep^="d:"]'); ok('الأمن الصناعي' in o.inner_text('#rdept'), 'reports (0346): a department the company added has its own row')
     o.click('#rdept [data-rdep=legal]'); o.wait_for_selector('#dlg[open] [data-rdu]'); o.check(f'#dlg [data-rdu="{rcp_u}"]'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select ('legal' = any(sections) and 'sales' = any(sections) and 'day' = any(kinds))::text from report_recipients where user_id = '{rcp_u}'") == 'true' and 'تعديل' in o.inner_text('#rdept [data-rdep=legal]'),
        'reports (0345): the owner sends a department report to its manager, beside what he already gets')
@@ -6483,6 +6486,69 @@ end $$;""")
     er96 = [x for p in (o96, m96, e96) for x in p.errors]; ok(not er96, 'work (0385): no page errors ' + '; '.join(er96)[:500])
     for p in (o96, m96, e96): p.context.close()
     # ---------- 0385 END ----------
+    # ---------- 0386 START: reports to chosen people, the members of a department's chat, what the owner reads (own company) ----------
+    shots96 = os.environ.get('SHOTS96')
+    def shot96(p, n):
+        if shots96: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots96, n + '.png'))
+    def wide96(p, n): ok(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && (!document.querySelector('#dlg[open]') || document.querySelector('#dlg .db').scrollWidth <= document.querySelector('#dlg .db').clientWidth + 1)"), 'no sideways scroll (0386): ' + n)
+    def fresh96(p): p.reload(); p.wait_for_selector('#nav', state='attached', timeout=40000); p.evaluate("waadReady()")
+    o96 = new_page(b); signup(o96, 'o386@test.sa'); o96.wait_for_selector('#cf', timeout=45000)
+    c96 = o96.evaluate("db.rpc('create_company', { p_name: 'شركة المحادثة 386', p_vat: '300000000038653', p_cr: '1010038651' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c96}'")
+    P96 = {'h': ('هادي مدير المبيعات', 'مدير المبيعات', 'employee', 'A'), 'e': ('أمل البائعة', 'مندوبة مبيعات', 'employee', 'A'), 'f': ('هبة المديرة المالية', 'المدير المالي', 'finance', 'B')}; pg96 = {}
+    sqlx(f"insert into departments(company_id, name) values ('{c96}', 'مبيعات الشمال'), ('{c96}', 'حسابات الشمال') on conflict do nothing")
+    for k, (nm, jb, rl, dp) in P96.items():
+        pg96[k] = new_page(b, mobile=(k == 'e')); signup(pg96[k], k + '386@test.sa'); pg96[k].wait_for_selector('#cf', timeout=45000)
+        sqlx(f"insert into employees(company_id, emp_no, full_name, job_title, hire_date, basic, is_saudi, department_id) values ('{c96}', '{k}386', '{nm}', '{jb}', '2023-01-01', 9000, true, (select id from departments where company_id='{c96}' and name='{'مبيعات الشمال' if dp == 'A' else 'حسابات الشمال'}'))")
+        sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c96}', u.id, '{rl}', e.id from auth.users u, employees e where u.email='{k}386@test.sa' and e.company_id='{c96}' and e.emp_no='{k}386'")
+    sqlx(f"update departments set head_id = (select id from employees where company_id='{c96}' and emp_no='h386') where company_id='{c96}' and name='مبيعات الشمال'"); sqlx(f"update departments set head_id = (select id from employees where company_id='{c96}' and emp_no='f386') where company_id='{c96}' and name='حسابات الشمال'")
+    sqlx(f"update employees set manager_id = (select id from employees where company_id='{c96}' and emp_no='h386') where company_id='{c96}' and emp_no='e386'")
+    for p in (o96, *pg96.values()): fresh96(p)
+    h96, e96, f96 = pg96['h'], pg96['e'], pg96['f']; uid96 = lambda k: sql(f"select id from auth.users where email='{k}386@test.sa'")
+    # ----- reports -----
+    go(o96, '#/reportto'); o96.wait_for_selector('#rtadd'); o96.wait_for_selector('#rdept'); ok('لا يوجد مستلمون بعد' in o96.inner_text('#rtl') and inmenu(o96, '#/reportto'), 'reports to (0386): its own screen in the menu, empty at first')
+    o96.fill('#rdsq', 'المالية'); ok(o96.locator('#rdept tbody tr:visible').count() < o96.locator('#rdept tbody tr').count(), 'reports to (0386): the departments are searched')
+    o96.click('#rtadd'); o96.wait_for_selector('#dlg[open] [data-rtu]'); o96.fill('#dlg .c96q', 'هبه'); o96.wait_for_function("document.querySelectorAll('#dlg [data-rtu]').length === 1"); o96.click('#dlg [data-rtu]'); o96.wait_for_selector('#dlg[open] #rts')
+    ok(all(o96.is_checked(f'#dlg [data-rs2={k}]') for k in ('fin', 'sales', 'purch', 'stock')) and not o96.is_checked('#dlg [data-rs2=hr]'), 'reports to (0386): the finance manager comes with finance, sales, purchasing and inventory')
+    ok('بيشوف أرقام' in o96.inner_text('#rtwarn') and 'المبيعات' in o96.inner_text('#rtwarn') and 'المخزون' not in o96.inner_text('#rtwarn'), 'reports to (0386): told before saving which figures are outside the usual work: ' + o96.inner_text('#rtwarn')[:120])
+    o96.check('#rteach'); o96.check('#dlg [data-rtk=fin][value=day]'); o96.uncheck('#dlg [data-rtk=stock][value=week]'); shot96(o96, 'plan_1280')
+    for w96 in (390, 360): o96.set_viewport_size({'width': w96, 'height': 844}); o96.wait_for_timeout(200); shot96(o96, f'plan_{w96}'); wide96(o96, f'the choice of one person {w96}')
+    o96.set_viewport_size({'width': 1280, 'height': 900}); o96.click('#mok'); o96.wait_for_timeout(500); ok('أكد أولا' in o96.inner_text('#merr'), 'reports to (0386): not saved before the owner agrees')
+    o96.check('#rtok'); modal_ok(o96); o96.wait_for_selector('#rtt [data-rte]')
+    ok(sql(f"select (sec_kinds->>'fin') || (sec_kinds->>'stock') from report_recipients where company_id='{c96}' and user_id='{uid96('f')}'") == '["day", "week", "month"]["month"]' and o96.locator('#rtt tbody tr td').nth(1).locator('.c96w > div').count() == 4, 'reports to (0386): saved, each department with its times: ' + o96.inner_text('#rtt tbody')[:200])
+    o96.click('#rtt [data-rte]'); o96.wait_for_selector('#dlg[open] #rts'); ok(o96.is_checked('#rteach') and o96.locator('#rtwarn').count() == 0, 'reports to (0386): opened again as saved, what was agreed to is not asked twice'); o96.click('#mx')
+    o96.click('#rtt [data-rtt]'); o96.wait_for_selector('#dlg[open] select[name=k]'); o96.select_option('#dlg select[name=k]', 'week'); modal_ok(o96)
+    ok(sql(f"select kind || ':' || (requested_by = '{uid96('f')}')::text || ':' || array_to_string(skip, ',') from report_requests where company_id='{c96}'") == 'week:true:stock', 'reports to (0386): a trial copy is asked for')
+    o96.fill('#rtq', 'سعيد'); o96.wait_for_function("document.querySelector('#rtl').innerText.includes('لا توجد نتائج')"); o96.fill('#rtq', 'مالي'); o96.wait_for_selector('#rtt'); ok(True, 'reports to (0386): the table is searched')
+    shot96(o96, 'reportto_1280'); o96.set_viewport_size({'width': 390, 'height': 844}); o96.wait_for_timeout(300); shot96(o96, 'reportto_390'); wide96(o96, 'who gets the reports 390'); ok(o96.evaluate("(t => t.scrollWidth <= t.clientWidth + 1)(document.querySelector('#rtl .tw'))"), 'reports to (0386): on a phone each person is a card, nothing cut'); o96.set_viewport_size({'width': 1280, 'height': 900})
+    ok(not inmenu(f96, '#/reportto') or f96.evaluate("!navItems().some(i => i.h === '#/reportto')"), 'reports to (0386): not in the menu of a finance manager'); go(f96, '#/reportto'); f96.wait_for_timeout(600); ok(f96.locator('#rtadd').count() == 0, 'reports to (0386): nor opened by its address')
+    # ----- a manager's four choices -----
+    go(h96, '#/chat'); h96.wait_for_selector('#chdm'); h96.click('#chdm'); h96.wait_for_selector('#dlg[open] .c96b'); ok([x.get_attribute('data-cn') for x in h96.locator('#dlg .c96b').all()] == ['dept', 'team', 'heads', 'owner'], 'new chat (0386): a manager has four clear choices'); shot96(h96, 'new_1280')
+    h96.click('#dlg [data-cn=heads]'); h96.wait_for_selector('#dlg [data-cnu]'); ok('هبة المديرة المالية' in h96.inner_text('#cnl') and 'المدير المالي' in h96.inner_text('#cnl') and h96.locator('#dlg .c96g').count() == 1, 'new chat (0386): the heads by department, with their job')
+    h96.click('#dlg [data-cn=owner]'); h96.wait_for_function("document.querySelector('#cnl').innerText.includes('المالك')"); h96.click('#dlg [data-cn=dept]'); h96.wait_for_function("location.hash.startsWith('#/chat?c=')"); h96.wait_for_timeout(1200); h96.wait_for_selector('#chown'); r96 = location_hash(h96).split('c=')[1]
+    ok('يطّلع عليها مالك المنشأة' in h96.inner_text('#chown'), 'department room (0386): its people are told that the owner reads it')
+    def say96(p, t): p.wait_for_selector('#chf textarea'); p.fill('#chf textarea', t); p.click('#chf button.pri'); p.wait_for_function(f"document.querySelector('#chm').innerText.includes({json.dumps(t, ensure_ascii=False)})")
+    say96(h96, 'اجتماع المبيعات غدا'); go(e96, '#/chat'); e96.wait_for_selector('#chdm'); e96.click('#chdm'); e96.wait_for_selector('#dlg[open] .c96b'); ok([x.get_attribute('data-cn') for x in e96.locator('#dlg .c96b').all()] == ['boss', 'mine', 'all'], 'new chat (0386): an employee: my manager, my department, a colleague'); shot96(e96, 'new_390'); wide96(e96, 'new chat 390')
+    e96.click('#dlg [data-cn=mine]'); e96.wait_for_function("location.hash.startsWith('#/chat?c=')"); e96.wait_for_timeout(1200); e96.wait_for_function("document.querySelector('#chm') && document.querySelector('#chm').innerText.includes('اجتماع المبيعات غدا')"); say96(e96, 'سأحضر')
+    # ----- the owner reads -----
+    go(o96, '#/chat'); o96.wait_for_selector('#chrd', state='attached'); ok(o96.locator('#chl > a', has_text='مبيعات الشمال').count() == 0 and o96.locator('#chrd a').count() == 1, 'owner reads (0386): the departments\' rooms stand in a section of their own')
+    o96.evaluate("document.querySelector('#chrd').open = true"); o96.click('#chrd a'); o96.wait_for_function("document.querySelector('#chm') && document.querySelector('#chm').innerText.includes('سأحضر')"); ok(o96.locator('#chf').count() == 1, 'owner reads (0386): he reads it and may write'); o96.wait_for_function("!document.querySelector('#chrd .badge')"); shot96(o96, 'owner_1280')
+    o96.fill('#chq', 'الشمال'); o96.wait_for_timeout(500); ok(o96.locator('#chrd a').count() == 1 and o96.locator('#chl > a').count() == 0, 'owner reads (0386): the list of chats is searched')
+    # ----- members -----
+    h96.click('#chmb'); h96.wait_for_selector('#dlg[open] #cmadd'); ok(h96.locator('#cml .c96r').count() == 2 and h96.locator('#cml [data-cmu]').count() == 2, 'room members (0386): the head sees his people and a step for each'); h96.click('#cmadd'); h96.wait_for_selector('#dlg [data-cga]'); h96.fill('#dlg .c96q', 'هبة'); h96.wait_for_function("document.querySelectorAll('#dlg [data-cga]').length === 1"); h96.click('#dlg [data-cga]')
+    h96.wait_for_selector('#dlg[open] #cml [data-cmm=gone]'); shot96(h96, 'members_1280'); h96.set_viewport_size({'width': 390, 'height': 844}); h96.wait_for_timeout(300); shot96(h96, 'members_390'); wide96(h96, 'the members 390'); h96.set_viewport_size({'width': 1280, 'height': 900})
+    h96.click(f'#cml [data-cmu="{uid96("e")}"][data-cmm=ro]'); h96.wait_for_selector(f'#cml [data-cmu="{uid96("e")}"][data-cmm=in]'); h96.click('#mx'); h96.wait_for_function("document.querySelectorAll('.c96ev').length === 2"); ok('أضاف' in h96.inner_text('#chm') and 'للقراءة فقط' in h96.inner_text('#chm'), 'room members (0386): the room is told of both'); shot96(h96, 'room_1280')
+    say96(h96, 'أهلا بالضيفة'); e96.wait_for_function("!document.querySelector('#chf') && document.querySelector('#chc').innerText.includes('لك القراءة فقط')", timeout=20000); shot96(e96, 'readonly_390'); wide96(e96, 'a room read only 390')
+    fresh96(f96); go(f96, '#/chat?c=' + r96); f96.wait_for_function("document.querySelector('#chm') && document.querySelector('#chm').innerText.includes('أهلا بالضيفة')"); t96 = f96.inner_text('#chc'); ok('اجتماع المبيعات غدا' not in t96 and 'أنت ضيف' in t96, 'room members (0386): the guest reads from when she was added')
+    f96.click('#chfd'); f96.wait_for_selector('#dlg[open] #cfq'); f96.fill('#cfq', 'الضيفه'); f96.wait_for_selector('#dlg [data-cf]'); f96.click('#dlg [data-cf]'); f96.wait_for_selector('#dlg', state='hidden'); f96.wait_for_selector('#chm [data-pid]'); ok(True, 'chat (0386): a word is found in the room and shown in its place')
+    h96.evaluate(f"db.rpc('chat_room_set', {{ p_channel: '{r96}', p_user: '{uid96('f')}', p_mode: 'gone' }})"); f96.wait_for_selector('#chgone', timeout=20000); ok('أهلا بالضيفة' not in f96.inner_text('#chc') and f96.locator(f'[data-ch="{r96}"]').count() == 0, 'room members (0386): removed, the open page empties by itself')
+    # the owner's rooms window, English and a worker's language
+    o96.fill('#chq', ''); o96.click('#chrm'); o96.wait_for_selector('#dlg[open] [data-crm]'); o96.fill('#crq', 'الشمال'); o96.wait_for_timeout(200); ok(o96.locator('#dlg [data-crm]').count() == 2 and o96.locator('#dlg [data-cro]').count() == 2, 'owner reads (0386): every department\'s room, searched by its name or head'); shot96(o96, 'rooms_1280'); o96.click('#mx')
+    e96.evaluate("setLang('ur')"); e96.wait_for_timeout(2500); fresh96(e96); go(e96, '#/chat?c=' + r96); e96.wait_for_selector('#chown'); ok('کمپنی کا مالک' in e96.inner_text('#chown'), 'chat (0386): the worker reads in Urdu that the owner reads the room: ' + e96.inner_text('#chown')); wide96(e96, 'the room in Urdu 390')
+    o96.evaluate("setLang('en')"); o96.wait_for_timeout(2500); fresh96(o96); go(o96, '#/reportto'); o96.wait_for_selector('#rtt'); ok('Who gets the reports' in o96.inner_text('#page') and not re.search('[\u0621-\u064a]{3,}', re.sub('[^\n]*(هبة|حسابات|المدير المالي|شركة)[^\n]*', '', o96.inner_text('#page'))), 'reports to (0386): in English ' + str(re.findall('[\u0621-\u064a][^\n]{3,40}', o96.inner_text('#page'))[:4]))
+    er96 = [x for p in (o96, h96, e96, f96) for x in p.errors]; ok(not er96, 'reports and rooms (0386): no page errors ' + '; '.join(er96)[:500])
+    for p in (o96, h96, e96, f96): p.context.close()
+    # ---------- 0386 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

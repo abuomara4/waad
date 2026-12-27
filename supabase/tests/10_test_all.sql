@@ -29646,6 +29646,211 @@ select t.ok((select count(*) = 14 from pg_proc p where p.pronamespace = 'public'
 select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0385 END =====
 
+-- ===== 0386 START: reports to chosen people; the members of a department's room; what the owner reads (own companies) =====
+reset role;
+insert into auth.users(id, email) select md5('c96' || k)::uuid, k || '@c96.test' from unnest(array['own','adm','ha','a1','a2','hb','b1','hrb','out','par','del','sta']) k;
+update auth.users set email = 'sta96@staff.waad.app' where id = md5('c96sta')::uuid;
+create function pg_temp.as96(k text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('c96' || k)::uuid::text, false), set_config('request.jwt.claims', '{}', false) $$;
+create function pg_temp.u96(k text) returns uuid language sql immutable as $$ select md5('c96' || k)::uuid $$;
+select pg_temp.as96('own') \g /dev/null
+select public.create_company('الأم 386', '300000000038613', '1010038601') as p96 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'p96';
+select public.group_create(:'p96', 'مجموعة 386') as g96 \gset
+select public.group_company_create(:'g96', 'شركة المحادثة 386', '300000000038623', '1010038602', true) as c96 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c96';
+insert into public.branches(company_id, code, name) values (:'c96', 'B2', 'فرع جدة 386') returning id as br96 \gset
+insert into public.departments(company_id, name) values (:'c96', 'مبيعات الرياض') returning id as da96 \gset
+insert into public.departments(company_id, name) values (:'c96', 'مالية جدة') returning id as db96 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, national_id, is_saudi, hire_date, basic, housing, department_id, email)
+  select :'c96', k, nm, jb, '10000386' || lpad(row_number() over ()::text, 2, '0'), true, '2023-01-01', 8000, 2000, d::uuid, k || '@work.c96.test' from (values ('ha', 'هادي المبيعات', 'مدير المبيعات', :'da96'), ('a1', 'أمل البائعة', 'مندوبة', :'da96'), ('a2', 'أنس البائع', 'مندوب', :'da96'),
+    ('hb', 'هبة المالية', 'المدير المالي', :'db96'), ('b1', 'بدر المحاسب', 'محاسب', :'db96'), ('hrb', 'حنان الموارد', 'أخصائية', null), ('sta', 'ستار بلا بريد', 'مندوب', :'da96')) v(k, nm, jb, d);
+update public.employees set email = null where company_id = :'c96' and emp_no = 'sta';
+insert into public.members(company_id, user_id, role, employee_id) select :'c96', pg_temp.u96(e.emp_no), case e.emp_no when 'hb' then 'finance' when 'hrb' then 'hr' else 'employee' end, e.id from public.employees e where e.company_id = :'c96';
+insert into public.members(company_id, user_id, role) values (:'c96', pg_temp.u96('adm'), 'admin'), (:'p96', pg_temp.u96('del'), 'finance');
+update public.departments set head_id = (select id from public.employees where company_id = :'c96' and emp_no = 'ha') where id = :'da96'; update public.departments set head_id = (select id from public.employees where company_id = :'c96' and emp_no = 'hb') where id = :'db96';
+update public.employees set manager_id = (select id from public.employees where company_id = :'c96' and emp_no = 'ha') where company_id = :'c96' and emp_no in ('a1', 'a2');
+update public.members set branches = array[:'br96']::uuid[], branch_strict = true where company_id = :'c96' and user_id = pg_temp.u96('hrb');
+select public.group_delegate_add(:'g96', pg_temp.u96('del'), array[:'c96']::uuid[], array['all'], null, 'متابعة') \g /dev/null
+select pg_temp.as96('out') \g /dev/null
+select public.create_company('غريبة 386', '300000000038633', '1010038603') as x96 \gset
+
+-- ---------- 1. reports: what one person gets, and when ----------
+set role authenticated; select pg_temp.as96('own') \g /dev/null
+select t.ok((select x->'usual' @> '["fin","purch","stock"]' and not x->'usual' ? 'sales' and x->>'mail' = 'hb@c96.test' and not (x->>'active')::boolean from public.report_to_person(:'c96', pg_temp.u96('hb')) x), 'reports to (0386): what a finance manager sees by the work, sales is not in it', public.report_to_person(:'c96', pg_temp.u96('hb'))::text);
+select t.ok((select x->'usual' = '["cs", "sales"]' or x->'usual' = '["sales"]' from public.report_to_person(:'c96', pg_temp.u96('ha')) x), 'reports to (0386): the head of a department sees that department', public.report_to_person(:'c96', pg_temp.u96('ha'))::text);
+select t.ok((select x->'usual' ? 'exec' from public.report_to_person(:'c96', pg_temp.u96('adm')) x) and (select x->'usual' = '[]' from public.report_to_person(:'c96', pg_temp.u96('a1')) x), 'reports to (0386): an admin sees everything, a salesman nothing');
+select public.report_to_save(:'c96', pg_temp.u96('hb'), '{"fin":["week","day"],"sales":["day","week"],"stock":["month"]}') \g /dev/null
+select t.ok((select sections = array['fin','sales','stock'] and kinds = array['day','week','month'] and active and sec_kinds = '{"fin":["day","week"],"sales":["day","week"],"stock":["month"]}' from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): finance daily and weekly, inventory monthly');
+select t.ok((select (x->>'total')::int = 1 and x->'rows'->0->'plan'->'stock' = '["month"]' and x->'rows'->0->>'name' = 'هبة المالية' from public.report_to_list(:'c96') x) and (select (x->>'total')::int = 1 from public.report_to_list(:'c96', 'هبه') x) and (select (x->>'total')::int = 0 and (x->>'all')::int = 1 from public.report_to_list(:'c96', 'سعيد') x)
+  and (select jsonb_array_length(x->'rows') = 0 from public.report_to_list(:'c96', null, 50) x), 'reports to (0386): the list, its search and its pages');
+select t.ok((select count(*) = 1 and bool_and(r->>'user_id' = pg_temp.u96('a1')::text) from jsonb_array_elements(public.report_to_pick(:'c96', 'امل')->'rows') r) and (select (x->>'total')::int = 8 from public.report_to_pick(:'c96') x), 'reports to (0386): anybody with an account can be chosen, the owner not among them', public.report_to_pick(:'c96')->>'total');
+select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{}'), 'إدارة واحدة', 'reports to (0386): nothing chosen, refused'); select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{"fin":[]}'), 'موعدا واحدا', 'reports to (0386): a department without a time, refused');
+select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{"fin":["hourly"]}'), 'غير صحيح', 'reports to (0386): a made-up time'); select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{"secrets":["day"]}'), 'غير صحيح', 'reports to (0386): a made-up department');
+select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '["fin"]'), 'غير صحيح', 'reports to (0386): a list is not a plan'); select t.err(format('select public.report_to_save(%L, %L, null)', :'c96', pg_temp.u96('hb')), 'غير صحيح', 'reports to (0386): nor nothing');
+select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('out'), '{"fin":["day"]}'), 'ليس من المنشأة', 'reports to (0386): not somebody of another company'); select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('own'), '{"fin":["day"]}'), 'ليس من المنشأة', 'reports to (0386): the owner has his own report');
+-- the figures of another department to a salesman: allowed, it is the owner's choice (the screen warns)
+select public.report_to_save(:'c96', pg_temp.u96('a1'), '{"fin":["month"],"hr":["month"]}') \g /dev/null
+select t.ok((select sec_kinds = '{}' and kinds = array['month'] from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('a1')), 'reports to (0386): the same times for all are kept once');
+select public.report_section_assign(:'c96', 'proj', array[pg_temp.u96('hb'), pg_temp.u96('a1')], array['quarter']) \g /dev/null
+select t.ok((select sec_kinds->'proj' = '["quarter"]' and sec_kinds->'fin' = '["day", "week"]' and kinds = array['day','week','month','quarter'] from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')) and (select sec_kinds = '{}' and kinds = array['month'] and 'proj' = any(sections) from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('a1')),
+  'reports to (0386): a department added from its own row brings its time to who has times of his own, and keeps the times of the others');
+select public.report_section_assign(:'c96', 'proj', array[]::uuid[], array['month']) \g /dev/null
+select t.ok((select not sec_kinds ? 'proj' and kinds = array['day','week','month'] from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): and takes its time away with it');
+-- a trial copy
+select t.ok(public.report_to_try(:'c96', pg_temp.u96('hb'), 'day') = 'hb@c96.test', 'reports to (0386): a trial copy says where it goes');
+select t.ok((select requested_by = pg_temp.u96('hb') and sent_by = pg_temp.u96('own') and sections = array['fin','sales'] and skip = array['stock'] and from_date = public.riyadh_today() - 1 from public.report_requests where company_id = :'c96'), 'reports to (0386): a trial copy goes to the person, with that day''s departments');
+select t.err(format('select public.report_to_try(%L, %L, %L)', :'c96', pg_temp.u96('hb'), 'year'), 'في هذا الموعد', 'reports to (0386): not a time he gets nothing at'); select t.err(format('select public.report_to_try(%L, %L, %L)', :'c96', pg_temp.u96('b1'), 'day'), 'احفظ تقاريره', 'reports to (0386): not somebody who gets none');
+select public.report_to_save(:'c96', pg_temp.u96('sta'), '{"sales":["week"]}') \g /dev/null
+select t.err(format('select public.report_to_try(%L, %L, %L)', :'c96', pg_temp.u96('sta'), 'week'), 'لا يوجد بريد', 'reports to (0386): nor somebody without an e-mail');
+select count(public.report_to_try(:'c96', pg_temp.u96('hb'), 'day')) from generate_series(1, 9) \g /dev/null
+select t.err(format('select public.report_to_try(%L, %L, %L)', :'c96', pg_temp.u96('hb'), 'day'), 'نسخ تجربة', 'reports to (0386): ten a day');
+reset role;
+select t.ok((select bool_and(d.sections = array['fin','sales'] and d.skip @> array['stock'] and d.email = 'hb@c96.test') and count(*) = 10 from public.reports_due() d where d.company_id = :'c96' and d.request_id is not null), 'reports to (0386): the job takes the trial copies to the person, never to the owner');
+-- what is due for each period, on every day of the year: only the departments of that period
+select t.ok(public.report_secs_on(array['fin','sales','stock'], array['day','month'], '{"fin":["day"],"stock":["month"]}', 'day') = array['fin','sales'] and public.report_secs_on(array['fin','sales','stock'], array['day','month'], '{"fin":["day"],"stock":["month"]}', 'month') = array['sales','stock']
+  and public.report_secs_on(array['fin'], array['day'], '{}', 'month') = '{}', 'reports to (0386): the departments of one period');
+select t.ok(not exists(select 1 from public.reports_due() d join public.report_recipients r on r.id = d.recipient_id where r.company_id = :'c96' and not coalesce(d.sections = public.report_secs_on(r.sections, r.kinds, r.sec_kinds, d.kind), false)) and not exists(select 1 from public.reports_due() d where d.company_id = :'c96' and d.recipient_id is not null and cardinality(d.sections) = 0), 'reports to (0386): what is due carries that period''s departments');
+set role authenticated; select pg_temp.as96('own') \g /dev/null
+select public.report_recipient_save(:'c96', pg_temp.u96('hb'), array['fin'], array['week'], true) \g /dev/null
+select t.ok((select sec_kinds = '{}' and kinds = array['week'] from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): the older way of saving means one set of times');
+select public.report_to_stop(:'c96', pg_temp.u96('hb')) \g /dev/null
+select t.ok((select not active from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): stopped'); select t.err(format('select public.report_to_stop(%L, %L)', :'c96', pg_temp.u96('hb')), 'لا تصله', 'reports to (0386): once');
+select t.err(format('select public.%s', f), '42501|غير مصرح|ليست ضمن', 'reports to (0386): closed to ' || w || ': ' || split_part(f, '(', 1))
+  from (values ('hb'), ('a1'), ('hrb'), ('out'), ('del')) v(w) cross join lateral (select format(z, :'c96') f from unnest(array['report_to_list(%L)', 'report_to_pick(%L)', 'report_to_person(%L, null)', 'report_to_save(%L, null, ''{"fin":["day"]}'')', 'report_to_stop(%L, null)', 'report_to_try(%L, null, ''day'')']) z) q
+  cross join lateral (select pg_temp.as96(w)) s;
+
+-- ---------- 2. the room of a department ----------
+select pg_temp.as96('a1') \g /dev/null
+select public.chat_dept_open(:'c96', :'da96') as ra96 \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'قبل اليوم') returning id as m1 \gset
+reset role; update public.chat_channels set owner_after = :m1, owner_from = now() where id = :'ra96'; set role authenticated;   -- as this file finds a room with older messages
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'خصم خاص للعميل') returning id as m2 \gset
+-- the owner reads and writes without being added, from the line on; nobody else does
+select pg_temp.as96('own') \g /dev/null
+select t.ok((select array_agg(id) = array[:m2]::bigint[] from public.chat_posts where channel_id = :'ra96') and (select count(*) = 1 from public.chat_since(:'ra96', 0, null)) and public.chat_can_post(:'ra96'), 'owner reads (0386): a department''s room from the day of the rule, not what was written before it');
+select t.ok((select x->>'place' = 'reader' and (x->>'since') is not null and x->>'owner_from' is not null and not (x->>'leave')::boolean and (x->>'boss')::boolean from public.chat_room_state(:'ra96') x), 'owner reads (0386): the room says he is a reader and since when');
+select t.ok(not public.chat_unread(:'c96') ? :'ra96' and (select (r->>'new')::int = 1 and r->>'place' = 'reader' from jsonb_array_elements(public.chat_dept_rooms(:'c96')) r where r->>'channel' = :'ra96'), 'owner reads (0386): no alert, a count beside the room');
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'أحسنتم') returning id as m3 \gset
+select t.err(format('insert into public.chat_posts(channel_id, company_id, body, reply_to) values (%L, %L, %L, %s)', :'ra96', :'c96', 'رد', :m1), 'نفس المحادثة', 'owner reads (0386): he does not reach an older message by answering it');
+select pg_temp.as96('a1') \g /dev/null
+select t.ok((select x->>'place' = 'member' and x->>'owner_from' is not null and not (x->>'boss')::boolean and not (x->>'leave')::boolean from public.chat_room_state(:'ra96') x) and (select count(*) = 3 from public.chat_posts where channel_id = :'ra96'), 'owner reads (0386): the members read it all, and the room tells them the owner reads it');
+-- private chats stay closed to him
+select public.chat_dm(:'c96', pg_temp.u96('a2')) as dm96 \gset
+select public.chat_group_new(:'c96', 'مجموعة صغيرة', array[pg_temp.u96('a2')]) as gr96 \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'dm96', :'c96', 'بيننا'), (:'gr96', :'c96', 'للمجموعة'); select public.chat_ensure(:'c96') \g /dev/null
+insert into public.chat_posts(channel_id, company_id, body) select id, :'c96', 'لفريق المدير' from public.chat_channels where company_id = :'c96' and kind = 'team';
+select t.ok((select count(*) = 1 from public.chat_channels where company_id = :'c96' and kind = 'team'), 'owner reads (0386): the manager''s team group is there for its people');
+select pg_temp.as96('own') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_channels where company_id = :'c96' and kind in ('dm','group','team')) and (select count(*) = 0 from public.chat_posts where channel_id in (:'dm96', :'gr96')) and (select not (x->>'in')::boolean from public.chat_room_state(:'dm96') x) and (select count(*) = 0 from public.chat_search(:'dm96', 'بيننا'))
+  and not exists(select 1 from public.chat_posts where body = 'لفريق المدير'), 'owner reads (0386): never a private chat, a private group or a manager''s team group');
+select t.err(format('select public.chat_read(%L, 1)', :'gr96'), '42501', 'owner reads (0386): nor marks one'); select t.err(format('select public.chat_room_members(%L)', :'gr96'), '42501', 'owner reads (0386): nor lists its people');
+select pg_temp.as96('adm') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'ra96') and (select not (x->>'in')::boolean from public.chat_room_state(:'ra96') x) and (select r->>'place' is null from jsonb_array_elements(public.chat_dept_rooms(:'c96')) r where r->>'channel' = :'ra96'), 'owner reads (0386): the admin role alone reads no department''s room');
+select t.ok((select x.n = 0 from (select pg_temp.as96(w), (select count(*) from public.chat_posts where channel_id = :'ra96') n) x), 'department room (0386): nothing to ' || w) from unnest(array['hrb','hb','b1','out']) w;
+select t.err(format('select public.chat_dept_open(%L, %L)', :'c96', :'da96'), '42501', 'department room (0386): not opened by ' || w) from unnest(array['hrb','b1','out']) w cross join lateral (select pg_temp.as96(w)) s;
+-- the head sets the members
+select pg_temp.as96('a1') \g /dev/null
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('a2'), 'out'), '42501', 'room members (0386): an employee takes nobody out');
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('b1'), 'guest'), '42501', 'room members (0386): nor adds a guest'); select t.err(format('select public.chat_pick(%L, %L, null, 0, %L)', :'c96', 'all', :'ra96'), '42501', 'room members (0386): nor picks one');
+select t.err(format('select public.chat_room_leave(%L)', :'ra96'), 'لا يمكن مغادرة', 'room members (0386): nor leaves his own department''s room'); select t.err('select * from public.chat_room_rules', 'permission denied', 'room members (0386): the record is read through its functions');
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('a2'), 'out'), '42501', 'room members (0386): refused to ' || w) from unnest(array['hrb','hb','out']) w cross join lateral (select pg_temp.as96(w)) s;
+select pg_temp.as96('ha') \g /dev/null
+select t.ok((select (x->>'boss')::boolean and (x->>'in')::int = 4 and (x->>'noacc')::int = 0 and x->'rows'->0->>'name' = 'هادي المبيعات' and (x->'rows'->0->>'head')::boolean from public.chat_room_members(:'ra96') x) and (select (x->>'total')::int = 1 from public.chat_room_members(:'ra96', 'انس') x), 'room members (0386): the head reads the list and searches it', public.chat_room_members(:'ra96')::text);
+select public.chat_room_set(:'ra96', pg_temp.u96('a1'), 'ro'), public.chat_room_set(:'ra96', pg_temp.u96('a2'), 'out'), public.chat_room_set(:'ra96', pg_temp.u96('hb'), 'guest'), public.chat_room_set(:'ra96', pg_temp.u96('b1'), 'guest_ro'), public.chat_room_set(:'ra96', pg_temp.u96('adm'), 'guest') \g /dev/null
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('ha'), 'out'), 'يبقى في محادثة', 'room members (0386): the head stays in it'); select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('adm'), m), 'يغادر بنفسه', 'room members (0386): nobody shuts out an admin: ' || m) from unnest(array['gone','guest_ro']) m;
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('b1'), 'out'), 'ليس من القسم', 'room members (0386): somebody from elsewhere is a guest'); select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('a2'), 'guest'), 'من القسم أصلا', 'room members (0386): his own people are not guests');
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('out'), 'guest'), 'من المنشأة', 'room members (0386): not somebody of another company'); select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('del'), 'guest'), 'من المنشأة', 'room members (0386): nor somebody who only looks into it');
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('a2'), 'king'), 'غير صحيح', 'room members (0386): a made-up step'); select t.err(format('select public.chat_room_set(%L, %L, null)', :'ra96', pg_temp.u96('a2')), 'غير صحيح', 'room members (0386): and none');
+insert into public.chat_posts(channel_id, company_id, body, mentions) values (:'ra96', :'c96', 'أهلا بالضيوف', array[pg_temp.u96('hb'), pg_temp.u96('a2'), pg_temp.u96('own')]) returning id as m4 \gset
+reset role; insert into public.push_devices(user_id, platform, token, created_at) select pg_temp.u96(k), 'ios', 'token-c96-' || k || repeat('x', 60), now() - interval '1 hour' from unnest(array['hb','a2','own']) k;
+create temp table pd96 as select * from public.push_due() d where d.user_id in (pg_temp.u96('hb'), pg_temp.u96('a2'), pg_temp.u96('own'));
+select t.ok((select count(*) = 1 from pd96 where user_id = pg_temp.u96('hb') and key = 'chm:' || :m4) and (select count(*) = 1 from pd96 where user_id = pg_temp.u96('hb') and key like 'chg:%' and url = '#/chat?c=' || :'ra96'), 'room members (0386): the phone of a guest: she was added, and she was named');
+select t.ok(not exists(select 1 from pd96 where user_id <> pg_temp.u96('hb') and key like 'ch%'), 'room members (0386): nothing on the phone of whoever was left out, nor of the owner for a room he only reads');
+delete from public.push_devices where token like 'token-c96-%'; drop table pd96; set role authenticated;
+select pg_temp.as96('a1') \g /dev/null
+select t.ok((select count(*) = 4 from public.chat_posts where channel_id = :'ra96') and not public.chat_can_post(:'ra96'), 'room members (0386): read only reads it all'); select t.err(format('insert into public.chat_posts(channel_id, company_id, body) values (%L, %L, %L)', :'ra96', :'c96', 'محاولة'), 'row-level security', 'room members (0386): and does not write');
+select t.err(format('select public.chat_post_edit(%s, %L)', :m2, 'تعديل'), 'للقراءة فقط', 'room members (0386): nor changes what he wrote');
+select pg_temp.as96('a2') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'ra96') and (select count(*) = 0 from public.chat_channels where id = :'ra96') and (select count(*) = 0 from public.chat_since(:'ra96', 0, null)) and (select count(*) = 0 from public.chat_search(:'ra96', 'الضيوف')) and public.chat_mentions(:'c96') = '[]' and not public.chat_unread(:'c96') ? :'ra96' and (public.chat_new_info(:'c96')->'dept'->>'out')::boolean,
+  'room members (0386): whoever is left out reads nothing, by any way'); select t.err(format('select public.chat_room_members(%L)', :'ra96'), '42501', 'room members (0386): nor the list of members');
+select pg_temp.as96('hb') \g /dev/null
+select t.ok((select array_agg(id) = array[:m4]::bigint[] from public.chat_posts where channel_id = :'ra96') and (public.chat_unread(:'c96')->>(:'ra96'))::int = 1 and jsonb_array_length(public.chat_mentions(:'c96')) = 1 and jsonb_array_length(public.chat_added(:'c96')) = 1 and (select x->>'place' = 'guest' and (x->>'fresh')::boolean and (x->>'leave')::boolean from public.chat_room_state(:'ra96') x),
+  'room members (0386): a guest reads from when she was added, and is told she was');
+select t.ok((select count(*) = 0 from public.chat_search(:'ra96', 'خصم')) and (select count(*) = 1 from public.chat_search(:'ra96', 'ضيوف')), 'room members (0386): the search keeps to it'); select t.err(format('insert into public.chat_posts(channel_id, company_id, body, reply_to) values (%L, %L, %L, %s)', :'ra96', :'c96', 'رد', :m2), 'نفس المحادثة', 'room members (0386): no answer to what a guest does not see');
+select public.chat_room_seen(:'ra96') \g /dev/null
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'شكرا') returning id as m5 \gset
+select public.chat_file_add(:m5, 'ملف.txt', 'text/plain', 'YWJj') as f96 \gset
+select t.ok(public.chat_added(:'c96') = '[]' and not (public.chat_room_members(:'ra96')->>'boss')::boolean and not exists(select 1 from jsonb_array_elements(public.chat_room_members(:'ra96')->'rows') r where r->>'st' = 'out') and public.chat_room_members(:'ra96')->>'out' is null, 'room members (0386): the members do not see who was left out in the list');
+select pg_temp.as96('b1') \g /dev/null
+select t.ok(not public.chat_can_post(:'ra96') and (select count(*) = 2 from public.chat_posts where channel_id = :'ra96') and (select count(*) = 1 from public.chat_files where id = :'f96'), 'room members (0386): a guest who only reads');
+-- what the room was told
+select pg_temp.as96('a1') \g /dev/null
+select t.ok((select array_agg(l->>'what' order by l->>'what') = array['add','add','add_ro','out','read'] and bool_and(l->>'by' = 'هادي المبيعات') from jsonb_array_elements(public.chat_room_state(:'ra96')->'log') l), 'room members (0386): the room is told who was added and taken out, and by whom', public.chat_room_state(:'ra96')->>'log');
+-- removal closes at once; coming back starts from then
+select pg_temp.as96('ha') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('hb'), 'gone'), public.chat_room_set(:'ra96', pg_temp.u96('b1'), 'guest'), public.chat_room_set(:'ra96', pg_temp.u96('a2'), 'in'), public.chat_room_set(:'ra96', pg_temp.u96('a1'), 'in') \g /dev/null
+select pg_temp.as96('hb') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'ra96') and (select count(*) = 0 from public.chat_files where id = :'f96') and (select not (x->>'in')::boolean from public.chat_room_state(:'ra96') x), 'room members (0386): whoever was removed reads nothing at once, files and his own messages with it');
+select t.err(format('select public.chat_post_edit(%s, %L)', :m5, 'تعديل'), '42501', 'room members (0386): nor changes his old message'); select t.err(format('select public.chat_file_add(%s, %L, %L, %L)', :m5, 'x.txt', 'text/plain', 'YWJj'), '42501', 'room members (0386): nor adds to it');
+select pg_temp.as96('b1') \g /dev/null
+select t.ok(public.chat_can_post(:'ra96') and (select count(*) = 2 from public.chat_posts where channel_id = :'ra96'), 'room members (0386): a guest given writing keeps what he read');
+select pg_temp.as96('a2') \g /dev/null
+select t.ok((select count(*) = 5 from public.chat_posts where channel_id = :'ra96') and public.chat_can_post(:'ra96'), 'room members (0386): brought back, he reads it all again');
+select pg_temp.as96('ha') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('hb'), 'guest') \g /dev/null
+select pg_temp.as96('hb') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'ra96') and public.chat_can_post(:'ra96'), 'room members (0386): added again, from then on'); select t.err(format('select public.chat_post_delete(%s)', :m5), '42501', 'room members (0386): the message of his first stay is out of his reach');
+select public.chat_room_leave(:'ra96') \g /dev/null
+select t.ok((select not (x->>'in')::boolean from public.chat_room_state(:'ra96') x), 'room members (0386): a guest leaves when he likes');
+-- the admin leaves by himself; the owner added as a guest is told apart from the owner who reads
+select pg_temp.as96('adm') \g /dev/null
+select public.chat_room_leave(:'ra96') \g /dev/null
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'ra96'), 'room members (0386): an admin leaves by himself');
+select pg_temp.as96('ha') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('own'), 'guest') \g /dev/null
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('own'), 'gone'), 'يغادر بنفسه', 'room members (0386): nobody shuts out the owner');
+insert into public.chat_posts(channel_id, company_id, body) values (:'ra96', :'c96', 'مع المالك') returning id as m6 \gset
+select pg_temp.as96('own') \g /dev/null
+select t.ok((public.chat_unread(:'c96')->>(:'ra96'))::int > 0 and (select count(*) = 5 from public.chat_posts where channel_id = :'ra96') and (select x->>'place' = 'guest' from public.chat_room_state(:'ra96') x), 'owner reads (0386): added by the head, the room is among his own and keeps what he already read');
+select public.chat_room_leave(:'ra96') \g /dev/null
+select t.ok(not public.chat_unread(:'c96') ? :'ra96' and (select x->>'place' = 'reader' from public.chat_room_state(:'ra96') x) and (select count(*) = 5 from public.chat_posts where channel_id = :'ra96'), 'owner reads (0386): having left he is a reader again');
+-- moving, a new head, leaving the company
+select pg_temp.as96('ha') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('a2'), 'out') \g /dev/null
+reset role; update public.employees set department_id = :'db96' where company_id = :'c96' and emp_no = 'a2'; update public.employees set department_id = :'da96' where company_id = :'c96' and emp_no = 'b1'; set role authenticated;
+select pg_temp.as96('b1') \g /dev/null
+select t.ok((select count(*) = 6 from public.chat_posts where channel_id = :'ra96') and (select x->>'place' = 'member' from public.chat_room_state(:'ra96') x), 'room members (0386): a guest who joins the department is a member');
+select pg_temp.as96('a2') \g /dev/null
+select t.ok((select not (x->>'in')::boolean from public.chat_room_state(:'ra96') x), 'room members (0386): whoever moves to another department falls out by himself');
+reset role; update public.employees set department_id = :'da96' where company_id = :'c96' and emp_no = 'a2'; set role authenticated;
+select t.ok((select x->>'place' = 'member' from public.chat_room_state(:'ra96') x), 'room members (0386): and coming back meets no old exception');
+select pg_temp.as96('ha') \g /dev/null
+select public.chat_room_set(:'ra96', pg_temp.u96('a2'), 'out'), public.chat_room_set(:'ra96', pg_temp.u96('hrb'), 'guest') \g /dev/null
+reset role; update public.departments set head_id = (select id from public.employees where company_id = :'c96' and emp_no = 'a2') where id = :'da96'; delete from public.members where company_id = :'c96' and user_id = pg_temp.u96('hrb');
+select t.ok((select end_kind = 'gone' from public.chat_room_rules where channel_id = :'ra96' and user_id = pg_temp.u96('hrb')) and not exists(select 1 from public.chat_room_rules where channel_id = :'ra96' and user_id = pg_temp.u96('a2') and ended_at is null), 'room members (0386): a new head and a deleted account end the exception');
+set role authenticated; select pg_temp.as96('a2') \g /dev/null
+select t.ok((public.chat_room_state(:'ra96')->>'boss')::boolean and public.chat_can_post(:'ra96'), 'room members (0386): the new head looks after the room');
+select pg_temp.as96('ha') \g /dev/null
+select t.err(format('select public.chat_room_set(%L, %L, %L)', :'ra96', pg_temp.u96('a1'), 'out'), '42501', 'room members (0386): the former one no longer');
+-- whoever only looks into the company (0384)
+select pg_temp.as96('del') \g /dev/null
+select public.group_view_open(:'c96') \g /dev/null
+select t.ok(public.is_member(:'c96') and (select count(*) = 0 from public.chat_posts where company_id = :'c96') and (select count(*) = 0 from public.chat_channels where company_id = :'c96') and public.chat_added(:'c96') = '[]', 'view only (0386): no room is shown to a delegate');
+select t.err(q, '42501', 'view only (0386): ' || q) from (select format(z, :'c96', :'ra96') q from unnest(array['select public.chat_dept_rooms(%1$L)', 'select public.chat_new_info(%1$L)', 'select public.chat_pick(%1$L, ''all'')', 'select public.chat_room_members(%2$L)', 'select public.chat_room_leave(%2$L)', 'select public.chat_room_seen(%2$L)', 'select public.chat_room_set(%2$L, null, ''out'')']) z) x;
+-- the four choices
+select pg_temp.as96('a2') \g /dev/null
+select t.ok((select x->'heads'->0->>'dept' = :'da96' and (x->>'top')::boolean is false from public.chat_new_info(:'c96') x) and (select (x->>'total')::int = 4 from public.chat_pick(:'c96', 'team') x) and (select (x->>'total')::int = 1 and x->'rows'->0->>'name' = 'هبة المالية' from public.chat_pick(:'c96', 'heads') x)
+  and (select (x->>'total')::int = 1 and (x->'rows'->0->>'owner')::boolean from public.chat_pick(:'c96', 'owner') x) and (select (x->>'total')::int = 1 and x->'rows'->0->>'job' = 'المدير المالي' from public.chat_pick(:'c96', 'all', 'المدير المالي') x), 'new chat (0386): my department, one of my people, another head, the owner', public.chat_pick(:'c96', 'team')::text);
+select t.err(format('select public.chat_pick(%L, %L)', :'c96', 'nobody'), 'غير صحيح', 'new chat (0386): a made-up list'); select t.err(format('select public.chat_pick(%L, null)', :'c96'), 'غير صحيح', 'new chat (0386): nor none');
+select pg_temp.as96('a1') \g /dev/null
+select t.ok((select x->'heads' = '[]' and x->'manager'->>'name' = 'هادي المبيعات' and x->'dept'->>'dept' = :'da96' and not (x->>'team')::boolean from public.chat_new_info(:'c96') x), 'new chat (0386): an employee''s manager and department');
+reset role;
+select t.err('delete from public.chat_room_rules', 'لا تُحذف', 'room members (0386): the record of who was in stays');
+select t.ok(public.export_wall('chat_room_rules', :'c96') = 'false', 'room members (0386): it is not in the company''s export, like the rooms');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_usual','report_to_mail','co_uname','report_sec_kinds','report_secs_on','chat_dept_places','chat_post_shown','chat_room_boss','chat_top','reports_due') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'reports and rooms (0386): inner helpers are closed');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0386 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

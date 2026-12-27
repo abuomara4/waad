@@ -1,0 +1,22 @@
+// node app/tests/comms96_test.js — 0386: reports to chosen people, the line of time of a room (must say 0 failed)
+const C = require('../src/comms96pure.js');
+let pass = 0, fail = 0; const ok = (c, n) => { if (c) pass++; else { fail++; console.log('FAIL', n); } }, eq = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n + ' ' + JSON.stringify(a));
+eq(C.SETS[0].slice(0, 1).concat(C.SETS[0][2]), ['fin', 'fin', 'sales', 'purch', 'stock'], 'the finance manager\'s ready set is the owner\'s example');
+eq([C.setFor(['finance']), C.setFor(['employee', 'hr']), C.setFor(['admin']), C.setFor(['employee']), C.setFor(null)], ['fin', 'hr', 'all', '', ''], 'a ready set by role');
+const p = { fin: ['week', 'day'], sales: ['day', 'week'], stock: ['month'] };
+ok(C.mixed(p) && !C.mixed({ fin: ['day', 'week'], sales: ['week', 'day'] }) && !C.mixed({}), 'periods that differ, whatever their order');
+eq(C.groups(p), [{ kinds: ['day', 'week'], secs: ['fin', 'sales'] }, { kinds: ['month'], secs: ['stock'] }], 'departments with the same periods share a line');
+eq(C.outside(p, ['fin', 'purch', 'stock']), ['sales'], 'outside his work');
+eq(C.outside({ exec: ['month'], sales: ['day'] }, ['fin']), ['exec'], 'the whole report is one line of warning');
+eq(C.outside({ exec: ['month'] }, ['exec', 'fin']), [], 'an admin sees it all already');
+eq([C.toAgree(p, ['fin'], {}), C.toAgree(p, ['fin'], { sales: ['day'] })], [['sales', 'stock'], ['stock']], 'agreed to once');
+ok(C.carried(p, 'purch') && !C.carried(p, 'stock') && C.carried({ fin: ['day'], stock: ['day'] }, 'stock') && !C.carried({ sales: ['day'] }, 'stock') && !C.carried(p, 'sales'), 'inventory goes with finance unless it has its own times');
+eq([C.bad({}), C.bad({ fin: [] }), C.bad({ fin: ['never'] }), C.bad(p)], ['none', 'when', 'when', ''], 'nothing chosen, no period');
+eq(C.allKinds(p), ['day', 'week', 'month'], 'every period in use');
+const t = C.timeline([{ id: 1, at: '2026-12-27T10:00:00Z' }, { id: 2, at: '2026-12-27T12:00:00Z' }], [{ what: 'add', at: '2026-12-27T14:00:00+03:00' }, { what: 'out', at: '2026-12-27T13:00:00Z' }]);
+eq(t.map(x => x.post ? x.post.id : x.log.what), [1, 'add', 2, 'out'], 'one line of time, across time zones');
+eq(C.logFrom([{ at: '2026-12-27T10:00:00Z' }], [{ at: '2026-12-26T10:00:00Z' }, { at: '2026-12-28T10:00:00Z' }]).length, 1, 'no event older than the first message shown');
+eq(C.logFrom([{ at: '2026-12-27T10:00:00Z' }], [{ at: '2026-12-26T10:00:00Z' }], true).length, 1, 'unless the whole room is on the screen');
+const sql = require('fs').readFileSync(require('path').join(__dirname, '../../supabase/migrations/0386_reports_to_and_room_members.sql'), 'utf8');
+ok(C.KS.every((k, i) => sql.includes(`('${k}', ${i + 1})`)), 'the database knows the same periods in the same order');
+console.log(`comms96: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

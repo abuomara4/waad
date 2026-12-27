@@ -364,6 +364,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/rep` | modules.js |
 | `#/report` | report.js |
 | `#/reports` | finance.js |
+| `#/reportto` | comms96.js |
 | `#/reps` | modules.js |
 | `#/reqforms` | extras5.js |
 | `#/requests` | hr.js |
@@ -501,6 +502,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, brScope, branchesList, empBranchField, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
 - **captcha.js**: capLoad, capOn, capToken, capWarm
+- **comms96.js**: c96Add, c96Edit, c96Find, c96Go, c96Guest, c96Job, c96Log, c96Members, c96New, c96Nm, c96People, c96Rooms, c96Secs, c96Tags, c96Try
+- **comms96pure.js**: C96
 - **consumer60.js**: cnAll, cnArt, cnChq, cnClaimView, cnDate, cnDel, cnLeft, cnReady, cnRsc, cnRscNew, cnRscView, cnSel, cnSet, cnState, cnTabs, cnTbl, cnTrade
 - **consumer60pure.js**: CP6
 - **consumer60w.js**: cpBuyerField, cpContact, cpItemDlg, cpLoad, cpNotifs, cpOn, cpPortalBox, cpRecallBox, cpRmaBox, cpWarrantyNote
@@ -622,7 +625,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
 - **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM, s88Look
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
-- **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
+- **periodic.js**: eom, recipientsBox, reportsBox
 - **pl22.js**: bkCols, ideaForm, ideaView, lgRefs, liFlags, plBadge, plBookData, plBookForm, plBookTab, plBookView, plCalTab, plCommitTab, plDT, plDate, plEotTab, plKpi, plPrint, plQaTab, plSel, plTxt, plWrite, prjTabY, prjTabsY
 - **pl22pure.js**: LGF, PLB, PLC
 - **plat_a.js**: blockPptx, exportGate, exportMark, fpFileStop, fpForm, fpPartNote, fpRouteNote, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
