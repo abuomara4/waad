@@ -171,6 +171,7 @@ begin
   if cardinality(ss) = 0 then raise exception 'اختر إدارة واحدة على الأقل' using errcode = '22023'; end if;
   ks := array(select distinct x from jsonb_each(p_plan) e cross join lateral jsonb_array_elements_text(e.value) x);
   if not exists(select 1 from public.members m where m.company_id = p_company and m.user_id = p_user and m.role <> 'owner' and public.member_live(m.employee_id, m.role)) then raise exception 'المستخدم ليس من المنشأة' using errcode = '22023'; end if;
+  perform public.users_scope_need(p_company, array[p_user]);   -- 0366
   perform public.report_recipient_save(p_company, p_user, ss, ks, true, p_dept, p_branch);
   update public.report_recipients set sec_kinds = p_plan where company_id = p_company and user_id = p_user;
 end $$;
