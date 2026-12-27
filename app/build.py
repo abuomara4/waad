@@ -353,6 +353,7 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('fingaps.js')}
 {r('finnewpure.js')}
 {r('finnew.js')}
+{r('gview.js')}
 {r('tax.js')}
 {r('purchx.js')}
 {r('hrcalc.js')}

@@ -27882,7 +27882,8 @@ select pg_temp.as82(:'sr82') \g /dev/null
 select t.err($$select public.cs_reg_save('$$ || :'c82' || $$', null, '{"authority":"moc","received":"2026-12-10","due":"2026-12-01","summary":"نص الشكوى"}')$$, 'قبل تاريخ استلام', 'complaint (0376): a deadline before the day it came is said in words');
 reset role; update public.cs_reg_complaints set status = 'open' where id = :'rc82';
 -- a customer answers on his link: his representative
-insert into public.sales_orders(company_id, kind, no, date, valid_until, party_id, status, subtotal, vat, total, sales_rep_id, created_by, accept_token) values (:'c82', 'quote', 'Q-376', public.riyadh_today(), public.riyadh_today() + 10, :'cu82', 'open', 100, 15, 115, :'es82', :'o82', repeat('a', 63) || '6') returning id as q82 \gset
+insert into public.sales_orders(company_id, kind, no, date, valid_until, party_id, status, subtotal, vat, total, sales_rep_id, created_by) values (:'c82', 'quote', 'Q-376', public.riyadh_today(), public.riyadh_today() + 10, :'cu82', 'open', 100, 15, 115, :'es82', :'o82') returning id as q82 \gset
+insert into public.link_keys(company_id, tbl, row_id, secret) values (:'c82', 'sales_orders', :'q82', repeat('a', 63) || '6');   -- 0384: the key of the link is kept apart
 select public.quote_respond(repeat('a', 63) || '6', false, 'مدير العميل', 'السعر مرتفع');
 select t.ok((select count(*) = 1 and not bool_or((x->>'ok')::boolean) from jsonb_array_elements(pg_temp.bell82(:'sr82', :'c82')->'quotes') x) and jsonb_array_length(pg_temp.bell82(:'o82', :'c82')->'quotes') = 0, 'bell (0376): the answer to a quote reaches its representative, not everybody');
 -- the phone: the same matters, once

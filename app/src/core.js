@@ -280,18 +280,24 @@ async function dbAll(first, page) {
 // 0358: someone from whom the owner hid IDs, IBANs or pay (S.fp = {id: 'mask' | 'reveal', …}) reads and writes these tables through the
 // masked views; for everybody else S.fp is null and nothing changes. The database refuses the real rows either way
 const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents', 'insurance_members', 'candidates', 'penalties', 'requests', 'letters', 'job_changes', 'timesheets', 'expat_recruits', 'org_plans', 'project_status_reports', 'board_packs', 'strat_reviews', 'production_orders']);
-const dbT = t => typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;
+const dbT = t => typeof S !== 'undefined' && S.view && t === 'companies' ? 'companies_vw' : typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;   // 0384: a company somebody only looks into, without its public keys
 const fpHid = (r, k) => !!(r && Array.isArray(r.fp_hidden) && r.fp_hidden.includes(k));
 const FP_DOTS = '••••••';
 // 0362: the punch photos are not readable from the table (att_photos), so «everything» of an attendance row is named
 const ATT_COLS = 'id,company_id,employee_id,day,shift_id,check_in,check_out,in_lat,in_lng,in_acc,in_site,out_lat,out_lng,out_acc,out_site,sched_start,sched_end,late_min,early_min,worked_min,extra_min,ot_min,source,note,updated_by,updated_at,permit_min,ot_comp_min,in_offline,out_offline,in_recv_at,out_recv_at';
+/* 0384: a person the group's owner lets look into a subsidiary. The database refuses every change; here the screens stop offering them.
+   S.view = {scopes, until, group} while such a company is open. A dialog that only prints, exports or searches keeps its button. */
+const viewErr = () => new ApiError(tr('صلاحيتك في هذه المنشأة للاطلاع فقط: لا إضافة ولا تعديل ولا حذف'), 403, '42501');
+const viewReads = (...ts) => ts.some(t => !/جديد|\bnew\b/i.test(String(t || '')) && /^\s*(طباعة|تصدير|تنزيل|عرض|بحث|احسب|حساب|تصفية|تطبيق|print|export|download|view|show|search|calculate|filter|apply)/i.test(String(t || '')));
+const VIEW_SHUT = new Set(['settings', 'users', 'permissions', 'roles', 'delegate', 'fieldprivacy', 'secaudit', 'accesslog', 'approvals', 'myappr', 'docappr', 'migrate', 'support', 'ideas', 'chat', 'teamchat', 'penalties', 'safety', 'safetyinsp', 'safetykpi', 'pip', 'grievances', 'legal', 'gov', 'grc', 'iaudit', 'deleteaccount']);
+const viewShut = h => !!S.view && VIEW_SHUT.has(String(h || '').split('?')[0].split('/')[1] || '');
 const db = {
   get: (t, q = {}) => { const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
       .then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
-  ins: (t, rows) => api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
-  upd: (t, q, patch) => api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
-  del: (t, q) => api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
+  ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
+  upd: (t, q, patch) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
+  del: (t, q) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
   rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
 // ZATCA Phase 2: a company linked to Fatoora sends its sales documents from the server (function «zatca», chain order).
@@ -470,7 +476,7 @@ const deptCan = p => (has('hr') && permMod(p) === 'hr') || (has('finance') && (p
 const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
 const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu
 // the job shown beside the company's name: an accountant role narrowed to one department is named after it (0368: a sales representative read «محاسب»)
-const roleLabel = () => { const p = S.perms, one = S.role === 'accountant' && p && p.size && !['je', 'ledger', 'reports', 'coa'].some(x => p.has(x));
+const roleLabel = () => { if (S.view) return 'اطلاع فقط'; const p = S.perms, one = S.role === 'accountant' && p && p.size && !['je', 'ledger', 'reports', 'coa'].some(x => p.has(x));
   return one && p.has('sales') ? 'المبيعات' : one && p.has('purch') ? 'المشتريات' : one && p.has('mkt') ? 'التسويق' : ROLES[S.role] || S.role; };
 const isFin = () => has(...FIN_ALL, 'finance', 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
 // an HR-section permission HR gave this job or person (0112); HR, the owner, the admin and the finance manager have them all
@@ -626,7 +632,7 @@ async function msgTr(root) {
     el.after(n); });
 }
 function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
-  if (S.ro7) onOk = null;   // 0307: reading the board's or the legal team's records without writing them
+  if (S.ro7 && !(S.view && viewReads(ok, title))) onOk = null;   // 0307: reading the board's or the legal team's records without writing them
   const d = $('#dlg');
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
   d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
@@ -1120,6 +1126,9 @@ async function loadContext(pre) {
   if (!S.companies.length) { ctxSpec = null; return false; }
   let c = S.companies.find(x => x.company_id === S.cid) || S.companies[0];
   const spec = ctxSpec; ctxSpec = null;
+  // 0384: a subsidiary he looks into is opened first (the visit is noted, then its records answer); refused, it says why and his own company opens
+  const isV = x => (x.roles || []).includes('viewer'); S.view = null;
+  if (isV(c)) { try { S.view = Object.assign(await db.rpc('group_view_open', { p_company: c.company_id }), { day: today() }); } catch (e) { if (e.status === 401) throw e; const own = S.companies.find(x => !isV(x)); if (!own) throw e; toast(e.message); c = own; } }
   const raw = await (spec && ctxSame(spec.c, c) ? spec.p : ctxFetch(c));
   S.cid = c.company_id; LS.set('waad.cid', S.cid); companyReset(); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
   // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
@@ -1634,10 +1643,11 @@ function navItems() {
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
+const csOpt = c => opt(c.company_id, uN(c.name) + ((c.roles || []).includes('viewer') ? ' · ' + tr('اطلاع فقط') : ''), S.cid);   // 0384
 function csOpts() {
   const gs = [...new Set(S.companies.filter(c => c.group_name).map(c => c.group_name))];
-  return gs.map(g => `<optgroup label="${esc(g)}">${S.companies.filter(c => c.group_name === g).map(c => opt(c.company_id, uN(c.name), S.cid)).join('')}</optgroup>`).join('')
-    + S.companies.filter(c => !c.group_name).map(c => opt(c.company_id, uN(c.name), S.cid)).join('');
+  return gs.map(g => `<optgroup label="${esc(g)}">${S.companies.filter(c => c.group_name === g).map(csOpt).join('')}</optgroup>`).join('')
+    + S.companies.filter(c => !c.group_name).map(csOpt).join('');
 }
 function shell() {
   const multi = S.companies.length > 1; // one account = one company (subscription); the switcher only appears for someone invited into more than one
@@ -1656,12 +1666,12 @@ function shell() {
           <a class="mi" href="#/sessions" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>${esc(tr('أجهزتي وجلساتي'))}</span></a>
           <a class="mi" href="#/notifprefs" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0M19 4l2 2"/></svg><span>${esc(tr('إعدادات التنبيهات'))}</span></a>
           ${S.platform ? '<a class="mi" href="' + ADMIN_URL + '" id="plat" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z"/></svg><span>لوحة إدارة المنصة</span></a>' : ''}
-          ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>دعم وعد</span></a>' : ''}
+          ${!S.view && has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>دعم وعد</span></a>' : ''}
           ${ADMIN || IN_APP || isStandalone() ? '' : '<button type="button" class="mi" id="inst" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2M12 6v7M9 10l3 3 3-3"/></svg><span>ثبّت وعد على جوالك</span></button>'}
           ${ADMIN ? '' : '<button type="button" class="mi" id="pushon" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>تفعيل التنبيهات على هذا الجهاز</span></button><button type="button" class="mi" id="bioon" role="menuitem" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3M7 11a5 5 0 0 1 10 0v2a9 9 0 0 1-1 4M4 10a8 8 0 0 1 16 0M8 16a12 12 0 0 0 1 4"/></svg><span>الدخول بالبصمة أو الوجه</span></button>'}
           <a class="mi" href="#/help" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span>مركز المساعدة</span></a>
           <a class="mi" href="#/privacy" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>الخصوصية والشروط</span></a>
-          ${ADMIN || DEMO || !S.cid ? '' : `<a class="mi" href="#/deleteaccount" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 11-5.7M16 16l5 5M21 16l-5 5"/></svg><span>${esc(tr('حذف حسابي'))}</span></a>`}
+          ${ADMIN || DEMO || !S.cid || S.view ? '' : `<a class="mi" href="#/deleteaccount" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 11-5.7M16 16l5 5M21 16l-5 5"/></svg><span>${esc(tr('حذف حسابي'))}</span></a>`}
           <button type="button" class="mi out" id="lo" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>تسجيل الخروج</span></button>
         </div><div class="bpanel" id="bpanel" hidden></div></div></header>
       <div class="scrim" id="scrim"></div>
@@ -1696,9 +1706,18 @@ function shell() {
 }
 // Arabic day counts: يوم واحد / يومان / 3–10 أيام / 11+ يوما
 const daysAr = n => n === 0 ? 'اليوم آخر يوم' : n === 1 ? 'متبقي يوم واحد' : n === 2 ? 'متبقي يومان' : n <= 10 ? `متبقي ${n} أيام` : `متبقي ${n} يوما`;
+// 0384: the strip on every screen of a company somebody only looks into
+function viewBar(box) {
+  if (typeof viewKeep === 'function') viewKeep();   // gview.js, once the rest of the page is here
+  const own = S.companies.find(c => !(c.roles || []).includes('viewer'));
+  box.innerHTML = `<div class="subbar vwbar" role="status"><span><b>${esc(tr('اطلاع فقط'))}</b><span class="vwl"> · ${esc(tr('ترى بيانات هذه المنشأة بتفويض من مالك المجموعة، ولا تغيّر فيها شيئا'))}</span>${S.view.until ? ` · ${esc(tr('حتى'))} <span class="num">${esc(S.view.until)}</span>` : ''}</span>
+    ${own ? `<button type="button" class="btn sm" id="vwback">${esc(tr('العودة إلى منشأتي'))}</button>` : ''}</div>`;
+  if ($('#vwback', box)) $('#vwback', box).onclick = () => afterRest(() => switchCompany(own.company_id, '#/home'));
+}
 // the owner sees how long the trial or the subscription has left, counting down every day
 function drawSubBar() {
   const box = $('#subbar'), s = S.sub; if (!box) return;
+  if (S.view) return viewBar(box);   // 0384
   if (S.company && S.company.sandbox_of && typeof sandboxBar === 'function') return sandboxBar(box);   // 0293: a training copy is never billed: its own strip instead
   if (IN_APP || DEMO) { box.innerHTML = ''; return; }   // the public demo has its own «start your free trial» strip
   if (typeof renewBar === 'function' && renewBar(box)) return;   // 0292: grace period and read-only, for everyone
@@ -1807,7 +1826,7 @@ const NAV_SIMPLE = new Set(['#/home', '#/storebooks', '#/attendance', '#/myit', 
 function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
-  const mine = navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)) && !(S.lim && WHOLE_ROUTES.includes(i.h))));
+  const mine = navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)) && !(S.lim && WHOLE_ROUTES.includes(i.h)) && !viewShut(i.h)));
   NAV_MINE = new Set(mine.filter(i => i.h).map(i => i.h.split('?')[0]));   // 0371: before the merging: a screen folded into a cycle's tabs is still his
   const all = navMerge(mine);
   // 0293: the focused menu follows the activity, the size and the owner's pins (fit.js navFocus); the choice is kept in the account (navFull)
@@ -1832,7 +1851,7 @@ function drawNav() {
   $$('[data-sgrp]', $('#nav')).forEach(b => b.onclick = () => { const box = b.nextElementSibling, open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', open); });
   $$('a', $('#nav')).forEach(a => a.addEventListener('click', () => $('#side') && $('#side').classList.remove('open')));
 }
-async function refreshCounts() { await waadReady();   // on the first start the home page counts its own; the menu's wait for the rest of the page
+async function refreshCounts() { if (S.view) { NAVC = { approvals: 0 }; drawNav(); return drawBell(); } await waadReady();   // on the first start the home page counts its own; the menu's wait for the rest of the page
   // the home page that opened before the rest of the page counted the approvals and documents a moment ago (home.js NAVC.fresh, once)
   const fresh = NAVC.fresh && Date.now() - NAVC.fresh < 30000; NAVC.fresh = 0;
   try { const [p, d, pen] = await Promise.all([fresh ? null : pendingForMe(), isHR() && !fresh ? docAlertCount() : null,   // one round
@@ -1996,6 +2015,7 @@ const prjSees = () => has('owner', 'admin') || can('proj');
 let bellP = null;
 async function drawBell(open) {
   if (!$('#bell')) return;
+  if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   // 0384
   if (open && $('#bpanel')) $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>';
   // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
   try { NOTIFS = await (bellP || (bellP = loadNotifs().finally(() => { bellP = null; }))); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
@@ -2101,12 +2121,13 @@ async function route() {
   if (!VIEWS[key]) {   // 0366: say it, and leave the right address behind
     if (/^#\/[^/]/.test(path)) { toast(tr('هذه الصفحة غير موجودة، فتحنا لك الرئيسية')); history.replaceState(null, '', location.pathname + location.search + '#/home'); }
     key = '#/home'; arg = ''; }
-  S.ro7 = false;
+  S.ro7 = !!S.view;
   $('#side') && $('#side').classList.remove('open');
   drawNav();
   // each navigation renders into its own container, so a slow earlier page can never overwrite a newer one
   const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
   $('#page').replaceChildren(page);
+  if (S.view) { page.classList.add('ro7', 'vw'); if (viewShut(path)) { page.innerHTML = `<div class="note" data-vwshut>${esc(tr('هذه الصفحة ليست ضمن تفويض الاطلاع.'))}</div>`; appReady(); return; } }
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   if (S.lim && WHOLE_ROUTES.includes(path)) { page.innerHTML = `<div class="note">${esc(tr('هذه العملية على مستوى المنشأة كلها وتحتاج مستخدما يرى كل الفروع'))}</div>`; return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }

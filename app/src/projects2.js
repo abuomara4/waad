@@ -116,7 +116,8 @@ async function projectChangesTab(body, p) {
     if ($('#coe', d)) { edits.forEach(addE); $('#coea', d).onclick = () => addE({}); $('#coe', d).addEventListener('change', e => { if (e.target.dataset.e !== 'boq') return; const b = boq.find(y => y.id === e.target.value), r = e.target.closest('tr'); if (b) { $('[data-e=qty]', r).value = +b.qty; $('[data-e=rate]', r).value = +b.rate; } }); }
     d.addEventListener('input', hint); d.addEventListener('change', hint); hint(); };
   $('#nco', body).onclick = () => coForm(null);
-  bindRows(body.querySelector('.card'), cos, o => {
+  bindRows(body.querySelector('.card'), cos, async o0 => {
+    const o = Object.assign({}, o0, { token: o0.status === 'draft' || S.view ? null : await db.rpc('co_link', { p_id: o0.id }).catch(() => null) });   // 0384: the key of the customer's link is not in the record
     const url = o.token ? location.origin + location.pathname + '#/co/' + o.token : '';
     const d = modal(o.no + ' · ' + uT(o.title), `<p>${esc(uN(o.reason) || '')}</p><p>${esc(tr('أثر القيمة'))} <b class="num">${money(o.value_delta)}</b> · ${esc(tr('أثر المدة'))} <b>${esc(arCount(o.days_delta, 'يوم'))}</b> · ${esc(tr('أثر التكلفة'))} <span class="num">${money(o.cost_delta)}</span></p>
       ${o.items.length ? tbl([{ t: 'البند', h: x => esc(uT(x.description)) }, { t: 'الكمية', r: 1, h: coQty }, { t: 'السعر', r: 1, h: coRate }], o.items) : ''}

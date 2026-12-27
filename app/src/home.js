@@ -27,7 +27,7 @@ const homeFigures = hr => DEMO ? Promise.all([hr ? db.get('employees', { company
     .then(([f, mth]) => Object.assign({}, f, mth));
 // the home page's suggestions (setup, two-step verification, link to an employee record, install the app): one notice shows
 // as it is; two or more become one «مهام مقترحة» card so the figures below are not pushed off a phone screen
-const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) return t.join('');
+const homeTasks = list => { const t = S.view ? [] : list.filter(Boolean); if (t.length < 2) return t.join('');
   // the most important task shows; the others wait behind «مهام أخرى» so the page's numbers stay near the top (review 2026-12-09)
   const rows = t.map(x => x.replace(/^<div class="note"/, '<div class="trow"'));
   return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${rows[0]}<details class="tmore"><summary>${esc(tr('مهام أخرى'))} <span class="num">(${rows.length - 1})</span></summary>${rows.slice(1).join('')}</details></div>`; };
@@ -51,7 +51,7 @@ VIEWS['#/home'] = async page => {
     hr ? docAlertCount() : null,
     ready ? late : null]);
   NAVC.approvals = pend.length; if (!waadReadyOk) NAVC.fresh = Date.now(); drawNav();   // the menu's first count (core.js refreshCounts) takes these
-  if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || pend.length)) cards.push(`<a class="card kpi" href="#/approvals"><div class="muted small">بانتظار اعتمادك</div><div class="v num">${pend.length}</div></a>`);
+  if (!S.view && (!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || pend.length)) cards.push(`<a class="card kpi" href="#/approvals"><div class="muted small">بانتظار اعتمادك</div><div class="v num">${pend.length}</div></a>`);
   if (S.emp) {
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">طلباتي قيد المعالجة</div><div class="v num">${mine.length}</div></a>`);
     if (attOn) { const [t] = attRows || [];

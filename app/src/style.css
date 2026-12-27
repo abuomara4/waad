@@ -762,6 +762,10 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 /* 0307: the board's and legal records read without writing (a named team writes them) */
 .ro7 .btn.pri,.ro7 .btn.danger,.ro7 #clq,.ro7 #cra,.ro7 #gped,.ro7 #gprv{display:none}
 .ro7 .note .btn{display:inline-flex}
+/* 0384: a company somebody only looks into: a thin strip on top, no button that changes anything (gview.js marks what only reads) */
+.vwbar{border-color:#C9B27B;background:color-mix(in srgb,#C9B27B 14%,var(--surface));padding-block:6px}@media(max-width:600px){.vwbar{flex-wrap:nowrap;margin:8px 12px 0}.vwbar>span{min-width:0}.vwl{display:none}}
+.vw .btn[data-vwr]{display:inline-flex}.vw [data-vwx],#dlg [data-vwx]{display:none!important}
+.vwscope{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px}.vwscope label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;cursor:pointer}.vwscope input{width:auto;margin-top:3px}
 .note.bad{border-color:var(--bad,#c0392b)}
 /* 0308: supply chain — picking an item, the camera window, the production schedule */
 .ipick{position:relative}.ipick>input[type=text]{width:100%}

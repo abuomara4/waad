@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('التفويض بالاطلاع على المنشأة الفرعية (0384): مالك المجموعة يختار شخصا أو أكثر، ويحدد المنشأة وما يراه (كل الإدارات أو المالية أو الموارد البشرية أو غيرها) وتاريخ الانتهاء إن أراد. اطلاع فقط بلا أي تعديل، وكل يوم يفتح فيه بياناتها يُسجل ويراه المالك ومدير المنشأة',
+   'Looking into a subsidiary (0384): the owner of a group chooses one person or more, the company, what they see (every department, finance, HR or another) and an end date if wanted. View only, with no change possible, and each day the person opens its data is noted for the owner and that company\'s manager'),
   ('أسرع في كل الأجهزة: أول فتحة للنظام صارت أقل من نصف حجمها، وصفحة إدارة وعد أقل من الربع، وبقية الشاشات تصل عند فتحها',
    'Faster on every device: the first opening of the system is less than half its former size, the Waad admin page less than a quarter, and the other screens arrive when they are opened'),
   ('طباعة الأدلة والحاسبات في الموقع: تختار النص والحاسبة أو النص فقط أو الحاسبة فقط، والنص قبل الحاسبة، ولا تطبع معها الأدلة ذات الصلة',
