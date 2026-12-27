@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="08c3992fa09f">
+<meta name="waad-build" content="0dff4650337f">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/abnjb51iuZJ09IvB8waaVVnsY/0ucEaCLMH8iucmgk=' 'sha256-/wqi78HQEcsbIJctdQSFEvShu/5fT2Y5pV8wzfmuPuQ=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/wqi78HQEcsbIJctdQSFEvShu/5fT2Y5pV8wzfmuPuQ=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-K3FEl/996kOZF7aFjQdyJ/uMAQu5riliq01amuKM2QA=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -4447,11 +4447,11 @@ return n;
 }
 const MSG_TYPES = { invoice: 'فاتورة', quote: 'عرض سعر', order: 'أمر بيع', po: 'أمر شراء', statement: 'كشف حساب', progress: 'مستخلص', letter: 'خطاب', receipt: 'سند', reminder: 'تذكير بالسداد', general: 'رسالة عامة' };
 let MSG_TPL = null;
-async function pdfPages(...a) { await needChunk('s_docgen'); return pdfPages(...a); }
-async function pdfBlob(...a) { await needChunk('s_docgen'); return pdfBlob(...a); }
-async function pdfSave(...a) { await needChunk('s_docgen'); return pdfSave(...a); }
 async function docShareCreate(...a) { await needChunk('s_docgen'); return docShareCreate(...a); }
 async function msgTemplate(...a) { await needChunk('s_docgen'); return msgTemplate(...a); }
+async function pdfBlob(...a) { await needChunk('s_docgen'); return pdfBlob(...a); }
+async function pdfPages(...a) { await needChunk('s_docgen'); return pdfPages(...a); }
+async function pdfSave(...a) { await needChunk('s_docgen'); return pdfSave(...a); }
 
 'use strict';
  
@@ -4987,13 +4987,13 @@ VIEWS['#/payroll'] = lazyView('s_hr', '#/payroll');
 VIEWS['#/eos'] = lazyView('s_hr', '#/eos');
 VIEWS['#/nitaqat'] = lazyView('s_hr', '#/nitaqat');
 VIEWS['#/emp'] = lazyView('s_hr', '#/emp');
-async function employeeForm(...a) { await needChunk('s_hr'); return employeeForm(...a); }
 async function bankFile(...a) { await needChunk('s_hr'); return bankFile(...a); }
-async function wpsFile(...a) { await needChunk('s_hr'); return wpsFile(...a); }
-async function exportCompany(...a) { await needChunk('s_hr'); return exportCompany(...a); }
-async function zatcaCard(...a) { await needChunk('s_hr'); return zatcaCard(...a); }
-async function sickBox(...a) { await needChunk('s_hr'); return sickBox(...a); }
 async function budgetBox(...a) { await needChunk('s_hr'); return budgetBox(...a); }
+async function employeeForm(...a) { await needChunk('s_hr'); return employeeForm(...a); }
+async function exportCompany(...a) { await needChunk('s_hr'); return exportCompany(...a); }
+async function sickBox(...a) { await needChunk('s_hr'); return sickBox(...a); }
+async function wpsFile(...a) { await needChunk('s_hr'); return wpsFile(...a); }
+async function zatcaCard(...a) { await needChunk('s_hr'); return zatcaCard(...a); }
 
 'use strict';
 const STAGES = { applied: 'تقدّم', screening: 'فرز أولي', interview: 'مقابلة', offer: 'عرض وظيفي', hired: 'تم التعيين', rejected: 'مرفوض' };
@@ -5332,16 +5332,16 @@ VIEWS['#/reviews'] = lazyView('s_talent', '#/reviews');
 VIEWS['#/recruit'] = lazyView('s_talent', '#/recruit');
 VIEWS['#/training'] = lazyView('s_talent', '#/training');
 VIEWS['#/hrreports'] = lazyView('s_talent', '#/hrreports');
-async function unzipEntries(...a) { await needChunk('s_talent'); return unzipEntries(...a); }
-async function zipText(...a) { await needChunk('s_talent'); return zipText(...a); }
-async function readXlsx(...a) { await needChunk('s_talent'); return readXlsx(...a); }
+async function candFiles(...a) { await needChunk('s_talent'); return candFiles(...a); }
+async function hireForm(...a) { await needChunk('s_talent'); return hireForm(...a); }
+async function impLists(...a) { await needChunk('s_talent'); return impLists(...a); }
 async function impServer(...a) { await needChunk('s_talent'); return impServer(...a); }
+async function importEmployees(...a) { await needChunk('s_talent'); return importEmployees(...a); }
 async function mySafetyTalks(...a) { await needChunk('s_talent'); return mySafetyTalks(...a); }
 async function myTrainingHtml(...a) { await needChunk('s_talent'); return myTrainingHtml(...a); }
-async function importEmployees(...a) { await needChunk('s_talent'); return importEmployees(...a); }
-async function impLists(...a) { await needChunk('s_talent'); return impLists(...a); }
-async function hireForm(...a) { await needChunk('s_talent'); return hireForm(...a); }
-async function candFiles(...a) { await needChunk('s_talent'); return candFiles(...a); }
+async function readXlsx(...a) { await needChunk('s_talent'); return readXlsx(...a); }
+async function unzipEntries(...a) { await needChunk('s_talent'); return unzipEntries(...a); }
+async function zipText(...a) { await needChunk('s_talent'); return zipText(...a); }
 
 'use strict';
 
@@ -5626,10 +5626,10 @@ $$('[data-maa]', page).forEach(b => b.onclick = () => busy(b, async () => { cons
 try { await db.rpc('mail_application_assign', { p_id: b.dataset.maa, p_opening: op }); toast(tr('أُضيف المتقدم مرشحا مع سيرته')); route(); } catch (e) { toast(e.message); } }));
 $$('[data-mad]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('mail_application_dismiss', { p_id: b.dataset.mad }); route(); } catch (e) { toast(e.message); } }));
 }
-async function cvText(...a) { await needChunk('s_cvats'); return cvText(...a); }
-async function cvReqsDialog(...a) { await needChunk('s_cvats'); return cvReqsDialog(...a); }
 async function cvAnalyse(...a) { await needChunk('s_cvats'); return cvAnalyse(...a); }
 async function cvAnalyseAll(...a) { await needChunk('s_cvats'); return cvAnalyseAll(...a); }
+async function cvReqsDialog(...a) { await needChunk('s_cvats'); return cvReqsDialog(...a); }
+async function cvText(...a) { await needChunk('s_cvats'); return cvText(...a); }
 async function mailboxDialog(...a) { await needChunk('s_cvats'); return mailboxDialog(...a); }
 
 'use strict';
@@ -5674,9 +5674,9 @@ inp.click(); });
 VIEWS['#/attendance'] = lazyView('s_attendance', '#/attendance');
 VIEWS['#/att'] = lazyView('s_attendance', '#/att');
 VIEWS['#/leavecal'] = lazyView('s_attendance', '#/leavecal');
+async function attSelfieNative(...a) { await needChunk('s_attendance'); return attSelfieNative(...a); }
 async function shiftPick(...a) { await needChunk('s_attendance'); return shiftPick(...a); }
 async function teamOverlap(...a) { await needChunk('s_attendance'); return teamOverlap(...a); }
-async function attSelfieNative(...a) { await needChunk('s_attendance'); return attSelfieNative(...a); }
 
 'use strict';
 const PEN_ST = { open: ['قيد التحقيق', 'wait'], applied: ['صدر الجزاء', 'bad'], dropped: ['حُفظت', 'info'], overturned: ['أُلغي بالتظلم', 'ok'] };
@@ -6548,15 +6548,15 @@ const CLR_T = { keys: 'المفاتيح وبطاقات الدخول', custody: '
 VIEWS['#/docs'] = lazyView('s_docs', '#/docs');
 VIEWS['#/letter'] = lazyView('s_docs', '#/letter');
 VIEWS['#/clearance'] = lazyView('s_docs', '#/clearance');
-async function saveWithFiles(...a) { await needChunk('s_docs'); return saveWithFiles(...a); }
-async function readFile5(...a) { await needChunk('s_docs'); return readFile5(...a); }
-async function myDocsHtml(...a) { await needChunk('s_docs'); return myDocsHtml(...a); }
-async function letterDialog(...a) { await needChunk('s_docs'); return letterDialog(...a); }
-async function myLettersHtml(...a) { await needChunk('s_docs'); return myLettersHtml(...a); }
-async function readSheetFile(...a) { await needChunk('s_docs'); return readSheetFile(...a); }
-async function updateEmployeesDialog(...a) { await needChunk('s_docs'); return updateEmployeesDialog(...a); }
 async function clearanceCard(...a) { await needChunk('s_docs'); return clearanceCard(...a); }
+async function letterDialog(...a) { await needChunk('s_docs'); return letterDialog(...a); }
+async function myDocsHtml(...a) { await needChunk('s_docs'); return myDocsHtml(...a); }
+async function myLettersHtml(...a) { await needChunk('s_docs'); return myLettersHtml(...a); }
 async function readFile3(...a) { await needChunk('s_docs'); return readFile3(...a); }
+async function readFile5(...a) { await needChunk('s_docs'); return readFile5(...a); }
+async function readSheetFile(...a) { await needChunk('s_docs'); return readSheetFile(...a); }
+async function saveWithFiles(...a) { await needChunk('s_docs'); return saveWithFiles(...a); }
+async function updateEmployeesDialog(...a) { await needChunk('s_docs'); return updateEmployeesDialog(...a); }
 
 'use strict';
 VIEWS['#/org'] = lazyView('s_org', '#/org');
@@ -7108,10 +7108,10 @@ VIEWS['#/journal'] = lazyView('s_finance', '#/journal');
 VIEWS['#/coa'] = lazyView('s_finance', '#/coa');
 VIEWS['#/reports'] = lazyView('s_finance', '#/reports');
 VIEWS['#/customer'] = lazyView('s_finance', '#/customer');
-async function paidMap(...a) { await needChunk('s_finance'); return paidMap(...a); }
-async function schedBlocked(...a) { await needChunk('s_finance'); return schedBlocked(...a); }
-async function paymentForm(...a) { await needChunk('s_finance'); return paymentForm(...a); }
 async function depNote(...a) { await needChunk('s_finance'); return depNote(...a); }
+async function paidMap(...a) { await needChunk('s_finance'); return paidMap(...a); }
+async function paymentForm(...a) { await needChunk('s_finance'); return paymentForm(...a); }
+async function schedBlocked(...a) { await needChunk('s_finance'); return schedBlocked(...a); }
 async function voucherDlg(...a) { await needChunk('s_finance'); return voucherDlg(...a); }
 
 'use strict';
@@ -7228,11 +7228,11 @@ VIEWS['#/mycount'] = lazyView('s_inventory', '#/mycount');
 VIEWS['#/expiry'] = lazyView('s_inventory', '#/expiry');
 VIEWS['#/reorder'] = lazyView('s_inventory', '#/reorder');
 VIEWS['#/mfg'] = lazyView('s_inventory', '#/mfg');
-async function whList(...a) { await needChunk('s_inventory'); return whList(...a); }
-async function whField(...a) { await needChunk('s_inventory'); return whField(...a); }
-async function whMap(...a) { await needChunk('s_inventory'); return whMap(...a); }
-async function stockLevels(...a) { await needChunk('s_inventory'); return stockLevels(...a); }
 async function moOps(...a) { await needChunk('s_inventory'); return moOps(...a); }
+async function stockLevels(...a) { await needChunk('s_inventory'); return stockLevels(...a); }
+async function whField(...a) { await needChunk('s_inventory'); return whField(...a); }
+async function whList(...a) { await needChunk('s_inventory'); return whList(...a); }
+async function whMap(...a) { await needChunk('s_inventory'); return whMap(...a); }
 
 'use strict';
 const ccName = c => c ? c.code + ' · ' + ((LANG === 'en' && c.name_en) || uN(c.name)) : '—';
@@ -7241,8 +7241,8 @@ VIEWS['#/bankrec'] = lazyView('s_financeplus', '#/bankrec');
 VIEWS['#/assets'] = lazyView('s_financeplus', '#/assets');
 VIEWS['#/costcenters'] = lazyView('s_financeplus', '#/costcenters');
 VIEWS['#/budgets'] = lazyView('s_financeplus', '#/budgets');
-async function ccList(...a) { await needChunk('s_financeplus'); return ccList(...a); }
 async function ccField(...a) { await needChunk('s_financeplus'); return ccField(...a); }
+async function ccList(...a) { await needChunk('s_financeplus'); return ccList(...a); }
 
 'use strict';
 async function currencies(force) { if (force || !cache.cur) cache.cur = await db.get('currencies', Object.assign(C(), { order: 'code' })).catch(() => []); return cache.cur; }
@@ -8382,12 +8382,12 @@ browser: ${esc(uT(r.agent) || '—')}
 times: ${r.times} · users: ${r.users} · companies: ${r.companies} · last: ${esc(String(r.last_at))}</div>`));
 srvErrBox(page, n).catch(() => {});
 };
-async function platGroupCard(...a) { await needChunk('s_platform'); return platGroupCard(...a); }
 async function adminExport(...a) { await needChunk('s_platform'); return adminExport(...a); }
-async function quickAct(...a) { await needChunk('s_platform'); return quickAct(...a); }
-async function pcSave(...a) { await needChunk('s_platform'); return pcSave(...a); }
-async function siteDefaults(...a) { await needChunk('s_platform'); return siteDefaults(...a); }
 async function pStorage(...a) { await needChunk('s_platform'); return pStorage(...a); }
+async function pcSave(...a) { await needChunk('s_platform'); return pcSave(...a); }
+async function platGroupCard(...a) { await needChunk('s_platform'); return platGroupCard(...a); }
+async function quickAct(...a) { await needChunk('s_platform'); return quickAct(...a); }
+async function siteDefaults(...a) { await needChunk('s_platform'); return siteDefaults(...a); }
 async function srvErrBox(...a) { await needChunk('s_platform'); return srvErrBox(...a); }
 
 'use strict';
@@ -9869,9 +9869,9 @@ if (ids.length) { await db.rpc('member_branches_set', Object.assign({ p_branches
 else { await db.rpc('member_branch_strict_set', Object.assign({ p_on: false }, at)); await db.rpc('member_branches_set', Object.assign({ p_branches: [] }, at)); }
 toast(tr('تم الحفظ')); route(); } });
 }
-async function dsrTool(...a) { await needChunk('s_settings2'); return dsrTool(...a); }
-async function bulkLogins(...a) { await needChunk('s_settings2'); return bulkLogins(...a); }
 async function branchStrict(...a) { await needChunk('s_settings2'); return branchStrict(...a); }
+async function bulkLogins(...a) { await needChunk('s_settings2'); return bulkLogins(...a); }
+async function dsrTool(...a) { await needChunk('s_settings2'); return dsrTool(...a); }
 
 'use strict';
 
@@ -10364,10 +10364,10 @@ const jlBrSel = (jb, v) => jb.list.length ? `<select data-br style="min-width:12
 const jlBrRead = el => { const x = el && el.querySelector('[data-br]'); return x ? (x.value || null) : undefined; };
 async function switchCompany(id, hash) { S.cid = id; LS.set('waad.cid', id); cache.branches = null; history.replaceState(null, '', hash || '#/home'); await boot(); }
 VIEWS['#/branches'] = lazyView('s_branches', '#/branches');
-async function jlBranches(...a) { await needChunk('s_branches'); return jlBranches(...a); }
 async function empBranchField(...a) { await needChunk('s_branches'); return empBranchField(...a); }
-async function ownedCard(...a) { await needChunk('s_branches'); return ownedCard(...a); }
 async function groupCard(...a) { await needChunk('s_branches'); return groupCard(...a); }
+async function jlBranches(...a) { await needChunk('s_branches'); return jlBranches(...a); }
+async function ownedCard(...a) { await needChunk('s_branches'); return ownedCard(...a); }
 
 'use strict';
  
@@ -10543,10 +10543,10 @@ VIEWS['#/announcements'] = lazyView('s_engage', '#/announcements');
 VIEWS['#/surveys'] = lazyView('s_engage', '#/surveys');
 VIEWS['#/expensepolicy'] = lazyView('s_engage', '#/expensepolicy');
 VIEWS['#/workforce'] = lazyView('s_engage', '#/workforce');
-async function feedbackAsk(...a) { await needChunk('s_engage'); return feedbackAsk(...a); }
-async function feedbackMine(...a) { await needChunk('s_engage'); return feedbackMine(...a); }
-async function feedbackBox(...a) { await needChunk('s_engage'); return feedbackBox(...a); }
 async function expenseInfo(...a) { await needChunk('s_engage'); return expenseInfo(...a); }
+async function feedbackAsk(...a) { await needChunk('s_engage'); return feedbackAsk(...a); }
+async function feedbackBox(...a) { await needChunk('s_engage'); return feedbackBox(...a); }
+async function feedbackMine(...a) { await needChunk('s_engage'); return feedbackMine(...a); }
 
 'use strict';
 VIEWS['#/permissions'] = lazyView('s_permissions', '#/permissions');
@@ -10716,9 +10716,9 @@ VIEWS['#/landed'] = lazyView('s_extras2', '#/landed');
 VIEWS['#/deferred'] = lazyView('s_extras2', '#/deferred');
 VIEWS['#/payrun'] = lazyView('s_extras2', '#/payrun');
 VIEWS['#/wht'] = lazyView('s_extras2', '#/wht');
-async function scorecardDialog(...a) { await needChunk('s_extras2'); return scorecardDialog(...a); }
-async function scoreCompare(...a) { await needChunk('s_extras2'); return scoreCompare(...a); }
 async function jdPrint(...a) { await needChunk('s_extras2'); return jdPrint(...a); }
+async function scoreCompare(...a) { await needChunk('s_extras2'); return scoreCompare(...a); }
+async function scorecardDialog(...a) { await needChunk('s_extras2'); return scorecardDialog(...a); }
 async function whtMonthView(...a) { await needChunk('s_extras2'); return whtMonthView(...a); }
 
 const KD_V = { teamwork: ['🤝', 'روح الفريق'], excellence: ['⭐', 'التميز'], help: ['🙌', 'المساعدة'], initiative: ['💡', 'المبادرة'], customer: ['😊', 'خدمة العملاء'], integrity: ['🛡️', 'النزاهة'] };
@@ -10736,9 +10736,9 @@ VIEWS['#/competencies'] = lazyView('s_extras3', '#/competencies');
 VIEWS['#/succession'] = lazyView('s_extras3', '#/succession');
 VIEWS['#/payequity'] = lazyView('s_extras3', '#/payequity');
 VIEWS['#/kudos'] = lazyView('s_extras3', '#/kudos');
-async function webhooksCard(...a) { await needChunk('s_extras3'); return webhooksCard(...a); }
 async function loyaltyCard(...a) { await needChunk('s_extras3'); return loyaltyCard(...a); }
 async function posLoyalty(...a) { await needChunk('s_extras3'); return posLoyalty(...a); }
+async function webhooksCard(...a) { await needChunk('s_extras3'); return webhooksCard(...a); }
 
 const NB = { '3-3': ['نجم المستقبل', 'جهّزه للترقية والإحلال'], '2-3': ['إمكانات عالية', 'حدّد له تحديات أكبر'], '1-3': ['إمكانات غير مستغلة', 'افهم سبب ضعف الأداء ووجّهه'],
 '3-2': ['أداء عالٍ', 'وسّع مسؤولياته تدريجيا'], '2-2': ['ركيزة أساسية', 'حافظ عليه وطوّره'], '1-2': ['أداء غير ثابت', 'خطة تحسين ومتابعة'],
@@ -10775,8 +10775,8 @@ VIEWS['#/careerpaths'] = lazyView('s_hr3', '#/careerpaths');
 VIEWS['#/courses'] = lazyView('s_hr3', '#/courses');
 VIEWS['#/leaveprov'] = lazyView('s_hr3', '#/leaveprov');
 VIEWS['#/otbudget'] = lazyView('s_hr3', '#/otbudget');
-async function tripOptsBox(...a) { await needChunk('s_hr3'); return tripOptsBox(...a); }
 async function crsTake(...a) { await needChunk('s_hr3'); return crsTake(...a); }
+async function tripOptsBox(...a) { await needChunk('s_hr3'); return tripOptsBox(...a); }
 
 const weekSunday = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.toISOString().slice(0, 10); };
 const dayAdd = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -11003,9 +11003,9 @@ return `<div class="card"><h2>${esc(tr('المسار الحرج'))} <span class=
 }
 VIEWS['#/sitereqs'] = lazyView('s_contracting', '#/sitereqs');
 VIEWS['#/housing'] = lazyView('s_contracting', '#/housing');
-async function projectSubsTab(...a) { await needChunk('s_contracting'); return projectSubsTab(...a); }
-async function projectSiteTab(...a) { await needChunk('s_contracting'); return projectSiteTab(...a); }
 async function projectHandoverTab(...a) { await needChunk('s_contracting'); return projectHandoverTab(...a); }
+async function projectSiteTab(...a) { await needChunk('s_contracting'); return projectSiteTab(...a); }
+async function projectSubsTab(...a) { await needChunk('s_contracting'); return projectSubsTab(...a); }
 
 
 
@@ -11036,8 +11036,8 @@ if (typeof module !== 'undefined') module.exports = { HSG, PTW };
 
 
 VIEWS['#/permits'] = lazyView('s_sitework', '#/permits');
-async function prjPermitsTab(...a) { await needChunk('s_sitework'); return prjPermitsTab(...a); }
 async function prjHousingTab(...a) { await needChunk('s_sitework'); return prjHousingTab(...a); }
+async function prjPermitsTab(...a) { await needChunk('s_sitework'); return prjPermitsTab(...a); }
 
 'use strict';
 
@@ -11360,8 +11360,8 @@ VIEWS['#/bins'] = lazyView('s_extras5', '#/bins');
 VIEWS['#/picking'] = lazyView('s_extras5', '#/picking');
 VIEWS['#/reqforms'] = lazyView('s_extras5', '#/reqforms');
 VIEWS['#/mydash'] = lazyView('s_extras5', '#/mydash');
-async function rfButton(...a) { await needChunk('s_extras5'); return rfButton(...a); }
 async function rfAnswers(...a) { await needChunk('s_extras5'); return rfAnswers(...a); }
+async function rfButton(...a) { await needChunk('s_extras5'); return rfButton(...a); }
 async function supportMailDialog(...a) { await needChunk('s_extras5'); return supportMailDialog(...a); }
 
 const FJ_S = { scheduled: ['مجدولة', 'info'], on_way: ['في الطريق', 'wait'], started: ['بدأت', 'wait'], done: ['أُنجزت', 'ok'], failed: ['تعذرت', 'bad'], cancelled: ['ملغاة', ''] };
@@ -11492,8 +11492,8 @@ VIEWS['#/cscontracts'] = lazyView('s_cs', '#/cscontracts');
 VIEWS['#/complaints'] = lazyView('s_cs', '#/complaints');
 VIEWS['#/csdash'] = lazyView('s_cs', '#/csdash');
 VIEWS['#/cssetup'] = lazyView('s_cs', '#/cssetup');
-async function portalTicketsBox(...a) { await needChunk('s_cs'); return portalTicketsBox(...a); }
 async function csContractsView(...a) { await needChunk('s_cs'); return csContractsView(...a); }
+async function portalTicketsBox(...a) { await needChunk('s_cs'); return portalTicketsBox(...a); }
 
 'use strict';
 const IT_SECK = { phishing: 'تصيد احتيالي', malware: 'برمجية خبيثة', ransomware: 'فدية', data_breach: 'تسرب بيانات', unauthorized: 'دخول غير مصرح', dos: 'تعطيل الخدمة', lost_device: 'جهاز مفقود أو مسروق', insider: 'إساءة استخدام داخلية', other: 'أخرى' };
@@ -12026,11 +12026,11 @@ r.forEach(x => add(x.lure, '#/ph/' + x.token, { at: x.at }));
 }
 VIEWS['#/phish'] = lazyView('s_it_more', '#/phish');
 VIEWS['#/ph'] = lazyView('s_it_more', '#/ph');
+async function itAccessTab(...a) { await needChunk('s_it_more'); return itAccessTab(...a); }
 async function itAssetView(...a) { await needChunk('s_it_more'); return itAssetView(...a); }
+async function itChangesTab(...a) { await needChunk('s_it_more'); return itChangesTab(...a); }
 async function itReceivePo(...a) { await needChunk('s_it_more'); return itReceivePo(...a); }
 async function itSoftwareTab(...a) { await needChunk('s_it_more'); return itSoftwareTab(...a); }
-async function itAccessTab(...a) { await needChunk('s_it_more'); return itAccessTab(...a); }
-async function itChangesTab(...a) { await needChunk('s_it_more'); return itChangesTab(...a); }
 async function itTeamTab(...a) { await needChunk('s_it_more'); return itTeamTab(...a); }
 async function sodCard(...a) { await needChunk('s_it_more'); return sodCard(...a); }
 
@@ -12306,12 +12306,12 @@ if ($('#lcclose', d)) $('#lcclose', d).onclick = async () => { try { await db.rp
 return d;
 }
 if (!ADMIN) setInterval(() => { lawCallCheck().catch(() => {}); }, 6000);
-async function lawCallStart(...a) { await needChunk('s_lawfirm'); return lawCallStart(...a); }
-async function lawCallCheck(...a) { await needChunk('s_lawfirm'); return lawCallCheck(...a); }
-async function firmTeam(...a) { await needChunk('s_lawfirm'); return firmTeam(...a); }
-async function firmProfile(...a) { await needChunk('s_lawfirm'); return firmProfile(...a); }
 async function firmInbox(...a) { await needChunk('s_lawfirm'); return firmInbox(...a); }
 async function firmMakeAccount(...a) { await needChunk('s_lawfirm'); return firmMakeAccount(...a); }
+async function firmProfile(...a) { await needChunk('s_lawfirm'); return firmProfile(...a); }
+async function firmTeam(...a) { await needChunk('s_lawfirm'); return firmTeam(...a); }
+async function lawCallCheck(...a) { await needChunk('s_lawfirm'); return lawCallCheck(...a); }
+async function lawCallStart(...a) { await needChunk('s_lawfirm'); return lawCallStart(...a); }
 
 'use strict';
 
@@ -12734,16 +12734,16 @@ if (pb.length) add(pb.length + ' ' + tr('قضايا تعتمد على وكالة
 if (al.tasks_late) add(al.tasks_late + ' ' + tr('مهام مسائل قانونية متأخرة'), '#/legal?t=matters', { hot: 1 });
 if (al.docs_review) add(al.docs_review + ' ' + tr('مستندات معدلة بانتظار المراجعة القانونية'), '#/legal?t=templates', { hot: 1 });
 }
-async function legalPeople(...a) { await needChunk('s_legal2'); return legalPeople(...a); }
-async function legalCaseExtras(...a) { await needChunk('s_legal2'); return legalCaseExtras(...a); }
-async function legalPoaExtras(...a) { await needChunk('s_legal2'); return legalPoaExtras(...a); }
 async function agNegotiation(...a) { await needChunk('s_legal2'); return agNegotiation(...a); }
-async function myLegalExtras(...a) { await needChunk('s_legal2'); return myLegalExtras(...a); }
+async function entityEvents(...a) { await needChunk('s_legal2'); return entityEvents(...a); }
+async function entityPeople(...a) { await needChunk('s_legal2'); return entityPeople(...a); }
+async function legalCaseExtras(...a) { await needChunk('s_legal2'); return legalCaseExtras(...a); }
+async function legalPeople(...a) { await needChunk('s_legal2'); return legalPeople(...a); }
+async function legalPoaExtras(...a) { await needChunk('s_legal2'); return legalPoaExtras(...a); }
 async function matterTasks(...a) { await needChunk('s_legal2'); return matterTasks(...a); }
 async function matterTime(...a) { await needChunk('s_legal2'); return matterTime(...a); }
+async function myLegalExtras(...a) { await needChunk('s_legal2'); return myLegalExtras(...a); }
 async function poaUsesBox(...a) { await needChunk('s_legal2'); return poaUsesBox(...a); }
-async function entityPeople(...a) { await needChunk('s_legal2'); return entityPeople(...a); }
-async function entityEvents(...a) { await needChunk('s_legal2'); return entityEvents(...a); }
 
 'use strict';
 const RN_WHY = { price: 'السعر', not_used: 'لم نستخدمه بما يكفي', missing: 'تنقصه ميزة نحتاجها', hard: 'صعب الاستخدام', support: 'الدعم', moved: 'انتقلنا إلى نظام آخر', closed: 'أوقفنا النشاط', other: 'سبب آخر' };
@@ -13491,17 +13491,17 @@ minutesBind(box, '[data-gpma]', 'gpma', ms.map(m => Object.assign({ me: o.member
 VIEWS['#/grc'] = lazyView('s_grc', '#/grc');
 VIEWS['#/iaudit'] = lazyView('s_grc', '#/iaudit');
 VIEWS['#/mygrc'] = lazyView('s_grc', '#/mygrc');
-async function policyAckDo(...a) { await needChunk('s_grc'); return policyAckDo(...a); }
-async function policyHistoryDlg(...a) { await needChunk('s_grc'); return policyHistoryDlg(...a); }
-async function policySettingsDlg(...a) { await needChunk('s_grc'); return policySettingsDlg(...a); }
-async function policyDraftsDlg(...a) { await needChunk('s_grc'); return policyDraftsDlg(...a); }
-async function policyExceptionsDlg(...a) { await needChunk('s_grc'); return policyExceptionsDlg(...a); }
-async function govMinutesTab(...a) { await needChunk('s_grc'); return govMinutesTab(...a); }
-async function govCalendarTab(...a) { await needChunk('s_grc'); return govCalendarTab(...a); }
 async function boardMinutesCard(...a) { await needChunk('s_grc'); return boardMinutesCard(...a); }
-async function wbClean(...a) { await needChunk('s_grc'); return wbClean(...a); }
+async function govCalendarTab(...a) { await needChunk('s_grc'); return govCalendarTab(...a); }
+async function govMinutesTab(...a) { await needChunk('s_grc'); return govMinutesTab(...a); }
 async function grcCaseDlg(...a) { await needChunk('s_grc'); return grcCaseDlg(...a); }
 async function grcEvidenceGet(...a) { await needChunk('s_grc'); return grcEvidenceGet(...a); }
+async function policyAckDo(...a) { await needChunk('s_grc'); return policyAckDo(...a); }
+async function policyDraftsDlg(...a) { await needChunk('s_grc'); return policyDraftsDlg(...a); }
+async function policyExceptionsDlg(...a) { await needChunk('s_grc'); return policyExceptionsDlg(...a); }
+async function policyHistoryDlg(...a) { await needChunk('s_grc'); return policyHistoryDlg(...a); }
+async function policySettingsDlg(...a) { await needChunk('s_grc'); return policySettingsDlg(...a); }
+async function wbClean(...a) { await needChunk('s_grc'); return wbClean(...a); }
 
 'use strict';
 const govW = () => S.ta ? !!S.ta.gov_w : govTeam();
@@ -13570,16 +13570,16 @@ try { o = await db.rpc('gov_disc_public', { p_token: token }); } catch (e) { box
 box.innerHTML = `<div class="phead"><div><h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('سجل إفصاحات المجلس والإدارة التنفيذية'))} <span class="num">${o.year}</span></div></div></div><div class="card">${discTable(o.rows)}</div><p class="small muted" style="text-align:center">${esc(tr('ينتهي الرابط'))} <span class="num">${dt16(o.expires)}</span> · ${esc(tr('نظام وعد'))}</p>`;
 }
 async function areaLog(...a) { await needChunk('s_gov7'); return areaLog(...a); }
-async function minutesVersion(...a) { await needChunk('s_gov7'); return minutesVersion(...a); }
-async function gpBytes(...a) { await needChunk('s_gov7'); return gpBytes(...a); }
-async function govMeetingFile(...a) { await needChunk('s_gov7'); return govMeetingFile(...a); }
-async function govVotesDlg(...a) { await needChunk('s_gov7'); return govVotesDlg(...a); }
-async function govMemberFile(...a) { await needChunk('s_gov7'); return govMemberFile(...a); }
-async function govDiscCard(...a) { await needChunk('s_gov7'); return govDiscCard(...a); }
-async function sharesTab(...a) { await needChunk('s_gov7'); return sharesTab(...a); }
 async function boardInvites(...a) { await needChunk('s_gov7'); return boardInvites(...a); }
 async function docPages(...a) { await needChunk('s_gov7'); return docPages(...a); }
+async function govDiscCard(...a) { await needChunk('s_gov7'); return govDiscCard(...a); }
+async function govMeetingFile(...a) { await needChunk('s_gov7'); return govMeetingFile(...a); }
+async function govMemberFile(...a) { await needChunk('s_gov7'); return govMemberFile(...a); }
+async function govVotesDlg(...a) { await needChunk('s_gov7'); return govVotesDlg(...a); }
+async function gpBytes(...a) { await needChunk('s_gov7'); return gpBytes(...a); }
+async function minutesVersion(...a) { await needChunk('s_gov7'); return minutesVersion(...a); }
 async function packBuild(...a) { await needChunk('s_gov7'); return packBuild(...a); }
+async function sharesTab(...a) { await needChunk('s_gov7'); return sharesTab(...a); }
 
 'use strict';
 
@@ -13703,11 +13703,11 @@ S.count8 = r.counts || 0; S.cert8 = r.certs || 0;
 a(r.counts, 'جرد مطلوب منك', '#/mycount', 1); a(r.certs, 'شهادات إنجاز تنتظر تحققك', '#/servcerts', 1); a(r.transit, 'تحويلات في الطريق إلى مستودعك', '#/transfers?f=transit', r.transit_late); a(r.counted, 'جرد ينتظر مراجعة الفروقات', '#/counts', 1);
 a(r.recalls, 'استدعاءات منتجات مفتوحة', '#/trace?t=recall', 1); a(r.holds, 'كميات محجوزة للجودة', '#/holds'); a(r.lc, 'اعتمادات مستندية يقترب موعدها', can('je') || can('reports') ? '#/treasury' : '#/porders', 1); a(r.breakdowns, 'أعطال تنتظر الإصلاح', '#/breakdowns', 1);
 }
-async function supSet(...a) { await needChunk('s_supply8'); return supSet(...a); }
-async function partyAddresses(...a) { await needChunk('s_supply8'); return partyAddresses(...a); }
 async function docAddress(...a) { await needChunk('s_supply8'); return docAddress(...a); }
 async function holdForm(...a) { await needChunk('s_supply8'); return holdForm(...a); }
 async function ipSearch(...a) { await needChunk('s_supply8'); return ipSearch(...a); }
+async function partyAddresses(...a) { await needChunk('s_supply8'); return partyAddresses(...a); }
+async function supSet(...a) { await needChunk('s_supply8'); return supSet(...a); }
 
 VIEWS['#/stockset'] = lazyView('v_supplyv', '#/stockset');
 VIEWS['#/trace'] = lazyView('v_supplyv', '#/trace');
@@ -13765,10 +13765,10 @@ if (typeof module !== 'undefined') module.exports = SCM;
 
 'use strict';
 const SN_INC = () => SCM.INCOTERMS.map(([c, t]) => [c, c + ' · ' + tr(t)]);
-async function poSupplyNew(...a) { await needChunk('s_supplynw'); return poSupplyNew(...a); }
-async function soSupplyNew(...a) { await needChunk('s_supplynw'); return soSupplyNew(...a); }
-async function snBuyDlg(...a) { await needChunk('s_supplynw'); return snBuyDlg(...a); }
 async function countApprBox(...a) { await needChunk('s_supplynw'); return countApprBox(...a); }
+async function poSupplyNew(...a) { await needChunk('s_supplynw'); return poSupplyNew(...a); }
+async function snBuyDlg(...a) { await needChunk('s_supplynw'); return snBuyDlg(...a); }
+async function soSupplyNew(...a) { await needChunk('s_supplynw'); return soSupplyNew(...a); }
 
 VIEWS['#/seasons'] = lazyView('v_supplynv', '#/seasons');
 VIEWS['#/fcacc'] = lazyView('v_supplynv', '#/fcacc');
@@ -14021,11 +14021,11 @@ const b = $('#' + bid, page); if (!b) return;
 b.onclick = () => busy(b, async () => { try { const row = {}; $$('[data-uses]', page).forEach(c => row['uses_' + c.dataset.uses] = c.checked); Object.assign(row, more ? more() : {});
 await db.upd('companies', { id: 'eq.' + S.cid }, row); await loadContext(); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } });
 }
-async function salesSet(...a) { await needChunk('s_sales9'); return salesSet(...a); }
 async function creditPanel(...a) { await needChunk('s_sales9'); return creditPanel(...a); }
-async function pagedExport(...a) { await needChunk('s_sales9'); return pagedExport(...a); }
 async function crmDupesDlg(...a) { await needChunk('s_sales9'); return crmDupesDlg(...a); }
+async function pagedExport(...a) { await needChunk('s_sales9'); return pagedExport(...a); }
 async function posReturnDlg(...a) { await needChunk('s_sales9'); return posReturnDlg(...a); }
+async function salesSet(...a) { await needChunk('s_sales9'); return salesSet(...a); }
 
 VIEWS['#/salesset'] = lazyView('v_salesv', '#/salesset');
 VIEWS['#/creditlog'] = lazyView('v_salesv', '#/creditlog');
@@ -14345,12 +14345,12 @@ const bo = await safe(db.rpc('backorder_list', { p_company: S.cid })); cache.snb
 }
 if (cache.snbo && cache.snbo.cid === S.cid && cache.snbo.n) add(cache.snbo.n + ' ' + tr('طلبات مؤجلة صارت جاهزة للتسليم'), '#/backorders');
 }
-async function snPeople(...a) { await needChunk('s_salesnw'); return snPeople(...a); }
-async function partyContacts(...a) { await needChunk('s_salesnw'); return partyContacts(...a); }
-async function custGroupDlg(...a) { await needChunk('s_salesnw'); return custGroupDlg(...a); }
 async function custFile10(...a) { await needChunk('s_salesnw'); return custFile10(...a); }
-async function snLineDlg(...a) { await needChunk('s_salesnw'); return snLineDlg(...a); }
+async function custGroupDlg(...a) { await needChunk('s_salesnw'); return custGroupDlg(...a); }
+async function partyContacts(...a) { await needChunk('s_salesnw'); return partyContacts(...a); }
 async function snItemPicked(...a) { await needChunk('s_salesnw'); return snItemPicked(...a); }
+async function snLineDlg(...a) { await needChunk('s_salesnw'); return snLineDlg(...a); }
+async function snPeople(...a) { await needChunk('s_salesnw'); return snPeople(...a); }
 async function snPriceWarn(...a) { await needChunk('s_salesnw'); return snPriceWarn(...a); }
 async function soView10(...a) { await needChunk('s_salesnw'); return soView10(...a); }
 
@@ -14807,11 +14807,11 @@ if (!(S.company || {}).pos_offline || !f74OffCan()) return;
 const xs = await safe(db.rpc('pos_offline_review', { p_company: S.cid })); if (xs && xs.length) add(xs.length + ' ' + tr('مبيعات دون اتصال تنتظر المراجعة'), '#/offline', { hot: 1 });
 }
 const f74PettyOn = c => c.vat_on ? `<div class="small muted">${esc(tr('قُيّدت في'))} ${fdate(c.vat_on)}</div>` : '';
+async function f74AssetBox(...a) { await needChunk('s_fin74'); return f74AssetBox(...a); }
+async function f74Many(...a) { await needChunk('s_fin74'); return f74Many(...a); }
+async function f74Matched(...a) { await needChunk('s_fin74'); return f74Matched(...a); }
 async function f74OffList(...a) { await needChunk('s_fin74'); return f74OffList(...a); }
 async function f74Petty(...a) { await needChunk('s_fin74'); return f74Petty(...a); }
-async function f74AssetBox(...a) { await needChunk('s_fin74'); return f74AssetBox(...a); }
-async function f74Matched(...a) { await needChunk('s_fin74'); return f74Matched(...a); }
-async function f74Many(...a) { await needChunk('s_fin74'); return f74Many(...a); }
 
 
 
@@ -14937,11 +14937,11 @@ const mfxSnBox = (item, set) => set.has(item) ? `<textarea data-sn="${item}" row
 function mfxSnRead(d) { const o = {}; $$('[data-sn]', d).forEach(t => { const v = SFX.snParse(t.value); if (v.length) o[t.dataset.sn] = v; }); return Object.keys(o).length ? o : null; }
 async function icCnList(...a) { await needChunk('s_salesfix'); return icCnList(...a); }
 async function icCnView(...a) { await needChunk('s_salesfix'); return icCnView(...a); }
-async function shopPayCard(...a) { await needChunk('s_salesfix'); return shopPayCard(...a); }
-async function svSnapCard(...a) { await needChunk('s_salesfix'); return svSnapCard(...a); }
-async function snTraceTab(...a) { await needChunk('s_salesfix'); return snTraceTab(...a); }
 async function mfxSnPrep(...a) { await needChunk('s_salesfix'); return mfxSnPrep(...a); }
 async function posWhField(...a) { await needChunk('s_salesfix'); return posWhField(...a); }
+async function shopPayCard(...a) { await needChunk('s_salesfix'); return shopPayCard(...a); }
+async function snTraceTab(...a) { await needChunk('s_salesfix'); return snTraceTab(...a); }
+async function svSnapCard(...a) { await needChunk('s_salesfix'); return svSnapCard(...a); }
 
 'use strict';
 
@@ -15268,14 +15268,14 @@ if (r.no_handler) add(tr('قناة البلاغات بلا معالج مستقل
 VIEWS['#/kpis'] = lazyView('s_grc7', '#/kpis');
 VIEWS['#/exec'] = lazyView('s_grc7', '#/exec');
 VIEWS['#/quality7'] = lazyView('s_grc7', '#/quality7');
-async function kriHistory(...a) { await needChunk('s_grc7'); return kriHistory(...a); }
-async function riskExtras(...a) { await needChunk('s_grc7'); return riskExtras(...a); }
-async function drawsCard(...a) { await needChunk('s_grc7'); return drawsCard(...a); }
 async function auditTime(...a) { await needChunk('s_grc7'); return auditTime(...a); }
 async function capaTicket(...a) { await needChunk('s_grc7'); return capaTicket(...a); }
-async function policyDocDlg(...a) { await needChunk('s_grc7'); return policyDocDlg(...a); }
-async function myGrc7(...a) { await needChunk('s_grc7'); return myGrc7(...a); }
+async function drawsCard(...a) { await needChunk('s_grc7'); return drawsCard(...a); }
 async function gov7Settings(...a) { await needChunk('s_grc7'); return gov7Settings(...a); }
+async function kriHistory(...a) { await needChunk('s_grc7'); return kriHistory(...a); }
+async function myGrc7(...a) { await needChunk('s_grc7'); return myGrc7(...a); }
+async function policyDocDlg(...a) { await needChunk('s_grc7'); return policyDocDlg(...a); }
+async function riskExtras(...a) { await needChunk('s_grc7'); return riskExtras(...a); }
 
 'use strict';
 
@@ -15358,11 +15358,11 @@ a('indep_due', 'أعضاء مستقلون لم تُقيّم استقلاليته
 }
 VIEWS['#/boardpay'] = lazyView('s_gov27', '#/boardpay');
 VIEWS['#/strategy'] = lazyView('s_gov27', '#/strategy');
-async function govIndepDlg(...a) { await needChunk('s_gov27'); return govIndepDlg(...a); }
 async function gov27Tab(...a) { await needChunk('s_gov27'); return gov27Tab(...a); }
-async function myInitCard(...a) { await needChunk('s_gov27'); return myInitCard(...a); }
+async function govIndepDlg(...a) { await needChunk('s_gov27'); return govIndepDlg(...a); }
 async function govNotifyDlg(...a) { await needChunk('s_gov27'); return govNotifyDlg(...a); }
 async function govShareCall(...a) { await needChunk('s_gov27'); return govShareCall(...a); }
+async function myInitCard(...a) { await needChunk('s_gov27'); return myInitCard(...a); }
 
 
 
@@ -15556,8 +15556,8 @@ $('#kbp', d).onclick = () => plPrint($('#kbv', d), k.no + ' · ' + k.title);
 VIEWS['#/resbook'] = lazyView('s_pl22', '#/resbook');
 VIEWS['#/myideas'] = lazyView('s_pl22', '#/myideas');
 VIEWS['#/rd'] = lazyView('s_pl22', '#/rd');
-async function prjTabY(...a) { await needChunk('s_pl22'); return prjTabY(...a); }
 async function lgRefs(...a) { await needChunk('s_pl22'); return lgRefs(...a); }
+async function prjTabY(...a) { await needChunk('s_pl22'); return prjTabY(...a); }
 
 'use strict';
 const b64Save = (f) => { const bin = atob(f.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); govSave(u, f.name, f.mime); };
@@ -16159,8 +16159,8 @@ box.innerHTML = `<div class="subbar warn" role="status"><span><b>${esc(tr('نس�
 $('#sbback', box).onclick = () => switchCompany(S.company.sandbox_of, '#/home');
 }
 VIEWS['#/fit'] = lazyView('s_fit', '#/fit');
-async function fitSteps(...a) { await needChunk('s_fit'); return fitSteps(...a); }
 async function fitCard(...a) { await needChunk('s_fit'); return fitCard(...a); }
+async function fitSteps(...a) { await needChunk('s_fit'); return fitSteps(...a); }
 
 'use strict';
 
@@ -16406,11 +16406,11 @@ VIEWS['#/invwd'] = lazyView('s_extras8', '#/invwd');
 VIEWS['#/commissions'] = lazyView('s_extras8', '#/commissions');
 VIEWS['#/supscore'] = lazyView('s_extras8', '#/supscore');
 VIEWS['#/mybooks'] = lazyView('s_extras8', '#/mybooks');
-async function stockReservedMap(...a) { await needChunk('s_extras8'); return stockReservedMap(...a); }
-async function orderOverAvailable(...a) { await needChunk('s_extras8'); return orderOverAvailable(...a); }
 async function auditorAccessCard(...a) { await needChunk('s_extras8'); return auditorAccessCard(...a); }
-async function referenceCard(...a) { await needChunk('s_extras8'); return referenceCard(...a); }
 async function exportRequestsCard(...a) { await needChunk('s_extras8'); return exportRequestsCard(...a); }
+async function orderOverAvailable(...a) { await needChunk('s_extras8'); return orderOverAvailable(...a); }
+async function referenceCard(...a) { await needChunk('s_extras8'); return referenceCard(...a); }
+async function stockReservedMap(...a) { await needChunk('s_extras8'); return stockReservedMap(...a); }
 
 const dimsOn = () => (S.dims || []).filter(d => d.active && d.values.some(v => v.active));
 const dimName = d => (LANG === 'en' && d.name_en) || uN(d.name);
@@ -16654,8 +16654,8 @@ VIEWS['#/subscriptions'] = lazyView('s_finsales', '#/subscriptions');
 VIEWS['#/bookings'] = lazyView('s_finsales', '#/bookings');
 VIEWS['#/forecast'] = lazyView('s_finsales', '#/forecast');
 VIEWS['#/mydeliveries'] = lazyView('s_finsales', '#/mydeliveries');
-async function salesFcView(...a) { await needChunk('s_finsales'); return salesFcView(...a); }
 async function dnDeliveryBox(...a) { await needChunk('s_finsales'); return dnDeliveryBox(...a); }
+async function salesFcView(...a) { await needChunk('s_finsales'); return salesFcView(...a); }
 
 
 VIEWS['#/demand'] = lazyView('s_ops', '#/demand');
@@ -16776,8 +16776,8 @@ VIEWS['#/supplyreq'] = lazyView('s_admin8', '#/supplyreq');
 VIEWS['#/secinc'] = lazyView('s_admin8', '#/secinc');
 VIEWS['#/circulars'] = lazyView('s_admin8', '#/circulars');
 VIEWS['#/myvehicle'] = lazyView('s_admin8', '#/myvehicle');
-async function annShow(...a) { await needChunk('s_admin8'); return annShow(...a); }
 async function agSla(...a) { await needChunk('s_admin8'); return agSla(...a); }
+async function annShow(...a) { await needChunk('s_admin8'); return annShow(...a); }
 
 
 
@@ -17307,8 +17307,8 @@ return `<div class="note warn"><b>${esc(tr('يتجاوز الموازنة'))}</b
 }
 VIEWS['#/zakat'] = lazyView('s_finance3', '#/zakat');
 VIEWS['#/facilities'] = lazyView('s_finance3', '#/facilities');
-async function zakatEstView(...a) { await needChunk('s_finance3'); return zakatEstView(...a); }
 async function vatDocs(...a) { await needChunk('s_finance3'); return vatDocs(...a); }
+async function zakatEstView(...a) { await needChunk('s_finance3'); return zakatEstView(...a); }
 
 'use strict';
 const fyEndM = () => n0((S.company || {}).fy_end_month) || 12;
@@ -17338,11 +17338,11 @@ const sum = {}; [...tree].reverse().forEach(c => { const s = sum[c.id] = sum[c.i
 if (c._d) { const p = sum[c.parent_id] = sum[c.parent_id] || {}; keys.forEach(k => { p[k] = r2(n0(p[k]) + s[k]); }); } });
 return sum;
 }
-async function zatcaXmlSave(...a) { await needChunk('s_fingap2'); return zatcaXmlSave(...a); }
 async function acctMeta(...a) { await needChunk('s_fingap2'); return acctMeta(...a); }
-async function rpTrial(...a) { await needChunk('s_fingap2'); return rpTrial(...a); }
-async function rpLedger(...a) { await needChunk('s_fingap2'); return rpLedger(...a); }
 async function rpAging(...a) { await needChunk('s_fingap2'); return rpAging(...a); }
+async function rpLedger(...a) { await needChunk('s_fingap2'); return rpLedger(...a); }
+async function rpTrial(...a) { await needChunk('s_fingap2'); return rpTrial(...a); }
+async function zatcaXmlSave(...a) { await needChunk('s_fingap2'); return zatcaXmlSave(...a); }
 
 VIEWS['#/fs'] = lazyView('v_fingaps', '#/fs');
 VIEWS['#/eosprov'] = lazyView('v_fingaps', '#/eosprov');
@@ -17666,11 +17666,11 @@ VIEWS['#/pplan'] = lazyView('s_purchx', '#/pplan');
 VIEWS['#/spendx'] = lazyView('s_purchx', '#/spendx');
 VIEWS['#/purchmatrix'] = lazyView('s_purchx', '#/purchmatrix');
 VIEWS['#/catalog'] = lazyView('s_purchx', '#/catalog');
-async function tenderBox(...a) { await needChunk('s_purchx'); return tenderBox(...a); }
 async function poExtra(...a) { await needChunk('s_purchx'); return poExtra(...a); }
-async function supRecords(...a) { await needChunk('s_purchx'); return supRecords(...a); }
 async function supFileUp(...a) { await needChunk('s_purchx'); return supFileUp(...a); }
 async function supPortalDialog(...a) { await needChunk('s_purchx'); return supPortalDialog(...a); }
+async function supRecords(...a) { await needChunk('s_purchx'); return supRecords(...a); }
+async function tenderBox(...a) { await needChunk('s_purchx'); return tenderBox(...a); }
 
 
 
@@ -18298,12 +18298,12 @@ if ($('#slp')) { const pad = signPad($('#slp')); $('#slk').onclick = () => busy(
 try { await db.rpc('settle_link_sign', { p_token: token, p_name: n, p_signature: pad.png() }); slView(token); } catch (e) { toast(e.message); } }); }
 }
 EOS_REASONS.employer = 'إنهاء من صاحب العمل لسبب مشروع، ومنه الفصل مع المكافأة (م75)';   
-async function rstCheck(...a) { await needChunk('s_hrt75'); return rstCheck(...a); }
 async function lvcBox(...a) { await needChunk('s_hrt75'); return lvcBox(...a); }
 async function lvcPage(...a) { await needChunk('s_hrt75'); return lvcPage(...a); }
 async function nurMine(...a) { await needChunk('s_hrt75'); return nurMine(...a); }
 async function resignDeal(...a) { await needChunk('s_hrt75'); return resignDeal(...a); }
 async function resignDealSave(...a) { await needChunk('s_hrt75'); return resignDealSave(...a); }
+async function rstCheck(...a) { await needChunk('s_hrt75'); return rstCheck(...a); }
 async function tripsTaken(...a) { await needChunk('s_hrt75'); return tripsTaken(...a); }
 
 'use strict';
@@ -18370,12 +18370,12 @@ modal(tr('أجر الساعة'), `${field('كيف يُحسب أجر الساعة
     <p class="small">${esc(tr('يدخل في الإضافي وحسم التأخير ومقابل الإجازة التعويضية. مثال: أجره 3,000 ودوامه 4 ساعات، فأجر ساعته 12.50 بالخيار الأول و25 بالثاني.'))}</p>
     <p class="muted small">${esc(tr('المادة 107 توجب أجر الساعة مضافا إليه 50% من الأجر الأساسي، والمادة 27 من اللائحة تطبق ذلك على العامل لبعض الوقت، ولم نجد نصا رسميا يحدد المقسوم عليه. راجع مختصا إن كان لديك دوام جزئي. يسري على المسيرات غير المعتمدة والقادمة.'))}</p>`,
 { onOk: async f => { await db.rpc('hour_basis_set', { p_company: S.cid, p_mode: f.m }); await loadContext(); toast(tr('تم الحفظ. أعد احتساب المسير المسودة ليظهر أثره')); route(); } }); }
-async function s81Post(...a) { await needChunk('s_hrs81'); return s81Post(...a); }
 async function s81Approve(...a) { await needChunk('s_hrs81'); return s81Approve(...a); }
-async function s81Stale(...a) { await needChunk('s_hrs81'); return s81Stale(...a); }
-async function s81FineBack(...a) { await needChunk('s_hrs81'); return s81FineBack(...a); }
-async function s81Ready(...a) { await needChunk('s_hrs81'); return s81Ready(...a); }
 async function s81Cash(...a) { await needChunk('s_hrs81'); return s81Cash(...a); }
+async function s81FineBack(...a) { await needChunk('s_hrs81'); return s81FineBack(...a); }
+async function s81Post(...a) { await needChunk('s_hrs81'); return s81Post(...a); }
+async function s81Ready(...a) { await needChunk('s_hrs81'); return s81Ready(...a); }
+async function s81Stale(...a) { await needChunk('s_hrs81'); return s81Stale(...a); }
 
 'use strict';
 
@@ -18733,10 +18733,10 @@ anSave(pptxBlob(deck), name + '.pptx');
 VIEWS['#/roles'] = lazyView('s_plat_a', '#/roles');
 VIEWS['#/secaudit'] = lazyView('s_plat_a', '#/secaudit');
 VIEWS['#/notifprefs'] = lazyView('s_plat_a', '#/notifprefs');
-async function sensForm(...a) { await needChunk('s_plat_a'); return sensForm(...a); }
-async function reqAsksBind(...a) { await needChunk('s_plat_a'); return reqAsksBind(...a); }
 async function exportGate(...a) { await needChunk('s_plat_a'); return exportGate(...a); }
 async function notifPrefsLoad(...a) { await needChunk('s_plat_a'); return notifPrefsLoad(...a); }
+async function reqAsksBind(...a) { await needChunk('s_plat_a'); return reqAsksBind(...a); }
+async function sensForm(...a) { await needChunk('s_plat_a'); return sensForm(...a); }
 
 
 

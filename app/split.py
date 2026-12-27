@@ -158,5 +158,5 @@ def split(files, movable, first=()):
         screens = [VIEW.match(B[i]).group(1) for i in move if VIEW.match(B[i])]
         moved = ''.join(S[i] for i in move)
         if len(moved) < 6000: continue   # not worth a request
-        out[f] = (''.join(S[i] for i in range(len(S)) if i in keep), moved, screens, [n for n, i in stand.items() if i in move])
+        out[f] = (''.join(S[i] for i in range(len(S)) if i in keep), moved, screens, sorted(n for n, i in stand.items() if i in move))   # sorted: the same source always builds the same bytes
     return out
