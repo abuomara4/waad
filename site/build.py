@@ -156,17 +156,17 @@ def en_page(t):
         if v.split('#')[0].split('?')[0] in PAGE_NAMES or v.startswith('./'): return m.group(0)
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
-    return opt_en(t.replace('url(img/', 'url(../img/'))
+    return opt_en(t.replace('url(img/', 'url(../img/')).replace('placeholder="ابحث… / Search…"', 'placeholder="Search…"')
 
 # the main pages also in the workers' and investors' languages (owner 2026-12-13: «في السعودية مستثمرين ممكن يكون واحد من
 # هالجنسيات»): /ur/ /hi/ /tl/ /bn/ /zh/. Each Arabic/English pair shows the translation of its Arabic half (site/i18n/site_xl.json,
-# translated then reviewed independently); a text without one shows its English. The knowledge articles stay Arabic + English.
+# translated then reviewed independently); a text without one shows its English.
 import json as _json
 XL_LANGS = [('ur', 'اردو', 'rtl'), ('hi', 'हिन्दी', 'ltr'), ('tl', 'Filipino', 'ltr'), ('bn', 'বাংলা', 'ltr'), ('zh', '中文', 'ltr')]
 _xlp = os.path.join(D, 'i18n', 'site_xl.json')
 XL_SITE = _json.load(open(_xlp, encoding='utf-8')) if os.path.exists(_xlp) else {}
 for _c, _m in KSA.get('site_xl', {}).items(): XL_SITE.setdefault(_c, {}).update(_m)   # the in-Kingdom texts, only with the switch on
-XL_PAGES = {out for _, out, _, _ in PAGES if out not in KN and out != 'about.html'}
+XL_PAGES = {out for _, out, _, _ in PAGES}   # every page (owner 2026-12-27: «تكمل ترجمة جميع الموقع»)
 # the subdomain layout (www. / app. / admin.): the site's links to the system become its full address
 def abs_app(t):
     if SC['layout'] != 'subdomains': return t
@@ -183,10 +183,11 @@ def xl_alts(out):
     if out not in XL_PAGES: return ''
     u = lang_urls(out)
     return ''.join('<link rel="alternate" hreflang="%s" href="%s">\n' % ('fil' if c == 'tl' else c, u[c]) for c, _, _ in XL_LANGS)
-_PAIR = re.compile(r'(<span class="ar">(.*?)</span>(\s*)<span class="en")>(.*?)</span>', re.S)
+SEARCH_W = {'ur': 'تلاش کریں…', 'hi': 'खोजें…', 'tl': 'Maghanap…', 'bn': 'খুঁজুন…', 'zh': '搜索…'}
+_PAIR = re.compile(r'(<(span|p|div) class="ar"(?: [^>]*)?>(.*?)</\2>(\s*)<\2 class="en"(?: [^>]*)?)>(.*?)</\2>', re.S)
 def xl_text(t, code):
     d = XL_SITE.get(code, {})
-    t = _PAIR.sub(lambda m: '%s lang="%s">%s</span>' % (m.group(1), code, d.get(m.group(2).strip(), m.group(4))), t)
+    t = _PAIR.sub(lambda m: '%s lang="%s">%s</%s>' % (m.group(1), code, d.get(m.group(3).strip(), m.group(5)), m.group(2)), t)
     # pickers whose options carry both languages (data-ar / data-en): the English side becomes the translation
     t = re.sub(r'data-ar="([^"]*)" data-en="([^"]*)"', lambda m: 'data-ar="%s" data-en="%s"' % (m.group(1), _h.escape(_h.unescape(d.get(_h.unescape(m.group(1)).strip(), _h.unescape(m.group(2)))), quote=True)), t)
     return t
@@ -227,6 +228,8 @@ ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 for page, out, title, desc in PAGES:
     body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
     if page == 'accountants': body = apply_parts(body)
+    if page == 'tools': body += '\n<script>window.WAAD_GUIDES = %s;</script>' % _json.dumps({v[0]: k for k, v in knowledge.TOOL_FOR.items()})   # the guide of each calculator (printing it with its text)
+    if out.startswith('industry-'): body = body.replace('<section><div class="wrap">', '<section><div class="wrap">' + knowledge.PRINT_BTN, 1) if '<section><div class="wrap">' in body else body.replace('<div class="grid g2">', knowledge.PRINT_BTN + '<div class="grid g2">', 1)
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
     if 'type="number"' in body or 'NUMX' in body: body = '<script src="num.js"></script>\n' + body   # 0368: Arabic digits, ٫ and ٬ in the calculators, as in the system
     title = seo_title(page, out, title)
@@ -257,7 +260,12 @@ for page, out, title, desc in PAGES:
             # its own title and description: the translated heading and lead of the page
             h = re.search(r'<h1[^>]*>.*?<span class="en" lang="%s">(.*?)</span>' % code, tx, re.S)
             if h: tx = re.sub(r'<title>.*?</title>', lambda m: '<title>%s | Waad</title>' % _h.escape(_en_text(h.group(1))), tx, 1, re.S)
-            tx = hide(xl_page(tx, code))
+            # and its description: the translated lead under the heading
+            ds = re.search(r'class="phero".*?<p[^>]*>.*?<span class="en" lang="%s">(.*?)</span>' % code, tx, re.S)
+            if ds:
+                dt = _en_text(ds.group(1)); dt = dt if len(dt) <= 160 else dt[:157].rsplit(' ', 1)[0] + '…'
+                tx = re.sub(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"', lambda m: m.group(1) + _h.escape(dt, quote=True) + '"', tx)
+            tx = hide(xl_page(tx, code)).replace('placeholder="ابحث… / Search…" aria-label="search"', 'placeholder="%s" aria-label="%s"' % ((SEARCH_W[code],) * 2))
             assert not re.search(r'__[A-Z_]+__', tx), (code, out)
             os.makedirs(os.path.join(D, code), exist_ok=True)
             open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(tx))

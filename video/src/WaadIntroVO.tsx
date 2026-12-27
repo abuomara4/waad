@@ -8,16 +8,17 @@ import {COPY, type Lang} from './copy';
 import {LightSweep} from './parts';
 import {rtl} from './brand';
 import {CtaScene, FeatureScene, HookScene, IntroScene} from './Scenes';
-import {FULL, START} from './voTimes';
+import {CUT, FULL, OFFICES, OFFICES_LEN, SHIFT, START} from './voTimes';
 import {VO_XL} from './voXl';
 
-// the introduction to Waad with a narration timed to its scenes: the logo reveal, the promise, seven sections, then the offer.
+// the introduction to Waad with a narration timed to its scenes: the logo reveal, the promise, eight sections, then the offer.
 // Arabic: the owner's recording in one take (voTimes.ts). The other six languages (2026-12-13): one neural-voice file per sentence
 // (video/tts.py → public/vo-<lang>/<n>.wav and voXl.ts), laid end to end with a short pause, each scene timed to its sentence.
 export const FPS_VO = 30;
 const INTRO = 300, T_FADE = 15, T_CUT = 16, LEAD = 10, GAP = 0.45;
-// the seven sections the narration speaks about, in its order (the tour shows nine; legal and governance have no sentence)
-const VO_SHOTS = ['dash', 'payroll', 'compliance', 'invoice', 'reports', 'items', 'service'];
+// the eight sections the narration speaks about, in its order (the tour shows nine; legal and governance have no sentence)
+const VO_SHOTS = ['dash', 'payroll', 'compliance', 'invoice', 'reports', 'items', 'service', 'offices'];
+const LAST = VO_SHOTS.length + 1;   // the offer's sentence
 
 export const voTiming = (lang: Lang) => {
   let starts: number[], full: number;
@@ -27,9 +28,9 @@ export const voTiming = (lang: Lang) => {
     d.forEach(s => { starts.push(t); t += s + GAP; }); full = t - GAP;
   }
   const A = INTRO - T_FADE + LEAD;
-  const at = (k: number) => A + Math.round(starts[k] * FPS_VO) - LEAD;   // where the scene of sentence k (0 = promise … 8 = offer) starts
-  const MID = starts.slice(0, 8).map((_, k) => at(k + 1) - at(k) + T_CUT);
-  const CTA = Math.round((full - starts[8]) * FPS_VO) + LEAD + 60;
+  const at = (k: number) => A + Math.round(starts[k] * FPS_VO) - LEAD;   // where the scene of sentence k (0 = promise … LAST = offer) starts
+  const MID = starts.slice(0, LAST).map((_, k) => at(k + 1) - at(k) + T_CUT);
+  const CTA = Math.round((full - starts[LAST]) * FPS_VO) + LEAD + 60;
   const SCENES = [INTRO, MID[0], ...MID.slice(1), CTA];
   const TRANS = [T_FADE, ...new Array(SCENES.length - 2).fill(T_CUT)];
   const STARTS = SCENES.map((_, i) => SCENES.slice(0, i).reduce((a, b) => a + b, 0) - TRANS.slice(0, i).reduce((a, b) => a + b, 0));
@@ -73,9 +74,17 @@ export const WaadIntroVO: React.FC<{lang?: Lang}> = ({lang = 'ar'}) => {
 
       {lang === 'ar' || !VO_XL[lang] ? (
         // the owner's narration: one continuous recording
-        <Sequence name="narration" from={t.A} durationInFrames={Math.ceil(t.full * FPS_VO) + 6} layout="none">
-          <Audio src={staticFile('vo5/full.wav')} volume={1} />
-        </Sequence>
+        <>
+          <Sequence name="narration" from={t.A} durationInFrames={Math.round(CUT * FPS_VO)} layout="none">
+            <Audio src={staticFile('vo5/full.wav')} volume={1} />
+          </Sequence>
+          <Sequence name="narration offices" from={t.A + Math.round(OFFICES * FPS_VO)} durationInFrames={Math.ceil(OFFICES_LEN * FPS_VO) + 6} layout="none">
+            <Audio src={staticFile('vo6/offices.wav')} volume={0.82} />
+          </Sequence>
+          <Sequence name="narration offer" from={t.A + Math.round((CUT + SHIFT) * FPS_VO)} durationInFrames={Math.ceil((55.84 - CUT) * FPS_VO) + 6} layout="none">
+            <Audio src={staticFile('vo5/full.wav')} trimBefore={Math.round(CUT * FPS_VO)} volume={1} />
+          </Sequence>
+        </>
       ) : (
         VO_XL[lang].map((d, k) => (
           <Sequence key={`v${k}`} name={`narration ${k}`} from={t.A + Math.round(t.starts[k] * FPS_VO)} durationInFrames={Math.ceil(d * FPS_VO) + 6} layout="none">

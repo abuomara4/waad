@@ -133,6 +133,21 @@
      "گاہک کے دستخط کے ساتھ ٹیکنیشن کے دورے",
      "اندرونی چیٹ اور آن لائن اسٹور"
     ]
+   },
+   {
+    "shot": "offices",
+    "kicker": "پیشہ ورانہ دفاتر",
+    "title": "وکلا اور اکاؤنٹنگ دفاتر، Waad کے اندر",
+    "gold": [
+     "Waad",
+     "کے",
+     "اندر"
+    ],
+    "points": [
+     "دفتر کیا دیکھے، یہ آپ طے کرتے ہیں",
+     "دستاویزات، مجوزہ اندراجات اور پیغامات",
+     "دفتر نے جو کھولا، اس کا ریکارڈ"
+    ]
    }
   ],
   "numbers": [
@@ -292,6 +307,21 @@
      "ग्राहक के हस्ताक्षर के साथ तकनीशियन विज़िट",
      "आंतरिक चैट और ऑनलाइन स्टोर"
     ]
+   },
+   {
+    "shot": "offices",
+    "kicker": "पेशेवर कार्यालय",
+    "title": "क़ानूनी और लेखा कार्यालय, Waad के अंदर",
+    "gold": [
+     "Waad",
+     "के",
+     "अंदर"
+    ],
+    "points": [
+     "कार्यालय क्या देखे, यह आप तय करते हैं",
+     "दस्तावेज़, प्रस्तावित प्रविष्टियाँ और संदेश",
+     "कार्यालय ने जो खोला, उसका रिकॉर्ड"
+    ]
    }
   ],
   "numbers": [
@@ -449,6 +479,21 @@
      "Email at website chat, nagiging ticket",
      "Pagbisita ng technician na may pirma ng customer",
      "Internal chat at online store"
+    ]
+   },
+   {
+    "shot": "offices",
+    "kicker": "Mga propesyonal na opisina",
+    "title": "Mga opisina ng abogado at accounting, nasa loob ng Waad",
+    "gold": [
+     "loob",
+     "ng",
+     "Waad"
+    ],
+    "points": [
+     "Ikaw ang pumapayag sa makikita nila",
+     "Mga dokumento, mungkahing entry at mensahe",
+     "Tala ng lahat ng binuksan ng opisina"
     ]
    }
   ],
@@ -608,6 +653,20 @@
      "গ্রাহকের স্বাক্ষরসহ টেকনিশিয়ান ভিজিট",
      "অভ্যন্তরীণ চ্যাট ও অনলাইন স্টোর"
     ]
+   },
+   {
+    "shot": "offices",
+    "kicker": "পেশাদার অফিস",
+    "title": "আইন ও হিসাবরক্ষণ অফিস, Waad-এর ভেতরে",
+    "gold": [
+     "Waad-এর",
+     "ভেতরে"
+    ],
+    "points": [
+     "অফিস কী দেখবে তা আপনিই ঠিক করেন",
+     "নথি, প্রস্তাবিত এন্ট্রি ও বার্তা",
+     "অফিস যা খুলেছে তার রেকর্ড"
+    ]
    }
   ],
   "numbers": [
@@ -758,6 +817,19 @@
      "邮件与网站聊天自动转为工单",
      "技术人员上门，客户签字确认",
      "内部聊天与网上商店"
+    ]
+   },
+   {
+    "shot": "offices",
+    "kicker": "专业事务所",
+    "title": "律师和会计事务所，就在Waad里",
+    "gold": [
+     "就在Waad里"
+    ],
+    "points": [
+     "事务所能看什么由您同意",
+     "文件、建议分录和消息",
+     "事务所打开过的内容都有记录"
     ]
    }
   ],
