@@ -27737,6 +27737,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 محدد	fixed
 محدد المدة	Fixed-term
 محدد المدة أو غير محدد المدة	fixed-term or indefinite
+محدد مخفي لا يدخل في الإجراء	hidden ticks left out of the action
+محدد ومخفي	ticked and hidden
 محدود	Limited
 محدَّثة	Updated
 محسوب من رصيد الدفاتر بسعر اليوم	Worked out from the books' balance at today's rate
@@ -28755,6 +28757,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مطابقة كشف البنك	Bank statement matching
 مطابقة كشف المورد	Supplier statement reconciliation
 مطابقة كشف حساب المورد	Supplier statement reconciliation
+مطابقة للبحث من	matching the search, of
 مطابقة متوسطة	Medium match
 مطابقة متوسطة فأعلى	Medium match and above
 مطابقة منخفضة	Low match

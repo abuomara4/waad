@@ -105,7 +105,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       open(r, `<div class="fg">${field('ملاحظة (مطلوبة عند الرفض)', `<textarea id="apnote" rows="2" maxlength="1000"></textarea>`, 'wide')}</div><div class="row" style="gap:8px"><button type="button" class="btn pri" id="apok">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="apno">${esc(tr('رفض'))}</button></div>`); });
     // 0303: several documents at once (each decided on its own; one refused does not stop the rest)
     $$('[data-apsel]', box).forEach(c => c.addEventListener('click', ev => ev.stopPropagation()));
-    const sel = () => $$('[data-apsel]', box).filter(c => c.checked).map(c => c.dataset.apsel), cnt = () => { if ($('#apmn', box)) $('#apmn', box).textContent = sel().length ? tr('المحدد') + ': ' + sel().length : ''; };
+    const sel = () => $$('[data-apsel]', box).filter(c => c.checked && lfSeen(c)).map(c => c.dataset.apsel), cnt = () => { if ($('#apmn', box)) $('#apmn', box).textContent = sel().length ? tr('المحدد') + ': ' + sel().length : ''; };
     $$('[data-apsel]', box).forEach(c => c.addEventListener('change', cnt));
     if ($('#apall', box)) $('#apall', box).onchange = ev => { $$('[data-apsel]', box).forEach(c => c.checked = ev.target.checked); cnt(); };
     const many = async (ok, note) => { const ids = sel(); if (!ids.length) return toast(tr('حدد مستندا واحدا على الأقل'));

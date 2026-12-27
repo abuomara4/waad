@@ -150,7 +150,7 @@ page.innerHTML = head + `<div class="card" id="scvt"><div class="row" style="jus
 { t: 'مواد', r: 1, h: r => r.card ? money(r.card.material) : '—' }, { t: 'تشغيل', r: 1, h: r => r.card ? money(r.card.conversion) : '—' }, { t: 'إضافي', r: 1, h: r => r.card ? money(r.card.extra) : '—' },
 { t: 'المحسوبة اليوم', r: 1, h: r => r.now ? `${money(r.now.total)}${r.card && Math.abs(+r.now.total - +r.card.total) > 0.005 ? ' ' + bdg('تغيّرت', 'info') : ''}` : '—' }], rows, { empty: 'لا أصناف مصنّعة لها قائمة مواد' })}
       <p class="small muted">${esc(tr('المواد بسعر بطاقتها المعيارية إن وُجدت، وإلا التكلفة المعيارية في بطاقة الصنف، وإلا سعر الشراء. التشغيل = دقائق المسار × (أجر ساعة المركز + الأعباء) لكل وحدة. البطاقة الجديدة تحل محل السابقة من تاريخ سريانها، والسابقة تبقى في السجل.'))}</p></div>`;
-$('#scvcs', page).onclick = () => { const ids = $$('[data-scvi]', page).filter(x => x.checked).map(x => x.dataset.scvi); if (!ids.length) return toast(tr('حدد صنفا واحدا على الأقل'));
+$('#scvcs', page).onclick = () => { const ids = $$('[data-scvi]', page).filter(x => x.checked && lfSeen(x)).map(x => x.dataset.scvi); if (!ids.length) return toast(tr('حدد صنفا واحدا على الأقل'));
 modal(tr('اعتماد بطاقات معيارية'), `<div class="fg">${field('تسري من', `<input type="date" name="d" value="${today()}" required>`)}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div><p>${esc(tr('عدد الأصناف'))}: <b class="num">${ids.length}</b></p>`,
 { onOk: async f => { const n = await db.rpc('std_card_set', { p_company: S.cid, p_items: ids, p_from: f.d, p_note: f.n }); toast(tr('اعتُمدت البطاقات') + ': ' + n); route(); } }); };
 return scvX(page, '#scvt', 'البطاقات المعيارية');

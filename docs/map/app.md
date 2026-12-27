@@ -603,7 +603,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **legaldiff.js**: LegalDiff
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
 - **letters.js**: auditExemptDoc, dlApply, dlPages, gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod, tradeLetter
-- **listfind.js**: lfApply, lfBack, lfBox, lfFew, lfItems, lfKey, lfNoteOf, lfNum, lfOlder, lfOwn, lfPlace, lfPrint, lfRun, lfScan, lfScope, lfSize, lfText, longSelects, selFind, selLong, selOpen
+- **listfind.js**: lfApply, lfBack, lfBox, lfFew, lfItems, lfKey, lfNoteOf, lfNum, lfOlder, lfOwn, lfPlace, lfPrint, lfRun, lfScan, lfScope, lfSeen, lfSize, lfText, longSelects, selFind, selLong, selOpen
 - **marketing.js**: campaignForm, campaignView, mktBadge, mktNotifs, roiCls
 - **mfgnv.js**: mfxB, mfxBill, mfxBillRead, mfxDeny, mfxIssueDlg, mfxItems, mfxKpi, mfxLinkDlg, mfxMoView, mfxQ, mfxRecvDlg, mfxSince, mfxSubDlg, mfxWave, mfxWhSel
 - **mfgnw.js**: mfgNotifs, mfgPlain, soMfgBox

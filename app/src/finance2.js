@@ -21,7 +21,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
     <div class="card"><h2>${esc(tr('حركات بنكية غير موجودة في الدفاتر'))} <span class="num">${rest.length}</span></h2>${rest.length ? tbl([{ t: 'التاريخ', h: r => fdate(r.day) }, { t: 'الوصف', h: r => esc(uT(r.description) || r.ref || '') },
         { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` }, { t: '', h: r => `<button class="btn sm" data-bmm="${r.line_id}">${esc(tr('مطابقة بأكثر من قيد'))}</button>${can('jepost') ? ` <button class="btn sm" data-bq="${r.line_id}">${esc(tr('قيد سريع'))}</button>` : ''}` }], rest) : `<p class="muted small">${esc(tr('كل حركات الكشف مطابقة.'))}</p>`}</div>`;
   $('#bma', page).onchange = e => location.hash = '#/bankmatch?a=' + e.target.value;
-  if ($('#bmok', page)) $('#bmok', page).onclick = () => busy($('#bmok', page), async () => { const ls = $$('[data-bm]:checked', page).map(c => ({ line: c.dataset.bm, jl: +c.dataset.jl }));
+  if ($('#bmok', page)) $('#bmok', page).onclick = () => busy($('#bmok', page), async () => { const ls = $$('[data-bm]:checked', page).filter(lfSeen).map(c => ({ line: c.dataset.bm, jl: +c.dataset.jl }));
     const n = await db.rpc('bank_match', { p_lines: ls }); toast(tr('طوبقت') + ' ' + n); route(); });
   if (typeof f74Matched === 'function') f74Matched(page, code, q.get('m')).catch(e => toast(e.message));   // 0374: a wrong match can be undone
   $$('[data-bmm]', page).forEach(b => b.onclick = () => busy(b, () => f74Many(rest.find(x => x.line_id === b.dataset.bmm), acc).catch(e => toast(e.message))));   // 0374

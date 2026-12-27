@@ -24,7 +24,7 @@ VIEWS['#/purchreq'] = async page => {
       { t: 'التقديري', r: 1, h: r => money(r.amount) }, { t: 'أمر الشراء', h: r => (r.pos || []).length ? r.pos.map(p => `<a href="#/porders/${p.id}" class="num">${esc(p.no)}</a>`).join(' ') : r.rfq_id ? `<a href="#/rfq/${r.rfq_id}" class="num">${esc(r.rfq_no)}</a>`
         : r.catalog ? `<button class="btn sm pri" data-ctp="${r.id}">${esc(tr('إصدار أوامر الكتالوج'))}</button>` : `<a class="btn sm pri" href="#/porders/new?req=${r.id}">إنشاء أمر شراء</a>${r.catalog ? '' : ` <button type="button" class="btn sm" data-prk="${r.id}">${esc(tr('تصنيف البنود'))}</button>`}` }],
       rows, { empty: 'لا توجد طلبات شراء معتمدة' })}`;
-  const picked = () => $$('[data-prc]', page).filter(c => c.checked).map(c => rows.find(r => r.id === c.dataset.prc));
+  const picked = () => $$('[data-prc]', page).filter(c => c.checked && lfSeen(c)).map(c => rows.find(r => r.id === c.dataset.prc));
   page.addEventListener('change', e => { if (e.target.matches('[data-prc]')) $('#prcons', page).disabled = picked().length < 2; });
   $$('[data-prk]', page).forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.prk), L = await poLookups(); prClassify(r, L.expAcc); });
   $$('[data-ctp]', page).forEach(b => b.onclick = () => busy(b, async () => { try { const ids = await db.rpc('catalog_po', { p_request: b.dataset.ctp }); toast(tr('أُنشئت أوامر الشراء')); location.hash = '#/porders/' + ids[0]; } catch (e) { toast(e.message); } }));

@@ -267,7 +267,7 @@ return `<div class="tw"><table><thead><tr><th><input type="checkbox" id="tsall" 
 }
 function bindTsPending(root) {
 if (!$('#tsok', root)) return;
-const ids = () => $$('[data-tsr]:checked', root).map(c => c.dataset.tsr);
+const ids = () => $$('[data-tsr]:checked', root).filter(lfSeen).map(c => c.dataset.tsr);
 $('#tsall', root).onchange = e => $$('[data-tsr]', root).forEach(c => c.checked = e.target.checked);
 $('#tsok', root).onclick = () => busy($('#tsok', root), async () => { if (!ids().length) return; const n = await db.rpc('timesheet_review', { p_ids: ids(), p_ok: true, p_note: null }); toast(tr('اعتُمدت') + ' ' + n); route(); });
 $('#tsno', root).onclick = () => { if (!ids().length) return; const sel = ids(); modal(tr('رفض الساعات'), field('السبب', inp('r', '', 'required maxlength="300"'), 'wide'),

@@ -10,7 +10,7 @@ language plpgsql stable security invoker set search_path = public as $$
 declare w text[] := (public.ar_words(regexp_replace(translate(left(coalesce(p_q, ''), 120), U&'\0660\0661\0662\0663\0664\0665\0666\0667\0668\0669', '0123456789'), '(\d),(?=\d{3})', '\1', 'g')))[1:6];
   rel regclass; own text; fk text := ''; cond text; r record; res uuid[]; nm text;
 begin
-  if p_company is null or cardinality(w) = 0 or length(btrim(coalesce(p_q, ''))) < 2 or coalesce(p_table, '') !~ '^[a-z][a-z0-9_]{1,60}$' then return '{}'; end if;
+  if p_company is null or cardinality(w) = 0 or (select max(length(x)) from unnest(w) x) < 2 or length(btrim(coalesce(p_q, ''))) < 2 or coalesce(p_table, '') !~ '^[a-z][a-z0-9_]{1,60}$' then return '{}'; end if;
   select c.oid::regclass into rel from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname = p_table and c.relkind in ('r', 'p') and c.relrowsecurity
     and 2 = (select count(*) from pg_attribute a where a.attrelid = c.oid and a.attname in ('id', 'company_id') and a.atttypid = 'uuid'::regtype and not a.attisdropped);
   if rel is null then return null; end if;   -- not a list of the company's records: the screen says it searched what it holds

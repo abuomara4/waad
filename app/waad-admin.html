@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="047282eca440">
+<meta name="waad-build" content="708a59498485">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-ttcMcdNrTJMCJKa0ghQ//RSuEQralzS9C0q4SXtfPX4=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-D6cL3M+D02ZZP72b1jFu8zcx/myuyfuy2P6klWtg1Ks=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -909,7 +909,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-7b8f79d2f4.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-6fb0131bdf.js"};
 
 
 
@@ -1894,7 +1894,7 @@ return (paged && search ? tblTop(id) : '') + `<div class="tw${cards ? ' tcards' 
 const tblTop = id => `<div class="tmbar tmtop row"><input type="search" class="lsq" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
 return `<div class="tmbar row" data-tmb="${id}">
-    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
+    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 
 
@@ -1926,6 +1926,7 @@ t.binds.forEach(([s, fn]) => tb.querySelectorAll(s).forEach(el => { const i = fr
 if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = ev => { if (!rowSkip(ev)) t.fn(t.rows[+r.dataset.row]); }; });
 if (a + TBL_PAGE < list.length) setTimeout(() => step(a + TBL_PAGE), 0); };
 if (!from) tb.innerHTML = '';
+const tl = tb.closest('table'); if (t.idx.length < t.rows.length) tl.dataset.lfq = JSON.stringify([t.q || '', t.idx.length, t.rows.length]); else delete tl.dataset.lfq;   
 step(0);
 const bar = document.querySelector(`[data-tmb="${id}"]`); if (bar) bar.outerHTML = tblBar(id);
 }
@@ -3718,9 +3719,17 @@ g = { els: [r], head: r.cells.length === 1 && r.cells[0].colSpan > 1 }; out.push
 left = Math.max(1, ...[...r.cells].map(c => c.rowSpan || 1)) - 1; }
 return out;
 }
-const lfText = e => { let t = e.textContent; for (const x of e.querySelectorAll('input,select,textarea')) t += ' ' + (x.tagName === 'SELECT' ? [...x.selectedOptions].map(o => o.text).join(' ') : /^(checkbox|radio|hidden|password|file)$/.test(x.type) ? '' : x.value); return t; };
-function lfApply(l, v) {
+
+const LF_ACT = '[data-ri],[data-ocf],[data-tsr],[data-bm],[data-rst],[data-mfpi],[data-mfcc],[data-mfwo],[data-bk]:not([data-v]),[data-pb],[data-cck],[data-gf],[data-sb],[data-apsel],[data-prc],[data-rc],[data-scvi]';
+const lfSeen = x => !x.closest('.lfx');
+
+const lfText = e => { let t = e.textContent; for (const x of e.querySelectorAll('select,textarea')) t = t.replace(x.textContent, () => ' '); for (const x of e.querySelectorAll('input,select,textarea')) t += ' ' + (x.tagName === 'SELECT' ? [...x.selectedOptions].map(o => o.text).join(' ') : /^(checkbox|radio|hidden|password|file)$/.test(x.type) ? '' : x.value); return t; };
+const LF_CNT = new Map();
+function lfApply(l, v, place, typed) {
 const ws = arWords(v), it = lfItems(l), hit = it.map(g => !ws.length || arHas(lfKey(g.els.map(lfText).join(' ')), ws)); let n = 0, all = 0;
+
+if (typed) it.forEach(g => { delete g.els[0].lfKeep; }); else if (ws.length && it.length > 1) { const nw = it.filter(g => !g.els[0].lfOld), add = nw.length === 1 ? nw[0] : nw.length === it.length && LF_CNT.get(place) === it.length - 1 ? it[it.length - 1] : null; if (add && add.els[0].querySelector('input:not([type=checkbox]),select,textarea')) add.els[0].lfKeep = 1; }
+it.forEach((g, i) => { g.els[0].lfOld = 1; if (g.els[0].lfKeep) hit[i] = true; }); if (place) LF_CNT.set(place, it.length);
 it.forEach((g, i) => { if (!g.head) return; let any = false; for (let j = i + 1; j < it.length && !it[j].head; j++) { if (hit[i] && ws.length) hit[j] = true; any = any || hit[j]; } if (any) hit[i] = true; });
 it.forEach((g, i) => { if (!g.head) { all++; if (hit[i]) n++; } g.els.forEach(e => e.classList.toggle('lfx', !hit[i])); });
 l.classList.toggle('lfon', !!ws.length);   
@@ -3745,14 +3754,17 @@ l.lfBar = b; const q = b.firstChild;
 
 q.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; lfRun(b); } });
 q.addEventListener('change', e => e.stopPropagation());
-q.addEventListener('input', e => { e.stopPropagation(); lfHere = { place, at: Date.now() }; clearTimeout(b.lfT); if (lfSize(l) > 400) b.lfT = setTimeout(() => lfRun(b), 150); else lfRun(b); });
+q.addEventListener('input', e => { e.stopPropagation(); lfHere = { place, at: Date.now() }; clearTimeout(b.lfT); if (lfSize(l) > 400) b.lfT = setTimeout(() => lfRun(b, 1), 150); else lfRun(b, 1); });
 return b;
 }
 let lfHere = { place: '', at: 0 };
 const lfSize = l => l.tagName === 'TABLE' ? [...l.tBodies].reduce((a, t) => a + t.rows.length, 0) : lfItems(l).length;
-function lfRun(b) {
-const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
+function lfRun(b, typed) {
+const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v, b.lfWhere, typed), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
 const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${tr('من')} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
+const tk = [...b.lfList.querySelectorAll('.lfx input[type=checkbox]:checked')], act = tk.filter(x => x.matches(LF_ACT)).length, was = b.lfHid || 0; b.lfHid = act;
+if (v.trim() && (act || tk.length)) out.textContent += ' · ' + (act ? tr('محدد مخفي لا يدخل في الإجراء') + ': ' + lfNum(act) : tr('محدد ومخفي') + ': ' + lfNum(tk.length));
+if (act !== was) { const x = b.lfList.querySelector('input[type=checkbox]:is(' + LF_ACT + ')'); if (x) x.dispatchEvent(new Event('change', { bubbles: true })); }   
 lfOlder(out, v, all);
 }
 function lfScan(root) {
@@ -3853,7 +3865,7 @@ const place = () => { if (phone) return; const r = sel.getBoundingClientRect(), 
 let x = document.documentElement.dir === 'rtl' ? r.right - w : r.left, y = up ? r.top - p.offsetHeight - 4 : r.bottom + 4; x = Math.max(8, Math.min(x, innerWidth - w - 8)); p.style.left = x + 'px'; p.style.top = y + 'px'; const g = p.getBoundingClientRect(); if (Math.abs(g.left - x) > 1 || Math.abs(g.top - y) > 1) { p.style.left = 2 * x - g.left + 'px'; p.style.top = 2 * y - g.top + 'px'; } };
 const off = e => { if (!p.contains(e.target) && e.target !== sel) close(); }, slide = e => { if (!p.contains(e.target)) { const r = sel.getBoundingClientRect(); if (!sel.isConnected || r.bottom < 0 || r.top > innerHeight) close(); else place(); } };
 const close = back => { clearTimeout(tm); seq++; p.remove(); SEL_OPEN = null; document.removeEventListener('pointerdown', off, true); window.removeEventListener('scroll', slide, true); window.removeEventListener('hashchange', close); if (back === true && sel.isConnected) sel.focus({ preventScroll: true }); };
-const pick = i => { const r = hits[i]; if (!r || r.o.disabled) return; const ch = !r.o.selected; r.o.selected = true; close(true); if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+const pick = i => { const r = hits[i]; if (!r || r.o.disabled) return; if (!sel.contains(r.o)) { const o = [...sel.options].find(o => o.value === r.o.value); if (!o) return draw(); r.o = o; } const ch = !r.o.selected; r.o.selected = true; close(true); if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } };
 q.addEventListener('input', e => { e.stopPropagation(); at = -1; draw(); clearTimeout(tm); const my = ++seq, v = q.value.trim(); if (kind == null || v.length < 2 || !S.cid || DEMO) return;
 tm = setTimeout(async () => { const rs = await db.rpc('party_find', { p_company: S.cid, p_kind: kind || null, p_q: v, p_limit: 30 }).catch(() => []); if (my !== seq || !Array.isArray(rs)) return;   
 const have = new Set([...sel.options].map(o => o.value)); let k = 0; rs.forEach(r => { if (have.has(r.id) || r.active === false) return; sel.add(new Option(r.name, r.id)); k++; if (typeof sel.sfAdd === 'function') sel.sfAdd(r); }); if (k) draw(); }, 300); });

@@ -162,7 +162,7 @@ async function swapsBox(box, mode) {
 /* ----- bulk approval on «الاعتمادات» ----- */
 function bulkApprove(page, mine) {
   const box = $('#bulkw', page); if (!box || !mine.length) return;
-  const sel = () => $$('[data-bk]:checked', page).map(x => x.dataset.bk);
+  const sel = () => $$('[data-bk]:checked', page).filter(lfSeen).map(x => x.dataset.bk);
   const sync = () => { if (!$('#bkn', page)) return; const n = sel().length; $('#bkn', page).textContent = n; $('#bulk', page).disabled = !n; };
   page.addEventListener('change', e => { if (e.target.matches('[data-bk]')) sync(); if (e.target.id === 'bkall') { $$('[data-bk]', page).forEach(x => x.checked = e.target.checked); sync(); } });
   $('#bulk', page).onclick = async () => { const ids = sel(); if (!ids.length) return;

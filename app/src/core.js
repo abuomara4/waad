@@ -542,7 +542,7 @@ function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, ca
 const tblTop = id => `<div class="tmbar tmtop row"><input type="search" class="lsq" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
   return `<div class="tmbar row" data-tmb="${id}">
-    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
+    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 // draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
 // 0340 (strict CSP, no inline handlers): a link or box marked data-stop inside a clickable row does not open the row
@@ -574,6 +574,7 @@ function tblDraw(id, from) {
     if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = ev => { if (!rowSkip(ev)) t.fn(t.rows[+r.dataset.row]); }; });
     if (a + TBL_PAGE < list.length) setTimeout(() => step(a + TBL_PAGE), 0); };
   if (!from) tb.innerHTML = '';
+  const tl = tb.closest('table'); if (t.idx.length < t.rows.length) tl.dataset.lfq = JSON.stringify([t.q || '', t.idx.length, t.rows.length]); else delete tl.dataset.lfq;   // paper and files say that only the search's rows are there
   step(0);
   const bar = document.querySelector(`[data-tmb="${id}"]`); if (bar) bar.outerHTML = tblBar(id);
 }
