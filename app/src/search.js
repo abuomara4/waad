@@ -8,6 +8,18 @@ async function moreFinds(v) {
   const r = DEMO ? null : await db.rpc('quick_find_more', { p_company: S.cid, p_q: v }).catch(() => null); if (!r) return [];
   return Object.entries(QF_MORE).flatMap(([k, [g, h]]) => (r[k] || []).map(x => ({ g, t: x.t || x.no, s: x.no, h: h(x) })).filter(x => mayOpen(x.h)));
 }
+// 0389: the documents by number or by the party's or the person's name; ?find= puts the words in the search box of the list that opens (listfind.js)
+const qfTo = (h, v) => h + (h.includes('?') ? '&' : '?') + 'find=' + encodeURIComponent(v);
+const QF_DOCS = { so: [x => x.kind === 'quote' ? 'عروض الأسعار' : 'أوامر البيع', x => (x.kind === 'quote' ? '#/quotes/' : '#/orders/') + x.id], dn: ['إشعارات التسليم', x => '#/deliveries/' + x.id], po: ['أوامر الشراء', x => '#/porders/' + x.id], gr: ['استلام البضاعة', x => '#/receipts/' + x.id],
+  pay: ['سندات القبض والصرف', x => qfTo('#/payments', x.no)], chq: ['الشيكات', x => qfTo('#/cheques?v=all', x.no)], je: ['القيود اليومية', x => '#/journal?no=' + encodeURIComponent(x.no)], cand: ['المرشحون', x => x.opening_id ? qfTo('#/recruit/' + x.opening_id, x.full_name) : '#/recruit'], asset: ['الأصول الثابتة', x => qfTo('#/assets', x.code)],
+  req: ['الطلبات', x => x.emp === S.emp ? '#/requests' : x.status === 'pending' ? qfTo(has('owner', 'admin', 'hr') ? '#/approvals?t=all' : '#/approvals', uT(x.name)) : '#/docs/' + x.emp] };
+async function docFinds(v) {
+  const r = DEMO ? null : await db.rpc('quick_find_docs', { p_company: S.cid, p_q: v }).catch(() => null); if (!r) return [];
+  return Object.entries(QF_DOCS).flatMap(([k, [g, h]]) => (r[k] || []).map(x => ({ g: typeof g === 'function' ? g(x) : g, t: x.name ? uT(x.name) : x.full_name ? uT(x.full_name) : x.no || x.code, s: [k === 'req' ? tr(KIND[x.kind] || '') : k === 'asset' ? uT(x.name) : x.cheque_no, x.memo && uT(x.memo), x.date, x.total != null ? money(x.total) : x.amount != null ? money(x.amount) : ''].filter(Boolean).join(' · '), h: h(x) })).filter(x => mayOpen(x.h)));
+}
+// the parts of the company's settings, by the words written in them (settings2.js SET_TABS holds the tabs)
+const SET_FIND = [['co', 'بيانات المنشأة والشعار'], ['sec', 'الأمان والدخول'], ['docs', 'الرسائل والطباعة'], ['int', 'الربط والفوترة الإلكترونية'], ['sub', 'الاشتراك'], ['data', 'البيانات والتصدير'], ['grp', 'المجموعة والقائمة']];   // their search words: words.js SET_WORDS
+const setFinds = v => mayOpen('#/settings') && navItems().some(i => i.h === '#/settings') ? SET_FIND.filter(([k, t]) => arHit(tr(t) + ' ' + t + ' ' + SET_WORDS[k] + ' ' + tr('إعدادات المنشأة'), v)).slice(0, 4).map(([k, t]) => ({ g: 'الإعدادات', t: tr(t), h: '#/settings?tab=' + k })) : [];
 const pageWord = (h, v) => { const k = arKey(v); return k.length > 2 && arKey(PAGE_WORDS[h] || '').split(' ').some(w => w.startsWith(k)); };   // 0376: the same word with or without its hamza finds the same pages
 function searchOpen() {
   const d = modal(tr('بحث'), `<input id="gsq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث: موظف، عميل، رقم فاتورة أو تذكرة، صنف، مشروع، صفحة…'))}">
@@ -15,15 +27,15 @@ function searchOpen() {
   const q = $('#gsq', d), out = $('#gsr', d); let t = 0, sel = 0, hits = [], turn = 0;
   const run = async () => {
     const v = q.value.trim(); if (v.length < 2) { out.innerHTML = ''; hits = []; return; }
-    const pages = navItems().filter(i => i.h && (arHit(tr(i.t), v) || pageWord(i.h, v.toLowerCase()))).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
+    const pages = navItems().filter(i => i.h && (arHit(tr(i.t) + ' ' + i.t, v) || pageWord(i.h, v.toLowerCase()))).slice(0, 5).map(i => ({ g: 'صفحات', t: tr(i.t), h: i.h }));
     const mine = ++turn, r = await (DEMO ? demoFind(v) : db.rpc('quick_find', { p_company: S.cid, p_q: v })).catch(() => ({})); if (mine !== turn) return;   // an older answer never covers a newer search
     const doc = (t, h) => x => ({ g: t, t: x.no, s: x.date + ' · ' + money(x.total), h: h + x.id });
     const parts = [isHR() ? (r.emp || []).map(e => ({ g: 'الموظفون', t: e.full_name, s: e.emp_no, h: '#/docs/' + e.id })) : [],
       can('sales') || can('purch') ? (r.party || []).map(p => ({ g: 'العملاء والموردون', t: p.name, s: tr(p.kind === 'customer' ? 'عميل' : 'مورد'), h: '#/statement/' + p.id })) : [],
       can('sales') ? (r.inv || []).map(doc('فواتير المبيعات', '#/sales/')) : [], can('purch') ? (r.bill || []).map(doc('فواتير المشتريات', '#/purchases/')) : [],
-      isFin() ? (r.item || []).map(x => ({ g: 'الأصناف', t: x.name, s: x.code, h: '#/items' })) : [], can('sales') || can('mkt') ? (r.lead || []).map(x => ({ g: 'الفرص', t: x.title, s: x.no, h: '#/crm/' + x.id })) : []];
-    const more = await moreFinds(v); if (q.value.trim() !== v) return;
-    hits = pages.concat(...parts, more); sel = 0; draw();
+      isFin() ? (r.item || []).map(x => ({ g: 'الأصناف', t: x.name, s: x.code, h: '#/items?q=' + encodeURIComponent(x.code) })) : [], can('sales') || can('mkt') ? (r.lead || []).map(x => ({ g: 'الفرص', t: x.title, s: x.no, h: '#/crm/' + x.id })) : []];
+    const [docs, more] = await Promise.all([docFinds(v), moreFinds(v)]); if (q.value.trim() !== v) return;
+    hits = pages.concat(setFinds(v), ...parts, docs, more); sel = 0; draw();
   };
   const draw = () => { let last = '';
     out.innerHTML = hits.length ? hits.map((h, i) => (h.g !== last ? `<div class="gsg">${esc(tr((last = h.g)))}</div>` : '') + `<a class="gsi${i === sel ? ' on' : ''}" href="${esc(h.h)}" data-i="${i}" role="option"><b>${esc(h.t)}</b>${h.s ? ` <span class="small muted num">${esc(h.s)}</span>` : ''}</a>`).join('')

@@ -95,7 +95,7 @@ for _f in LAZY_VIEWS:
     LAZY_STUB[_f] = '\n'.join("VIEWS['%s'] = lazyView('%s', '%s');" % (k, _nm, k) for k in _keys) + '\n'
 # the other files, cut by app/split.py: what only their own screens use leaves the page for the part s_<name>. PAGE_STAYS = needed in the
 # first seconds, or without a connection (the till), or read by other builds as a whole
-PAGE_STAYS = {'core.js', 'numpure.js', 'sys_texts.js', 'arkey.js', 'captcha.js', 'home.js', 'shell.js', 'pos.js', 'demo.js'}
+PAGE_STAYS = {'core.js', 'numpure.js', 'sys_texts.js', 'arkey.js', 'listfind.js', 'captcha.js', 'home.js', 'shell.js', 'pos.js', 'demo.js'}
 _all = dict(_others); _all['tools'] = TOOLS_JS
 STAND = set()
 CUT = _split.split(_all, [f for f in _page_files if f not in PAGE_STAYS and f not in LAZY_VIEWS], ['core.js', 'home.js', 'shell.js'])
@@ -169,6 +169,7 @@ const WAAD_SPLIT = true;
 {r('sys_texts.js')}
 {r('arkey.js')}
 {r('core.js')}
+{r('listfind.js')}
 {r('captcha.js')}
 {r('home.js')}
 applyLang();
@@ -460,7 +461,7 @@ if _no: raise SystemExit('database functions that do not exist: ' + ', '.join(_n
 # (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
 start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
 r = lambda f: _split.slim(_r0(f)) if f.endswith('.js') else _r0(f)   # the admin site takes its files whole
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_LAZY + '\nconst WAAD_CHUNKS = ' + json.dumps({'en': CHUNKS['en']}) + ';\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_LAZY + '\nconst WAAD_CHUNKS = ' + json.dumps({'en': CHUNKS['en']}) + ';\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('listfind.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
 # its own manifest and icons (site/admin/manifest.webmanifest, a gold band under the logo): installed on a phone it is a second app,
 # told apart from the system; no service worker: the admin site is never kept on the device
 admin = admin.replace('<meta name="apple-mobile-web-app-title" content="وعد">', '<meta name="apple-mobile-web-app-title" content="إدارة وعد">')

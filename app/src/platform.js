@@ -170,7 +170,7 @@ PV.companies = async page => {
       ${pkpi('تجربة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('مغلقة (موقوفة أو انتهت تجربتها)', rows.length - live.length)}
       ${pkpi('المستخدمون', rows.reduce((a, c) => a + (c.users || 0), 0))}</div>
     <div class="ptabs pfil" role="tablist">${Object.entries(BUCKET).map(([k, [t, f]]) => `<a href="#" data-f="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inB(k).length}</span></a>`).join('')}</div>
-    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><input id="pq" placeholder="${esc(tr('بحث بالاسم أو البريد أو الباقة'))}" value="${esc(q)}" style="max-width:320px">
+    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><input id="pq" type="search" placeholder="${esc(tr('بحث بالاسم أو البريد أو الباقة'))}" value="${esc(q)}" style="max-width:320px">
       <div class="sp"></div><button type="button" class="btn sm" id="pxlog">${esc(tr('سجل التصدير'))}</button><button type="button" class="btn sm" id="pdlog">${esc(tr('سجل المنشآت المحذوفة'))}</button><button type="button" class="btn sm" data-copymail="${esc([...new Set(shown.map(c => c.owner_email).filter(Boolean))].join(', '))}">${esc(tr('نسخ إيميلات المنشآت الظاهرة'))}</button></div>
     ${tbl([{ t: 'المنشأة', h: c => esc(uN(c.name)) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan === 'trial' ? tr('تجربة') : c.plan) },
       { t: 'المدينة', h: c => esc(c.city || '—') + (c.size_band ? `<div class="small muted">${esc(tr(SIZE_B[c.size_band] || c.size_band))}</div>` : '') },
@@ -377,7 +377,7 @@ PV.lawfirms = async (page, kind) => {
     busy(b, async () => { try { await db.rpc('platform_law_firm_invite', { p_firm: b.dataset.lfi }); toast(tr('يصل المكتب بريد برمزه ورابط الإعداد خلال دقائق')); platformView(); } catch (e) { toast(e.message); } }); });
 };
 PV.activity = async page => {
-  const all = await db.rpc('platform_activity'), rows = platAll ? all : all.slice(0, PCAP);
+  const all = await db.rpc('platform_activity'), rows = all;
   const RISK = ['', 'تنبيه', 'خطر', 'خطر عال'], ST = { trial: 'تجربة', active: 'مشترك', pending: 'بانتظار القبول' };
   const days = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
   page.innerHTML = `<h1>${esc(tr('نشاط المنشآت'))}</h1><p class="muted small">${esc(tr('أعداد وتواريخ فقط، بدون أي سجل من بيانات المنشأة. الخطر: لا دخول من 14 يوما، أقل من مستخدمَين نشطين في 30 يوما، ينتهي الاشتراك أو التجربة خلال 7 أيام.'))}</p>
@@ -387,8 +387,7 @@ PV.activity = async page => {
       { t: 'آخر دخول', h: r => r.last_in ? `<span class="num">${esc(r.last_in)}</span>` : '—' }, { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
       { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'سجلات آخر 30 يوما', r: 1, h: r => `<span class="num">${r.records30}</span>` },
       { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${days(r.ends) <= 7 ? 'bad' : ''}">${days(r.ends)}</span>` : '—' },
-      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}${capNote(all.length, 'pall')}</div>`;
-  capBind(page, 'pall');
+      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}</div>`;
 };
 PV.system = async page => {
   const rows = (await db.rpc('platform_companies')).filter(c => !c.sandbox_of), t0 = today();
@@ -1001,11 +1000,11 @@ PV.billing = async page => {
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
-        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays.slice(0, 50), { empty: 'لا توجد دفعات', onRow: true })}</div>`;
+        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', onRow: true })}</div>`;
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
-  bindRows($('#cpays', page), pays.slice(0, 50), p => { location.hash = '#/company/' + p.company_id; });
+  bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id; });
   db.rpc('platform_referrals').catch(() => []).then(rs => { const el = $('#crefs', page); if (!el || !rs.length) return; el.hidden = false;
     el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
       tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },

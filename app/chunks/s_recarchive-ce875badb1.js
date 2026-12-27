@@ -52,7 +52,7 @@ const k = (qs && qs.get('s') && tabs.find(x => x.k === qs.get('s'))) ? qs.get('s
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأرشيف'))}</h1><div class="muted">${esc(tr('ما انتهى في كل قسم يُجمع هنا تلقائيا، وما أرشفته بنفسك تسترجعه متى شئت، ومستندات القسم بأي صيغة: PDF وWord وExcel وصور وغيرها.'))}</div></div>
       <button class="btn pri" id="arnew" disabled>+ ${esc(tr('مستند للأرشيف'))}</button></div>
     <div class="tabs" role="tablist">${tabs.map(x => `<a role="tab" class="tab${x.k === k ? ' on' : ''}" aria-selected="${x.k === k}" href="#/archive?s=${x.k}">${esc(tr(x.t))}</a>`).join('')}</div>
-    <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap"><input type="search" id="arq" placeholder="${esc(tr('بحث في الأرشيف'))}" aria-label="${esc(tr('بحث في الأرشيف'))}" style="max-width:280px">
+    <div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap">
       <select id="ary" aria-label="${esc(tr('السنة'))}" style="width:auto"><option value="">${esc(tr('كل السنوات'))}</option></select>
       <span style="flex:1"></span><button class="btn sm" data-ex="xlsx" disabled>Excel</button><button class="btn sm" data-ex="doc" disabled>Word</button><button class="btn sm" data-ex="csv" disabled>CSV</button><button class="btn sm" data-ex="pdf" disabled>PDF</button></div>
     <div id="arbody"><p class="muted">${esc(tr('جارٍ التحميل…'))}</p></div>`;
@@ -77,13 +77,12 @@ $$('[data-ao]', page).forEach(a => a.onclick = e => { e.preventDefault(); archOp
 $$('[data-ad]', page).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('حذف من الأرشيف'), tr('يُحذف المستند نهائيا ولا يمكن استرجاعه.'), tr('حذف')))) return;
 try { await db.del('archive_docs', { id: 'eq.' + b.dataset.ad }); toast(tr('تم الحذف')); route(); } catch (er) { toast(er.message); } });
 $$('[data-ar]', page).forEach(b => b.onclick = async () => { try { await db.upd(man.table, { id: 'eq.' + b.dataset.ar }, { active: true }); toast(tr('أُعيد إلى السجلات النشطة')); route(); } catch (er) { toast(er.message); } });
-filter();
 };
-const filter = () => { const s = $('#arq', page).value, w = arWords(s); $$('#arbody tbody tr', page).forEach(tr0 => { tr0.hidden = !arHit(tr0.textContent, w); }); };
-$('#arq', page).oninput = filter; $('#ary', page).onchange = draw; draw();
+$('#ary', page).onchange = draw; draw();
 
 const sheetName = 'waad-archive-' + k + ($('#ary', page).value ? '-' + $('#ary', page).value : '');
-const visible = () => { const c = $('#arbody', page).cloneNode(true); $$('tr[hidden]', c).forEach(x => x.remove()); $$('button', c).forEach(x => x.remove()); return c; };
+const visible = () => { const o = $('#arbody', page), c = o.cloneNode(true); expandPaged(o, c);   
+$$('button', c).forEach(x => x.remove()); return c; };
 $$('[data-ex]', page).forEach(b => b.onclick = () => { const f = b.dataset.ex, c = visible(), name = sheetName + '-' + today();
 if (f === 'xlsx') return tablesXlsx(c, name);
 if (f === 'csv') { const lines = []; $$('section', c).forEach(sec => { lines.push('"' + $('h2', sec).textContent.trim().replace(/"/g, '""') + '"'); $$('tr', sec).forEach(r => lines.push([...r.children].map(x => '"' + x.textContent.trim().replace(/\s+/g, ' ').replace(/"/g, '""') + '"').join(','))); lines.push(''); });

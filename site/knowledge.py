@@ -52,8 +52,9 @@ NOTE_BIZ = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عا�
 CTA = '<div class="kn-cta card">%s<a class="btn gold" href="app/?start=signup">%s</a></div>' % (
     bi('طبق هذا تلقائيا في منشأتك: وعد يحسب الإجازات والرواتب والمكافآت وينبهك قبل كل موعد', 'Apply this automatically: Waad calculates leave, payroll and awards and alerts you before every deadline', 'p'),
     bi('اطلب تجربة وعد مجانا 14 يوما', 'Request a free 14-day trial of Waad'))
+# one search for every long list of the website (0389): the box; its script is in layout.html (KN_FIND), for every page and every language
 SEARCH = '<input class="kn-search" type="search" placeholder="ابحث… / Search…" aria-label="search" data-kn-search>'
-SEARCH_JS = '''<script>(function(){var i=document.querySelector('[data-kn-search]');if(!i)return;i.addEventListener('input',function(){var q=i.value.trim().toLowerCase();document.querySelectorAll('[data-kn-item]').forEach(function(x){x.hidden=q&&x.textContent.toLowerCase().indexOf(q)<0;});document.querySelectorAll('[data-kn-group]').forEach(function(g){g.hidden=!g.querySelector('[data-kn-item]:not([hidden])');});});})();</script>'''
+SEARCH_JS = ''
 
 def hub():
     n_art, n_pol, n_job, n_term = len(ARTICLES), len(POLICIES), sum(len(d[3]) for d in DEPTS), sum(len(g[3]) for g in GROUPS)
@@ -169,9 +170,9 @@ def glossary():
             + '<section><div class="wrap kn-art">%s%s%s%s</div></section>%s' % (PRINT_BTN, SEARCH, groups, NOTE, SEARCH_JS))
 
 def updates():
-    blocks = ''.join('<div class="card kn-rel"><div class="ud">%s</div><ul>%s</ul></div>' % (bi(d1, d2), ''.join('<li>%s</li>' % bi(a, b) for a, b in items)) for d1, d2, items in RELEASES)
+    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s</div><ul>%s</ul></div>' % (bi(d1, d2), ''.join('<li>%s</li>' % bi(a, b) for a, b in items)) for d1, d2, items in RELEASES)
     return (hero('ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات وعد منذ إطلاقه، وتصل لكل المشتركين تلقائيا وبدون رسوم', 'Every Waad update since launch; all reach every subscriber automatically at no cost', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + blocks + CTA))
+            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + SEARCH + blocks + CTA))
 
 DATES_PAGE = ('dates-2027.html', 'تواريخ مهمة للموارد البشرية 2027', 'Important HR dates in 2027')
 # the statutory dates of the year (kb/dates.py) as one timeline that prints on its own
@@ -193,12 +194,12 @@ def dates():
 
 def news():
     def line(k, ke, v): return '<p class="small"><b>%s:</b> %s</p>' % (bi(k, ke), bi(*v)) if v else ''
-    blocks = ''.join('<div class="card kn-rel"><div class="ud">%s</div><h2 style="font-size:1.15rem;margin:.2em 0">%s</h2><p>%s</p>%s%s%s<p class="small"><a href="%s" target="_blank" rel="noopener">%s</a></p></div>' % (
+    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s</div><h2 style="font-size:1.15rem;margin:.2em 0">%s</h2><p>%s</p>%s%s%s<p class="small"><a href="%s" target="_blank" rel="noopener">%s</a></p></div>' % (
         bi(n['kind'][0] + (' · ' + n['date'][0] if n['date'] else ''), n['kind'][1] + (' · ' + n['date'][1] if n['date'] else '')), bi(*n['title']), bi(*n['text']),
         line('السريان', 'In force', n['effective']), line('يخص', 'Concerns', n['who']), line('في وعد', 'In Waad', n['waad']), n['url'], bi('المصدر الرسمي: ' + n['source'][0], 'Official source: ' + n['source'][1])) for n in NEWS)
     note = '<p class="small">%s</p>' % bi('ملخصات للتعريف، والمرجع هو النص في المصدر الرسمي. وعد نظام تقني خاص ولا يمثل أي جهة حكومية.', 'Summaries for information; the text at the official source prevails. Waad is a private software system and represents no government body.')
     return (hero('أخبار الأنظمة', 'Regulation news', 'قرارات وأنظمة رسمية تهم المنشآت في السعودية، وكل خبر برابط مصدره الرسمي', 'Official decisions and laws that matter to companies in Saudi Arabia, each with a link to its official source', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + note + '<p><a href="%s">%s</a></p>' % (DATES_PAGE[0], bi(DATES_PAGE[1] + ' ←', DATES_PAGE[2] + ' →')) + blocks + CTA))
+            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + note + '<p><a href="%s">%s</a></p>' % (DATES_PAGE[0], bi(DATES_PAGE[1] + ' ←', DATES_PAGE[2] + ' →')) + SEARCH + blocks + CTA))
 
 # the search-result description: a short summary gets the article's title before it (search engines show about 160 characters)
 def meta_desc(a, tail='دليل عملي مجاني من مركز وعد للمعرفة.'):

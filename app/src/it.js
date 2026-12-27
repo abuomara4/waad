@@ -279,8 +279,8 @@ VIEWS['#/it'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${esc(tr('مفتوحة'))} <span class="badge num">${open.length}</span></h2>
         <div class="row" style="gap:6px;flex-wrap:wrap">${[['all', 'الكل'], ['mine', 'المسندة إلي'], ['none', 'بلا مكلّف'], ['late', 'المتأخرة']].map(([k, x]) => `<a class="btn sm ${k === flt ? 'pri' : ''}" href="#/it?t=tickets&f=${k}">${esc(tr(x))}</a>`).join('')}</div></div>
         ${tbl(cols, open, { onRow: true, empty: 'لا توجد طلبات مفتوحة', cards: true })}</div>
-      <div class="card" style="margin-top:14px"><h2>${esc(tr('منتهية'))}</h2>${tbl(cols.concat([{ t: 'التقييم', h: t => itStars(t.csat) }]), done.slice(0, 100), { onRow: true, empty: 'لا توجد', cards: true })}</div>`;
-    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done.slice(0, 100), itTicketView); openById(tk, itTicketView);
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('منتهية'))}</h2>${tbl(cols.concat([{ t: 'التقييم', h: t => itStars(t.csat) }]), done, { onRow: true, empty: 'لا توجد', cards: true })}</div>`;
+    const cards = $$('.card', box); bindRows(cards[0], open, itTicketView); bindRows(cards[1], done, itTicketView); openById(tk, itTicketView);
     db.rpc('it_esc_seen', { p_company: S.cid }).catch(() => {});
   }
 

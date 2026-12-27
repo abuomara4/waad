@@ -38,6 +38,8 @@ const AW = (() => {
   return { ar, arMoney, en, enMoney };
 })();
 // a page also answers to the word people type for it in the other language, or to the everyday word
+const SET_WORDS = { co: 'الشعار الاسم السجل التجاري الرقم الضريبي العنوان logo name address vat cr', sec: 'كلمة المرور كلمات السر النطاقات التحقق بخطوتين password security domains', docs: 'قوالب واتساب البريد لون المطبوعات الورق طباعة print templates message', int: 'زاتكا فاتورة الكترونية الولاء api webhook zatca integration',
+  sub: 'الباقة الفاتورة المساحة التجديد plan subscription storage', data: 'نسخة تنزيل بيانات تجريبية تصدير export backup data', grp: 'الشركات القائمة الملكية group menu' };
 const PAGE_WORDS = { '#/payroll': 'payroll salary wages رواتب معاشات', '#/leavecal': 'leave vacation holidays اجازات اجازة', '#/att': 'attendance حضور دوام', '#/employees': 'employees staff', '#/sales': 'invoices sales فواتير', '#/purchases': 'bills purchases فواتير المشتريات',
   '#/items': 'items stock inventory مخزون', '#/projects': 'projects', '#/recruit': 'recruitment jobs hiring', '#/journal': 'journal entries', '#/reports': 'reports income statement balance sheet', '#/tax': 'vat tax zakat ضريبة ضريبه زكاة', '#/zakat': 'zakat زكاة', '#/requests': 'my requests leave request طلب اجازة',
   '#/payslips': 'payslip salary slip راتبي', '#/settings': 'settings logo الشعار شعار', '#/users': 'users invite', '#/permissions': 'permissions roles', '#/tickets': 'tickets support', '#/it': 'it helpdesk', '#/crm': 'crm leads', '#/eos': 'end of service', '#/quotes': 'quotes quotations', '#/pos': 'pos till cashier' };
