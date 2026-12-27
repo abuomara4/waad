@@ -77,9 +77,16 @@
   }
   // one answer that cannot be drawn never takes the talk down with it
   function msg(m) { EQ = !!(m.a && m.a.en); try { return msg1(m); } catch (e) { return '<div class="asrow"><div class="asm bot"><p>' + esc(W('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.')) + '</p></div></div>'; } finally { EQ = false; } }
+  // no open demo on the website (the owner, 28 Dec 2026): who asks for it is shown the request form
+  function shown(a) {
+    if (a.link !== 'demo/') return a;
+    var o = {}; for (var k in a) o[k] = a[k]; o.link = 'request.html'; o.linkLabel = W('اطلب عرضا توضيحيا', 'Request a demo');
+    if (/دون تسجيل|no sign-up/.test(a.text || '')) { o.title = o.linkLabel; o.text = W('يعرض لك فريق وعد النظام مباشرة على ما تحتاجه منشأتك. أرسل طلبك من النموذج، ونتواصل معك خلال يوم عمل.', 'The Waad team shows you the system live for what your company needs. Send the form and we contact you within one business day.'); }
+    return o;
+  }
   function msg1(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
-    var a = m.a;
+    var a = shown(m.a);
     return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot"' + (a.en ? ' dir="ltr"' : '') + '>' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
       (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +

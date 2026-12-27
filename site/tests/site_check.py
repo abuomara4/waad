@@ -35,7 +35,7 @@ exp = datetime.date.fromisoformat(re.search(r'^Expires: (\d{4}-\d\d-\d\d)', st, 
 ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailto:' in st and 'disclosure.html' in st, 'security.txt: contact, policy, and at least 60 days before it expires (%s)' % exp)
 for _c in ('ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'):
     _h = open(os.path.join(SITE, '' if _c == 'ar' else _c, 'index.html'), encoding='utf-8').read(); _w = set(re.findall(r'img/hero-(\w\w)-(\d+)\.webp', _h))
-    ok(_w == {(_c, '1400'), (_c, '2800')} and all(os.path.exists(os.path.join(SITE, 'img', 'hero-%s-%s.webp' % x)) for x in _w) and (_c == 'ar' or 'demo/?lang=' + _c in _h), 'home (%s): the picture shows the system in the page\'s language, and the demo opens in it' % _c)
+    ok(_w == {(_c, '1400'), (_c, '2800')} and all(os.path.exists(os.path.join(SITE, 'img', 'hero-%s-%s.webp' % x)) for x in _w) and 'href="request.html"' in _h and 'demo/' not in _h, 'home (%s): the picture shows the system in the page\'s language, and the demo opens in it' % _c)
 xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
 ok(xl.count('<sheet ') == 6 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA, PDPL and providers sheets')
 
@@ -92,6 +92,7 @@ with sync_playwright() as pw:
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
     r = sa('عندي 40 موظف كم ادفع'); ok('1,299' in r and 'أساس: \u2066\u20c1 9,990' in r and '\u2066\u20c1 999\u2069 شهريا لمدة 12 شهرا' in r, 'website assistant: works out the yearly price from the headcount (40 = Asas 699 + 20 × 15 = 999 a month for 12 months, or 9,990 once; Numow 1,299)')
     ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
+    sa('النسخة التجريبية'); ok('request.html' in g.locator('#aspanel .asm.bot').last.inner_html() and 'demo/' not in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: the demo is asked for, not opened')
     sa('ابي اجرب'); ok('request.html?t=trial' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     # the Labor Law itself (site/kb/labor_law.json, official text from the Bureau of Experts)
     r = sa('المادة 53'); ok('مائة وثمانين' in r and 'م/44' in r, 'website assistant: an article by number shows the text in force after M/44 (probation 180 days)')
@@ -342,7 +343,7 @@ with sync_playwright() as pw:
     g.evaluate("localStorage.removeItem('waad.greet')"); g.reload(); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
     g.evaluate("localStorage.setItem('waad.greet', Date.now() - 31 * 6e4)"); g.reload(); g.wait_for_timeout(900); ok(g.is_visible('#greet'), 'greeting: back on the next visit, half an hour later')
     g.evaluate("localStorage.setItem('waad.greet', 'done')"); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: never again after a request')
-    ok(all('اطلب عرضا<' not in open(os.path.join(SITE, f), encoding='utf8').read() for f in ('index.html', 'modules.html', 'about.html', 'one-system.html')) and g.locator('a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() >= 4, 'website: one wording for the demo button')
+    ok(all('اطلب عرضا<' not in open(os.path.join(SITE, f), encoding='utf8').read() for f in ('index.html', 'modules.html', 'about.html', 'one-system.html')) and g.locator('.hph a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 1 and g.locator('header a[href="request.html"], .band').count() == 0, 'website: one wording for the demo button')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
