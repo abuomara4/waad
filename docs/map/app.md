@@ -502,7 +502,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, brScope, branchesList, empBranchField, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
 - **captcha.js**: capLoad, capOn, capToken, capWarm
-- **comms96.js**: c96Add, c96Edit, c96Find, c96Go, c96Guest, c96Job, c96Log, c96Members, c96New, c96Nm, c96People, c96Rooms, c96Secs, c96Tags, c96Try
+- **comms96.js**: c96Add, c96Agree, c96Edit, c96Find, c96Go, c96Guest, c96Job, c96Log, c96Members, c96New, c96Nm, c96Outside, c96People, c96Rooms, c96Secs, c96Tags, c96Try, c96Warn
 - **comms96pure.js**: C96
 - **consumer60.js**: cnAll, cnArt, cnChq, cnClaimView, cnDate, cnDel, cnLeft, cnReady, cnRsc, cnRscNew, cnRscView, cnSel, cnSet, cnState, cnTabs, cnTbl, cnTrade
 - **consumer60pure.js**: CP6

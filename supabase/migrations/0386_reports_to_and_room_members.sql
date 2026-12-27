@@ -71,6 +71,9 @@ do $$ declare d text; begin
 ');
     d := replace(d, 'r.active and cardinality(r.sections) > 0', 'r.active and cardinality(public.report_secs_on(r.sections, r.kinds, r.sec_kinds, lp.pk)) > 0');
     d := replace(d, 'null::uuid, r.sections, r.branch_id, r.dept_id', 'null::uuid, r.sections, r.branch_id, r.dept_id, r.skip');
+    -- whoever has left meanwhile gets no copy he asked for or that was sent to him, and a trial copy is not kept for the day he comes back
+    if (length(d) - length(replace(d, 'where r.status = ''pending''', ''))) <> length('where r.status = ''pending''') then raise exception '0386: reports_due has changed (requests)'; end if;
+    d := replace(d, 'where r.status = ''pending''', 'where r.status = ''pending'' and m.user_id is not null and public.member_live(m.employee_id, m.role) and (r.sent_by is null or r.created_at > now() - interval ''1 day'')');
     drop function public.reports_due();
     execute d;
   end if;
@@ -204,6 +207,10 @@ begin
 end $$;
 
 /* ================= 2. the members of a department's room ================= */
+-- the permanent deletion of a company goes table by table before the company itself: the two guards of the kept chat stopped it for every company with a
+-- message (since 0309). They step aside for it alone.
+select public.zz_p386('chat_keep', 'if tg_op = ''DELETE'' and not exists(select 1 from public.companies where id = old.company_id) then return old; end if;', 'if tg_op = ''DELETE'' and (public.purging() or not exists(select 1 from public.companies where id = old.company_id)) then return old; end if;');
+select public.zz_p386('chat_log_keep', 'if tg_op = ''DELETE'' and not exists(select 1 from public.companies where id = old.company_id) then return old; end if;', 'if tg_op = ''DELETE'' and (public.purging() or not exists(select 1 from public.companies where id = old.company_id)) then return old; end if;');
 create table if not exists public.chat_room_rules (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
@@ -272,6 +279,47 @@ select public.zz_p386('chat_unread', 'from public.chat_channels c
 select public.zz_p386('chat_unread', 'and p.id > coalesce((select r.last_id', 'and p.id > coalesce(g.after_id, 0) and p.id > coalesce((select r.last_id');
 select public.zz_p386('chat_unread', 'and c.id in (select public.my_chat_ids()) and x.n > 0', 'and c.id in (select public.my_chat_ids()) and g.place is distinct from ''reader'' and x.n > 0');
 select public.zz_p386('chat_mentions', 'and p.channel_id in (select public.my_chat_ids())', 'and p.channel_id in (select public.my_chat_ids()) and not exists(select 1 from public.chat_rooms_from() g where g.channel_id = p.channel_id and p.id <= g.after_id)');
+-- the phone job asked «may he act?» (can_act, about 15 questions each) of every waiting request for every phone, and read two days of messages for every
+-- phone. act_maybe answers for all the requests at once: those he can act on for sure, and those only can_act can tell; the rest he cannot. Its
+-- rules are those of can_act / can_act_self / req_step_held in sets, and a test compares them person by person. A mention is found by its index (0309's,
+-- which «= any» could not use).
+create or replace function public.act_maybe() returns table(id uuid, sure boolean) language sql stable security definer set search_path = public as $$
+  with my as materialized (select m.company_id c, m.employee_id e from public.members m where m.user_id = (select auth.uid()) and public.is_member(m.company_id)),
+  -- himself, and whoever asked him to decide in his place: for those can_act decides each time (sure = false), without the step above
+  who as (select my.c, my.e, (select auth.uid()) u, true self from my
+    union select my.c, my.e, g.from_user, false from my join public.approval_delegations g on g.company_id = my.c and g.to_user = (select auth.uid()) and g.from_user <> g.to_user and public.riyadh_today() between g.from_date and g.to_date),
+  me as materialized (select w.c, m.employee_id e, w.e own, w.u, w.self, z.rl, not (z.rl && array['owner','admin','finance']) and (not w.self or public.fin_can(w.c, 'purch')) buys, c.hr_manager hm, case when w.self then c.request_escalate_days end esc,
+      cardinality(coalesce(m.branches, '{}')) = 0 or not m.branch_strict wide
+      from who w join public.members m on m.company_id = w.c and m.user_id = w.u join public.companies c on c.id = w.c cross join lateral (select coalesce(m.extra_roles, '{}') || m.role rl) z),
+  -- who holds the step of HR, of finance and of the owner, whatever the branch: one of them who is not the requester is enough
+  hd as materialized (select distinct me.c, h.employee_id e, coalesce(h.extra_roles, '{}') || h.role rl from me join public.members h on h.company_id = me.c
+      where me.rl && array['owner','admin'] and (h.role <> 'employee' or cardinality(coalesce(h.extra_roles, '{}')) > 0) and public.member_live(h.employee_id, h.role) and cardinality(coalesce(h.branches, '{}')) = 0),
+  rq as (select me.*, r.id, r.employee_id re, r.step_user su, q.manager_id m1, b.manager_id m2, r.route[r.step + 1] p,
+      case when me.esc is not null and coalesce(r.step_at, r.created_at) < now() - make_interval(days => me.esc) then public.step_above(r.route[r.step + 1]) end up
+      from me join public.requests r on r.company_id = me.c and r.status = 'pending' left join public.employees q on q.id = r.employee_id left join public.employees b on b.id = q.manager_id),
+  -- his by himself: the case of can_act_self, never his own request
+  dr as (select rq.*, rq.e is distinct from rq.re and coalesce(case rq.p when 'm' then rq.m1 = rq.e when 'n' then rq.m2 = rq.e when 'u' then rq.su = rq.u when 'h' then rq.hm = rq.u
+      when 'p' then rq.rl && array['hr','admin'] and rq.wide when 'f' then 'finance' = any(rq.rl) and rq.wide when 'g' then 'owner' = any(rq.rl) end, false) mine from rq)
+  select dr.id, bool_or(dr.mine and dr.self) from dr
+   where (dr.self or dr.own is distinct from dr.re) and (dr.mine or (dr.up = 'n' and dr.m2 = dr.e) or (dr.up = 'g' and 'owner' = any(dr.rl))
+      or (dr.p = 'b' and dr.buys) or (dr.p = 'p' and dr.rl && array['hr','admin']) or (dr.p = 'f' and 'finance' = any(dr.rl))
+      -- the owner and the admins take what nobody holds
+      or (dr.rl && array['owner','admin'] and exists(select 1 from unnest(array[dr.p, dr.up]) k(s) where k.s is not null and not case
+            when k.s in ('m','n') then exists(select 1 from public.members h where h.company_id = dr.c and h.employee_id = case k.s when 'm' then dr.m1 else dr.m2 end and h.employee_id is distinct from dr.re and public.member_live(h.employee_id, h.role))
+            when k.s in ('u','h') then exists(select 1 from public.members h where h.company_id = dr.c and h.user_id = case k.s when 'u' then dr.su else dr.hm end and h.employee_id is distinct from dr.re and public.member_live(h.employee_id, h.role))
+            when k.s in ('p','f','g') then exists(select 1 from hd where hd.c = dr.c and hd.rl && case k.s when 'p' then array['hr','admin'] when 'f' then array['finance'] else array['owner'] end and hd.e is distinct from dr.re)
+            else false end)))
+   group by dr.id $$;
+revoke all on function public.act_maybe() from public, anon, authenticated;
+select public.zz_p386('push_due', 'and public.member_live(m.employee_id, m.role)),
+    ev as (', 'and public.member_live(m.employee_id, m.role)),
+    act as materialized (select * from public.act_maybe()),
+    ev as (');
+select public.zz_p386('push_due', 'from public.requests r join mine on mine.company_id = r.company_id
+       where r.status = ''pending'' and', 'from act x join public.requests r on r.id = x.id join mine on mine.company_id = r.company_id
+       where r.status = ''pending'' and', 2);
+select public.zz_p386('push_due', 'public.can_act(r, r.route[r.step + 1])', 'case when x.sure then true else public.can_act(r, r.route[r.step + 1]) end', 2);
+select public.zz_p386('push_due', 'where u.user_id = any(p.mentions) and p.at > since and', 'where p.mentions @> array[u.user_id] and p.at > since and');
 select public.zz_p386('push_due', 'and p.deleted_at is null and p.channel_id in (select public.my_chat_ids())', 'and p.deleted_at is null and p.channel_id in (select public.my_chat_ids()) and not exists(select 1 from public.chat_dept_places() g where g.channel_id = p.channel_id and (g.place = ''reader'' or p.id <= g.after_id))
       union all
       select ''chg:'' || r.id, ''أُضفت إلى محادثة قسم'', ''المحادثة الداخلية'', ''#/chat?c='' || r.channel_id
@@ -444,12 +492,26 @@ drop trigger if exists chat_rules_head on public.departments;
 create trigger chat_rules_head after update of head_id on public.departments for each row when (new.head_id is not null and old.head_id is distinct from new.head_id) execute function public.chat_rules_head();
 create or replace function public.chat_rules_gone() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if not exists(select 1 from public.companies where id = old.company_id) then return null; end if;
+  if public.purging() or not exists(select 1 from public.companies where id = old.company_id) then return null; end if;
   update public.chat_room_rules set ended_at = now(), ended_by = (select auth.uid()), end_kind = 'gone' where company_id = old.company_id and user_id = old.user_id and ended_at is null;
   return null;
 end $$;
 drop trigger if exists chat_rules_gone on public.members;
 create trigger chat_rules_gone after delete on public.members for each row execute function public.chat_rules_gone();
+-- the same account on another employee record is a new start
+drop trigger if exists chat_rules_moved_member on public.members;
+create trigger chat_rules_moved_member after update of employee_id on public.members for each row when (old.employee_id is distinct from new.employee_id) execute function public.chat_rules_gone();
+-- service that had ended and starts again (the date cleared or moved forward): a new start as well, not the place he had
+create or replace function public.chat_rules_back() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.end_date < public.riyadh_today() and (new.end_date is null or new.end_date >= public.riyadh_today()) then
+    update public.chat_room_rules r set ended_at = now(), ended_by = (select auth.uid()), end_kind = 'gone' from public.members m
+     where r.ended_at is null and r.company_id = new.company_id and m.company_id = new.company_id and m.employee_id = new.id and m.user_id = r.user_id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists chat_rules_back on public.employees;
+create trigger chat_rules_back after update of end_date on public.employees for each row when (old.end_date is not null and old.end_date is distinct from new.end_date) execute function public.chat_rules_back();
 
 -- whom to talk to: my people (team), my department's colleagues (dept), heads of departments, the owner, everybody. Any member may already write to
 -- any other (chat_people); the job and the department of somebody outside the caller's branches are not told, except of a head or the owner.
@@ -494,7 +556,7 @@ end $$;
 
 /* ================= who may call what ================= */
 revoke all on function public.report_sec_kinds(text[], jsonb, text), public.report_secs_on(text[], text[], jsonb, text), public.report_recipients_norm(), public.report_usual(uuid, uuid), public.co_uname(uuid, uuid), public.report_to_mail(uuid, uuid),
-  public.chat_dept_places(), public.chat_post_shown(uuid, bigint), public.chat_room_boss(uuid), public.chat_top(uuid, uuid), public.chat_rules_moved(), public.chat_rules_head(), public.chat_rules_gone() from public, anon, authenticated;
+  public.chat_dept_places(), public.chat_post_shown(uuid, bigint), public.chat_room_boss(uuid), public.chat_top(uuid, uuid), public.chat_rules_moved(), public.chat_rules_head(), public.chat_rules_gone(), public.chat_rules_back() from public, anon, authenticated;
 revoke all on function public.report_to_list(uuid, text, int), public.report_to_pick(uuid, text), public.report_to_person(uuid, uuid), public.report_to_save(uuid, uuid, jsonb, uuid, uuid), public.report_to_stop(uuid, uuid), public.report_to_try(uuid, uuid, text),
   public.chat_rooms_from(), public.chat_dept_open(uuid, uuid), public.chat_dept_rooms(uuid), public.chat_room_members(uuid, text, int), public.chat_room_set(uuid, uuid, text), public.chat_room_leave(uuid), public.chat_room_state(uuid),
   public.chat_room_seen(uuid), public.chat_added(uuid), public.chat_search(uuid, text, bigint), public.chat_pick(uuid, text, text, int, uuid), public.chat_new_info(uuid) from public, anon, authenticated;

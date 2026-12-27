@@ -43,4 +43,14 @@ ok(sorted(map(tuple, c)) == [('fin', 'purch'), ('sales',)], 'the job makes one c
 ok(len(sent) == 2 and len(marks) == 1 and 'true' in marks[0], 'two letters, and the person is marked once')
 row.pop('skip'); asked.clear(); N.reports()
 ok([x[3] for x in asked if isinstance(x, tuple) and 'fin' in x[3]] == [['fin', 'purch', 'stock']], 'a database without the new column sends as before')
+# a daily trial copy on a quiet day (0386): always sent, saying that nothing happened; the ordinary daily letter stays silent
+import re as _re
+def quiet(request):
+    asked.clear(); marks.clear(); sent.clear(); bodies.clear()
+    row.update(kind='day', from_date='2026-12-19', to_date='2026-12-19', sections=['sales'], request_id=request, recipient_id=None if request else 'r1'); N.reports()
+bodies = []; N.day_brief = lambda *a, **k: None; N.day_mail = lambda *a, **k: 1 / 0
+N.mail_co = lambda *a, **k: sent.append(a[1]) or bodies.append(a[3]) or True
+_psql = N.psql; N.psql = lambda q: '{}' if 'site_content' in q else _psql(q)
+quiet('q1'); ok(len(sent) == 1 and 'لا يوجد ما يُذكر' in bodies[0] and 'Nothing to report' in bodies[0] and len(marks) == 1 and 'true' in marks[0], 'a trial copy of a quiet day is sent and says so')
+quiet(None); ok(not sent and len(marks) == 1 and 'true' in marks[0], 'the ordinary daily report of a quiet day stays silent')
 print('%d passed, %d failed' % (passed, failed)); sys.exit(1 if failed else 0)
