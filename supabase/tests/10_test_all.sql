@@ -29452,6 +29452,8 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
 select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0382 END =====
 
+select t.ok(current_setting('jit') = 'off', 'speed (0388): a new connection does not compile queries first (JIT off)');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
