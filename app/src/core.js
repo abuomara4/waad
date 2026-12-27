@@ -1905,6 +1905,7 @@ async function loadNotifs() {
   if (typeof f74Notifs === 'function') await f74Notifs(add, safe);   // 0374
   if (typeof workNotifs === 'function') await workNotifs(add, safe);   // 0385: logs and tasks of the department
   if (typeof law82Notifs === 'function') await law82Notifs(add, safe);   // 0382: the yearly training disclosure
+  if (typeof sdNotifs === 'function') await sdNotifs(add, safe);   // 0387: the statutory dates that concern the company
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));

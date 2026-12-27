@@ -1,12 +1,12 @@
 void 's';
-VIEWS['#/compliance'] = async page => {
+VIEWS['#/compliance'] = async (page, arg, q) => {
 if (!isHR()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
 const td = today(), prev = new Date(td + 'T12:00:00Z'); prev.setUTCDate(1); prev.setUTCMonth(prev.getUTCMonth() - 1);
 const py = prev.getUTCFullYear(), pm = prev.getUTCMonth() + 1;
 const mx = await db.rpc('compliance_more', { p_company: S.cid }).catch(() => ({})), ab = attOn() ? await db.rpc('absence_report', { p_company: S.cid }).catch(() => null) : null, abs = ab && { over: ab.filter(x => /^art80/.test(x.level)).length, warn: ab.filter(x => x.level === 'warn_due').length };
-const [al, em, runs, ins, coN] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 }).catch(() => []), employeesMap(true),
+const [al, em, runs, ins, coN, sdx] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 }).catch(() => []), employeesMap(true),
 db.get('payroll_runs', { company_id: 'eq.' + S.cid, order: 'year.desc,month.desc', limit: 6 }).catch(() => []),
-db.rpc('insurance_alerts', { p_company: S.cid }).catch(() => []), typeof coExpiring === 'function' ? coExpiring().catch(() => 0) : 0]);
+db.rpc('insurance_alerts', { p_company: S.cid }).catch(() => []), typeof coExpiring === 'function' ? coExpiring().catch(() => 0) : 0, sdRows(true).catch(() => null)]);
 const act = Object.values(em).filter(e => !e.end_date || e.end_date >= td);
 const last = runs.find(r => r.year === py && r.month === pm), lastOk = runs.find(r => r.status !== 'draft');
 const gosi = lastOk ? await db.rpc('gosi_report', { p_run: lastOk.id }).catch(() => []) : [];
@@ -45,6 +45,8 @@ if (abs) cards.push([abs.over ? 'bad' : abs.warn ? 'warn' : 'ok', 'عداد ال
 if (M('wages_late')) cards.push(['bad', 'موعد صرف الأجور (م90)', M('wages_late'), tr('مضى موعد الصرف ولم يُسجّل صرف المسير.'), '#/payroll', 'مسير الرواتب']);
 if (M('griev_late')) cards.push(['bad', 'تظلمات تجاوزت 15 يوما (م72)', M('griev_late'), tr('إذا لم يُبت في التظلم خلال 15 يوما حق للعامل الاعتراض أمام المحاكم العمالية.'), '#/penalties', 'المخالفات والجزاءات']);
 if (M('defer_consent')) cards.push(['warn', 'تأجيل إجازات بلا موافقة كتابية (م110)', M('defer_consent'), tr('التأجيل أكثر من 90 يوما لا يُحتسب حتى يوافق العامل كتابة.'), '#/leaveplan?t=carry', 'خطة الإجازات والترحيل']);
+if (sdx) { const near = sdx.mine.filter(r => r.days <= 90), n1 = near[0];   
+cards.push([!n1 ? 'info' : n1.days <= 7 ? 'bad' : 'warn', 'مواعيد نظامية قادمة', sdx.mine.length || '—', n1 ? `${tr('أقربها')} ${n1.on}: ${sdName(n1)}` : sdx.mine.length ? tr('لا موعد منها خلال 90 يوما.') : tr('لا موعد قريبا يخص منشأتك حسب بيانات موظفيك.'), '#/compliance?t=dates', 'التفاصيل']); }
 const okN = cards.filter(c => c[0] === 'ok').length, scored = cards.filter(c => c[0] !== 'info').length, score = scored ? Math.round(okN / scored * 100) : 100;
 const CL = { ok: ['ok', 'سليم'], warn: ['wait', 'يحتاج متابعة'], bad: ['bad', 'عاجل'], info: ['info', 'معلومة'] };
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('الامتثال'))}</h1><div class="muted">${esc(tr('ما يلزم منشأتك نظاما في مكان واحد، من بيانات وعد نفسها. اضغط على أي بطاقة لمعالجتها.'))}</div></div></div>
@@ -55,5 +57,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الامتثال'))}</h1>
     <div class="cmpl">${cards.sort((a, b) => ['bad', 'warn', 'info', 'ok'].indexOf(a[0]) - ['bad', 'warn', 'info', 'ok'].indexOf(b[0])).map(([s, t, n, x, h, bn]) =>
 `<a class="card cmc ${s}" href="${h}"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(tr(t))}</b><span class="badge ${CL[s][0]}">${esc(tr(CL[s][1]))}</span></div>
         <div class="v num">${esc(String(n))}</div><div class="small">${esc(x)}</div><div class="small cml">${esc(tr(bn))} ←</div></a>`).join('')}</div>
+    <div class="card" id="sdates" style="scroll-margin-top:80px;margin-bottom:12px" ${sdx ? '' : 'hidden'}></div>
     <p class="muted small">${esc(tr('وعد لا يتصل بمنصات مدد أو التأمينات أو قوى أو مقيم؛ يجهّز لك البيانات والملفات وأنت ترفعها.'))}</p>`;
+if (sdx) sdCard($('#sdates', page), q, sdx);
 };

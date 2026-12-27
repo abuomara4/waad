@@ -210,6 +210,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0384_group_delegates.sql**: group_delegates, group_view_opens, link_keys
 - **0385_department_work.sql**: work_asks, work_files, work_logs, work_task_people, work_tasks
 - **0386_reports_to_and_room_members.sql**: chat_room_rules
+- **0387_statutory_dates.sql**: stat_dates
 
 ## Functions
 
@@ -543,3 +544,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0384_group_delegates.sql**: co_link, co_readonly, co_sub_readonly, company_viewers, fs_seed, group_delegate_add, group_delegate_end, group_delegate_need, group_delegate_people, group_delegates_company, group_delegates_list, group_delegates_settle, group_view_open, has_role, is_member, link_gone, link_key, link_put, link_row, my_companies, my_cos, perm_cos, ro_exempt, ro_guard, ro_guard_co, role_cos, seat_cos, view_can, view_cos, view_direct, view_guard, view_has, view_in, view_json, view_mark, view_name, view_no_staff, view_nolead_cos, view_on, view_open_tables, view_perm, view_refuse, view_roles, view_rows, view_seat, view_sec, view_state, view_stop, zz_p384
 - **0385_department_work.sql**: deptwork, deptwork_logs, deptwork_people, deptwork_person, deptwork_task, deptwork_tasks, file_tables, mywork, mywork_logs, mywork_tasks, w85_patch, work_ask_set, work_asked, work_asked_me, work_bell, work_day_was, work_dept_figs, work_dept_gone, work_dept_has, work_df, work_emp_dept, work_expected, work_figs, work_file_gone, work_file_guard, work_files_of, work_has, work_like, work_log_delete, work_log_mark, work_log_reply, work_log_save, work_name, work_need, work_people, work_push_due, work_replies_seen, work_seen, work_sent, work_sent_me, work_span, work_task_confirm, work_task_may, work_task_own, work_task_progress, work_task_save, work_task_state
 - **0386_reports_to_and_room_members.sql**: act_maybe, chat_added, chat_dept_open, chat_dept_places, chat_dept_rooms, chat_new_info, chat_pick, chat_post_shown, chat_room_boss, chat_room_leave, chat_room_members, chat_room_seen, chat_room_set, chat_room_state, chat_rooms_from, chat_rules_back, chat_rules_gone, chat_rules_head, chat_rules_moved, chat_search, chat_top, co_uname, report_recipients_norm, report_sec_kinds, report_secs_on, report_to_list, report_to_mail, report_to_person, report_to_pick, report_to_save, report_to_stop, report_to_try, report_usual, zz_p386
+- **0387_statutory_dates.sql**: stat_dates_core, stat_push_due, stat_stage, statutory_dates

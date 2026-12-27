@@ -4,7 +4,7 @@
    interviews, project tasks and milestones, document and contract expiries, payroll pay days, preventive maintenance.
    «تصدير .ics» downloads the month for Google / Outlook / Apple calendars (a file on the device; Waad syncs nothing; ics.js, stable UIDs). */
 const CAL_K = { hol: ['إجازة رسمية', '#81988C'], leave: ['إجازة', '#1B6CC9'], room: ['قاعة اجتماعات', '#7a5cc7'], appt: ['موعد عميل', '#C9B27B'], intv: ['مقابلة', '#d9822b'],
-  task: ['مهمة مشروع', '#142039'], ms: ['مرحلة مشروع', '#142039'], doc: ['انتهاء مستند', '#c0392b'], agr: ['انتهاء عقد', '#c0392b'], pay: ['صرف الرواتب', '#2e8b57'], mnt: ['صيانة', '#6b7280'], hear: ['جلسة قضائية', '#8e44ad'], board: ['اجتماع مجلس أو لجنة', '#C9B27B'] };
+  task: ['مهمة مشروع', '#142039'], ms: ['مرحلة مشروع', '#142039'], doc: ['انتهاء مستند', '#c0392b'], agr: ['انتهاء عقد', '#c0392b'], pay: ['صرف الرواتب', '#2e8b57'], mnt: ['صيانة', '#6b7280'], hear: ['جلسة قضائية', '#8e44ad'], board: ['اجتماع مجلس أو لجنة', '#C9B27B'], stat: ['موعد نظامي', '#b45309'] };
 async function calEvents(ms, me) {
   const q = (t, p) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid }, p)).catch(() => []);
   const ev = [], add = (k, d, t, href, d2) => { if (d) ev.push({ k, d: String(d).slice(0, 10), d2: d2 ? String(d2).slice(0, 10) : null, t, href }); };
@@ -39,6 +39,7 @@ async function calEvents(ms, me) {
   mp.forEach(m => add('mnt', m.next_due, m.title, '#/maintenance'));
   // 0307: hearings of my cases (or the legal team's) and my board meetings, already limited by the server
   (await db.rpc('gov_legal_dates', { p_company: S.cid, p_from: ms, p_to: me }).catch(() => [])).forEach(x => add(x.k, x.d, atLocal(x.at).slice(11) + ' ' + x.title + (x.place ? ' — ' + x.place : ''), x.k === 'hear' ? (legalR() ? '#/legal' : null) : govR() ? '#/gov' : '#/board'));
+  if (typeof sdMonth === 'function') (await sdMonth(ms, me)).forEach(x => add('stat', x.d, x.t, '#/compliance?t=dates'));   // 0387
   return ev;
 }
 VIEWS['#/calendar'] = async (page, arg, q) => {

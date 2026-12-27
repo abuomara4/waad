@@ -6356,6 +6356,39 @@ end $$;""")
         ok(r['lo'] and not r['bad'], f'account menu {w}x{h}: signing out is in reach and every line opens ' + str(r)); o93.keyboard.press('Escape'); o93.click('#um') if o93.locator('#umenu').is_visible() else None
     ok(not o93.errors, 'rules (0382): no page errors ' + '; '.join(o93.errors)[:400]); o93.context.close()
     # ---------- 0382 END ----------
+    # ---------- 0387 START: the statutory HR dates ahead, on this company (own company; its two dates are added for the test, so it reads the same any year) ----------
+    shots97 = os.environ.get('SHOTS97')
+    def shot97(p, n, full=True):
+        if shots97: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots97, n + '.png'), full_page=full)
+    d97 = lambda n: str(ksa_today() + datetime.timedelta(days=n)); src97 = "https://www.hrsd.gov.sa/t387"
+    o97 = new_page(b); signup(o97, 'o387@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
+    c97 = o97.evaluate("db.rpc('create_company', { p_name: 'منشأة المواعيد 387', p_vat: '300000000038713', p_cr: '1010038711' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr'], max_employees=500 where company_id='{c97}'")
+    sqlx(f"insert into stat_dates select 'permit_t387', kind, '{d97(5)}', title_ar, title_en, text_ar, text_en, detail, sources, checked_on from stat_dates where code='permit_2026'")
+    sqlx(f"insert into loc_rules(code, sort, name_ar, name_en, decision_no, decision_date, guide_url, phases, checked_on) values ('zz_dates', 999, 'مهن إدارة المشاريع', 'Project management', 'T387', current_date, '{src97}', '[{{\"from\": \"{d97(40)}\", \"b\": [[3, 70]], \"w\": null}}]', current_date); insert into loc_jobs(code, occ, title, tkey) values ('zz_dates', '999999', 'مهنة المواعيد', loc_key('مهنة المواعيد'))")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, job_title, sponsorship) select '{c97}', '97' || lpad(g::text, 2, '0'), case g when 6 then 'سالم المنتهية رخصته' when 7 then 'ناصر بلا رخصة' else 'زميل 387 رقم ' || g end, '2022-01-01', 6000, g <= 2, case when g <= 5 then 'مهنة المواعيد' else 'عامل' end, case when g in (3, 4, 5) then 'gcc' end from generate_series(1, 7) g")
+    sqlx(f"insert into employee_documents(company_id, employee_id, doc_type, expiry_date) select '{c97}', id, 'work_permit', current_date - 500 from employees where company_id='{c97}' and emp_no='9706'")
+    o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()")
+    bl97 = o97.evaluate("loadNotifs().then(n => n.map(x => x.t).join(' | '))")
+    ok('آخر يوم لتصحيح أوضاع رخص العمل · ' + d97(5) + ' · العدد 2' in bl97 and 'مهن إدارة المشاريع · ' + d97(40) + ' · ينقصك 2' in bl97 and 'سالم' not in bl97, 'dates (0387): the bell counts, and names nobody ' + bl97[:300])
+    go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates .sdr'); t97 = o97.inner_text('#sdates')
+    ok(all(x in t97 for x in ['انتهت رخصتهم منذ أكثر من سنة: 1', 'بلا رخصة مسجلة: 1', 'النسبة المطلوبة: 70%', 'نسبتك اليوم: 40%', 'ينقصك من السعوديين: 2']) and o97.locator(f'#sdates a[href="{src97}"]').count() == 1, 'dates (0387): today against what is required, with the official source ' + t97[:500])
+    ok('أقربها' in o97.inner_text('.cmpl a[href="#/compliance?t=dates"]'), 'dates (0387): a card says which is the nearest')
+    pr97 = o97.locator('#sdates .sdr', has_text='رخص العمل').filter(has_text=d97(5)); pr97.locator('summary').click(); pr97.locator('tbody tr').first.wait_for()
+    ok(pr97.locator('tbody tr').count() == 2, 'dates (0387): the two people are listed'); pr97.locator('[data-sdp]').fill('ناصر'); o97.wait_for_timeout(100)
+    ok(pr97.locator('tbody tr').count() == 1 and 'لا رخصة مسجلة' in pr97.inner_text(), 'dates (0387): the list is searched by name'); pr97.locator('[data-sdp]').fill('')
+    shot97(o97, 'dates-1280')
+    o97.fill('#sdq', 'المشاريع'); o97.wait_for_timeout(100); ok(o97.locator('#sdates .sdr:visible').count() == 1, 'dates (0387): the dates are searched'); o97.fill('#sdq', '')
+    pj97 = o97.evaluate("() => new Promise(r => { PRINT_CAPTURE = n => r(n.innerText || n.textContent); document.querySelector('#sdprint').click(); })")
+    ok(d97(5) in pj97 and 'النسبة المطلوبة' in pj97 and 'سالم' not in pj97 and 'ناصر' not in pj97, 'dates (0387): the printed page has the numbers and no names')
+    go(o97, '#/calendar?m=' + d97(5)[:7]); o97.wait_for_selector('.calday'); ok('تصحيح أوضاع رخص العمل' in o97.inner_text('#page'), 'dates (0387): the calendar carries it on its day')
+    o97.set_viewport_size({'width': 360, 'height': 780}); go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates .sdr'); o97.wait_for_timeout(300)
+    ok(o97.evaluate('document.documentElement.scrollWidth') <= 360, 'dates (0387): fits a phone'); shot97(o97, 'dates-360')
+    sqlx(f"delete from employee_documents where company_id='{c97}'; update employees set end_date = current_date - 1 where company_id='{c97}'")
+    go(o97, '#/home'); go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates h2'); ok(o97.locator('#sdates .sdr').count() == 0 and 'لا موعد قريبا يخص منشأتك' in o97.inner_text('#sdates'), 'dates (0387): nothing that concerns nobody')
+    sqlx("delete from stat_dates where code='permit_t387'; delete from loc_rules where code='zz_dates'")
+    ok(not o97.errors, 'dates (0387): no page errors ' + '; '.join(o97.errors)[:400]); o97.context.close()
+    # ---------- 0387 END ----------
     # ---------- 0384 START: the group's owner lets people look into a subsidiary, view only (own companies) ----------
     shots95 = os.environ.get('SHOTS95')
     def shot95(p, n, full=False):
