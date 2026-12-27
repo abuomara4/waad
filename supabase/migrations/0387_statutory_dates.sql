@@ -13,6 +13,9 @@ create table if not exists public.stat_dates (
 alter table public.stat_dates enable row level security;
 revoke all on public.stat_dates from public, anon, authenticated; grant select on public.stat_dates to authenticated;
 drop policy if exists stat_dates_r on public.stat_dates; create policy stat_dates_r on public.stat_dates for select to authenticated using (true);
+-- the view-only guard of 0384, as on every table without a company
+drop trigger if exists a0_view_guard on public.stat_dates;
+create trigger a0_view_guard before insert or update or delete on public.stat_dates for each row when (coalesce(current_setting('waad.vw', true), '') <> '') execute function public.view_guard('-');
 
 insert into public.stat_dates(code, kind, on_date, title_ar, title_en, text_ar, text_en, detail, sources, checked_on) values
  ('permit_2026', 'permit', '2026-12-31', 'آخر يوم لتصحيح أوضاع رخص العمل', 'Last day to correct work permits',

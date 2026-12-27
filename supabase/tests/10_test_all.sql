@@ -29532,7 +29532,9 @@ create temp table p95 as select * from public.stat_push_due() q where q.key like
 select t.ok((select count(*) = 1 and bool_and(user_id = :'o95' and url = '#/compliance?t=dates' and body ~ 'العدد [0-9]+' and body !~ 'زميل|بلا رخصة') from p95), 'dates (0387): the phone tells the owner a count and no name; not the branch without any, the employee or a company with none', (select string_agg(user_id || ' ' || body, ' / ') from p95));
 select t.ok(public.notif_cat('sd:x') = 'reminders' and public.notif_cat('pr:x') = 'reminders', 'dates (0387): under «reminders» in the notice settings');
 insert into public.push_sent(user_id, key) select user_id, key from p95; select t.ok(not exists(select 1 from public.stat_push_due() q where q.key like 'sd:permit_t387:%'), 'dates (0387): told once');
+begin; select count(*) from public.stat_push_due() \g /dev/null
 select t.ok(coalesce(current_setting('request.jwt.claim.sub', true), '') = '', 'dates (0387): the job leaves nobody signed in');
+commit; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 delete from public.stat_dates where code = 'permit_t387'; delete from public.push_sent where key like 'sd:%'; delete from public.push_subscriptions where endpoint like 'https://push.test/387/%';
 -- ===== 0387 END =====
 
