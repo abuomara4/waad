@@ -16,7 +16,7 @@ C = [
       depts=dep(ADM, HR, FIN, ('المبيعات', 'Sales', 12, 'sales'), STO, PUR, ('المعارض', 'Shops', 70, 'ops'), ('التوصيل', 'Delivery', 10, 'ops')),
       shifts=sh(off=15, mor=38, eve=35, par=10, rem=2), jobs=['بائع', 'كاشير', 'مشرف معرض', 'منسق بضاعة', 'سائق توصيل'], cars=12,
       f=fin(300, 80, 40, 60, 260, .95, 140, 300, 2, ['قميص', 'حذاء', 'حقيبة', 'ساعة', 'عطر', 'لعبة'], ['تغليف هدايا', 'توصيل', 'تعديل مقاس'])),
- dict(k='c309', n=309, brand='طهوانا', name='شركة طهوانا للمطاعم', name_en='Tahwana Restaurants', tier='riyada', industry='food', saudi=.3, women=.2, branches=[R, J, D], pos=True,
+ dict(k='c309', n=309, brand='طهوانا', name='شركة طهوانا للمطاعم', name_en='Tahwana Restaurants', tier='enterprise', industry='food', saudi=.3, women=.2, branches=[R, J, D], pos=True,
       depts=dep(ADM, HR, FIN, SAL, STO, PUR, ('المطابخ', 'Kitchens', 50, 'ops'), ('الصالات', 'Halls', 45, 'ops')),
       shifts=sh(off=8, mor=34, eve=40, nig=12, par=6), jobs=['طاهي', 'مساعد طاهي', 'نادل', 'كاشير', 'عامل نظافة', 'مشرف فرع'], cars=6,
       f=fin(120, 40, 30, 55, 220, .85, 45, 500, 3, ['أرز', 'دجاج', 'زيت', 'خضار', 'عصير', 'خبز'], ['ضيافة مناسبة', 'توصيل طلب', 'حجز قاعة'])),
@@ -46,7 +46,7 @@ C = [
       depts=dep(ADM, HR, FIN, SAL, ('الخدمات', 'Services', 10, 'ops')), shifts=sh(off=100), jobs=['فني خدمات'], f=fin(0, 8, 4, 6, 0, 0, 0, 900, 2, [], ['زيارة صيانة'])),
  dict(k='g802', n=14, group_of='c802', brand='كثيبانا', name='شركة كثيبانا للمعدات', name_en='Kathibana Equipment', tier='enterprise', industry='contracting', saudi=.4, women=.1, branches=[R],
       depts=dep(ADM, HR, FIN, SAL, ('المعدات', 'Equipment', 30, 'ops')), shifts=sh(off=60, mor=40), jobs=['سائق معدات'], f=fin(20, 10, 5, 8, 15, .4, 200, 3000, 4, ['فلتر', 'زيت'], ['تأجير معدة'])),
- dict(k='g309', n=12, group_of='c309', brand='مخبوزانا', name='شركة مخبوزانا للمخابز', name_en='Makhbozana Bakery', tier='riyada', industry='food', saudi=.4, women=.2, branches=[R],
+ dict(k='g309', n=12, group_of='c309', brand='مخبوزانا', name='شركة مخبوزانا للمخابز', name_en='Makhbozana Bakery', tier='enterprise', industry='food', saudi=.4, women=.2, branches=[R],
       depts=dep(ADM, HR, FIN, SAL, ('المخبز', 'Bakery', 30, 'ops')), shifts=sh(mor=60, eve=40), jobs=['خباز'], f=fin(20, 10, 5, 8, 15, .8, 20, 300, 4, ['دقيق', 'سكر'], ['توصيل'])),
 ]
 for i, c in enumerate(C): c['ix'] = i + 1; c['pw'] = PW

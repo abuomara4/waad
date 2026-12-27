@@ -98,7 +98,7 @@ def payroll(k, cid):
                 if abs(m - l[f]) > C2:
                     bad += 1
                     if bad <= 3: print('   line', k, f'{ms:%Y-%m}', e['emp_no'], f, 'mine', m, 'waad', l[f], flush=True)
-        for f in tot: chk(k, f'{ms:%Y-%m} payroll {f}', tot[f], w[f], D('0.05'))
+        for f in tot: chk(k, f'{ms:%Y-%m} payroll {f}', tot[f], w[f], D('0.05') + D('0.0005') * len(lines))   # a halala on a line now and then: the same sum divided in another order
         chk(k, f'{ms:%Y-%m} payroll lines that differ', 0, bad)
         if run['status'] != 'draft':
             j = {x['a']: x['v'] for x in rows(f"select l.account_code a, sum(l.debit - l.credit) v from journal_lines l join journal_entries j on j.id = l.entry_id where j.source = 'payroll' and j.source_id = '{run['id']}' group by 1")}

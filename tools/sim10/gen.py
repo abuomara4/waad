@@ -23,7 +23,7 @@ if __name__ == '__main__':
     first = [k for k in ks if 'group_of' not in world.BY[k]]; subs = [k for k in ks if k not in first]; res = {}
     with cf.ThreadPoolExecutor(int(os.environ.get('JOBS', '3'))) as ex: res.update(ex.map(steps, first))
     for k in subs: res.update([steps(k)])
-    if 'g802' in ks: psql(open(os.path.join(HERE, 'links.sql')).read())
+    if 'g802' in ks and 'g309' in ks: psql(open(os.path.join(HERE, 'links.sql')).read())
     t = time.time(); psql('vacuum analyze'); res['vacuum'] = round(time.time() - t, 1); res['total'] = round(time.time() - t0, 1)
     w = json.loads(psql("select json_agg(json_build_object('k', s.k, 'id', s.id, 'brand', s.brand, 'code', c.code, 'n', (s.cfg->>'n')::int, 'group_of', s.cfg->>'group_of') order by s.ix) from s10.co s join public.companies c on c.id = s.id"))
     json.dump(dict(companies=w, times=res), open(os.path.join(S10, 'world.json'), 'w'), ensure_ascii=False, indent=1); print('total', res['total'], 's; size', psql("select pg_size_pretty(pg_database_size('postgres'))"))

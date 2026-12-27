@@ -6,5 +6,5 @@ initdb -D "$DATA" -A trust -U postgres -E UTF8 --locale=C.UTF-8 >/dev/null
 pg_up off
 q -f "$ROOT/supabase/tests/00_supabase_shim.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do q -f "$f" >/dev/null 2>"$S10/logs/base.err" || { echo "failed: $f"; tail -5 "$S10/logs/base.err"; exit 1; }; done
-q -c "alter database postgres set timezone='UTC'; create extension if not exists pg_stat_statements" >/dev/null
+q -c "alter database postgres set timezone='UTC'; create schema if not exists s10x; create extension if not exists pg_stat_statements schema s10x" >/dev/null
 bash "$ROOT/tools/sim10/snap.sh" save empty
