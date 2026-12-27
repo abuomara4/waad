@@ -184,6 +184,27 @@ select pg_temp.as84('buy') \g /dev/null
 select public.group_view_open(:'a84') \g /dev/null
 select t.ok((select count(*) = 0 from public.org_chart(:'a84')), 'delegate (0384): without HR or finance no organisation chart'); select t.err(format('select * from public.staff_names(%L)', :'a84'), '42501', 'delegate (0384): nor the list of names'); select t.err(format('select * from public.chat_people(%L)', :'a84'), '42501', 'delegate (0384): nor the people of the chat');
 select t.ok((select full_name = 'سالم الفرعي' from public.staff_names(:'a84', array[:'e84']::uuid[])), 'delegate (0384): a name on a document he reads stays');
+select t.ok((select count(*) = 0 from public.member_names(:'a84')) and (select count(*) = 0 from public.delegation_people(:'a84')), 'delegate (0384): nor the users by name, to choose from');
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+update public.companies set provider_review_days = 90 where id = :'a84';
+insert into public.parties(company_id, kind, name) values (:'a84', 'supplier', 'مزود 384') returning id as sp84 \gset
+insert into public.agreements(company_id, no, title, party_id, direction, status, start_date) values (:'a84', 'AG-384', 'صيانة', :'sp84', 'purchase', 'active', public.riyadh_today() - 200);
+select pg_temp.as84('buy') \g /dev/null
+set role authenticated;
+select t.ok(jsonb_array_length(public.provider_reviews_due(:'a84')) = 1, 'delegate (0384): the reviews of suppliers that are due answer him');
+select pg_temp.as84('own') \g /dev/null
+select t.ok((select count(*) > 0 from public.member_names(:'a84')) and (select count(*) > 0 from public.delegation_people(:'a84')) and jsonb_array_length(public.provider_reviews_due(:'a84')) = 1, 'delegate (0384): and its owner as before');
+-- a deleted record takes its key with it, and only its own
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+begin;
+insert into public.sales_orders(company_id, kind, no, date, valid_until, party_id, status, subtotal, vat, total) values (:'a84', 'quote', 'Q-385', public.riyadh_today(), public.riyadh_today() + 9, :'cu84', 'open', 100, 15, 115) returning id as qd84 \gset
+insert into public.projects(company_id, no, name) values (:'a84', 'P-385', 'مشروع يُحذف') returning id as jd84 \gset
+insert into public.project_change_orders(company_id, project_id, no, date, title, value_delta) values (:'a84', :'jd84', 'CO-385', public.riyadh_today(), 'أمر يُحذف', 1) returning id as cd84 \gset
+insert into public.link_keys(company_id, tbl, row_id, secret) values (:'a84', 'sales_orders', :'qd84', 'd1'), (:'a84', 'projects', :'jd84', 'd2'), (:'a84', 'project_change_orders', :'cd84', 'd3');
+select count(*) as before84 from public.link_keys \gset
+delete from public.sales_orders where id = :'qd84'; delete from public.projects where id = :'jd84';
+select t.ok((select count(*) = :before84 - 3 from public.link_keys) and not exists(select 1 from public.link_keys where row_id in (:'qd84', :'jd84', :'cd84')) and exists(select 1 from public.link_keys where row_id = :'q84') and exists(select 1 from public.link_keys where row_id = :'co84'), 'links (0384): a deleted quote, project or change order takes its key, and no other');
+rollback;
 -- finance alone: customers and invoices, not leads
 reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 insert into public.crm_leads(company_id, no, title, prospect) values (:'a84', 'L-1', 'عميل محتمل', 'شركة');

@@ -307,6 +307,13 @@ begin
   update public.project_change_orders set status = ''sent'' where id = p_id;');
   perform public.zz_p384('waited_bell', 'o.token is not null', 'exists(select 1 from public.link_keys lk where lk.tbl = ''project_change_orders'' and lk.row_id = o.id)');
 end $$;
+-- a record deleted takes its key with it
+create or replace function public.link_gone() returns trigger language plpgsql security definer set search_path = public as $$
+begin delete from public.link_keys where tbl = tg_table_name and row_id = old.id; return null; end $$;
+revoke all on function public.link_gone() from public, anon, authenticated;
+do $$ declare t text; begin foreach t in array array['sales_orders','projects','project_change_orders'] loop
+  execute format('drop trigger if exists link_gone on public.%I', t);
+  execute format('create trigger link_gone after delete on public.%I for each row execute function public.link_gone()', t); end loop; end $$;
 -- the link of a change order already sent, for whoever may send it
 create or replace function public.co_link(p_id uuid) returns text language plpgsql stable security definer set search_path = public as $$
 declare o public.project_change_orders;
@@ -337,6 +344,7 @@ begin
   perform public.zz_p384('org_can_see', '= ''all'' and public.is_member(p_company)', '= ''all'' and public.is_member(p_company) and not public.view_no_staff(p_company)');
   perform public.zz_p384('chat_people', 'if not public.is_member(p_company) then', 'if not public.is_member(p_company) or public.view_on(p_company) then');
   perform public.zz_p384('staff_names', 'if not public.names_ok(p_company) then', 'if not public.names_ok(p_company) or (p_ids is null and public.view_no_staff(p_company)) then');
+  perform public.zz_p384('provider_reviews_due', '(select provider_review_days from public.companies where id = p_company)', 'coalesce((select provider_review_days from public.companies where id = p_company), (select provider_review_days from public.companies_vw where id = p_company))');
   -- the keys of public pages, kiosks and patrol points
   perform public.zz_p384('careers_link_get', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']);', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']); perform public.view_refuse(p_company);');
   perform public.zz_p384('careers_page_get', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']);', 'perform public.require_role(p_company, array[''owner'',''admin'',''hr'']); perform public.view_refuse(p_company);');
@@ -358,6 +366,8 @@ begin
   -- people to choose from: without HR or finance only those a document names
   perform public.zz_p384('project_people', 'from public.employees e where e.company_id = p_company;', 'from public.employees e where e.company_id = p_company and (not public.view_no_staff(p_company)
     or e.id in (select x.manager_id from public.projects x where x.company_id = p_company union select x.employee_id from public.project_members x join public.projects y on y.id = x.project_id where y.company_id = p_company));');
+  perform public.zz_p384('member_names', 'and public.is_member(p_company) and', 'and public.is_member(p_company) and not public.view_no_staff(p_company) and');
+  perform public.zz_p384('delegation_people', 'where public.is_member(p_company) and', 'where public.is_member(p_company) and not public.view_no_staff(p_company) and');
   perform public.zz_p384('cs_people', 'from public.employees e where e.company_id = p_company and (', 'from public.employees e where e.company_id = p_company and (not public.view_no_staff(p_company) or exists(select 1 from public.cs_team_members t where t.company_id = e.company_id and t.employee_id = e.id)) and (');
   perform public.zz_p384('appt_managers', 'if not coalesce(public.is_member(p_company), false) then', 'if public.view_on(p_company) or not coalesce(public.is_member(p_company), false) then');
   perform public.zz_p384('kudos_wall', 'if not public.is_member(p_company) then', 'if public.view_on(p_company) or not public.is_member(p_company) then');
