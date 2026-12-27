@@ -59,6 +59,26 @@ jobs:
           [ $ok = 1 ] || python3 -m playwright install chromium
           python3 site/tests/site_check.py
 
+  # the database tests on a machine of their own (they had taken the time of the browser test after them); the release waits for them
+  db:
+    needs: changes
+    if: needs.changes.outputs.app == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    outputs:
+      db: ${{ steps.db.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Database tests
+        id: db
+        # pipefail: the runner's own exit status counts, so a later test file failing after an earlier «0 failed» summary stops the
+        # release (security review WAD-16); and no FAIL line anywhere
+        run: |
+          set -o pipefail
+          bash supabase/tests/run.sh | tee db.log
+          grep -q ' 0 failed' db.log && ! grep -q '^FAIL' db.log
+          python3 supabase/tests/live_like.py   # the live database's first migrations carry no comments: a patch must not look for one
+
   test:
     needs: changes
     if: needs.changes.outputs.app == '1'
@@ -66,7 +86,6 @@ jobs:
     timeout-minutes: 100
     # each gate's result, for the release record in the deploy job (security review WAD-17)
     outputs:
-      db: ${{ steps.db.outcome }}
       zatca: ${{ steps.zatca.outcome }}
       i18n: ${{ steps.i18n.outcome }}
       build: ${{ steps.build.outcome }}
@@ -79,15 +98,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Database tests
-        id: db
-        # pipefail: the runner's own exit status counts, so a later test file failing after an earlier «0 failed» summary stops the
-        # release (security review WAD-16); and no FAIL line anywhere
-        run: |
-          set -o pipefail
-          bash supabase/tests/run.sh | tee db.log
-          grep -q ' 0 failed' db.log && ! grep -q '^FAIL' db.log
-          python3 supabase/tests/live_like.py   # the live database's first migrations carry no comments: a patch must not look for one
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
@@ -143,7 +153,7 @@ jobs:
       - name: Test gates (summary)
         if: always()
         env:
-          G: "db tests=${{ steps.db.outcome }};server-code tests=${{ steps.zatca.outcome }};i18n=${{ steps.i18n.outcome }};build=${{ steps.build.outcome }};unit tests=${{ steps.unit.outcome }};browser tests=${{ steps.browser.outcome }}"
+          G: "server-code tests=${{ steps.zatca.outcome }};i18n=${{ steps.i18n.outcome }};build=${{ steps.build.outcome }};unit tests=${{ steps.unit.outcome }};browser tests=${{ steps.browser.outcome }}"
         run: |
           { echo "### Test gates (${GITHUB_SHA::7})"; echo "| gate | result |"; echo "|---|---|"
             IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; echo "| ${g%%=*} | $r |"; done; } >> "$GITHUB_STEP_SUMMARY"
@@ -186,7 +196,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [test, browser1]
+    needs: [db, test, browser1]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
@@ -199,7 +209,7 @@ jobs:
       # every test gate must have passed and reported itself: a gate with no result (renamed, never run) stops the release (WAD-17)
       - name: Test gates passed
         env:
-          G: "db=${{ needs.test.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};browser1=${{ needs.browser1.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
+          G: "db=${{ needs.db.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};browser1=${{ needs.browser1.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
           H1: ${{ needs.browser1.outputs.apphash }}
           H2: ${{ needs.test.outputs.apphash }}
         run: |
@@ -351,7 +361,7 @@ jobs:
         if: always()
         env:
           TESTED: ${{ needs.test.outputs.apphash }}
-          G: "db tests=${{ needs.test.outputs.db }};server-code tests=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit tests=${{ needs.test.outputs.unit }};browser tests=${{ needs.test.outputs.browser }};rehearsal on backup=${{ steps.rehearse.outputs.result || steps.rehearse.outcome }};migrations=${{ steps.migrate.outcome }};server functions=${{ steps.fns.outputs.result || steps.fns.outcome }};publish=${{ steps.publish.outcome }}"
+          G: "db tests=${{ needs.db.outputs.db }};server-code tests=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit tests=${{ needs.test.outputs.unit }};browser tests=${{ needs.test.outputs.browser }};rehearsal on backup=${{ steps.rehearse.outputs.result || steps.rehearse.outcome }};migrations=${{ steps.migrate.outcome }};server functions=${{ steps.fns.outputs.result || steps.fns.outcome }};publish=${{ steps.publish.outcome }}"
         run: |
           { echo "### Release ${GITHUB_SHA::7}"; echo "| gate | result |"; echo "|---|---|"
             IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; [ -n "$r" ] || r='MISSING (no result)'; echo "| ${g%%=*} | $r |"; done
