@@ -40,6 +40,8 @@ PAGES = [  # page, output file, title, description
      'باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مرة واحدة بسعر 10 أشهر أو شهريا على 12 شهرا، مع تجربة مجانية 14 يوما.'),
     ('one-system', 'one-system.html', 'نظام واحد بدل ثلاثة: احسب ما توفره مع وعد | وعد',
      'احسب ما تدفعه اليوم على أنظمة الموارد البشرية والمحاسبة والمخزون المنفصلة، وقارنه بسعر وعد لعدد موظفيك: نظام سعودي واحد بلا نقل يدوي.'),
+    ('customers', 'customers.html', 'عملاؤنا | وعد',
+     'منشآت تعمل على وعد.'),
     ('founding', 'founding.html', 'برنامج المنشآت المؤسِّسة | وعد',
      'أول مسير رواتب صحيح خلال 7 أيام: ننقل بياناتك، ونشغّل أول مسير بالتوازي مع طريقتك، ودعم واتساب أيام الصرف، وسعر ثابت سنتين. لأول 20 منشأة.'),
     ('tools', 'tools.html', 'حاسبات وعد المجانية | وعد',
@@ -67,8 +69,8 @@ PAGES = [  # page, output file, title, description
 # value «السيادة والأمان»), Arabic + English
 ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
 # pages built but kept out of the sitemap, llms.txt and search (noindex) and not linked from other pages: the founding-companies
-# programme waits for a start date (owner 2026-12-22)
-HIDDEN = {'founding.html'}
+# programme waits for a start date (owner 2026-12-22); the customers page waits for the first customer who agrees (owner 2026-12-27)
+HIDDEN = {'founding.html', 'customers.html'}
 PAGES += ABOUT   # published 2026-12-17 (owner); the «السيادة والأمان» value switches from the pre-launch wording to the present with data_in_ksa
 
 # «دليل الاستخدام» is for subscribers: it lives inside the system (#/guide, by role, after signing in). The website page only
@@ -134,6 +136,7 @@ EN_TITLES = {   # the main pages: what people search for in English
     'one-system.html': 'One system instead of three: what you save with Waad',
     'contact.html': 'Waad FAQ and contact',
     'tools.html': 'Free Saudi HR and payroll calculators | Waad',
+    'customers.html': 'Our customers',
     'partners.html': 'Join Waad as a partner law firm',
     'accountants.html': 'Join Waad as an accounting or audit office',
 }
