@@ -499,12 +499,11 @@ VIEWS['#/camptrans'] = async page => {
   hnbOn(page, 'ctp', () => planBox(null));
   bindRows($('#ctmt', page), r.meals, async m => {
     const [[full], days] = await Promise.all([db.get('camp_meal_plans', { id: 'eq.' + m.id }), db.get('camp_meal_days', { plan_id: 'eq.' + m.id, day: 'gte.' + mo + '-01', order: 'day.desc' })]);
-    const d = modal(uN(m.name), `<div class="row" style="gap:6px">${hnbBtn('cme', 'تعديل الخطة')}</div><h3>${esc(tr('الوجبات المقدمة في يوم'))}</h3><form id="cmf" class="fg">${field('اليوم', hnbDate('day', today() > full.from_date ? today() : full.from_date, 1))}
-      ${field('عدد الوجبات المقدمة', inp('served', '', 'type="number" min="0" required'))}${field('ملاحظة', inp('note', '', 'maxlength="300"'))}<button class="btn pri">${esc(tr('حفظ'))}</button></form>
-      ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الوجبات', r: 1, h: x => hnbNum(x.served) }, { t: 'التكلفة', r: 1, h: x => money(x.served * +full.price) }, { t: 'ملاحظة', h: x => esc(uN(x.note) || '') }], days.filter(x => x.day.slice(0, 7) === mo), { page: false, search: false, empty: '—' })}`, {});
+    const d = modal(uN(m.name), `<div class="row" style="gap:6px">${hnbBtn('cme', 'تعديل الخطة')}</div><h3>${esc(tr('الوجبات المقدمة في يوم'))}</h3><div class="fg">${field('اليوم', hnbDate('day', today() > full.from_date ? today() : full.from_date, 1))}
+      ${field('عدد الوجبات المقدمة', inp('served', '', 'type="number" min="0" required'))}${field('ملاحظة', inp('note', '', 'maxlength="300"'))}</div>
+      ${tbl([{ t: 'اليوم', h: x => fdate(x.day) }, { t: 'الوجبات', r: 1, h: x => hnbNum(x.served) }, { t: 'التكلفة', r: 1, h: x => money(x.served * +full.price) }, { t: 'ملاحظة', h: x => esc(uN(x.note) || '') }], days.filter(x => x.day.slice(0, 7) === mo), { page: false, search: false, empty: '—' })}`,
+      { onOk: async f => { await db.rpc('camp_meal_count', { p_plan: m.id, p_day: f.day, p_served: +f.served, p_note: blank(f.note) }); toast(tr('تم الحفظ')); route(); } });
     hnbOn(d, 'cme', () => planBox(full));
-    $('#cmf', d).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);
-      try { await db.rpc('camp_meal_count', { p_plan: m.id, p_day: f.day, p_served: +f.served, p_note: blank(f.note) }); d.close(); route(); } catch (e) { toast(e.message); } };
   });
 };
 

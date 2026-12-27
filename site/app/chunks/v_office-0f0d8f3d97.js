@@ -58,7 +58,7 @@ VIEWS['#/visitors'] = async (page, arg, q) => {
   const vset = ast[0] || {}, uid = S.session && S.session.user && S.session.user.id, mineV = r => desk || r.host_id === S.emp || r.created_by === uid;   // 0324
   const rows = pg.rows, bn = {}; brs.forEach(b => bn[b.id] = b.name);
   const VK = { business: 'زيارة عمل', contractor: 'مقاول بتصريح', delivery: 'توصيل', other: 'أخرى' };
-  const pick = v === 'today' ? rows.filter(r => r.status === 'in' || (r.status === 'expected' && (!r.expected_at || saT(r.expected_at).slice(0, 10) <= addDays(today(), 1)))) : rows;
+  const pick = v === 'today' ? rows.filter(r => r.status === 'in' || (r.status === 'out' && r.checked_out_at && saT(r.checked_out_at).slice(0, 10) === today()) || (r.status === 'expected' && (!r.expected_at || saT(r.expected_at).slice(0, 10) <= addDays(today(), 1)))) : rows;
   const tm = t => t ? saT(t) : '';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(desk ? 'سجل الزوار' : 'زواري'))}</h1><div class="muted">${esc(tr('سجّل زائرك قبل وصوله ليجده الاستقبال، ويُسجَّل وقت دخوله وخروجه. من الهوية تُحفظ آخر 4 أرقام فقط.'))}</div></div>
       <div class="row" style="gap:6px">${S.emp || desk ? `<button class="btn pri" id="vsn">+ ${esc(tr('زائر متوقع'))}</button>` : ''}${desk ? `<button class="btn" id="vsw">+ ${esc(tr('زائر حاضر الآن'))}</button>` : ''}</div></div>
