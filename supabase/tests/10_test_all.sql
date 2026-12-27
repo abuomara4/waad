@@ -2203,7 +2203,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k', 'site_request')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -13134,6 +13134,39 @@ select t.ok(not has_function_privilege('authenticated', 'public.sales_alerts_due
 set role anon;
 select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية', 'نبي ريادة', null)$$, 'permission denied', 'sales (0302): anon cannot send a sales request');
 reset role;
+
+-- ================= REQUESTS FROM THE WEBSITE (0392) =================
+reset role; delete from public.law_firm_apply_hits;
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false); set role anon;
+\set rq '"name":"سعد الاختبار","email":"Saad@Big392.example","company":"شركة 392 القابضة","size":"501-1000","phone":"+966 50 111 2392"'
+select t.err('select public.site_request(''{' || :'rq' || ',"size":"many"}'')', 'عدد الموظفين', 'website requests (0392): the company size is one of the list');
+select t.err('select public.site_request(''{' || :'rq' || ',"phone":"0112223333"}'')', '05XXXXXXXX', 'website requests (0392): a mobile number is needed');
+select t.err('select public.site_request(''{' || :'rq' || ',"email":"saad"}'')', 'البريد', 'website requests (0392): and a valid e-mail');
+select t.err('select public.site_request(''{' || :'rq' || ',"company":" "}'')', 'اسم المنشأة', 'website requests (0392): and the company');
+select public.site_request(('{' || :'rq' || ',"kind":"demo","needs":["hr","finance","hack"],"lang":"en","job":"مدير الموارد البشرية"}')::jsonb);
+select t.err($$select * from public.site_requests$$, 'permission denied', 'website requests (0392): a visitor reads nobody''s request');
+select t.err($$select * from public.platform_site_requests(null)$$, 'permission denied', 'website requests (0392): nor the team''s list');
+select public.site_request(('{' || :'rq' || ',"kind":"trial"}')::jsonb); select public.site_request(('{' || :'rq' || ',"kind":"quote"}')::jsonb);
+select t.err('select public.site_request(''{' || :'rq' || '}'')', 'وصلنا طلبك', 'website requests (0392): one address sends three a day at most');
+reset role;
+select id as r392 from public.site_requests where kind = 'demo' and email = 'saad@big392.example' \gset
+select t.ok((select phone = '0501112392' and needs @> array['hr','finance'] and cardinality(needs) = 2 and lang = 'en' and status = 'new' from public.site_requests where id = :'r392'),
+  'website requests (0392): the mobile is kept as 05XXXXXXXX and only known needs are kept');
+select t.ok(exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): a new request is due for the team''s alert');
+select public.site_request_sent(:'r392');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): the team is alerted once');
+select t.ok(not has_function_privilege('authenticated', 'public.site_requests_due()', 'execute') and not has_function_privilege('anon', 'public.site_request_sent(uuid)', 'execute')
+  and not has_table_privilege('authenticated', 'public.site_requests', 'select'), 'website requests (0392): the alert is server-only and the table is closed');
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select * from public.platform_site_requests(null)$$, '42501|الصلاحية', 'website requests (0392): a customer''s owner cannot open the list');
+select t.err($$select public.platform_site_request_set('$$ || :'r392' || $$', 'won', null)$$, '42501|الصلاحية', 'website requests (0392): nor change a request');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.platform_site_requests('new') where email = 'saad@big392.example'), 'website requests (0392): the Waad team sees them');
+select public.platform_site_request_set(:'r392', 'contacted', 'موعد الأحد');
+select t.ok((select status = 'contacted' and staff_note = 'موعد الأحد' and handled_at is not null from public.platform_site_requests(null) where id = :'r392'), 'website requests (0392): and marks who was contacted');
+select t.err($$select public.platform_site_request_set('$$ || :'r392' || $$', 'done', null)$$, 'حالة غير معروفة', 'website requests (0392): only the four states');
+reset role; delete from public.law_firm_apply_hits;
 
 -- ================= 0303: platform and IT gaps =================
 reset role;

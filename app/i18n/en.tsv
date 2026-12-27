@@ -11547,6 +11547,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الموارد البشرية تحدد صلاحيات كل موظف من زر	HR sets each employee's access with the button
 الموارد البشرية ترى قسمها	HR sees its own department
 الموارد البشرية لشركات المجموعة	HR across the group's companies
+الموارد البشرية والرواتب	HR and payroll
 الموارد البشرية والمالية	HR and finance
 الموارد البشرية ومن له صلاحية الحضور	HR and whoever has the attendance permission
 الموارد والسعة	Resources and capacity
@@ -20565,6 +20566,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صادرة لم تُصرف	Issued, not yet paid
 صار التحقق بخطوتين إلزاميا للإدارة	Two-step verification is now compulsory for management
 صار صاحب الطلب مالكا للمنشأة	The person who asked is now an owner of the company
+صار عميلا	Became a customer
 صار مستخدما في المنشأة	Became a user in the company
 صارت الصورة المرجعية	Set as the reference photo
 صارت ترجمة المحادثة مفعّلة	Chat translation is on
@@ -21332,6 +21334,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 طلبات الشراء	Purchase requests
 طلبات الشراء الرأسمالية	Capital purchase requests
 طلبات الشراء المعتمدة	Approved purchase requests
+طلبات العروض	Demo requests
+طلبات العروض الجديدة	New demo requests
 طلبات العملاء	Customer requests
 طلبات العملاء من الموظفين والبوابة والبريد ودردشة الموقع	Customer requests from staff, the portal, e-mail and website chat
 طلبات الفحص	Inspection requests
@@ -21728,6 +21732,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عرض المزيد	Show more
 عرض المستندات	Show the documents
 عرض بيانات حساسة	Sensitive data viewed
+عرض توضيحي	A demo
 عرض جديد	New offer
 عرض سعر	Quotation
 عرض سعر جديد	New quotation
@@ -27681,6 +27686,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مجموعة جديدة	New group
 مجموعة خاصة	Private group
 مجموعة روابي	Rawabi Group
+مجموعة شركات	A group of companies
 مجمّد	Frozen
 مجمّعة حسب الرسالة	grouped by message
 مجمّعين حسب الفرع والقسم	grouped by branch and department
@@ -29310,6 +29316,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ملاحظة للسائق	Note to the driver
 ملاحظة للطالب	Note to the requester
 ملاحظة للعميل	Note to the customer
+ملاحظة للفريق	Note for the team
 ملاحظة للمطبخ	Note for the kitchen
 ملاحظة للموارد البشرية	Note for HR
 ملاحظة منتصف العام	Mid-year note
@@ -29663,6 +29670,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من طلب التأشيرة حتى إصدار الإقامة ورخصة العمل	From the visa request to the Iqama and work permit being issued
 من طلب شراء	From purchase request of
 من طلب شراء معتمد	from an approved purchase request
+من طلب عرضا أو تجربة أو عرض سعر من الموقع	Who asked for a demo, a trial or a price quote on the website
 من طلب عروض الأسعار	from request for quotations
 من عالم التدقيق	From the audit universe
 من عامل واحد فأكثر	from one worker upwards
@@ -32495,6 +32503,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وسعرها	its rate is
 وسلّم الملف له وحده	and hand the file to him alone
 وسماع دفاعك	and hearing your defence
+وسنتواصل معك	and we will contact you
 وسنوات الخدمة	and years of service
 وسيارات المنشأة	and the company's vehicles
 وسيارة للعمل فقط	and a car used for work only
@@ -32684,6 +32693,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وعدد المستخدمين والموظفين	the number of users and employees
 وعدد مرات إخطار المجلس بمسائل رقابية وكيف عالجها	and how often the board was notified of control matters and how it handled them
 وعددهم	their number
+وعدناهم بالتواصل خلال يوم عمل	We promised to contact them within one business day
 وعدّل السعر حسب عرض المورد	and adjust the price to the supplier's offer
 وعدّل ما يلزم	and adjust as needed
 وعدّلها كما تريد	edit them as you need

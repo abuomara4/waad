@@ -72,7 +72,13 @@ html[dir=ltr] .aspanel .asm.me{align-self:flex-end}html[dir=ltr] .aspanel .asm.b
 .asav{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#142039;color:#C9B27B;border:2px solid #C9B27B;font-weight:700;font-size:14px;line-height:1;vertical-align:middle}
 .aspanel .asrow{display:flex;gap:8px;align-items:flex-start;align-self:flex-end;max-width:94%}html[dir=ltr] .aspanel .asrow{align-self:flex-start}.aspanel .asrow .asm.bot{max-width:none;align-self:auto}
 @media(max-width:600px){.asbtn span{display:none}.asbtn{padding:13px;transition:transform .2s}.asbtn.away{transform:translateY(140px)}.aspanel{inset-inline-start:8px;width:calc(100vw - 16px);bottom:calc(72px + env(safe-area-inset-bottom))}}
-@media print{.asbtn,.aspanel{display:none!important}}
+.greet{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));inset-inline-start:16px;z-index:59;width:min(340px,calc(100vw - 32px));background:#fff;color:#142039;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28);animation:grin .3s cubic-bezier(.22,1,.36,1)}.greet[hidden]{display:none}@keyframes grin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.greet .gh{display:flex;justify-content:space-between;align-items:center;background:var(--navy);padding:8px 14px}.greet .gh img{height:34px;width:auto}.greet .gh button{border:0;background:none;color:#fff;font-size:24px;line-height:1;min-width:44px;min-height:44px;margin-inline-end:-10px;cursor:pointer}
+.greet .gb{padding:14px 16px 4px}.greet .gb p{margin:0 0 8px;font-size:15px;line-height:1.7}.greet .gb p:first-child{font-weight:700;font-size:17px;margin-bottom:2px}
+.greet .ga{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 16px 16px}.greet .ga a,.greet .ga button{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #b9c3d4;border-radius:8px;background:#fff;color:#142039;padding:9px 8px;min-height:44px;font:inherit;font-size:14.5px;font-weight:600;line-height:1.4;text-decoration:none;cursor:pointer}.greet .ga a:hover,.greet .ga button:hover{border-color:#142039;background:#f3f5f9}.greet .ga a:first-child{grid-column:1/-1;background:var(--gold2);border-color:var(--gold2)}.greet .ga button{grid-column:1/-1}
+@media(min-width:901px){body[data-page=home] .greet{left:16px;right:auto}}   /* over the photo, never over the heading and its button */
+@media(max-width:600px){.greet{inset-inline:8px;width:auto;bottom:calc(72px + env(safe-area-inset-bottom))}.greet .ga{grid-template-columns:1fr 1fr}}@media(prefers-reduced-motion:reduce){.greet{animation:none}}
+@media print{.asbtn,.aspanel,.greet{display:none!important}}
 a{color:inherit}
 .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
 /* header */
@@ -331,13 +337,13 @@ video{-webkit-touch-callout:none}
       <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="bn">নিরাপত্তা</span></a>
       <a href="knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="bn">জ্ঞানভান্ডার</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="bn">আমাদের সঙ্গে যোগাযোগ করুন</span></a>
-      <a class="btn gold mlogin" href="contact.html#contact"><span class="ar">اطلب عرضا</span><span class="en" lang="bn">ডেমোর অনুরোধ</span></a>
+      <a class="btn gold mlogin" href="request.html"><span class="ar">اطلب عرضا</span><span class="en" lang="bn">ডেমোর অনুরোধ</span></a>
       <a class="btn fline mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="bn">সিস্টেমে লগইন</span></a>
     </nav>
     <div class="sp"></div>
     <select class="lang" id="lg" aria-label="اللغة · Language"><option value="https://abuomara4.github.io/waad/site/pricing.html" data-l="ar">العربية</option><option value="https://abuomara4.github.io/waad/site/en/pricing.html" data-l="en">English</option><option value="https://abuomara4.github.io/waad/site/ur/pricing.html" data-l="ur">اردو</option><option value="https://abuomara4.github.io/waad/site/hi/pricing.html" data-l="hi">हिन्दी</option><option value="https://abuomara4.github.io/waad/site/tl/pricing.html" data-l="tl">Filipino</option><option value="https://abuomara4.github.io/waad/site/bn/pricing.html" data-l="bn" selected>বাংলা</option><option value="https://abuomara4.github.io/waad/site/zh/pricing.html" data-l="zh">中文</option></select>
     <a class="btn fline hide-m" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="bn">সিস্টেমে লগইন</span></a>
-    <a class="btn gold hide-m" href="contact.html#contact"><span class="ar">اطلب عرضا</span><span class="en" lang="bn">ডেমোর অনুরোধ</span></a>
+    <a class="btn gold hide-m" href="request.html"><span class="ar">اطلب عرضا</span><span class="en" lang="bn">ডেমোর অনুরোধ</span></a>
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
 </header>
@@ -382,7 +388,7 @@ video{-webkit-touch-callout:none}
           <li><span class="ar">مكاتب المحاماة الشريكة: محادثة ومستندات ومكالمة</span><span class="en" lang="bn">অংশীদার আইন সংস্থা: চ্যাট, নথিপত্র ও কল</span></li>
           <li><span class="ar">مساحة ملفات 30 جيجابايت</span><span class="en" lang="bn">30 GB ফাইল সংরক্ষণের জায়গা</span></li>
         </ul>
-        <a class="btn line" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
+        <a class="btn line" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
       </div>
       <div class="card plan">
         <h3><span class="ar">نمو</span><span class="en" lang="bn">Numow</span></h3>
@@ -398,7 +404,7 @@ video{-webkit-touch-callout:none}
           <li><b><span class="ar">تقنية المعلومات: طلبات الدعم الفني ومستوى الخدمة والأجهزة</span><span class="en" lang="bn">তথ্যপ্রযুক্তি: সাপোর্ট টিকিট, সেবা-মান ও ডিভাইস</span></b></li>
           <li><span class="ar">مساحة ملفات 75 جيجابايت</span><span class="en" lang="bn">75 GB ফাইল সংরক্ষণের জায়গা</span></li>
         </ul>
-        <a class="btn line" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
+        <a class="btn line" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
       </div>
       <div class="card plan rec">
         <span class="ptag"><span class="ar">موصى بها</span><span class="en" lang="bn">প্রস্তাবিত</span></span>
@@ -416,7 +422,7 @@ video{-webkit-touch-callout:none}
           <li><b><span class="ar">الربط البرمجي (API) والإشعارات الآلية</span><span class="en" lang="bn">API সংযোগ ও স্বয়ংক্রিয় নোটিফিকেশন (webhooks)</span></b></li>
           <li><span class="ar">مساحة ملفات 200 جيجابايت</span><span class="en" lang="bn">200 GB ফাইল সংরক্ষণের জায়গা</span></li>
         </ul>
-        <a class="btn gold" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
+        <a class="btn gold" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a>
       </div>
       <div class="card plan">
         <h3><span class="ar">مؤسسات</span><span class="en" lang="bn">Enterprise</span></h3>
@@ -431,7 +437,7 @@ video{-webkit-touch-callout:none}
           <li><span class="ar">نقل البيانات من نظامك الحالي</span><span class="en" lang="bn">আপনার বর্তমান সিস্টেম থেকে ডেটা স্থানান্তর</span></li>
           <li><span class="ar">مساحة ملفات من 500 جيجابايت</span><span class="en" lang="bn">500 GB থেকে শুরু ফাইল সংরক্ষণের জায়গা</span></li>
         </ul>
-        <a class="btn line" href="contact.html#contact"><span class="ar">اطلب عرض سعر</span><span class="en" lang="bn">মূল্য প্রস্তাব চান</span></a>
+        <a class="btn line" href="request.html?t=quote"><span class="ar">اطلب عرض سعر</span><span class="en" lang="bn">মূল্য প্রস্তাব চান</span></a>
       </div>
     </div>
     <p class="rvnote" style="text-align:center;margin:14px 0 0"><span class="ar">نراجع طلب التجربة ونتواصل معك خلال يوم عمل</span><span class="en" lang="bn">আমরা ট্রায়ালের অনুরোধ পর্যালোচনা করে এক কর্মদিবসের মধ্যে আপনার সঙ্গে যোগাযোগ করি</span></p>
@@ -481,7 +487,7 @@ video{-webkit-touch-callout:none}
   <div class="wrap">
     <div class="band">
       <div><h2><span class="ar">جرّب «وعد» مجانا، وادفع بعد أول مسير رواتب صحيح</span><span class="en" lang="bn">«Waad» বিনামূল্যে ব্যবহার করে দেখুন, আর প্রথম নির্ভুল বেতন তালিকার পর মূল্য দিন</span></h2><p><span class="ar">كل الباقات تبدأ بتجربة مجانية دون بطاقة دفع، وعند الاشتراك تستكمل عملك على بياناتك نفسها</span><span class="en" lang="bn">প্রতিটি প্ল্যান শুরু হয় পেমেন্ট কার্ড ছাড়া বিনামূল্যের ট্রায়াল দিয়ে, আর সাবস্ক্রাইব করলে একই ডেটায় কাজ চালিয়ে যান</span></p></div>
-      <div class="cta"><a class="btn gold" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a><a class="btn ghost" href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="bn">আমাদের সঙ্গে যোগাযোগ করুন</span></a><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="bn">আমরা আপনার অনুরোধ পর্যালোচনা করে এক কর্মদিবসের মধ্যে যোগাযোগ করি</span></p></div>
+      <div class="cta"><a class="btn gold" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a><a class="btn ghost" href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="bn">আমাদের সঙ্গে যোগাযোগ করুন</span></a><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="bn">আমরা আপনার অনুরোধ পর্যালোচনা করে এক কর্মদিবসের মধ্যে যোগাযোগ করি</span></p></div>
     </div>
   </div>
 </section>
@@ -538,7 +544,7 @@ video{-webkit-touch-callout:none}
     var en = '<p><b>Best fit: ' + best.e + '</b> at ' + sar(costx(best, n) * mul) + ' ' + per[1] + ' incl. VAT.</p>' +
       (less > 0 ? '<p class="small">For this headcount Enterprise costs ' + sar(less * mul) + ' less than Riyada and has more departments.</p>' : '') +
       (add !== null ? '<p class="small">' + ('For ' + sar(add * mul) + ' ' + per[1] + ' more you get Riyada: projects, legal affairs, advanced approval routes, branches and management reports by e-mail.') + '</p>' : '');
-    f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en" lang="bn">' + en + '</span><table class="small" style="width:100%;margin-top:8px">' + rows + '</table><p style="margin-top:10px"><a class="btn gold" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a></p><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="bn">আমরা আপনার অনুরোধ পর্যালোচনা করে এক কর্মদিবসের মধ্যে যোগাযোগ করি</span></p>';
+    f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en" lang="bn">' + en + '</span><table class="small" style="width:100%;margin-top:8px">' + rows + '</table><p style="margin-top:10px"><a class="btn gold" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="bn">ট্রায়ালের অনুরোধ করুন</span></a></p><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="bn">আমরা আপনার অনুরোধ পর্যালোচনা করে এক কর্মদিবসের মধ্যে যোগাযোগ করি</span></p>';
   };
   f.addEventListener('input', run); f.addEventListener('change', run); run();
 })();
@@ -632,7 +638,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var dev=coarse&&w<600?'mobile':coarse?'tablet':'desktop';
     var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.lang==='en'?'en':'ar',p_kind:k},ka).catch(function(){})};
     hit(first?'visit':'view');
-    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="start=signup"]');if(a)hit('cta',true)});
+    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="request.html"],a[href*="start=signup"]');if(a)hit('cta',true)});
   }
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};
@@ -693,9 +699,9 @@ document.querySelectorAll('.tourv').forEach(v => v.addEventListener('timeupdate'
 </script>
 <script>
 // Arabic-Indic digits typed or pasted in any field become 0-9 (the calculators and forms read English digits)
-(function(){var R=/[\u0660-\u0669\u06F0-\u06F9]/g,L=function(v){return String(v).replace(R,function(d){return String((d.charCodeAt(0)&15)%10)})},nc=function(t){return /^(number|email|date|time|month|week|range|color)$/.test(t.type)};
+(function(){if(window.NUMX)return;/* num.js is on this page: two converters wrote each digit twice */var R=/[\u0660-\u0669\u06F0-\u06F9]/g,L=function(v){return String(v).replace(R,function(d){return String((d.charCodeAt(0)&15)%10)})},nc=function(t){return /^(number|email|date|time|month|week|range|color)$/.test(t.type)};
 document.addEventListener('beforeinput',function(e){var t=e.target,d=e.data;if(!d||!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!/[\u0660-\u0669\u06F0-\u06F9]/.test(d))return;e.preventDefault();var c=L(d);if(nc(t))t.value=(t.value||'')+c;else t.setRangeText(c,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}))},true);
-document.addEventListener('input',function(e){var t=e.target;if(!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!t.value||!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value))return;if(nc(t)){t.value=L(t.value);return}var a=t.selectionStart,b=t.selectionEnd;t.value=L(t.value);try{t.setSelectionRange(a,b)}catch(x){}},true);})();
+document.addEventListener('input',function(e){var t=e.target;if(e.isComposing||!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!t.value||!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value))return;if(nc(t)){t.value=L(t.value);return}var a=t.selectionStart,b=t.selectionEnd;t.value=L(t.value);try{t.setSelectionRange(a,b)}catch(x){}},true);document.addEventListener('compositionend',function(e){var t=e.target;setTimeout(function(){if(t&&t.value)t.dispatchEvent(new Event('input',{bubbles:true}))},0)},true);})();
 </script>
 <script>
 /* KN_FIND (0389): one search for every long list: guides, news, updates, policies, jobs, glossary ([data-kn-item]) and questions (.faq, more than 8).
@@ -713,6 +719,10 @@ i.addEventListener('input',run);window.addEventListener('pageshow',function(){if
 document.addEventListener('keydown',function(e){if((e.key!=='/'&&e.code!=='Slash')||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;var i=[].filter.call(document.querySelectorAll('.kn-search'),function(x){return x.offsetParent})[0];if(i){e.preventDefault();i.focus()}})})();
 </script>
 <!-- «مساعد وعد»: a button on every page; its engine and texts (assistant.js, assistant-kb.js) load only when opened -->
+<!-- the greeting: once, some seconds after the first page opens; closing it keeps it away for a week, sending a request for good -->
+<aside class="greet" id="greet" role="complementary" aria-label="وعد · Waad" hidden><div class="gh"><img src="../img/logo-d.webp" alt="وعد Waad" width="280" height="115"><button type="button" id="grx" aria-label="إغلاق · Close">×</button></div>
+<div class="gb"><p><span class="ar">أهلا بك في وعد</span><span class="en" lang="bn">Waad-এ স্বাগতম</span></p><p><span class="ar">تبحث عن نظام واحد يدير منشأتك كاملة؟ اختر ما يناسبك، أو اكتب سؤالك لرشيد.</span><span class="en" lang="bn">পুরো প্রতিষ্ঠান চালাতে একটি সিস্টেম খুঁজছেন? আপনার জন্য যা উপযুক্ত বেছে নিন, অথবা রশিদকে জিজ্ঞাসা করুন।</span></p></div>
+<div class="ga"><a href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="bn">ডেমোর অনুরোধ করুন</span></a><a href="../demo/?lang=bn"><span class="ar">شاهد النظام الآن</span><span class="en" lang="bn">এখনই সিস্টেম দেখুন</span></a><a href="contact.html#contact"><span class="ar">تواصل مع الدعم</span><span class="en" lang="bn">সাপোর্টে যোগাযোগ</span></a><button type="button" id="gras"><span class="ar">اسأل رشيد</span><span class="en" lang="bn">রশিদকে জিজ্ঞেস করুন</span></button></div></aside>
 <button type="button" id="asbtn" class="asbtn" aria-label="اسأل رشيد · Ask Rasheed" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="ar">اسأل رشيد</span><span class="en" lang="bn">রশিদকে জিজ্ঞেস করুন</span></button>
 <script>
 /* phones: the assistant's button steps aside while reading down and comes back on the way up */
@@ -721,6 +731,15 @@ document.addEventListener('keydown',function(e){if((e.key!=='/'&&e.code!=='Slash
 <script>
 (function(){var b=document.getElementById('asbtn'),busy=0;var load=function(s){return new Promise(function(ok,no){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)})};
 b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');window.WAAD_ROOT='../';window.WAAD_APP='../app/';load('../assistant-kb.js').then(function(){return load('../assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
+</script>
+<script>
+(function(){var g=document.getElementById('greet'),b=document.getElementById('asbtn'),W=7*864e5,v=null,pg=document.body.getAttribute('data-page');
+if(/^(request|contact|partners|accountants|disclosure)$/.test(pg)||navigator.webdriver&&!/[?&]greet=1/.test(location.search)){return}
+try{v=localStorage.getItem('waad.greet')}catch(e){}if(v==='done'||(v&&Date.now()-v<W))return;
+var off=function(){g.hidden=true;try{localStorage.setItem('waad.greet',Date.now())}catch(e){}};
+setTimeout(function(){var p=document.getElementById('aspanel');if(p&&p.classList.contains('on')||document.querySelector('video')&&[].some.call(document.querySelectorAll('video'),function(x){return!x.paused}))return;g.hidden=false},/[?&]greet=1/.test(location.search)?300:innerWidth<=600?15000:7000);
+document.getElementById('grx').onclick=function(){off();b.focus()};document.getElementById('gras').onclick=function(){off();b.click()};b.addEventListener('click',function(){if(!g.hidden)off()});
+g.addEventListener('click',function(e){if(e.target.closest('a'))off()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!g.hidden)off()})})();
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>

@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
     r = sa('عندي 40 موظف كم ادفع'); ok('1,299' in r and 'أساس: \u2066\u20c1 9,990' in r and '\u2066\u20c1 999\u2069 شهريا لمدة 12 شهرا' in r, 'website assistant: works out the yearly price from the headcount (40 = Asas 699 + 20 × 15 = 999 a month for 12 months, or 9,990 once; Numow 1,299)')
     ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
-    sa('ابي اجرب'); ok('start=signup' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
+    sa('ابي اجرب'); ok('request.html?t=trial' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     # the Labor Law itself (site/kb/labor_law.json, official text from the Bureau of Experts)
     r = sa('المادة 53'); ok('مائة وثمانين' in r and 'م/44' in r, 'website assistant: an article by number shows the text in force after M/44 (probation 180 days)')
     ok('السابعة والسبعون' in sa('المادة السابعة والسبعين'), 'website assistant: an article by its name in words')
@@ -317,6 +317,26 @@ with sync_playwright() as pw:
     g3.goto('https://site.test/tools.html#teos', wait_until='load'); g3.fill('#teos [name=wage]', '12345'); r = printed('tool', '#teos [data-pr-open]')
     g3.click('#teos [data-pr-open]'); g3.click('[data-pr=both]'); g3.wait_for_url('**/blog-end-of-service.html'); until(g3, 'window.__n === 1')
     ok(r[1] and not r[2] and g3.input_value('#teos [name=wage]') == '12345', 'print: a calculator prints alone, or with its guide and the same figures')
+    # the request form (0392): required fields, Arabic digits typed once, what is sent, and the thank-you; nothing leaves this machine
+    import json
+    rc = b.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900}); sent = []
+    def rq(r):
+        h = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+        if 'rpc/site_request' not in r.request.url: return r.abort()
+        if r.request.method == 'POST': sent.append(json.loads(r.request.post_data)['p'])
+        r.fulfill(status=204, headers=h)
+    rc.route(re.compile(r'^https?://'), rq); g = rc.new_page()
+    for lc, word in (('', 'وصلنا طلبك'), ('en/', 'We received your request')):
+        g.goto('file://' + os.path.join(SITE, lc, 'request.html') + '?t=trial'); g.click('#rqs'); g.wait_for_timeout(100); ok(g.inner_text('#rqm') != '' and len(sent) == (1 if lc else 0), 'request form (%s): an empty form is not sent' % (lc or 'ar'))
+        g.fill('#rq [name=name]', 'سعد التجربة'); g.click('#rq [name=phone]'); g.keyboard.type('٠٥٠١١١٢٣٩٢'); g.fill('#rq [name=email]', 'a@b.example'); g.fill('#rq [name=company]', 'شركة'); g.select_option('#rq [name=size]', '151-500'); g.check('#rq [value=hr]'); g.click('#rqs')
+        until(g, "() => !document.getElementById('rqd').hidden", ms=5000)
+        ok(sent[-1]['phone'] == '0501112392' and sent[-1]['kind'] == 'trial' and sent[-1]['needs'] == ['hr'] and word in g.inner_text('#rqd') and g.is_visible('#rqt'), 'request form (%s): sent once with the mobile as 05XXXXXXXX, then the thank-you' % (lc or 'ar'))
+    g.goto('file://' + os.path.join(SITE, 'tools.html')); g.fill('#teos input[name=wage]', ''); g.click('#teos input[name=wage]'); g.keyboard.type('٥٢٠٠'); ok(g.input_value('#teos input[name=wage]') == '5200', 'website: Arabic digits typed in a calculator are written once')
+    # the greeting: opens by itself, over the photo and not over the button, and stays away once closed
+    gc = b.new_context(locale='ar-SA', viewport={'width': 1440, 'height': 800}); gc.route(re.compile(r'^https?://'), lambda r: r.abort()); g = gc.new_page()
+    g.goto('file://' + os.path.join(SITE, 'index.html') + '?greet=1'); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.wait_for_timeout(400)
+    ok(g.evaluate("() => { const a = document.getElementById('greet').getBoundingClientRect(), c = document.querySelector('.hph .cta a').getBoundingClientRect(); return a.right <= c.left || a.left >= c.right || a.top >= c.bottom || a.bottom <= c.top; }"), 'greeting: it does not cover the main button')
+    g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
