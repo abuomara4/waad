@@ -17,6 +17,9 @@ function demoRpc(name, body) {
   return best;
 }
 async function demoStart() {
+  // the website opens the demo in the visitor's language (demo/?lang=en); their own later choice inside the demo stays theirs
+  const ql = new URLSearchParams(location.search).get('lang');
+  if (ql && (ql === 'ar' || ql === 'en' || XLS[ql]) && ql !== (XL || LANG)) { XL = XLS[ql] ? ql : ''; LANG = ql === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); }
   const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
   bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('اطلب تجربة'))}</a>`;
   document.body.prepend(bar);

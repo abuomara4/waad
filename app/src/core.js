@@ -441,6 +441,10 @@ const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.com
 // 0376: in a message that leaves Waad the riyal is a word: most phones have no glyph yet for the new sign (an empty box)
 const sarWords = s => { const t = String(s == null ? '' : s), w = /[\u0621-\u064a]/.test(t) ? 'ريال' : tr('ريال');   // the message's own language, not the screen's
   return t.replace(/\u2066?\u20C1[\u00A0 ]?(-?[\d,.]*\d)\u2069?/g, (m, n) => n + ' ' + w).replace(/\u20C1/g, w); };
+// a big amount in short on the dashboards: 12.4 مليون / 729 ألف (12.4M / 729K in the other languages); below 100,000 it stays whole
+const moneyS = v => { const a = Math.abs(+v || 0); if (v == null || v === '' || a < 1e5) return money(v);
+  const m = a >= 999500, x = m ? (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : String(Math.round(v / 1e3));
+  return LANG === 'ar' ? '\u2067\u2066' + x + '\u2069 ' + (m ? 'مليون' : 'ألف') + '\u00A0' + curSign().trim() + '\u2069' : '\u2066' + curSign() + x + (m ? 'M' : 'K') + '\u2069'; };
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
 // half away from zero on the decimal value, as the database rounds (review 2026-12-15: 16.675 gave 16.67 here and 16.68 in the books)

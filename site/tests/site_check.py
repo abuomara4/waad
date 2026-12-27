@@ -33,6 +33,9 @@ import datetime, zipfile
 st = open(os.path.join(SITE, '.well-known', 'security.txt'), encoding='utf-8').read()
 exp = datetime.date.fromisoformat(re.search(r'^Expires: (\d{4}-\d\d-\d\d)', st, re.M).group(1))
 ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailto:' in st and 'disclosure.html' in st, 'security.txt: contact, policy, and at least 60 days before it expires (%s)' % exp)
+for _c in ('ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'):
+    _h = open(os.path.join(SITE, '' if _c == 'ar' else _c, 'index.html'), encoding='utf-8').read(); _w = set(re.findall(r'img/hero-(\w\w)-(\d+)\.webp', _h))
+    ok(_w == {(_c, '1400'), (_c, '2800')} and all(os.path.exists(os.path.join(SITE, 'img', 'hero-%s-%s.webp' % x)) for x in _w) and (_c == 'ar' or 'demo/?lang=' + _c in _h), 'home (%s): the picture shows the system in the page\'s language, and the demo opens in it' % _c)
 xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
 ok(xl.count('<sheet ') == 6 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA, PDPL and providers sheets')
 

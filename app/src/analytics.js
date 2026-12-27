@@ -38,7 +38,7 @@ function anModel(d, lt) {
   const col = (arr, k) => (arr || []).map(x => n0(x[k]));   // pluck a monthly series for a sparkline
   if (d.exec) { const x = d.exec, notes = [];
     if (x.revenue_prev > 0) notes.push(['الإيرادات مقارنة بالفترة السابقة', anChg(x.revenue, x.revenue_prev), 'pct', anChg(x.revenue, x.revenue_prev) >= 0]);
-    if (x.margin != null) notes.push(['هامش صافي الربح', x.margin, 'pct', x.margin >= 0]);
+    if (x.margin != null && TG('margin') == null) notes.push(['هامش صافي الربح', x.margin, 'pct', x.margin >= 0]);
     if (x.payroll_ratio != null) notes.push(['تكلفة الرواتب من الإيرادات', x.payroll_ratio, 'pct', x.payroll_ratio <= TG('payroll_ratio'), TG('payroll_ratio')]);
     if (x.margin != null && TG('margin') != null) notes.push(['هامش صافي الربح مقابل الهدف', x.margin, 'pct', x.margin >= TG('margin'), TG('margin')]);
     if (x.gross_margin != null && TG('gross_margin') != null) notes.push(['هامش الربح الإجمالي مقابل الهدف', x.gross_margin, 'pct', x.gross_margin >= TG('gross_margin'), TG('gross_margin')]);
@@ -111,21 +111,32 @@ function anModel(d, lt) {
   return S_;
 }
 
-function anSectionHtml(s, cmpLbl) {
+// the four figures that open each dashboard; the rest come under the charts
+const DASH_K = { exec: ['الإيرادات', 'المصروفات', 'صافي الربح', 'النقد في البنك والصندوق'], hr: ['عدد الموظفين', 'نسبة نطاقات (الموزونة)', 'معدل الدوران', 'إجمالي الرواتب'] };
+const anFmtS = (v, f) => f === 'money' ? moneyS(v) : anFmt(v, f);
+// dash (owner's decision 2026-12-27): the analysis first, amounts in short, the whole amount in the figure's title and behind the click
+function anSectionHtml(s, cmpLbl, dash) {
+  const F = dash ? anFmtS : anFmt;
   const pl = tr(cmpLbl || 'السابقة');
   const kpi = k => { const c = anChg(k.v, k.p), good = c == null ? null : (c >= 0) !== !!k.inv;
-    const sub = k.sub ? `<div class="small muted">${esc(tr(k.sub[0]))}: <span class="num">${esc(k.sub[2] === 'date' ? fdate(k.sub[1]) : anFmt(k.sub[1], k.f))}</span>${k.sub[2] !== 'date' && n0(k.sub[1]) ? ` · <span class="${(n0(k.v) >= n0(k.sub[1])) !== !!k.inv ? 'ok' : 'bad'}">${esc(r2((n0(k.v) - n0(k.sub[1])) / Math.abs(n0(k.sub[1])) * 100) + '%')}</span>` : ''}</div>` : '';
+    const sub = k.sub ? `<div class="small muted">${esc(tr(k.sub[0]))}: <span class="num">${esc(k.sub[2] === 'date' ? fdate(k.sub[1]) : F(k.sub[1], k.f))}</span>${k.sub[2] !== 'date' && n0(k.sub[1]) ? ` · <span class="${(n0(k.v) >= n0(k.sub[1])) !== !!k.inv ? 'ok' : 'bad'}">${esc(r2((n0(k.v) - n0(k.sub[1])) / Math.abs(n0(k.sub[1])) * 100) + '%')}</span>` : ''}</div>` : '';
     // the trend line only when there is a trend (3+ periods with figures); «السابقة» only when the previous period had one
-    const sp = (k.sp && k.sp.filter(v => n0(v) !== 0).length >= 3) ? `<div style="margin-top:6px">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : '';
-    const tag = k.h ? `a href="${esc(k.h)}" title="${esc(tr('افتح ما وراء الرقم'))}"` : 'div';
-    return `<${tag} class="card kpi"><div class="muted small">${esc(tr(k.l))}${k.h ? ' <span class="muted">↗</span>' : ''}</div><div class="v num">${esc(anFmt(k.v, k.f))}</div>${k.p != null && n0(k.p) !== 0 ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(pl)}: <span class="num">${esc(anFmt(k.p, k.f))}</span></span></div>` : ''}${sub}${sp}</${k.h ? 'a' : 'div'}>`; };
-  const chart = c => `<div class="card"><h2>${esc(tr(c.t))}</h2>${c.h ? (c.h.length ? (c.donut ? donut(c.h, v => anFmt(v, c.f)) : hbars(c.h, v => anFmt(v, c.f))) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`)
-    : c.bars.length ? barChart(c.bars.map(b => ({ label: b.label, values: b.values.map(v => Math.max(0, n0(v))) })), c.series.map((n, i) => ({ name: n, color: AN_C[i] })), { fmt: v => anFmt(v, c.f) }) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
+    const sp = dash && k.sp && k.sp.filter(v => n0(v) !== 0).length >= 3 ? `<div class="dsp">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : (k.sp && k.sp.filter(v => n0(v) !== 0).length >= 3) ? `<div style="margin-top:6px">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : '';
+    const tag = k.h ? `a href="${esc(k.h)}" title="${esc((dash && k.f === 'money' ? anFmt(k.v, k.f) + ' · ' : '') + tr('افتح ما وراء الرقم'))}"` : 'div' + (dash && k.f === 'money' ? ` title="${esc(anFmt(k.v, k.f))}"` : '');
+    return `<${tag} class="card kpi"><div class="muted small">${esc(tr(k.l))}${k.h ? ' <span class="muted">↗</span>' : ''}</div><div class="v num">${esc(F(k.v, k.f))}</div>${k.p != null && n0(k.p) !== 0 ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(pl)}: <span class="num">${esc(F(k.p, k.f))}</span></span></div>` : ''}${sub}${sp}</${k.h ? 'a' : 'div'}>`; };
+  const chart = c => `<div class="card"><h2>${esc(tr(c.t))}</h2>${c.h ? (c.h.length ? (c.donut ? donut(c.h, v => F(v, c.f)) : hbars(c.h, v => F(v, c.f))) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`)
+    : c.bars.length ? barChart(c.bars.map(b => ({ label: b.label, values: b.values.map(v => Math.max(0, n0(v))) })), c.series.map((n, i) => ({ name: n, color: AN_C[i] })), { fmt: v => F(v, c.f) }) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
   // 0333: a click on a column title sorts the table (rptnw.js, table[data-srt]); numbers sort by their raw value (data-v)
   const table = t => `<div class="card"><h2>${esc(tr(t.t))}</h2>${t.rows.length ? `<div class="tw"><table data-srt><thead><tr>${t.cols.map(c => `<th tabindex="0" aria-sort="none"${c[1] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
       ${t.rows.map((r, ri) => `<tr>${r.map((v, i) => `<td${t.cols[i][1] ? ` class="r num" data-v="${esc(v == null ? '' : v)}"` : ''}>${i === 0 && t.links && t.links[ri] ? `<a href="${esc(t.links[ri])}">${esc(anFmt(v, t.cols[i][1]))}</a>` : esc(anFmt(v, t.cols[i][1]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
   const note = n => `<div style="margin:6px 0"><div class="row small" style="gap:8px"><span class="${n[3] === false ? 'bad' : n[3] ? 'ok' : 'muted'}">●</span><span style="flex:1">${esc(tr(n[0]))}</span><b class="num">${esc(anFmt(n[1], n[2]))}</b>${n[4] != null ? `<span class="muted" style="min-width:70px;text-align:end">${esc(tr('الهدف'))} <span class="num">${esc(anFmt(n[4], n[2]))}</span></span>` : ''}</div>${n[4] != null ? bullet(n[1], n[4], { fmt: v => anFmt(v, n[2]), good: n[3] }) : ''}</div>`;
   const notes = (s.notes || []).length ? `<div class="card"><h2>${esc(tr('مؤشرات تستحق الانتباه'))}</h2>${s.notes.map(note).join('')}</div>` : '';
+  if (dash && s.charts.length && s.kpis.length > 5) {
+    const pick = (DASH_K[s.k] || []).map(l => s.kpis.find(k => k.l === l)).filter(Boolean), top = pick.length === 4 ? pick : s.kpis.slice(0, 4), rest = s.kpis.filter(k => !top.includes(k));
+    return `<section class="ansec" data-an="${s.k}"><h2 class="anh">${esc(tr(s.t))}</h2><div class="grid dk">${top.map(kpi).join('')}</div>
+      <div class="dc">${s.charts.map(chart).join('')}${notes}</div><h2 class="dkh">${esc(tr('أرقام أخرى'))}</h2><div class="grid">${rest.map(kpi).join('')}</div></section>`;
+  }
+  if (dash && s.charts.length) return `<section class="ansec" data-an="${s.k}"><h2 class="anh">${esc(tr(s.t))}</h2><div class="grid dk">${s.kpis.map(kpi).join('')}</div><div class="dc">${s.charts.map(chart).join('')}${notes}</div></section>`;
   return `<section class="ansec" data-an="${s.k}"><h2 class="anh">${esc(tr(s.t))}</h2><div class="grid">${s.kpis.map(kpi).join('')}</div>${notes}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">${s.charts.map(chart).join('')}</div>${s.tables.map(table).join('')}</section>`;
 }
@@ -239,6 +250,13 @@ async function anView(page) {
 /* ----- dashboards: the owner's home shows the overview; each menu section opens its own (#/dash/finance, sales, supply)
    with its numbers and charts for a chosen period — the detailed tables stay in «التحليلات» ----- */
 const DASH_P = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['l12', 'آخر 12 شهرا']];
+async function dashExec(s, d, from, to) {
+  const br = S.nBranches > 1 ? (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => n0(r.sales) > 0) : [];
+  const cu = ((d.sales || {}).customers || []).filter(c => n0(c.total) > 0), ex = ((d.finance || {}).expense_accounts || []).filter(a => n0(a.amount) > 0);
+  if (br.length > 1) s.charts.push({ t: 'المبيعات حسب الفرع', h: br.map(r => ({ label: r.branch_id ? anNm(r) : tr('بلا فرع'), v: r.sales })), f: 'money', donut: 1 });
+  else if (cu.length > 1) s.charts.push({ t: 'أكبر العملاء', h: cu.slice(0, 5).map(c => ({ label: anNm(c), v: c.total, href: '#/sales?' + anQ(d, { party: c.id }) })), f: 'money' });
+  if (ex.length > 1) s.charts.push({ t: 'أكبر المصروفات', h: ex.slice(0, 6).map(a => ({ label: anNm(a), v: a.amount, href: '#/reports?' + anQ(d, { r: 'ledger', code: a.code }) })), f: 'money' });
+}
 async function dashSection(box, k, title) {
   if (k === 'branches') return dashBranches(box, title);
   if (k === 'group') return dashGroup(box, title);
@@ -254,12 +272,13 @@ async function dashSection(box, k, title) {
   if (k === 'finance' || k === 'hr') { const ins = await db.get('insurance_members', { company_id: 'eq.' + S.cid, status: 'eq.active', select: 'premium' }).catch(() => null);
     if (ins && ins.length) { const kp = [{ l: 'التأمين الطبي: المشمولون', v: ins.length, f: 'num' }, { l: 'التأمين الطبي: الأقساط', v: ins.reduce((a, x) => a + n0(x.premium), 0), f: 'money' }];
       extra = extra ? Object.assign(extra, { kpis: extra.kpis.concat(kp) }) : { k: 'shared', t: 'التأمين الطبي', kpis: kp, notes: [], charts: [], tables: [] }; } }
+  if (k === 'exec' && s) await dashExec(s, d, from, to);
   if (!box.isConnected) return;
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr(s ? s.t : 'نظرة عامة'))}</h2>`}
       <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select>
         <select class="dashc" style="width:auto" aria-label="${esc(tr('المقارنة مع'))}">${opt('prev', tr('بالفترة السابقة'), cmp)}${opt('ly', tr('بنفس الفترة من العام الماضي'), cmp)}</select><a class="btn sm" href="#/analytics?p=${pre}&tab=${k}${cmp === 'ly' ? '&c=ly' : ''}">${esc(tr('التحليلات الكاملة والتصدير'))}</a></div></div>
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
-    ${s ? anSectionHtml(Object.assign({}, s, { tables: [] }), cmp === 'ly' ? 'العام الماضي' : 'السابقة') : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}${extra && extra.kpis.length ? anSectionHtml(extra) : ''}`;
+    ${s ? anSectionHtml(Object.assign({}, s, { tables: [] }), cmp === 'ly' ? 'العام الماضي' : 'السابقة', true) : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}${extra && extra.kpis.length ? anSectionHtml(extra, null, true) : ''}`;
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashSection(box, k, title).catch(() => {}); };
   $('.dashc', box).onchange = e => { LS.set('waad.odc', e.target.value); dashSection(box, k, title).catch(() => {}); };
   if (['exec', 'finance'].includes(k) && typeof depNote === 'function') { const dn = await depNote(to); if (dn && box.isConnected) { const dl = box.querySelector('.muted.small'); if (dl) dl.insertAdjacentHTML('afterend', dn); } }   // 0275

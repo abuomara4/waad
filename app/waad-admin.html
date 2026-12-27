@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="e3e5d26ad556">
+<meta name="waad-build" content="90b1f23eb3f6">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-arXE6CocuttWzp0RBtdBKEwS9xoMSnDeiS008QP/Y/w=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-F2LDV2hTR70BVZspoh+k3XvekpYPYSH94pIVNB621m8=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -899,6 +899,10 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 .sfs{inset:auto 0 0;top:auto;width:100%;max-width:none;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.sfs .sfl{max-height:min(52vh,420px)}.sfs .sfi{padding:12px 10px}
 @media print{.lfb,.sfp{display:none!important}}
 #exprog{margin-top:10px}#exprog progress{width:100%;height:10px;accent-color:var(--prim)}
+/* the dashboards: four figures, then the charts beside each other, then the other figures */
+.grid.dk{margin-bottom:14px}.grid.dk:has(> .card.kpi) > *{flex:1 1 200px;margin:0}.dk .kpi{position:relative;padding-bottom:14px}.dk .dsp{position:absolute;inset-inline-end:16px;top:14px}.dk .dsp .spark{width:58px;height:18px}.dkh{margin:20px 0 8px}
+.dc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}.dc>.card{margin:0;min-width:0}.dc>.card:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:900px){.dc{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grid.dk:has(> .card.kpi) > *{flex-basis:140px}.dk .kpi .v{font-size:20px}.dk .dsp{position:static;margin-top:6px}}
 
 </style>
 </head>
@@ -910,7 +914,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-bccc7ee630.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-60be4afd3c.js"};
 
 
 
@@ -1795,6 +1799,10 @@ const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.com
 
 const sarWords = s => { const t = String(s == null ? '' : s), w = /[\u0621-\u064a]/.test(t) ? 'ريال' : tr('ريال');   
 return t.replace(/\u2066?\u20C1[\u00A0 ]?(-?[\d,.]*\d)\u2069?/g, (m, n) => n + ' ' + w).replace(/\u20C1/g, w); };
+
+const moneyS = v => { const a = Math.abs(+v || 0); if (v == null || v === '' || a < 1e5) return money(v);
+const m = a >= 999500, x = m ? (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : String(Math.round(v / 1e3));
+return LANG === 'ar' ? '\u2067\u2066' + x + '\u2069 ' + (m ? 'مليون' : 'ألف') + '\u00A0' + curSign().trim() + '\u2069' : '\u2066' + curSign() + x + (m ? 'M' : 'K') + '\u2069'; };
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
 

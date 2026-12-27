@@ -152,6 +152,11 @@ def en_desc(body, desc):
     return d if len(d) <= 160 else d[:157].rsplit(' ', 1)[0] + '…'
 # an option that carries both languages shows its own page's one before any script runs
 opt_en = lambda t: re.sub(r'(<option\b[^>]*\bdata-en="([^"]*)"[^>]*>)[^<]*(</option>)', r'\1\2\3', t)
+# the home page's picture shows the system in the page's own language (img/hero-<language>-<width>.webp), and the demo opens in it
+HERO_ALT = {'en': "Waad's dashboard on a laptop, with sample data", 'ur': 'لیپ ٹاپ پر وعد کا ڈیش بورڈ، نمونہ ڈیٹا کے ساتھ', 'hi': 'लैपटॉप पर Waad का डैशबोर्ड, नमूना डेटा के साथ', 'tl': 'Dashboard ng Waad sa laptop, may sample na data', 'bn': 'ল্যাপটপে Waad-এর ড্যাশবোর্ড, নমুনা ডেটাসহ', 'zh': '笔记本电脑上的 Waad 仪表板（示例数据）'}
+def own_lang(t, code):
+    t = t.replace('img/hero-ar-', 'img/hero-%s-' % code).replace('alt="لوحة التحكم في وعد على لابتوب، ببيانات تجريبية"', 'alt="%s"' % HERO_ALT[code])
+    return t.replace('href="../demo/"', 'href="../demo/?lang=%s"' % code)
 def en_page(t):
     def fix(m):
         attr, v = m.group(1), m.group(2)
@@ -159,6 +164,8 @@ def en_page(t):
         if v.split('#')[0].split('?')[0] in PAGE_NAMES or v.startswith('./'): return m.group(0)
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    t = re.sub(r'srcset="([^"]*)"', lambda m: 'srcset="%s"' % re.sub(r'(^|, )(?=img/)', r'\1../', m.group(1)), t)
+    t = own_lang(t, 'en')
     return opt_en(t.replace('url(img/', 'url(../img/')).replace('placeholder="ابحث… / Search…"', 'placeholder="Search…"')
 
 # the main pages also in the workers' and investors' languages (owner 2026-12-13: «في السعودية مستثمرين ممكن يكون واحد من
@@ -203,6 +210,8 @@ def xl_page(t, code):
         if f in PAGE_NAMES: return '%s="../en/%s"' % (attr, v)   # a knowledge article: its English version
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    t = re.sub(r'srcset="([^"]*)"', lambda m: 'srcset="%s"' % re.sub(r'(^|, )(?=img/)', r'\1../', m.group(1)), t)
+    t = own_lang(t, code)
     t = opt_en(t.replace('url(img/', 'url(../img/'))
     # the calculators page: its results in this language too (the same switch as inside the system, build.py of the app)
     a = "var ar = function () { return document.documentElement.lang !== 'en'; };"

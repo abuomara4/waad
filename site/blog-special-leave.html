@@ -251,10 +251,10 @@ h2{font-size:clamp(26px,3.6vw,38px);line-height:1.3;margin:8px 0 12px}
 .steps li{counter-increment:s;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;font-size:16px;color:var(--muted);position:relative}
 .steps li b{font-size:19px;color:var(--ink)}
 .steps li:before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--gold2);font-weight:700;font-size:17px;margin-bottom:8px}
-.fstrip{background:#fff;border-bottom:1px solid var(--line)}.fstrip ul{list-style:none;margin:0;padding:18px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
-.fstrip li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--navy)}.fstrip svg{color:var(--ok);flex:none}
+.fstrip{background:#fff;border-bottom:1px solid var(--line)}.fstrip ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.fstrip li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:24px 14px;border-inline-start:1px solid var(--line)}.fstrip li:first-child{border:0}.fstrip b{font-size:17px;color:var(--navy)}.fstrip small{font-size:14.5px;color:#5b6b84}
 @media(max-width:700px){.phero .cta{display:flex;flex-direction:column;align-items:stretch;gap:10px}.phero .cta .btn{width:100%;justify-content:center;margin:0}}
-@media(max-width:700px){.fstrip ul{justify-content:flex-start;gap:10px 18px}.fstrip li{font-size:14px}}
+@media(max-width:900px){.fstrip ul{grid-template-columns:1fr 1fr}.fstrip li{padding:16px 10px}.fstrip li:nth-child(odd){border-inline-start:0}.fstrip li:nth-child(n+3){border-top:1px solid var(--line)}.fstrip b{font-size:15.5px}.fstrip small{font-size:13.5px}}
 a.card.mini{display:block;padding:24px;background:var(--card);border:1px solid var(--line);color:var(--ink)}a.card.mini h3{margin:0 0 8px}a.card.mini p{margin:0}
 .fcard .fic{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f6efe1;color:var(--gold);margin-bottom:14px}
 .grid .card:hover{border-color:var(--gold2);box-shadow:0 10px 28px rgba(20,32,57,.10);transform:translateY(-2px)}
@@ -302,6 +302,14 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 h1,h2,h3,.kicker{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
 .btn{transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
 .card{border-radius:12px;box-shadow:0 4px 16px rgba(20,32,57,.08)}
+/* the home page's picture: the photo (Unsplash, Campaign Creators) with Waad's own dashboard on the screen */
+.hph{padding:0;min-height:640px;display:flex;align-items:center}.hph .bg{position:absolute;inset-block:0;left:0;width:67%}.hph .bg img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
+.hph .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,var(--navy) 0%,rgba(20,31,56,.8) 8%,rgba(20,31,56,0) 20%)}
+.hph .hero-g{width:100%;grid-template-columns:minmax(0,1fr);padding-top:48px;padding-bottom:48px}.hph .hero-g>div{max-width:430px;width:100%}html[dir=ltr] .hph .hero-g>div{margin-left:auto}
+.hph .kicker{color:var(--gold2);font-size:19px;margin-bottom:14px}html .hph h1{font-size:48px;line-height:1.28}.hph .lead{font-size:20px}
+@media(max-width:1100px) and (min-width:901px){html .hph h1{font-size:40px}.hph .bg{width:62%}.hph .hero-g>div{max-width:360px}}
+@media(max-width:900px){.hph{flex-direction:column;align-items:stretch;min-height:0}.hph .bg{position:relative;order:2;width:100%;height:300px;left:auto}.hph .bg img{object-position:4% 30%}.hph .bg::after{background:linear-gradient(var(--navy) 0%,rgba(20,31,56,0) 13%)}.hph .hero-g{padding-top:44px;padding-bottom:30px}.hph .hero-g>div{max-width:none}html .hph h1{font-size:clamp(28px,9.4vw,40px)}.hph .lead{font-size:18px}html[dir=ltr] .hph .hero-g>div{margin:0}}
+@media(min-width:1001px){header .bar .lang{appearance:none;-webkit-appearance:none;background:none;border:0;color:#c9d2e3;font-weight:600;padding:8px;width:auto}header .bar .fline.hide-m{border:0;border-inline-start:1px solid rgba(255,255,255,.18);border-radius:0;color:#fff}header nav.links{gap:28px}}
 :focus-visible{outline:2px solid #217FE1;outline-offset:2px}
 main{animation:wfade .25s cubic-bezier(.22,1,.36,1)}@keyframes wfade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){main{animation:none}.btn,.asbtn{transition:none!important}}
@@ -323,13 +331,13 @@ video{-webkit-touch-callout:none}
       <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en">Security</span></a>
       <a href="knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en">Contact</span></a>
-      <a class="btn gold mlogin" href="app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en">Request a trial</span></a>
+      <a class="btn gold mlogin" href="contact.html#contact"><span class="ar">اطلب عرضا</span><span class="en">Request a demo</span></a>
       <a class="btn fline mlogin" href="app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
     </nav>
     <div class="sp"></div>
     <select class="lang" id="lg" aria-label="اللغة · Language"><option value="https://abuomara4.github.io/waad/site/blog-special-leave.html" data-l="ar" selected>العربية</option><option value="https://abuomara4.github.io/waad/site/en/blog-special-leave.html" data-l="en">English</option><option value="https://abuomara4.github.io/waad/site/ur/blog-special-leave.html" data-l="ur">اردو</option><option value="https://abuomara4.github.io/waad/site/hi/blog-special-leave.html" data-l="hi">हिन्दी</option><option value="https://abuomara4.github.io/waad/site/tl/blog-special-leave.html" data-l="tl">Filipino</option><option value="https://abuomara4.github.io/waad/site/bn/blog-special-leave.html" data-l="bn">বাংলা</option><option value="https://abuomara4.github.io/waad/site/zh/blog-special-leave.html" data-l="zh">中文</option></select>
     <a class="btn fline hide-m" href="app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
-    <a class="btn gold hide-m" href="app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en">Request a trial</span></a>
+    <a class="btn gold hide-m" href="contact.html#contact"><span class="ar">اطلب عرضا</span><span class="en">Request a demo</span></a>
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
 </header>

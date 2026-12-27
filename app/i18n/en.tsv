@@ -653,6 +653,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرفق صورة الرمز في المحادثة إن شئت	attach the code picture in the chat if you like
 أرفقها من	Attach them from
 أرقام	digits
+أرقام أخرى	Other figures
 أرقام إنجليزية	English digits
 أرقام الآيبان	IBAN numbers
 أرقام الآيبان مخفية	IBAN numbers are hidden
@@ -1484,6 +1485,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ألغِ هذا الطلب وقدّم طلبا جديدا	cancel this request and submit a new one
 ألغِها أولا لإعادة الاستيراد	undo them first to import again
 ألغِها أولاً لإعادة الاستيراد	undo them first to import again
+ألف	thousand
 ألف اسم للمنشأة	thousand names a company
 ألف ساعة	thousand hours
 ألف طلب في الساعة لكل مفتاح	1,000 calls an hour per key
@@ -10227,6 +10229,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المبيعات المعفاة	Exempt sales
 المبيعات المفوترة	Invoiced sales
 المبيعات حتى اليوم ممتدة بنفس الوتيرة إلى آخر الشهر	Sales to date extended at the same pace to the month end
+المبيعات حسب الفرع	Sales by branch
 المبيعات حسب المنطقة	Sales by territory
 المبيعات حسب اليوم والساعة	Sales by day and hour
 المبيعات شاملة الضريبة	Sales incl. VAT

@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('لوحات التحكم: التحليل قبل الأرقام. أربعة أرقام رئيسية ثم الرسوم والمؤشرات مقابل أهدافها، ثم باقي الأرقام تحتها. المبالغ الكبيرة مختصرة (12.4 مليون)، والمبلغ كاملا عند الضغط على الرقم',
+   'Dashboards: the analysis comes before the figures. Four main figures, then the charts and the indicators against their targets, then the other figures below. Large amounts are shortened (12.4M), with the full amount behind a click'),
   ('تأمينات غير السعودي (0391): الحد الأدنى للأجر المحسوب 400 ريال لمن يخضع لفرع الأخطار المهنية وحده، و1,500 للسعودي، حسب المادة 19 من لائحة التسجيل والاشتراكات. والمسيرات المعتمدة لا تتغير',
    'GOSI for non-Saudis (0391): the lowest counted wage is SAR 400 for whoever is in the occupational hazards branch only, and SAR 1,500 for Saudis, by Article 19 of the registration and contributions regulations. Approved payrolls do not change'),
   ('دعم التوظيف من هدف (0391): أقل أجر مدعوم يرتفع في وعد إلى 5,000 ريال من 25 أبريل 2027 ثم 6,000 ريال من 25 أبريل 2028، وعلى الدعم القائم من دعم مايو',
