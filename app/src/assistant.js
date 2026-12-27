@@ -217,6 +217,7 @@ async function asData(q, n) {
       : wantC ? aF('عقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).', '{1} contracts expired or ending within {0} days ({2} already expired).', days, list.length, exp) : aF('مستندات منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية)، دون العقود.', '{1} documents expired or ending within {0} days ({2} already expired), contracts not counted.', days, list.length, exp)) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
       list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
   }
+  if (/(اعدل|اغير|ازيد|ارفع|زود|change|raise) (راتبي|my (salary|pay))/.test(n) && !isHR()) return asNo();
   // --- somebody else's pay ---
   if (/(راتب|رواتب|معاش) (ال)?(مدير|موظف|زميل|محاسب|سالم|احمد|محمد)/.test(n) && /(كم|وش|ايش|زميل)/.test(n) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', q) : asNo();
   // --- my own pay (any employee) ---
@@ -512,7 +513,7 @@ async function asAnswer1(q0) {
     if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
     const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n)) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
     // a service to open («ابي سلفه»), an employee to add, a page to open; then a figure of this company; then the texts
-    const svc = (S.emp && AS_WANT.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
+    const svc = (S.emp && AS_WANT.test(n) && !/(موظف|(^| )(له|لهم)( |$))/.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
     if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || ((AS_OWN.test(n) || (!ft && AS_NEAR.test(n))) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
     if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); r.turn = q !== q0 && !br; return r; } }
     const b = AE.brain(docs, q, E, C, f);
