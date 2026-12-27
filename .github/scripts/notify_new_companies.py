@@ -393,7 +393,7 @@ def push_notices():
     try: psql('select public.metric_alert_scan()')   # 0347: the limits the owners set are read again before the alerts leave
     except Exception as e: print('::warning::limits not read:', type(e).__name__)
     rows = []   # each part by itself: one that fails (a function not there yet while a release runs) never stops the others
-    for fn in ('push_due', 'predict_push_due', 'appr_push_due', 'it_review_push_due', 'hr5_push_due', 'absence_push_due', 'report_push_due', 'gov7_push_due', 'c21_push_due', 'adm24_push_due', 'f2_push_due', 'b75_push_due', 'w76_push_due'):
+    for fn in ('push_due', 'predict_push_due', 'appr_push_due', 'it_review_push_due', 'hr5_push_due', 'absence_push_due', 'report_push_due', 'gov7_push_due', 'c21_push_due', 'adm24_push_due', 'f2_push_due', 'b75_push_due', 'w76_push_due', 'work_push_due'):
         try: rows += json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.%s() u where not public.push_muted(u.user_id, u.key) limit 300) x" % fn))   # 0332: muted categories and quiet hours held
         except Exception as e: part_failed('push ' + fn, e)
     rows = rows[:300]

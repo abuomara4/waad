@@ -10,7 +10,7 @@ function sensMask(kind, v) {
 // [key, title, bell routes] — kept in step with notif_cats() / notif_cat() in 0332
 const NOTIF_CATS = [['approvals', 'طلبات بانتظار اعتمادي', ['#/approvals', '#/purchappr', '#/docappr', '#/apprinbox', '#/exec']], ['myreq', 'نتائج طلباتي', ['#/requests', '#/myleave']],
   ['payroll', 'الرواتب والقسائم', ['#/payslips', '#/payroll']], ['docs', 'المستندات والتوقيع', ['#/sign', '#/docs', '#/cdocs', '#/profile']], ['chat', 'المحادثات والإشارات', ['#/chat', '#/home']],
-  ['ann', 'الإعلانات والتعاميم', ['#/announcements', '#/circulars']], ['visitors', 'الزوار والخدمات الإدارية', ['#/visitors', '#/admin']], ['reminders', 'التذكيرات', ['#/mytasks', '#/timesheets']],
+  ['ann', 'الإعلانات والتعاميم', ['#/announcements', '#/circulars']], ['visitors', 'الزوار والخدمات الإدارية', ['#/visitors', '#/admin']], ['reminders', 'التذكيرات', ['#/mytasks', '#/timesheets', '#/mywork', '#/deptwork']],
   ['gov', 'المجلس والحوكمة والشؤون القانونية', ['#/board', '#/gov', '#/myres', '#/legal', '#/grc']], ['it', 'تقنية المعلومات', ['#/it', '#/myit']],
   ['finance', 'المالية والمبيعات والمشتريات', ['#/fin', '#/sales', '#/purch', '#/budgetctl', '#/tax', '#/stock', '#/shop']], ['other', 'تنبيهات أخرى', []]];
 // pure (tested): the bell's category of a link

@@ -161,7 +161,7 @@ function visScan() {
 }
 
 /* ----- 22. data retention ----- */
-const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة'], ['att_photos', 'صور البصمة (تُحذف الصورة ويبقى وقت الحضور)']];
+const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة'], ['att_photos', 'صور البصمة (تُحذف الصورة ويبقى وقت الحضور)'], ['work_logs', 'سجلات العمل اليومية وملفاتها، والمهام المنتهية']];
 VIEWS['#/retention'] = async page => {
   if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const [[c], pv] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid, select: 'retention' }), db.rpc('retention_preview', { p_company: S.cid })]);
@@ -180,7 +180,7 @@ VIEWS['#/retention'] = async page => {
 const CHG_E = { employees: 'الموظفون', parties: 'العملاء والموردون', items: 'الأصناف', accounts: 'دليل الحسابات', members: 'المستخدمون', companies: 'إعدادات المنشأة', payments: 'السندات', sales_invoices: 'فواتير المبيعات', purchase_bills: 'فواتير المشتريات',
   requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', payroll_line_words: 'بنود رواتب اعتُمدت كما هي بسبب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
 // every other audited table, shown by its Arabic name in the log (the 2026-12-14 trial: «إضافة work_sites»); not offered in the filter
-const CHG_E2 = { agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
+const CHG_E2 = { work_tasks: 'مهام الأقسام', agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
   candidates: 'المرشحون', cheques: 'الشيكات', clearance: 'إخلاء الطرف', comp_credits: 'أرصدة التعويض', company_subscriptions: 'الاشتراك', contracts: 'العقود', cost_centers: 'مراكز التكلفة',
   credit_notes: 'الإشعارات الدائنة', crm_leads: 'العملاء المحتملون', currencies: 'العملات', delivery_notes: 'إشعارات التسليم', documents: 'المستندات', employee_documents: 'مستندات الموظفين',
   employee_allowances: 'بدلات الموظفين', exit_visas: 'تأشيرات الخروج والعودة', fiscal_closings: 'إقفال السنة المالية', fixed_assets: 'الأصول الثابتة', goods_receipts: 'استلام البضاعة',
