@@ -76,6 +76,15 @@ try:
         pg.fill('#dlg input[name=name]', 'عرض'); pg.fill('#dlg input[name=pct]', '10'); pg.click('#mok'); pg.wait_for_timeout(800)
         ok('نسخة تجريبية' in pg.inner_text('#dlg'), 'demo: saving shows «نسخة تجريبية»')
         pg.keyboard.press('Escape')
+        # Rasheed asked for a figure this account may not see: a plain refusal, and the talk goes on (a null answer once broke it until a reload)
+        talk = []
+        for role in ('employee', 'hr', 'sales'):
+            pg.evaluate("r => { window.__r = [S.role, S.roles, S.perms]; S.role = r; S.roles = new Set([r]); S.perms = new Set(r === 'sales' ? ['sales'] : []); AS.log = []; AS.ctx = null; assistantOpen(); }", role)
+            pg.wait_for_selector('#dlg[open] #asq'); pg.wait_for_timeout(1500)
+            for q in ('مين استقال هذا الشهر', 'وش ديون العملاء المتأخرة', 'كم مهلة الإشعار'):
+                pg.fill('#asq', q); pg.press('#asq', 'Enter'); pg.wait_for_timeout(900)
+            talk.append(pg.locator('.asm.me').count() == 3 and 'المادة 75' in pg.locator('.asm.bot').last.inner_text()); pg.keyboard.press('Escape'); pg.evaluate("[S.role, S.roles, S.perms] = window.__r; AS.log = []; 0")
+        ok(all(talk), 'demo: Rasheed answers every role, also about figures it may not see, and the talk goes on')
         # the visitor's real session (same website) is never read or changed
         pg.evaluate("localStorage.setItem('waad.session', JSON.stringify({ access_token: 'real' }))"); pg.reload(); pg.wait_for_selector('#nav')
         ok(pg.evaluate("localStorage.getItem('waad.session')") == '{"access_token":"real"}' and pg.evaluate("S.session.access_token") == 'demo', "demo: the visitor's own sign-in on the site is left alone")

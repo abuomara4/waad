@@ -15,16 +15,13 @@ const HELP = {
     ['تقدر تستورد الموظفين من ملف Excel بدل إدخالهم واحدا واحدا.', 'You can import employees from an Excel file instead of one by one.']] },
   '#/payroll': { t: ['مسير الرواتب', 'Payroll'], s: [
     ['جهّز مسير الشهر: يُحسب الراتب والإضافي والغياب والخصومات والسلف والتأمينات لكل موظف.', 'Prepare the month\'s run: pay, overtime, absence, deductions, advances and GOSI are calculated for each employee.'],
-    ['راجع الأسطر وعدّل ما يلزم، ثم يعتمده مدير الموارد البشرية، ثم المالية، ثم المدير العام اعتمادا نهائيا فيُنشأ قيده في الحسابات تلقائيا. يمكن إرجاعه للتعديل في أي مرحلة، وأي تعديل يلغي الاعتمادات السابقة.', 'Review and adjust the lines; then the HR manager approves it, then finance, then the general manager gives the final approval and its journal entry is posted by itself. It can be returned for correction at any step, and any change clears earlier approvals.'],
+    ['راجع الأسطر وعدّل ما يلزم، ثم يعتمده مدير الموارد البشرية، ثم المالية، ثم مالك المنشأة (المدير العام) اعتمادا نهائيا فيُنشأ قيده في الحسابات تلقائيا. يمكن إرجاعه للتعديل في أي مرحلة، وأي تعديل يلغي الاعتمادات السابقة.', 'Review and adjust the lines; then the HR manager approves it, then finance, then the company owner (general manager) gives the final approval and its journal entry is posted by itself. It can be returned for correction at any step, and any change clears earlier approvals.'],
     ['«طباعة المسير» تطبع كشف الموظفين بالإجماليات وأسماء المعتمدين وتواريخهم وخانات التوقيع.', '«Print payroll» prints the employee sheet with totals, the approvers\' names and dates, and signature lines.'],
     ['بعد الاعتماد: نزّل ملف حماية الأجور لرفعه في مدد، وتظهر قسائم الراتب للموظفين.', 'After approval: download the wage protection file for Mudad; payslips appear for employees.']] },
   '#/requests': { t: ['طلباتي', 'My requests'], s: [
     ['قدّم طلب إجازة أو استئذان أو سلفة أو شهادة أو استقالة، ويمشي على مسار الاعتماد في منشأتك.', 'Request leave, a permission, an advance, a certificate or a resignation; it follows your company\'s approval route.'],
     ['النموذج يعرض رصيدك والحدود النظامية قبل الإرسال، وتتابع حالة كل طلب هنا.', 'The form shows your balance and the legal limits before you send, and you follow each request here.'],
     ['لإلغاء إجازة معتمدة أو إنهائها قبل موعدها افتحها من القائمة واطلب ذلك، فتقرر الموارد البشرية وتعود الأيام إلى رصيدك.', 'To cancel an approved leave or end it early, open it from the list and ask; HR decides and the days go back to your balance.']] },
-  '#/approvals': { t: ['الاعتمادات', 'Approvals'], s: [
-    ['كل ما ينتظر قرارك: طلبات الموظفين، طلبات الشراء، والمسيرات.', 'Everything waiting for your decision: employee requests, purchase requests and payroll runs.'],
-    ['افتح الطلب، راجع التفاصيل، ثم اعتمد أو ارفض مع ذكر السبب.', 'Open it, check the details, then approve or reject with a reason.']] },
   '#/att': { t: ['الحضور والانصراف', 'Attendance'], s: [
     ['يسجّل الموظف حضوره من جواله أو من الموقع دون جهاز بصمة، ويظهر هنا الحاضر والمتأخر والغائب لكل يوم.', 'Employees check in from their phone or the website with no fingerprint device; this page shows who is present, late or absent each day.'],
     ['جدول الورديات يعرض كل قسم في جدول مستقل، ومن زر «تعيين جدول للقسم» تعيّن ورديات موظفيه.', 'The shift roster shows each department in its own table; «Set department roster» assigns its employees.'],
@@ -114,6 +111,8 @@ const HELP = {
     ['بنود مثل العقد والآيبان والإقامة والتأمين الطبي تكتمل تلقائيا عند إدخالها، والباقي كالتسجيل في التأمينات وتوثيق العقد في قوى تعلّمه أنت.', 'Items such as the contract, IBAN, iqama and medical insurance complete themselves when entered; you tick the rest, like GOSI registration and documenting the contract in Qiwa.'],
     ['أضف بنود منشأتك الخاصة من «بنود المنشأة الخاصة».', 'Add your own steps from «Company\'s own steps».']] },
   '#/approvals': { t: ['الاعتمادات', 'Approvals'], s: [
+    ['كل ما ينتظر قرارك: طلبات الموظفين، طلبات الشراء، والمسيرات.', 'Everything waiting for your decision: employee requests, purchase requests and payroll runs.'],
+    ['افتح الطلب، راجع التفاصيل، ثم اعتمد أو ارفض مع ذكر السبب.', 'Open it, check the details, then approve or reject with a reason.'],
     ['هنا الطلبات التي تنتظر قرارك. عند غيابك اضغط «تفويض الاعتمادات» واختر زميلا ومدة، فيعتمد بدلا منك ويُسجَّل باسمه.', 'Requests waiting for your decision. Before an absence press «Delegate approvals», choose a colleague and a period; they approve in your place and the trail shows their name.']] },
   '#/agreements': { t: ['العقود والاتفاقيات', 'Contracts and agreements'], s: [
     ['سجّل عقود الخدمات والصيانة والإيجار والتوريد مع العملاء والموردين: المدة والقيمة والفوترة والمسؤول، وأرفق النسخة الموقعة.', 'Record service, maintenance, lease and supply contracts with customers and suppliers: term, value, billing and owner, and attach the signed copy.'],

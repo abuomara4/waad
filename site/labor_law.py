@@ -54,14 +54,15 @@ REPEAL = re.compile(r'(أُلغيت|ألغيت|حُذفت|حذفت) هذه ال�
 FULL = re.compile(r'(?:هذه المادة|نص هذه المادة)[^"]{0,120}?(?:لتكون|ليكون|لتصبح|ليصبح|وإحلال النص الآتي محله)[^"]{0,40}?"(.+)"\s*\.?$', re.S)
 # «وعدلت الفقرة (1) من هذه المادة لتكون بالنص الآتي: "…"»: only that paragraph changes (security review WAD-19: Art. 107's paragraph 1
 # amendment replaced the whole article and dropped paragraphs 2 and 3, the weekly standard and work on holidays)
-PARA = re.compile(r'(?:عدلت|عُدلت|تعديل)\s+الفقرة\s*\((\d+)\)\s+من (?:هذه )?المادة[^"]{0,60}?(?:لتكون|ليكون|لتصبح)[^"]{0,40}?"(.+)"\s*\.?$', re.S)
+PARA = re.compile(r'(?:عدلت|عُدلت|تعديل)\s+الفقرة\s*\((\d+)\)\s+من (?:هذه )?المادة[^"]{0,320}?(?:لتكون|ليكون|لتصبح)[^"]{0,40}?"(.+)"\s*\.?$', re.S)
 def para_replace(text, n, new):
     """the article's text with its numbered paragraph n («2 - …») replaced; None when the paragraphs cannot be told apart"""
     parts = re.split(r'(?m)^\s*(\d+)\s*-\s*', text.strip())
-    if len(parts) < 3 or parts[0].strip(): return None
+    if len(parts) < 3: return None
+    head = parts[0].strip() + '\n' if parts[0].strip() else ''   # «ينتهي عقد العمل في أي من الأحوال الآتية:» stays above its paragraphs (Art. 74: the retirement age of M/134)
     nums, bodies = parts[1::2], parts[2::2]
     if str(n) not in nums: return None
-    return '\n'.join('%s- %s' % (k, (new.strip() if k == str(n) else b.strip())) for k, b in zip(nums, bodies))
+    return head + '\n'.join('%s- %s' % (k, (new.strip() if k == str(n) else b.strip())) for k, b in zip(nums, bodies))
 def current(a):
     """apply the decrees in order: status, the text in force, and the partial amendments still to read with it"""
     st, x, notes = 'orig', a['orig'], []
@@ -85,15 +86,18 @@ def parse(src):
     for it in re.split(r'<div class="article_item[ "]', s):
         hs = re.findall(r'<h3 class="center">\s*([^<]+?)\s*:?\s*</h3>', it)
         t = next((h for h in hs if h.startswith('المادة')), None)
+        # an article added between two others («( التاسعة والسبعين مكرر )», the resignation article of M/44): number n + 0.1
+        bis = next((re.sub(r'[()]', '', h).replace('مكرر', '').replace('المائتين', '@').replace('ين', 'ون').replace('@', 'المائتين').strip() for h in hs if 'مكرر' in h), None) if not t else None
+        if bis: t = 'المادة ' + bis + ' مكرر'
         if t:
             am = [clean(p) for p in re.findall(r'<div class="article_item_popup">.*?<div class="HTMLContainer">(.*?)</div>\s*(?:<a [^>]*></a>\s*)?</div>', it, re.S)]
             rest = re.sub(r'<div style="display: none;".*?popup-list">.*?(?=<p><div class="HTMLContainer">)', '', it, flags=re.S)
             main = re.findall(r'<p><div class="HTMLContainer">(.*?)</div></p>', rest, re.S)
-            a = dict(n=number(t), t=t.strip(' :'), part=part, orig=clean(main[-1]) if main else '', am=am)
+            a = dict(n=number(t.replace(' مكرر', '')) + (0.1 if bis else 0), t=t.strip(' :'), part=part, orig=clean(main[-1]) if main else '', am=am)
             a['st'], a['x'], a['notes'] = current(a)
             a['by'] = [decree(x) for x in am]
             if not a['n'] and 'المئتان' in t: a['n'] = 200
-            m = re.match(r'-?\s*(?:أُضيفت هذه المادة|إضافة مادة)[^"]*"(.+)"', a['orig'], re.S)
+            m = re.match(r'-?\s*(?:[أا]\u064f?ضيفت هذه المادة|إضافة مادة)[^"]*"(.+)"', a['orig'], re.S)
             if m and a['st'] == 'orig':   # an article added later by a decree: its own text, the decree (and any note after) kept
                 a['st'], a['x'] = 'added', m.group(1).strip()
                 a['notes'] = [a['orig'][:m.start(1)].rstrip(' "\n')] + ([a['orig'][m.end():].strip(' .\n')] if a['orig'][m.end():].strip(' .\n') else [])

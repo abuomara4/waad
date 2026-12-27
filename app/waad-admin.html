@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="32ab3c3852e8">
+<meta name="waad-build" content="6b61c3c0e89b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-GYYBb0iutjxWLq6rryZOVZFDnSgXrA9SD70MIJm83nM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-pupSvgO3n/m0eQ4vDIL+uhVtINfbA5JzokBhewUMuc0=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -686,7 +686,7 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
   #af>div[style*="height:10px"]{height:4px!important}#af>div[style*="height:12px"]{height:8px!important}
 }
 /* «رشيد»: an article of the Labor Law keeps its lines and paragraphs */
-.asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
+.asm .asund{color:var(--muted);font-size:13px}.asm .asund b{color:var(--ink,inherit)}.asm .asref{color:var(--muted);font-size:12px;margin:3px 0}.asm .asalso{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.asm .asmissn{border-inline-start:3px solid var(--gold,#C9B27B);padding-inline-start:8px}.asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
 /* «ماذا نفعل؟» (0175): numbered recommendations, the urgent ones marked */
 .prdo{border-inline-start:4px solid var(--gold,#C9B27B)}.prdol{margin:6px 0 0;padding-inline-start:22px}.prdol>li{margin-bottom:8px;line-height:1.7}
 .prdol>li.bad::marker{color:var(--bad)}.prdol>li.wait::marker{color:var(--wait)}.prdol ul{margin:4px 0 0;padding-inline-start:18px}.prwi .field{min-width:150px;flex:1}
@@ -1514,7 +1514,7 @@ b.querySelector('button').onclick = () => location.reload(); document.body.appen
 function chunkPrefetchList() {
 if (typeof WAAD_CHUNKS === 'undefined') return [];
 const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) return [];
-const n = ['en', 'akb']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
+const n = ['en']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
 if (S.session && !plainEmp()) n.push('forms', 'tools', ...Object.keys(WAAD_CHUNKS).filter(k => /^[vs]_/.test(k)));   
 return n.filter(k => WAAD_CHUNKS[k]).map(k => WAAD_CHUNKS[k]);
 }

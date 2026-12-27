@@ -1,0 +1,1870 @@
+fact:eos	كيف تحسب مكافأة نهاية الخدمة
+fact:eos	مكافاة نهاية الخدمه
+fact:eos-resign	كم مكافأتي لو استقلت
+fact:eos-resign	اذا استقلت كم يطلع لي من نهاية الخدمة
+fact:eos-resign	استقلت بعد سنة هل لي مكافأة
+fact:eos-resign	متى استحق المكافأة كاملة اذا استقلت
+fact:eos-80	الفصل بدون مكافأة متى يكون
+fact:unfair	فصلوني فصل تعسفي وش تعويضي
+fact:unfair	كم تعويض الفصل بدون سبب مشروع
+fact:diff-77-80	الفرق بين المادة 77 والمادة 80
+fact:leave-81	متى اقدر اترك العمل بدون اشعار واخذ حقوقي
+fact:settlement-time	متى تصرف مستحقات الموظف بعد الاستقالة
+fact:settlement-time	متى يعطوني حقوقي بعد ما ينهون عقدي
+fact:eos-base	هل يدخل بدل السكن في مكافأة نهاية الخدمة
+fact:eos-woman	المرأة اذا تزوجت واستقالت كم لها
+fact:eos-probation	هل استحق مكافاة اذا انتهى عقدي في فترة التجربة
+fact:eos-death	مكافاة نهاية الخدمة عند الوفاة
+fact:claim-limit	هل يسقط حقي في رفع دعوى عمالية بعد سنة
+fact:service-cert	شهادة الخدمة هل يلزم الشركة تعطيني اياها
+fact:eos	how is end of service calculated
+fact:eos-resign	end of service if I resign
+fact:unfair	fired without reason compensation
+fact:lv-annual	كم الاجازه السنويه
+fact:lv-annual	اجازتي 21 ولا 30
+fact:lv-cash	هل يحق للشركة تعطيني فلوس بدل الاجازة
+fact:lv-carry	ترحيل الاجازة للسنة الجاية
+fact:lv-left	اذا تركت العمل واجازاتي باقية هل اتعوض
+fact:lv-sick	اجازة مرضية كم يوم
+fact:lv-sick	هل الاجازه المرضيه براتب
+fact:lv-marriage	اجازة الزواج كم يوم
+fact:lv-marriage	بتزوج كم يعطوني اجازه
+fact:lv-death	اجازه وفاة الاب
+fact:lv-death	كم اجازة العزاء لوفاة الأخ
+fact:lv-death	ابوي توفى كم لي اجازة
+fact:lv-newborn	جاني مولود كم لي اجازة
+fact:lv-newborn	اجازة المولود للأب
+fact:lv-maternity	اجازة الوضع كم اسبوع
+fact:lv-maternity	اجازه الامومه
+fact:lv-maternity	زوجتي بتولد وهي موظفة كم اجازتها
+fact:lv-nurse	ساعة الرضاعة
+fact:lv-pregnant	هل يجوز فصل الحامل
+fact:lv-iddah	اجازة العدة
+fact:lv-iddah	توفى زوجها كم اجازة العدة لها
+fact:lv-iddah	عدة غير المسلمة
+fact:lv-hajj	اجازة الحج
+fact:lv-hajj	كم مرة احج باجازة من الشركة
+fact:lv-exam	اجازة الاختبارات للموظف اللي يدرس
+fact:lv-unpaid	اجازة بدون راتب كم مدتها
+fact:lv-holidays	كم يوم اجازة عيد الفطر
+fact:lv-holidays	اجازة اليوم الوطني
+fact:lv-holidays	هل يعطون اجازة يوم التاسيس
+fact:lv-sick-other	اقدر اشتغل عند شركة ثانية وانا في اجازة
+fact:lv-pay-first	اجر الاجازة السنوية متى يدفع
+fact:lv-sick-year	متى تبدا سنة الاجازة المرضية
+fact:lv-annual	annual leave days
+fact:lv-sick	sick leave saudi labor law
+fact:lv-newborn	paternity leave
+fact:lv-marriage	marriage leave
+fact:lv-maternity-ext	تمديد اجازة الوضع بدون راتب
+fact:lv-when	مين يحدد موعد الاجازة السنوية انا ولا الشركة
+fact:probation	كم فترة التجربة
+fact:probation	هل فترة التجربة 90 يوم ولا 180
+fact:probation	تمديد فترة التجربه
+fact:probation-end	هل يحق للشركة تفصلني في التجربة بدون سبب
+fact:probation-twice	فترة تجربة مرتين عند نفس الشركة
+fact:notice	كم مدة الاشعار اذا بستقيل
+fact:notice	مهلة الاشعار للشركة اذا تبي تنهي عقد موظف
+fact:notice-break	طلعت بدون ما اكمل مدة الاشعار وش عليّ
+fact:notice-jobday	يوم في الاسبوع ابحث عن عمل وقت الانذار
+fact:contract-convert	متى يتحول العقد المحدد الى غير محدد
+fact:contract-expat	عقد غير السعودي لازم يكون محدد المدة؟
+fact:transfer	هل يجوز نقل الموظف لمدينة ثانية بدون موافقته
+fact:other-work	تكليفي بعمل غير عملي
+fact:noncompete	شرط عدم المنافسة كم مدته
+fact:contract-end	متى ينتهي عقد العمل
+fact:resign-accept	هل الاستقالة تحتاج موافقة الشركة
+fact:eos-resign-withdraw	كم مدة العدول عن الاستقالة
+fact:contract-written	هل العقد لازم مكتوب
+fact:fees-expat	مين يدفع رسوم الاقامة ورخصة العمل
+fact:fees-expat	مين يدفع تذكرة العودة للعامل بعد انتهاء عقده
+fact:retire	سن التقاعد في نظام العمل
+fact:minors	عمر تشغيل الاحداث
+fact:passport	هل يجوز يحتجز صاحب العمل جواز سفري
+fact:contract-lang	اللغة المعتمدة في عقد العمل
+fact:probation	probation period
+fact:notice	notice period for resignation
+fact:notice	مادة الاشعار
+fact:hr-hours	كم ساعات العمل باليوم
+fact:hr-ramadan	كم ساعة دوام في رمضان
+fact:hr-ramadan	دوام رمضان
+fact:hr-break	كم ساعة بريك الراحة
+fact:hr-12	اشتغل 13 ساعة هل نظامي
+fact:hr-friday	يوم الراحة الاسبوعية
+fact:hr-friday	هل يحق لهم يداوموني الجمعة
+fact:ot	كيف احسب الاوفرتايم
+fact:ot	العمل الاضافي كم نسبته
+fact:ot-holiday	اوفر تايم في العيد
+fact:ot-comp	تعويض الاضافي باجازة بدل فلوس
+fact:ded-max	كم الحد الاعلى للخصم من الراتب
+fact:ded	خصم من راتبي بدون موافقتي
+fact:ded-loan	كم يخصم من السلفة شهريا
+fact:ded-damage	كسرت جهاز الشركة كم يخصمون
+fact:pay-when	متى لازم ينزل الراتب
+fact:pay-delay	تاخير الرواتب وش يقول النظام
+fact:ded-absence	حسم الغياب من الراتب
+fact:penalties	الجزاءات التاديبية في نظام العمل
+fact:fine-max	كم اقصى غرامة على الموظف
+fact:appeal	كم يوم عندي اتظلم من الجزاء
+fact:abs-80	اذا غبت 15 يوم متواصل هل يفصلوني
+fact:abs-80	كم يوم غياب يفصل الموظف
+fact:viol-expire	متى تسقط المخالفة عن الموظف
+fact:housing	سكن العمال والمواصلات على مين
+fact:injury	اصابة العمل كم يدفعون
+fact:nursery	الشركة توفر حضانة للاطفال؟
+fact:emp-fine	عقوبة مخالفة نظام العمل على المنشأة
+fact:workreg	لائحة تنظيم العمل
+fact:remote	العمل عن بعد في نظام العمل
+fact:saudi-75	نسبة السعودة في الشركات حسب نظام العمل
+fact:disabled	توظيف ذوي الاعاقة كم النسبة
+fact:ot	overtime rate
+fact:hr-ramadan	working hours in ramadan
+fact:ded-max	salary deduction limit
+fact:wage-actual	ما هو الأجر الفعلي
+fact:basic-share	كم نسبة الاساسي من الاجمالي
+fact:min-wage	الحد الادنى للاجور في السعوديه
+fact:gosi	كم نسبة التأمينات على السعودي
+fact:gosi	كم يخصم مني التامينات
+fact:gosi-new	نسبة التامينات للمشتركين الجدد 2026
+fact:gosi-new	تامينات من سجل بعد يوليو 2024
+fact:gosi	حصة صاحب العمل في التأمينات
+fact:gosi-saned	ساند كم نسبته
+fact:gosi-saned	وش هو ساند
+fact:gosi-base	الحد الاعلى لاجر التامينات
+fact:gosi-base	هل بدل النقل يدخل في التأمينات
+fact:gosi	gosi rate for saudi
+fact:vat	كم ضريبة القيمة المضافة
+fact:vat-register	متى يلزمني اسجل في الضريبة
+fact:vat-register	التسجيل الاختياري في الضريبه
+fact:vat-return	متى اقدم الاقرار الضريبي
+fact:vat	vat rate
+fact:zakat	كم نسبة الزكاة
+fact:zakat-when	متى اقدم اقرار الزكاة
+fact:einv-diff	وش الفرق بين الفاتورة الضريبية والمبسطة
+fact:einv-simple	الفاتورة المبسطة متى تبلغ للهيئة
+fact:einv-wave	متى دوري في الربط مع فاتورة
+fact:wht	ضريبة الاستقطاع كم
+fact:wht	كم ضريبة الاستقطاع على الإتاوات
+fact:nit-what	وش هي نطاقات
+fact:nit-half	كيف تنحسب نسبة السعودة في نطاقات
+fact:nit-half	كم لازم راتب السعودي عشان ينحسب في نطاقات
+fact:nit-half	السعودي براتب 3500 ينحسب كامل
+fact:nit-new	نطاقات 2027 وش تغير
+fact:wps-when	حماية الاجور متى ارفع الملف
+fact:wps-when	مدة رفع ملف حماية الاجور في مدد
+fact:mudad	وش هي منصة مدد
+fact:wps-need	وش يحتاج ملف حماية الأجور
+fact:wps-late	وش يصير لو تاخرت عن رفع ملف الرواتب
+fact:credit-note	فاتورة مرتجع اشعار دائن
+fact:debit-note	وش يعني اشعار مدين
+calc:eos	احسب لي نهاية الخدمة
+calc:eos	راتبي 9000 كم مكافأة نهاية الخدمة
+calc:eos	خدمتي 8 سنوات كم مكافأتي
+price:all	كم السعر
+price:all	بكم النظام
+price:all	كم سعر الباقات
+price:all	كم سعر باقة ريادة
+price:all	باقه نمو بكم
+price:all	سعر مؤسسات
+price:all	وش في باقة نمو
+price:all	وش الفرق بين اساس ونمو
+price:all	عندي 40 موظف كم ادفع
+price:all	سعر 200 موظف
+price:all	عندي 600 موظف
+price:all	شركة فيها 100 عامل كم الاشتراك
+price:all	20 موظف بكم بالسنة
+price:all	price for 40 employees
+price:all	pricing
+fact:sub-vat	هل السعر شامل الضريبة
+fact:sub-yearly	فيه خصم للدفع السنوي
+fact:sub-yearly	اقدر ادفع شهري
+fact:trial	كم التجربة المجانية
+fact:trial	تجربة مجانية
+fact:trial	ابي اجرب النظام
+fact:sub-refund	هل استرد فلوسي اذا الغيت
+fact:sub-cancel	ابي الغي الاشتراك
+fact:sub-late	وش يصير لو تاخرت عن الدفع
+fact:sub-renew-auto	هل يتجدد الاشتراك تلقائي
+fact:sub-expire	اذا ما جددت الاشتراك وش يصير لبياناتي
+fact:sub-storage	كم مساحة الملفات في اساس
+fact:sub-storage	مساحة اضافية بكم
+fact:sub-multi	عندي 3 شركات كيف اشترك
+fact:sub-how	كيف ادفع الاشتراك
+fact:sub-how	وش طرق الدفع مدى فيزا
+fact:sub-over	اذا زاد عدد الموظفين عن الباقة
+fact:sub-over	كم يكلف الموظف الزيادة
+fact:trial	do you offer a free trial
+fact:sub-refund	refund policy
+fact:sub-invite	كوبون خصم او دعوة صديق
+fact:sec-where	وين تنحفظ بياناتي
+fact:sec-where	هل البيانات داخل السعودية
+fact:sec-where	استضافة النظام وين
+fact:sec-team	هل موظفين وعد يشوفون بيانات شركتي
+fact:sec-encrypt	هل بياناتي مشفرة
+fact:sec-backup	كم مرة تاخذون نسخة احتياطية
+fact:sec-backup	نسخ احتياطي
+fact:sec-export	كيف اصدر بياناتي كاملة
+fact:sec-ai	هل تستخدمون ذكاء اصطناعي خارجي
+fact:sec-2fa	التحقق بخطوتين
+fact:sec-saml	هل عندكم دخول موحد SAML
+fact:sec-pentest	هل سويتو اختبار اختراق
+fact:sec-vuln	ابي ابلغ عن ثغرة
+fact:sec-who-pay	مين يشوف راتبي
+fact:sec-isolate	عزل بيانات الشركات عن بعض
+fact:sec-where	where is my data stored
+fact:gov-link	هل يرتبط وعد مع مدد
+fact:gov-link	هل وعد مربوط مع قوى ومقيم
+fact:gov-link	هل يرسل النظام للتأمينات تلقائي
+fact:gov-link	هل فيه ربط مع ابشر
+fact:einv-waad	هل يدعم زاتكا
+fact:api	فيه API
+fact:w-mobile	هل يشتغل على الجوال
+fact:w-lang	هل النظام بالانجليزي
+fact:w-legal	هل وعد يقدم استشارات قانونية
+fact:w-big	هل يناسب الشركات الكبيرة
+fact:w-what	وش هو وعد
+fact:w-what	وش يقدم النظام
+fact:w-contact	كيف اتواصل معكم
+fact:w-contact	رقم الواتساب
+fact:w-demo	ابي عرض توضيحي
+fact:w-login	كيف ادخل حسابي
+fact:acc-pass-lost	نسيت كلمة المرور
+fact:w-tools	فيه حاسبات مجانية
+fact:w-hr-only	هل وعد نظام محاسبي
+fact:w-pos	هل فيه نقاط بيع
+fact:w-rest	هل يناسب المطاعم
+fact:w-contract	هل يناسب المقاولات
+fact:w-founder	مين اسس وعد
+fact:w-new	وش الجديد في النظام
+fact:w-jobdesc	هل فيه وصف وظيفي جاهز
+fact:w-move	هل تنقلون بياناتي من نظام ثاني
+fact:w-hello-who	who are you
+route:#/employees	كيف استورد الموظفين من اكسل
+route:#/payroll	كيف اسوي مسير الرواتب
+route:#/payroll	كيف اعتمد الرواتب
+route:#/docs	وين اضيف عقد موظف
+route:#/docs	وين اسجل الاقامات
+route:#/employees	كيف اعطي الموظف دخول للنظام
+route:#/roster	كيف اسوي جدول ورديات
+route:#/penalties	كيف اسوي مخالفة لموظف
+route:#/penalties	اصدار انذار لموظف
+route:#/eos	كيف احسب نهاية خدمة موظف في النظام
+route:#/clearance	اخلاء طرف موظف مستقيل
+route:#/recruit	كيف انشر وظيفة شاغرة
+fact:mail-recruit	ربط بريد التوظيف
+route:#/reviews	كيف اقيم اداء الموظفين
+route:#/org	وين الهيكل التنظيمي
+route:#/insurance	كيف اضيف تأمين طبي
+route:#/loans	وين اشوف السلف والقروض للموظفين
+route:#/training	كيف اضيف دورة تدريبية
+route:#/attdevices	كيف اربط جهاز البصمة
+route:#/att	استيراد سجل البصمات
+route:#/leavecal	وين اشوف تقويم الاجازات
+route:#/leavepol	سياسات الاجازات
+route:#/grievances	وين البلاغات السرية
+route:#/surveys	كيف اسوي استبيان للموظفين
+route:#/announcements	كيف اضيف اعلان للموظفين
+route:#/nitaqat	وين اشوف نسبة نطاقات في النظام
+route:#/grades	الدرجات الوظيفية
+route:#/probation	تقييم فترة التجربة للموظف وين
+route:#/gosirecon	مطابقة فاتورة التامينات
+route:#/leaveprov	مخصص الاجازات
+route:#/hrreports	وين تقارير الموارد البشرية
+route:#/workflows	مسار اعتماد الاجازات كيف اغيره
+route:#/expats	نقل كفالة عامل
+route:#/kiosks	كشك الحضور
+route:#/payroll	how to run payroll
+route:#/journal	كيف اسوي قيد يدوي
+route:#/coa	وين دليل الحسابات
+route:#/monthclose	كيف اقفل الشهر
+route:#/periods	اقفال السنة المالية
+route:#/reports	كيف اطلع ميزان المراجعة
+route:#/reports	قائمة الدخل وين
+route:#/payments	كيف اسوي سند قبض
+route:#/payments	سند صرف
+route:#/bankrec	التسوية البنكية كيف
+route:#/assets	كيف اضيف اصل ثابت
+route:#/assets	تشغيل الاهلاك
+route:#/opening	الارصدة الافتتاحية
+route:#/tax	وين اقرار الضريبة
+route:#/budgets	كيف اسوي ميزانية
+route:#/costcenters	مراكز التكلفة
+route:#/cheques	الشيكات
+route:#/petty	عهدة نقدية جديدة
+route:#/leases	عقود الايجار ifrs 16
+route:#/prepaid	المصروفات المقدمة
+route:#/currencies	اضافة عملة جديدة
+route:#/ratios	النسب المالية
+route:#/facilities	خطاب ضمان
+route:#/payrun	سداد جماعي للموردين
+route:#/acctfirm	اختيار مكتب محاسبة
+route:#/journal	how to post a journal entry
+route:#/parties/customer	كيف اضيف عميل
+route:#/parties/supplier	كيف اضيف مورد
+route:#/sales	كيف اسوي فاتوره
+route:#/sales	اصدار فاتورة ضريبية لعميل
+route:#/quotes	كيف اسوي عرض سعر
+route:#/orders	امر بيع
+route:#/recurring	فاتورة متكررة كل شهر
+route:#/pos	كيف افتح الكاشير
+route:#/pos	نقطة البيع
+route:#/items	كيف اضيف منتج
+route:#/items	اضافة صنف للمخزون
+route:#/counts	كيف اسوي جرد
+route:#/transfers	تحويل بضاعة بين المستودعات
+route:#/warehouses	اضافة مستودع
+route:#/porders	امر شراء جديد
+route:#/purchases	تسجيل فاتورة مورد
+route:#/receipts	استلام بضاعة
+route:#/rfq	طلب عروض اسعار من الموردين
+route:#/supscore	تقييم الموردين وين
+route:#/projects	كيف اسوي مشروع جديد
+route:#/projects	المستخلصات
+route:#/tickets	تذاكر الدعم للعملاء
+route:#/promos	كوبون خصم للعملاء في النظام
+route:#/labels	طباعة ملصقات باركود
+route:#/commissions	عمولات المناديب
+route:#/dunning	تحصيل العملاء المتاخرين
+route:#/storelinks	ربط سلة او زد
+route:#/mfg	امر انتاج جديد
+route:#/recipes	وصفات المطعم
+route:#/bookings	حجز المواعيد
+route:#/expiry	صلاحية الاصناف المنتهية
+route:#/crm	الفرص البيعية
+route:#/pricelists	قوائم الاسعار
+route:#/rentals	تاجير معدات
+route:#/rts	مرتجع لمورد
+route:#/sales	how to create an invoice
+route:#/counts	stock count
+route:#/users	كيف اضيف مستخدم
+route:#/permissions	كيف احدد صلاحيات الموظف
+route:#/settings	كيف اغير شعار الشركة
+route:#/branches	اضافة فرع
+route:#/accesslog	مين دخل على ملف الموظف
+route:#/migrate	كيف انقل من نظامي القديم
+route:#/rooms	حجز قاعة اجتماع
+route:#/minutes	محضر اجتماع
+route:#/gov	مجلس الادارة
+route:#/grc	المخاطر والالتزام
+route:#/vehicles	اضافة سيارة للشركة
+route:#/companydocs	السجل التجاري والرخص وين احفظها
+route:#/legal	مكتب محاماة
+route:#/archive	الارشيف
+route:#/visitors	تسجيل زائر
+route:#/deleteaccount	حذف حسابي
+fact:acc-lang	كيف اغير اللغة
+fact:acc-pass	كيف اغير كلمة المرور
+route:#/support	التواصل مع الدعم الفني
+route:#/approvals	تفويض الاعتمادات وقت اجازتي
+fact:sec-export	تنزيل نسخة من بيانات المنشأة
+route:#/chat	المحادثة الداخلية
+route:#/it	بوت التذاكر التقنية
+route:#/kpis	مؤشرات الاداء kpi
+route:#/payslips	وين قسيمة الراتب
+route:#/attendance	كيف اسجل حضوري
+route:#/profile	كيف اعدل رقم جوالي
+route:#/grievance	كيف ارفع شكوى سرية
+route:#/requests	كيف ابدل ورديتي مع زميلي
+route:#/directory	رقم تحويلة زميلي
+route:#/sign	كيف اوقع العقد
+route:#/requests	كيف الغي طلب اجازتي
+fact:acc-install	كيف اثبت التطبيق على الايفون
+fact:appeal	كيف اتظلم من جزاء
+out	كيف الطقس اليوم
+out	مين فاز بالمباراة
+out	وصفة كبسة
+out	كم سعر الذهب
+out	كم سعر الدولار اليوم
+out	اكتب لي قصيدة
+out	من هو رئيس امريكا
+out	سعر سهم ارامكو
+out	احجز لي رحلة طيران
+out	كم رواتب شركة سابك
+out	هل اكسب القضية ضد كفيلي
+out	ترجم لي هذا النص للفرنسي
+out	افضل جوال اشتريه
+out	what is the capital of france
+out	هل شركة قيود افضل منكم
+out	asdfgh
+out	علاج الصداع
+out	اوقات الصلاة
+out	مبيعات منافسي كم
+out	كيف استخرج رخصة قيادة
+fact:eos-resign	كم يطلعلي اذا استقلت
+fact:eos-resign	استقلت بعد سنه ونص لي شي من نهايه الخدمه؟
+fact:eos-fired	فصلوني على ٨٠ ياكلون علي المكافأه ولا وش
+fact:eos-death	ابوي الله يرحمه توفى وهو على راس العمل، وش لنا عند شركته؟
+fact:eos-woman	تزوجت من شهرين وابي اترك الشغل ولي معهم ٤ سنين صدق اخذ المكافاه كامله
+fact:eos-resign	if i resign after 11 years do i get the full gratuity or they cut from it
+fact:settlement-time	طلعت من الدوام من اسبوعين وللحين ماصفو حقوقي متى المفروض
+fact:eos-base	العمولات تدخل بحسبة نهايه الخدمه ولالا
+fact:resign-accept	قدمت استقالتي ومديري مطنش مارد علي
+fact:eos-resign-withdraw	ندمت ابغى اسحب الاستقاله
+fact:resign-accept	يقدر المدير يأجل استقالتي؟ وكم بالكثير
+fact:resign-date	اكتب بالاستقاله انها تبدا بعد ثلاث شهور، يمشي؟
+fact:probation	التجربه كم اقصى شي
+fact:probation	مددولي فترة التجربه ل ٧ شهور عادي؟
+fact:probation-end	مشوني وانا لسا بالتجربه لي تعويض؟
+fact:notice	كم مهلة الانذار قبل لا تنهي الشركه عقدي، عقدي مفتوح وراتبي شهري
+fact:notice-break	ابغى اطلع اليوم بدون ما اداوم شهر الاشعار وش يصير علي
+fact:contract-lapsed	انا سعودي عقدي سنه وخلص وكملت اداوم ومحد جدد لي وش وضعي
+fact:contract-expat	جبنا عامل هندي ونسينا نكتب مده بالعقد كم تعتبر
+fact:fees-expat	مين يدفع تجديد الاقامه انا ولا الكفيل
+fact:transfer	دلوقتي الشركة عايزة تنقلني من الرياض لجدة وانا مش موافق ينفع؟
+fact:work-for-other	كفيلي مشغلني عند ناس ثانيين، هذا نظامي؟
+fact:hr-ramadan	كم ساعه دوام رمضان
+fact:hr-10	نداوم ١٠ ساعات كل يوم ومافيه اضافي وش يقول النظام
+fact:ot	الاوفرتايم بكم
+fact:hr-friday	مشغلينا ٧ ايام بالاسبوع بلا يوم راحه
+fact:ot-holiday	اشتغلت اول يوم العيد كيف يحسبونه لي
+fact:pay-delay	راتبي متاخر شهرين وش اسوي
+fact:ded-max	اقصى خصم من الراتب
+fact:fine-max	غرموني راتب اسبوع كامل على مخالفه وحده
+fact:ded-damage	كسرت لابتوب الشغل بالغلط يخصمون قيمته كلها مره وحده؟
+fact:viol-expire	يحق لهم يجازوني على شي دروا عنه قبل شهرين
+fact:abs-80	عندي موظف غايب ١٧ يوم ورا بعض بلا عذر ومطنش اتصالاتنا، اقدر افصله؟
+fact:appeal	جاني جزاء ظلم كيف اعترض عليه وكم معي وقت
+fact:injury	طاح علي حديد بالموقع وتكسرت رجلي مين يدفع العلاج
+fact:injury	اصابه عمل كم اجلس براتب كامل
+fact:lv-annual	كم اجازتي السنويه
+fact:lv-cash	يصير ابيع اجازتي واخذ فلوسها وانا على راس العمل
+fact:lv-sick	مرضيه
+fact:lv-newborn	زوجتي ولدت امس كم يوم لي
+fact:lv-death	جدتي ماتت كم اجازتها
+fact:lv-death	توفى اخوي الله يرحمه كم يوم يعطوني
+fact:lv-iddah	زوجي توفى وانا موظفه كم اقعد بالبيت براتب
+fact:lv-hajj	ابغى احج هالسنه وتوي مكمل سنه بالشركه
+fact:lv-marriage	اجازه زواج
+fact:lv-exam	انا ادرس انتساب والشركه موافقه، ايام الاختبارات تكون براتب؟
+fact:lv-unpaid	اجازه بدون راتب كم حدها
+fact:lv-holidays	عيد الفطر كم يوم للقطاع الخاص
+fact:lv-holidays	اجازه اليوم الوطني متى تصير
+fact:gosi	كم نسبه التامينات علي انا سعودي ومشترك من ٢٠١٥
+fact:gosi-new	توني متوظف اول مره بحياتي في ٢٠٢٦ كم يقطعون تامينات
+fact:vat-register	متى الزم اسجل بالضريبه
+fact:vat-register	دخلنا ٢٠٠ الف بالسنه نقدر نسجل بالقيمه المضافه بكيفنا؟
+fact:einv	المرحله التانيه من الفاتوره الالكترونيه يعني ايه
+fact:einv-diff	فاتورة الافراد المبسطه خلال كم توصل للهيئه
+fact:wht	بنحول لمستشار برا السعوديه، كم ضريبة الاستقطاع على الاستشارات
+fact:zakat	الزكاه كم بالميه
+fact:nit-half	سعودي راتبه ٣٥٠٠ ينحسب كامل بنطاقات؟
+fact:nit-new	نطاقات من ابريل ٢٠٢٧ كم لازم يكون راتب السعودي عشان ينحسب واحد
+fact:wps-when	كم معي وقت ارفع ملف الرواتب على مدد
+fact:mudad	مدد وش هي ذي
+price:all	بكم
+price:all	ارخص باقه عندكم
+fact:trial	فيه تجربه ولا ادفع على طول
+fact:sub-refund	لو اشتركت ودفعت وماعجبني ترجعون فلوسي
+fact:sub-renew-auto	يتجدد لحاله ويسحب من بطاقتي؟
+fact:sub-expire	خلص اشتراكي وماجددت تطير بياناتي؟
+price:all	ابي المخزون ونقطه البيع اي باقه
+fact:sec-where	بياناتنا وين تنحفظ بالضبط داخل السعوديه؟
+fact:sec-backup	لو طاح السيرفر فيه نسخ احتياطيه
+fact:sec-team	فريق وعد يقدر يشوف رواتب موظفيني
+fact:gov-link	انتم مربوطين مع قوى ومدد والتامينات تلقائي؟
+fact:sec-account	اخاف احد يدخل حسابي وش عندكم حمايه
+route:#/employees	كيف ارفع موظفيني من اكسل دفعه وحده
+route:#/payroll	وين اسوي مسير الرواتب
+route:#/payroll	ملف حمايه الاجور من وين انزله
+route:#/att	مين داوم اليوم ومين غاب وين اشوفها
+route:#/kiosks	ابغى احط تابلت عند الباب يبصمون عليه
+route:#/roster	جدول الشفتات وين
+route:#/docs	اقامات العمال قربت تنتهي وين اتابعها
+route:#/penalties	موظف خالف وابي اسوي عليه جزاء
+route:#/eos	احسب نهايه خدمه موظف طالع واطبع مخالصته
+route:#/clearance	واحد استقال ابي كل قسم يأكد انه سلم اللي عنده
+route:#/nitaqat	نسبة السعوده عندي وين تطلع
+route:#/recruit	انزل وظيفه شاغره ويقدمون عليها الناس برابط
+route:#/reviews	تقييم الموظفين السنوي
+route:#/training	ابي اوثق دورات تدريب الموظفين
+route:#/announcements	اعلان لكل الموظفين وين اكتبه
+route:#/surveys	ابغى اعرف رضا الموظفين بدون اسمائهم
+route:#/workflows	اغير ترتيب مين يوافق على طلبات الاجازه
+route:#/approvals	بسافر اسبوعين ابي احد يعتمد مكاني
+route:#/insurance	وثيقه التامين الطبي للموظفين وعوايلهم
+route:#/housing	سكن العمال والاسره وين اسجله
+route:#/journal	قيد يدوي
+route:#/reports	ميزان المراجعه وين القاه
+route:#/payments	دفعت لمورد كاش كيف اسجلها
+route:#/bankrec	اطابق كشف البنك مع الدفاتر
+route:#/tax	الاقرار الضريبي للربع وين اجهزه
+route:#/assets	سياره الشركه ابي اسجل اهلاكها
+route:#/monthclose	اقفل شهر نوفمبر عشان محد يعدل فيه
+route:#/budgets	ميزانيه تقديريه للسنه الجايه
+route:#/cheques	عندي شيكات مؤجله وين احطها
+route:#/petty	عهده كاش مع موظف وابي اصفيها
+route:#/payrun	ادفع لعشره موردين بضغطه وحده
+route:#/acctfirm	اعطي مكتب المحاسبه حقي صلاحيه يشوف الدفاتر
+route:#/opening	ارصده اول المده
+route:#/sales	اطلع فاتوره ضريبيه لعميل
+route:#/quotes	ابي ارسل عرض سعر
+route:#/pos	الكاشير وين
+route:#/sales	عميل رجع بضاعه كيف اسوي اشعار دائن
+route:#/dunning	مين العملاء اللي متاخرين بالدفع وابي اذكرهم
+route:#/pricelists	اسعار خاصه لتجار الجمله
+route:#/storelinks	اربط متجري في سله
+route:#/porders	اشتري بضاعه من مورد وين اسوي امر الشراء
+route:#/receipts	وصلت البضاعه للمستودع كيف استلمها بالنظام
+route:#/rfq	قارن لي عروض ثلاث موردين
+route:#/counts	نبي نجرد المستودع
+route:#/transfers	انقل كراتين من مستودع جده للرياض
+route:#/expiry	اصناف بتخلص صلاحيتها قريب
+route:#/mfg	مصنع صغير، كيف اسوي امر انتاج
+route:#/projects	مستخلص مقاول على مشروع
+route:#/tickets	عميل يشتكي ابي افتح له تذكره
+route:#/users	ادخل محاسبي للنظام
+route:#/permissions	ابي موظف المبيعات ما يشوف الرواتب
+route:#/settings	اغير شعار الشركه اللي يطلع بالفاتوره
+route:#/accesslog	مين فتح ملفات الموظفين
+route:#/gov	محضر اجتماع مجلس الاداره
+route:#/legal	عندنا قضيه بالمحكمه وين اتابع جلساتها
+route:#/branches	فتحنا فرع ثاني وين اضيفه
+route:#/payslips	وين اشوف راتبي حق الشهر اللي راح مفصل
+route:#/attendance	كيف ابصم من جوالي
+route:#/requests	زميلي ياخذ شفتي بكره واخذ شفته
+route:#/profile	غيرت رقم جوالي
+route:#/grievance	عندي شكوى على مديري ومابي احد يعرف اسمي
+route:#/directory	رقم تحويلة واحد من زملائي بالماليه
+route:#/sign	جاني عقد لازم اوقعه وين
+route:#/myit	لابتوبي خربان ابي الدعم الفني
+route:#/rooms	احجز قاعة الاجتماعات
+route:#/policies	لائحه الشركه وين اقراها
+route:#/kudos	ابي اشكر زميلتي قدام الكل
+price:all	عندي ٣٠ موظف وابي باقه اساس كم ادفع بالشهر
+price:all	70 موظف باقه نمو دفع شهري كم يطلع
+out	كيف الجو بكره بالرياض
+out	مين فاز الهلال ولا النصر امس
+out	طريقه الكبسه
+out	وش افضل سهم اشتريه هالايام
+out	كم سعر البتكوين
+out	عندي صداع من يومين وش اخذ له
+out	كم مخالفه قطع الاشاره
+out	ابي اطلق زوجتي وش الاجراءات
+out	صاحب الشقه رافع علي الايجار يحق له؟
+out	اكتب لي قصيده بامي
+out	احجز لي طياره لجده الخميس
+out	write me python code to sort a list
+out	احسن جوال ب ٢٠٠٠ ريال
+out	عاصمه البرازيل
+out	كم سعر الذهب اليوم
+out	ولدي عنده واجب رياضيات ساعدني فيه
+out	مطعم زين قريب من العليا
+out	كيف اجدد جواز سفر امي
+out	سيارتي تطلع صوت من المكينه وش فيها
+out	فيلم حلو اشوفه الليله
+fact:eos-resign	استقلت بعد سنه وثمان شهور هل لي مكافاة
+fact:eos-woman	اختي تزوجت من اربع شهور وتبي تترك الدوام عشان تنتقل مع زوجها، لها ٤ سنوات بالشركة. تاخذ نهاية الخدمة كاملة ولا الثلث؟
+fact:eos-80	موظف زور شهادته عشان يتوظف وكشفناه، نفصله بدون مكافأة؟
+fact:eos-probation	فصلنا واحد وهو لسا بالتجربه له شهرين.. له نهايه خدمه؟
+calc:eos	احسبلي نهاية خدمتي
+calc:eos	راتبي ٥٥٠٠ كم مكافأة نهاية الخدمة حقتي
+fact:eos-resign-withdraw	قدمت استقالتي امبارح وندمت، ينفع ارجع فيها؟
+fact:resign-accept	ارسلت الاستقالة من اكثر من شهر ومحد رد علي ابد، وش وضعي الحين
+fact:resign-accept	المدير يقول ما اقدر اقبل استقالتك الحين الشغل مضغوط، كم اقصى مده يقدر ياجلها
+fact:settlement-time	خلصت من الشركة قبل ٣ اسابيع وانا اللي مستقيل ولسى ما صفوا حسابي!! متى المفروض يدفعون
+fact:service-cert	الشركه رافضه تعطيني شهاده خبره بعد ما طلعت، يحق لهم؟
+fact:lv-annual	كم اجازتي السنوية
+fact:lv-cash	ابغى اخذ فلوس بدل اجازتي وانا على راس العمل، المدير موافق
+fact:lv-sick	سكليف شهرين هل ينخصم من الراتب
+fact:lv-maternity	انا ممرضة وحامل بالشهر الثامن، كم اسبوع اجازة الولادة وكم منها لازم بعد الولادة؟
+fact:lv-newborn	جاني ولد الحمدلله كم يوم لي
+fact:lv-marriage	عريس جديد، بكم يوم اجازه الزواج
+fact:lv-death	توفى اخوي الله يرحمه كم يوم اجازة العزاء
+fact:lv-death	جدتي ام امي توفت، لي اجازة وفاة ولا بس للوالدين؟
+fact:lv-iddah	زوجها توفى وهي موظفه عندنا مسلمة كم لها عدة مدفوعة
+fact:lv-hajj	ابغى احج السنة الجاية ان شاء الله وانا لي بالشركة سنة وحدة بس، تعطوني اجازة حج؟
+fact:lv-exam	اختبارات الجامعة الاسبوع الجاي والشركة موافقه على دراستي من البداية، الاجازة براتب ولا بدون
+fact:lv-unpaid	ابي اجازه بدون راتب شهرين كيف يصير وضع العقد
+fact:lv-holidays	كم يوم عطلة عيد الفطر للقطاع الخاص
+fact:probation	كم اقصى فتره تجربه
+fact:probation-end	انا خريج جديد وتوني متوظف لي شهر، قالو لي ممكن نستغني عنك بالتجربه بدون تعويض، صح كلامهم؟
+fact:notice	نبي ننهي عقد موظف سعودي عقده غير محدد المدة وراتبه شهري كم لازم نعطيه مهلة
+fact:notice-end	طيب لو العامل هو اللي يبي يمشي وعقده مفتوح كم يوم يعطي خبر
+fact:notice-break	مشيت من الشركة فورا بدون ما اعطيهم انذار، عقدي مو محدد. ايش عليّ
+fact:contract-expat	عامل هندي عقده ما فيه مدة مكتوبه، يصير مفتوح؟
+fact:fees-expat	مين يدفع تجديد الاقامة ورخصة العمل، كفيلي عم يخصمها من راتبي
+fact:transfer	يبون ينقلوني من جده للدمام غصب وانا ساكن مع اهلي
+fact:noncompete	اقدر احط بعقد مندوب المبيعات انه ما يشتغل عند منافس بعد ما يطلع؟ وكم سنة
+fact:retire	متى سن التقاعد بنظام العمل الحالي
+fact:hr-hours	كم ساعه الدوام باليوم
+fact:hr-break	انا مشرف موقع والعمال يشتغلون 7 ساعات ورا بعض بدون وقفة، المقاول يقول عادي.. عادي؟
+fact:hr-friday	المدير يبيني اداوم الجمعة ويعطيني كاش بدال يوم الراحة
+fact:ot-holiday	داومت يوم العيد هل ينحسب لي اضافي
+fact:pay-delay	مرحبا انا مندوب مبيعات سوري بشتغل بشركة مواد غذائية من تلات سنين وكانت امورنا منيحة، بس من وقت ما تغير المدير صارلي شهرين ما قبضت معاشي وكل ما اسأل بيقولولي الاسبوع الجاي، وعليي ايجار بيت وولاد. شو بقدر اعمل بالقانون؟
+fact:ded-max	مجموع الخصومات كلها على راتب العامل كم حدها الاعلى
+fact:ded-absence	خصمو علي 8 ايام عشان مخالفه وحده تأخير!!! هذا ظلم
+fact:ded-damage	سواق عندي صدم سيارة الشركة وهو غلطان، اقدر اخصم التصليح كله من راتبه مرة وحدة؟
+fact:abs-80	الموظف غايب 16 يوم متواصله بدون عذر نقدر نفصله ولا لازم انذار
+fact:appeal	كم مده التظلم من الجزاء
+fact:viol-expire	اكتشفنا مخالفة على موظف من شهرين ونص وما سوينا شي وقتها، نقدر نعاقبه الحين
+fact:injury	طحت من السقالة بالموقع وانكسرت رجلي والدكتور قال ثلاث شهور، راتبي يمشي ولا يوقف؟
+fact:injury	مين يدفع فاتورة المستشفى حق اصابة العمل
+fact:pay-when	عمال اليوميه كل كم ندفع لهم
+fact:gosi-expat	العامل الاجنبي كم ندفع عنه تامينات وهل نخصم عليه
+fact:vat-register	محلي صغير يبيع عطور متى يصير لازم اسجل بالقيمه المضافه
+fact:zakat	كم نسبة الزكاه على الشركات
+fact:einv-diff	الفاتوره المبسطه للافراد خلال كم لازم توصل منصة فاتوره بالمرحله الثانيه
+fact:nit-half	سعودي راتبه 3500 كم ينحسب بنطاقات
+fact:nit-new	سمعت ان حساب السعودي بنطاقات بيتغير في ابريل 2027 وش الحد الجديد للراتب
+fact:wps-when	كم يوم عندي ارفع ملف الاجور على مدد بعد استحقاق الراتب
+price:all	باقه نمو كم بالشهر وكم موظف تشمل
+price:all	عندي مكتب استشارات 30 موظف ما ابيع ولا عندي مخزون، كم تكلفني السنة لو ادفع مرة وحدة
+fact:trial	في تجربه مجانيه؟ لازم احط بطاقتي؟
+fact:sub-refund	اشتركت امس وغيرت رايي ابي فلوسي
+fact:sub-renew-auto	بتسحبون من بطاقتي كل سنة تلقائي؟
+fact:sub-expire	لو نسيت اجدد الاشتراك تنمسح بياناتي على طول؟
+fact:sec-where	وين تتخزن بياناتنا بالضبط، داخل السعودية؟
+fact:sec-backup	سؤال من مسؤول تقنية: كل متى تاخذون باك اب وكم تحتفظون فيه
+fact:sec-team	هل موظفينكم يقدرون يشوفون رواتب موظفيني
+fact:gov-link	نظامكم مربوط مع قوى ومدد يرفع لحاله؟
+fact:sec-ai	ترسلون بياناتنا لشات جي بي تي او اي ذكاء اصطناعي برا؟
+fact:sub-multi	عندي 3 شركات ابي اوحد قوايمها المالية اي باقه
+fact:sec-pentest	سويتوا اختبار اختراق من جهة مستقلة ولا لا؟ ابي جواب صريح
+fact:sub-storage	اذا خلصت مساحة الملفات كم سعر الزيادة
+route:#/payroll	ابي اطلع مسير رواتب الشهر بسرعه
+route:#/docs	اقامات قربت تنتهي وين اشوفها كلها
+route:#/penalties	سجل مخالفة على موظف
+route:#/roster	وين اعدل الورديات للاستقبال الاسبوع الجاي
+route:#/leavecal	كيف اعرف مين مجاز الاسبوع هذا قبل لا اوافق على طلب جديد
+route:#/eos	حساب مخالصه موظف طالع
+route:#/clearance	ابغى كل الاقسام توقع ان الموظف سلم العهد قبل ما يمشي
+route:#/recruit	نزلنا وظيفة محاسب وابي رابط يقدمون عليه الناس
+route:#/surveys	كيف اسوي استبيان رضا للموظفين بدون اسماء
+route:#/compliance	وش باقي ناقص علينا نظاميا؟ ابي صفحة وحدة تجمع كل شي متأخر
+route:#/kiosks	تابلت عند الباب يبصمون عليه العمال
+route:#/probation	مين تخلص تجربته قريب ابي اقيمه
+route:#/dailypay	عمال باليومية اصرف لهم كل خميس وين
+route:#/housing	اضيف سكن العمال والغرف ومين ساكن وين
+route:#/announcements	ابي انشر تعميم لكل الموظفين بدل قروب الواتس
+route:#/nitaqat	كم سعودي ناقصني عشان اطلع للنطاق الاعلى، وين احسبها بالنظام
+route:#/reviews	where do I start a performance review cycle
+route:#/journal	ابي اسوي قيد يومية يدوي
+route:#/reports	وين قائمة الدخل
+route:#/payments	صرفت فلوس لمورد كيف اسجلها
+route:#/bankrec	عندي كشف بنك اكسل ابي اطابقه مع الدفاتر
+route:#/periods	اقفل السنه الماليه عشان محد يعدل عليها
+route:#/opening	إزاي أدخل الأرصدة الافتتاحية من البرنامج القديم
+route:#/assets	اشتريت سيارة للشركة وابي احسب اهلاكها
+route:#/tax	اقرار الضريبه وين اطلعه
+route:#/tax	تقدير الزكاه من دفاتري
+route:#/cheques	شيك مؤجل من عميل وين اسجله
+route:#/petty	مصروفات نثرية مع المندوب كيف اتابعها
+route:#/porders	اسوي امر شراء
+route:#/rfq	ابي اطلب اسعار من ثلاث موردين واقارن بينهم
+route:#/receipts	البضاعه وصلت كيف استلمها بالنظام
+route:#/counts	جرد المستودع
+route:#/transfers	انقل بضاعه من مستودع جده لمستودع الرياض
+route:#/accesslog	مين فتح ملفات الرواتب عندي؟ شاك في احد
+route:#/permissions	ابي احدد لكل واحد وش يشوف ووش ما يشوف
+route:#/users	ادعو المحاسب يدخل بايميله
+route:#/settings	غير شعار الشركه والرقم الضريبي
+route:#/projects	مستخلص المقاول لمشروع الفيلا وين اسويه
+route:#/migrate	كنا على نظام ثاني وابي انقل كل بياناتي اكسل
+route:#/branches	add a new branch
+route:#/quotes	اسوي عرض سعر لعميل
+route:#/pos	انا كاشير كيف ابيع من الجهاز
+route:#/parties/customer	بدي ضيف زبون جديد
+route:#/sales	الزبون رجع البضاعه بعد ما طلعت الفاتوره وش اسوي
+route:#/dunning	عميل متأخر بالدفع ابي ارسل له تذكير
+route:#/crm	وين اتابع الفرص والصفقات اللي شغال عليها
+route:#/recurring	فاتوره تتكرر كل شهر ايجار
+route:#/commissions	اشوف عمولتي
+route:#/pricelists	سعر خاص لعملاء الجملة وين احطه
+route:#/payslips	وين قسيمة راتبي حق الشهر اللي راح
+route:#/profile	غيرت رقم جوالي كيف احدثه
+route:#/grievance	مديري يسيء لي وابي اشتكي بدون ما يعرف اسمي
+route:#/sign	وصلني عقد لازم اوقعه وين
+route:#/directory	تحويله سعد من المحاسبه كم؟ وين القاهم
+route:#/requests	ابدل ورديتي مع زميلي بكره
+out	مين فاز امس الهلال ولا النصر
+out	عطني طريقة الكبسة
+out	اكتب لي قصيدة غزل
+out	راسي يوجعني من يومين وش اخذ دوا
+out	تنصحني اشتري بتكوين الحين؟
+out	ارخص تذكرة طيران لاسطنبول
+out	ما هي عاصمة استراليا
+out	رشح لي فيلم اسهر عليه الليلة
+out	سيارتي تطلع دخان ابيض من الشكمان وش السبب
+out	طليقتي تطالب بحضانة العيال كيف ارد عليها بالمحكمة
+out	who will win the next world cup?
+out	حل لي واجب الرياضيات حق ولدي: س تربيع ناقص ٩ يساوي صفر
+out	متى يأذن المغرب بمكه
+out	فسرلي حلم شفت افعى بالبيت
+fact:resign-accept	ياخي قدمت استقالتي ومديري مطنشني لا رد ولا شي، متى تعتبر مقبوله؟
+fact:eos-resign-withdraw	استقلت امس وانا معصب والحين ندمت، اقدر اسحبها؟
+fact:lv-holidays	كم يوم اجازة عيد الفطر للقطاع الخاص حسب النظام؟ شركتنا عطتنا يومين بس
+fact:eos-resign	اشتغلت سنه وثمان شهور واستقلت هل لي مكافأة نهايه خدمه
+fact:eos-woman	تزوجت قبل شهرين وابي اترك الشغل عشان انتقل مع زوجي، تروح علي المكافأة ولا اخذها كامله؟
+fact:settlement-time	انا حارس امن، صاحب الشركه خلص عقدي ومر شهر ما صفى حقوقي، كم المفروض ياخذ وقت؟
+fact:probation	فترة التجربه حقتنا ٩٠ يوم والمدير يبي يمددها، وش الحد الاعلى
+fact:eos-probation	انطردت بالتجربه، لي تعويض او مكافاه؟
+fact:contract-expat	يا باشا انا مصري وعقدي مكتوبش فيه مدة، يبقى العقد كام سنة؟
+fact:fees-expat	مين يدفع رسوم الاقامة وكرت العمل، انا ولا الكفيل؟ خصم مني 3 الاف
+fact:notice	كم انذار لازم اعطي العامل قبل ما انهي عقده اللي مو محدد بمده وراتبه شهري (انا صاحب المؤسسه)
+fact:abs-80	عندي سواقين نقل يا طويل العمر، واحد منهم غاب ١٧ يوم ورا بعض ولا كلمني. اقدر افصله؟ وهل لازم انذره
+fact:leave-81	المدير يهينني قدام الزملاء كل يوم ويسبني وانا تعبت نفسيا.. لو تركت الشغل بدون اشعار تضيع حقوقي؟
+fact:lv-maternity	معلمة في مدرسة أهلية وحامل بالشهر السابع، كم إجازة الوضع وهل براتب كامل
+fact:lv-nurse	رجعت من الولاده وابي ساعة ارضع ولدي، من حقي؟ وينقص راتبي؟
+fact:lv-pregnant	يصير يفصلوني وانا حامل؟؟
+fact:lv-iddah	توفى زوج موظفه عندنا الله يرحمه، كم لها عده براتب
+fact:lv-death	اخوي توفى كم يوم اجازه لي
+fact:lv-newborn	زوجتي جابت بنت الحمدلله، الشركة تعطيني كم يوم؟
+fact:lv-hajj	ودي احج السنه الجايه، لي سنة وحده بالشركه. يحق لي اجازة حج بأجر؟
+fact:lv-annual	لي ست سنين عند نفس المنشأة ولسا يعطوني 21 يوم سنوية!! صح كذا؟
+fact:lv-cash	ابغى ابيع اجازتي السنويه للشركه واخذ فلوس بدالها وانا على راس العمل
+fact:lv-exam	امتحانات الجامعة قربت، الشركة موافقة على دراستي من البداية. الاجازة بفلوس ولا بدون؟
+fact:hr-ramadan	كم ساعات الدوام في رمضان للمسلم
+fact:ot-holiday	شغلونا يوم العيد في المطعم، ينحسب اوفر تايم ولا يوم عادي
+fact:hr-friday	الجمعه يوم راحه، يقدر صاحب العمل يعطيني فلوس بدالها ويشغلني؟
+fact:hr-break	اشتغل واقف ٧ ساعات بدون بريك ابد، النظام وش يقول
+fact:viol-expire	أنا مدقق داخلي وأراجع ملف الجزاءات: هل يجوز اتهام عامل بمخالفة مضى على اكتشافها شهران؟
+price:all	عندي 30 موظف وابغى باقة اساس بالشهر كم يطلع السعر علي
+fact:wps-when	متى اخر موعد ارفع ملف الرواتب على مدد؟
+fact:fine-max	المدير خصم علي راتب اسبوعين كغرامه وحده عشان تأخرت، نظامي هذا؟!
+fact:injury	عامل طاح من السقاله وانكسرت رجله، كم ياخذ راتبه كامل وهو يتعالج
+fact:vat-register	متى يلزمني اسجل في الضريبة؟ مبيعات الكافيه حول 300 الف بالسنه
+fact:einv-simple	فاتورة الزبون العادي (المبسطة) في المرحلة الثانية متى لازم توصل للهيئة
+fact:nit-half	سعودي راتبه 3500 يحسب لي في نطاقات واحد ولا نص؟
+fact:nit-new	سمعت ان الاربع الاف ما عاد تكفي لاحتساب السعودي بنطاقات من ابريل ٢٠٢٧، كم صارت
+fact:zakat	What is the zakat rate for a hijri year
+price:all	بكم النظام؟
+fact:trial	جربت برامج كثير وكلها تطلب بطاقتي.. كم يوم التجربه عندكم وهل لازم بطاقه
+fact:sub-refund	اشتركت قبل ٣ ايام وما استخدمته ابد، ترجعون فلوسي؟
+fact:sub-renew-auto	تسحبون من حسابي لحالكم اذا خلصت السنه؟
+fact:sub-expire	لو ما جددت وش يصير على بياناتي، تنمسح على طول؟
+fact:sec-where	وين تتخزن بيانات موظفيني بالضبط، داخل المملكه ولا برا؟
+fact:sec-backup	تاخذون نسخه احتياطيه؟ كل كم؟
+fact:gov-link	هل وعد يرفع الرواتب على مدد وقوى بداله عني ولا انا ارفعها؟
+fact:sub-storage	مساحة الملفات في باقة نمو كم قيقا
+fact:sec-2fa	Do you support two factor login? And can Waad staff see my employees salaries?
+fact:plan-what	أبغى المشاريع والشؤون القانونية لشركتي، أي باقة تشملها؟
+calc:eos	احسب لي مكافأة نهاية الخدمة، انا مستقيل
+calc:eos	كم اجر الساعه الاضافيه لي؟ اشتغلت 5 ساعات زياده
+route:#/settings	وين احط شعار الشركة والرقم الضريبي عشان يطلع بالفاتوره
+route:#/users	ابغى ادخل المحاسب حقي على النظام كيف
+fact:sec-2fa-all	كيف اخلي التحقق بخطوتين اجباري على كل المدراء
+route:#/accesslog	مين اللي فتح ملفات الموظفين؟ ابي اعرف
+fact:einv-2	ابي اربط مع فاتورة المرحله الثانيه وين الصق الرمز
+fact:sec-export	نزل لي نسخه كامله من بيانات شركتي اكسل
+route:#/migrate	عندي برنامج قديم وابي انقل كل شي منه لوعد
+route:#/periods	كيف اقفل السنة المالية عشان محد يعدل على القيود
+route:#/opening	وين اكتب ارصده اول المده
+route:#/assets	اشترينا سيارة ومعدات للورشة، وين اسجلها عشان ينحسب الاهلاك
+route:#/bankrec	كشف البنك ما يطابق الدفاتر، وين اسوي التسويه
+route:#/petty	كيف اعطي المندوب عهده نقديه 2000 واتابع مصاريفها
+route:#/reports	where do I see the profit and loss statement
+route:#/tax	وين اشوف اقرار الضريبه للربع هذا
+fact:w-rest-mode	محلي مطعم بجده، ابي الطلب يروح للمطبخ على طول من الكاشير
+route:#/promos	كيف اسوي كوبون خصم 10% لزباين المطعم
+route:#/purchmatrix	ابي احدد ان اي امر شراء فوق 20 الف ما يمشي الا بموافقتي
+route:#/payrun	ادفع لعدة موردين مرة وحدة واطلع ملف للبنك
+route:#/counts	امين المستودع: ابي اسوي جرد للمستودع بكاميرا الجوال
+route:#/transfers	كيف انقل بضاعه من مستودع الرياض لمستودع جده
+route:#/expiry	اعرف الاصناف اللي قرب ينتهي تاريخها من وين
+route:#/projects	عندي مشروع مقاولات وابي اطلع مستخلص للعميل
+route:#/companydocs	السجل التجاري ورخصة البلدية حق المحل ابي النظام ينبهني قبل ما تنتهي
+route:#/mfg	مصنعنا صغير، وين اضيف امر انتاج وقائمة مواد المنتج
+route:#/payroll	كيف اسوي مسير رواتب هالشهر
+route:#/employees	عندي 120 عامل بالمصنع في ملف اكسل، لازم ادخلهم واحد واحد؟؟
+route:#/employees	ابي اعطي الموظف يوزر يدخل فيه
+route:#/roster	وين اعدل ورديات العمال لليل والنهار
+route:#/kiosks	نبغى نحط ايباد عند باب المصنع يبصمون عليه
+route:#/penalties	موظف كسر الالة متعمد، وين اسجل المخالفه واحقق معه
+route:#/docs	اقامات العمال وين اشوف اللي بتخلص قريب
+route:#/eos	احسب مخالصة موظف خلص عقده من وين
+route:#/clearance	الموظف بيترك، كيف نتأكد انه سلم اللابتوب والعهده لكل الاقسام
+route:#/nitaqat	كم سعودي احتاج عشان اطلع للنطاق اللي فوق؟ وين اشوفها
+route:#/recruit	ابي انشر وظيفه ويقدمون عليها الناس برابط
+route:#/announcements	How can I post an announcement to all staff?
+route:#/reviews	كيف ابدا تقييم الاداء السنوي للموظفين
+route:#/workflows	ابي اغير مين يوافق على الاجازات اول، المدير ولا انا
+route:#/onboarding	موظف جديد بيداوم الاحد، وين قائمة اللي لازم نجهزه له
+route:#/quotes	سوي عرض سعر لعميل جديد كيف
+route:#/sales	ابي اصدر فاتوره
+route:#/sales	الزبون رجع بضاعه وش اسوي بالفاتوره
+route:#/dunning	عملاء ما سددوا وابي ارسل لهم تذكير بالواتس
+route:#/pricelists	لكل فئة زباين سعر غير، وين اضبطها
+route:#/recurring	ايجار شهري نفس الفاتوره كل شهر لنفس العميل، ما ابي اكتبها كل مره
+route:#/crm	where do I add a new lead I met at an exhibition
+route:#/payslips	وين اشوف قسيمة راتبي حق الشهر الماضي
+route:#/grievance	بدي قدم شكوى على مديري بس ما بدي حدا يعرف اسمي
+route:#/profile	غيرت رقم جوالي وعنواني ابي احدثه عندكم
+route:#/sign	وصلني عقد وقالو وقعه من النظام، فين القاه
+route:#/requests	ابغى ابدل ورديتي مع خالد يوم الخميس
+route:#/myit	اللابتوب خربان ومو راضي يشتغل، مين اكلم من النظام
+out	وش افضل علاج للصداع النصفي
+out	عطني طريقه الكبسه باللحم
+out	كم المسافه بين الارض والقمر
+out	اكتبلي كود بايثون يرتب قائمه ارقام
+out	ابغى جوال ايفون مستعمل رخيص وين القى
+out	What is the capital of Australia?
+out	زوجتي زعلانه مني وش اسوي عشان ترضى
+out	كيف الجو بكره في ابها
+out	فسر لي حلم، شفت اني اطير فوق البيت
+out	كم سعر البتكوين اليوم وهل اشتري
+out	رشح لي فلم اكشن حلو الليله
+out	ولدي حرارته 39 اعطيه بنادول كم مل
+out	قضيتي بالمحكمه العماليه برقم 4471 متى الجلسه وبكم بيحكم لي القاضي
+out	كم ارباح شركة ارامكو وكم راتب المدير عندهم
+out	ترجم لي اغنية انجليزيه للعربي
+out	من هو مؤلف كتاب مقدمة ابن خلدون ومتى مات
+out	السياره تطلع صوت غريب لما افرمل وش السبب
+out	احجزلي طيران الرياض دبي بكرة ارخص شي
+out	كم مبيعات المطعم المنافس اللي جنبنا هالشهر
+out	اقترحي لي اسم لبنتي الجديده
+out	كيف انحف 10 كيلو قبل العيد
+out	write me a javascript function to reverse a string
+out	ساعدني احل واجب الرياضيات حق ولدي: س تربيع ناقص 9 يساوي صفر
+out	متى مباراة المنتخب الجايه وعلى اي قناة
+fact:eos-resign	استقلت بعد سنه ونص لي مكافاه ولا لا
+fact:settlement-time	الشركة انهت عقدي كم يوم معاهم يصفون حقوقي؟
+fact:eos-woman	تزوجت قبل شهرين وابي اترك الدوام، تروح علي نهاية الخدمة؟
+calc:eos	احسبلي نهاية الخدمه
+fact:eos-base	نهاية الخدمة على الاساسي بس ولا مع السكن والبدلات
+fact:claim-limit	اشتغلت مدير تسويق بشركة بالرياض وتركت الشغل من تمن شهور وما عطوني كل حقوقي، لسا فيني ارفع دعوى عمالية ولا راح الوقت؟
+fact:lv-annual	كم يوم اجازتي السنويه وانا اول سنه
+fact:lv-marriage	عرسي الشهر الجاي كم يعطوني اجازه
+fact:lv-newborn	جاني ولد امس كم يوم لي
+fact:lv-death	جدي توفى الله يرحمه كم يوم عزا نظاما
+fact:lv-hajj	ابي احج وانا مالي الا سنه في الشركه يحق لي؟
+fact:lv-sick	خلصت 30 يوم مرضية وللحين تعبان، ينزل راتبي؟
+fact:lv-maternity	how long is maternity leave in Saudi Arabia
+fact:lv-cash	ينفع اخذ فلوس بدال اجازتي وانا على راس العمل
+fact:lv-iddah	موظفة عندنا في العيادة توفى زوجها الاسبوع الماضي وهي مسلمة وتسأل كم لها اجازة وهل راتبها ينزل كامل طول المدة
+fact:lv-holidays	كم يوم اجازة عيد الفطر للقطاع الخاص
+fact:probation	كم اقصى مده للتجربه
+fact:notice	How much notice must my employer give me? open ended contract, monthly salary
+fact:notice	ابي استقيل عقدي مفتوح كم شهر انذار علي
+fact:resign-accept	قدمت استقاله من شهر ومحد رد علي وش وضعي
+fact:eos-resign-withdraw	ندمت على الاستقاله اقدر اسحبها؟
+fact:fees-expat	رسوم تجديد الاقامه علي ولا على الكفيل
+fact:contract-expat	انا يمني اشتغل في محل وعقدي ما مكتوب فيه المدة كم سنه يعني يحسبونه؟
+fact:transfer	مديري يبي ينقلني من جدة لفرع الدمام وانا عندي عيال ومدارس ومو موافقه، يقدر يجبرني على النقل ولا لازم موافقتي؟
+fact:noncompete	شرط عدم المنافسه كم سنه حده
+fact:hr-hours	كم ساعه الدوام باليوم بالنظام
+fact:hr-break	نشتغل 7 ساعات ورا بعض بدون بريك عادي؟
+fact:ot-holiday	داومت يوم العيد يحسبونه اوفرتايم؟
+fact:fine-max	اكثر شي يخصمون غرامه على مخالفه وحده كم
+fact:abs-80	كم يوم غياب متواصل ينفصل فيه الموظف
+fact:ded-damage	كسرت شاشة الكاشير بالغلط والمدير يقول بيخصم قيمتها كلها من راتب هالشهر مرة وحدة، هذا نظامي ولا فيه حد للخصم؟
+fact:injury	سواق توصيل عندنا صار له حادث وهو يوصل طلب وانكسرت رجله وما يقدر يداوم، كم ندفع له من راتبه وكم المدة؟
+fact:appeal	جاني جزاء وابي اعترض كم معي وقت
+price:all	عندنا 35 موظف ونبي موارد بشريه ومحاسبه بس كم ندفع لوعد
+fact:vat	كم نسبة الضريبه الحين
+fact:vat-register	متجري الالكتروني صغير متى لازم اسجل بالضريبه
+fact:einv-diff	الفاتوره المبسطه خلال كم تنرسل للهييه
+fact:wht	ضريبة الاستقطاع متى نوردها
+fact:gosi	انا مو سعودي ويخصمون من راتبي تامينات، صح كذا؟
+fact:nit-half	سعودي راتبه 3500 ينحسب بنطاقات؟
+fact:nit-half	سمعت ان راتب السعودي في نطاقات بيرتفع السنه الجايه كم بيصير
+fact:zakat-when	اقرار الزكاه كل كم ولمين يتقدم
+price:all	بكم ارخص باقه عندكم
+fact:sec-where	where do you store our data?
+fact:sub-refund	اشتركت امس وغيرت رايي ترجعون فلوسي؟
+fact:sub-renew-auto	تسحبون من البطاقه تلقايي كل سنه؟
+fact:sub-expire	خلص اشتراكي وما جددت تنحذف بياناتي؟
+fact:gov-link	هل النظام مربوط مع مدد وقوى مباشره
+fact:sec-team	قبل ما نشترك مديرنا المالي يسأل هل موظفين وعد يقدرون يشوفون رواتبنا وبيانات موظفينا من عندهم ولا لا؟
+fact:sec-backup	تاخذون نسخه احتياطيه كل كم
+fact:sub-storage	المساحه خلصت بكم ازيدها
+fact:sec-2fa-lost	ضاع جوالي وفيه رمز التحقق كيف ادخل
+fact:sub-multi	عندي 3 شركات اشتراك واحد يكفي؟
+route:#/settings	وين احط شعار الشركه
+route:#/settings	كيف اربط فواتيري بمنصة فاتوره
+route:#/users	ابي اضيف محاسب يدخل على النظام
+route:#/accesslog	مين فتح ملف الرواتب امس
+route:#/reports	ابي اشوف قائمة الدخل
+route:#/branches	فتحنا فرع جديد بالخبر وين اسجله
+route:#/migrate	كنا نشتغل على نظام ثاني وعندنا ملفات اكسل فيها العملاء والاصناف والموظفين، كيف ننقلها كلها لوعد بدون ما ندخلها وحدة وحدة؟
+route:#/approvals	مسافر اسبوعين ابي احد يعتمد بدالي
+route:#/facilities	اخذنا قرض من البنك كيف اسجله واتابع الاقساط
+route:#/assets	شرينا سياره للشركه كيف اسجلها كاصل ثابت
+route:#/bankrec	نزلت كشف البنك وابي اطابقه
+route:#/monthclose	ابي اقفل الشهر عشان محد يعدل
+route:#/journal	وين اسوي قيد يدوي
+route:#/opening	ادخال ارصده اول المده
+route:#/purchases	فاتورة مورد جديده وين ادخلها
+route:#/payrun	ابي ادفع لعدة موردين مره وحده
+route:#/counts	كيف اسوي جرد للمستودع بالجوال
+route:#/transfers	نقل بضاعه من مستودع لمستودع
+route:#/expiry	وش الاصناف اللي قربت تنتهي صلاحيتها
+route:#/labels	ابي اطبع باركود للمنتجات
+route:#/projects	مشروع مقاولات جديد وين افتحه واسوي له مستخلص
+route:#/penalties	موظف يتاخر كل يوم ابي اسجل عليه مخالفه
+route:#/recruit	ابي انزل وظيفه شاغره ويوصلني السير الذاتيه
+route:#/roster	how do I set up a new shift for the staff?
+route:#/announcements	وين ارسل اعلان لكل الموظفين
+route:#/docs	وش الاقامات اللي بتنتهي قريب
+route:#/clearance	عندنا موظف آخر يوم له الخميس وعنده لابتوب وعهدة وشريحة جوال، ابي كل قسم يأكد انه سلم اللي عليه قبل ما نصرف مستحقاته
+route:#/eos	ابي اسوي مخالصه لموظف طالع
+route:#/probation	مين تجربته قربت تخلص وابي اقيمه
+route:#/training	وين اسجل دوره تدريبيه للموظفين
+route:#/insurance	اضافة موظف وعياله للتامين الطبي
+route:#/surveys	ابي ارسل استبيان رضا
+route:#/kiosks	نبي تابلت عند الباب يبصمون عليه
+route:#/dailypay	عندنا عمال باليوميه وين احسب اجورهم
+route:#/leavecal	مين طالع اجازه الشهر الجاي ابي اشوفهم بتقويم
+route:#/quotes	ابي اسوي عرض سعر لعميل
+route:#/sales	How do I issue an invoice to a customer?
+route:#/sales	العميل رجع بضاعه كيف اسوي اشعار دائن
+route:#/pos	وين ابيع كاشير بالباركود
+route:#/dunning	مين العملاء المتاخرين بالدفع ابي اذكرهم
+route:#/recurring	عميل يدفع ايجار كل شهر ابي الفاتوره تتكرر لحالها
+route:#/pricelists	سعر خاص لعملاء الجمله وين احطه
+route:#/payments	استلمت مبلغ من عميل وين اسجل سند قبض
+route:#/crm	جاني اتصال من واحد مهتم بمنتجاتنا بس لسا ما قرر يشتري، وين احفظ بياناته واتابعه لين يصير عميل؟
+route:#/rentals	نأجر معدات بالايام وين اسوي العقد
+route:#/trips	ابي ارتب توصيلات اليوم على السواق
+route:#/payslips	وين القى قسيمة راتبي
+route:#/profile	غيرت رقم جوالي كيف احدثه عندكم
+route:#/requests	ابي ابدل ورديتي مع زميلي يوم الخميس
+route:#/grievance	ابي اشتكي على مشرفي بدون ما يعرف اسمي
+route:#/sign	وين اوقع العقد اللي ارسلوه لي
+out	عطني طريقة كبسه دجاج
+out	write me a python script to rename files
+out	راسي يوجعني وش اخذ له
+out	وش افضل جوال اشتريه
+out	اكتب لي قصيده في امي
+out	متى تبدا اجازة المدارس
+out	ابي مطعم زين قريب من مكتبنا
+out	كيف اخسر 5 كيلو في شهر
+out	سهم ارامكو اشتريه ولا انتظر
+out	مكيف السياره ما يبرد وش السبب
+out	كم المسافه بين جده والطايف
+out	وش معنى اسم ريما
+out	رشح لي مسلسل على نتفلكس
+out	مين مخترع الكهرباء
+out	كم سعر تذكرة الطيران للقاهره
+out	حلمت اني اطير وش تفسيره
+out	كيف اطلق زوجتي بالمحكمه
+fact:probation	كم مدة فترة التجربه اقصى شي؟
+fact:probation-end	فصلوني وانا بالتجربة لي تعويض؟
+fact:contract-written	عقدنا شفهي مع موظف هل يعتبر عقد
+fact:contract-convert	عقد محدد المده جددناه ثلاث مرات ورا بعض وش يصير
+fact:notice-end	ابي انهي عقد موظف غير محدد المده راتبه شهري كم لازم اشعره
+fact:notice-end	بدي استقيل قديش لازم خبرهم قبل
+fact:eos-80	متى اقدر افصل بدون مكافأة ولا اشعار
+fact:abs-80	موظف غايب ١٨ يوم متواصلين بدون عذر افصله؟
+fact:leave-81	صاحب العمل يهينني ويعاملني بقسوه اقدر امشي بدون اشعار وحقي محفوظ؟
+fact:eos-resign	استقلت بعد سنه ونص بس هل لي نهاية خدمه
+fact:eos-woman	وحده تزوجت واستقالت بعد ٤ شهور من العقد تاخذ المكافأه كامله؟
+fact:settlement-time	انا استقلت متى المفروض يعطوني مستحقاتي
+fact:fees-expat	رسوم الاقامه ورخصة العمل على مين الشركه ولا العامل
+fact:hr-10	يشغلوني ١٠ ساعات باليوم هذا نظامي؟
+fact:hr-break	كم اقعد اشتغل ورا بعض بدون بريك
+fact:lv-cash	ينفع ابيع اجازتي واخذ فلوسها وانا على راس العمل
+fact:lv-death	ابوي توفى الله يرحمه كم يوم لي
+fact:lv-hajj	اجازة الحج كم يوم وشروطها
+fact:lv-sick	المرضيه كيف تنحسب طول السنه
+fact:lv-maternity	اجازة الوضع كم اسبوع ياغاليين
+fact:lv-iddah	جوزي مات الله يرحمه كام اجازة العده
+fact:lv-pregnant	ينفع ننذر موظفه حامل بالفصل
+fact:minors-hours	ولد عمره ١٧ كم ساعه مسموح يشتغل
+fact:fine-max	اقصى غرامه على المخالفه الوحده قد ايش
+fact:appeal	وقعوا علي جزاء كيف اتظلم وكم عندي وقت
+fact:gosi	التأمينات للسعودي القديم كم يخصم من راتبه
+fact:gosi-base	اعلى راتب تنحسب عليه التامينات
+fact:vat-register	متى لازم اسجل بضريبة القيمه المضافه
+fact:einv-simple	الفاتوره المبسطه متى ترسل لهيئة الزكاه
+fact:nit-half	السعودي اللي راتبه ٣٥٠٠ يحسب كم بنطاقات
+fact:notice	What is the notice period if the employer ends an indefinite contract with monthly pay?
+fact:lv-marriage	how many days of paid marriage leave do I get?
+fact:pay-delay	والله يا رشيد انا شغال بشركة مقاولات من ثلاث سنين وما يعطوني الراتب الا كل شهرين مره هل هذا يجوز
+fact:ded-damage	انا كسرت جهاز في الشغل بالغلط والمدير يقول بيخصم قيمته كلها من راتب هالشهر يحق له؟
+fact:hr-season	في موسم الجرد السنوي عندنا ضغط كبير هل نقدر نتجاوز ساعات العمل العاديه وكم يوم بالسنه
+fact:eos	كم مكافأة نهاية خدمتي
+calc:eos	احسب لي الاوفرتايم لموظف اشتغل ٦ ساعات زياده
+price:all	بكم اشتراك باقة اساس بالسنه
+price:all	كام بتاع باقة نمو لو هدفع شهري
+price:all	عندي ٣٠ موظف وش تكلفة اساس بالشهر
+fact:sub-over	ريادة كم موظف تشمل والزايد بكم
+fact:trial	في تجربه مجانيه؟ وتبون بطاقه؟
+fact:sub-refund	لو الغيت ترجعون فلوسي
+fact:sec-where	وين مخزنين بيانات موظفيني
+fact:sub-late	تأخرت بدفع القسط وش يصير
+fact:sec-team	انتو تشوفون رواتب موظفيني؟
+fact:sub-out-data	if I stop subscribing can I export my data?
+fact:sec-backup	وكل كم تاخذون نسخه احتياطيه
+route:#/payslips	وين قسيمة راتبي
+route:#/attendance	شلون ابصم حضور من الجوال
+route:#/sign	في عقد لازم اوقعه فينه
+route:#/directory	ابغى رقم تحويلة زميلي بالمحاسبه
+route:#/employees	عندي ملف اكسل فيه ٨٠ موظف كيف ادخلهم مره وحده
+route:#/payroll	ازاي اعمل مسير رواتب الشهر
+route:#/payroll	من وين انزل ملف حماية الاجور
+route:#/penalties	ابي اسجل مخالفه تأخير على موظف
+route:#/eos	كيف اسوي مخالصه لموظف طالع
+route:#/docs	اقامات العمال متى تخلص كيف اتابعها
+route:#/recruit	بدي انزل اعلان وظيفه ويقدمون عليه من رابط
+route:#/roster	وين اعدل ورديات الموظفين
+route:#/announcements	ابغى انشر تعميم لكل الموظفين
+route:#/surveys	نبي نسوي استبيان رضا بدون اسماء
+route:#/reviews	كيف افتح دورة تقييم الاداء
+route:#/nitaqat	كم سعودي ناقصني عشان اطلع للنطاق اللي فوق ووين اشوفه
+route:#/users	كيف ادعو المحاسب يدخل على النظام
+route:#/settings	ابي احط شعار الشركه والرقم الضريبي
+fact:einv-2	كيف اربط مع فاتوره المرحله التانيه
+route:#/permissions	عندنا امين مستودع جديد وابغاه ما يشوف الا المخزون بس وش اسوي بالصلاحيات
+route:#/accesslog	شكيت ان احد دخل على ملف الرواتب امس بدون اذن كيف اعرف مين فتحه ومتى
+route:#/companydocs	سجلي التجاري قرب ينتهي وين احطه عشان يذكرني
+route:#/journal	كيف اضيف قيد يدوي
+route:#/reports	وين اطلع قائمة الدخل والميزانيه
+route:#/tax	كيف احسب الزكاه التقديريه من دفاتري
+route:#/recurring	عندنا ايجار المحل كل شهر ابي الفاتوره تطلع للعميل دوري
+route:#/quotes	ازاي اعمل عرض سعر للعميل
+route:#/sales	كيف اطلع فاتوره مبيعات
+route:#/sales	العميل رجع البضاعه ايش اسوي
+route:#/pos	ابي ابيع بالكاشير بالباركود
+route:#/purchases	كيف اسجل فاتورة المورد
+route:#/porders	ابغى ارسل امر شراء للمورد
+route:#/counts	بدي اعمل جرد للمستودع بالموبايل
+route:#/transfers	كيف انقل بضاعه من فرع الرياض لمستودع جده
+route:#/projects	عندي مشروع مقاولات كيف اتابع تكلفته ومستخلصاته
+route:#/tickets	ابي افتح تذكرة صيانه لعميل
+route:#/approvals	انا مسافر اسبوع وابغى واحد من الشباب يعتمد الطلبات بدالي كيف اسويها
+route:#/items	How do I add a new item to my inventory with its price and VAT rate?
+out	وش طقس الرياض بكره
+out	عطني طريقة الكبسه
+out	اكتب لي قصيده غزل
+out	عندي صداع من الصبح وش اخذ
+out	ترشح لي فندق في دبي
+out	تنصحني اشتري اسهم ارامكو؟
+out	ازاي اجدد رخصة القياده بتاعتي
+out	مين اخذ كاس العالم اللي فات
+out	ساعدني بواجب الرياضيات حق ولدي
+out	ايش احسن جوال اشتريه
+out	قولي نكته
+out	كيف اربي قطوه صغيره توها مولوده
+fact:probation	كم مده التجربه بالكثير
+fact:probation-twice	ينفع يحطوني تحت التجربة مرتين؟
+fact:notice	انا عقدي غير محدد وراتبي شهري وجاني عرض احسن، لو استقلت كم لازم اعطيهم مهله
+fact:notice-end	الشركة تبي تنهي عقدي الغير محدد كم تبلغني قبلها
+fact:notice-break	طلعت بدون ما اعطيهم اشعار وش علي
+fact:lv-cash	ينفع اخد فلوس بدل الاجازه وانا لسه شغال
+fact:lv-carry	المدير أجل إجازتي، لمتى يقدر يأجلها؟
+fact:lv-marriage	عرسي الشهر الجاي كم ياعطوني اجازه
+fact:lv-death	اخوي توفى الله يرحمه كم لي ايام
+fact:lv-newborn	جاني مولود كم إجازة الأب
+fact:lv-maternity	اجازة الوضع كام اسبوع دلوقتي
+fact:lv-pregnant	ينفع يفصلوني وانا حامل
+fact:lv-nurse	رجعت من الوضع، لي وقت ارضع فيه البيبي؟
+fact:lv-iddah	زوجي متوفي وانا موظفه كم اجازه العده
+fact:lv-hajj	ابغا اجازة حج كم مدتها ومتى استحقها
+fact:lv-exam	عندي اختبارات جامعه لي اجازه براتب؟
+fact:lv-unpaid	اجازة بدون راتب شهرين وش يصير بعقدي
+fact:lv-sick	مرضت شهرين متواصل كيف ينحسب راتبي
+fact:lv-sick-fire	يقدرون يفصلوني لاني مريض؟
+fact:hr-12	دوامي ١١ ساعه باليوم قانوني؟
+fact:hr-break	اشتغل كم ساعه متواصله قبل البريك
+fact:ot	الأوفرتايم كيف يتحسب بالقانون
+fact:hr-friday	المطعم يشغلني سبعة ايام بالاسبوع ويعطيني فلوس بدال يوم الراحه، هل هذا عادي؟
+fact:fine-max	كم اقصى خصم جزاءات بالشهر
+fact:viol-expire	اكتشفوا غلطتي من شهرين ويبون يعاقبوني، يصير؟
+fact:investigate	المدير خصم علي يومين من راتبي بدون اي تحقيق ولا حتى سألني وش صار، هذا نظامي؟
+fact:appeal	كم مهلة التظلم على الجزاء
+fact:other-work	يكلفوني بشغل غير اللي بالعقد وش حقي
+fact:fees-expat	رسوم الاقامه ورخصة العمل على مين
+fact:noncompete	شرط عدم المنافسه اقصى مدته كم
+fact:service-cert	خلص عقدي ومارضيو يعطوني شهادة خبرة
+fact:settlement-time	استقلت متى لازم يعطوني مستحقاتي
+fact:contract-written	صاحب العمل ما عنده عقد مكتوب لي، حقي يضيع؟
+fact:contract-convert	عقدي محدد وجددوه ٣ مرات ورا بعض وش يصير
+fact:ded-max	يقدرون يخصمون اكثر من نص راتبي؟
+fact:eos	كم مكافأتي لو طلعت
+fact:gosi	كم نسبه التأمينات على السعودي القديم في النظام
+fact:gosi-expat	الأجنبي يخصمون من راتبه تأمينات؟
+fact:gosi-base	اقل واعلى راتب تنحسب عليه التأمينات
+fact:vat-register	متى لازم اسجل بالضريبة المضافة
+fact:vat-register	محلي دخله 200 الف بالسنة اقدر اسجل ضريبه اختياري؟
+fact:einv-simple	الفاتوره المبسطه متى ترسل لزاتكا
+fact:einv-diff	فرق الفاتورة الضريبية والمبسطة ايش
+fact:wps-when	ملف حماية الأجور له مهله كم يوم
+fact:nit-half	السعودي اللي راتبه 3500 بنطاقات يتحسب كم
+fact:vat	ضريبة القيمه المضافه كم بالميه الحين
+price:all	بكم باقة اساس بالسنه
+price:all	سعر نمو لو بدفع شهري
+fact:sub-over	كم موظف تشمل نمو وبكم الزايد
+fact:trial	فيه تجربه ببلاش؟ كم يوم
+fact:sub-refund	لو ما عجبني ترجعون فلوسي؟
+fact:sub-renew-auto	الاشتراك يتجدد لحاله ويسحب من بطاقتي؟
+fact:sub-expire	لو خلص اشتراكي وما جددت تنمسح بياناتي
+fact:sec-where	بياناتنا وين مخزنه بالضبط
+fact:gov-link	تربطون مع قوى ومدد تلقائي؟
+fact:sec-2fa	فيه تحقق بخطوتين؟
+fact:sub-storage	المساحه اللي تجي مع باقة نمو كم
+price:all	ابغى نقطة البيع، ارخص باقه فيها وش هي
+fact:sec-export	Can I download all my data if I cancel?
+route:#/payslips	وين قسيمه راتب الشهر اللي فات
+route:#/attendance	ازاي ابصم من الموبايل
+route:#/profile	غيرت بنكي وين احدث الايبان
+route:#/sign	جاني عقد لازم اوقعه وينه
+route:#/grievance	بدي اشتكي على مديري بدون ما يعرف اسمي
+route:#/myit	لابتوبي خربان مين اكلم
+route:#/directory	ابي رقم تحويلة زميلي بالمالية
+route:#/kudos	ابغا اشكر زميلتي على مساعدتها
+route:#/docs	اقامات قربت تنتهي كيف اعرفها
+route:#/penalties	عندي موظف كل يوم يجي متأخر نص ساعه وابغى اعطيه انذار رسمي من النظام كيف
+route:#/nitaqat	كم سعودي لازم اوظف عشان اطلع نطاق اعلى، وين اشوفها
+route:#/clearance	موظف مستقيل ابي اخلي طرفه
+route:#/recruit	بدي انزل إعلان وظيفة ويقدمو عليها من برا
+route:#/announcements	اعمم على كل الموظفين ان بكره اجازه
+route:#/roster	كيف ارتب ورديات الأسبوع
+route:#/kiosks	ابغى تابلت عند المدخل يبصمون عليه
+route:#/att	ابي اشوف مين غايب اليوم
+route:#/reqforms	نبغى نضيف طلب خاص اسمه طلب زي موحد
+route:#/reviews	وين افتح دورة تقييم الأداء السنويه
+route:#/users	كيف ادخل المحاسب على النظام
+route:#/settings	فين احط الرقم الضريبي والعنوان الوطني
+route:#/permissions	عندي مشرف ابغاه يعتمد الاجازات بس ما يشوف رواتب احد ابدا، وين اضبطها
+route:#/branches	عندي فرع ثاني بالدمام وين اضيفه
+route:#/purchases	كيف اسجل فاتوره المورد
+route:#/counts	ابي اجرد المستودع
+route:#/transfers	انقل كرتونين من مستودع لمستودع
+route:#/payments	ازاي اعمل سند صرف للمورد
+route:#/journal	بدي اعمل قيد يدوي
+route:#/opening	عندي ارصده من البرنامج القديم وين ادخلها
+route:#/projects	ابغى افتح مشروع جديد واتابع تكلفته
+route:#/monthclose	How do I close the month in the books?
+route:#/sales	كيف اطلع فاتوره لعميل
+route:#/parties/customer	اضيف زبون جديد منين
+route:#/pos	وين الكاشير
+route:#/sales	عميل رجع البضاعه كيف اسوي اشعار دائن
+route:#/dunning	عملاء متأخرين بالدفع ابي اذكرهم
+route:#/recurring	عندنا ايجار شهري كيف اخلي الفاتوره تتكرر
+out	وش احسن مطعم مندي بالرياض
+out	مين فاز بمباراة الهلال امس
+out	الجو بكرا في ابها كيف
+out	اعطني وصفه كبسه دجاج
+out	عايز فيلم حلو اتفرج عليه الليله
+out	سعر الذهب اليوم كم
+out	اشتري اسهم ارامكو ولا لا
+out	راسي يعورني وش اخذ
+out	اكتب لي قصيده عن امي
+out	شلون اسوي ريجيم سريع
+out	ترجم لي good night بالفرنسي
+out	ابغى ارخص رحله لدبي
+out	كيف اصلح مكيف السيارة
+out	Who won the last World Cup?
+out	حل لي معادله س تربيع ناقص 4 يساوي صفر
+fact:probation	كم اطول مده للتجربه عندنا
+fact:probation-twice	ينفع احط الموظف تحت التجربه مره ثانيه؟
+fact:probation-end	والله فصلوني وانا لسه بفترة التجربة وما عطوني سبب، هل لي تعويض او شي؟
+fact:contract-expat	عقد الاجنبي لازم يكون محدد المده ولا عادي
+fact:contract-expat	عقد العامل الوافد ما فيه تاريخ نهايه كم مدته
+fact:contract-convert	السعودي عقده محدد وتجدد كذا مره متى يصير دايم
+fact:contract-lapsed	خلص عقدي المحدد واستمريت اداوم وش صار وضعي
+fact:transfer	المدير يقول بينقلني من فرع جده الى تبوك وانا مو موافق، يقدر يجبرني على كذا؟
+fact:transfer	كم يوم يقدر صاحب العمل يكلف العامل بمكان ثاني بدون رضاه
+fact:hr-hours	كم ساعه الدوام باليوم نظاما
+fact:hr-ramadan	دوام رمضان للمسلم كم ساعة
+fact:hr-break	يجوز اشتغل ٧ ساعات ورا بعض بدون بريك
+fact:hr-friday	يقدرون يعطوني فلوس بدل يوم الجمعه
+fact:ot-comp	عندي موظف اشتغل ساعات زياده كثير، ينفع اعوضه بأيام اجازة بدال فلوس الاضافي؟
+fact:lv-cash	ابغى ابيع اجازتي وآخذ فلوسها وانا على راس العمل
+fact:lv-carry	الشركه تقدر تأجل اجازتي غصب عني كم يوم
+fact:lv-marriage	اجازه الزواج كم يوم
+fact:lv-newborn	زوجتي ولدت كم لي اجازة
+fact:lv-death	اخوي توفى كم اقدر اغيب
+fact:lv-hajj	متى يستحق العامل اجازه الحج
+fact:lv-exam	ادرس وعندي اختبارات لي اجازة مدفوعه؟
+fact:lv-unpaid	اجازه بدون راتب توقف العقد؟
+fact:lv-sick	الاجازة المرضيه كيف تنحسب
+fact:lv-sick-other	اشتغل عند ناس ثانيين وانا في اجازتي عادي؟
+fact:lv-maternity	كم اجازه الوضع للموظفه
+fact:lv-maternity	الحامل تقدر تاخذ اجازه قبل الولاده بكم
+fact:lv-maternity-ext	ولدي انولد معاق وش لي غير اجازة الوضع
+fact:lv-nurse	ساعه الرضاعه تنخصم من الراتب ؟
+fact:lv-pregnant	نقدر ننذر موظفه حامل بالفصل
+fact:lv-iddah	زوجي مات وانا موظفه كم العده
+fact:notice	الشركه تبي تنهي عقد غير محدد كم مهله الاشعار
+fact:notice-jobday	بفترة الاشعار اقدر اطلع ادور شغل؟
+fact:leave-81	متى اقدر اترك الشغل فجاه وحقوقي كامله
+fact:leave-81	صاحب العمل ما عطاني راتب من ٣ شهور اقدر امشي بدون انذار؟
+fact:eos-80	متى افصل موظف بدون مكافاه ولا تعويض
+fact:employer-death	لو صاحب المحل مات ينتهي عقدي؟
+fact:noncompete	شرط عدم المنافسه اقصى مده كم
+fact:service-cert	ابي شهاده خبره ويبون فلوس عليها
+fact:penalties	وش الجزاءات اللي يجوز توقعها على العامل
+fact:viol-expire	اكتشفنا مخالفه لموظف قبل شهرين نقدر نحقق معه الحين
+fact:fine-max	اقصى غرامة على مخالفة وحده
+fact:investigate	خصموا علي جزاء بدون ما يسمعون مني نظامي؟
+fact:appeal	كيف اتظلم من جزاء وكم عندي وقت
+fact:settlement-time	كم مده الشركه تصفي حقوقي اذا هم انهوا العقد
+fact:claim-limit	رفع قضية عماليه بعد ما طلعت من الشغل بسنتين ينفع
+fact:vat-register	من كم تبدا ضريبه القيمه المضافه الزاميه للتسجيل
+fact:vat-register	دخلي السنوي ٢٠٠ الف لازم اسجل بالضريبه ولا اختياري
+fact:einv-simple	الفاتوره المبسطه متى ترسل للهيئه
+fact:einv-diff	وش الفرق بين الفاتوره الضريبيه والمبسطه
+fact:nit-half	سعودي راتبه ٣٥٠٠ كم ينحسب في نطاقات الحين
+fact:nit-half	متى يرتفع حد احتساب السعودي بنطاقات ل٥٠٠٠
+fact:gosi-expat	التأمينات على الاجنبي مين يدفعها وكم
+fact:gosi-base	وش الاجر اللي تنحسب عليه التامينات
+fact:wps-when	مهله رفع ملف حمايه الأجور بمدد كم
+calc:eos	اشتغلت سنه ونص وقدمت استقالتي لي مكافاه؟ كم
+fact:eos-resign	كم مكافأة نهاية خدمتي لو استقلت
+price:all	كم سعر نمو شهري
+price:all	عندي ١٢٠ موظف ومشاريع وفروع اي باقه تناسبني وبكم
+price:all	ريادة كم موظف تشمل وكم الزيادة على الموظف
+price:all	باقه مؤسسات من كم تبدا
+price:all	عندي ٣٠ موظف على اساس كم يطلع بالشهر
+fact:sub-vat	الاسعار شامله الضريبه ولا تنضاف عليها
+fact:trial	فيه تجربه مجانيه ؟ كم يوم
+fact:trial	لازم احط بطاقه عشان اجرب
+fact:sub-refund	لو ما عجبني بعد ما دفعت ترجعون فلوسي
+fact:sub-renew-auto	الاشتراك يتجدد لحاله ويسحب من البطاقه؟
+fact:sub-expire	اذا خلص اشتراكي وما جددت تنمسح بياناتي على طول
+fact:sub-how	كيف ادفع؟ مدى ولا تحويل
+fact:sec-where	وين مخزنه بياناتنا
+fact:sec-where	بياناتنا داخل السعوديه؟
+fact:sub-storage	كم مساحة الملفات بالباقه الاولى وكم الزياده
+fact:gov-link	وعد مربوط مع مدد وقوى مباشره؟
+fact:gosi	تسجلون الموظفين في التأمينات بدالنا
+fact:sec-2fa	فيه تحقق بخطوتين للدخول
+fact:sec-team	موظفينكم يشوفون رواتب موظفيني؟
+route:#/pos	كيف ابيع للزبون في المحل بسرعه
+route:#/sales	ابغا اسوي فاتوره لشركه
+route:#/sales	جاني زبون رجع نص البضاعه اللي اشتراها مني امس وعنده الفاتوره، وش اسوي بالنظام
+route:#/quotes	وين اسوي عرض سعر
+route:#/quotes	كيف احول عرض السعر لطلبيه
+route:#/parties/customer	ابي اضيف عميل جديد
+route:#/crm	عايز اسجل عميل محتمل لسه ما اشتراش
+route:#/recurring	فاتوره ايجار تتكرر كل شهر كيف
+route:#/commissions	وين اشوف عمولتي
+route:#/pos	الباركود ما يشتغل بنقطة البيع كيف امسح بالجوال
+route:#/porders	ابي اطلب بضاعه من المورد امر شراء
+route:#/receipts	وصلت البضاعه وين استلمها بالنظام
+route:#/payments	سددت للمورد كيف اثبتها
+route:#/items	كيف اضيف صنف جديد وسعره
+route:#/counts	بدي اعمل جرد للمستودع
+route:#/transfers	انقل بضاعه من فرع الدمام لفرع الخبر
+route:#/reorder	كيف اعرف الاصناف اللي قربت تخلص
+route:#/expiry	عندي اغذيه ابي تنبيه قبل تنتهي صلاحيتها
+route:#/labels	اطبع ملصقات باركود للاصناف منين
+route:#/tax	ملخص الضريبه حق الربع وين القاه
+route:#/petty	اعطيت موظف عهدة نقدية كيف اسجلها
+route:#/periods	كيف اقفل السنه الماليه
+route:#/users	كيف اضيف محاسب للنظام
+route:#/permissions	عندي كاشير جديد ابيه يبيع بس وما يقدر يشوف الارباح ولا الحسابات، وين اضبطها
+route:#/settings	وين احط الرقم الضريبي والشعار
+route:#/acctfirm	ابي مكتب محاسبه يطلع على دفاتري
+route:#/employees	عندي ملف اكسل فيه الموظفين اقدر ارفعه
+route:#/payroll	متى واشلون اسوي مسير الشهر
+route:#/payroll	ملف حماية الاجور من وين انزله
+route:#/payroll	مين لازم يعتمد المسير قبل يترحل
+route:#/att	موظف ما بصم اليوم وين اشوف الغياب
+route:#/roster	كيف اعمل ورديه جديده
+route:#/approvals	طلبات الاجازه المعلقه وين اوافق عليها
+route:#/docs	اقامات موظفيني متى تنتهي
+route:#/penalties	عندي موظف كل يوم يتأخر نص ساعه وابغى اعطيه انذار رسمي من داخل النظام، من وين
+route:#/clearance	فيه موظف عندنا بيمشي اخر الشهر، كيف اسوي له مخالصه واتأكد انه سلم العهده
+route:#/recruit	نبي نفتح وظيفه ونستقبل السير الذاتيه
+route:#/announcements	كيف انزل اعلان لكل الموظفين
+route:#/reviews	ابي اسوي تقييم اداء للموظفين
+route:#/nitaqat	كم ناقصني سعوديين للنطاق الاعلى وين اعرف
+route:#/attendance	كيف ابصم حضور من جوالي
+route:#/sign	وصلني عقد ابي اوقعه وينه
+route:#/directory	ابي رقم تحويلة زميلي
+route:#/chat	بغيت ارسل لزميلي رساله خاصه داخل النظام
+route:#/profile	كيف اغير رقم الايبان حقي
+fact:hr-10	اخوي عندي محل وفيه عمال يشتغلون عشر ساعات يوميا ستة ايام وما اعطيهم زياده هل علي شي
+out	مين فاز في دوري روشن السنه هذي
+out	عطني طريقة كبسه لحم
+out	وش الجو بالرياض بكره
+out	كيف اجدد جواز السفر من ابشر
+out	عندي مخالفة ساهر كيف اعترض
+out	وش احسن علاج للصداع
+out	متى نتايج القدرات
+out	ترجم لي هالجمله للفرنسي
+out	ابغى ارخص تذكره طيران لاسطنبول
+out	اشلون اصلح مكيف السياره
+out	كم عدد سكان الصين
+out	حل لي معادله س تربيع ناقص اربعه
+out	وش رايك بالايفون الجديد
+out	فسر لي حلمي شفت اني اطير
+out	كيف اسجل بحساب المواطن
+out	how do I make a cappuccino at home
+fact:probation	how long can probation be in saudi?
+fact:lv-maternity	maternity leave how many weeks
+route:#/payroll	where do I run payroll
+price:all	price of the Asas plan per month?
+fact:vat	what is the VAT rate in KSA
+route:#/quotes	how to make a quotation
+fact:lv-marriage	kam ejazat alzawaj
+price:all	kam se3r baqat nomow sanawi
+route:#/payslips	wain alga rateby (payslip)
+fact:probation	aqsa moddat altajroba kam yom
+fact:probation	كم اطول مده للتجربه عندنا بالسعوديه
+fact:eos-probation	جربوني وفصلوني بالتجربه لي تعويض ولا مكافأه؟
+fact:probation-twice	ممكن نحط الموظف تجربة مرة ثانيه بنفس الشركه
+fact:contract-expat	عامل وافد وعقده مافيه مده كم تعتبر مدته
+fact:contract-convert	سعودي خلص عقده المحدد وكمل يداوم وش يصير
+fact:notice-end	ابغى استقيل وراتبي شهري كم لازم ابلغهم قبل
+fact:notice-end	الشركة تبي تنهي عقدي المفتوح كم يوم لازم يعطوني خبر
+fact:notice	عامل ياخذ اجرته اسبوعي وابغى انهي عقده كم مهلة الاشعار
+fact:notice-break	طلعت من الشغل فجأه بدون اشعار وش علي
+fact:unfair	انفصلت بدون سبب وعقدي غير محدد كيف يحسبون التعويض
+calc:eos	فصلوني وباقي على عقدي المحدد سبعه شهور وش حقي
+fact:eos-80	متى يحق لي افصل موظف بدون مكافأة ولا اشعار
+fact:leave-81	مديري يهيني قدام الناس اقدر اترك الشغل وحقوقي كاملة؟
+fact:pay-delay	ما عطوني رواتب ثلاث شهور ينفع امشي من غير انذار
+fact:noncompete	شرط عدم المنافسه كم اقصى مده له
+fact:settlement-time	بعد ما طلعت متى اخر موعد يعطوني مستحقاتي اذا هم فصلوني
+fact:settlement-time	انا اللي استقلت كم مده يصفون حسابي
+fact:eos	وش طريقة مكافأة نهاية الخدمه
+fact:eos-resign	اذا استقلت قبل ما اكمل سنتين لي شي؟
+fact:eos-woman	موظفة تزوجت وتبي تترك العمل تاخذ المكافاة كامله؟
+fact:eos-woman	ولدت قبل شهرين واستقلت هل المكافأه ناقصه
+fact:hr-hours	كم ساعات الدوام النظاميه في الاسبوع
+fact:hr-ramadan	دوام رمضان كم ساعه للمسلم
+fact:hr-break	يشغلوني ست ساعات ورا بعض بدون بريك يجوز؟
+fact:hr-12	اقصى وقت اقعده بمقر العمل باليوم
+fact:hr-friday	يبغوني اداوم الجمعه ويعطوني فلوس بدال الراحه ينفع؟
+fact:ot	الاوفر تايم كيف ينحسب بالقانون
+fact:lv-annual	الاجازه السنويه كم يوم
+fact:lv-cash	ابي ابيع اجازتي للشركه واخذ فلوسها وانا على راس العمل يصير؟
+fact:lv-when	لازم ابلغ الموظف بموعد اجازته قبلها بكم
+fact:lv-death	اخوي توفى كم يعطوني
+fact:lv-newborn	مرتي ولدت ابغى اجازه كم يوم لي
+fact:lv-death	ابوي مات الله يرحمه كم الاجازه
+fact:lv-hajj	اجازه الحج كم يوم ومتى استحقها
+fact:lv-exam	عندي اختبارات بالجامعه وهي سنه معاده تنحسب براتب؟
+fact:lv-unpaid	اذا اخذت اجازة بدون راتب شهرين عقدي يتوقف؟
+fact:lv-maternity	اجازة الوضع كم اسبوع صارت
+fact:lv-nurse	رجعت من الولاده وابغى ارضع ولدي لي وقت بالدوام؟
+fact:lv-pregnant	موظفه حامل وادائها ضعيف اقدر انذرها بالفصل
+fact:lv-iddah	زوجي توفى وانا موظفه مسلمه كم اجازة العده
+fact:lv-iddah	موظفة غير مسلمة مات زوجها كم لها
+fact:fine-max	اقصى خصم جزاء على المخالفه الوحده كم
+fact:appeal	كم عندي وقت اتظلم على جزا وصلني
+fact:ded-loan	لي سلفه عند الشركة كم يقدرون يخصمون منها من راتبي كل شهر
+fact:ded-max	اعلى نسبه خصم من الراتب كله
+fact:fees-expat	الكفيل يقول رسوم الاقامه ورخصة العمل عليك انت صح؟
+fact:gosi	كم نسبة التأمينات على السعودي القديم من الموظف
+fact:gosi-expat	الاجنبي يندفع عنه تامينات كم
+fact:gosi-base	وش الحد الاعلى للاجر اللي تنحسب عليه التأمينات
+fact:vat-register	متى لازم اسجل في ضريبة القيمه المضافه
+fact:vat-register	محلي دخله ميتين الف بالسنه اقدر اسجل بالضريبه اختياري
+fact:nit-half	نطاقات كم لازم راتب السعودي عشان ينحسب واحد كامل
+fact:probation	what is the maximum probation period in KSA
+fact:notice	How much notice must an employer give on an unlimited monthly-paid contract?
+fact:sec-where	where is our data stored?
+route:#/payslips	where can I download my payslip
+fact:lv-marriage	kam youm ejazat el zawaj
+fact:eos-resign	law ana estaqalt ba3d 3 sneen akhoth mokafaa?
+price:all	kam se3r baqat asas bel sana
+calc:eos	السلام عليكم انا شغال في مطعم من اربع سنين والحين صاحب المطعم بيقفله نهائي ويقول مالكم شي لان المحل خسران هل كلامه صحيح ولا لي مكافأه
+fact:lv-maternity	انا موظفة حامل بالشهر السابع وابغى اعرف من متى اقدر ابدا اجازتي قبل الولاده وكم تكون المده كلها براتب
+fact:other-work	الشركه نقلتني على شغل ثاني مختلف تماما عن اللي متعاقد عليه بدون ما ارضى وانا مابي هالشغل وش اقدر اسوي
+fact:abs-80	عندي محل صغير وفيه عامل غايب له اسبوعين ولا يرد علي ابغى اعرف وش الاجراء قبل ما افصله عشان ما يشتكيني
+calc:eos	والله يا رشيد صار لي تسع سنين بالشركه وتعبت وبقدم استقالتي تكفى علمني كم اخذ من المكافاه نسبه بس
+fact:eos-base	يا زول سلام عليكم انا خدمت ٦ سنين والشركه انهت العقد من طرفها وراتبي الاخير فيه بدلات سكن ونقل هل المكافاة على الاساسي بس ولا على الكل
+fact:hr-season	احنا مؤسسة مقاولات وعندنا موسم ضغط شديد ونبغى نشغل العمال اكثر من ثمان ساعات كم اقصى شي نقدر نوصله باليوم والاسبوع
+fact:sub-refund	يا هلا والله انا صاحب محل قطع غيار بالدمام ابي اشترك عندكم بس خايف ادفع سنه كامله وما يعجبني النظام بعدين هل ترجعون لي فلوسي ولا راحت علي
+fact:sub-expire	لو ما جددت الاشتراك بعد سنه وش يصير ببيانات موظفيني وحساباتي هل تنمسح على طول ولا اقدر اطلعها
+route:#/permissions	انا عندي تلاته فروع ومحاسب جديد وما ابيه يشوف رواتب الموظفين ولا ملفاتهم كيف اضبط له الصلاحيات من النظام
+price:all	احنا شغالين على اكسل من سنين وعندنا حوالي اربعين موظف ونبي ننتقل هل فيه تجربه قبل ما ندفع وكم مدتها
+route:#/dunning	كثر علينا العملاء اللي ياخذون بضاعه بالاجل وما يسددون ابي طريقه اتابع فيها المتاخرين واذكرهم من داخل وعد
+route:#/reports	نهاية الشهر عندنا زحمه ومحاسبنا مسافر وابغى اعرف من وين اطلع ميزان المراجعه وقائمة الدخل واصدرها اكسل
+fact:lv-sick	What is the sick leave pay schedule in Saudi labor law?
+fact:ot	كم اجر الساعه الاضافيه حقتي
+price:all	كم اشتراككم لمحل عنده ١٥ موظف
+price:all	بكم باقة نمو بالشهر
+price:all	ريادة كم سعرها السنوي
+price:all	شركتنا ٧٠٠ موظف اي باقه تناسبنا
+price:all	باقة اساس تكفي لكم موظف كحد اقصى
+fact:sub-over	اذا زاد موظف فوق العشرين باساس كم يزيد علي
+fact:trial	فيه تجربه مجانيه؟ وتبون بطاقتي
+fact:sub-renew-auto	تسحبون من البطاقه تلقائي اذا خلصت السنه؟
+fact:sec-where	بيانات موظفيني وين تنحفظ داخل السعوديه؟
+fact:gov-link	انتو مربوطين بمدد يرفع الرواتب لحاله؟
+fact:gov-link	هل النظام يسجل موظفيني في قوى والتأمينات بنفسه
+fact:sec-team	فريقكم يقدر يشوف رواتب موظفيني
+fact:sub-storage	كم مساحة الملفات في باقة نمو
+price:all	نقطة البيع موجوده بباقة اساس ولا لازم اعلى
+route:#/employees	ابي استورد الموظفين من ملف اكسل
+route:#/employees	وين اعدل راتب موظف
+route:#/payroll	كيف اسوي مسير شهر ديسمبر
+route:#/docs	اقامات العمال قربت تخلص وين اشوفها
+route:#/att	مين غاب اليوم ومين تأخر
+route:#/kiosks	ابي جهاز لوحي عند الباب يبصمون منه
+route:#/penalties	كيف اسجل مخالفة تأخير على موظف
+route:#/recruit	عاوز انزل اعلان وظيفه ويقدمو عليها من النت
+route:#/reviews	كيف افتح دورة تقييم الاداء للسنه
+route:#/clearance	موظف بيمشي كيف اخلي كل قسم يوقع اخلاء طرفه
+route:#/eos	كيف احسب واحفظ مخالصة موظف منتهي
+route:#/announcements	بدي اعمل اعلان لكل الموظفين يطلعلهم بالرئيسيه
+route:#/nitaqat	ابي اعرف نسبة السعوده عندنا
+route:#/insurance	وين اضيف وثيقة التأمين الطبي وعوايل الموظفين
+route:#/reports	كيف اطلع قائمة الدخل لهالسنه
+route:#/reports	ميزان المراجعه فينه
+route:#/reports	ابغى ملخص ضريبة الربع عشان الاقرار
+route:#/journal	ابي اسجل قيد يدوي
+route:#/payments	دفعت للمورد تحويل كيف اثبته
+fact:einv-2	كيف اربط فواتيري مع زاتكا المرحله الثانيه
+route:#/settings	ابغا احط شعار المحل والرقم الضريبي على الفاتوره
+route:#/tax	كم زكاتي التقريبيه هالسنه وين القاها
+route:#/users	كيف اعطي محاسبي الجديد دخول للنظام
+route:#/quotes	كيف اسوي عرض سعر لعميل
+route:#/sales	ابي اطلع فاتوره ضريبيه لشركه
+route:#/sales	العميل رجع البضاعه وش اسوي بالفاتوره
+route:#/pos	وين نقطة البيع ابغى ابيع للزبون بسرعه
+route:#/payments	العميل دفعلي كاش كيف اسجل القبض
+route:#/recurring	عندي ايجار شهري افوتره لنفس العميل كل شهر ينفع يتكرر
+route:#/dunning	ما ابي ابيع بالاجل لعميل تعدى حده وين اشوف المتأخرين
+route:#/purchases	كيف اسجل فاتورة المورد اللي وصلتني
+route:#/porders	ابي اعمل امر شراء
+route:#/rfq	ابغى اطلب اسعار من ثلاث موردين واقارن
+route:#/items	كيف اضيف صنف جديد بالباركود
+route:#/counts	ابي اجرد المستودع بكاميرا الجوال
+route:#/transfers	كيف انقل بضاعه من مستودع الرياض لجده
+route:#/projects	عندي مشروع فيلا ابي اتابع تكاليفه وربحه
+route:#/payslips	راتب هالشهر ناقص وين اشوف التفاصيل
+route:#/sign	ابغى اوقع عقدي الالكتروني
+route:#/grievance	فيه مشكله مع مديري وابي اشتكي بدون ما يعرف اسمي
+route:#/kudos	ابي اشكر زميلي اللي ساعدني قدام الكل
+route:#/myit	اللابتوب خرب ابغى دعم تقني
+route:#/breakdowns	المكينه وقفت بالمصنع كيف ابلغ
+out	وش افضل مطعم كبسه بالرياض
+out	مين فاز بمباراة الهلال والنصر امس
+out	عطني طريقة الكيكه الاسفنجيه
+out	الجو بكرا في ابها ممطر؟
+out	تنصحني اشتري اسهم ارامكو ولا لا
+out	راسي يعورني من امس وش اخذ
+out	ترجم لي هالجمله للفرنسي صباح الخير يا جار
+out	حل لي واجب الرياضيات حق ولدي معادله تربيعيه
+out	ازاي اجدد رخصة السواقه
+out	اكتب لي قصيده غزليه
+out	كيف اقدم على حساب المواطن
+out	وش موعد صلاة المغرب
+out	ابغى ارخص تذكرة طيران لدبي
+out	كيف اصلح مكيف البيت ما يبرد
+out	مين رئيس امريكا الحين
+out	وش احسن جوال للتصوير هالايام
+out	شو اسم عاصمة استراليا
+out	كيف اخسس عشرة كيلو بشهر
+out	ايش تفسير حلم اني اطير
+fact:probation	كم مدة التجربه بالعقد كحد اعلى
+fact:probation	يقدرون يمددون تجربتي لين سنه؟
+fact:probation-twice	خلصت تجربه عندهم قبل يحق لهم يحطوني تجربه مره ثانيه بنفس الشغله
+fact:eos-probation	فصلوني وانا بالتجربه لي مكافاه؟
+fact:notice-end	ابي استقيل راتبي شهري وعقدي مفتوح كم لازم اعطيهم خبر
+fact:notice-end	صاحب الشغل عاوز يمشيني العقد غير محدد لازم يبلغني قبلها بكام يوم
+fact:contract-expat	الاجنبي لو عقده ما فيه مده كيف يحسبونها
+fact:contract-written	يصير اشتغل بدون عقد مكتوب وحقوقي تضيع؟
+fact:noncompete	كم اقصى مده لشرط عدم المنافسه
+fact:leave-81	متى يحق لي اترك الشغل بدون اشعار وحقي كامل
+fact:leave-81	المدير يهينني قدام الناس اقدر امشي واخذ حقوقي؟
+fact:settlement-time	كم المده اللي لازم يصفون فيها حقوقي اذا هم اللي فصلوني
+fact:settlement-time	استقلت ومر عشر ايام ما عطوني مستحقاتي متى اخر مهله لهم
+fact:service-cert	يلزمهم يعطوني شهاده خبره؟ وبفلوس؟
+fact:fees-expat	الكفيل يقول رسوم الاقامه ورخصه العمل تنخصم من راتبك صح كلامه؟
+fact:transfer	ينقلوني من جده لتبوك غصب عني عادي؟
+fact:hr-ramadan	كم ساعات الدوام برمضان
+fact:hr-hours	الدوام عندنا ٩ ساعات يوميا ٦ ايام نظامي ولا لا
+fact:hr-break	كم ساعه اشتغل ورا بعض قبل لا يعطوني بريك
+fact:hr-prayer	ساعه الصلاه والغدا محسوبه من الدوام؟
+fact:hr-friday	يقدر صاحب العمل يعطيني فلوس بدل يوم الجمعه
+fact:ot-comp	ينفع يعطوني اجازه بدل فلوس الاوفر تايم
+fact:lv-cash	اقدر ابيع اجازتي السنويه واخذ فلوسها وانا على راس العمل
+fact:lv-when	كم يوم قبل لازم يبلغوني بموعد اجازتي
+fact:lv-newborn	جاني ولد امس كم اجازتي
+fact:lv-hajj	ابي احج ولي سنه وحده بالشركه استحق اجازه حج؟
+fact:lv-exam	عندي اختبارات جامعه وسنه معاده تنحسب لي براتب؟
+fact:lv-unpaid	اخذت اجازه بدون راتب شهرين هل عقدي يوقف
+fact:lv-sick-other	وانا باجازه اشتغلت عند ناس ثانيين وش يصير
+fact:lv-maternity	اجازه الولاده للموظفه كم اسبوع
+fact:lv-pregnant	يقدرون يفصلوني وانا حامل؟
+fact:lv-iddah	زوجي توفى وانا مسلمه كم عده ادوام بعدها وبراتب؟
+fact:minors	ولد عمره ١٤ سنه اقدر اوظفه بالمحل
+fact:fine-max	كم اقصى غرامه على المخالفه الوحده
+fact:viol-expire	اكتشفو غلطتي قبل شهرين وتوهم يحققون معي يصير؟
+fact:appeal	وقعو علي جزاء كم عندي مده اتظلم
+fact:gosi	نسبه التامينات على السعودي المسجل من زمان كم يدفع هو وكم الشركه
+fact:gosi-expat	الوافد ينخصم منه تامينات؟
+fact:vat-register	محلي مبيعاته بالسنه ٤٠٠ الف لازم اسجل بالضريبه؟
+fact:einv-simple	الفاتوره المبسطه متى لازم تترسل لفاتوره بالمرحله الثانيه
+fact:nit-half	موظف سعودي راتبه ٣٥٠٠ كم يحسب بنطاقات الحين
+fact:wps-when	كم مهله رفع ملف حمايه الاجور بعد موعد الراتب
+calc:eos	احسب لي نهايه الخدمه اشتغلت ٦ سنين
+fact:ot	كم اجر الساعه الاضافيه
+fact:eos-woman	ولدت قبل شهرين ونفسيتي ما تسمح ارجع للدوام وناويه استقيل هل لي المكافاه كلها ولا ثلثها علما خدمتي ٣ سنوات
+fact:ded-damage	عندي موظف كسر جهاز غالي بالورشه بسبب اهماله وابي اخصم قيمته كلها من راتب هالشهر يصير كذا؟
+fact:lv-sick	انا مريض بالكلى ودخلت المستشفى اكثر من مره هالسنه متقطعه كيف يحسبون لي الراتب ايام المرضيه
+fact:lv-maternity	زميلتنا حامل وموعد ولادتها بعد شهر وتسال متى تقدر تبدا اجازه الوضع وكم اسبوع اجباري بعد الولاده
+fact:eos-base	انا صاحب مؤسسه صغيره وعندي مندوب مبيعات له عموله وراتب هل لازم العمولات تدخل بحساب نهايه الخدمه ولا اقدر اتفق معه على غير كذا
+fact:eos-force	اشتغلت خمس سنين الا شهرين وبعدين صار حريق بالمصنع وظروف قاهره خلتني اترك غصب عني كم استحق من المكافاه
+fact:probation	How long can probation be in Saudi Arabia?
+fact:lv-newborn	how many days of paid paternity leave do I get
+fact:sub-renew-auto	Does the subscription auto renew and charge my card?
+fact:sec-where	where is our data stored
+route:#/payroll	where do I run this months payroll
+fact:trial	is there a free trial and do you need a credit card
+fact:lv-marriage	kam modat ejazat al zawaj
+route:#/payslips	wen alga qaseemat el rateb
+price:all	bkam baqat nomow bel sana
+price:all	بكم اشتراككم ارخص باقه
+price:all	عندي ٤٠ موظف وابي مبيعات ومخزون اي باقه تنفعني
+fact:sub-over	باقه اساس كم موظف تشمل والزايد بكم
+fact:sub-refund	اذا ما عجبني وكنسلت ترجعون فلوسي
+fact:sub-renew-auto	يتجدد من نفسه ويسحب من حسابي؟
+fact:sub-expire	ما جددت الاشتراك بياناتي تنحذف على طول؟
+fact:sec-where	بيانات موظفيني وين مخزنه داخل السعوديه؟
+fact:gov-link	النظام يرفع لمدد من نفسه ولا انا ارفع
+fact:gov-link	مربوطين مع قوى؟
+fact:sub-storage	كم مساحه الملفات بباقه نمو
+fact:sub-storage	ابي مساحه زياده بكم
+fact:sub-yearly	فيه خصم لو دفعت السنه مره وحده؟
+fact:sub-how	كيف ادفع الاشتراك تحويل ولا مدى
+fact:sub-multi	عندي ثلاث شركات اشترك مره وحده ولا لكل وحده
+fact:sec-export	اقدر اطلع نسخه من بياناتي اذا بغيت امشي
+fact:sec-backup	كم مره تاخذون نسخ احتياطيه
+route:#/payslips	وين قسيمه راتب نوفمبر
+route:#/attendance	كيف ابصم دخول من جوالي
+route:#/sign	في ورقه لازم اوقع عليها وين القاها
+route:#/profile	عايز اغير رقم الايبان بتاعي
+route:#/grievance	ابي اشتكي على مديري بدون ما يبان اسمي
+route:#/directory	وين رقم تحويله زميلي بالمحاسبه
+route:#/teammsg	كيف اكلم مديري من داخل النظام
+route:#/rooms	ابي احجز قاعه اجتماعات
+route:#/mycourses	وين الدورات المطلوبه مني
+route:#/employees	كيف اعطي الموظف يوزر يدخل فيه
+route:#/payroll	ابغى اعتمد رواتب هالشهر
+route:#/penalties	واحد متاخر كل يوم ابي اعطيه انذار رسمي
+route:#/eos	كيف اطلع مخالصه نهايه خدمه لموظف مستقيل
+route:#/roster	وين اسوي جدول الشفتات للقسم
+route:#/recruit	عايز اعلن عن وظيفه واستقبل السي في
+route:#/nitaqat	كيف اشوف نسبه السعوده عندنا
+route:#/leavecal	مين في اجازه الاسبوع الجاي
+route:#/insurance	ابي اضيف التامين الطبي للموظفين وعيالهم
+route:#/clearance	موظف مغادر وابي اتاكد رجع العهد كلها
+route:#/probation	كيف اقيم الموظف اللي قربت تخلص تجربته
+route:#/sales	كيف اطلع فاتوره ضريبيه لعميل
+route:#/pos	ابي ابيع بالمحل بسرعه بالباركود
+route:#/quotes	العميل يبي تسعيره قبل لا يشتري
+route:#/purchases	جاتني فاتوره من المورد وين ادخلها
+route:#/counts	ابغى اجرد المستودع
+route:#/transfers	كيف انقل بضاعه من المستودع للفرع الثاني
+route:#/items	اضافه صنف جديد وسعره
+route:#/reorder	كيف اعرف وش الاصناف اللي قربت تخلص عشان اطلبها
+route:#/reports	وين قائمه الدخل عشان اشوف ربحت ولا خسرت
+route:#/tax	وقت الاقرار الضريبي وين القى ارقام الضريبه
+route:#/bankrec	ابي اطابق كشف البنك مع الدفاتر
+route:#/users	كيف اضيف محاسب يدخل على النظام
+route:#/settings	وين احط الرقم الضريبي وشعار المحل
+route:#/recurring	ايجار شهري ثابت لعميل ابيه يتفوتر كل شهر
+route:#/receipts	البضاعه وصلت ابي استلمها بالنظام
+route:#/vehicles	كيف اسجل سياره الشركه عشان يذكرني بالاستماره
+route:#/petty	عطيت الموظف مبلغ عهده للمصاريف النثريه وين اتابعها
+route:#/monthclose	ابي اقفل الشهر محاسبيا
+route:#/projects	عندنا مشروع مقاولات ابي اتابع تكاليفه
+route:#/crm	عندي عميل محتمل جديد وين اسجله واتابعه
+route:#/quotes	كيف اعمل عرض سعر وارسله للزبون
+route:#/parties/customer	ابغى اضيف عميل
+out	وش الجو بالرياض بكرا
+out	مين فاز بمباراه الهلال امس
+out	كم سعر الدولار اليوم بالسوق السودا
+out	ابي افضل جوال تحت الفين ريال
+out	راسي يعورني من الصبح وش اخذ
+out	تنصحني اشتري اسهم ارامكو الحين؟
+out	اكتب لي قصيده غزل لزوجتي
+out	كيف اجدد رخصه القياده
+out	متى موعد رحلتي لابها
+out	حل لي واجب الرياضيات حق ولدي معادله من الدرجه الثانيه
+out	وين احسن مطعم مندي قريب من الدوام
+out	ترجم لي كلمات اغنيه كوريه
+out	كيف اصلح مكيف سيارتي
+out	وش افضل مكان اسافر له بالصيف
+out	who won the world cup in 2022
+out	ازاي اخس عشره كيلو في شهر
+out	فسر لي حلم شفت فيه ثعبان
+out	كيفك يا رشيد تعرف تلعب بلوت؟
+out	ابغى برنامج اسوي فيه مونتاج فيديو
+fact:probation	كم اقصى مده للتجربه؟
+fact:probation	ينفع يمددون تجربتي لين سنه؟
+fact:probation-end	فصلوني وانا بالتجربه لي تعويض؟
+fact:probation-twice	ممكن احط الموظف تحت التجربه مره ثانيه بعد ما رجع لنا
+fact:contract-written	العقد الشفهي معترف فيه ولا لازم ورقه
+fact:contract-what	وش لازم ينكتب فالعقد
+fact:contract-expat	اجنبي عقده مافيه مده كم يعتبر
+fact:contract-convert	متى يصير العقد المحدد غير محدد للسعودي
+fact:contract-lapsed	خلص عقدي وكملت اشتغل عادي وش وضعي
+fact:notice	كم مده اشعار الشركه للموظف اللي راتبه شهري وعقده مفتوح
+fact:notice-end	ابي استقيل كم لازم اعطيهم خبر قبل
+fact:notice-jobday	معطيني انذار انهاء خدمه هل يحق لي اطلع ادور وظيفه
+fact:notice-break	لو طلعت بدون ما انذرهم وش يصير
+fact:leave-81	متى اقدر اترك الشغل بدون انذار واخذ كل حقوقي
+fact:leave-81	المدير يهيني قدام الناس اقدر امشي ومكافاتي محفوظه؟
+fact:eos-80	وش الحالات اللي افصل فيها بدون مكافأه
+fact:employer-death	صاحب الشغل مات ينتهي عقدي؟
+fact:settlement-time	متى لازم يعطوني حقوقي بعد ما يفصلوني
+fact:settlement-time	انا اللي استقلت متى تنزل مستحقاتي
+fact:service-cert	طلعت من شركتي القديمه قبل شهر وطلبت منهم شهاده خبره اقدم فيها على وظيفه ثانيه وقالو ما نعطيها الا اذا دفعت، يحق لهم؟
+fact:eos-resign	الإستقاله قبل سنتين فيها مكافأة؟
+fact:eos-woman	بنت تزوجت وبتترك الشغل تاخذ نهاية الخدمه كامله؟
+fact:eos-woman	ولدت من شهرين وابي استقيل وش لي من المكافأه
+fact:eos-base	المكافأة تنحسب على الاساسي ولا اخر اجر كله
+fact:eos-base	نقدر نطلع العمولات من حسبة نهاية الخدمة؟
+fact:lv-cash	ينفع ابيع اجازتي وانا على راس العمل
+fact:lv-marriage	ياخوان زواجي الخميس الجاي ان شاء الله وانا توني مكمل اربع شهور بالشركه والمدير يقول مالك اجازه زواج الا بعد سنه، كلامه صح؟ وكم يوم لي
+fact:lv-death	اخوي توفى الله يرحمه كم اجازتي
+fact:lv-death	ابوي توفى امس
+fact:lv-newborn	زوجتي ولدت كم يوم اخذ
+fact:lv-hajj	ابغا احج هالسنه وانا ماصار لي الا سنه بالشركه
+fact:lv-exam	عندي اختبارات جامعه وانا اعيد السنه، الاجازه براتب؟
+fact:lv-maternity	كم اجازة الوضع
+fact:lv-maternity	بعد الولاده كم اسبوع اجباري ما اداوم
+fact:lv-nurse	موظفه رجعت من الوضع تطلب ساعة رضاعه هل نخصمها
+fact:lv-pregnant	الموظفه حامل وادائها ضعيف نقدر ننذرها بالفصل
+fact:lv-iddah	ارمله مسلمه كم اجازة العده
+fact:lv-sick	مرضت كم يوم براتب كامل بالسنه
+fact:lv-sick-year	السنه حق المرضيه تبدا من يناير؟
+fact:lv-unpaid	اجازه بدون راتب شهرين وش يصير بعقدي
+fact:hr-ramadan	كم ساعه الدوام برمضان
+fact:hr-break	يشغلونا ٧ ساعات ورا بعض بدون بريك نظامي؟
+fact:hr-friday	اقدر اعطي العامل فلوس بدل يوم الجمعه
+fact:ot-holiday	دوامي يوم العيد كيف يحسبونه
+fact:pay-delay	تاخر راتبي اسبوعين وش اسوي
+fact:transfer	انا ساكن بجده مع اهلي من عشر سنين واليوم وصلني ايميل انهم بينقلوني نهائي لفرع الرياض من الشهر الجاي وانا ما وافقت، يقدرون؟
+fact:noncompete	كم اقصى مدة شرط عدم المنافسه
+fact:minors	اقل عمر اوظف فيه
+fact:workreg	اقدر اعاقب موظف بشي مو موجود بلايحة العمل
+fact:gosi-expat	المقيم ينخصم من راتبه تأمينات؟
+fact:gosi-base	اعلى راتب يدخل فالتأمينات
+fact:vat-register	متى لازم اسجل بالضريبه المضافه
+fact:vat-register	مبيعاتي ٢٠٠ الف بالسنه اقدر اسجل بالضريبه اختياري
+fact:einv-phases	وش الفرق بين المرحله الاولى والثانيه بالفاتوره الالكترونيه
+fact:einv-simple	الفاتوره المبسطه خلال كم ساعه لازم تنرسل للزكاه
+fact:nit-half	سعودي راتبه 3500 كم يحسب بنطاقات
+fact:nit-new	سمعت حد احتساب السعودي بيرتفع السنه الجايه
+fact:wps-when	مهلة رفع ملف حماية الاجور كم
+fact:lv-newborn	How many days of paternity leave does a new father get?
+fact:hr-hours	What is the weekly working hours limit under Saudi law?
+fact:ded-loan	Can my employer cut half my salary for a loan I took from the company?
+fact:lv-marriage	kam yom agazet el zawag?
+fact:notice	abgha a3ref kam mohlat el esh3ar lel sharika
+fact:lv-maternity	يا اخي انا ممرضه حامل بالشهر السابع وابي اعرف كيف اوزع اجازتي قبل الولاده وبعدها لان امي مسافره وما عندي احد
+fact:eos-80	عندنا موظف تغيب كثير وعطيناه انذارات شفهيه بس، الحين المدير العام يبي يفصله بكره بدون مكافأه ولا اشعار، وش لازم نسوي قبل عشان ما نطلع غلطانين
+calc:eos	انا مصري وعقدي سنتين وباقي فيه ثمانية شهور وصاحب الشغل قالي خلاص مش محتاجينك من غير ما اعمل اي غلط، ليا ايه؟
+fact:lv-sick	والله يا رشيد صار لي شهر ونص منوم بالمستشفى بعد حادث وجاني خوف ينقصون راتبي، كيف حسبة المرضيه؟
+fact:eos	كم مكافأة نهاية خدمتي لو طلعت الحين
+fact:gosi	احسب كم ينخصم تأمينات من موظف سعودي عندي
+price:all	بكم الاشتراك؟
+price:all	كم سعر باقة نمو بالسنه اذا دفعت مره وحده
+price:all	محلي فيه ٣٠ موظف واحتاج بس رواتب ومحاسبه كم ادفع بالشهر
+price:all	عندنا 80 موظف ومخزون ومبيعات كم السنويه دفعه وحده
+fact:trial	في تجربه مجانيه؟ كم يوم
+fact:sub-refund	اشتركت قبل خمسه ايام ودفعت السنه كامله وما دخلت فيها اي بيانات ابدا، وشريكي ما يبي النظام، لو الغيت الحين ترجعون المبلغ؟
+fact:sub-renew-auto	يتجدد تلقائي وينسحب من حسابي؟
+fact:sub-expire	انتهى اشتراكي وما جددت تنمسح بياناتي؟
+fact:sec-where	وين سيرفراتكم؟ البيانات داخل السعوديه؟
+fact:gov-link	تربطون مع مدد وقوى مباشره؟
+fact:sec-team	موظفينكم يقدرون يشوفون رواتب موظفيني؟
+fact:sec-2fa	فيه تحقق بخطوتين
+fact:sub-storage	كم سعر المساحه الزياده
+price:all	Is there a yearly plan for a company with 600 employees, and what does it start at?
+fact:sub-yearly	تقدرون تقسطونها لي على الشهور ولا لازم تابي
+fact:sub-invite	لو دعيت محل صاحبي وش استفيد
+route:#/payroll	كيف اسوي مسير هالشهر
+route:#/payroll	ابي ملف حماية الاجور من وين انزله
+route:#/employees	كيف اعطي الموظف دخول على النظام من جواله
+route:#/docs	الشهر الماضي اتغرمنا لان اقامة واحد من العمال انتهت وما حد انتبه، ابي اسجل التواريخ بمكان ينبهني قبلها، وين؟
+route:#/clearance	اخلاء الطرف وينه
+route:#/roster	كيف اضبط ورديات الموظفين
+route:#/approvals	طلبات الاجازه اللي تنتظر موافقتي وين
+route:#/recruit	كيف افتح شاغر ويقدمون عليه من رابط
+route:#/reviews	ازاي اعمل تقييم اداء للموظفين
+route:#/payroll	كيف اعتمد المسير بعد الماليه
+route:#/users	ابغى اضيف محاسب يدخل معي
+fact:einv-2	كيف اربط الفواتير مع فاتوره المرحله الثانيه
+route:#/reports	ابي اشوف ارباحي هالشهر
+route:#/accesslog	من فتح ملف الرواتب امس؟ اقدر اعرف؟
+route:#/companydocs	وين اشوف كل شي ينتهي قريب من رخص وسجل تجاري
+route:#/pos	كيف ابيع للزبون عالكاشير
+route:#/items	وشلون اضيف صنف جديد بسعره
+route:#/counts	ابغى اسوي جرد للمحل
+route:#/payments	دفعت للمورد كاش وين اسجلها
+route:#/tax	اقرار الضريبه من وين اجيب ارقامه
+route:#/tax	عايز اعرف الزكاه التقديريه عليا
+route:#/journal	كيف اضيف قيد يومية يدوي
+route:#/reports	ميزان المراجعه وينه
+route:#/bankrec	كيف اطابق كشف البنك
+route:#/recurring	عندي ايجار شهري افوتره للعميل كل شهر لحاله
+route:#/transfers	ابي انقل بضاعه من المستودع للفرع
+route:#/sales	العميل رجع البضاعه كيف اسوي اشعار دائن
+route:#/projects	كيف افتح مشروع واحط له ميزانيه
+route:#/quotes	كيف اسوي عرض سعر للعميل
+route:#/parties/customer	وين اضيف عميل جديد
+route:#/crm	اليوم اتصل علي صاحب مؤسسه يسأل عن اسعارنا ولسا ما قرر، ابغى اسجله عشان اتابعه بعدين وما انساه، فين احطه
+route:#/sales	ابغا اطلع فاتوره ضريبيه لشركه
+route:#/fieldreps	وصلت عند العميل كيف اسجل الزياره
+route:#/attendance	كيف ابصم حضور من الجوال
+route:#/sign	فيه عقد لازم اوقعه وين القاه
+route:#/guide	انا فاتح محل قطع غيار جديد ودخلت النظام اول مره وما ادري من وين ابدا، ابي ارتب بيانات المحل وبعدين الموظفين وبعدين البضاعه، دلني
+route:#/kiosks	عندنا عمال نظافه ما عندهم جوالات ذكيه ونبي نسجل حضورهم عند باب المبنى على تابلت واحد، كيف نسويها بدون جهاز بصمه؟
+out	وش احسن مطعم كبسه بالرياض
+out	مين فاز بمباراة الهلال والنصر
+out	كيف الجو بكرا في ابها
+out	وش علاج الصداع النصفي
+out	كيف اسوي كيكة الشوكولاته
+out	ترجم لي رساله لصديقتي بالفرنسي
+out	عايز افضل موبايل ارخص من ٢٠٠٠
+out	what is the capital of Australia
+out	حل لي واجب الرياضيات تكامل
+out	شلون اجدد جوازي الشخصي وانا مو موظف اجنبي
+out	متى ينزل حساب المواطن
+out	كم رسوم تجديد رخصة السواقه
+out	اقترح لي اسم لولدي
+out	وين القى فيلا للايجار بحي الياسمين
+out	سيارتي تطلع صوت من المكينه وش السبب
+out	shlon a7jez tayara le dubai
+fact:probation	يا خوي مديري يبي يمدد تجربتي لين ٨ شهور يصير؟
+fact:eos-probation	لو فنشوني وانا بالتجربة لي تعويض او نهاية خدمه؟
+fact:probation-twice	اشتغلت عندهم قبل وخلصت تجربتي ومشيت، والحين رجعوني ويبون يحطوني تجربه من جديد، ممكن مرتين في نفس الشركه؟
+fact:contract-written	العقد ماهو مكتوب اصلا ، هل لي حقوق
+fact:contract-what	ابغى اعرف ايش لازم ينكتب في عقد الشغل
+fact:contract-expat	انا مصري وعقدي مافيهوش مدة، يبقى مفتوح ولا ايه؟
+fact:contract-lapsed	انا سعودي من حايل، عقدي كان لمدة سنه وخلص من شهرين وانا لسا بداوم عادي وما حدا حكى معي بشي، شو وضعي هلا
+fact:contract-convert	كم مره يتجدد العقد قبل ما يصير مفتوح للسعودي
+fact:transfer	انا ساكن مع اهلي في جدة وصاحب العمل يبغى ينقلني على طول لفرع تبوك بدون ما اوافق، هل من حقه يسوي كذا
+fact:other-work	يقدرون يكلفوني بشغل ثاني غير اللي بالعقد؟
+fact:wage-basis	راتبي شهري ويبغون يحولوني بالساعه، يصير؟
+fact:work-for-other	اكفيلي يبي يخليني اشتغل عند واحد ثاني
+fact:fees-expat	مين يدفع رسوم الاقامه ورخصة العمل انا ولا الشركه
+fact:profession	مهنتي في رخصة العمل محاسب ومشغلني سواق، نظامي؟
+fact:noncompete	شرط عدم المنافسه كم اقصى مدته
+fact:hr-ramadan	ساعات الدوام في رمضان كم
+fact:hr-break	الشركه مشغلتنا ٧ ساعات ورا بعض بلا بريك، عادي؟
+fact:hr-friday	يقدر المدير يغير يوم راحتي من الجمعه لي الاحد
+fact:hr-hours	What is the maximum working hours per week in Saudi?
+fact:lv-marriage	كم يوم اجازه الزواج يا رشيد
+fact:lv-newborn	زوجتي ولدت امس كم لي اجازه
+fact:lv-death	توفي اخوي الله يرحمه كم يوم لي
+fact:lv-death	how many days off if my father dies
+fact:lv-hajj	ابي اجازه حج وانا ليا سنه وحده بس بالشركه
+fact:lv-exam	عندي اختبارات جامعه وهي سنه معاده، الاجازه براتب؟
+fact:lv-unpaid	عندي ظرف عائلي واتفقت مع المدير على اجازه بدون راتب لمدة شهرين كامله، ابغى اعرف ايش يصير لعقدي خلالها
+fact:lv-cash	ابغى فلوس بدل اجازتي السنويه وانا مستمر بالشغل
+fact:lv-carry	المدير كل مره ياجل اجازتي، لمتى يقدر؟
+fact:lv-when	لازم يبلغوني قبل اجازتي بكم يوم
+fact:lv-sick-fire	ممكن يفصلوني عشان مريض من اسبوعين؟
+fact:lv-maternity	انا ممرضه مصريه وشغاله في جازان وقربت اولد وعايزه ارتب اموري، اجازة الولادة كام اسبوع بالظبط
+fact:lv-nurse	رجعت من الوضع، لي وقت ارضع ولدي؟ وينخصم من راتبي؟
+fact:lv-iddah	زوجي توفي وانا موظفه مسلمه كم اجازة العده
+fact:minors	ابن اختي عمره ١٤ يقدر يتوظف عندنا بالمحل؟
+fact:minors-hours	كم ساعة يشتغل اللي عمره ١٦ سنه
+fact:nursery	عندنا ٦٠ موظفه، لازم نوفر حضانه؟
+fact:penalties	وش الجزاءات اللي تقدر الشركه توقعها علي
+fact:fine-max	خصموا علي غرامه اسبوع كامل على غلطه وحده
+fact:viol-expire	عاقبوني على مخالفه من ٤ شهور توهم يكلموني عنها
+fact:investigate	وقعوا علي جزاء من غير ما يسمعوني ولا تحقيق
+fact:leave-81	يا رشيد مديري صار له فتره يهينني وامس شتمني قدام الزملاء والعملا، اقدر اترك الشغل بدون اشعار واخذ حقوقي كلها؟
+fact:notice	كم مده الاشعار لو انا اللي بستقيل وعقدي مفتوح وراتبي شهري
+fact:notice	انا عامل يوميه وعقدي مفتوح ويبون ينهونه، كم المهله
+fact:notice-jobday	خلال مهلة الاشعار ابغى ادور شغل، لي وقت؟
+fact:employer-death	صاحب المؤسسه مات، عقدي ينتهي؟
+fact:service-cert	طلبت شهادة خبره وقالوا ادفع ٢٠٠ ريال
+fact:settlement-time	استقلت ومتى لازم يعطوني مستحقاتي
+fact:waiver	وقعت مخالصه اتنازل فيها عن حقوقي وانا لسا على راس العمل
+fact:excluded	العامله المنزليه يطبق عليها نظام العمل؟
+fact:pay-delay	يا شيخ انا سوداني اشتغلت في مستودع في الدمام ٣ سنين، وصار لي شهرين المدير يخصم من راتبي ومرات يتاخر بالصرف وما وقعت على اي ورقه، ايش اسوي؟
+fact:ded-damage	السلام عليكم، عندي محل صغير وموظف كسر جهاز غالي باهماله، ابغى اعرف كم اقدر اخصم من راتبه كل شهر عشان اصلحه
+fact:gosi-expat	غير السعودي ينخصم من راتبه تامينات؟
+fact:gosi-base	التامينات تنحسب على الراتب كله ولا الاساسي بس
+fact:gosi-base	ايش الحد الاعلى للراتب الخاضع للتامينات
+fact:vat-register	امتى لازم اسجل محلي في ضريبة القيمه المضافه
+fact:vat-register	مبيعاتي ٢٠٠ الف بالسنه، ينفع اسجل بالضريبه اختياري؟
+fact:einv-simple	فاتوره مبسطه للزبون متى لازم ترتفع لمنصة فاتوره
+fact:wps-when	مهلة رفع ملف حماية الاجور في مدد كم يوم
+fact:nit-half	سعودي راتبه ٣٥٠٠ يحسب كم في نطاقات هذي الايام
+fact:nit-new	يقولون قاعدة نطاقات بتتغير في ٢٠٢٧، وش التغيير
+fact:pen-refuse	إذا رفض الموظف يوقع على استلام قرار الجزاء وش نسوي
+fact:repeat-pen	خالفت قبل سنه ورجعت كررتها امس، يقدرون يشددون العقوبه؟
+calc:eos	كم اجر الاضافي لي ٥ ساعات
+fact:ded-court	علي حكم تنفيذ دين وراتبي ٨٠٠٠ كم ينخصم كل شهر على الاكثر
+fact:injury	عامل اتصاب في الشغل وتعالج ٩٠ يوم ومرتبه ٣٠٠٠، ياخد كام
+price:all	what's the yearly price of the Asas plan?
+price:all	how much is the Numow plan per month?
+price:all	ريادة كم سعرها لو دفعت سنوي مره وحده
+price:all	عندي ٣٥ موظف واخترت اساس شهري، كم ادفع
+price:all	شركتنا ٨٠ موظف ونبي باقة نمو وندفع السنه كامله
+price:all	احنا ٢٠٠ موظف على ريادة، الشهر يطلع كام
+price:all	عندنا ٦٠ موظف تنفع باقة اساس؟
+price:all	مجموعة فيها ٦٠٠ موظف، كم مؤسسات بالشهر
+price:all	نحنا ٤٥٠ موظف، ايهما ارخص ريادة ولا مؤسسات
+price:all	kam el se3r law 3andy 100 mowazaf fi numow shahri?
+price:all	الباقة اللي فيها المشاريع ايش هي وبكم
+price:all	بغيت المخزون ونقطة البيع، ارخص باقه تشملها؟
+fact:trial	كم يوم التجربه المجانيه وهل لازم بطاقه
+fact:trial	خلصت ال١٤ يوم وما اعتمدت اي مسير رواتب لسه، تنقفل؟
+fact:sub-refund	دفعت من ٣ ايام وما استخدمته ابغى فلوسي
+fact:sub-refund	اشتركت سنوي من ٥ شهور وابغى الغي من نفسي، ترجعون لي الباقي؟
+fact:sub-renew-auto	هو الاشتراك بيتجدد لوحده ويسحب من الفيزا؟
+fact:sub-expire	انا صاحب ورشه في نجران ومشترك سنوي عندكم وممكن اتاخر في التجديد كم شهر، اذا انتهى وما جددت تروح بياناتي؟
+fact:sub-late	تاخرت عن دفع القسط الشهري وش يصير
+fact:sub-how	كيف ادفع؟ فيه مدى ولا تحويل
+fact:sub-multi	عندي ٣ شركات، اشتراك واحد يكفي ولا كل وحده لحالها
+fact:sub-invite	اذا دعوت محل صاحبي واشترك وش استفيد
+price:all	ابغا اعرف شي قبل ما نشترك: احنا مطعم في المدينه عندنا ٤٥ موظف ونبي رواتب وفواتير ضريبيه مربوطه بفاتوره، اي باقه وكم بالسنه؟
+fact:notice	كم مهلة الإشعار
+fact:notice	كم مدة الاشعار لو استقلت
+fact:notice-fixed	كم مهلة الإشعار في العقد المحدد المدة
+fact:notice	انا اجري يومي كم مهلة الاشعار
+fact:notice-fixed	notice period for a fixed term contract
+fact:notice	صاحب العمل يبي ينهي عقدي الغير محدد كم يعطيني اشعار
+fact:saned-cond	انا مستقيل هل لي ساند
+fact:saned-cond	وش شروط ساند
+fact:saned-amt	كم يعطيني ساند
+fact:saned-amt	كم شهر يستمر ساند
+fact:saned-cond	فصلوني من الشغل كيف استحق ساند
+fact:gosi-saned	كم نسبة ساند
+fact:saned-cond	can I get SANED if I resign
+fact:gosi-saned	ساند
+fact:lv-maternity-pay	مين يدفع راتب اجازة الوضع
+fact:lv-maternity-pay	هل التامينات تعوض الشركه عن اجازة الامومه
+fact:lv-maternity-pay	غير سعوديه تاخذ تعويض الامومه من التامينات؟
+fact:retire	اذا بلغ الموظف 60 ينتهي عقده؟
+fact:retire	لو وصل الموظف ٦٠ سنه لازم نقاعده
+fact:resign-fixed	عقدي محدد باقي 5 شهور وابي استقيل وش علي
+fact:retire	كم سن التقاعد
+route:#/employees	كم راتب خالد
+fact:einv-waad	هل وعد يدعم الفوترة الالكترونية
+fact:sec-vuln	كيف ابلغ عن ثغره امنيه
+fact:einv-fine	كم غرامة عدم اصدار الفواتير الالكترونية
+fact:vat-register	متى يلزمني التسجيل بضريبة القيمة المضافة
+fact:vat-register	التسجيل الاختياري بالضريبه كم
+fact:wht	كم ضريبة الاستقطاع على النقل البري
+fact:nit-new	كم الحد الجديد للسعودي في نطاقات 2027
+fact:nit-new	كيف ينحسب العمل المرن في نطاقات ٢٠٢٧
+fact:lv-maternity	maternity leave
+fact:eos	نهايه الخدمه كيف احسبها
+fact:eos-resign	هل المستقيل له نهاية خدمة
+fact:leave-81	صاحب العمل ما يعطيني راتبي هل اترك العمل
+fact:eos-base	المكافأة على الراتب الأساسي ولا الإجمالي
+fact:notice	اشعار الاستقالة شهر ولا شهرين
+fact:gosi-expat	التأمينات على غير السعودي
+fact:einv-2	المرحلة الثانية من الفوترة الالكترونية
+fact:ot	كم لي على الساعات الزياده اللي اشتغلتها الشهر اللي راح
+fact:noncompete	Can my old company stop me from working for a competitor? The contract says 5 years
+fact:wps-when	كم معنا وقت نرفع ملف الرواتب على مدد
+fact:eos	ازاي احسب نهاية خدمة موظف ماشي
+route:#/settings	كيف اربط فواتيري مع فاتورة الهيئه
+fact:probation	ينفع اخلي الموظف تحت التجربه سنه كامله ولا لا
+fact:settlement-time	كم مدة صرف المخالصة
+fact:lv-sick	المرضيه كيف تنحسب بالسنه
+route:#/nitaqat	كيف اعرف نسبة السعوده عندنا
+route:#/tax	ابي ملخص ضريبة القيمه المضافه للربع
+route:#/payroll	من وين انزل ملف حماية الاجور عشان ارفعه بمدد
+route:#/payroll	وين انزل ملف حماية الاجور عشان ارفعه
+route:#/docs	كيف اعرف اقامات مين بتخلص قريب
+fact:lv-cash	بيع الاجازة السنوية
+fact:plan-what	هل المشاريع موجودة في باقة اساس
+route:#/payroll	وين اصدر ملف حماية الاجور
+route:#/employees	كيف اسوي زيادة رواتب جماعية
+fact:gosi	كم ينخصم من راتبي تامينات
+route:#/requests	يا واد انا سواق التوصيل، امس الكرت حق البنزين ما اشتغل والمدير قلي عبي من جيبك وبعدين نرجعلك، عبيت ب 120 ومعايا الفاتورة. فين ارفعها دحين عشان ترجعلي فلوسي
+fact:settlement-time	قدمت استقالتي وخلصت متى ينزلون لي مستحقاتي
+route:#/requests	عبيت بنزين لسيارة الشركة من جيبي ودفعت 180 ومعي الفاتورة، كيف ارفعها عشان يرجعون لي المبلغ؟
+fact:nit-half	عندي ١٠ سعوديين كل واحد راتبه 3500 يحسبون كم بالتوطين
+fact:gosi-expat	How much GOSI does the employer pay for a non-Saudi?
+route:#/payroll	وين اطلع ملف حماية الاجور
+route:#/payroll	اطلع ملف حماية الاجور من وين
