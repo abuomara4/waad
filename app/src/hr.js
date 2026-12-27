@@ -1187,7 +1187,7 @@ VIEWS['#/settings'] = async page => {
          : ''}
      <div id="demoerr"></div></div>` : ''}
    ${has('owner') ? `<div class="card"><h2>${esc(tr('تصدير بيانات المنشأة'))}</h2><p class="muted small">${esc(tr('نسخة كاملة من كل بيانات منشأتك لحفظها لديك أو نقلها. للمالك فقط، ويُسجَّل كل تصدير في سجل التدقيق.'))}</p>
-     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="exx">${esc(tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'))}</button><button type="button" class="btn" id="exj">${esc((xT('ملف JSON كامل (مع المرفقات)', 'Full JSON file (with attachments)')))}</button></div><div id="exerr"></div></div>` : ''}
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="exx">${esc(tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'))}</button><button type="button" class="btn" id="exj">${esc((xT('ملف JSON كامل (مع المرفقات)', 'Full JSON file (with attachments)')))}</button></div><div id="exprog" hidden></div><div id="exerr"></div></div>` : ''}
 `;
   if ($('#cf', page)) $('#cf', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
     try { await busy($('#cb', page), async () => { const pe = profileErr(f, false); if (pe) throw new Error(pe); await db.upd('companies', { id: 'eq.' + S.cid }, Object.assign({ name: f.name, name_en: blank((f.name_en || '').trim()), vat_no: blank(f.vat_no), cr_no: blank(f.cr_no), unified_no: blank(f.unified_no), mhrsd_no: blank(f.mhrsd_no), gosi_no: blank(f.gosi_no),
@@ -1235,7 +1235,7 @@ VIEWS['#/settings'] = async page => {
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}"${+x.amount < 0 ? ' data-cr="1"' : ''}>${esc(tr('طباعة'))}</button>` }], inv);
     $$('[data-winv]', el).forEach(b => b.onclick = () => waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message))); });
   if ($('#ccb', page)) $('#ccb', page).onclick = () => companyCodeBox(false);
-  ['exx', 'exj'].forEach(k => { const b = $('#' + k, page); if (b) b.onclick = async () => { try { await busy(b, () => exportCompany(k === 'exj')); } catch (er) { showErr($('#exerr', page), er); } }; });
+  ['exx', 'exj'].forEach(k => { const b = $('#' + k, page); if (b) b.onclick = async () => { const bs = ['#exx', '#exj'].map(x => $(x, page)); $('#exerr', page).innerHTML = ''; bs.forEach(x => { x.disabled = true; }); try { await exportCompany(k === 'exj'); } catch (er) { expSay($('#exprog', page)).stop('own:' + S.cid + S.session.user.id); showErr($('#exerr', page), er); } finally { bs.forEach(x => { x.disabled = false; }); } }; });
   if ($('#cibn', page)) $('#cibn', page).oninput = e => { $('#cibk', page).textContent = ibanBank(e.target.value); };
   if ($('#democlear', page)) $('#democlear', page).onclick = () => modal(tr('مسح البيانات التجريبية'),
     `<p>${esc(tr('سيُحذف كل ما في أقسام الموظفين والعملاء والحملات والمشاريع. هذا الإجراء لا يمكن التراجع عنه.'))}</p>`,
@@ -1245,15 +1245,15 @@ VIEWS['#/settings'] = async page => {
 
 /* ===== full company export (owner): Excel without attachments, or complete JSON ===== */
 async function exportCompany(json) {
-  const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), base = 'waad-' + (S.company.code || 'company') + '-' + today();
+  const say = expSay($('#exprog')), base = 'waad-' + (S.company.code || 'company') + '-' + today(), name = S.company.name, d = await exportFetch('own:' + S.cid + S.session.user.id, () => db.rpc('company_export_start', { p_company: S.cid, p_files: true }), say.rows); say.pack();
   // the complete JSON carries the attachments too: files moved to storage (0198) have only a path in their row, so their bytes are
   // fetched and put back as base64 (security review WAD-27: the JSON copy had none of them); a file that cannot be read is named
   if (json) { for (const [t, rows] of Object.entries(d.tables || d)) if (Array.isArray(rows)) for (const r of rows) if (r && r.path && !r.data && 'file_name' in r) {
       try { const u = (await fileBytes(t, r.id, r)).u; let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); r.data = btoa(b); }
       catch (e) { r.data_missing = true; } }
-    anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
-  else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
-  toast(tr('تم التصدير'));
+    anSave(exportJson(d), base + '.json'); }
+  else anSave(await exportZip(d, name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
+  say.end(); toast(tr('تم التصدير'));
 }
 
 /* ===== Nitaqat (Saudization) estimate: weights by registered wage; band thresholds entered by HR from Qiwa ===== */

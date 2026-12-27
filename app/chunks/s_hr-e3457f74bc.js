@@ -813,15 +813,15 @@ modal(tr('إيقاف وحدة الفرع'), `<p>${esc(tr('تُرسل فواتي�
 ok: 'إيقاف', onOk: async () => { await db.rpc('zatca_unit_off', { p_company: S.cid, p_branch: b.id }); toast(tr('تم الحفظ')); route(); } }); });
 }
 async function exportCompany(json) {
-const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), base = 'waad-' + (S.company.code || 'company') + '-' + today();
+const say = expSay($('#exprog')), base = 'waad-' + (S.company.code || 'company') + '-' + today(), name = S.company.name, d = await exportFetch('own:' + S.cid + S.session.user.id, () => db.rpc('company_export_start', { p_company: S.cid, p_files: true }), say.rows); say.pack();
 
 
 if (json) { for (const [t, rows] of Object.entries(d.tables || d)) if (Array.isArray(rows)) for (const r of rows) if (r && r.path && !r.data && 'file_name' in r) {
 try { const u = (await fileBytes(t, r.id, r)).u; let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); r.data = btoa(b); }
 catch (e) { r.data_missing = true; } }
-anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
-else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
-toast(tr('تم التصدير'));
+anSave(exportJson(d), base + '.json'); }
+else anSave(await exportZip(d, name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
+say.end(); toast(tr('تم التصدير'));
 }
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 const nitTabs = cur => `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${[['now', 'النسبة الحالية وماذا لو'], ['plan', 'المتوسط على 26 أسبوعا والخطط']].map(([k, t]) => `<a href="#/nitaqat${k === 'now' ? '' : '?t=' + k}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;

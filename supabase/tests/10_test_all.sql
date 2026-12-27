@@ -3329,6 +3329,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1
 select public.platform_company_export(:'cid', '', true) as aexp \gset
 select t.err($$select public.platform_company_export('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent: one approval allows one export only');
 select t.ok((select status = 'used' and used_at is not null from public.platform_export_requests(:'cid') where id = :'xreq1'), 'export consent: the approval is marked used');
+select t.err($$select public.platform_export_start('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent (0390): the copy in parts asks for the same approval');
 select public.platform_export_request(:'cid', 'طلب سيرفضه المالك') as xreq2 \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -30143,6 +30144,160 @@ do $$ declare r text; n int := 0; bad text := ''; begin
   perform t.ok(n > 500 and bad = '', 'search (0389): every list of records can be asked (' || n || ') ' || left(bad, 300)); end $$;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 -- ===== 0389 END =====
+
+-- ===== 0390 START: the full copy of a company's data in parts, the same rows as before (every company of this suite that has an owner and most to tell) =====
+reset role; select set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+create temp table ex90(who text, t text, m text);
+-- the function as it stood before 0390 (0270 with 0307, 0358, 0361, 0362), only its rows are written down instead of being copied into one answer
+CREATE OR REPLACE FUNCTION pg_temp.export_old(p_company uuid, p_files boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  f jsonb := jsonb_build_object('companies', format('id = %L', p_company));   -- table → where clause
+  skip text[] := array['client_errors', 'doc_sequences', 'platform_admins', 'platform_settings', 'zatca_secrets', 'zatca_unit_secrets', 'portal_links', 'company_exports_log', 'company_deletions',
+                       'recruit_mailbox_secrets', 'support_mailbox_secrets', 'store_link_secrets', 'store_link_starts', 'export_file_grants', 'mail_outbox', 'file_trash', 'file_sweep_key', 'face_templates', 'face_consents', 'att_photo_free', 'export_starts'];
+  t record; fk record; pass int; added boolean; res jsonb := '{}'; rows jsonb; wall text; k7 int; held jsonb := '{}'; strip text[]; n int := 0; tot int := 0; names text[] := '{}';
+begin
+  for t in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'company_id' and not a.attisdropped
+              and c.relname <> all(skip) loop
+    f := f || jsonb_build_object(t.relname, format('company_id = %L', p_company));
+  end loop;
+  for pass in 1..4 loop
+    added := false;
+    for fk in select distinct on (c.relname) c.relname child, a.attname col, p.relname parent, pa.attname pcol
+                from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_class p on p.oid = k.confrelid
+                join pg_attribute a on a.attrelid = c.oid and a.attnum = k.conkey[1]
+                join pg_attribute pa on pa.attrelid = p.oid and pa.attnum = k.confkey[1]
+               where k.contype = 'f' and cardinality(k.conkey) = 1 and c.relnamespace = 'public'::regnamespace and p.relnamespace = 'public'::regnamespace
+                 and f ? p.relname and not f ? c.relname and c.relname <> all(skip)
+               order by c.relname, k.conname loop
+      f := f || jsonb_build_object(fk.child, format('%I in (select %I from public.%I where %s)', fk.col, fk.pcol, fk.parent, f->>fk.parent));
+      added := true;
+    end loop;
+    exit when not added;
+  end loop;
+  for t in select key tbl, value #>> '{}' cond from jsonb_each(f) order by key loop
+    wall := public.export_wall(t.tbl, p_company);
+    if wall is not null then
+      execute format('select count(*) from public.%I x where %s and not coalesce((%s), false)', t.tbl, t.cond, wall) into k7;
+      if k7 > 0 then held := held || jsonb_build_object(t.tbl, k7); end if;
+      t.cond := t.cond || ' and (' || wall || ')';
+    end if;
+    strip := array(
+      select a.attname::text from pg_attribute a where a.attrelid = ('public.' || quote_ident(t.tbl))::regclass and a.attnum > 0 and not a.attisdropped
+         and (public.export_secret_col(t.tbl, a.attname)
+              or (t.tbl in ('attendance', 'att_face_refs') and a.attname in ('in_photo', 'out_photo', 'photo') and exists(select 1 from public.face_reviewers fr where fr.company_id = p_company))
+              or (not p_files and ((a.attname = 'data' and a.atttypid = 'text'::regtype) or (t.tbl = 'companies' and a.attname = 'logo')))));
+    -- an audit entry keeps a row of another table: its keys are judged by that table (an invitation's code)
+    execute format('select coalesce(jsonb_agg(public.export_scrub(to_jsonb(x) - %L::text[]%s)), ''[]'') from public.%I x where %s', strip,
+                   case when t.tbl = 'audit_log' then ' || jsonb_build_object(''data'', public.audit_shown(x.entity, public.export_scrub(x.data, x.entity)))' else '' end, t.tbl, t.cond) into rows;
+    n := n + 1; tot := tot + jsonb_array_length(rows);
+    insert into ex90(who, t, m) select 'old', t.tbl, md5(r::text) from jsonb_array_elements(rows) r; names := names || t.tbl;
+  end loop;
+  return jsonb_build_object('company_id', p_company, 'exported_at', now(), 'with_files', p_files, 'tables', to_jsonb(names), 'withheld', held, 'n_tables', n, 'n_rows', tot);
+end $function$;
+-- the copy read to its end, place by place
+create function pg_temp.parts90(p_start uuid) returns jsonb language plpgsql as $$
+declare x jsonb; at int := 1; aft jsonb; h jsonb := '{}'; k text; v text; n int := 0; mx numeric := 0; t0 timestamptz;
+begin
+  loop
+    t0 := clock_timestamp(); x := public.company_export_part(p_start, at, aft); n := n + 1; mx := greatest(mx, extract(epoch from clock_timestamp() - t0));
+    insert into ex90(who, t, m) select 'part', q->>0, md5(r::text) from jsonb_array_elements(x->'parts') q, jsonb_array_elements(q->1) r;
+    for k, v in select * from jsonb_each_text(x->'withheld') loop h := h || jsonb_build_object(k, coalesce((h->>k)::int, 0) + v::int); end loop;
+    exit when x->'next' = 'null'::jsonb or n > 2000; at := (x->'next'->>'at')::int; aft := nullif(x->'next'->'after', 'null'::jsonb);
+  end loop;
+  return jsonb_build_object('held', h, 'n', n, 'max', mx);
+end $$;
+create temp table co90 as select c.id c, m.user_id u, (select count(*) from public.audit_log a where a.company_id = c.id) n from public.companies c join public.members m on m.company_id = c.id and m.role = 'owner';
+create temp table am90(c uuid, files boolean, bad text, held text, n int, mx numeric, rows bigint);
+do $$ declare r record; a jsonb; b jsonb; s jsonb; p jsonb; f boolean; begin
+  for r in select * from co90 where n > 0 and (c in (select company_id from public.legal_cases where confidential) or c in (select company_id from public.wb_cases) or c in (select company_id from public.face_reviewers) or c in (select company_id from public.chat_channels where kind = 'dm')
+      or c in (select c from co90 order by n desc limit 4)) order by n desc limit 12 loop
+    perform set_config('request.jwt.claim.sub', r.u::text, true);
+    foreach f in array array[true, false] loop
+      delete from ex90 where true;
+      a := pg_temp.export_old(r.c, f); b := public.company_export_data(r.c, f); s := public.export_begin(r.c, f, 'owner');
+      insert into ex90(who, t, m) select 'new', e.key, md5(q::text) from jsonb_each(b->'tables') e, jsonb_array_elements(e.value) q;
+      p := pg_temp.parts90((s->>'start')::uuid);
+      insert into am90 select r.c, f, coalesce((select string_agg(distinct z.t, ',') from (select t, m, count(*) filter (where who = 'old') o, count(*) filter (where who = 'new') w, count(*) filter (where who = 'part') g from ex90 group by 1, 2) z where z.o <> z.w or z.w <> z.g), '')
+          || case when (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(a->'tables') k) or (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(s->'tables') k) then ' tables' else '' end
+          || case when (a->'withheld') <> (b->'withheld') or (b->'withheld') <> (p->'held') then ' withheld' else '' end || case when (a->>'n_rows') <> (b->>'n_rows') then ' count' else '' end,
+        (a->'withheld')::text, (p->>'n')::int, (p->>'max')::numeric, (a->>'n_rows')::bigint;
+    end loop; end loop; end $$;
+select t.ok((select count(*) >= 8 and bool_and(bad = '') from am90), 'export (0390): the copy as it was, in one call and in parts hold the same rows of every table, with and without the files', (select string_agg(c || ' ' || files || ': ' || bad, '; ') from am90 where bad <> ''));
+select t.ok((select count(*) filter (where held <> '{}') >= 2 and bool_and(mx < 6) from am90), 'export (0390): with the walls (legal, reports of violations) and their counts, each part short', (select string_agg(held || ' ' || round(mx, 1), '; ') from am90));
+
+-- a long table is read by looks and nothing is lost or twice; a table hanging on another, a key of two columns, a long number
+insert into auth.users(id, email) select md5('c90' || k)::uuid, k || '@c90.test' from unnest(array['own','adm','two','out']) k;
+create function pg_temp.as90(k text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('c90' || k)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) $$;
+select pg_temp.as90('own') \g /dev/null
+select public.create_company('التصدير 390', '300000000039013', '1010039001') as c90 \gset
+select pg_temp.as90('out') \g /dev/null
+select public.create_company('غريبة 390', '300000000039023', '1010039002') as x90 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c90', :'x90');
+insert into public.members(company_id, user_id, role) values (:'c90', md5('c90adm')::uuid, 'admin'), (:'c90', md5('c90two')::uuid, 'owner');
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data, at) select case when g % 3 = 0 then :'x90' else :'c90' end::uuid, null, 'update', 'parties', g::text, jsonb_build_object('n', g, 'token', 'سر390', 'deep', jsonb_build_object('api_token', 'سر390', 'ok', 1)), now() - make_interval(secs => g / 7) from generate_series(1, 9000) g;
+insert into public.invites(company_id, email, role, code) values (:'c90', 'i@c90.test', 'employee', 'INVITE390X') on conflict do nothing;
+set role authenticated; select pg_temp.as90('own') \g /dev/null
+select public.company_export_start(:'c90', true) as s90 \gset
+select t.ok((select count(*) = 1 from public.audit_log where company_id = :'c90' and action = 'export' and (data->>'parts')::boolean) and (select count(*) = 1 from public.access_log where company_id = :'c90' and kind = 'export'), 'export (0390): the start is written down once, in the change log and the access log');
+reset role; delete from ex90 where true; grant insert, select on ex90 to authenticated; set role authenticated;
+select pg_temp.parts90((:'s90'::jsonb->>'start')::uuid) as p90 \gset
+reset role;
+select t.ok((select count(*) filter (where t = 'audit_log') >= 6000 and count(*) filter (where t = 'audit_log') = count(distinct m) filter (where t = 'audit_log') from ex90) and (:'p90'::jsonb->>'n')::int > 1, 'export (0390): a long log in several looks, each line once', :'p90');
+set role authenticated; create temp table txt90 as select x::text v from (select public.company_export_part((:'s90'::jsonb->>'start')::uuid, g) x from generate_series(1, 1100, 60) g) z; reset role;
+select t.ok((select count(*) > 10 and not bool_or(v ~ 'سر390|INVITE390X') and not bool_or(v like '%' || :'x90' || '%') from txt90), 'export (0390): no part carries a secret word or another company');
+set role authenticated;
+select t.ok((select public.company_export_part((:'s90'::jsonb->>'start')::uuid, 60)->'parts'->0 = public.company_export_part((:'s90'::jsonb->>'start')::uuid, 60)->'parts'->0), 'export (0390): the same part may be asked for again');
+select t.err(format('select public.company_export_part(%L, 1, %L)', :'s90'::jsonb->>'start', '["1","2","3","4"]'), 'الموضع غير صحيح', 'export (0390): a made-up place is refused'); select t.ok((select x->'next' = 'null' and x->'parts' = '[]' from public.company_export_part((:'s90'::jsonb->>'start')::uuid, 999999) x), 'export (0390): past the end there is nothing');
+-- who may
+select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), '42501', 'export (0390): the start of one person serves nobody else: ' || w) from unnest(array['two','adm','out']) w cross join lateral (select pg_temp.as90(w)) s;
+select pg_temp.as90('own') \g /dev/null
+select t.err('select public.company_export_part(gen_random_uuid())', '42501', 'export (0390): no part without a start'); select t.err('select public.company_export_part(null)', '42501', 'export (0390): nor with none');
+select t.err(format('select public.company_export_start(%L)', :'c90'), 'لمالك المنشأة فقط', 'export (0390): started by the owner only: ' || w) from unnest(array['adm','out']) w cross join lateral (select pg_temp.as90(w)) s;
+select t.err('select * from public.export_starts', 'permission denied', 'export (0390): the starts are not read'); select t.err(format('select public.export_begin(%L, true, %L)', :'c90', 'owner'), 'permission denied', 'export (0390): nor made past the check'); select t.err(format('select public.export_plan(%L)', :'c90'), 'permission denied', 'export (0390): nor the plan');
+select t.err(format('select public.platform_export_start(%L, %L)', :'c90', 'x'), '42501|غير مصرح', 'export (0390): the platform''s way is the platform''s');
+reset role; set role anon; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'permission denied', 'export (0390): nobody without signing in'); reset role;
+-- the right is asked for at every part, and the start ends
+select pg_temp.as90('own') \g /dev/null
+update public.members set role = 'admin' where company_id = :'c90' and user_id = md5('c90own')::uuid;
+set role authenticated; select t.err(format('select public.company_export_part(%L, 200)', :'s90'::jsonb->>'start'), 'لمالك المنشأة فقط', 'export (0390): an owner no more, the next part is refused'); reset role;
+update public.members set role = 'owner' where company_id = :'c90' and user_id = md5('c90own')::uuid;
+update public.export_starts set expires_at = now() - interval '1 second' where id = (:'s90'::jsonb->>'start')::uuid;
+set role authenticated; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'انتهت مهلة', 'export (0390): an expired start is refused');
+-- five an hour, both ways counted together
+select count(*) from (select public.company_export_start(:'c90') from generate_series(1, 3)) z \g /dev/null
+select public.company_export(:'c90') is not null as y90 \gset
+select t.err(format('select public.company_export_start(%L)', :'c90'), 'انتظر ساعة', 'export (0390): at most five an hour, in parts or in one call'); select t.err(format('select public.company_export(%L)', :'c90'), 'انتظر ساعة', 'export (0390): the same count for the older way');
+reset role; select t.ok(not exists(select 1 from public.export_starts where id = (:'s90'::jsonb->>'start')::uuid), 'export (0390): an expired start is cleared away');
+-- the platform's own copy: with the owner's approval, once, written in the log that outlives the company
+set role authenticated; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false) \g /dev/null
+select public.platform_export_request(:'c90', 'طلبتَ نسختك بالهاتف') as q90 \gset
+select pg_temp.as90('two') \g /dev/null
+select public.export_request_decide(:'q90', true) \g /dev/null
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false) \g /dev/null
+select public.platform_export_start(:'c90', '', true) as w90 \gset
+select t.ok(:'w90'::jsonb->>'file_key' ~ '^[0-9a-f]{64}$' and :'w90'::jsonb->>'company_name' = 'التصدير 390' and jsonb_array_length(public.company_export_part((:'w90'::jsonb->>'start')::uuid)->'parts') > 0, 'export consent (0390): approved, the platform reads it in parts');
+select t.err(format('select public.platform_export_start(%L, %L)', :'c90', ''), 'لا توجد موافقة سارية', 'export consent (0390): one approval, one start');
+select t.ok((select status = 'used' from public.platform_export_requests(:'c90') where id = :'q90'), 'export consent (0390): the approval is marked used');
+select pg_temp.as90('two') \g /dev/null
+select t.err(format('select public.company_export_part(%L)', :'w90'::jsonb->>'start'), '42501', 'export consent (0390): the platform''s start does not serve the owner');
+reset role; select t.ok((select count(*) = 1 from public.company_exports_log where company_ref = :'c90' and with_files) and (select count(*) = 1 from public.audit_log where company_id = :'c90' and data->>'by' = 'waad' and action = 'export'), 'export consent (0390): in the exports log and the company''s change log');
+-- a company whose subscription ended still takes its data
+update public.company_subscriptions set status = 'active', sub_ends = public.riyadh_today() - 400 where company_id = :'x90';
+set role authenticated; select pg_temp.as90('out') \g /dev/null
+select t.ok((select jsonb_array_length(x->'tables') > 900 from public.company_export_start(:'x90', true) x), 'export (0390): also after the subscription ended');
+reset role;
+select t.ok(not exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'export_starts') and exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'audit_log'), 'export (0390): the starts are not part of the copy');
+select t.ok((select r.fast and r.pk = 'x.at, x.id' from public.export_row_sql('audit_log', :'c90', true) r) and (select r.fast and r.pk = 'x.id' from public.export_row_sql('chat_posts', :'c90', true) r), 'export (0390): the change log and the chat are read by the company''s own index');
+select public.company_purge_do(:'x90', 'اختبار 390', false) \g /dev/null
+select t.ok(not exists(select 1 from public.export_starts where company_id = :'x90'), 'export (0390): the starts go with their company');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0390 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
