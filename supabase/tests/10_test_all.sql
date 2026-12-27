@@ -26715,6 +26715,10 @@ reset role;
 select t.ot81(:'e3', :'d81', 60, 60, 30);
 select public.payroll_line_recalc(:'rb81', :'e3');
 select t.ok((select overtime = 18.75 and late_deduction = 6.25 and day_hours = 8 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 'hour (0375): as before by default: a day ÷ 8');
+-- 0391: 3,000 x 3 minutes / 14,400 = 0.625 exactly: half a halala goes up, as everywhere else
+select t.ot81(:'e3', :'d81', 60, 60, 3); select public.payroll_line_recalc(:'rb81', :'e3');
+select t.eq((select late_deduction from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 0.63, 'late (0391): divided once, at the end');
+select t.ot81(:'e3', :'d81', 60, 60, 30); select public.payroll_line_recalc(:'rb81', :'e3');
 select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
 select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'مصرح|صلاحية|42501', 'hour (0375): the owner decides it, not HR');
 reset role; select set_config('request.jwt.claim.sub', :'o81', false); set role authenticated;
@@ -29788,7 +29792,7 @@ select t.ok((select x->'usual' = '["cs", "sales"]' or x->'usual' = '["sales"]' f
 select t.ok((select x->'usual' ? 'exec' from public.report_to_person(:'c96', pg_temp.u96('adm')) x) and (select x->'usual' = '[]' from public.report_to_person(:'c96', pg_temp.u96('a1')) x), 'reports to (0386): an admin sees everything, a salesman nothing');
 select public.report_to_save(:'c96', pg_temp.u96('hb'), '{"fin":["week","day"],"sales":["day","week"],"stock":["month"]}') \g /dev/null
 select t.ok((select sections = array['fin','sales','stock'] and kinds = array['day','week','month'] and active and sec_kinds = '{"fin":["day","week"],"sales":["day","week"],"stock":["month"]}' from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): finance daily and weekly, inventory monthly');
-select t.ok((select (x->>'total')::int = 1 and x->'rows'->0->'plan'->'stock' = '["month"]' and x->'rows'->0->>'name' = 'هبة المالية' from public.report_to_list(:'c96') x) and (select (x->>'total')::int = 1 from public.report_to_list(:'c96', 'هبه') x) and (select (x->>'total')::int = 0 and (x->>'all')::int = 1 from public.report_to_list(:'c96', 'سعيد') x)
+select t.ok((select (x->>'total')::int = 1 and x->'rows'->0->'plan'->'stock' = '["month"]' and x->'rows'->0->>'name' = 'هبة المالية' and x->'rows'->0 ? 'name_en' from public.report_to_list(:'c96') x) and (select (x->>'total')::int = 1 from public.report_to_list(:'c96', 'هبه') x) and (select (x->>'total')::int = 0 and (x->>'all')::int = 1 from public.report_to_list(:'c96', 'سعيد') x)
   and (select jsonb_array_length(x->'rows') = 0 from public.report_to_list(:'c96', null, 50) x), 'reports to (0386): the list, its search and its pages');
 select t.ok((select count(*) = 1 and bool_and(r->>'user_id' = pg_temp.u96('a1')::text) from jsonb_array_elements(public.report_to_pick(:'c96', 'امل')->'rows') r) and (select (x->>'total')::int = 8 from public.report_to_pick(:'c96') x), 'reports to (0386): anybody with an account can be chosen, the owner not among them', public.report_to_pick(:'c96')->>'total');
 select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{}'), 'إدارة واحدة', 'reports to (0386): nothing chosen, refused'); select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{"fin":[]}'), 'موعدا واحدا', 'reports to (0386): a department without a time, refused');
