@@ -8,12 +8,12 @@ const VW_END = { owner: 'أنهاه مالك المجموعة', date: 'انته�
 const vwScopes = s => (s || []).map(x => esc(tr((VW_SCOPE[x] || [x])[0]))).join('، ');
 const vwDay = t => t ? `<span class="num">${esc(saT(t).slice(0, 10))}</span>` : '—';
 function vwOpens(d) {
-  modal(tr('سجل الاطلاع') + ': ' + d.name, `<p class="muted small">${esc(tr('كل يوم فتح فيه بيانات المنشأة، ووقت أول فتح وآخره.'))}</p>${tbl([{ t: 'اليوم', h: o => `<span class="num">${esc(o.day)}</span>` },
+  modal(tr('سجل الاطلاع') + ': ' + uN(d.name), `<p class="muted small">${esc(tr('كل يوم فتح فيه بيانات المنشأة، ووقت أول فتح وآخره.'))}</p>${tbl([{ t: 'اليوم', h: o => `<span class="num">${esc(o.day)}</span>` },
     { t: 'أول فتح', h: o => `<span class="num">${esc(saT(o.first).slice(11, 16))}</span>` }, { t: 'آخر فتح', h: o => `<span class="num">${esc(saT(o.last).slice(11, 16))}</span>` }, { t: 'المرات', h: o => `<span class="num">${o.n}</span>` }], d.opens, { empty: 'لم يفتحها بعد', search: false, cards: false })}`);
 }
-const vwCols = co => [{ t: 'الشخص', h: d => `<b data-nt>${esc(d.name)}</b><div class="small muted">${esc(d.reason)}</div>` }, ...(co ? [{ t: 'المنشأة', h: d => `<span data-nt>${esc(d.company)}</span>` }] : []), { t: 'يطلع على', h: d => vwScopes(d.scopes) },
+const vwCols = co => [{ t: 'الشخص', h: d => `<b data-nt>${esc(d.name)}</b><div class="small muted">${esc(uN(d.reason))}</div>` }, ...(co ? [{ t: 'المنشأة', h: d => `<span data-nt>${esc(d.company)}</span>` }] : []), { t: 'يطلع على', h: d => vwScopes(d.scopes) },
   { t: 'من', h: d => vwDay(d.since) }, { t: 'حتى', h: d => d.until ? `<span class="num">${esc(d.until)}</span>` : esc(tr('مفتوح')) },
-  { t: 'آخر اطلاع', h: d => d.opens.length ? `<button type="button" class="btn sm" data-vwo="${d.id}" aria-label="${esc(tr('سجل الاطلاع') + ' ' + d.name)}"><span class="num">${esc(d.opens[0].day)}</span></button>` : esc(tr('لم يفتحها بعد')) },
+  { t: 'آخر اطلاع', h: d => d.opens.length ? `<button type="button" class="btn sm" data-vwo="${d.id}" aria-label="${esc(tr('سجل الاطلاع') + ' ' + uN(d.name))}"><span class="num">${esc(d.opens[0].day)}</span></button>` : esc(tr('لم يفتحها بعد')) },
   { t: 'الحالة', h: d => d.state ? `<span class="badge">${esc(tr(VW_END[d.state] || 'منتهٍ'))}</span>` : `<span class="badge ok">${esc(tr('فعّال'))}</span>` }];
 const vwWire = (box, rows) => $$('[data-vwo]', box).forEach(b => b.onclick = () => vwOpens(rows.find(d => d.id === b.dataset.vwo)));
 // the group's owner (branches.js groupCard)
@@ -36,7 +36,7 @@ async function vwNew(g, done) {
   const ppl = await db.rpc('group_delegate_people', { p_group: g.id });
   if (!ppl.length) return modal(tr('تفويض بالاطلاع'), `<p>${esc(tr('لا يوجد مستخدم آخر في منشآت المجموعة. أضف الشخص مستخدما في إحداها أولا، ثم فوّضه هنا.'))}</p>`);
   const d = modal(tr('تفويض بالاطلاع'), `<div class="fg">
-      ${field('الشخص', `<select name="u" required><option value="">${esc(tr('اختر'))}</option>${ppl.map(p => opt(p.user_id, p.name + (p.job ? ' · ' + p.job : '') + ' · ' + p.in_names, '')).join('')}</select>`, 'wide')}
+      ${field('الشخص', `<select name="u" required><option value="">${esc(tr('اختر'))}</option>${ppl.map(p => opt(p.user_id, uN(p.name) + (p.job ? ' · ' + uN(p.job) : '') + ' · ' + p.in_names, '')).join('')}</select>`, 'wide')}
       <fieldset class="wide" style="border:0;padding:0;margin:0"><legend class="small"><b>${esc(tr('المنشآت التي يطلع عليها'))}</b></legend><div id="vwco" class="vwscope"><p class="muted small">${esc(tr('اختر الشخص أولا'))}</p></div></fieldset>
       <fieldset class="wide" style="border:0;padding:0;margin:0"><legend class="small"><b>${esc(tr('ما يطلع عليه'))}</b></legend><div class="vwscope">${Object.entries(VW_SCOPE).map(([k, [t, x]]) => `<label><input type="checkbox" data-vws="${k}"><span><b>${esc(tr(t))}</b><br><span class="small muted">${esc(tr(x))}</span></span></label>`).join('')}</div></fieldset>
       ${field('ينتهي في (اختياري)', inp('until', '', `type="date" min="${today()}"`))}${field('السبب', inp('why', '', 'required minlength="3" maxlength="300"'), 'wide')}</div>
