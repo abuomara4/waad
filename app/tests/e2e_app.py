@@ -6634,6 +6634,7 @@ end $$;""")
     z97 = zip97.ZipFile(d97.value.path()); n97 = z97.namelist(); r97 = z97.read('اقرأني.txt').decode()
     ok(bad97['n'] == 2 and calls97.count('start') == 1 and len(calls97) >= 5, f'export (0390): read in parts, one start, a failed part asked again ({len(calls97)} calls)')
     ok(d97.value.suggested_filename.endswith('.zip') and 'أُخذت البيانات بين' in r97 and any(n.startswith('01 ') for n in n97) and any(n.endswith('ملف-390.txt') and z97.read(n) == b'Hello' for n in n97), 'export (0390): the ZIP as before, with the attachments, and between which two times')
+    ok('لم يُدرج في الملف حفاظا على الخصوصية' in r97 and 'بلاغا دون اسمه' in r97, 'export (0390): the file says what was left out and why')
     x97 = {w.title: w.max_row - 1 for n in n97 if n.endswith('.xlsx') for w in openpyxl.load_workbook(io97.BytesIO(z97.read(n))).worksheets}; e97 = int(sql(f"select count(*) from employees where company_id='{c97}'")); ok(x97.get('الموظفون') == e97 and e97 > 0, f'export (0390): every employee is in it ({e97})')
     ok(o97.evaluate("document.querySelector('#exprog').hidden && !document.querySelector('#exx').disabled"), 'export (0390): the progress goes when it is done')
     # it stops, says so, and the next press goes on without a new start
@@ -6643,7 +6644,17 @@ end $$;""")
     j97 = json.loads(open(d97.value.path(), encoding='utf-8').read()); a97 = [r['entity_id'] for r in j97['tables']['audit_log'] if str(r.get('entity_id')).startswith('n390-')]
     ok(calls97.count('start') == 1 and len(a97) == 30000 and len(set(a97)) == 30000 and a97 == sorted(a97, key=lambda x: int(x[5:])), f'export (0390): gone on from the same place: every line of a long log once, in its order ({len(a97)})')
     ok(j97['finished_at'] > j97['exported_at'] and len(j97['tables']) > 900 and 'export_starts' not in j97['tables'] and not o97.errors, 'export (0390): the JSON says between which times, no page errors ' + '; '.join(o97.errors)[:300])
-    o97.context.close()
+    ok(set(j97['left_out']) == {'ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'}, 'export (0390): in the JSON in every language of the system')
+    # the platform's own screen: asked, approved by the owner, read in parts, used once
+    t97 = new_page(b); signup(t97, 'team390@test.sa'); t97.wait_for_selector('#cf', timeout=45000); sqlx("update platform_settings set require_admin_mfa=false where true"); sqlx("insert into platform_admins(user_id, username, perms) select id, 'team390', array['export'] from auth.users where email='team390@test.sa' on conflict do nothing")
+    t97.goto(BASE + '/waad-admin.html#/company/' + c97); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); t97.fill('#dlg textarea[name=reason]', 'طلب المالك نسخته 390'); modal_ok(t97)
+    q97 = sql(f"select id from export_requests where company_id='{c97}' and status='pending'"); o97.evaluate(f"db.rpc('export_request_decide', {{ p_id: '{q97}', p_ok: true }})")
+    t97.reload(); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] select[name=fmt]'); l97 = []; t97.route('**/rpc/*export*', lambda r: (l97.append(r.request.url.split('/')[-1]), r.continue_()))
+    if os.environ.get('SHOTS97'): t97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'platform.png'))
+    with t97.expect_download(timeout=120000) as d97: t97.click('#mok')
+    z97 = zip97.ZipFile(d97.value.path()); ok('platform_export_start' in l97 and l97.count('company_export_part') >= 1 and any(n.endswith('ملف-390.txt') for n in z97.namelist()) and 'لم يُدرج في الملف' in z97.read('اقرأني.txt').decode(), f'export (0390): the platform screen reads it in parts, files included {l97}')
+    t97.wait_for_timeout(500); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); ok(sql(f"select count(*) from company_exports_log where company_ref='{c97}'") == '1' and not t97.errors, 'export (0390): the approval served once, written in the log ' + '; '.join(t97.errors)[:300])
+    t97.context.close(); o97.context.close()
     # ---------- 0390 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):

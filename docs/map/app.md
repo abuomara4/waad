@@ -523,7 +523,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **docs.js**: activeEmps, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readFile3, readFile5, readSheetFile, salaryFileDialog, saveWithFiles, updateEmployeesDialog, yesNo
 - **dpa_text.js**: dpaPrint
 - **engage.js**: annHome, annMailBatches, annMailUrl, annSend, annWaText, candidateMessage, candidateText, careersLinkDialog, careersToken, careersView, expenseInfo, feedbackAsk, feedbackBox, feedbackMine
-- **export_lib.js**: anSave, crc32, expB64, expPick, expSafe, expSay, exportFetch, exportJson, exportZip, fieldTitle, tablesXlsx, tblTitle, xlsxBook, zipStore
+- **export_lib.js**: anSave, crc32, expB64, expLeftN, expPick, expSafe, expSay, exportFetch, exportJson, exportZip, fieldTitle, tablesXlsx, tblTitle, xlsxBook, zipStore
 - **extras.js**: bulkApprove, dunDialog, dunText, listPriceFor, plApply, swapBadge, swapShift, swapsBox
 - **extras2.js**: grvBadge, grvThread, jdPrint, quoteLinkDialog, quotePublicView, quoteToken, rateSel, scoreCompare, scorecardDialog, stars, whtDialog, whtMonthView
 - **extras3.js**: kudosHome, loyaltyCard, posLoyalty, rdHour, reportEdit, reportRun, webhooksCard

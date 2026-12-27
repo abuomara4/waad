@@ -30148,6 +30148,8 @@ select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 -- ===== 0390 START: the full copy of a company's data in parts, the same rows as before (every company of this suite that has an owner and most to tell) =====
 reset role; select set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
 create temp table ex390(who text, t text, m text);
+-- the rows 0390 writes differently on purpose, tested by themselves below
+create function pg_temp.moved390(t text, r jsonb) returns boolean language sql immutable as $$ select t in ('grievances', 'grievance_messages', 'server_errors') or t = 'audit_log' and r->>'entity' in ('corr_items', 'corr_refs', 'exec_directives') $$;
 -- the function as it stood before 0390 (0270 with 0307, 0358, 0361, 0362), only its rows are written down instead of being copied into one answer
 CREATE OR REPLACE FUNCTION pg_temp.export_old(p_company uuid, p_files boolean)
  RETURNS jsonb
@@ -30196,7 +30198,7 @@ begin
     execute format('select coalesce(jsonb_agg(public.export_scrub(to_jsonb(x) - %L::text[]%s)), ''[]'') from public.%I x where %s', strip,
                    case when t.tbl = 'audit_log' then ' || jsonb_build_object(''data'', public.audit_shown(x.entity, public.export_scrub(x.data, x.entity)))' else '' end, t.tbl, t.cond) into rows;
     n := n + 1; tot := tot + jsonb_array_length(rows);
-    insert into ex390(who, t, m) select 'old', t.tbl, md5(r::text) from jsonb_array_elements(rows) r; names := names || t.tbl;
+    insert into ex390(who, t, m) select 'old', t.tbl, md5(r::text) from jsonb_array_elements(rows) r where not pg_temp.moved390(t.tbl, r); names := names || t.tbl;
   end loop;
   return jsonb_build_object('company_id', p_company, 'exported_at', now(), 'with_files', p_files, 'tables', to_jsonb(names), 'withheld', held, 'n_tables', n, 'n_rows', tot);
 end $function$;
@@ -30206,7 +30208,7 @@ declare x jsonb; at int := 1; aft jsonb; h jsonb := '{}'; k text; v text; n int 
 begin
   loop
     t0 := clock_timestamp(); x := public.company_export_part(p_start, at, aft); n := n + 1; mx := greatest(mx, extract(epoch from clock_timestamp() - t0));
-    insert into ex390(who, t, m) select 'part', q->>0, md5(r::text) from jsonb_array_elements(x->'parts') q, jsonb_array_elements(q->1) r;
+    insert into ex390(who, t, m) select 'part', q->>0, md5(r::text) from jsonb_array_elements(x->'parts') q, jsonb_array_elements(q->1) r where not pg_temp.moved390(q->>0, r);
     for k, v in select * from jsonb_each_text(x->'withheld') loop h := h || jsonb_build_object(k, coalesce((h->>k)::int, 0) + v::int); end loop;
     exit when x->'next' = 'null'::jsonb or n > 2000; at := (x->'next'->>'at')::int; aft := nullif(x->'next'->'after', 'null'::jsonb);
   end loop;
@@ -30221,7 +30223,7 @@ do $$ declare r record; a jsonb; b jsonb; s jsonb; p jsonb; f boolean; begin
     foreach f in array array[true, false] loop
       delete from ex390 where true;
       a := pg_temp.export_old(r.c, f); b := public.company_export_data(r.c, f); s := public.export_begin(r.c, f, 'owner');
-      insert into ex390(who, t, m) select 'new', e.key, md5(q::text) from jsonb_each(b->'tables') e, jsonb_array_elements(e.value) q;
+      insert into ex390(who, t, m) select 'new', e.key, md5(q::text) from jsonb_each(b->'tables') e, jsonb_array_elements(e.value) q where not pg_temp.moved390(e.key, q);
       p := pg_temp.parts390((s->>'start')::uuid);
       insert into am390 select r.c, f, coalesce((select string_agg(distinct z.t, ',') from (select t, m, count(*) filter (where who = 'old') o, count(*) filter (where who = 'new') w, count(*) filter (where who = 'part') g from ex390 group by 1, 2) z where z.o <> z.w or z.w <> z.g), '')
           || case when (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(a->'tables') k) or (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(s->'tables') k) then ' tables' else '' end
@@ -30311,7 +30313,7 @@ do $$ declare r record; v bigint; c uuid := (select company_id from public.emplo
 insert into public.team_msgs(company_id, kind, from_user, from_emp, from_name, to_emp, recipients, scope, subject, body) values (:'c90', 'msg', md5('c90adm')::uuid, :'e90', 'وليد', :'e90', array[:'e90']::uuid[], null, 'خاص390', 'لمديري فقط 390');
 insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'c90', 'in', 'IN-390-1', public.riyadh_today(), 'جهة', 'خطاب سري 390', 'confidential', 'open') returning id as ci90 \gset
 insert into public.corr_refs(company_id, item_id, from_user, from_name, to_user, to_name, note, status) values (:'c90', :'ci90', md5('c90adm')::uuid, 'مدير', md5('c90two')::uuid, 'مالك', 'توجيه سري 390', 'open');
-insert into public.exec_directives(company_id, no, issuer_emp, to_emp, subject, body, conf, status, due_on) values (:'c90', 'D-390', :'e90', :'e90', 'توجيه 390', 'أمر سري 390', 'confidential', 'open', public.riyadh_today() + 5);
+insert into public.exec_directives(company_id, no, issuer_emp, to_emp, subject, body, conf, status, due_on, written_by) values (:'c90', 'D-390', :'e90', :'e90', 'توجيه 390', 'أمر سري 390', 'confidential', 'open', public.riyadh_today() + 5, md5('c90adm')::uuid);
 delete from ex390 where true; create temp table wall390 as select public.company_export_data(:'c90', true) x;
 create temp table seen390 as select t.k tbl, coalesce(string_agg(r->>coalesce(case t.k when 'chat_files' then 'file_name' else 'body' end, ''), '|' order by r->>'id'), '') v from wall390, unnest(array['chat_posts','chat_files','msg_tr']) t(k), jsonb_array_elements(x->'tables'->t.k) r group by 1;
 select t.ok((select count(*) = 3 and bool_and(v !~ '(dm|group|team|exec)' and v ~ 'channel.before' and v ~ 'channel.after' and v ~ 'dept.after' and v !~ 'dept.before') and bool_and(tbl = 'chat_posts' or v !~ 'gone') from seen390), 'export wall (0390): messages, files and translations of company channels, and of a department''s room from the owner''s line; nothing private, no file of a deleted message', (select string_agg(tbl || ': ' || v, E'\n') from seen390));
@@ -30319,6 +30321,57 @@ select t.ok((select (x->'withheld'->>'chat_posts')::int = 13 and (x->'withheld'-
 select t.ok((select not ((x->'tables') - 'audit_log')::text ~ '(لمديري فقط|سري) 390' from wall390), 'export wall (0390): nor a message to a manager, a confidential letter''s referral or a confidential directive');
 select set_config('request.jwt.claim.sub', md5('c90two')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
 select t.ok((select (pg_temp.parts390((public.export_begin(:'c90', true, 'owner')->>'start')::uuid)->'held') = (select x->'withheld' from wall390)), 'export wall (0390): the parts hold back the same');
+-- the names of the columns of the copy: one that looks like a secret is either left out or has its reason here (review of 0390). Names only, never a value.
+create temp table why390(tbl text, col text, why text);
+insert into why390 values
+ (null, 'account_code', 'number of an account in the books'), (null, 'supplier_code', 'the supplier''s item number'), (null, 'vat_code', 'reason of a VAT rate'), (null, 'vat_exempt_code', 'reason of a VAT rate'), (null, 'postal_code', 'address'), (null, 'occ_code', 'official occupation number'),
+ (null, 'doc_code', 'number of a policy'), (null, 'group_code', 'account of the group''s chart'), (null, 'parent_code', 'account above'), (null, 'list_code', 'sanctions list'), (null, 'ref_code', 'the referral code the company gives out'), (null, 'last_code', 'answer number of a web site'),
+ (null, 'pass_code', 'printed on the visitor''s badge, for one day'), (null, 'phone_key', 'the phone number written one way'), (null, 'receipt_key', 'told a double receipt apart'), (null, 'auto_key', 'which automatic entry made it'), (null, 'skey', 'name of a listed person or an item of a shop'), (null, 'tkey', 'a job title written one way'),
+ (null, 'key_control', 'yes or no'), (null, 'key_only', 'yes or no'), (null, 'key_id', 'number of a record, the key itself is not in it'), (null, 'hourly_rate', 'money'), ('project_tasks', 'dep_links', 'tasks'), ('cs_settings', 'help_key', 'address of the public help page'),
+ ('lead_forms', 'key', 'address of a public form'), ('mkt_events', 'key', 'address of a public page'), ('grc_settings', 'gov_otp', 'yes or no'), ('members', 'must_change_password', 'yes or no'), ('companies', 'pw_complex', 'yes or no'), ('companies', 'pw_history', 'a number of the policy'), ('companies', 'pw_min_len', 'a number of the policy'), ('calibration_changes', 'session_id', 'a review meeting'),
+ (null, 'hash', 'seal of a document or a mark against a double line'), (null, 'text_hash', 'seal of a text'), (null, 'sign_hash', 'seal of a signed letter'), (null, 'report_hash', 'seal of a report'), (null, 'minutes_hash', 'seal of minutes'), (null, 'price_hash', 'seal of a price'), (null, 'appr_hash', 'seal of an approved count'),
+ ('companies', 'code', 'the sign-in code known to every employee; opens nothing alone'), ('gift_cards', 'code', 'the company''s own cards, needed to honour them'), ('mkt_event_regs', 'code', 'ticket of an event'), (null, 'code', 'number of a record');
+select t.ok(x.l is null, 'export (0390): no exported column looks like a secret without a reason written here', x.l) from (select string_agg(p.tbl || '.' || a.attname, ', ' order by p.tbl) l from public.export_plan(gen_random_uuid()) p join pg_attribute a on a.attrelid = ('public.' || quote_ident(p.tbl))::regclass and a.attnum > 0 and not a.attisdropped
+  where not public.export_secret_col(p.tbl, a.attname) and a.attname ~* '(token|secret|passw|pwd|^pw|pin(_|$)|key|hash|otp|refresh|credential|salt|nonce|^code$|_code$|session)'
+    and not exists(select 1 from why390 w where w.col = a.attname and (w.tbl = p.tbl or w.tbl is null and not (a.attname in ('key', 'help_key', 'gov_otp', 'session_id'))))) x;
+select t.ok(public.export_secret_col('recruit_mailbox_oauth', 'refresh') and public.export_secret_col('report_outsider_keys', 'pw') and public.export_secret_col('mkt_unsub_keys', 'key') and public.export_secret_col('pos_sup_pins', 'pin_hash') and not public.export_secret_col('mkt_events', 'key')
+  and public.export_scrub('{"a":{"refresh":"x","pw":"y","b":1}}') = '{"a":{"b":1}}', 'export (0390): the refresh token, the password of an outside report and the key of an unsubscribe link stay out, nested too');
+
+-- a complaint without a name, in every copy (review of 0390)
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing) values (:'c90', 'G1', 'صاحب البلاغ 390', '1000003902', true, '2024-01-01', 8000, 2000) returning id as g390 \gset
+insert into auth.users(id, email) values (md5('c90gr')::uuid, 'gr@c90.test'); insert into public.members(company_id, user_id, role, employee_id) values (:'c90', md5('c90gr')::uuid, 'employee', :'g390');
+set role authenticated; select pg_temp.as390('gr') \g /dev/null
+select public.grievance_submit(:'c90', 'conduct', 'بلاغ مجهول 390', 'نص البلاغ المجهول في هذا الاختبار', true, 'hr'), public.grievance_submit(:'c90', 'conduct', 'بلاغ باسمه 390', 'نص البلاغ باسم صاحبه في الاختبار', false, 'hr') \g /dev/null
+reset role; select id as ga390 from public.grievances where company_id = :'c90' and anonymous \gset
+set role authenticated; select public.grievance_reply(:'ga390', 'تفصيل من صاحبه') \g /dev/null
+select pg_temp.as390('adm') \g /dev/null
+select public.grievance_reply(:'ga390', 'رد من الإدارة') \g /dev/null
+reset role; insert into public.server_errors(company_id, src, fn, code, status, user_id) values (:'c90', 'rpc', 'grievance_submit', '57014', 500, md5('c90gr')::uuid);
+create temp table gx390 as select public.company_export_data(:'c90', true)->'tables' x;
+select t.ok((select count(*) filter (where (r->>'anonymous')::boolean and r->'employee_id' = 'null' and r->>'body' like 'نص البلاغ المجهول%' and r->>'status' = 'review') = 1 and count(*) filter (where not (r->>'anonymous')::boolean and r->>'employee_id' = :'g390') = 1 from gx390, jsonb_array_elements(x->'grievances') r)
+  and (select count(*) = 2 and bool_and((r->>'side' = 'reporter') = (r->'by_user' = 'null')) from gx390, jsonb_array_elements(x->'grievance_messages') r), 'export (0390): a complaint without a name keeps its words and its state, never who sent it');
+-- wherever his number stands in the copy, it is not beside the complaint: his account, his record, and the complaint he signed
+select t.ok(x.l is null, 'export (0390): nothing else in the copy ties him to it', x.l) from (select string_agg(distinct e.key, ',') l from gx390, jsonb_each(x) e, jsonb_array_elements(e.value) r
+  where (r::text like '%' || :'g390' || '%' or r::text like '%' || md5('c90gr')::uuid || '%') and (r::text ~ 'grievance|بلاغ مجهول' and not (e.key = 'grievances' and not (r->>'anonymous')::boolean) or r::text like '%' || :'ga390' || '%')) x;
+set role authenticated; select pg_temp.as390('adm') \g /dev/null
+select t.ok((select jsonb_array_length(d->'tables'->'grievances') = 1 and not d::text ~ 'بلاغ مجهول' and d ? 'note' from public.dsr_export(:'c90', :'g390') d), 'export (0390): nor does the copy of one person''s data show HR the complaint he sent without his name');
+reset role;
+
+-- the words of a confidential record in the change log
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'c90', 'in', 'IN-390-2', public.riyadh_today(), 'جهة', 'خطاب عادي 390', 'normal', 'open');
+update public.corr_items set subject = 'خطاب سري 390 بعد التعديل' where id = :'ci90'; update public.corr_items set subject = 'خطاب عادي 390 معدل' where company_id = :'c90' and no = 'IN-390-2'; update public.exec_directives set subject = 'أمر سري 390 معدل' where company_id = :'c90';
+create temp table ax390 as select r from (select public.company_export_data(:'c90', false)->'tables'->'audit_log' l) z, jsonb_array_elements(l) r where r->>'entity' in ('corr_items', 'corr_refs', 'exec_directives');
+select t.ok((select count(*) >= 7 and not bool_or(r::text ~ 'سري 390') and bool_or(r::text ~ 'خطاب عادي 390 معدل') and bool_and(r->>'at' is not null and r->>'entity_id' is not null) and bool_or(r::text ~ 'IN-390-1') from ax390), 'export (0390): the change log of a confidential letter, referral or directive gives who, when and which, without the words', (select string_agg(r->>'entity' || ' ' || (r->>'data'), E'\n') from ax390 where r::text ~ 'سري 390'));
+set role authenticated;
+create function pg_temp.log390(c uuid) returns text language sql as $$ select (select string_agg(concat_ws(' ', entity, field, old_value, new_value), '|') from public.field_changes_page(c, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null, null, null, 2000) where entity in ('corr_items','corr_refs','exec_directives'))
+  || '##' || (select string_agg(concat_ws(' ', entity, field, old_value, new_value), '|') from public.field_changes(c, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null) where entity in ('corr_items','corr_refs','exec_directives')) || '##' || coalesce((select string_agg(data::text, '|') from public.audit_log where company_id = c and entity in ('corr_items','corr_refs','exec_directives')), '') $$;
+reset role; insert into auth.users(id, email) values (md5('c90ad2')::uuid, 'ad2@c90.test'); insert into public.members(company_id, user_id, role) values (:'c90', md5('c90ad2')::uuid, 'admin');   -- an admin who is no party to them
+set role authenticated; select pg_temp.as390('ad2') \g /dev/null
+select t.ok(l !~ 'سري 390' and l ~ 'خطاب عادي 390 معدل' and (length(l) - length(replace(l, 'لا يُعرض هنا', ''))) / length('لا يُعرض هنا') >= 4, 'change log (0390): an admin who may not open a confidential letter or directive sees that it changed, not its words, on the page and in the table', l) from (select pg_temp.log390(:'c90') l) z;
+select pg_temp.as390('two') \g /dev/null
+select t.ok(l ~ 'خطاب سري 390 بعد التعديل' and l !~ 'أمر سري 390', 'change log (0390): the owner opens every letter, so he reads its changes; not a confidential directive he is no party to', l) from (select pg_temp.log390(:'c90') l) z;
+reset role;
+select t.ok(not exists(select 1 from pg_trigger g where g.tgfoid = 'public.audit_trigger'::regproc and g.tgrelid::regclass::text ~ '^(chat_|team_msg|grievance|wb_|staff_sugg|sugg_|survey_resp)'), 'change log (0390): private chats, complaints and anonymous suggestions are never written into it');
 -- a company whose subscription ended still takes its data
 update public.company_subscriptions set status = 'active', sub_ends = public.riyadh_today() - 400 where company_id = :'x90';
 set role authenticated; select pg_temp.as390('out') \g /dev/null

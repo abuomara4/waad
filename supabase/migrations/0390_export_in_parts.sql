@@ -10,6 +10,67 @@
 --     started it, that the start has not expired and that the right still holds; the walls are those of the moment and of that person;
 --   * asking for the same part again is harmless, so one that failed is asked again and the copy goes on.
 
+create or replace function public.zz_p390(p_fn text, p_old text, p_new text, p_n int default 1) returns void language plpgsql set search_path = public as $$
+declare o oid; d text; n int;
+begin
+  select p.oid into strict o from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_fn;
+  d := pg_get_functiondef(o);
+  if position(p_new in d) > 0 then return; end if;   -- already patched
+  n := (length(d) - length(replace(d, p_old, ''))) / length(p_old);
+  if n <> p_n then raise exception '0390: % found % times (expected %)', p_fn, n, p_n; end if;
+  execute replace(d, p_old, p_new);
+end $$;
+revoke all on function public.zz_p390(text, text, text, int) from public, anon, authenticated;
+
+/* ================= three older holes, closed with it (review of 27 December 2026) ================= */
+-- 1. secrets whose column has another name than the usual: the refresh token of the recruitment mailbox, the password of an outsider's report, the key of
+--    an unsubscribe link; and hashes short secrets can be guessed from, sessions, and the marks behind an anonymous suggestion. A database test reads
+--    every exported column's name and stops at a new one that looks like a secret and has no reason written beside it.
+create or replace function public.export_secret_col(p_table text, p_col text) returns boolean language sql immutable set search_path = public as $$
+  select p_col ~ '^(secret|token|key_hash|private_pem|private_key|nonce|chat_key|shop_key|att_device_hash|refresh|pw|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key)$' or p_col ~ '_token$' or p_col ~ '^csid_'
+      or (p_table = 'kiosk_pins' and p_col = 'hash') or (p_table = 'invites' and p_col = 'code') or (p_table in ('mkt_unsub_keys', 'kiosk_punch_keys') and p_col = 'key') $$;
+select public.zz_p390('export_scrub', '|att_device_hash|csid_', '|att_device_hash|refresh|pw|pin_hash|code_hash|sess_hash|token_hash|author_key|voter_key|csid_');
+
+-- 2. the change log of a confidential record: a system admin who may not open a confidential letter, or an owner a confidential directive he is no party
+--    to, read its words in «سجل التغييرات» (#/changes: field_changes, field_changes_page), in the recycle bin's titles and in the table itself.
+--    audit_open = may the caller open this record; audit_fact = who, when and which record, without its words.
+create or replace function public.audit_conf(p_entity text, p_id text, d jsonb) returns boolean language sql stable security definer set search_path = public as $$
+  select case p_entity
+    when 'corr_items' then coalesce((select c.conf from public.corr_items c where c.id::text = p_id), d->'new'->>'conf', d->>'conf', 'confidential') <> 'normal'
+    when 'corr_refs' then coalesce((select c.conf from public.corr_items c where c.id::text = coalesce(d->'new'->>'item_id', d->>'item_id')), 'confidential') <> 'normal'
+    when 'exec_directives' then coalesce((select x.conf from public.exec_directives x where x.id::text = p_id), d->'new'->>'conf', d->>'conf', 'confidential') <> 'normal'
+    else false end $$;
+create or replace function public.audit_open(p_entity text, p_id text, d jsonb) returns boolean language sql stable security definer set search_path = public as $$
+  select case p_entity
+    when 'corr_items' then not public.audit_conf(p_entity, p_id, d) or p_id in (select x::text from public.my_corr_ids() x)
+    when 'corr_refs' then not public.audit_conf(p_entity, p_id, d) or coalesce(d->'new'->>'item_id', d->>'item_id') in (select x::text from public.my_corr_ids() x)
+    when 'exec_directives' then not public.audit_conf(p_entity, p_id, d) or p_id in (select x::text from public.my_dir_ids() x)
+    when 'legal_invoice_lines' then not exists(select 1 from public.legal_invoices i where i.id::text = coalesce(d->'new'->>'invoice_id', d->>'invoice_id')
+           and (i.case_id in (select h from public.legal_hidden_ids() h) or i.matter_id in (select h from public.legal_hidden_ids() h)))
+    else true end $$;
+create or replace function public.audit_fact(p_entity text, p_id text, d jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select case when d ? 'new' and d ? 'old' then jsonb_build_object('old', f - 'body', 'new', f) else f end
+    from (select jsonb_strip_nulls(jsonb_build_object('id', p_id, 'no', coalesce(d->'new'->>'no', d->>'no'), 'item_id', coalesce(d->'new'->>'item_id', d->>'item_id'), 'body', 'سري: لا يُعرض هنا')) f) z $$;
+-- what a screen shows of one row of the log
+create or replace function public.audit_seen(p_entity text, p_id text, d jsonb) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when public.audit_open(p_entity, p_id, d) then d else public.audit_fact(p_entity, p_id, d) end $$;
+-- a line of an invoice of a hidden case follows its invoice, as in the invoice's own rule
+select public.zz_p390('audit_row_ok', 'and public.audit_ref(p_entity, p_id, p_data) not in', 'and (p_entity <> ''legal_invoice_lines'' or public.audit_open(p_entity, p_id, p_data)) and public.audit_ref(p_entity, p_id, p_data) not in');
+select public.zz_p390('field_changes_page', 'select a.* from public.audit_log a
+', 'select a.id, a.at, a.actor, a.action, a.entity, a.entity_id, a.ip, a.via, case when a.entity in (''corr_items'',''corr_refs'',''exec_directives'') then public.audit_seen(a.entity, a.entity_id, a.data) else a.data end as data from public.audit_log a
+');
+select public.zz_p390('field_changes', 'jsonb_each(coalesce(a.data->''new'', ''{}''::jsonb)) n left join jsonb_each(coalesce(a.data->''old'', ''{}''::jsonb)) o', 'jsonb_each(coalesce(case when a.entity in (''corr_items'',''corr_refs'',''exec_directives'') then public.audit_seen(a.entity, a.entity_id, a.data) else a.data end->''new'', ''{}''::jsonb)) n left join jsonb_each(coalesce(case when a.entity in (''corr_items'',''corr_refs'',''exec_directives'') then public.audit_seen(a.entity, a.entity_id, a.data) else a.data end->''old'', ''{}''::jsonb)) o');
+select public.zz_p390('trash_list', '''label'', left(coalesce(', '''label'', left(coalesce(case when not public.audit_open(a.entity, a.entity_id, a.data) then coalesce(a.data->>''no'', ''—'') end, ');
+drop policy if exists audit_private on public.audit_log;
+create policy audit_private on public.audit_log as restrictive for select to authenticated using (case when entity in ('corr_items', 'corr_refs', 'exec_directives', 'legal_invoice_lines') then public.audit_open(entity, entity_id, data) else true end);
+
+-- 3. a request for one person's data (dsr_export, asked for by HR) listed his complaints, those without a name and those to the owner included, and
+--    whatever else a wall keeps. The walls hold there too; the sentence is always written, so it tells nothing about him.
+select public.zz_p390('dsr_export', 'where company_id = $1 and employee_id = $2 limit 5000) x'', t)', 'x where company_id = $1 and employee_id = $2 and (%s) limit 5000) x'', t, case when t = ''grievances'' then ''not x.anonymous and public.grievance_handler(x.company_id, x.to_whom)'' else coalesce(public.export_wall(t, p_company), ''true'') end)');
+select public.zz_p390('dsr_export', 'jsonb_agg(to_jsonb(x) - ''''data'''' - ''''path'''' - ''''photo'''' - ''''in_photo'''' - ''''out_photo'''')', 'jsonb_agg(public.export_scrub(to_jsonb(x) - ''''data'''' - ''''path'''' - ''''photo'''' - ''''in_photo'''' - ''''out_photo'''', %L))');
+select public.zz_p390('dsr_export', 'x'', t, case', 'x'', t, t, case');
+select public.zz_p390('dsr_export', '''tables'', out)', '''tables'', out, ''note'', ''لا يتضمن الملف البلاغات المقدمة دون اسم ولا السجلات السرية. يطّلع صاحب البلاغ على بلاغه من صفحته في النظام.'')');
+
 /* ================= the rules, once ================= */
 -- which tables and which of their rows: those with a company_id; then, up to four steps, those that hang on them by a foreign key
 create or replace function public.export_plan(p_company uuid) returns table(n int, tbl text, cond text) language plpgsql stable security definer set search_path = public as $$
@@ -55,7 +116,12 @@ create or replace function public.export_row_sql(p_tbl text, p_company uuid, p_f
          select p.nm, p.ty, case when exists(select 1 from v where v.nm = p.nm) then 1 else 2 end * 100 + p.n from p)
   select (select string_agg(case
              -- an audit entry keeps a row of another table: its keys are judged by that table (an invitation's code)
-             when p_tbl = 'audit_log' and a.nm = 'data' then 'public.audit_shown(x.entity, public.export_scrub(x.data, x.entity)) as data'
+             -- of a confidential letter, its referral or a directive: the fact without the words, as the record itself stays out of the file
+             when p_tbl = 'audit_log' and a.nm = 'data' then 'case when x.entity in (''corr_items'', ''corr_refs'', ''exec_directives'') and public.audit_conf(x.entity, x.entity_id, x.data) then public.audit_fact(x.entity, x.entity_id, x.data) else public.audit_shown(x.entity, public.export_scrub(x.data, x.entity)) end as data'
+             -- who complained without a name is told to nobody: not in the complaint, not in his own messages, not as the one a fault met on the way
+             when p_tbl = 'grievances' and a.nm = 'employee_id' then 'case when x.anonymous then null else x.employee_id end as employee_id'
+             when p_tbl = 'grievance_messages' and a.nm = 'by_user' then 'case when x.side = ''reporter'' and exists(select 1 from public.grievances g where g.id = x.grievance_id and g.anonymous) then null else x.by_user end as by_user'
+             when p_tbl in ('server_errors', 'client_errors') and a.nm = 'user_id' then 'case when concat_ws('' '', x.src, x.fn) ~* ''(grievance|sugg|survey|wb_)'' then null else x.user_id end as user_id'
              when a.atttypid in ('jsonb'::regtype, 'json'::regtype) or a.ty in ('jsonb[]', 'json[]') then format('public.export_scrub(to_jsonb(x.%1$I)) as %1$I', a.nm)
              else format('x.%I', a.nm) end, ', ' order by a.attnum) from a),
          coalesce((select string_agg(format('coalesce(pg_column_size(x.%I), 0)', a.nm), ' + ') from a where a.attlen = -1 and a.atttypid in ('text'::regtype, 'jsonb'::regtype, 'json'::regtype, 'bytea'::regtype)), '0') || ' + ' || (select count(*) * 25 from a),
@@ -244,6 +310,9 @@ begin
     'next', case when i <= total then jsonb_build_object('at', i, 'after', aft) end, 'done', least(i - 1, total), 'of', total, 'at', clock_timestamp());
 end $$;
 
+revoke all on function public.audit_conf(text, text, jsonb), public.audit_open(text, text, jsonb), public.audit_fact(text, text, jsonb), public.audit_seen(text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.audit_open(text, text, jsonb) to authenticated;   -- inside the rule on audit_log: yes or no about the caller's own reading
 revoke all on function public.export_plan(uuid), public.export_row_sql(text, uuid, boolean), public.company_export_data(uuid, boolean), public.export_begin(uuid, boolean, text) from public, anon, authenticated;
 revoke all on function public.company_export_start(uuid, boolean), public.platform_export_start(uuid, text, boolean), public.company_export_part(uuid, int, jsonb) from public, anon, authenticated;
 grant execute on function public.company_export_start(uuid, boolean), public.platform_export_start(uuid, text, boolean), public.company_export_part(uuid, int, jsonb) to authenticated;
+drop function public.zz_p390(text, text, text, int);

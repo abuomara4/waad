@@ -25463,6 +25463,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يتجاوز الراتب الجديد سقف الدرجة	The new salary doesn't exceed the grade maximum
 لا يتجاوز يوم طاقة مركزه	No day exceeds its centre's capacity
 لا يتصل وعد بالمتجر مباشرة ولا يرسل له بيانات	Waad does not connect to the store or send it any data
+لا يتضمن الملف البلاغات المقدمة دون اسم ولا السجلات السرية	The file does not include complaints sent without a name or confidential records
 لا يتعدى التأجيل نهاية السنة التالية لسنة استحقاق الإجازة	Deferral may not go beyond the end of the year after the leave's entitlement year
 لا يتغير	Unchanged
 لا يتغير العميل بعد أول سحب	The customer does not change after the first release
@@ -25984,6 +25985,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُعدّل ولا يُنقص	it cannot be changed or reduced
 لا يُعرض مرة أخرى	Not shown again
 لا يُعرض مرة أخرى ولا يمكن استعادته	it is not shown again and cannot be recovered
+لا يُعرض هنا	not shown here
 لا يُعكس قيد الفرق	the entry for the difference is not reversed
 لا يُعيَّن مرشح قبل اكتمال كل بنود التحقق	A candidate isn't hired until every verification item is complete
 لا يُعيّن	Do not hire
@@ -34168,6 +34170,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يطلع على	Sees
 يطلع عليه المسمّون فقط	Only the people named can see it
 يطلع مدقق الحسابات على ميزان المراجعة ودفتر اليومية والفواتير والسندات والأصول للفترة التي تحددها فقط	The auditor reads the trial balance, the journal, invoices, vouchers and assets for the period you set only
+يطّلع صاحب البلاغ على بلاغه من صفحته في النظام	Whoever sent a complaint reads it from their own page in the system
 يطّلع على المعاملة السرية أيضا	Can also view the confidential record
 يطّلع عليها مالك المنشأة	The company's owner can read it
 يظهر أعلى الخطابات المطبوعة	Shown at the top of printed letters

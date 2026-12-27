@@ -42,6 +42,7 @@ if (a.length && when(a[0])) a.sort((x, y) => { const p = when(x), q = when(y); r
 const { start, expires_at, started_at, tables, ...head } = run.st;
 return { ...head, exported_at: started_at, finished_at: run.end, tables: run.tables, withheld: run.withheld };
 }
+const expLeftN = d => Object.values(d.withheld || {}).reduce((a, n) => a + (+n || 0), 0);
 const EXP_SHEET = 250000;   
 async function exportZip(d, companyName, getFile) {
 const tables = d.tables || {}, files = [], done = new Set(), ar = LANG !== 'en';
@@ -75,7 +76,7 @@ if (u) att.push([path, u]); } }
 if (attRows.length > 1) { const fname = '98 ' + (ar ? 'قائمة المرفقات' : 'Attachments list') + '.xlsx'; index.push([fname, String(attRows.length - 1)]); files.push([fname, [{ name: ar ? 'المرفقات' : 'Attachments', rows: attRows }]]); }
 const entries = [];
 for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(cut(sheets)).arrayBuffer())]);
-const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), ...(d.finished_at ? [ar ? 'أُخذت البيانات بين ' + saT(d.exported_at) + ' و' + saT(d.finished_at) + '. ما كُتب أو عُدّل بينهما قد يظهر في جدول دون آخر.' : 'The data was taken between ' + saT(d.exported_at) + ' and ' + saT(d.finished_at) + '. What was written or changed in between may show in one table and not in another.'] : []), '',
+const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), ...(d.finished_at ? [ar ? 'أُخذت البيانات بين ' + saT(d.exported_at) + ' و' + saT(d.finished_at) + '. ما كُتب أو عُدّل بينهما قد يظهر في جدول دون آخر.' : 'The data was taken between ' + saT(d.exported_at) + ' and ' + saT(d.finished_at) + '. What was written or changed in between may show in one table and not in another.'] : []), EXP_LEFT[(typeof XL !== 'undefined' && XL) || LANG] + (expLeftN(d) ? (ar ? ' عدد السجلات التي لم تُدرج: ' : ' Records left out: ') + expLeftN(d) + '.' : ''), '',
 ...index.map(([f, s]) => f + '\n   ' + s), '', ar ? 'كل ملف Excel قسم، وكل ورقة فيه جدول. الأعمدة id وما ينتهي بـ _id تربط الجداول ببعضها. المرفقات الأصلية في مجلد «المرفقات».' : 'Each Excel file is a section and each sheet a table. The id and *_id columns link the tables. The original attachments are in the «Attachments» folder.'].join('\n');
 return zipStore([[ar ? 'اقرأني.txt' : 'README.txt', '﻿' + readme], ...entries, ...att], 'application/zip');
 }

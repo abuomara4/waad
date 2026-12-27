@@ -207,10 +207,20 @@ function expSay(el) {
 }
 // the JSON file, a table at a time: one string of everything passes the browser's limit in a large company
 function exportJson(d) {
-  const { tables, ...head } = d, out = [JSON.stringify(head, null, 1).replace(/\n}$/, ''), ',\n "tables": {']; let n = 0;
+  const { tables, ...rest } = d, head = { ...rest, left_out: EXP_LEFT }, out = [JSON.stringify(head, null, 1).replace(/\n}$/, ''), ',\n "tables": {']; let n = 0;
   for (const [t, rows] of Object.entries(tables)) { out.push((n++ ? ',' : '') + '\n  ' + JSON.stringify(t) + ': ['); for (let i = 0; i < rows.length; i += 500) out.push((i ? ',\n' : '\n') + rows.slice(i, i + 500).map(r => '   ' + JSON.stringify(r)).join(',\n')); out.push(rows.length ? '\n  ]' : ']'); }
   out.push('\n }\n}'); return new Blob(out, { type: 'application/json' });
 }
+// what every copy leaves out, said in the file itself, in all the languages of the system (0390)
+const EXP_LEFT = {
+  ar: 'لم يُدرج في الملف حفاظا على الخصوصية: المحادثات والرسائل الخاصة وملفاتها، والخطابات والتوجيهات والقضايا السرية ونصوصها في سجل التغييرات، وهوية من قدّم بلاغا دون اسمه، وكلمات المرور والمفاتيح السرية.',
+  en: 'Left out of this file to protect privacy: private chats and messages with their files, confidential letters, directives and cases with their words in the change log, who sent an anonymous complaint, and passwords and secret keys.',
+  ur: 'رازداری کے تحفظ کے لیے اس فائل میں شامل نہیں: نجی چیٹس اور پیغامات اور ان کی فائلیں، خفیہ خطوط، ہدایات اور مقدمات اور تبدیلیوں کے ریکارڈ میں ان کا متن، گمنام شکایت کرنے والے کی شناخت، اور پاس ورڈ اور خفیہ کلیدیں۔',
+  hi: 'गोपनीयता की रक्षा के लिए इस फ़ाइल में शामिल नहीं: निजी चैट और संदेश व उनकी फ़ाइलें, गोपनीय पत्र, निर्देश और मामले तथा बदलाव लॉग में उनका पाठ, बिना नाम शिकायत करने वाले की पहचान, और पासवर्ड व गुप्त कुंजियाँ।',
+  tl: 'Hindi isinama sa file na ito para protektahan ang privacy: mga pribadong chat at mensahe at ang mga file nito, mga kumpidensyal na liham, direktiba at kaso at ang laman ng mga ito sa talaan ng pagbabago, kung sino ang nagsumite ng reklamong walang pangalan, at mga password at lihim na susi.',
+  bn: 'গোপনীয়তা রক্ষায় এই ফাইলে রাখা হয়নি: ব্যক্তিগত চ্যাট ও বার্তা এবং সেগুলির ফাইল, গোপনীয় চিঠি, নির্দেশ ও মামলা এবং পরিবর্তনের লগে সেগুলির লেখা, নাম ছাড়া অভিযোগকারীর পরিচয়, এবং পাসওয়ার্ড ও গোপন কী।',
+  zh: '为保护隐私，本文件未包含：私聊和私人消息及其文件，机密信函、指令和案件及其在更改日志中的文字，匿名投诉人的身份，以及密码和密钥。' };
+const expLeftN = d => Object.values(d.withheld || {}).reduce((a, n) => a + (+n || 0), 0);
 const EXP_SHEET = 250000;   // rows in one sheet: a longer table goes on in the next (Excel takes 1,048,576)
 // d = the result of exportFetch (or of company_export / platform_company_export); returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in
 // Storage (0198); without it (the platform's export) such files are listed as not included
@@ -246,7 +256,7 @@ async function exportZip(d, companyName, getFile) {
   if (attRows.length > 1) { const fname = '98 ' + (ar ? 'قائمة المرفقات' : 'Attachments list') + '.xlsx'; index.push([fname, String(attRows.length - 1)]); files.push([fname, [{ name: ar ? 'المرفقات' : 'Attachments', rows: attRows }]]); }
   const entries = [];
   for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(cut(sheets)).arrayBuffer())]);
-  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), ...(d.finished_at ? [ar ? 'أُخذت البيانات بين ' + saT(d.exported_at) + ' و' + saT(d.finished_at) + '. ما كُتب أو عُدّل بينهما قد يظهر في جدول دون آخر.' : 'The data was taken between ' + saT(d.exported_at) + ' and ' + saT(d.finished_at) + '. What was written or changed in between may show in one table and not in another.'] : []), '',
+  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), ...(d.finished_at ? [ar ? 'أُخذت البيانات بين ' + saT(d.exported_at) + ' و' + saT(d.finished_at) + '. ما كُتب أو عُدّل بينهما قد يظهر في جدول دون آخر.' : 'The data was taken between ' + saT(d.exported_at) + ' and ' + saT(d.finished_at) + '. What was written or changed in between may show in one table and not in another.'] : []), EXP_LEFT[(typeof XL !== 'undefined' && XL) || LANG] + (expLeftN(d) ? (ar ? ' عدد السجلات التي لم تُدرج: ' : ' Records left out: ') + expLeftN(d) + '.' : ''), '',
     ...index.map(([f, s]) => f + '\n   ' + s), '', ar ? 'كل ملف Excel قسم، وكل ورقة فيه جدول. الأعمدة id وما ينتهي بـ _id تربط الجداول ببعضها. المرفقات الأصلية في مجلد «المرفقات».' : 'Each Excel file is a section and each sheet a table. The id and *_id columns link the tables. The original attachments are in the «Attachments» folder.'].join('\n');
   return zipStore([[ar ? 'اقرأني.txt' : 'README.txt', '﻿' + readme], ...entries, ...att], 'application/zip');
 }
