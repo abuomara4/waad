@@ -3,7 +3,7 @@
    system, and grades the answer: right / partly / wrong / unanswered. Everything must be right. The date is fixed, so the figures that
    change by date (GOSI, Nitaqat) stay comparable. */
 const LAB = require('./rasheed_lab.js'), path = require('path');
-const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
+const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js', './rasheed_bank10.js', './rasheed_figs.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
 const arr = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const rxs = x => arr(x).map(v => (typeof v === 'string' ? new RegExp(v) : v));
 const NORM = LAB.site('ar').AE.norm;
@@ -62,6 +62,8 @@ let chose = 0; const picks = [];
   if (process.argv.includes('--ask')) { const wrong = new Set(bad.map(b => b[3])), seen = new Set(), out = [];
     for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { if (ctx || r.no || who === 'emp:en' || wrong.has(q) || seen.has(q)) continue; seen.add(q); const A = get(who === 'L' ? 'site' : who); A.reset(); const x = await A.ask(q), c = x.raw;
       const id = r.out ? 'out' : c.id ? 'fact:' + c.id : c.price ? 'price:all' : /^(wage|years)$/.test(c.ask || '') ? 'calc:eos' : r.go && !x.act && x.go.startsWith('#/') ? 'route:' + x.go.split('?')[0] : ''; if (id) out.push(id + '\t' + q); }
+    // a question that is wrong today keeps the topic it had
+    const file = path.join(__dirname, '../../site/kb/rasheed_ask.tsv'), had = new Set(out.map(l => l.split('\t')[1])); require('fs').readFileSync(file, 'utf8').split('\n').forEach(l => { const t = l.split('\t')[1]; if (t && !had.has(t)) out.push(l); });
     require('fs').writeFileSync(path.join(__dirname, '../../site/kb/rasheed_ask.tsv'), out.join('\n') + '\n'); console.log('rasheed_ask.tsv: ' + out.length + ' questions'); }
   const sum = { right: 0, partly: 0, wrong: 0, unanswered: 0 }; for (const [s, v] of Object.entries(tot)) { for (const g in v) sum[g] += v[g]; if (V || v.right !== Object.values(v).reduce((a, b) => a + b, 0)) console.log(s.padEnd(16), JSON.stringify(v)); }
   bad.slice(0, V ? 9999 : 25).forEach(b => console.log(b.join(' | ')));

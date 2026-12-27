@@ -217,6 +217,7 @@ async function asData(q, n) {
       : wantC ? aF('عقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).', '{1} contracts expired or ending within {0} days ({2} already expired).', days, list.length, exp) : aF('مستندات منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية)، دون العقود.', '{1} documents expired or ending within {0} days ({2} already expired), contracts not counted.', days, list.length, exp)) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
       list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
   }
+  if (/(ورني|وريني|عطني|كم|ابي اشوف|show me) راتب (زميلي|زميلتي|صاحبي|مديري|المدير|فلان)/.test(n) && !isHR()) return asNo();
   if (/(اعدل|اغير|ازيد|ارفع|زود|change|raise) (راتبي|my (salary|pay))/.test(n) && !isHR()) return asNo();
   // --- somebody else's pay ---
   if (/(راتب|رواتب|معاش) (ال)?(مدير|موظف|زميل|محاسب|سالم|احمد|محمد)/.test(n) && /(كم|وش|ايش|زميل)/.test(n) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', q) : asNo();
@@ -494,12 +495,13 @@ async function asAnswer(q0, id) {
     if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
     const mine = a && a.data && !a.turn;   // a figure or a service (asIntent): the second reader may hear a rule or a screen instead
     if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   // a sum, a figure of the company, a service, an article by its number, a follow-up
-    const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && !S.emp)), k = AE.decide(AKM, r, h);
+    const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h);
+    if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;
     if (k && k.id) return a && k.id === r ? a : await asTopic(k.id) || a;
     const ask = k ? k.ask.filter(asTitle) : [];
     if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
     if (ask.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: ask.map(t => ({ t: asTitle(t), id: t })) });
-    if (ask.length) return a || await asTopic(ask[0]);
+    if (ask.length) return (a && ask[0] === r ? a : await asTopic(ask[0])) || a;
     return (a ? null : asSearch(q0)) || out();
   } catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
@@ -513,7 +515,8 @@ async function asAnswer1(q0) {
     if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
     const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n)) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
     // a service to open («ابي سلفه»), an employee to add, a page to open; then a figure of this company; then the texts
-    const svc = (S.emp && AS_WANT.test(n) && !/(موظف|(^| )(له|لهم)( |$))/.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
+    const svc = (S.emp && AS_WANT.test(n) && !/(^| )(مين|who) /.test(n) && !/(موظف|(^| )(له|لهم)( |$))/.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
+    if (/(^| )(مين|who) /.test(n) && /(اجازه|اجازات|مجاز|on leave)/.test(n) && /(الجاي|القادم|بكره|بكرا|الاسبوع|next|week)/.test(n)) { const r = asRoute(q); if (r) return r; }   // who will be away: the leave calendar
     if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || ((AS_OWN.test(n) || (!ft && AS_NEAR.test(n))) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
     if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); r.turn = q !== q0 && !br; return r; } }
     const b = AE.brain(docs, q, E, C, f);
