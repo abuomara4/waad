@@ -1786,7 +1786,7 @@ with sync_playwright() as pw:
         ok('عقد نظافة المكتب' in o.inner_text('#agrd'), 'contracts (0315): a provider contract with no review is listed as due')
         o.locator('#agrd tr', has_text='عقد نظافة المكتب').locator('[data-agrv]').click(); o.wait_for_selector('#dlg[open] #slrn'); ok(True, 'contracts (0315): «قيّم» opens the service levels and review')
         o.keyboard.press('Escape'); sqlx("delete from agreements where title = 'عقد نظافة المكتب'")
-    go(o, '#/parties/customer'); o.wait_for_selector('#page tbody tr'); ok(o.locator('.lsq').count() == (1 if o.locator('#page tbody tr').count() >= 8 else 0), 'long lists get a quick search box')
+    go(o, '#/parties/customer'); o.wait_for_selector('#page tbody tr'); ok(o.locator('.lsq').count() == (1 if o.locator('#page tbody tr').count() > 8 else 0), 'long lists get a quick search box')
     # the owner's home dashboard, forms inside each section, finance right under HR in the menu
     go(o, '#/home'); o.wait_for_selector('#odash .ansec', timeout=20000)
     ok(o.locator('#odash .ansec').count() == 1 and o.locator('#odash .ansec table').count() == 0 and o.locator('#odash .kpi').count() >= 4, 'home: the owner sees the overview dashboard, without long tables')
@@ -4275,8 +4275,8 @@ with sync_playwright() as pw:
     ok(not bad41, 'sales and supply (0341): the screens open %s' % bad41)
     go(g10, '#/mfgcost?t=var'); g10.wait_for_selector('#svsc'); ok('الفترات المقفلة' in g10.inner_text('#page'), 'variances (0341): the period can be closed from the variance screen')
     sf41 = g10.evaluate("""() => { const s = document.createElement('select'); s.innerHTML = Array.from({ length: 40 }, (_, i) => opt('v' + i, i === 7 ? 'مؤسسة الأمل' : 'عميل ' + i)).join(''); document.querySelector('#page').appendChild(s);
-      selFind(s, null); const q = s.previousElementSibling; q.value = 'امل'; q.dispatchEvent(new Event('input')); const r = [q.className, s.options.length, s.value]; s.remove(); q.remove(); return r; }""")
-    ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341): a long list gets a search box that finds «الأمل» from «امل» %s' % sf41)
+      selFind(s, null); s.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); const q = document.querySelector('.sfp .sfq'); q.value = 'امل'; q.dispatchEvent(new Event('input')); const n = document.querySelectorAll('.sfp .sfi').length; document.querySelector('.sfp .sfi').click(); const r = [q.className, n, s.value]; s.remove(); return r; }""")
+    ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341, 0389): a long list opens with a search that finds «الأمل» from «امل» %s' % sf41)
     for p10 in (g10, k10): p10.context.close()
     # ===== 0355 BEGIN: marketing and HR free batch (job share, pay against a survey, marketing e-mail, public relations, content calendar) =====
     def wf55(p, js, t=10000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
@@ -6356,6 +6356,39 @@ end $$;""")
         ok(r['lo'] and not r['bad'], f'account menu {w}x{h}: signing out is in reach and every line opens ' + str(r)); o93.keyboard.press('Escape'); o93.click('#um') if o93.locator('#umenu').is_visible() else None
     ok(not o93.errors, 'rules (0382): no page errors ' + '; '.join(o93.errors)[:400]); o93.context.close()
     # ---------- 0382 END ----------
+    # ---------- 0387 START: the statutory HR dates ahead, on this company (own company; its two dates are added for the test, so it reads the same any year) ----------
+    shots97 = os.environ.get('SHOTS97')
+    def shot97(p, n, full=True):
+        if shots97: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots97, n + '.png'), full_page=full)
+    d97 = lambda n: str(ksa_today() + datetime.timedelta(days=n)); src97 = "https://www.hrsd.gov.sa/t387"
+    o97 = new_page(b); signup(o97, 'o387@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
+    c97 = o97.evaluate("db.rpc('create_company', { p_name: 'منشأة المواعيد 387', p_vat: '300000000038713', p_cr: '1010038711' })")
+    sqlx(f"update company_subscriptions set status='trial', modules=array['hr'], max_employees=500 where company_id='{c97}'")
+    sqlx(f"insert into stat_dates select 'permit_t387', kind, '{d97(5)}', title_ar, title_en, text_ar, text_en, detail, sources, checked_on from stat_dates where code='permit_2026'")
+    sqlx(f"insert into loc_rules(code, sort, name_ar, name_en, decision_no, decision_date, guide_url, phases, checked_on) values ('zz_dates', 999, 'مهن إدارة المشاريع', 'Project management', 'T387', current_date, '{src97}', '[{{\"from\": \"{d97(40)}\", \"b\": [[3, 70]], \"w\": null}}]', current_date); insert into loc_jobs(code, occ, title, tkey) values ('zz_dates', '999999', 'مهنة المواعيد', loc_key('مهنة المواعيد'))")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, job_title, sponsorship) select '{c97}', '97' || lpad(g::text, 2, '0'), case g when 6 then 'سالم المنتهية رخصته' when 7 then 'ناصر بلا رخصة' else 'زميل 387 رقم ' || g end, '2022-01-01', 6000, g <= 2, case when g <= 5 then 'مهنة المواعيد' else 'عامل' end, case when g in (3, 4, 5) then 'gcc' end from generate_series(1, 7) g")
+    sqlx(f"insert into employee_documents(company_id, employee_id, doc_type, expiry_date) select '{c97}', id, 'work_permit', current_date - 500 from employees where company_id='{c97}' and emp_no='9706'")
+    o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()")
+    bl97 = o97.evaluate("loadNotifs().then(n => n.map(x => x.t).join(' | '))")
+    ok('آخر يوم لتصحيح أوضاع رخص العمل · ' + d97(5) + ' · العدد 2' in bl97 and 'مهن إدارة المشاريع · ' + d97(40) + ' · ينقصك 2' in bl97 and 'سالم' not in bl97, 'dates (0387): the bell counts, and names nobody ' + bl97[:300])
+    go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates .sdr'); t97 = o97.inner_text('#sdates')
+    ok(all(x in t97 for x in ['انتهت رخصتهم منذ أكثر من سنة: 1', 'بلا رخصة مسجلة: 1', 'النسبة المطلوبة: 70%', 'نسبتك اليوم: 40%', 'ينقصك من السعوديين: 2']) and o97.locator(f'#sdates a[href="{src97}"]').count() == 1, 'dates (0387): today against what is required, with the official source ' + t97[:500])
+    ok('أقربها' in o97.inner_text('.cmpl a[href="#/compliance?t=dates"]'), 'dates (0387): a card says which is the nearest')
+    pr97 = o97.locator('#sdates .sdr', has_text='رخص العمل').filter(has_text=d97(5)); pr97.locator('summary').click(); pr97.locator('tbody tr').first.wait_for()
+    ok(pr97.locator('tbody tr').count() == 2, 'dates (0387): the two people are listed'); pr97.locator('[data-sdp]').fill('ناصر'); o97.wait_for_timeout(100)
+    ok(pr97.locator('tbody tr').count() == 1 and 'لا رخصة مسجلة' in pr97.inner_text(), 'dates (0387): the list is searched by name'); pr97.locator('[data-sdp]').fill('')
+    shot97(o97, 'dates-1280')
+    o97.fill('#sdq', 'المشاريع'); o97.wait_for_timeout(100); ok(o97.locator('#sdates .sdr:visible').count() == 1, 'dates (0387): the dates are searched'); o97.fill('#sdq', '')
+    pj97 = o97.evaluate("() => new Promise(r => { PRINT_CAPTURE = n => r(n.innerText || n.textContent); document.querySelector('#sdprint').click(); })")
+    ok(d97(5) in pj97 and 'النسبة المطلوبة' in pj97 and 'سالم' not in pj97 and 'ناصر' not in pj97, 'dates (0387): the printed page has the numbers and no names')
+    go(o97, '#/calendar?m=' + d97(5)[:7]); o97.wait_for_selector('.calday'); ok('تصحيح أوضاع رخص العمل' in o97.inner_text('#page'), 'dates (0387): the calendar carries it on its day')
+    o97.set_viewport_size({'width': 360, 'height': 780}); go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates .sdr'); o97.wait_for_timeout(300)
+    ok(o97.evaluate('document.documentElement.scrollWidth') <= 360, 'dates (0387): fits a phone'); shot97(o97, 'dates-360')
+    sqlx(f"delete from employee_documents where company_id='{c97}'; update employees set end_date = current_date - 1 where company_id='{c97}'")
+    go(o97, '#/home'); go(o97, '#/compliance?t=dates'); o97.wait_for_selector('#sdates h2'); ok(o97.locator('#sdates .sdr').count() == 0 and 'لا موعد قريبا يخص منشأتك' in o97.inner_text('#sdates'), 'dates (0387): nothing that concerns nobody')
+    sqlx("delete from stat_dates where code='permit_t387'; delete from loc_rules where code='zz_dates'")
+    ok(not o97.errors, 'dates (0387): no page errors ' + '; '.join(o97.errors)[:400]); o97.context.close()
+    # ---------- 0387 END ----------
     # ---------- 0384 START: the group's owner lets people look into a subsidiary, view only (own companies) ----------
     shots95 = os.environ.get('SHOTS95')
     def shot95(p, n, full=False):
@@ -6449,7 +6482,9 @@ end $$;""")
     fresh96(m96); m96.wait_for_selector('#wkhm', timeout=30000); ok('1' in m96.inner_text('#wkhm'), 'work (0385): the head''s home page says a log waits'); m96.evaluate("BELL_AT = 0; loadNotifs().then(() => 1)"); ok(inmenu(m96, '#/deptwork'), 'work (0385): and the menu has his page, though nobody reports to him by name')
     go(m96, '#/deptwork?t=in'); m96.wait_for_selector('#wkmain .wkl', timeout=20000); shot96(m96, 'inbox_390'); fits96(m96, 'the inbox')
     m96.click('#wkmain [data-mk]'); m96.wait_for_selector('#dlg[open] .wkms'); m96.check('#dlg input[value=improve]'); m96.click('#mok'); m96.wait_for_selector('#merr .err'); ok('اكتب ملاحظتك' in m96.inner_text('#merr'), 'work (0385): «needs improving» asks what'); shot96(m96, 'mark_390')
-    m96.fill('#dlg textarea', 'أضف أرقام الجرد'); modal_ok(m96); seen(m96, "/لا توجد سجلات/.test(document.querySelector('#wkmain').innerText)"); ok('لا توجد سجلات هنا' in m96.inner_text('#wkmain'), 'work (0385): a marked log leaves the waiting list')
+    e96.evaluate("db.rpc('mywork_logs', { p_company: S.cid, p: {} }).then(r => db.rpc('work_log_save', { p_company: S.cid, p: { id: r.rows[0].id, body: 'أنهيت جرد الرفين والثالث' } }))")   # the employee rewrites it while the manager has it open
+    m96.fill('#dlg textarea', 'أضف أرقام الجرد'); m96.click('#mok'); seen(m96, "/والثالث/.test((document.querySelector('#dlg[open] #wkmt') || {}).innerText)"); ok('تغير السجل بعد أن فتحته' in m96.inner_text('#merr') and 'والثالث' in m96.inner_text('#wkmt') and 'عُدّل' in m96.inner_text('#wkmt') and sql(f"select count(*) from work_logs where company_id='{c96}' and marked_at is not null") == '0', 'work (0385): a log changed under his eyes is not marked; the new text comes into the window, with the time of the change'); shot96(m96, 'changed_390')
+    modal_ok(m96); seen(m96, "/لا توجد سجلات/.test(document.querySelector('#wkmain').innerText)"); ok('لا توجد سجلات هنا' in m96.inner_text('#wkmain'), 'work (0385): a marked log leaves the waiting list')
     m96.click('#wkadd'); m96.wait_for_selector('#dlg[open] [name=title]'); m96.fill('#dlg [name=title]', 'خمسون زيارة صيانة'); m96.fill('#dlg [name=target]', '50'); m96.fill('#dlg [name=unit]', 'زيارة'); shot96(m96, 'task_form_390'); modal_ok(m96)
     m96.wait_for_selector('#wktp .wkl', timeout=20000); ok('63' in m96.inner_text('#page .grid') and m96.locator('#wktp .wkl').count() == 50, 'work (0385): the department''s task reaches its 63 people, 50 a page', ); fits96(m96, 'the task')
     m96.locator('#wktp [data-d="1"]').click(); seen(m96, "document.querySelectorAll('#wktp .wkl').length === 13"); ok(m96.locator('#wktp .wkl').count() == 13, 'work (0385): and the next page')
@@ -6462,7 +6497,9 @@ end $$;""")
     fresh96(e96, '#/mywork?t=tasks'); e96.wait_for_selector('#wktasks .wkl', timeout=30000); ok(e96.locator('#wktasks .wkl').count() == 2 and 'يحتاج تحسين' in e96.inner_text('#wklogs') and 'أضف أرقام الجرد' in e96.inner_text('#wklogs'), 'work (0385): she sees her two tasks, the mark and the remark')
     e96.click('#wklogs [data-wkr]'); e96.wait_for_selector('#dlg[open] textarea'); e96.fill('#dlg textarea', 'أضفتها الآن'); modal_ok(e96); seen(e96, "/أضفتها الآن/.test((document.querySelector('#wklogs') || {}).innerText)"); ok(e96.locator('#wklogs [data-wkr]').count() == 0, 'work (0385): one answer, then the button is gone')
     e96.locator('#wktasks .wkl', has_text='خمسون زيارة').locator('[data-wkt]').click(); e96.wait_for_selector('#dlg[open] [name=val]'); e96.fill('#dlg textarea', 'زرت عشرين عميلا'); e96.fill('#dlg [name=val]', '20'); ok('40%' in e96.inner_text('#wkcalc'), 'work (0385): the percentage shows while she types'); modal_ok(e96)
-    seen(e96, "/20%/.test((document.querySelector('#page .grid') || {}).innerText)"); g96 = e96.inner_text('#page .grid'); ok('20%' in g96 and 'نسبة إنجاز قسمي' in g96, 'work (0385): her percentage is the average of her tasks, beside the total of her department ' + g96.replace('\n', ' ')); shot96(e96, 'my_full_390'); fits96(e96, 'my work')
+    ok('خمسة زملاء أو أكثر' in e96.inner_text('#page .grid'), 'work (0385): the department total says when it shows')
+    sqlx(f"update work_tasks set created_at = now() - interval '2 days' where company_id='{c96}'"); sqlx(f"update work_task_people set created_at = now() - interval '2 days' where company_id='{c96}'"); fresh96(e96, '#/mywork?t=tasks'); e96.wait_for_selector('#wktasks .wkl', timeout=30000)
+    seen(e96, "/20%/.test((document.querySelector('#page .grid') || {}).innerText)"); g96 = e96.inner_text('#page .grid'); ok('20%' in g96 and 'حتى نهاية أمس' in g96, 'work (0385): her percentage is the average of her tasks, beside the total of her department ' + g96.replace('\n', ' ')); shot96(e96, 'my_full_390'); fits96(e96, 'my work')
     # the manager corrects with a reason; the answer reached him
     fresh96(m96, '#/deptwork?t=tasks&s=waiting'); m96.wait_for_selector('#wkmain .wkl', timeout=30000); ok(m96.locator('#wkmain .wkl').count() == 1, 'work (0385): one task waits for him'); m96.click('#wkmain .wkl a'); m96.wait_for_selector('#wktp [data-c]')
     ok('سارة الفنية' in m96.locator('#wktp .wkl').first.inner_text(), 'work (0385): whoever waits comes first'); m96.locator('#wktp [data-c]').first.click(); m96.wait_for_selector('#dlg[open] [name=pct]'); m96.fill('#dlg [name=pct]', '30'); m96.click('#mok'); m96.wait_for_selector('#merr .err'); ok('اكتب سبب تعديل النسبة' in m96.inner_text('#merr'), 'work (0385): a correction gives its reason')
@@ -6478,10 +6515,13 @@ end $$;""")
     fresh96(o96, '#/report'); o96.wait_for_selector('#rpsec', timeout=30000)
     if o96.locator('#page [data-rt]', has_text='التشغيل الميداني').count(): o96.locator('#page [data-rt]', has_text='التشغيل الميداني').click(); ok('إنجاز المهام (%)' in o96.inner_text('#rpsec'), 'work (0385): the management report has the department''s percentage'); shot96(o96, 'report_1280')
     else: ok(False, 'work (0385): the department has its page in the report')
+    # a department with tasks is deleted: what it has is said first, the tasks stay
+    fresh96(o96, '#/employees'); parts(o96); o96.wait_for_selector('#page h1'); o96.evaluate("departmentsDlg()"); o96.wait_for_selector(f'#dlg[open] [data-del="{d96}"]'); o96.click(f'#dlg [data-del="{d96}"]'); o96.click(f'#dlg [data-del="{d96}"]'); o96.wait_for_selector('#ddw'); ok('مهام هذا القسم: 1' in o96.inner_text('#ddw') and 'أكدها المدير: 1' in o96.inner_text('#ddw') and sql(f"select count(*) from departments where id='{d96}'") == '1', 'work (0385): deleting a department says what it has first ' + o96.inner_text('#ddw').replace(chr(10), ' ')); shot96(o96, 'dept_delete_1280')
+    o96.click('#ddy'); seen(o96, f"!document.querySelector('#dlg [data-del=\"{d96}\"]')"); ok(sql(f"select count(*) from departments where id='{d96}'") == '0' and sql(f"select count(*) from work_tasks where company_id='{c96}' and dept_name='التشغيل الميداني'") == '1', 'work (0385): then it goes, and its tasks stay under its name'); o96.keyboard.press('Escape')
     fresh96(o96, '#/mywork'); o96.wait_for_selector('#page .note'); ok('لمن له ملف موظف' in o96.inner_text('#page'), 'work (0385): an owner without an employee file is sent to the departments')
     fresh96(e96, '#/deptwork'); e96.wait_for_selector('#page .note'); ok('لمن له فريق' in e96.inner_text('#page'), 'work (0385): the managers\' page tells an employee why it is empty')
     # English and a worker's language
-    e96.evaluate("setLang('en')"); e96.wait_for_timeout(2000); fresh96(e96, '#/mywork'); e96.wait_for_selector('#wktasks .wkl', timeout=30000); t96 = re.sub(r'خمسون.*|تدريب.*|أنهيت.*|أضف.*|زرت.*|وسلمت.*|خمس.*|ماجد.*|محضر.*|زيارة', '', e96.inner_text('#page')); ok(not re.search('[\u0621-\u064a]', t96.replace('Majed Manager', '')), 'work (0385): the English page has no Arabic left ' + str(re.findall('[^\n]*[\u0621-\u064a][^\n]*', t96))[:300]); shot96(e96, 'my_en_390'); fits96(e96, 'the English page')
+    e96.evaluate("setLang('en')"); e96.wait_for_timeout(2000); fresh96(e96, '#/mywork'); e96.wait_for_selector('#wktasks .wkl', timeout=30000); t96 = re.sub(r'خمسون.*|تدريب.*|أنهيت.*|والثالث.*|أضف.*|زرت.*|وسلمت.*|خمس.*|ماجد.*|محضر.*|زيارة', '', e96.inner_text('#page')); ok(not re.search('[\u0621-\u064a]', t96.replace('Majed Manager', '')), 'work (0385): the English page has no Arabic left ' + str(re.findall('[^\n]*[\u0621-\u064a][^\n]*', t96))[:300]); shot96(e96, 'my_en_390'); fits96(e96, 'the English page')
     e96.evaluate("setLang('ar')")
     er96 = [x for p in (o96, m96, e96) for x in p.errors]; ok(not er96, 'work (0385): no page errors ' + '; '.join(er96)[:500])
     for p in (o96, m96, e96): p.context.close()
@@ -6555,6 +6595,27 @@ end $$;""")
     er96 = [x for p in (o96, h96, e96, f96) for x in p.errors]; ok(not er96, 'reports and rooms (0386): no page errors ' + '; '.join(er96)[:500])
     for p in (o96, h96, e96, f96): p.context.close()
     # ---------- 0386 END ----------
+    # ---------- 0389 START: a search box in every place, over the real server (own company; the walk of every screen is app/tests/search_test.py) ----------
+    o97 = new_page(b); signup(o97, 'o389@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
+    c97 = o97.evaluate("db.rpc('create_company', { p_name: 'شركة البحث 389', p_vat: '300000000038953', p_cr: '1010038951' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c97}'")
+    sqlx(f"insert into parties(company_id, kind, name) select '{c97}', 'customer', 'عميل الاختبار ' || i from generate_series(1, 60) i; insert into parties(company_id, kind, name) values ('{c97}', 'customer', 'مؤسسة الأمل')")
+    # 260 vouchers more than the 300 the screen loads; the oldest belongs to «مؤسسة الأمل»
+    sqlx(f"set session_replication_role = replica; insert into payments(company_id, no, direction, party_id, date, amount, account_code, created_at) select '{c97}', 'RV-' || lpad(i::text, 5, '0'), 'in', (select id from parties where company_id = '{c97}' and name = case when i = 1 then 'مؤسسة الأمل' else 'عميل الاختبار ' || (1 + i % 60) end), date '2025-01-01' + i, 100 + i, '1110', now() - (600 - i) * interval '1 hour' from generate_series(1, 560) i; insert into employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values ('{c97}', '9001', 'أروى الشهري', true, 'f', 'محاسبة', '2024-01-01', 7000); insert into requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) select '{c97}', id, 'leave', 'annual', '2026-12-01', '2026-12-02', 2, 'pending', array['h'] from employees where company_id = '{c97}' and emp_no = '9001'; set session_replication_role = origin")
+    o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()")
+    go(o97, '#/payments'); o97.wait_for_selector('#page .lsq', timeout=20000); ok(o97.locator('#page tbody tr').count() == 300, 'search (0389): the screen loads its latest 300 vouchers')
+    o97.fill('#page .lsq', 'الامل'); o97.wait_for_selector('#page [data-lfmore]', timeout=15000); ok(o97.locator('#page tbody tr:visible').count() == 0 and '(1)' in o97.inner_text('#page [data-lfmore]'), 'search (0389): an older voucher is found on the server by its party')
+    o97.click('#page [data-lfmore]'); o97.wait_for_function("[...document.querySelectorAll('#page tbody tr')].filter(r => r.getClientRects().length).length === 1"); ok('RV-00001' in o97.inner_text('#page tbody') and o97.input_value('#page .lsq') == 'الامل', 'search (0389): and shown in the list, the text still in the box')
+    o97.fill('#page .lsq', 'rv-٠٠٥٦٠'); o97.wait_for_function("/ولا شيء في الأقدم/.test(document.querySelector('#page .lfn').textContent)"); ok(o97.locator('#page tbody tr:visible').count() == 1, 'search (0389): when nothing older matches, it says so')
+    # Ctrl+K: a voucher, a request, a setting; ?find= fills the box of the list that opens
+    o97.keyboard.press('Control+k'); o97.wait_for_selector('#gsq'); o97.fill('#gsq', 'RV-00002'); o97.wait_for_selector('.gsi:has-text("RV-00002")'); o97.click('.gsi:has-text("RV-00002")'); o97.wait_for_function("(document.querySelector('#page .lsq') || {}).value === 'RV-00002'"); o97.wait_for_selector('#page [data-lfmore]', timeout=15000); ok(True, 'search (0389): a voucher from the search of the whole system opens in its list')
+    o97.keyboard.press('Control+k'); o97.fill('#gsq', 'اروي'); o97.wait_for_function("/الموظفون/.test(document.querySelector('#gsr').innerText) && /الطلبات/.test(document.querySelector('#gsr').innerText)"); ok(True, 'search (0389): a person and her request')
+    o97.fill('#gsq', 'كلمة المرور'); o97.wait_for_selector('.gsi:has-text("الأمان والدخول")'); o97.click('.gsi:has-text("الأمان والدخول")'); o97.wait_for_selector('#secc:visible', timeout=20000); ok('tab=sec' in location_hash(o97), 'search (0389): a part of the settings opens on its tab')
+    # a customer the list does not hold is found on the server (party_find) and can be chosen
+    go(o97, '#/sales/new'); o97.wait_for_selector('#dpt', timeout=20000); o97.evaluate("() => { const s = document.querySelector('#dpt'); [...s.options].filter(x => /الأمل/.test(x.text)).forEach(x => x.remove()); }"); o97.locator('#dpt').dispatch_event('mousedown'); o97.wait_for_selector('.sfp .sfq'); o97.fill('.sfp .sfq', 'الامل'); o97.wait_for_selector('.sfp .sfi:has-text("مؤسسة الأمل")', timeout=10000); o97.click('.sfp .sfi:has-text("مؤسسة الأمل")')
+    ok(o97.evaluate("document.querySelector('#dpt').selectedOptions[0].text") == 'مؤسسة الأمل', 'search (0389): a customer the list did not hold is found and chosen')
+    ok(not o97.errors, 'search (0389): no page errors ' + '; '.join(o97.errors)[:400]); o97.context.close()
+    # ---------- 0389 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

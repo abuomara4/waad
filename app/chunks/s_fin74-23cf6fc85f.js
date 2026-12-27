@@ -65,5 +65,5 @@ const d = modal(tr('مطابقة بأكثر من قيد'), `<p>${fdate(r.day)} �
 await db.rpc('bank_match_many', { p_line: r.line_id, p_jls: ids, p_rest: diff() ? blank(f.a) : null, p_memo: blank(f.m) }); toast(tr('طوبقت')); route(); } });
 const diff = () => F74.rest(r.amount, $$('[data-bk]:checked', d).map(c => c.dataset.v)), sync = () => { const x = diff(); $('#bqd', d).textContent = money(x); $('#bqr', d).hidden = !x || !can('jepost'); };
 d.addEventListener('change', e => { if (e.target.matches('[data-bk]')) sync(); }); sync();
-$('#bqs', d).oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('tr[data-t]', d).forEach(t => { t.hidden = !!q && !t.dataset.t.includes(q); }); };
+$('#bqs', d).oninput = e => { const q = arWords(e.target.value); $$('tr[data-t]', d).forEach(t => { t.hidden = !arHit(t.dataset.t, q); }); };
 }

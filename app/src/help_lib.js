@@ -107,6 +107,7 @@ const HELP = {
   '#/compliance': { t: ['الامتثال', 'Compliance'], s: [
     ['تجمع ما يلزم منشأتك نظاما في بطاقات: حماية الأجور، والتأمينات، والوثائق، والعقود وفترات التجربة، والآيبان، ونطاقات، ومستندات المنشأة، والتأمين الطبي.', 'Gathers what your company must do by law in cards: wage protection, GOSI, documents, contracts and probation, IBANs, Nitaqat, company documents and medical insurance.'],
     ['الأحمر عاجل، والأصفر يحتاج متابعة. اضغط البطاقة لتفتح الصفحة التي تعالجها.', 'Red is urgent and amber needs follow-up. Click a card to open the page that fixes it.'],
+    ['«مواعيد نظامية قادمة» أسفل الصفحة: مهلة رخص العمل ونسب التوطين ونطاقات والتأمينات، محسوبة على موظفيك، مع المصدر الرسمي وطباعة في صفحة. ويذكرك وعد قبل كل موعد يخصك بـ90 و30 و7 أيام.', '«Statutory dates ahead» at the foot of the page: the work permit deadline, localization percentages, Nitaqat and GOSI, worked out on your staff, with the official source and a one-page print. Waad reminds you 90, 30 and 7 days before each date that concerns you.'],
     ['وعد لا يتصل بمنصات مدد أو التأمينات أو قوى؛ يجهّز الملفات والتنبيهات وأنت ترفعها.', 'Waad does not connect to Mudad, GOSI or Qiwa; it prepares the files and alerts and you upload them.']] },
   '#/onboarding': { t: ['التهيئة والترحيب', 'Onboarding'], s: [
     ['قائمة مهام لكل موظف باشر خلال آخر 120 يوما، مع نسبة الإنجاز.', 'A checklist for each employee who started in the last 120 days, with progress.'],

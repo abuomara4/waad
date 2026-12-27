@@ -1,50 +1,6 @@
 /* ===== 0341: sales, customer service and supply chain fixes (free batch, 23 Dec 2026) =====
-   selFind: a long customer / supplier list gets a search box (Arabic letters folded) and asks the server (party_find) for what the
-   list does not hold. Intercompany credit notes in «الوارد من شركات المجموعة». The shop's payment methods. An item's minimum price.
+   selFind (a long customer / supplier list, searched on the server too) moved to listfind.js (0389). Intercompany credit notes in «الوارد من شركات المجموعة». The shop's payment methods. An item's minimum price.
    Standard cost variance periods kept. Serial numbers traced through production. The till's warehouse. Plain logic: salesfixpure.js. */
-
-/* ---------- 1. a searchable customer or supplier list ---------- */
-// sel = a <select> of parties; kind = 'customer' | 'supplier' (null: both). Short lists stay as they are.
-function selFind(sel, kind, min = 30) {
-  if (!sel || sel.dataset.sf || !sel.isConnected) return;
-  sel.dataset.sf = '1';
-  // the options themselves are kept (0369), with whatever a screen put on them; a screen that fills the list again gives a new set
-  const read = () => [...sel.options].map(n => ({ v: n.value, t: n.textContent, n })); let all = read(), mine = null;
-  if (all.length < min && !sel.dataset.cap) return;
-  const box = document.createElement('input');
-  box.type = 'search'; box.className = 'sfq'; box.autocomplete = 'off'; box.style.marginBottom = '4px';
-  box.placeholder = tr(kind === false ? 'بحث في القائمة' : 'ابحث بالاسم أو الجوال أو الرقم الضريبي'); box.setAttribute('aria-label', tr('بحث في القائمة'));
-  sel.before(box);
-  const draw = (rows, want) => {
-    const cur = want != null ? want : sel.value, on = new Set(sel.multiple ? [...sel.selectedOptions] : [(all.find(r => r.v === cur) || {}).n]), has = new Set(rows), keep = all.filter(r => on.has(r.n) && !has.has(r)).concat(rows);
-    const top = sel.scrollTop; sel.replaceChildren(...(mine = keep.map(r => r.n))); if (sel.multiple) { sel.scrollTop = top; return; }
-    if (keep.some(r => r.v === cur)) sel.value = cur;
-    else if (keep.length) { sel.value = keep[0].v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-  };
-  let tm = null, seq = 0;
-  box.addEventListener('input', () => {
-    if (mine && (sel.options.length !== mine.length || [...sel.options].some((o, i) => o !== mine[i]))) all = read();
-    const q = box.value, hit = SFX.findMatch(all, q);
-    // one match: it becomes the choice before the list is redrawn, so the old choice is not kept on top of it
-    const one = !sel.multiple && hit.length === 1 && sel.value !== hit[0].v ? hit[0].v : null;
-    draw(hit.length ? hit : all, one);
-    if (one != null) sel.dispatchEvent(new Event('change', { bubbles: true }));
-    clearTimeout(tm);
-    if (kind === false || q.trim().length < 2 || !S.cid) return;
-    const my = ++seq;
-    // the server holds every customer, even those a long list did not load
-    tm = setTimeout(async () => {
-      const rows = await db.rpc('party_find', { p_company: S.cid, p_kind: kind || null, p_q: q.trim(), p_limit: 30 }).catch(() => []);
-      if (my !== seq || !Array.isArray(rows)) return;
-      const have = new Set(all.map(r => r.v)); let added = 0;
-      rows.forEach(r => { if (!have.has(r.id) && r.active !== false) { const n = document.createElement('option'); n.value = r.id; n.textContent = r.name; all.push({ v: r.id, t: r.name, n }); added++; if (typeof sel.sfAdd === 'function') sel.sfAdd(r); } });
-      if (added) draw(SFX.findMatch(all, box.value));
-    }, 300);
-  });
-}
-
-// 0369: any long list in a form (500 employees, a chart of accounts) gets the same box
-function longSelects(root) { $$('select', root).forEach(s => { if (s.options.length >= 30 && s.parentElement && s.parentElement.querySelector(':scope > label') && !s.querySelector('optgroup') && !s.dataset.nofind && !s.parentElement.querySelector('input[type=search]')) selFind(s, false); }); }
 
 /* ---------- 2. intercompany credit notes (the sister's inbox) ---------- */
 async function icCnList(page) {

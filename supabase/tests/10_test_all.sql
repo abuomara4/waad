@@ -29483,6 +29483,8 @@ update public.members set branches = array[:'b1_85'::uuid], branch_strict = true
 insert into public.members(company_id, user_id, role) values (:'p85', pg_temp.u85(10), 'employee');
 create temp table e85 as select substr(emp_no, 2)::int k, id from public.employees where company_id = :'c85'; grant select on e85 to authenticated;
 create function pg_temp.e85(k int) returns uuid language sql stable as $$ select id from e85 where e85.k = $1 $$;
+create function pg_temp.v85(variadic p uuid[]) returns jsonb language sql security definer set search_path = public as $$ select jsonb_agg(jsonb_build_object('id', x, 'v', (select ver from public.work_logs l where l.id = x))) from unnest(p) x $$;
+create function pg_temp.t85(t uuid, e uuid, pct int default null) returns jsonb language sql security definer set search_path = public as $$ select jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('e', e, 'pct', pct, 'v', (select ver from public.work_task_people p where p.task_id = t and p.employee_id = e)))) $$;
 create function pg_temp.no85(k int, q text, n text) returns void language plpgsql as $$ begin perform pg_temp.as85(k); perform t.err(q, '42501|غير مصرح|للاطلاع فقط|permission denied', 'work (0385): ' || n); end $$;
 
 -- ---------- the employee writes ----------
@@ -29490,13 +29492,13 @@ set role authenticated; select pg_temp.as85(6) \g /dev/null
 select public.work_log_save(:'c85', '{"body":"أنهيت جرد الرف الأول"}') as l1 \gset
 select t.ok((select kind = 'day' and day = :'td'::date and mark is null from public.work_logs where id = :'l1'), 'work (0385): an employee writes what he did, today unless he says otherwise');
 select public.work_log_save(:'c85', jsonb_build_object('id', :'l1', 'body', 'أنهيت جرد الرفين 100%')) \g /dev/null
-select t.ok((public.mywork_logs(:'c85', '{}')->'rows'->0->>'body') = 'أنهيت جرد الرفين 100%' and (public.mywork(:'c85', :'td', :'td')->>'sent')::boolean and public.mywork(:'c85', :'td', :'td')->>'to' = 'زميل العمل 5', 'work (0385): he changes it before it is marked, and sees who reads it');
+select t.ok((public.mywork_logs(:'c85', '{}')->'rows'->0->>'body') = 'أنهيت جرد الرفين 100%' and (public.mywork(:'c85', 'month')->>'sent')::boolean and public.mywork(:'c85', 'month')->>'to' = 'زميل العمل 5', 'work (0385): he changes it before it is marked, and sees who reads it');
 select t.ok((public.mywork_logs(:'c85', '{"q":"0%"}')->>'n')::int = 1 and (public.mywork_logs(:'c85', '{"q":"%%"}')->>'n')::int = 0 and (public.mywork_logs(:'c85', '{"q":"_"}')->>'n')::int = 0, 'work (0385): the search box looks for the letters typed, % and _ among them');
 select t.err($$select public.work_log_save('$$ || :'c85' || $$', '{"body":" "}')$$, 'اكتب ما أنجزته', 'work (0385): an empty log is refused');
 select t.err($$select public.work_log_save('$$ || :'c85' || $$', '{"body":"قديم","day":"$$ || (:'td'::date - 8) || $$"}')$$, 'السبعة أيام', 'work (0385): nor one of eight days ago');
 select t.err($$select public.work_log_save('$$ || :'c85' || $$', '{"body":"غد","day":"$$ || (:'td'::date + 1) || $$"}')$$, 'السبعة أيام', 'work (0385): nor of tomorrow');
-select public.work_log_save(:'c85', jsonb_build_object('body', 'عمل الأسبوع الماضي', 'kind', 'week', 'day', :'td'::date - 7)) as l2 \gset
-select t.ok((select extract(dow from day) = 0 and day between :'td'::date - 13 and :'td'::date - 7 from public.work_logs where id = :'l2'), 'work (0385): a week is kept by its Sunday');
+select public.work_log_save(:'c85', jsonb_build_object('body', 'عمل هذا الأسبوع', 'kind', 'week')) as l2 \gset
+select t.ok((select extract(dow from day) = 0 and day between :'td'::date - 6 and :'td'::date from public.work_logs where id = :'l2'), 'work (0385): a week is kept by its Sunday');
 insert into public.work_files(company_id, log_id, employee_id, file_name, mime, size, data) values (:'c85', :'l1', pg_temp.e85(6), 'a.pdf', 'application/pdf', 9, 'JVBERi0xLjQK');
 select t.ok((select jsonb_array_length(public.mywork_logs(:'c85', '{"q":"الرفين"}')->'rows'->0->'files') = 1), 'work (0385): with a file');
 select t.err(format('insert into public.work_files(company_id, log_id, employee_id, file_name, mime, size, data) values (%L, %L, %L, %L, %L, 9, %L)', :'c85', :'l1', pg_temp.e85(6), 'a.exe', 'application/x-msdownload', 'TVqQAAMAAAA='), 'نوع الملف', 'work (0385): a program is not accepted');
@@ -29520,7 +29522,7 @@ select pg_temp.as85(1) \g /dev/null
 select t.ok(pg_temp.sees85(:'c85') = 'W6,W7,W9|3' and (public.work_bell(:'c85')->>'wait')::int = 1, 'work (0385): the owner reads everybody; the bell rings for whoever has no manager', pg_temp.sees85(:'c85') || public.work_bell(:'c85')::text);
 select pg_temp.as85(2) \g /dev/null
 select t.ok(pg_temp.sees85(:'c85') = 'W6,W7,W9|3', 'work (0385): HR reads everybody', pg_temp.sees85(:'c85'));
-select pg_temp.no85(2, format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'done'), 'but HR marks nobody who is not on its own team');
+select pg_temp.no85(2, format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'done'), 'but HR marks nobody who is not on its own team');
 select pg_temp.as85(3) \g /dev/null
 select t.ok(pg_temp.sees85(:'c85') = 'W6,W7|2' and (public.deptwork_people(:'c85', '{"q":"W9"}')->>'n')::int = 0, 'work (0385): HR of one branch reads its branch', pg_temp.sees85(:'c85'));
 select pg_temp.no85(3, format('select public.deptwork_person(%L, %L, %L, %L)', :'c85', pg_temp.e85(9), :'td', :'td'), 'nor opens a person of another branch');
@@ -29529,7 +29531,7 @@ select t.ok((public.deptwork_logs(:'c85', '{"state":"all"}')->>'n')::int = 0 and
 select pg_temp.no85(13, format('select public.deptwork(%L, null, %L, %L)', :'c85', :'td', :'td'), 'finance is not a reader of the staff''s work');
 do $$ declare q text; k int; begin
   foreach k in array array[10, 11] loop
-    foreach q in array array['mywork(%L, current_date, current_date)', 'mywork_tasks(%L, ''{}'')', 'mywork_logs(%L, ''{}'')', 'work_seen(%L)', 'deptwork(%L, null, current_date, current_date)', 'deptwork_people(%L, ''{}'')', 'deptwork_logs(%L, ''{}'')', 'deptwork_tasks(%L, ''{}'')', 'work_bell(%L)', 'work_log_save(%L, ''{"body":"غريب"}'')', 'work_task_save(%L, ''{"title":"غريبة","scope":"dept"}'')'] loop
+    foreach q in array array['work_dept_has(%L, null)', 'mywork(%L, ''month'')', 'mywork_tasks(%L, ''{}'')', 'mywork_logs(%L, ''{}'')', 'work_seen(%L)', 'deptwork(%L, null, current_date, current_date)', 'deptwork_people(%L, ''{}'')', 'deptwork_logs(%L, ''{}'')', 'deptwork_tasks(%L, ''{}'')', 'work_bell(%L)', 'work_log_save(%L, ''{"body":"غريب"}'')', 'work_task_save(%L, ''{"title":"غريبة","scope":"dept"}'')'] loop
       perform pg_temp.no85(k, format('select public.' || q, (select company_id from public.employees where id = pg_temp.e85(6))), 'closed to ' || case k when 10 then 'the parent''s staff: ' else 'another company: ' end || split_part(q, '(', 1)); end loop; end loop; end $$;
 -- somebody the group's owner lets look into the company, with everything in his scope
 select pg_temp.as85(1) \g /dev/null
@@ -29537,16 +29539,16 @@ select public.group_delegate_add(:'g85', pg_temp.u85(10), array[:'c85']::uuid[],
 select pg_temp.as85(10) \g /dev/null
 select public.group_view_open(:'c85') \g /dev/null
 select t.ok((select count(*) > 5 from public.employees where company_id = :'c85') and (select count(*) = 0 from public.work_logs) and (select count(*) = 0 from public.work_files) and (select count(*) = 0 from public.work_task_people) and public.work_bell(:'c85') = '{}', 'work (0385): a view-only delegate sees the staff, not their work');
-select pg_temp.no85(10, format('select public.deptwork(%L, null, %L, %L)', :'c85', :'td', :'td'), 'its page refuses him'); select pg_temp.no85(10, format('select public.deptwork_logs(%L, %L)', :'c85', '{}'), 'and its list'); select pg_temp.no85(10, format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'done'), 'and he marks nothing');
-select t.ok(not has_table_privilege('anon', 'public.work_logs', 'select') and not has_function_privilege('anon', 'public.mywork(uuid,date,date)', 'execute'), 'work (0385): nothing without signing in');
+select pg_temp.no85(10, format('select public.deptwork(%L, null, %L, %L)', :'c85', :'td', :'td'), 'its page refuses him'); select pg_temp.no85(10, format('select public.deptwork_logs(%L, %L)', :'c85', '{}'), 'and its list'); select pg_temp.no85(10, format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'done'), 'and he marks nothing');
+select t.ok(not has_table_privilege('anon', 'public.work_logs', 'select') and not has_function_privilege('anon', 'public.mywork(uuid,text)', 'execute'), 'work (0385): nothing without signing in');
 
 -- ---------- the manager marks, the employee answers once ----------
-select pg_temp.no85(6, format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'great'), 'nobody marks his own log'); select pg_temp.no85(7, format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'great'), 'nor a colleague''s');
-select pg_temp.no85(5, format('select public.work_log_mark(array[%L, %L]::uuid[], %L)', :'l1', :'l3', 'done'), 'a list with one that is not his is refused whole');
-select pg_temp.no85(5, format('select public.work_log_mark(array[%L]::uuid[], %L)', gen_random_uuid(), 'done'), 'a log that does not exist answers the same');
+select pg_temp.no85(6, format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'great'), 'nobody marks his own log'); select pg_temp.no85(7, format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'great'), 'nor a colleague''s');
+select pg_temp.no85(5, format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1', :'l3'), 'done'), 'a list with one that is not his is refused whole');
+select pg_temp.no85(5, format('select public.work_log_mark(%L, %L)', pg_temp.v85(gen_random_uuid()), 'done'), 'a log that does not exist answers the same');
 select pg_temp.as85(5) \g /dev/null
-select t.err(format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'redo'), 'اكتب ملاحظتك', 'work (0385): «again» says what'); select t.err(format('select public.work_log_mark(array[%L]::uuid[], %L)', :'l1', 'bad'), 'اختر التقييم', 'work (0385): four marks only');
-select t.ok(public.work_log_mark(array[:'l1', :'l2']::uuid[], 'improve', 'أضف أرقام الجرد') = 2, 'work (0385): many are marked at once'); select t.ok((public.work_bell(:'c85')->>'wait')::int = 0, 'work (0385): and the bell is quiet');
+select t.err(format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'redo'), 'اكتب ملاحظتك', 'work (0385): «again» says what'); select t.err(format('select public.work_log_mark(%L, %L)', pg_temp.v85(:'l1'), 'bad'), 'اختر التقييم', 'work (0385): four marks only');
+select t.ok(public.work_log_mark(pg_temp.v85(:'l1', :'l2'), 'improve', 'أضف أرقام الجرد') = 2, 'work (0385): many are marked at once'); select t.ok((public.work_bell(:'c85')->>'wait')::int = 0, 'work (0385): and the bell is quiet');
 select pg_temp.as85(6) \g /dev/null
 select t.ok((public.work_bell(:'c85')->>'marked')::int = 2 and (select x->>'mark' = 'improve' and x->>'remark' = 'أضف أرقام الجرد' and x->>'by' = 'زميل العمل 5' and (x->>'new')::boolean from jsonb_array_elements(public.mywork_logs(:'c85', '{}')->'rows') x where x->>'id' = :'l1'), 'work (0385): he sees the mark, the remark and who wrote it, with a bell');
 select public.work_seen(:'c85') \g /dev/null
@@ -29579,24 +29581,24 @@ select pg_temp.no85(4, format('select public.work_task_progress(%L, %L)', :'k1',
 select pg_temp.as85(6) \g /dev/null
 select t.ok((public.work_bell(:'c85')->>'tasks')::int = 1 and public.work_task_progress(:'k1', '{"note":"زرت عشرين عميلا","val":20}') = 40, 'work (0385): with a target the percentage comes from the number'); select t.ok((public.work_bell(:'c85')->>'tasks')::int = 0, 'work (0385): and a task he wrote on is no longer new');
 select t.err(format('select public.work_task_progress(%L, %L)', :'k1', '{"note":"بلا رقم"}'), 'أدخل الرقم', 'work (0385): the number is asked'); select t.err(format('select public.work_task_progress(%L, %L)', :'k1', '{"note":"كثير","val":"NaN"}'), 'أدخل الرقم', 'work (0385): and is a number');
-select t.ok((public.mywork(:'c85', :'td', :'td')->>'pct')::int = 40 and (public.mywork(:'c85', :'td', :'td')->'dept'->>'pct')::int = 10 and (public.mywork(:'c85', :'td', :'td')->'dept'->>'n')::int = 4, 'work (0385): he sees his own percentage and the total of his department', public.mywork(:'c85', :'td', :'td')::text);
+select t.ok((public.mywork(:'c85', 'month')->>'pct')::int = 40 and jsonb_typeof(public.mywork(:'c85', 'month')->'dept'->'pct') = 'null' and not public.mywork(:'c85', 'month')->'dept' ? 'n', 'work (0385): he sees his own percentage; the total of his department waits for five others', public.mywork(:'c85', 'month')::text);
 select t.ok((select count(*) = 1 from public.work_task_people) and (select count(*) = 1 from public.work_tasks), 'work (0385): and no row of a colleague');
 select t.err(format('select public.deptwork_task(%L)', :'k1'), '42501', 'work (0385): nor the task''s list of people');
 select pg_temp.as85(8) \g /dev/null
 select t.err(format('select public.work_task_progress(%L, %L)', (select id from public.work_tasks where title = 'مهمة رقم 1'), '{"note":"أكثر من الكل","pct":101}'), 'من 0 إلى 100', 'work (0385): not above 100');
 -- ---------- the manager confirms or corrects ----------
-select pg_temp.no85(6, format('select public.work_task_confirm(%L, %L)', :'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(6), 'pct', 100))), 'nobody confirms his own');
-select pg_temp.no85(2, format('select public.work_task_confirm(%L, %L)', :'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(6)))), 'HR confirms nobody');
+select pg_temp.no85(6, format('select public.work_task_confirm(%L, %L)', :'k1', pg_temp.t85(:'k1', pg_temp.e85(6), 100)), 'nobody confirms his own');
+select pg_temp.no85(2, format('select public.work_task_confirm(%L, %L)', :'k1', pg_temp.t85(:'k1', pg_temp.e85(6))), 'HR confirms nobody');
 select pg_temp.as85(5) \g /dev/null
 select t.ok((public.work_bell(:'c85')->>'confirm')::int = 1 and (public.deptwork_task(:'k1')->>'n')::int = 1 and (public.deptwork_tasks(:'c85', '{"state":"waiting"}')->>'n')::int = 1, 'work (0385): the direct manager sees what waits, of his people alone');
-select t.err(format('select public.work_task_confirm(%L, %L)', :'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(6), 'pct', 30))), 'سبب تعديل', 'work (0385): a correction gives its reason');
-select t.ok(public.work_task_confirm(:'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(6), 'pct', 30)), 'خمس زيارات بلا توثيق') = 1, 'work (0385): with one it is taken'); select t.ok((select pct = 40 and pct_ok = 30 and pct_seen = 40 and ok_reason = 'خمس زيارات بلا توثيق' from public.work_task_people where task_id = :'k1' and employee_id = pg_temp.e85(6)), 'work (0385): both figures are kept');
+select t.err(format('select public.work_task_confirm(%L, %L)', :'k1', pg_temp.t85(:'k1', pg_temp.e85(6), 30)), 'سبب تعديل', 'work (0385): a correction gives its reason');
+select t.ok(public.work_task_confirm(:'k1', pg_temp.t85(:'k1', pg_temp.e85(6), 30), 'خمس زيارات بلا توثيق') = 1, 'work (0385): with one it is taken'); select t.ok((select pct = 40 and pct_ok = 30 and pct_seen = 40 and ok_reason = 'خمس زيارات بلا توثيق' from public.work_task_people where task_id = :'k1' and employee_id = pg_temp.e85(6)), 'work (0385): both figures are kept');
 select pg_temp.as85(6) \g /dev/null
 select public.work_task_progress(:'k1', '{"note":"صارت ثلاثين","val":30}') \g /dev/null
-select t.ok((public.mywork(:'c85', :'td', :'td')->>'pct')::int = 30, 'work (0385): the confirmed figure counts until the manager looks at the new one');
+select t.ok((public.mywork(:'c85', 'month')->>'pct')::int = 30, 'work (0385): the confirmed figure counts until the manager looks at the new one');
 select pg_temp.as85(4) \g /dev/null
-select t.err(format('select public.work_task_confirm(%L, %L)', :'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(7)))), 'لم يكتب', 'work (0385): there is nothing to accept from whoever wrote nothing');
-select t.ok(public.work_task_confirm(:'k1', jsonb_build_array(jsonb_build_object('e', pg_temp.e85(6)))) = 1, 'work (0385): the head accepts'); select t.ok((select pct_ok = 60 and ok_reason is null from public.work_task_people where task_id = :'k1' and employee_id = pg_temp.e85(6)), 'work (0385): the head accepts it as written');
+select t.err(format('select public.work_task_confirm(%L, %L)', :'k1', pg_temp.t85(:'k1', pg_temp.e85(7))), 'لم يكتب', 'work (0385): there is nothing to accept from whoever wrote nothing');
+select t.ok(public.work_task_confirm(:'k1', pg_temp.t85(:'k1', pg_temp.e85(6))) = 1, 'work (0385): the head accepts'); select t.ok((select pct_ok = 60 and ok_reason is null from public.work_task_people where task_id = :'k1' and employee_id = pg_temp.e85(6)), 'work (0385): the head accepts it as written');
 select t.err(format('select public.work_task_save(%L, %L)', :'c85', jsonb_build_object('id', :'k1', 'title', 'مئة زيارة', 'target', 100, 'unit', 'زيارة')), 'فلا يتغير', 'work (0385): the target stays once somebody wrote against it');
 select pg_temp.no85(5, format('select public.work_task_state(%L, %L)', :'k1', 'cancelled'), 'a supervisor does not end the department''s task');
 -- ---------- the owner's table ----------
@@ -29612,15 +29614,120 @@ select t.ok((select count(*) = 1 from public.work_task_people where employee_id 
 select t.ok((select count(*) = 0 from public.work_task_people where employee_id = :'n85'), 'work (0385): whoever leaves it before writing no longer does');
 update public.employees set department_id = :'db85' where id = pg_temp.e85(6); select t.ok((select count(*) = 1 from public.work_task_people where employee_id = pg_temp.e85(6)), 'work (0385): what somebody wrote stays with him'); update public.employees set department_id = :'da85' where id = pg_temp.e85(6);
 delete from public.employees where id = :'n85';
-select t.ok((public.owner_report(:'c85', 'custom', :'td', :'td')->'df'->('d:' || :'da85')->'k')::text ~ '"en": "Tasks done \(%\)"' and (public.owner_report(:'c85', 'custom', :'td', :'td')->'df'->('d:' || :'da85')->'k')::text !~ 'asked for', 'work (0385): the management report says the percentage; the logs only where they are asked for');
+select t.ok((public.owner_report(:'c85', 'custom', :'td', :'td')->'df'->('d:' || :'da85')->'k')::text ~ '"en": "Tasks in the period"' and (public.owner_report(:'c85', 'custom', :'td', :'td')->'df'->('d:' || :'da85')->'k')::text !~ 'Tasks done|asked for', 'work (0385): the management report says how many tasks, and no percentage of fewer than five people');
 set role authenticated; select pg_temp.no85(5, format('select public.work_ask_set(%L, %L, true)', :'c85', :'da85'), 'only the head or the owner asks for daily logs'); select pg_temp.as85(4) \g /dev/null
 select public.work_ask_set(:'c85', :'da85', true) \g /dev/null
 reset role; insert into public.attendance(company_id, employee_id, day, check_in, source) values (:'c85', pg_temp.e85(4), :'td', now(), 'hr') on conflict do nothing;   -- a working day, whatever the date of the test
 insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status) values (:'c85', pg_temp.e85(8), 'leave', 'annual', :'td', :'td', 1, '{p}', 1, 'approved');
 select t.ok((select asked = 3 and sent = 2 from public.work_expected(:'c85', :'td', :'td'::date + 1) where dept = :'da85'), 'work (0385): three are asked (the head and whoever is on leave are not), two wrote', (select row(asked, sent)::text from public.work_expected(:'c85', :'td', :'td'::date + 1) where dept = :'da85'));
-select t.ok((public.day_report(:'c85', :'td')->'df'->('d:' || :'da85')->'k')::text ~ '"en": "Work logs asked for"' and (public.day_report(:'c85', :'td')->'df')::text !~ 'زميل', 'work (0385): the daily report counts them, without a name');
+select t.ok((public.day_report(:'c85', :'td')->'df'->('d:' || :'da85')->'k')::text ~ '"en": "Work logs asked for"' is not true and (public.day_report(:'c85', :'td')->'df')::text !~ 'زميل', 'work (0385): the daily report keeps quiet about the logs of three people, and names nobody');
 set role authenticated; select pg_temp.as85(4) \g /dev/null
 select t.ok((x->>'asked')::int = 3 and (x->>'missing')::int = 1 and (x->>'ask')::boolean, 'work (0385): the head sees who is missing', x::text) from jsonb_array_elements(public.deptwork(:'c85', null, :'td', :'td')->'depts') x where x->>'id' = :'da85';
+-- ---------- the independent review (rel98): a second company, one department of nine under one head, tasks since last week ----------
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000385' || g)::uuid, 'r' || g || '@385.test' from generate_series(20, 32) g on conflict do nothing;
+select pg_temp.as85(20) \g /dev/null
+set role authenticated; select public.create_company('مراجعة 385', null, '1010038520') as r85 \gset
+reset role; update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = :'td'::date + 300, modules = array['hr'] where company_id = :'r85';
+insert into public.departments(company_id, name, name_en) values (:'r85', 'المعمل 385', 'Lab 385') returning id as rd85 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, department_id) select :'r85', 'R' || g, 'زميل المراجعة ' || g, '2024-01-01', 5000, :'rd85' from generate_series(21, 30) g;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'r85', 'R31', 'المدير العام المساعد', '2024-01-01', 9000);
+create temp table f85 as select substr(emp_no, 2)::int k, id from public.employees where company_id = :'r85'; grant select on f85 to authenticated;
+create function pg_temp.f85(k int) returns uuid language sql stable as $$ select id from f85 where f85.k = $1 $$;
+update public.departments set head_id = pg_temp.f85(21) where id = :'rd85'; update public.employees set manager_id = pg_temp.f85(31) where id = pg_temp.f85(21);
+insert into public.members(company_id, user_id, role, employee_id) select :'r85', pg_temp.u85(k), case k when 31 then 'admin' when 30 then 'admin' else 'employee' end, id from f85;
+set role authenticated; select pg_temp.as85(21) \g /dev/null
+select public.work_task_save(:'r85', jsonb_build_object('title', 'عينات المعمل', 'scope', 'dept', 'dept', :'rd85', 'period', 'month', 'target', 100, 'unit', 'عينة')) as rk85 \gset
+reset role; update public.work_tasks set created_at = now() - interval '3 days' where id = :'rk85'; update public.work_task_people set created_at = now() - interval '3 days', pct = (select k from f85 where id = employee_id), self_at = now() - interval '2 days' where task_id = :'rk85'; update public.work_task_people set day_on = null where task_id = :'rk85';
+-- H1: the total an employee sees
+set role authenticated; select pg_temp.as85(22) \g /dev/null
+select t.ok((x->'dept'->>'pct')::int = 25 and not (x->'dept' ? 'n') and (x->>'pct')::int = 22, 'work (0385) review: with five others he sees the total of his department, rounded, and never how many they are', x::text) from public.mywork(:'r85', 'month') x;
+reset role; update public.work_task_people set pct = 100 where task_id = :'rk85' and employee_id = pg_temp.f85(22); set role authenticated; select pg_temp.as85(22) \g /dev/null
+select t.ok((public.mywork(:'r85', 'month')->'dept'->>'pct')::int = 25 and (public.mywork(:'r85', 'month')->>'pct')::int = 100, 'work (0385) second review: his own figure never moves the total he sees, so he cannot undo the rounding');
+reset role; update public.work_task_people set pct = 22 where task_id = :'rk85' and employee_id = pg_temp.f85(22); set role authenticated; select pg_temp.as85(22) \g /dev/null
+select t.err(format('select public.mywork(%L, %L)', :'r85', 'custom'), 'الفترة', 'work (0385) review: he chooses among the running periods only');
+select t.ok(not exists(select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'mywork' and pg_get_function_identity_arguments(oid) ~ 'date'), 'work (0385) review: and never the dates');
+select pg_temp.as85(21) \g /dev/null
+select t.ok(public.work_task_confirm(:'rk85', pg_temp.t85(:'rk85', pg_temp.f85(23), 0), 'عينات بلا توثيق') + public.work_task_confirm(:'rk85', pg_temp.t85(:'rk85', pg_temp.f85(24), 0), 'عينات بلا توثيق') + public.work_task_confirm(:'rk85', pg_temp.t85(:'rk85', pg_temp.f85(25), 0), 'عينات بلا توثيق') = 3, 'work (0385) review: three corrections today');
+select pg_temp.as85(22) \g /dev/null
+select t.ok((public.mywork(:'r85', 'month')->'dept'->>'pct')::int = 25, 'work (0385) review: the total stays as yesterday left it, so a correction tells nobody''s figure', public.mywork(:'r85', 'month')->>'dept');
+select pg_temp.as85(21) \g /dev/null
+select public.work_task_save(:'r85', jsonb_build_object('title', 'مهمة اليوم', 'scope', 'dept', 'dept', :'rd85', 'period', 'month')) as rk2_85 \gset
+select pg_temp.as85(22) \g /dev/null
+select t.ok((public.mywork(:'r85', 'month')->'dept'->>'pct')::int = 25, 'work (0385) review: nor does a task added today');
+select pg_temp.as85(21) \g /dev/null
+select public.work_task_state(:'rk85', 'cancelled') \g /dev/null
+select pg_temp.as85(22) \g /dev/null
+select t.ok((public.mywork(:'r85', 'month')->'dept'->>'pct')::int = 25, 'work (0385) review: nor one cancelled today');
+reset role; update public.work_tasks set day_on = day_on - 1; update public.work_task_people set day_on = day_on - 1; set role authenticated; select pg_temp.as85(22) \g /dev/null
+select t.ok(jsonb_typeof(public.mywork(:'r85', 'month')->'dept'->'pct') = 'null', 'work (0385) review: tomorrow it does');
+select pg_temp.as85(21) \g /dev/null
+select public.work_task_state(:'rk85', 'open') \g /dev/null
+-- L2: the head and the owner read one figure
+create function pg_temp.d85(c uuid, d uuid) returns text language sql as $$ select (x->>'pct') || '/' || (x->>'withtask') from jsonb_array_elements(public.deptwork(c, null, public.riyadh_today(), public.riyadh_today())->'depts') x where x->>'id' = d::text $$;
+reset role; insert into public.work_tasks(company_id, scope, title, period, from_day, due_on) values (:'r85', 'people', 'مهمة المدير نفسه', 'date', :'td', :'td'::date + 5) returning id as rk3_85 \gset
+insert into public.work_task_people(company_id, task_id, employee_id, pct, self_at) values (:'r85', :'rk3_85', pg_temp.f85(21), 100, now()); set role authenticated;
+select pg_temp.as85(21) \g /dev/null
+select pg_temp.d85(:'r85', :'rd85') as hd85 \gset
+select pg_temp.as85(20) \g /dev/null
+select t.ok(pg_temp.d85(:'r85', :'rd85') = :'hd85' and :'hd85' like '%/9', 'work (0385) review: the head and the owner see the same percentage of the same department', pg_temp.d85(:'r85', :'rd85') || ' ' || :'hd85');
+select pg_temp.as85(30) \g /dev/null
+select t.ok(pg_temp.d85(:'r85', :'rd85') = :'hd85', 'work (0385) review: and so does an administrator who is one of its people');
+-- M2: a group of five in the reports
+reset role; select t.ok((public.owner_report(:'r85', 'custom', :'td', :'td')->'df')::text ~ 'Tasks done', 'work (0385) review: nine people: the report has their percentage'); set role authenticated;
+-- M1: an edit drops nobody
+select pg_temp.as85(20) \g /dev/null
+select public.work_task_save(:'r85', jsonb_build_object('title', 'مهمة لثلاثة', 'scope', 'people', 'people', jsonb_build_array(pg_temp.f85(22), pg_temp.f85(23), pg_temp.f85(24)), 'period', 'date', 'due', :'td'::date + 9)) as rk4_85 \gset
+select pg_temp.as85(22) \g /dev/null
+select public.work_task_progress(:'rk4_85', '{"note":"نصفها","pct":50}') \g /dev/null
+reset role; update public.employees set end_date = :'td'::date - 1, end_reason = 'resign' where id = pg_temp.f85(22); update public.employees set department_id = null, manager_id = null where id = pg_temp.f85(23); set role authenticated; select pg_temp.as85(21) \g /dev/null
+select pg_temp.as85(20) \g /dev/null
+select public.work_task_save(:'r85', jsonb_build_object('id', :'rk4_85', 'title', 'مهمة لثلاثة، بعنوان أوضح', 'due', :'td'::date + 9)) \g /dev/null
+select t.ok((select count(*) = 3 from public.work_task_people where task_id = :'rk4_85') and (select title ~ 'أوضح' from public.work_tasks where id = :'rk4_85'), 'work (0385) review: a change of title works after somebody left, and nobody drops off the task');
+select t.err(format('select public.work_task_save(%L, %L)', :'r85', jsonb_build_object('id', :'rk4_85', 'title', 'مهمة لاثنين', 'due', :'td'::date + 9, 'remove', jsonb_build_array(pg_temp.f85(22)))), 'غير مصرح|42501|كتب ما حققه', 'work (0385) review: whoever wrote is not taken off');
+select public.work_task_save(:'r85', jsonb_build_object('id', :'rk4_85', 'title', 'مهمة لاثنين', 'due', :'td'::date + 9, 'remove', jsonb_build_array(pg_temp.f85(24)), 'people', jsonb_build_array(pg_temp.f85(25)))) \g /dev/null
+select t.ok((select count(*) = 3 and bool_or(employee_id = pg_temp.f85(25)) and not bool_or(employee_id = pg_temp.f85(24)) from public.work_task_people where task_id = :'rk4_85'), 'work (0385) review: only whom he takes off by name leaves');
+-- L4: who left stays in his past periods
+select t.ok((public.deptwork_people(:'r85', jsonb_build_object('from', :'td'::date - 20, 'to', :'td', 'q', 'R22'))->'rows'->0->>'gone') = (:'td'::date - 1)::text and (public.deptwork_people(:'r85', '{"q":"R22"}')->>'n')::int = 0 and (public.deptwork_person(:'r85', pg_temp.f85(22), :'td'::date - 20, :'td')->>'gone') is not null, 'work (0385) review: who left appears in the period he worked in, not today');
+-- M3: what the manager saw
+select pg_temp.as85(25) \g /dev/null
+select public.work_log_save(:'r85', '{"body":"النص الأول"}') as rl85 \gset
+select pg_temp.v85(:'rl85') as rv85 \gset
+select public.work_log_save(:'r85', jsonb_build_object('id', :'rl85', 'body', 'النص الثاني')) \g /dev/null
+select pg_temp.as85(21) \g /dev/null
+select t.err(format('select public.work_log_mark(%L, %L)', :'rv85', 'great'), 'تغير السجل', 'work (0385) review: a log rewritten after he opened it is not marked');
+select t.err(format('select public.work_log_mark(%L, %L)', jsonb_build_array(jsonb_build_object('id', :'rl85')), 'great'), 'تغير السجل', 'work (0385) review: nor one sent without its version');
+select t.ok((public.deptwork_logs(:'r85', jsonb_build_object('ids', jsonb_build_array(:'rl85')))->'rows'->0->>'body') = 'النص الثاني' and (public.deptwork_logs(:'r85', jsonb_build_object('ids', jsonb_build_array(:'rl85')))->'rows'->0->>'edited') is not null, 'work (0385) review: he gets the new text, marked as changed with its time');
+select t.ok(public.work_log_mark(pg_temp.v85(:'rl85'), 'great') = 1, 'work (0385) review: then he marks what he read');
+select pg_temp.t85(:'rk85', pg_temp.f85(26)) as rt85 \gset
+select pg_temp.as85(26) \g /dev/null
+select public.work_task_progress(:'rk85', '{"note":"كلها","val":100}') \g /dev/null
+select pg_temp.as85(21) \g /dev/null
+select t.err(format('select public.work_task_confirm(%L, %L)', :'rk85', :'rt85'), 'تغير ما كتبه', 'work (0385) review: a percentage raised after he opened the page is not confirmed');
+select t.err(format('select public.work_task_confirm(%L, %L, %L)', :'rk85', jsonb_build_array(jsonb_build_object('e', pg_temp.f85(26), 'pct', 10)), 'سبب'), 'تغير ما كتبه', 'work (0385) review: nor corrected without its version');
+-- M5: nobody changes the task he is measured by
+select pg_temp.no85(30, format('select public.work_task_save(%L, %L)', :'r85', jsonb_build_object('id', :'rk2_85', 'title', 'مهمة أسهل', 'target', 1)), 'an administrator on a task does not lower it'); select pg_temp.no85(30, format('select public.work_task_state(%L, %L)', :'rk85', 'cancelled'), 'nor cancels it');
+select t.ok(not (public.deptwork_task(:'rk85')->'task'->>'may')::boolean, 'work (0385) review: and has no button for it');
+-- M6: old logs
+reset role; insert into public.work_logs(company_id, employee_id, day, body, created_at) values (:'r85', pg_temp.f85(25), :'td'::date - 90, 'سجل قديم', now() - interval '90 days') returning id as ro85 \gset
+set role authenticated; select pg_temp.as85(25) \g /dev/null
+select t.err(format('select public.work_log_save(%L, %L)', :'r85', jsonb_build_object('id', :'ro85', 'body', 'نص جديد لسجل قديم')), 'سبعة أيام', 'work (0385) review: an unmarked log of last season takes no new text');
+select t.err(format('insert into public.work_files(company_id, log_id, employee_id, file_name, mime, size, data) values (%L, %L, %L, %L, %L, 9, %L)', :'r85', :'ro85', pg_temp.f85(25), 'a.pdf', 'application/pdf', 'JVBERi0xLjQK'), 'سبعة أيام', 'work (0385) review: nor a file');
+select extract(dow from :'td'::date)::int as dow85 \gset
+select t.err(format('select public.work_log_save(%L, %L)', :'r85', jsonb_build_object('kind', 'week', 'body', 'أسبوع قديم', 'day', :'td'::date - case when :dow85 = 0 then 8 else 7 end)), 'سبعة أيام|السبعة أيام', 'work (0385) review: a week starts seven days back at most');
+-- L1: an answer from somebody no longer his rings nobody
+select public.work_log_reply(:'rl85', 'شكرا') \g /dev/null
+reset role; update public.employees set department_id = null where id = pg_temp.f85(25); set role authenticated; select pg_temp.as85(21) \g /dev/null
+select t.ok((public.work_bell(:'r85')->>'replies')::int = 0 and (public.deptwork_logs(:'r85', '{"state":"reply"}')->>'n')::int = 0, 'work (0385) review: the bell and the list agree after a transfer');
+-- M4: a person with written work, a department with tasks
+select pg_temp.as85(20) \g /dev/null
+select t.err(format('select public.employee_delete(%L)', pg_temp.f85(25)), 'سجلات عمله: 2، ومهام', 'work (0385) review: whoever wrote is not deleted, and how much he wrote is said');
+select t.ok((public.work_dept_has(:'r85', :'rd85')->>'tasks')::int = 2 and (public.work_dept_has(:'r85', :'rd85')->>'ok')::int = 3, 'work (0385) review: before a department goes, what it has is said'); select pg_temp.no85(26, format('select public.work_dept_has(%L, %L)', :'r85', :'rd85'), 'to whoever may delete it');
+select pg_temp.as85(20) \g /dev/null
+delete from public.departments where id = :'rd85';
+select t.ok((select count(*) = 2 and bool_and(department_id is null and dept_name = 'المعمل 385') from public.work_tasks where company_id = :'r85' and scope = 'dept') and (select count(*) = 3 from public.work_task_people p where p.task_id = :'rk85' and p.ok_at is not null) and (select count(*) = 7 from public.work_task_people p where p.task_id = :'rk2_85'), 'work (0385) review: the department goes, its tasks and what was achieved stay under its name');
+select t.ok((select x->'dept'->>'name' = 'المعمل 385' from jsonb_array_elements(public.deptwork_tasks(:'r85', '{"state":"all"}')->'rows') x where x->>'id' = :'rk85'), 'work (0385) review: and the list says the name');
+select pg_temp.as85(4) \g /dev/null
 -- ---------- the phone ----------
 reset role; insert into public.push_devices(user_id, platform, token) select pg_temp.u85(g), 'android', 'tok85' || repeat('x', 40) || g from generate_series(1, 9) g;
 select t.ok((select count(*) filter (where key like 'wkm:%' and user_id = pg_temp.u85(6)) = 0 and count(*) filter (where key like 'wkc:%' and user_id = pg_temp.u85(6)) = 1 and count(*) filter (where key like 'wkl:%' and user_id = pg_temp.u85(4)) = 1 and count(*) filter (where key like 'wkl:%' and user_id = pg_temp.u85(1)) = 1 and count(*) filter (where key like 'wkl:%') = 2
@@ -29631,10 +29738,10 @@ set role authenticated; select pg_temp.as85(2) \g /dev/null
 select t.ok((select x->'tables' ? 'work_logs' and x->'tables' ? 'work_task_people' and x->'tables' ? 'work_files' and not (x->'tables'->'work_files'->0 ? 'data') from public.dsr_export(:'c85', pg_temp.e85(6)) x), 'work (0385): in the export of a person''s own data');
 reset role; select t.ok((select x->'tables' ? 'work_logs' and x->'tables' ? 'work_tasks' and x->'tables' ? 'work_task_people' and x->'tables' ? 'work_asks' from public.company_export_data(:'c85', false) x), 'work (0385): in the company''s export');
 select t.ok('work_files' = any(public.file_tables()) and public.file_max_bytes('work_files') = 5242880 and public.company_files_bytes(:'c85') > 0, 'work (0385): the files live in the private store and count in its allowance');
-insert into public.work_logs(company_id, employee_id, day, body) values (:'c85', pg_temp.e85(6), :'td'::date - 400, 'قديم جدا');
+insert into public.work_logs(company_id, employee_id, day, body) values (:'c85', pg_temp.e85(6), :'td'::date - 400, 'قديم جدا'); insert into public.work_tasks(company_id, scope, dept_name, title, period, from_day, due_on) values (:'c85', 'dept', 'قسم قديم', 'مهمة منسية مفتوحة', 'date', :'td'::date - 420, :'td'::date - 400);
 set role authenticated; select pg_temp.as85(1) \g /dev/null
 select public.retention_set(:'c85', '{"work_logs": 365}') \g /dev/null
-select t.ok((public.retention_preview(:'c85')->>'work_logs')::int = 1 and (public.retention_run(:'c85')->>'work_logs')::int = 1, 'work (0385): the owner sets how long logs are kept'); select t.ok((public.retention_preview(:'c85')->>'work_logs')::int = 0, 'work (0385): what is older is gone');
+select t.ok((public.retention_preview(:'c85')->>'work_logs')::int = 2 and (public.retention_run(:'c85')->>'work_logs')::int = 2, 'work (0385): the owner sets how long logs are kept'); select t.ok((public.retention_preview(:'c85')->>'work_logs')::int = 0, 'work (0385): what is older is gone');
 reset role; select after_grace as ag85 from public.platform_settings \gset
 update public.platform_settings set after_grace = 'readonly'; update public.company_subscriptions set sub_ends = :'td'::date - 60 where company_id in (:'p85', :'c85');
 select t.ok(public.co_sub_readonly(:'c85'), 'work (0385): the subscription ended');
@@ -29642,7 +29749,7 @@ set role authenticated; select pg_temp.as85(6) \g /dev/null
 select t.ok((public.mywork_logs(:'c85', '{}')->>'n')::int = 2, 'work (0385): the read-only stage still shows his logs'); select public.work_seen(:'c85') \g /dev/null
 select t.err($$select public.work_log_save('$$ || :'c85' || $$', '{"body":"بعد الانتهاء"}')$$, 'القراءة فقط', 'work (0385): and writes nothing; opening the page breaks nothing');
 reset role; update public.platform_settings set after_grace = :'ag85'; update public.company_subscriptions set sub_ends = :'td'::date + 300 where company_id in (:'p85', :'c85');
-select t.ok((select count(*) = 14 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('work_file_guard','work_need','work_name','work_people','work_figs','work_sent','work_asked','work_files_of','work_like','work_task_may','work_push_due','work_emp_dept','work_expected','work_df') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 'work (0385): the inner functions are closed');
+select t.ok((select count(*) = 23 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('work_asked_me','work_sent_me','work_dept_figs','work_span','work_has','work_task_own','work_day_was','work_dept_gone','work_file_gone','work_file_guard','work_need','work_name','work_people','work_figs','work_sent','work_asked','work_files_of','work_like','work_task_may','work_push_due','work_emp_dept','work_expected','work_df') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 'work (0385): the inner functions are closed');
 select set_config('request.jwt.claim.sub', '', false);
 -- ===== 0385 END =====
 
@@ -29913,6 +30020,129 @@ select t.ok(not exists(select 1 from public.companies where id = :'x96') and not
 select t.err($$delete from public.chat_posts$$, 'لا تُحذف', 'purge (0386): outside a deletion the kept chat still holds') from (select 1 where exists(select 1 from public.chat_posts)) x;
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0386 END =====
+
+-- ===== 0387 START: the statutory HR dates ahead, on this company (own company; the days are fixed, so it reads the same any year) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000387' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@387.test' from generate_series(1, 6) g on conflict do nothing;
+\set o95 '00000000-0000-0000-0000-000000038701'
+\set e95 '00000000-0000-0000-0000-000000038702'
+\set x95 '00000000-0000-0000-0000-000000038703'
+\set hb95 '00000000-0000-0000-0000-000000038704'
+\set h95 '00000000-0000-0000-0000-000000038705'
+create function pg_temp.as95(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as95(:'x95') \g /dev/null
+set role authenticated; select public.create_company('منشأة أخرى 387', null, '1010038799') as cx95 \gset
+select pg_temp.as95(:'o95') \g /dev/null
+select public.create_company('منشأة المواعيد 387', null, '1010038701') as c95 \gset
+reset role; select public.riyadh_today() as td95 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td95'::date + 30, modules = array['hr'], max_employees = 500 where company_id in (:'c95', :'cx95');
+insert into public.branches(company_id, code, name) values (:'c95', 'RUH', 'الرياض 387') returning id as br95 \gset
+insert into public.branches(company_id, code, name) values (:'c95', 'JED', 'جدة 387') returning id as bj95 \gset
+-- title, Saudi, hired, basic, sponsorship, branch. gcc = no work permit is needed, so the permit list stays its own
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, sponsorship, branch_id) select :'c95', v.no, 'زميل 387 ' || v.no, v.t, v.s, v.h::date, v.b, 0, v.sp, case when v.no < '20' then :'br95'::uuid else :'bj95'::uuid end from (values
+  ('01', 'أخصائي إدارة مشاريع', true, '2020-01-01', 9000, null), ('02', 'أخصائي إدارة مشاريع', true, '2020-01-01', 9000, null), ('03', 'مهندس إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'), ('20', 'مدير إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'), ('21', 'أخصائي إدارة مشاريع', false, '2020-01-01', 9000, 'gcc'),
+  ('04', 'أخصائي تحليل مالي', false, '2020-01-01', 9000, 'gcc'),
+  ('05', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('06', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('07', 'مراجع داخلي', true, '2020-01-01', 7000, null), ('08', 'مراجع داخلي', true, '2020-01-01', 4400, null), ('09', 'مراجع داخلي', false, '2020-01-01', 7000, 'gcc'),
+  ('10', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('11', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('12', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('13', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'), ('14', 'فني فلكي', false, '2020-01-01', 5000, 'gcc'),
+  ('22', 'حارس', true, '2020-01-01', 3500, null), ('23', 'حارس', true, '2020-01-01', 5000, null), ('24', 'حارس', true, '2025-01-01', 8000, null),
+  ('30', 'عامل', false, '2020-01-01', 2000, null), ('31', 'عامل', false, '2020-01-01', 2000, null), ('32', 'عامل', false, '2026-06-29', 2000, null), ('33', 'عامل', false, '2026-06-30', 2000, null), ('34', 'عامل', false, '2020-01-01', 2000, 'gcc'),
+  ('35', 'عامل', false, '2020-01-01', 2000, 'ajeer'), ('36', 'عامل', false, '2020-01-01', 2000, 'company'), ('37', 'عامل', false, '2020-01-01', 2000, null)) v(no, t, s, h, b, sp);
+insert into public.employee_documents(company_id, employee_id, doc_type, expiry_date) select :'c95', e.id, 'work_permit', v.x::date from (values ('30', '2025-12-30'), ('31', '2025-12-31'), ('36', '2024-01-01'), ('36', '2027-03-01'), ('37', null)) v(no, x) join public.employees e on e.company_id = :'c95' and e.emp_no = v.no;
+insert into public.members(company_id, user_id, role, employee_id) select :'c95', :'e95', 'employee', id from public.employees where company_id = :'c95' and emp_no = '31';
+insert into public.members(company_id, user_id, role) values (:'c95', :'hb95', 'hr'), (:'c95', :'h95', 'hr');
+update public.members set branches = array[:'br95'::uuid], branch_strict = true where company_id = :'c95' and user_id = :'hb95';
+create function pg_temp.d95(c uuid, d date, k text, o text, pay boolean default true) returns jsonb language sql as $$ select x from jsonb_array_elements(public.stat_dates_core(c, d, true, pay, true)) x where x->>'code' = k and x->>'on' = o $$;
+
+-- the figures: each from the place that holds it
+select t.ok((select bool_and((s->>'url') ~ '^https://([a-z]+\.)?(hrsd|gosi)\.gov\.sa/') from public.stat_dates, jsonb_array_elements(sources) s), 'dates (0387): every row has its official page');
+select t.ok((select string_agg((x->>'on') || ' ' || (x->>'code') || ' ' || coalesce(x->>'pct', '-') || ' ' || coalesce(x->>'min', '-'), ', ' order by x->>'on', x->>'code') from jsonb_array_elements(public.stat_dates_core(:'c95', '2026-12-27', true, true, true)) x)
+  = '2026-12-31 permit_2026 - -, 2027-02-14 pm 70 3, 2027-04-25 nitaqat - -, 2027-05-09 eng_tech 35 5, 2027-05-23 finance 50 2, 2027-06-17 bus_gov 70 1, 2027-06-17 bus_private 35 1, 2027-06-17 log_broker 35 3, 2027-06-17 log_port_mgr 50 1, 2027-06-17 log_rail 50 3, 2027-06-17 log_sea 30 3, 2027-06-17 tow_truck 20 1, 2027-07-01 gosi_2027 - -, 2027-10-27 acc 60 5',
+  'dates (0387): the eight dates of 2027, their percentages and their least workers', (select string_agg((x->>'on') || ' ' || (x->>'code') || ' ' || coalesce(x->>'pct', '-') || ' ' || coalesce(x->>'min', '-'), ', ' order by x->>'on', x->>'code') from jsonb_array_elements(public.stat_dates_core(:'c95', '2026-12-27', true, true, true)) x));
+select t.ok((select (x->>'total')::int = 5 and (x->>'saudis')::int = 2 and (x->>'required')::int = 4 and (x->>'need')::int = 2 and (x->>'now_pct')::numeric = 40 and (x->>'mine')::boolean and (x->>'days')::int = 49 from pg_temp.d95(:'c95', '2026-12-27', 'pm', '2027-02-14') x), 'dates (0387): project management, the guide''s own example: 2 of 5, two short');
+select t.ok((select (x->>'total')::int = 1 and not (x->>'mine')::boolean and (x->>'need')::int = 0 from pg_temp.d95(:'c95', '2026-12-27', 'finance', '2027-05-23') x), 'dates (0387): one finance worker is under the least number: not concerned');
+select t.ok((select (x->>'total')::int = 0 and not (x->>'mine')::boolean from pg_temp.d95(:'c95', '2026-12-27', 'eng_tech', '2027-05-09') x), 'dates (0387): a job that leaves the list on that day is not counted for it');
+select t.ok((select (x->>'saudis')::int = 4 and (x->>'counted')::int = 3 and (x->>'required')::int = 3 and (x->>'need')::int = 0 from pg_temp.d95(:'c95', '2026-12-27', 'acc', '2027-10-27') x)
+  and (select (x->>'counted')::int = 4 from pg_temp.d95(:'c95', '2026-12-27', 'acc', '2027-10-27', false) x), 'dates (0387): an accountant under his wage is not counted, and who may not see wages is not told so');
+select t.ok((select (x->>'total')::int = 2 and (x->>'less')::int = 2 and (x->>'full')::int = 5000 and (select string_agg((p->>'no') || ':' || (p->>'w0') || '>' || (p->>'w1') || ':' || (p->>'gap')::numeric::int, ' ') from jsonb_array_elements(x->'people') p) = '22:0.5>0:1500 08:1>0.5:600'
+    and (x->>'now_pct')::numeric > (x->>'then_pct')::numeric from pg_temp.d95(:'c95', '2026-12-27', 'nitaqat', '2027-04-25') x), 'dates (0387): Nitaqat: the Saudis under 5,000, what each counts today and then; 5,000 itself is enough');
+select t.ok((select (x->>'hidden')::boolean and not x ? 'people' and not x ? 'total' from pg_temp.d95(:'c95', '2026-12-27', 'nitaqat', '2027-04-25', false) x), 'dates (0387): without the wages permission no count under a wage');
+select t.ok((select (x->>'total')::int = 1 and (x->>'emp')::numeric = 40 and (x->>'er')::numeric = 40 and (x->>'step')::numeric = 0.5 and (x->>'unsure')::int = 1 and x->'people'->0->>'no' = '24' from pg_temp.d95(:'c95', '2026-12-27', 'gosi_2027', '2027-07-01') x), 'dates (0387): GOSI: half a percent of 8,000 on each side, for the new system only');
+select t.ok((select x ? 'total' and not x ? 'er' and not x ? 'people' from pg_temp.d95(:'c95', '2026-12-27', 'gosi_2027', '2027-07-01', false) x), 'dates (0387): and no money without the wages permission');
+select t.ok((select bool_and(public.gosi_annuity(true, on_date) - public.gosi_annuity(true, on_date - 1) = 0.5) from public.stat_dates where kind = 'gosi'), 'dates (0387): each GOSI date is a real step of the payroll''s own figure');
+select t.ok((select (x->>'expired')::int = 1 and (x->>'none')::int = 1 and (select string_agg(p->>'no', ' ') from jsonb_array_elements(x->'people') p) = '30 32' from pg_temp.d95(:'c95', '2026-12-27', 'permit_2026', '2026-12-31') x),
+  'dates (0387): permits: over 12 months expired, or none over 6 months; not a renewed one, a Gulf national, a lent worker or a permit with no date');
+select t.ok(pg_temp.d95(:'c95', '2027-03-01', 'permit_2026', '2026-12-31') is not null and pg_temp.d95(:'c95', '2027-03-02', 'permit_2026', '2026-12-31') is null and pg_temp.d95(:'cx95', '2027-01-01', 'permit_2026', '2026-12-31') is null, 'dates (0387): after the day it stays 60 days while somebody is in it');
+select t.ok((select x->>'on' = '2028-04-25' and (x->>'full')::int = 6000 from pg_temp.d95(:'c95', '2027-12-27', 'nitaqat', '2028-04-25') x) and (select (x->>'pct')::int = 70 from pg_temp.d95(:'c95', '2027-12-27', 'acc', '2028-10-27') x), 'dates (0387): next year''s dates come by themselves');
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, sponsorship, branch_id) select :'c95', '4' || g, 'طاه 387 ' || g, 'طاهي', false, '2020-01-01', 3000, 0, 'gcc', :'bj95' from generate_series(1, 5) g;
+select t.ok(pg_temp.d95(:'c95', '2026-12-27', 'tour_cook', '2027-01-03') is null, 'dates (0387): tourism only for a tourism company');
+update public.companies set industry = 'hospitality' where id = :'c95';
+select t.ok((select (x->>'need')::int = 2 and (x->>'mine')::boolean from pg_temp.d95(:'c95', '2026-12-27', 'tour_cook', '2027-01-03') x), 'dates (0387): and there from the same count as its own screen');
+select t.ok(public.stat_stage(-1) is null and public.stat_stage(0) = 7 and public.stat_stage(7) = 7 and public.stat_stage(8) is null and public.stat_stage(30) = 30 and public.stat_stage(23) is null and public.stat_stage(90) = 90 and public.stat_stage(91) is null, 'dates (0387): reminders at 90, 30 and 7 days');
+
+-- who reads it
+set role authenticated; select pg_temp.as95(:'o95') \g /dev/null
+select t.ok((select (x->>'whole')::boolean and (x->>'pay')::boolean from public.statutory_dates(:'c95') x), 'dates (0387): the owner sees the whole company');
+select t.ok((select not exists(select 1 from jsonb_array_elements(x->'rows') r where r ? 'people') from public.statutory_dates(:'c95', false) x), 'dates (0387): the short form has no names');
+select pg_temp.as95(:'hb95') \g /dev/null
+select t.ok((select not (x->>'whole')::boolean and not exists(select 1 from jsonb_array_elements(x->'rows') r, jsonb_array_elements(coalesce(r->'people', '[]')) p where p->>'no' >= '20') from public.statutory_dates(:'c95') x), 'dates (0387): HR of one branch reads that branch');
+select pg_temp.as95(:'e95') \g /dev/null
+select t.err($$select public.statutory_dates('$$ || :'c95' || $$')$$, '42501', 'dates (0387): not an employee');
+select pg_temp.as95(:'x95') \g /dev/null
+select t.err($$select public.statutory_dates('$$ || :'c95' || $$')$$, '42501', 'dates (0387): not another company'); select t.err($$select public.statutory_dates(null)$$, '42501', 'dates (0387): nor nobody''s');
+select t.err($$insert into public.stat_dates select * from public.stat_dates$$, 'permission|denied', 'dates (0387): the official rows are read only');
+select t.err($$select public.stat_dates_core('$$ || :'c95' || $$', current_date, true, true, true)$$, 'permission|denied', 'dates (0387): the inner function is closed'); select t.err($$select * from public.stat_push_due()$$, 'permission|denied', 'dates (0387): and the notices');
+reset role;
+
+-- the phone: counts, no names, the person's own branches, once each
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) select u::uuid, 'https://push.test/387/' || u, 'p', 'a' from unnest(array[:'o95', :'hb95', :'e95', :'x95']) u;
+insert into public.stat_dates select 'permit_t387', kind, :'td95'::date + 5, title_ar, title_en, text_ar, text_en, '{"expired_months": 12, "none_months": 0}', sources, checked_on from public.stat_dates where code = 'permit_2026';
+insert into public.employees(company_id, emp_no, full_name, job_title, is_saudi, hire_date, basic, housing, branch_id) values (:'c95', '50', 'بلا رخصة 387', 'عامل', false, '2020-01-01', 2000, 0, :'bj95');
+create temp table p95 as select * from public.stat_push_due() q where q.key like 'sd:permit_t387:%';
+select t.ok((select count(*) = 1 and bool_and(user_id = :'o95' and url = '#/compliance?t=dates' and body ~ 'العدد [0-9]+' and body !~ 'زميل|بلا رخصة') from p95), 'dates (0387): the phone tells the owner a count and no name; not the branch without any, the employee or a company with none', (select string_agg(user_id || ' ' || body, ' / ') from p95));
+select t.ok(public.notif_cat('sd:x') = 'reminders' and public.notif_cat('pr:x') = 'reminders', 'dates (0387): under «reminders» in the notice settings');
+insert into public.push_sent(user_id, key) select user_id, key from p95; select t.ok(not exists(select 1 from public.stat_push_due() q where q.key like 'sd:permit_t387:%'), 'dates (0387): told once');
+begin; select count(*) from public.stat_push_due() \g /dev/null
+select t.ok(coalesce(current_setting('request.jwt.claim.sub', true), '') = '', 'dates (0387): the job leaves nobody signed in');
+commit; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+delete from public.stat_dates where code = 'permit_t387'; delete from public.push_sent where key like 'sd:%'; delete from public.push_subscriptions where endpoint like 'https://push.test/387/%';
+-- ===== 0387 END =====
+
+-- ===== 0389 START: a search in every place (list_find, quick_find, quick_find_docs) =====
+reset role; insert into auth.users(id, email) select ('00000000-0000-0000-0389-00000000000' || i)::uuid, 's97_' || i || '@test' from generate_series(1, 4) i on conflict do nothing;
+create or replace function pg_temp.as97(i int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0389-00000000000' || i, false) $$;
+select pg_temp.as97(1) \g /dev/null
+set role authenticated; select public.create_company('شركة البحث', '300000000000003', '1010000389') as c97 \gset
+select pg_temp.as97(4) \g /dev/null
+select public.create_company('شركة أخرى للبحث', '300000000000003', '1010000390') as x97 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c97', 'S1', 'أروى الأحمد', true, 'f', 'محاسبة', '2024-01-01', 7000) returning id as e97 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c97', 'S2', 'ماجد العادي', true, 'm', 'مندوب', '2024-01-01', 6000) returning id as f97 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c97', '00000000-0000-0000-0389-000000000003', 'employee', :'f97') on conflict do nothing;
+insert into public.parties(company_id, kind, name) values (:'c97', 'customer', 'مؤسسة الإبداع') returning id as p97 \gset
+insert into public.sales_orders(company_id, no, kind, date, party_id, status) values (:'c97', 'SO-0389', 'order', '2026-12-01', :'p97', 'open');
+insert into public.cheques(company_id, no, direction, party_id, cheque_no, bank, amount, issue_date, due_date, status) values (:'c97', 'CHQ-0389', 'in', :'p97', '778899', 'بنك', 12345.50, '2026-12-01', '2027-01-01', 'open') returning id as q97 \gset
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values (:'c97', :'e97', 'leave', 'annual', '2026-12-01', '2026-12-02', 2, 'approved', '{h}') returning id as r97 \gset
+set role authenticated; select pg_temp.as97(1) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '٧٧٨٨') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '12,345') = array[:'q97'::uuid] and public.list_find(:'c97', 'cheques', '0389 ابداع') = array[:'q97'::uuid],
+  'search (0389): an older cheque by its party in any spelling, its number in any digits, its amount, and two words of different fields');
+select t.ok(public.list_find(:'c97', 'cheques', 'لا يوجد') = '{}' and public.list_find(:'c97', 'cheques', 'x') = '{}' and public.list_find(:'c97', 'cheques', '%%') = '{}' and public.list_find(:'c97', 'cheques', null) = '{}', 'search (0389): nothing found, one letter, signs and nothing typed give no rows');
+select t.ok(public.list_find(:'c97', 'requests', 'اروى') = array[:'r97'::uuid] and public.list_find(:'c97', 'employees', 'اروي الاحمد') = array[:'e97'::uuid], 'search (0389): a request by the name of its person');
+select t.ok(public.list_find(:'c97', 'no_such_table', 'اروى') is null and public.list_find(:'c97', 'pg_class', 'اروى') is null and public.list_find(:'c97', 'cheques; drop table x', 'اروى') = '{}', 'search (0389): only a list of the company''s records');
+select t.ok(jsonb_array_length(public.quick_find_docs(:'c97', 'ابداع')->'so') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', 'so-٠٣٨٩')->'so') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', '778899')->'chq') = 1 and jsonb_array_length(public.quick_find_docs(:'c97', 'اروى')->'req') = 1 and public.quick_find_docs(:'c97', 'x') = '{}',
+  'search (0389): the whole system finds an order by its customer or number, a cheque, a request');
+select pg_temp.as97(3) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') is not distinct from '{}'::uuid[] and public.list_find(:'c97', 'requests', 'اروى') = '{}' and not exists(select 1 from jsonb_each(public.quick_find_docs(:'c97', '389')) z where z.value <> '[]') and public.quick_find_docs(:'c97', 'اروى')->'req' = '[]', 'search (0389): an employee finds nothing he may not open');
+select pg_temp.as97(4) \g /dev/null
+select t.ok(public.list_find(:'c97', 'cheques', 'الابداع') = '{}' and public.list_find(:'c97', 'employees', 'اروى') = '{}' and not exists(select 1 from jsonb_each(public.quick_find_docs(:'c97', 'ابداع')) z where z.value <> '[]') and public.quick_find(:'c97', 'ابداع')->'party' = '[]', 'search (0389): another company''s owner finds nothing');
+reset role;
+select t.ok(not has_function_privilege('anon', 'public.list_find(uuid,text,text)', 'execute') and not has_function_privilege('anon', 'public.quick_find_docs(uuid,text)', 'execute') and not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('list_find', 'quick_find', 'quick_find_docs') and p.prosecdef), 'search (0389): not for a visitor, and always as the person himself');
+-- every table a screen can ask for: the question is well formed
+do $$ declare r text; n int := 0; bad text := ''; begin
+  for r in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' loop
+    begin if public.list_find(gen_random_uuid(), r, 'اختبار 12') is not null then n := n + 1; end if; exception when others then bad := bad || r || ': ' || sqlerrm || '; '; end; end loop;
+  perform t.ok(n > 500 and bad = '', 'search (0389): every list of records can be asked (' || n || ') ' || left(bad, 300)); end $$;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+-- ===== 0389 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

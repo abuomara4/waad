@@ -3,6 +3,16 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('خانة بحث في كل قائمة طويلة وكل اختيار طويل (0389)، تفهم اختلاف الكتابة وتصل إلى السجلات الأقدم، والبحث الشامل يجد المستندات والطلبات والإعدادات',
+   "A search box in every long list and long choice (0389): it forgives spelling differences and reaches older records, and the global search finds documents, requests and settings"),
+  ('«عملي» و«عمل الأقسام» (0385): يكتب الموظف ما أنجزه كل يوم أو أسبوع ويرفق ملفاته، ويقيّمه مديره بملاحظة يراها. ومهام وأهداف بلا حد للعدد، للقسم كله أو لأشخاص، بنسبة إنجاز يؤكدها المدير ويطلع عليها المالك',
+   "My work and the departments' work (0385): employees write what they did each day or week with files, and their manager marks it with a remark they see. Any number of tasks and goals, for a whole department or for people, with a percentage the manager confirms and the owner can see"),
+  ('«من تصله التقارير» (0386): حدد لكل شخص الإدارات التي يصله تقريرها وموعد كل إدارة، مع تنبيه قبل إرسال أرقام خارج عمله ونسخة تجربة فورية',
+   "Who receives the reports (0386): choose the departments each person gets and how often for each one, with a warning before sending figures outside their work, and an instant trial copy"),
+  ('محادثة القسم (0386): يحدد المدير أعضاءها ويضيف ضيوفا أو يجعل أحدا للقراءة فقط، ويطّلع عليها مالك المنشأة من تاريخ هذا التحديث، وتبقى المحادثات الخاصة لأصحابها. و«محادثة جديدة» بخيارات واضحة، وبحث في المحادثات والرسائل',
+   "Department chat (0386): the manager sets its members, adds guests or makes someone read-only. The company's owner can read it from the date of this update, and private chats stay with their people. New chat with clear choices, and search in chats and messages"),
+  ('مواعيد نظامية تخص منشأتك (0387): مهلة رخص العمل ونسب التوطين القادمة وأجر الاحتساب في نطاقات وزيادة التأمينات، كل موعد بأرقام منشأتك ومصدره الرسمي، مع تذكير قبله',
+   "Statutory dates that concern your company (0387): the work permit deadline, the coming localization rates, the wage that counts in Nitaqat and the GOSI rise, each with your company's own figures and its official source, and a reminder before it"),
   ('التفويض بالاطلاع على المنشأة الفرعية (0384): مالك المجموعة يختار شخصا أو أكثر، ويحدد المنشأة وما يراه (كل الإدارات أو المالية أو الموارد البشرية أو غيرها) وتاريخ الانتهاء إن أراد. اطلاع فقط بلا أي تعديل، وكل يوم يفتح فيه بياناتها يُسجل ويراه المالك ومدير المنشأة',
    'Looking into a subsidiary (0384): the owner of a group chooses one person or more, the company, what they see (every department, finance, HR or another) and an end date if wanted. View only, with no change possible, and each day the person opens its data is noted for the owner and that company\'s manager'),
   ('أسرع في كل الأجهزة: أول فتحة للنظام صارت أقل من نصف حجمها، وصفحة إدارة وعد أقل من الربع، وبقية الشاشات تصل عند فتحها',

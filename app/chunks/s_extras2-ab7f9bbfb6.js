@@ -9,7 +9,7 @@ $('#dirt', page).innerHTML = tbl([{ t: 'الاسم', h: r => `<b data-nt>${esc((
 { t: 'الجوال', h: r => r.phone ? `<a class="num" dir="ltr" href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : '<span class="muted">—</span>' },
 { t: 'البريد', h: r => r.email ? `<a dir="ltr" href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : '<span class="muted">—</span>' }], ls, { empty: 'لا نتائج' }); };
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('دليل الموظفين'))}</h1><div class="muted">${esc(tr('الاسم والإدارة والتحويلة لكل زملائك. الجوال والبريد يظهران فقط لمن اختار إظهارهما.'))}</div></div>${me ? `<button class="btn" id="dme">${esc(tr('بياناتي في الدليل'))}</button>` : ''}</div>
-    <input id="dirq" placeholder="${esc(tr('ابحث بالاسم أو الإدارة أو التحويلة'))}" style="max-width:360px;margin-bottom:10px" aria-label="${esc(tr('بحث'))}"><div id="dirt"></div>`;
+    <input id="dirq" type="search" placeholder="${esc(tr('ابحث بالاسم أو الإدارة أو التحويلة'))}" style="max-width:360px;margin-bottom:10px" aria-label="${esc(tr('بحث'))}"><div id="dirt"></div>`;
 draw(); $('#dirq', page).oninput = e => draw(e.target.value);
 if ($('#dme', page)) $('#dme', page).onclick = () => modal(tr('بياناتي في الدليل'), `<div class="fg">${field('رقم التحويلة', inp('ext', me.ext || '', 'inputmode="numeric" maxlength="8" dir="ltr"'))}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="ph" style="width:auto" ${S.myEmp && S.myEmp.dir_phone ? 'checked' : ''}> ${esc(tr('أظهر جوالي لزملائي'))}</label>

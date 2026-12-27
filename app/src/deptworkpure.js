@@ -15,8 +15,10 @@ const DWP = (() => {
   const next = (kind, day) => plus(span(kind, day)[1], 1);
   // the last seven days a log may be about, today first
   const days = day => Array.from({ length: 8 }, (_, i) => plus(day, -i));
+  // a week's log starts at most seven days back: last week can be written about on Sunday only; else null
+  const lastWeek = day => { const a = plus(span('week', day)[0], -7); return a >= plus(day, -7) ? a : null; };
   // the percentage a number makes of its target, as the database counts it
   const pct = (val, target) => +target > 0 && +val >= 0 ? Math.min(100, Math.floor(+val * 100 / +target)) : null;
-  return { span, next, days, pct, plus };
+  return { span, next, days, lastWeek, pct, plus };
 })();
 if (typeof module !== 'undefined') module.exports = DWP;
