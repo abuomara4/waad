@@ -208,6 +208,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0380_accounting_offices.sql**: acct_client_users, acct_engagements, acct_file_by, acct_files, acct_log, acct_messages, acct_requests
 - **0382_rules_january_2027.sql**: loc_tour_titles, rule_marks
 - **0384_group_delegates.sql**: group_delegates, group_view_opens, link_keys
+- **0386_reports_to_and_room_members.sql**: chat_room_rules
 
 ## Functions
 
@@ -539,3 +540,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0381_vat_correction_limit.sql**: zz_p381
 - **0382_rules_january_2027.sql**: loc_tour_set, rule_mark_ok, rule_mark_set, rule_pay_ok, tourism_core, tourism_loc, train_avg, train_disclosure, train_due, train_due_core, train_units, train_wages, wave25_alert, wave25_linked, wave25_state, zz_p382
 - **0384_group_delegates.sql**: co_link, co_readonly, co_sub_readonly, company_viewers, fs_seed, group_delegate_add, group_delegate_end, group_delegate_need, group_delegate_people, group_delegates_company, group_delegates_list, group_delegates_settle, group_view_open, has_role, is_member, link_gone, link_key, link_put, link_row, my_companies, my_cos, perm_cos, ro_exempt, ro_guard, ro_guard_co, role_cos, seat_cos, view_can, view_cos, view_direct, view_guard, view_has, view_in, view_json, view_mark, view_name, view_no_staff, view_nolead_cos, view_on, view_open_tables, view_perm, view_refuse, view_roles, view_rows, view_seat, view_sec, view_state, view_stop, zz_p384
+- **0386_reports_to_and_room_members.sql**: chat_added, chat_dept_open, chat_dept_places, chat_dept_rooms, chat_new_info, chat_pick, chat_post_shown, chat_room_boss, chat_room_leave, chat_room_members, chat_room_seen, chat_room_set, chat_room_state, chat_rooms_from, chat_rules_gone, chat_rules_head, chat_rules_moved, chat_search, chat_top, co_uname, report_recipients_norm, report_sec_kinds, report_secs_on, report_to_list, report_to_mail, report_to_person, report_to_pick, report_to_save, report_to_stop, report_to_try, report_usual, zz_p386

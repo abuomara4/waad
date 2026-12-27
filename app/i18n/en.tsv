@@ -580,7 +580,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرسل شكرا أو تهنئة	Send thanks or congratulations
 أرسل طلبك غدا أو تواصل معنا	send your application tomorrow or contact us
 أرسل كميته إلى المتجر	Send its quantity to the store
+أرسل لكل مدير تقرير إدارته	Send every manager their department's report
 أرسل للعميل الأعمال والمدة والتكلفة وسجّل موافقته	Send the customer the work, the time and the cost, and record their approval
+أرسل له الآن	Send now
 أرسل له المخالصة برابط خاص من	Send them the settlement by private link from
 أرسل له بيانات الدخول	Send them their sign-in details
 أرسل له بياناته	Send them their details
@@ -687,6 +689,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرمل	Widowed
 أرملة	Widowed
 أريد البصمة بلا صورة	I want to punch without a photo
+أزال	removed
 أزرار نقطة البيع للمالك أو الإدارة أو المالية	Point-of-sale buttons are for the owner, admin or finance
 أزل إحدى الصلاحيتين من صفحة الصلاحيات	Remove one of the two permissions from the permissions page
 أسئلة	questions
@@ -867,6 +870,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أصول غير متداولة أخرى	Other non-current assets
 أصول فئتها بلا مجموعة ضريبية ولا تدخل الحساب	Assets whose category has no tax group and are left out
 أصول في الدفاتر وليست في سجل الأصول أو العكس	Assets in the books but not in the asset register, or the other way round
+أضاف	added
+أضافك إلى محادثة قسم	added you to the chat of the department
 أضعاف	Times
 أضف	Add a
 أضف أرقام بنودها من نسختك	Add the clause numbers from your own copy
@@ -953,6 +958,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أضف سطرا لكل مستند آخر للموظف نفسه	add a row for every other document of the same employee
 أضف سطرا واحدا على الأقل	Add at least one line
 أضف سطراً لكل مستند آخر للموظف نفسه	add a row for every other document of the same employee
+أضف شخصا	Add a person
 أضف شخصا آخر أولا	Add another person first
 أضف شخصا آخر إلى فريق المخاطر	Add another person to the risk team
 أضف شريحة واحدة على الأقل وعشرا على الأكثر	Add at least one tier and at most ten
@@ -964,6 +970,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أضف صنفا وسعره	Add an item and its price
 أضف صنفا وكمية	Add an item and a quantity
 أضف ضوابط تخفضه	add controls that lower it
+أضف ضيفا	Add a guest
 أضف عطلتي عيد الفطر وعيد الأضحى بتواريخهما كل سنة حسب إعلان وزارة الموارد البشرية	Add the Eid al-Fitr and Eid al-Adha holidays each year with the dates announced by the Ministry of Human Resources
 أضف عقده ليُعرف حكمها	Add the contract to know what applies
 أضف عملاءك	Add your customers
@@ -1033,6 +1040,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أضفه أولا	add it first
 أضفه أولا أو صحّح الاسم	add it first or correct the name
 أضفه أولا من شاشته	add it first from its own screen
+أضفه ضيفا	add them as a guest
 أضفه مستخدما في إحداها أولا	add them as a user in one of them first
 أضفها	add it
 أضفها أو استوردها	Add or import them
@@ -1060,7 +1068,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أظهرت بيانات كثيرة خلال ساعة	You showed many values within an hour
 أظهره عند الدخول	show it at the entrance
 أظهره لموظف الاستقبال	show it at reception
+أعاد	brought back
 أعاد الإرسال	Sent again
+أعاد الكتابة إلى	gave writing back to
 أعاد فتح الطلب	reopened the ticket
 أعاد للتعديل	Returned for changes
 أعادت المالية موازنتك للتعديل	Finance returned your budget for changes
@@ -1117,6 +1127,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعدّه	Prepared by
 أعدّه واعتمده	Prepared and approved by
 أعدّها	Prepared by
+أعرف ذلك وأريد إرسالها له	I know, and I want to send them
 أعرف هذا الموظف	I know this employee
 أعزب	Single
 أعضاء	members
@@ -1125,7 +1136,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعضاء الفريق ومدير المشروع ومن كُلّف بمهمة يسجّلون ساعاتهم بأنفسهم	Team members, the project manager and anyone with a task log their own hours
 أعضاء المجموعة	Group members
 أعضاء لم يقدموا إفصاح هذه السنة	Members without this year's disclosure
+أعضاء محادثة القسم	Members of the department chat
 أعضاء مستقلون لم تُقيّم استقلاليتهم هذه السنة	independent members whose independence was not reviewed this year
+أعضاؤها موظفو القسم ومديره حسب الهيكل	Its members are the department's employees and its head by the organisation chart
 أعط درجة لكل هدف قبل الإرسال	Score every goal before sending
 أعطال أوقفت العمل ولم تُصلح	Breakdowns still stopping work
 أعطال تنتظر الإصلاح	Breakdowns waiting for repair
@@ -1366,6 +1379,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أكثر من طريقة	More than one method
 أكثر من وجه	More than one face
 أكد أن التعديل بطلب الموظف أو بموافقته	Confirm that the change was requested or agreed by the employee
+أكد أولا أنك تريد إرسال أرقام خارج عمله المعتاد	Confirm first that you want to send figures outside their usual work
 أكد من التطبيق	Confirmed in the app
 أكدوا بأنفسهم	Confirmed themselves
 أكمل	Completed
@@ -1543,6 +1557,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنت تختاره	You choose it
 أنت تنزّل الملف من هنا وترفعه في لوحة متجرك	you download the file here and upload it in your store's dashboard
 أنت خارج نطاق مواقع العمل	You are outside the work sites
+أنت ضيف	You are a guest
 أنت عضو في هذه المنشأة مسبقا	You are already a member of this company
 أنت عضو في هذه المنشأة مسبقاً	You are already a member of this company
 أنت في إجازة هذا اليوم	You are on leave this day
@@ -1813,6 +1828,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو كوّن مخصص خسائر الائتمان إن تعذّر	or book an expected credit loss allowance if it cannot be collected
 أو لأصل منخفض القيمة	or a low-value asset
 أو لأصل منخفض القيمة يُعفى ويُسجل مصروفا عند الدفع	or for a low-value asset is exempt and recorded as an expense when paid
+أو لأي شخص ما تختاره من الإدارات	or any person the departments you choose
 أو لإخراجه من الهيكل	or to take them out of the structure
 أو لحظة إضافة الصنف إليه	or when the item was added to it
 أو للرد خلال أسبوع	or reply within a week
@@ -2221,6 +2237,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُصلح	Repaired
 أُصلحت	Fixed
 أُضفت إلى قائمة الانتظار	Added to the waiting list
+أُضفت إلى محادثة قسم	You were added to a department chat
 أُضيف	Added
 أُضيف الحساب	Account added
 أُضيف الصنف إلى ورقة الجرد	Item added to the count sheet
@@ -3031,6 +3048,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إعادة مع السبب	Return with a reason
 إعادة هيكلة	Restructuring
 إعادة يوم الراحة إلى الجداول	Put the rest day back in the rosters
+إعادته	Bring back
 إعادتها مسودة	Return them to draft
 إعداد	Prepare
 إعداد الدورات	Cycle setup
@@ -3311,6 +3329,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إلى العضو المستقل مباشرة	Straight to the independent member
 إلى العنوان التالي	to the following address
 إلى المالك	To the owner
+إلى المحادثة	to the chat
+إلى المحادثة للقراءة فقط	to the chat, read only
 إلى المشروع	To the project
 إلى المنشأة	to the company
 إلى المنطقة	To the zone
@@ -3599,14 +3619,17 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ابتّ فيها قبل الإقفال	decide on it before closing
 ابحث	Search
 ابحث باسم أو مسمى	Search by name or title
+ابحث باسم الإدارة	Search by department
 ابحث باسم الصنف أو رمزه أو الباركود	Search by item name, code or barcode
 ابحث باسم الطرف	Search by the party's name
+ابحث باسم القسم أو مديره	Search by the department or its head
 ابحث بالاسم	Search by name
 ابحث بالاسم أو الإدارة أو التحويلة	Search by name, department or extension
 ابحث بالاسم أو الجوال أو الرقم الضريبي	Search by name, mobile or VAT number
 ابحث بالاسم أو الرقم	Search by name or number
 ابحث بالاسم أو الرقم أو القسم	Search by name, number or department
 ابحث بالاسم أو الرقم الوظيفي	Search by name or employee number
+ابحث بالاسم أو المسمى أو القسم	Search by name, job title or department
 ابحث بالاسم للوصول إلى غيرهم	Search by name to reach the others
 ابحث برقم الحساب أو اسمه	Search by account number or name
 ابحث برقم القيد أو البيان أو المبلغ	Search by entry number, description or amount
@@ -3615,6 +3638,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ابحث عن حل	Search for a solution
 ابحث عن فروقاتهم من	Look for their differences in
 ابحث في الآراء والمذكرات والأحكام	Search opinions, memos and judgments
+ابحث في المحادثات	Search the chats
 ابحث في المقالات	Search the articles
 ابحث للوصول إلى أي منشأة	search to reach any company
 ابحث واضغط الصنف لإضافته	search and press the item to add it
@@ -3822,6 +3846,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 احفظ المستند	Save the document
 احفظ الملف بترميز	Save the file in the encoding
 احفظ الملف بصيغة	save the file as
+احفظ تقاريره أولا	Save their reports first
 احفظ رمز منشأتك	Save your company code
 احفظ على أي حال	save anyway
 احفظ ملف كلمات المرور في مكان آمن ثم احذفه بعد التوزيع	Keep the password file somewhere safe, then delete it after handing them out
@@ -3868,6 +3893,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر أيام الوردية	Choose the shift's days
 اختر إجراء للتصعيد	Choose an escalation action
 اختر إدارة أو شخصا	Choose a department or a person
+اختر إدارة واحدة على الأقل	Choose at least one department
 اختر اجتماعا أو قرارا	Choose a meeting or a resolution
 اختر احتمال الخسارة	Choose the likelihood of loss
 اختر اسما آخر	pick another name
@@ -3953,6 +3979,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر الفعالية	Choose the event
 اختر القالب عند إنشاء مشروع جديد فتُنشأ خطته من تاريخ بدايته	choose the template when creating a new project and its plan is laid out from its start date
 اختر القرار	Choose the decision
+اختر القسم	Choose the department
 اختر القيد	Choose the entry
 اختر الكميات وأرسل الطلب	Choose the quantities and send the order
 اختر اللائحة من	Choose the regulation from
@@ -4189,6 +4216,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر موعدا بعد الموعد الحالي	Choose a date after the current due date
 اختر موعدا لانتهاء المراجعة	Choose a review end date
 اختر موعدا لم يمض	Choose a due date that has not passed
+اختر موعدا واحدا على الأقل لكل إدارة	Choose at least one time for each department
 اختر موقعا مختلفا	Choose a different bin
 اختر نتيجة الاختبار	Choose the test result
 اختر نتيجة التقييم	Choose the assessment result
@@ -5522,6 +5550,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب قرار التظلم	Write the grievance decision
 اكتب كل هدف	Enter each goal
 اكتب كلمة مرور التطبيق	Write the app password
+اكتب كلمة من الرسالة	Type a word from the message
 اكتب كيف طلب المالك التصدير ومتى	Write how and when the owner asked for the export
 اكتب كيف وافق	Write how they agreed
 اكتب كيف وافق المرشح	Describe how the candidate consented
@@ -6084,6 +6113,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الإخطار حتى	Notify by
 الإخفاء يستبدل الاسم بـ	Anonymising replaces the name with
 الإدارات	Departments
+الإدارات التي يصله تقريرها	Departments whose reports they get
 الإدارات المستهدفة	Targeted departments
 الإدارات والفروع من المنشأة نفسها	Departments and branches must belong to the same company
 الإدارة	Administration
@@ -7238,6 +7268,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 التقرير السنوي للتدقيق الداخلي	Annual internal audit report
 التقرير السنوي لمجلس الإدارة وتقرير الحوكمة	Board annual report and governance report
 التقرير الشهري	Monthly report
+التقرير الكامل بكل الإدارات	The full report with every department
 التقرير النصف سنوي	Half-year report
 التقرير اليومي	Daily report
 التقرير اليومي للموقع	Daily site report
@@ -8599,6 +8630,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 السمات الحيوية التي تحدد الهوية بيانات حساسة	Biometric data that identifies a person is sensitive data
 السماح	Grace
 السماح بالبيع دون اتصال في نقطة البيع	Allow offline sales at the point of sale
+السماح بالكتابة	Allow writing
 السماح بتسجيل الحضور دون اتصال	Allow offline attendance punches
 السماح برسملة تكاليف مرحلة التطوير في مشاريع البحث والتطوير	Allow capitalising development-phase costs in R&D projects
 السماح للموظف بطلب سلفة بقسط يتجاوز	Let employees ask for an advance with an instalment above
@@ -8923,6 +8955,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الضوابط الحالية	Current controls
 الضوابط الرئيسية فقط	Key controls only
 الضوابط واختبارها	Controls and testing
+الضيف يقرأ من وقت إضافته فقط	A guest reads only from the time they were added
 الضيوف	Guests
 الضيوف من خارج المنشأة	Guests from outside the company
 الطائف	Taif
@@ -9680,6 +9713,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 القسم الجديد يُنشأ تلقائياً	a new department is created automatically
 القسم غير موجود	Department not found
 القسم في العرض	Section in the quotation
+القسم كامل	The whole department
 القسم ليس في منشأتك	The department is not in your company
 القسم والمدير	Department and manager
 القسم والهوية والراتب	department, ID and pay
@@ -10006,6 +10040,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المالك ومدير النظام يريان كل الفروع دائما	The owner and the system administrator always see every branch
 المالك يرى كل شيء	The owner sees everything
 المالك يستطيع الاعتماد في أي خطوة	The owner can approve at any step
+المالك يصله التقرير الكامل	The owner gets the full report
 المالك يطلب إعادة كلمة المرور	The owner asks for a new password
 المالك يملك كل الصلاحيات	The owner has full access
 المالك يوقّع دائما	The owner always signs
@@ -10285,6 +10320,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المحادثات والإشارات	Chats and mentions
 المحادثة	Conversation
 المحادثة التي تحتاج متابعة تتحول إلى تذكرة	A chat that needs follow-up becomes a ticket
+المحادثة الخاصة لا يراها إلا طرفاها	A private chat is seen only by its two people
 المحادثة الداخلية	Team chat
 المحادثة غير متاحة	Chat is not available
 المحادثة غير مفعلة بعد	Chat is not switched on yet
@@ -12201,6 +12237,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 انشره لكل المشتركين ليصوتوا عليه	Publish it to every subscriber for voting
 انصراف	out
 انضم	Joined
+انضم إلى المحادثة	Joined the chat
 انضم إلى منشأتك	Join your company
 انضم لقائمة الانتظار	Join the waiting list
 انضمام	Join
@@ -12431,6 +12468,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بحث في الشروحات	Search the guides
 بحث في العقود	Search contracts
 بحث في القائمة	Search the list
+بحث في المحادثة	Search in the chat
 بحث في الموظفين	Search employees
 بحث في كل الصفوف	Search all rows
 بحث لم يطابق إيصالا	Search that matched no receipt
@@ -12896,6 +12934,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بلا تكليف	Unassigned
 بلا تمديد	no extension
 بلا تنبيه	No alert
+بلا تنبيهات	without alerts
 بلا توزيع آلي	no automatic assignment
 بلا جدول محوري	No pivot table
 بلا حجم	without a volume
@@ -13010,6 +13049,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بلّغ عنه	Reported by
 بما فيها قيد التنفيذ	including those in progress
 بما لا يقل عن ساعة ونصف عن كل ساعة	at least one and a half hours per hour
+بما يصله في الموعد الذي تختاره	with what they get at the time you choose
 بمبلغ	for
 بمتوسط التكلفة	at average cost
 بمسؤول وتكرار وتذكير متدرج	with an owner, a repeat and staged reminders
@@ -13189,6 +13229,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بياناتي في الدليل	My directory details
 بياناتي ومستنداتي	My details and documents
 بيانه	Its details
+بيشوف أرقام	They will see the figures of
 بيع	sale
 بيع آجل	Credit sale
 بيع آجل أُرسل للاعتماد	Credit sale sent for approval
@@ -13886,6 +13927,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تحديد طرف ذي علاقة	Mark a related party
 تحديد كبار موظفي الإدارة	Select key management
 تحديد مبلغ	Set an amount
+تحديد من تصله التقارير	Choose who gets the reports
 تحذير فقط	Warning only
 تحرش أو إساءة	Harassment or abuse
 تحرير السياسات	Edit policies
@@ -14012,6 +14054,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تخرج الوحدة من المخزون بمتوسط التكلفة على حساب	The unit leaves stock at average cost to the account
 تخرج خلال دقائق	They go out within minutes
 تخرج من المملكة	Leaves the Kingdom
+تخرج من هذه المحادثة ويظهر ذلك لأعضائها	You leave this chat and its members are told
 تخزين	Storage
 تخزين أو نقل	Put away or move
 تخصصات المكتب	Firm specialties
@@ -14485,11 +14528,13 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تصل كل موظف جديد باسمه ومسماه وقسمه من الموارد البشرية	Every new employee gets it from HR with their name, title and department
 تصل كل موظف جديد باسمه ومسماه وقسمه من الموارد البشرية. تُكتب مرة واحدة، والجزء الفارغ لا يظهر في الرسالة.	Every new employee gets it from HR with their name, title and department. Write it once; an empty part is left out of the message.
 تصل لبريد المالك في ملفين	Sent to the owner's e-mail as two files
+تصل نسخة تجربة على بريد	A trial copy goes to the e-mail of
 تصلك البلاغات أنت	the reports come to you
 تصلك المستندات من أمانة المجلس	The documents reach you from the board secretariat.
 تصلك بالطريقة نفسها تذكيرات الجلسات والاعتمادات	Hearing and approval reminders reach you the same way
 تصلك رسالة الاختبار خلال	the test message reaches you within
 تصلك رسالة الاختبار خلال دقائق على	Your test message arrives in minutes at
+تصله النسخة خلال	The copy reaches them within
 تصميم	Design
 تصميم الفاتورة للمالك والمالية	The invoice layout is for the owner and finance
 تصميم الفاتورة والخطابات	Invoice and letter layout
@@ -14552,6 +14597,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تطور عوامل المخاطر والأنظمة الموجودة لمواجهة التغييرات الجذرية أو غير المتوقعة	Development of risk factors and the systems in place to face radical or unexpected changes
 تطوير	Development
 تطويق المنطقة أسفل العمل	Fence off the area below the work
+تطّلع عليها بصفتك المالك	You read them as the owner
 تظلم	Grievance
 تظلم قيد البت	grievance pending
 تظلم من الجزاء	Grievance against the penalty
@@ -15104,6 +15150,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تقدّم إقرارا مستقلا لأنها غير مملوكة بالكامل أو فيها حصة أجنبية أو دفاترها بعملة أخرى	they file separately because they are not wholly owned, have a foreign share or keep books in another currency
 تقدّمها أنت	You submit it
 تقرأ تقاريرها ولا تغيّر إعداداتها	you read its reports and do not change its settings
+تقرأ ما كُتب منذ	you read what was written since
 تقرؤها أمانة المجلس وتدرجها في اجتماع	The board secretariat reads it and adds it to a meeting
 تقرر توقيع الجزاء الآتي وفق جدول المخالفات والجزاءات	the following penalty is imposed per the violations and penalties table
 تقريبي	Approximate
@@ -16322,6 +16369,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جزائري	Algerian
 جزائية	Criminal
 جسيم	Severe
+جعل	made
 جعلها بوابة	Make it a gate
 جلب الأجهزة المباعة له	Fetch the devices sold to him
 جلب الفروقات المعتمدة	Fetch approved differences
@@ -17417,6 +17465,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 خارج الضريبة	outside the scope of VAT
 خارج الفترة	Beyond the period
 خارج القرار	Outside the decision
+خارج المحادثة	Out of the chat
 خارج المسار	Off track
 خارج المملكة	Outside the Kingdom
 خارج المملكة الآن	Abroad now
@@ -17431,6 +17480,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 خارج نطاق الضريبة	Out of scope of tax
 خارج نطاق الضريبة ولا يدخل الإقرار	Out of scope of tax and not included in the return
 خارجة	Out
+خارجها	Outside it
 خارجها للموظفين	outside for staff
 خارجي	outdoor
 خارجية	Abroad
@@ -17992,6 +18042,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 دورة شهر	Month cycle
 دورة موازنة	Budget round
 دورك	Your role
+دوره في وعد لا يعرض له هذه الأرقام عادة	Their role in Waad does not normally show them these figures
 دوري	Periodic
 دورية تقرير الحالة	Status report frequency
 دورية تقرير حالة المشروع	Project status report frequency
@@ -19079,6 +19130,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 زمن الرد	Response time
 زمن ومواد	Time and materials
 زميل	Colleague
+زميل آخر في المنشأة	Another colleague in the company
 زميلك المرافق	Your buddy
 زوار	Visitors
 زوار الموقع	Website visitors
@@ -19335,6 +19387,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سترة عاكسة	Reflective vest
 ستصل إلى	It will reach
 ستصل البلاغات إلى المالك	Reports will go to the owner
+ستصله على بريده خارج النظام	They will reach their e-mail, outside the system
 ستظهر المعاينة بالتغييرات فقط	The preview shows only the changes
 ستعود	Will come back
 ستكون مالك المنشأة	You will be the company owner
@@ -20832,6 +20885,10 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ضيافة	hospitality
 ضيافة اجتماع العميل	Hospitality for a client meeting
 ضيافة وسياحة	Hospitality and tourism
+ضيف	Guest
+ضيف يقرأ فقط	Guest, read only
+ضيفا في المحادثة	guests in the chat
+ضيوف	guests
 ضيّق الفترة لرؤية المزيد	narrow the period to see more
 طابعة	Printer
 طابعة فواتير	Receipt printer
@@ -21711,6 +21768,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 على الموظف	owed by the employee
 على الموظفين	On employees
 على الورق	On paper
+على بريده بما اخترته فقط	by e-mail with only what you chose
 على بعد	is at a distance of
 على تكلفة المبيعات	To cost of sales
 على حساب الأرباح المبقاة	on the retained earnings account
@@ -21835,6 +21893,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عميلا	a customer
 عميلاً	a customer
 عن	On behalf of
+عن آخر فترة منتهية	for the last period that ended
 عن الطرف الآخر	For the other party
 عن العميل	From the customer
 عن الفاتورة	for invoice
@@ -22036,6 +22095,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 غ غائب	A absent
 غائب	Absent
 غادر	Left
+غادر المحادثة	Left the chat
 غادر قبل المدة	Left before the period
 غادروا	Left
 غادروا خلال سنة	Left within a year
@@ -22884,6 +22944,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في المتجر	In the store
 في المجموعات	In groups
 في المجموعة منشأة بهذا الاسم	The group already has a company with this name
+في المحادثة	In the chat
 في المخالصة	In the final settlement
 في المخزن	In the store
 في المخزون	In stock
@@ -23393,6 +23454,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قسم غير صحيح	Invalid department
 قسم مقدم الطلب	Requester's department
 قسمه	His department
+قسمي	My department
 قسيمة	payslip
 قسيمة راتب	Payslip
 قسّم الفترة أو ارفع الخطأ المقبول	Split the period or raise the tolerable error
@@ -23873,6 +23935,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 كل تغيير في التقييم يُحفظ في سجل التقييمات لرؤية الاتجاه	Every change in the assessment is kept in the history to show the trend
 كل تغيير في القسم أو المسمى أو الدرجة أو المدير أو الفرع أو مركز التكلفة أو المنصب يُحفظ بتاريخ نفاذه	Every change to department, title, grade, manager, branch, cost center or position is saved with its effective date
 كل تغيير في موازنة التكلفة يحفظ نسخة	Every change to the cost budget keeps a version
+كل تغيير هنا يظهر لأعضاء المحادثة باسم من أجراه	Every change here is shown to the chat's members with the name of who made it
 كل تغيير يُحفظ في سجل التدقيق	Every change is kept in the audit log
 كل تغيير يُسجَّل	Every change is logged
 كل تغييرات الإصدار معتمدة أولا	Every change in the release must be approved first
@@ -24254,6 +24317,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا تصرف طلبك بنفسك	You cannot issue your own request
 لا تصل إليه قسيمة ولا رابط خطاب ولا بيانات دخول حتى يؤكده الموظف أو المالك أو من يرى الأجور	no payslip, letter link or sign-in details go to it until the employee, the owner or someone who sees pay confirms it
 لا تصل بصمتك أو صورة وجهك إلى وعد	Your fingerprint or face never reaches Waad
+لا تصله تقارير	They get no reports
 لا تضع المفتاح السري هنا	never put the secret key here
 لا تضفه	Do not add it
 لا تطابق محتمل في القوائم المستوردة	No possible match in the imported lists
@@ -25302,6 +25366,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يصدر وعد فاتورة لطلبات هذا المتجر	Waad issues no invoice for this store's orders
 لا يصدّر القوائم	Lists are not exported
 لا يصلح	Not suitable
+لا يصله تقرير في هذا الموعد	They get no report at this time
 لا يطابق أي شكل معرّف	fits no defined shape
 لا يطابق إعداد المنشأة أو صنفه	does not fit the company's setting or its item
 لا يطبق عليه	Does not apply
@@ -25672,6 +25737,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُحفظ عنوان جهازك ولا وقت الإرسال	Your device's address and the time sent are not kept
 لا يُحفظ منه رصيد	no stock of it is kept
 لا يُحوَّل إلا عرض مفتوح أو مقبول	Only an open or accepted quotation can be converted
+لا يُخرج أحد المالك ولا مدير النظام	Nobody takes the owner or a system admin out
 لا يُخصم شيء من راتب المندوب تلقائيا	Nothing is deducted from the driver's pay automatically
 لا يُخصم مبلغ حقيقي	no real amount is charged
 لا يُخصم من راتبك شيء مقابلها إلا بموافقتك المكتوبة	Nothing is deducted from your salary for it without your written agreement
@@ -25877,6 +25943,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لست مسجلا عاملا في أي مركز عمل	You are not registered as a worker in any work centre
 لست مسجلا في الدورة	You are not enrolled in the course
 لست مسكّنا في سكن المنشأة	You are not housed in the establishment's housing
+لست من أعضائها الآن	you are not a member of it now
 لست من معتمدي هذه المسودة	You are not an approver of this draft
 لسجل أُضيف بالخطأ ولا توجد عليه أي حركات	For a record added by mistake with nothing recorded on it
 لسنا مؤسسين فيها ولا مديرين ولا أعضاء مجلس إدارة	We are not its founders, managers or board members
@@ -25918,6 +25985,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لفريقي	For my team
 لقطة	Snapshot
 لك الاعتراض أمام المحكمة العمالية خلال	You may object before the labour court within
+لك القراءة فقط في هذه المحادثة	You can only read in this chat
 لك حق التظلم خلال	you may file a grievance within
 لك حق الرد كتابيا قبل التحقيق	You may reply in writing before the investigation
 لك حق الرد كتابياً قبل التحقيق	You may reply in writing before the investigation
@@ -26213,6 +26281,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم تصل نتيجة من الجوال	No result arrived from the phone
 لم تعتمد المالية المسير بعد	Finance has not approved the payroll yet
 لم تعد قائمة	no longer applies
+لم تعد من أعضاء هذه المحادثة	You are no longer a member of this chat
 لم تعمل أداة القراءة على الجوال	The reading tool did not work on the phone
 لم تغيّر أي بيانات	You did not change anything
 لم تفصح عن هدايا	You have declared no gifts
@@ -26663,6 +26732,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ليس مسجلا موردا للتقنية	Not recorded as an IT vendor
 ليس مصروفا	Not an expense
 ليس ملف نسخة احتياطية للعمل دون اتصال	Not an offline work backup file
+ليس من القسم	Not of the department
 ليس من باركودات الميزان المعرّفة	Not one of the defined scale barcodes
 ليس من فروعك	Not one of your branches
 ليس هو	Not the same
@@ -26908,6 +26978,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ما يستعمله	What they use
 ما يشمله	what it includes
 ما يشمله الترخيص كما هو مكتوب فيه	What the licence covers, as written on it
+ما يصله ومتى	What they get and when
 ما يطلع عليه	What to show
 ما يفتحه	What it opens
 ما يقدر يدخل اللوحة بعدها	They will no longer be able to sign in
@@ -27365,6 +27436,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مجموعات الرواتب	Payroll groups
 مجموعات الشركات في باقة	Groups of companies are in the plan
 مجموعات العملاء	Customer groups
+مجموعات جاهزة	Ready sets
 مجموعة	Group
 مجموعة أشخاص	A group of people
 مجموعة إضافات	Add-on group
@@ -27387,11 +27459,14 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مجمّعة حسب الرسالة	grouped by message
 مجمّعين حسب الفرع والقسم	grouped by branch and department
 مجهول الهوية	Anonymous
+محادثات الأقسام	Department chats
 محادثات الزوار	Visitor chats
 محادثات زوار بانتظار الرد	visitor chats waiting for an answer
 محادثات كثيرة من هذا الجهاز	Too many chats from this device
 محادثة	Chat
+محادثة جديدة	New chat
 محادثة خاصة	Private chat
+محادثة خاصة بينكما	A private chat between the two of you
 محاسب	Accountant
 محاسب أو غيره أُعطي عرض المسيرات أو إعدادها	An accountant or other person allowed to view or prepare payroll runs
 محاسب ذمم دائنة	Accounts payable accountant
@@ -27710,12 +27785,16 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مدير التقنية	IT manager
 مدير التقنية يعدّل صلاحيات الموظفين ومديري الأقسام فقط	The IT manager changes the access of employees and department managers only
 مدير الحساب	Account manager
+مدير العمليات	Operations manager
 مدير الفرع	Branch manager
 مدير الفرع غير موجود	Branch manager not found
 مدير الفرع مثلا	A branch manager, for example
 مدير القسم	Department manager
+مدير القسم يبقى في محادثة قسمه	The head of a department stays in its chat
+مدير المبيعات	Sales manager
 مدير المدير المباشر	Manager's manager
 مدير المدير لطلب عند المدير	Manager's manager for a request with the manager
+مدير المشتريات والمخزون	Purchasing and inventory manager
 مدير المشروع	Project manager
 مدير المشروع غير موجود	Project manager not found
 مدير المكتب	Firm manager
@@ -27726,12 +27805,16 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مدير الموارد البشرية يُختار من مستخدمي الموارد البشرية	The HR manager is chosen from HR users
 مدير النظام	System admin
 مدير النظام يرى كل الفروع	The system administrator sees every branch
+مدير تقنية المعلومات	IT manager
 مدير قسم	Department manager
+مدير قسم آخر	The head of another department
+مدير قسم آخر أو المالك أو أي موظف من خارج القسم	The head of another department, the owner or any employee from outside the department
 مدير مالي	Finance manager
 مدير مديري	My manager's manager
 مدير نظام	System administrator
 مديرة المبيعات	Sales Manager
 مديرك	Your manager
+مديره	Head
 مديرها	its head
 مديرهم المباشر انتهت خدمته	Their direct manager has left
 مديرو الأقسام	Department managers
@@ -29286,6 +29369,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من تختاره يفتح المنشأة الفرعية من قائمة المنشآت ويرى ما تحدده دون أن يغيّر شيئا	The person you choose opens the subsidiary from the company list and sees what you allow, without changing anything
 من تذاكرك تقترب من هدفها أو تجاوزته	of your tickets are near or past their target
 من تذكرة	From a ticket
+من تصله التقارير	Who gets the reports
 من تعديل المهمة	from editing the task
 من تعديله	from editing it
 من تعويضات ما استُبعد فيهما	of the proceeds of what was disposed of in them
@@ -29746,6 +29830,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مواعيد العملاء	Customer appointments
 مواعيد المدير	Manager's diary
 مواعيد المقابلات	Interview schedule
+مواعيد الوصول	When they arrive
 مواعيد منح خلال	Grant dates within
 مواعيدي	My diary
 موافق	In favour
@@ -29829,6 +29914,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موظف مبيعات أو مشتريات	A sales or purchasing employee
 موظف مبيعات أو مشتريات أو تسويق أو مشاريع	A sales, purchasing, marketing or projects employee
 موظف محدد	A specific employee
+موظف من قسمي	An employee of my department
 موظف واحد	one employee
 موظف يطلب إعادة كلمة المرور	An employee asks for a new password
 موظفا	employees
@@ -29919,6 +30005,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موعد قرار الحذف	Deletion decision date
 موعد قرار الحذف الجديد	New deletion decision date
 موعد مؤكد	Confirmed date
+موعد مختلف لكل إدارة	Different times for each department
 موعد مراجعة منتصف العام	Mid-year review date
 موعد مراجعتها	Review date
 موعدا	time slots
@@ -30249,6 +30336,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نسخ النص	Copy the text
 نسخ الهيكل المؤرخة	Dated copies of the structure
 نسخ الهيكل وإعادة الهيكلة	Structure copies and restructuring
+نسخ تجربة في اليوم	trial copies a day
 نسخ رابط العميل	Copy the customer link
 نسخ رسالة جاهزة	Copy ready message
 نسخ رقم الهوية	Copy ID number
@@ -31041,6 +31129,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هو بعد التوقع عن الفعلي في آخر ثلاثة أشهر	is how far the forecast was from the actual over the last three months
 هو توقيع داخل وعد	It is a signature inside Waad
 هو مستخدم في كل منشآت المجموعة	The person is already a user in every company of the group
+هو من القسم أصلا	They already belong to the department
 هو نتيجة السنة	the year's result
 هو نفسه	It is the same
 هوامش الاعتمادات	LC margins
@@ -31329,6 +31418,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والأيام من	and the days from
 والإبلاغ بأي تأخر	and telling them of any delay
 والإجراءات التصحيحية حتى تثبت فاعليتها	and corrective actions until they are shown to work
+والإدارات التي يصله تقريرها	the departments whose reports they get
 والإشعارات الآلية	and webhooks
 والإصابات والإجازات المرضية ومرفقات طلبات الموظفين	injuries, sick leave and attachments of employees' requests
 والإصابات ومرفقات طلبات الموظفين	injuries and attachments of employees' requests
@@ -31818,6 +31908,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتعتمدها الإدارة	management approves them
 وتعدّل أي مطابقة قبل الاستيراد	you can change any match before importing
 وتعدّلها من القائمة التي تحت	and you change it from the list below
+وتعدّلها من القائمة التي فوق	and you change them in the list above
 وتعريف المرسل من	and the sender's identity is from
 وتعود جاهزة لرحلة أخرى	and go back to being ready for another trip
 وتغطي من الإنفاق	and cover of the spend
@@ -31829,6 +31920,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتفتح نقطة البيع والمخزون على مستودعه	and the point of sale and stock open on its warehouse
 وتقارير اللجنة	and the committee's reports
 وتقبل الطلب فيصبح أمر بيع	and you accept the order so it becomes a sales order
+وتقدر تزيله متى شئت	and you can remove them at any time
 وتقدر تصدّر بعد موافقة المالك	and you can export once the owner approves
 وتقدر تعدّل المطابقة قبل الاستيراد	and you can adjust the matching before importing
 وتقدر تلغيها متى شئت	and you can withdraw at any time
@@ -32662,6 +32754,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولك بعدها التمديد شهرا بدون أجر	You may then extend it by a month without pay
 ولك تعليق الرد حتى يصل المنتج أو يثبت إرساله	You may hold the refund until the product arrives or its sending is proven
 ولك تغييره أو إيقافه	and you can change it or switch it off
+ولكل إدارة موعدها	and each department at its own time
 ولكل خيار مبلغ يضاف إلى السعر	each option with an amount added to the price
 ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية	and for each of zakat and tax a differences register per financial year
 ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها	and either party may end the contract during it with no compensation and no end-of-service award for it
@@ -32783,6 +32876,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومجموعات ومحادثات خاصة	and private groups and chats
 ومجموعة المدراء مجموعة واحدة	and the managers as one group
 ومجموعه	and its total
+ومحادثة القسم يراها أعضاؤها ومالك المنشأة	and a department chat is seen by its members and the company's owner
+ومحادثة فريق المدير منفصلة عن هذه	and the manager's team chat is separate from this one
 ومحتجز الضمان جزء من قيمة الفاتورة تُحسب عليه الضريبة ولا تصدر فاتورة عند استرداده	and retention is part of the invoice value, taxed, with no invoice when it is repaid
 ومحضر لكل جولة بالملاحظات والإجراءات التصحيحية	and minutes for every round with its notes and corrective actions
 ومدة الاحتفاظ	and retention period
@@ -32881,6 +32976,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومهلة إبلاغ الجهة المختصة عن التسرب	and the deadline to notify the authority of a breach
 ومهلة الرد	the response deadline
 ومواثيق المشاريع التي أنت راعيها	and the project charters you sponsor
+ومواعيده في	and its times are set in
 وموظفون لا يزيدون على	staff not above
 وموعد الإنذار الكتابي	and the written warning date
 وموعد الرد الذي يحدده الفريق القانوني	and the response date set by the legal team
@@ -32888,6 +32984,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وموعد الوصول المرجح لأوامر الشراء المفتوحة	and the likely arrival of open purchase orders
 وموعد سداده للهيئة	and when it is due to ZATCA
 وموعد شرائه القادم	their next purchase date
+وموعد كل تقرير	and when each report arrives
 وموقع العمل باسمه	and the work site by its name
 ونبّهنا المالك قبلها بالإيميل	and we e-mailed the owner before that
 ونتمنى لك التوفيق	and we wish you every success
@@ -33065,6 +33162,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويطلب الموظف موعدا فيرى أوقات الانشغال فقط دون تفاصيلها	the employee asks for a meeting and sees only busy times, without details
 ويطلب تغيير حسابه البنكي	and requests a change to their bank account
 ويطلع المالك دون تعديل	and the owner reads without editing
+ويطّلع عليها مالك المنشأة	and the company's owner can read it
 ويظهر إشعاره لكل الموظفين قبل النافذة بثلاثة أيام	and its notice shows to all staff three days before the window
 ويظهر إن كان المنتج في الضمان	and it shows whether the product is under warranty
 ويظهر التحليل في التقارير الشهرية وما فوقها	and the analysis appears in the monthly and longer reports
@@ -33448,6 +33546,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يحجز كل موظف وقتا فارغا	every employee books a free time
 يحجز للديون الأخرى	Attached for other debts
 يحجز للنفقة	Attached for maintenance
+يحدد أعضاء المحادثة مدير القسم أو المالك أو مدير النظام	The head of the department, the owner or the system admin sets the chat's members
 يحدده الفريق	set by the team
 يحدده مدير المشروع	set by the project manager
 يحدده مكتب المشاريع	set by the project office
@@ -33774,6 +33873,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يطلع عليه المسمّون فقط	Only the people named can see it
 يطلع مدقق الحسابات على ميزان المراجعة ودفتر اليومية والفواتير والسندات والأصول للفترة التي تحددها فقط	The auditor reads the trial balance, the journal, invoices, vouchers and assets for the period you set only
 يطّلع على المعاملة السرية أيضا	Can also view the confidential record
+يطّلع عليها مالك المنشأة	The company's owner can read it
 يظهر أعلى الخطابات المطبوعة	Shown at the top of printed letters
 يظهر أعلى الفواتير والخطابات والنماذج المطبوعة	Shown at the top of printed invoices, letters and forms
 يظهر أول	The first
@@ -33944,6 +34044,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يعيّنها لك مدير مكتبك من بوابة المكاتب	your firm manager sets it from the firms portal
 يعيّنهم المالك أو مدير النظام	The owner or an admin names them
 يغادر الهيكل	Leaves the structure
+يغادر بنفسه	they leave by themselves
 يغادرون الهيكل	Leaving the structure
 يغطي	Covers
 يغلق التوجيه مُصدره أو مساعده	The issuer or his assistant closes the directive
@@ -33991,7 +34092,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يقدّمه العضو الممثل	Filed by the representative member
 يقر كل موظف بالاطلاع على السياسات المعتمدة	Each employee acknowledges the active policies
 يقرأ القوائم الموحدة وتقارير المجموعة دون دور في كل شركة	Reads the consolidated statements and group reports without a role in each company
+يقرأ فقط	Read only
 يقرأ كل الصفحات ويحدّث بضغطة	It reads every page and refreshes in one click
+يقرأ ما يُكتب بعد إضافته فقط	They read only what is written after they are added
 يقرأ وعد المدخلات من الجودة والإجراءات التصحيحية والتدقيق والموردين والخسائر	Waad reads the inputs from quality, corrective actions, audit, suppliers and losses
 يقرأ وعد صندوق بريد المبيعات	Waad reads the sales mailbox
 يقرأ وعد من هذا البريد الرسائل التي فيها سيرة ذاتية فقط	Waad reads only the messages in this mailbox that carry a CV

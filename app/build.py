@@ -346,6 +346,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('predict.js')}
 {r('expats.js')}
 {r('periodic.js')}
+{r('comms96pure.js')}
+{r('comms96.js')}
 {r('report.js')}
 {r('finance2.js')}
 {r('finance3.js')}

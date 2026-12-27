@@ -960,12 +960,13 @@ def rate(a, b): return ('%.1f' % (100.0 * a / b)).rstrip('0').rstrip('.') + '%' 
 DEPTS = [('sales', 'المبيعات', 'Sales', '#/dash/sales', 1), ('fin', 'المالية', 'Finance', '#/dash/finance', 0), ('purch', 'المشتريات', 'Purchasing', '#/porders', 0),
          ('stock', 'المخزون', 'Inventory', '#/items', 0), ('hr', 'الموارد البشرية', 'Human resources', '#/hrdash', 0), ('recruit', 'التوظيف', 'Recruitment', '#/recruit', 0), ('train', 'التدريب', 'Training', '#/training', 0), ('mfg', 'التصنيع والجودة', 'Manufacturing and quality', '#/mfg', 1), ('proj', 'المشاريع', 'Projects', '#/projects', 0), ('cs', 'خدمة العملاء', 'Customer service', '#/csdash', 2),
          ('it', 'تقنية المعلومات', 'IT', '#/it', 2), ('legal', 'الشؤون القانونية', 'Legal', '#/legal', 0), ('grc', 'الحوكمة والمخاطر', 'Governance and risk', '#/grc', 1), ('adm', 'الشؤون الإدارية', 'Administration', '#/mgroffice', 0)]
-def report_groups(secs):
-    """one report for each department a manager gets, never two in one; purchasing and inventory stand under finance, so its report carries them (owner 2026-12-24)"""
+def report_groups(secs, skip=None):
+    """one report for each department a manager gets, never two in one; purchasing and inventory stand under finance, so its report carries them (owner 2026-12-24).
+    skip (0386): the departments the owner gave times of their own; the report of the one above leaves them to their own day"""
     if not secs or 'exec' in secs: return [secs]
     keys = [x[0] for x in DEPTS]; out, left = [], [x for x in secs if x != 'forecast']
     for top in ('fin', 'hr'):   # 0348: recruitment and training under HR, in the same way
-        if top in left: g_ = [top] + [k for k, v in report_pdf.SUBS.items() if v == top]; out.append(g_); left = [x for x in left if x not in g_]
+        if top in left: g_ = [top] + [k for k, v in report_pdf.SUBS.items() if v == top and k not in (skip or ())]; out.append(g_); left = [x for x in left if x not in g_]
     out += [[x] for x in sorted(left, key=lambda x: (keys.index(x) if x in keys else 99, x))]
     if 'forecast' in secs: out = [out[0] + ['forecast']] + out[1:] if out else [['forecast']]
     return out
@@ -1418,7 +1419,7 @@ def reports():
         key = (r['company_id'], r['kind'], r['from_date'], r.get('recipient_id'), r['request_id']); done.setdefault(key, []).append(part)
         if len(done[key]) == parts: mark_row(r, any(done[key]))   # one department that failed is not a reason to send the others again
     def mark_row(r, ok): psql("select public.reports_mark('%s', '%s', '%s', %s, %s, %s)" % (r['company_id'], r['kind'], r['from_date'], "'%s'" % r['request_id'] if r['request_id'] else 'null', 'true' if ok else 'false', "'%s'" % r['recipient_id'] if r.get('recipient_id') else 'null'))
-    for r, secs, parts in [(r, g, len(gs)) for r in rows for gs in [report_groups(r.get('sections'))] for g in gs]:
+    for r, secs, parts in [(r, g, len(gs)) for r in rows for gs in [report_groups(r.get('sections'), r.get('skip'))] for g in gs]:
         rid = r.get('recipient_id'); mark = lambda ok: one(r, ok, parts)
         if not r.get('email'): mark(False); bad += 1; continue
         link = APP + '#/report' + ('' if r['kind'] == 'day' else '?k=%s&f=%s&t=%s' % (r['kind'], r['from_date'], r['to_date']))
