@@ -494,7 +494,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
 - **arkey.js**: arHas, arHit, arKey, arWords
-- **assistant.js**: AS_ACC, aF, aT, aW, asAKP, asActs, asAnswer, asAnswer1, asAnswer2, asBridge, asCanTopic, asCard, asClosed, asCount, asDT, asData, asDo, asDocs, asE, asFab, asFact, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asMsgHtml1, asNav, asNo, asNums, asOkRoute, asOtherCo, asOwn, asQG, asQN, asRoute, asScreen, asScreenCard, asSearch, asSite, asSuggestions, asSupport, asTitle, asTopic, assistantOpen
+- **assistant.js**: AS_ACC, aEn, aF, aT, aW, asAKP, asActs, asAnswer, asAnswer1, asAnswer2, asAnswer3, asBridge, asCanTopic, asCard, asClosed, asCount, asDT, asData, asDo, asDocs, asE, asFab, asFact, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asMsgHtml1, asNav, asNo, asNums, asOkRoute, asOtherCo, asOwn, asQG, asQN, asRoute, asScreen, asScreenCard, asSearch, asSite, asSuggestions, asSupport, asTitle, asTopic, assistantOpen
 - **assistant_engine.js**: AE
 - **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieMax, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
 - **barread.js**: barCam, barLine, barRead, br128, brCheck, brDigit, brDist, brEan, scanBind, scanBox, scanFind

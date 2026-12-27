@@ -11,7 +11,7 @@ sys.path.insert(0, D)
 from kb.articles import ARTICLES
 from kb.policies import POLICIES
 from kb.glossary import GROUPS
-from kb.rasheed import FACTS, ROUTES, DATA, SAME, TEXTS
+from kb.rasheed import FACTS, ROUTES, DATA, SAME, TEXTS, SURE, FOLLOW
 sys.path.insert(0, os.path.join(D, '..', 'tools'))
 import siteconf   # config/site.json: addresses and the «data inside the Kingdom» switch
 SC = siteconf.load()
@@ -129,6 +129,8 @@ def model(app):   # kb/rasheed_model.json (node site/assistant_model.js): the we
     facts = fact_docs(app); ids = {d['i'] for d in facts}
     keep = lambda i: i[5:] in ids if i.startswith('fact:') else app or i.startswith(('price:', 'calc:', 'out'))
     return dict(c=[x for x in m['c'] if keep(x[0])], q={k: v for k, v in DATA.items() if app or k.startswith(('price:', 'calc:'))}, g=[x.split() for x in SAME],
+                u=[i for i in SURE if i in ids], n={k: [[a, b] for a, b in v] for k, v in FOLLOW.items()},
+                k={f[0]: (f[2] if isinstance(f[2], str) else f[2][0] if isinstance(f[2], list) else '').rpartition('/')[0] or ('m%s' % f[3]['law'] if f[3].get('law') else '') for f in FACTS if f[0] in ids},
                 l=[d['i'] for d in facts if d.get('n') or 'نظام' in (d.get('r') or '') or 'هيئة' in (d.get('r') or '') or 'وزار' in (d.get('r') or '')])
 
 def dump(docs): return json.dumps(docs, ensure_ascii=False, separators=(',', ':'))
