@@ -2780,6 +2780,7 @@ with sync_playwright() as pw:
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
     o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')
+    if not o.locator('.asm.bot').last.locator('[data-act]').count(): o.wait_for_timeout(3000); print('ASK82', o.locator('.asm').count(), o.locator('.asm.bot').last.inner_text()[:300].replace('\n', ' '), '|', o.evaluate('location.hash'), o.errors[-3:], flush=True)
     ok(o.locator('.asm.bot').last.locator('[data-act]').first.inner_text() == 'إعداد مسير شهر', 'assistant: «how do I run payroll» offers the payroll screen\'s own «prepare a month» button')
     o.click('#mx'); o.evaluate("localStorage.setItem('waad.asfab', '1')"); go(o, '#/home'); o.wait_for_selector('#asfab:not([hidden])')
     o.click('#asfab'); o.wait_for_selector('#dlg[open] #asq'); ok('رشيد' in o.inner_text('#dlg .dh'), 'assistant: the «Ask Rasheed» corner button opens Rasheed on any screen')
@@ -5810,7 +5811,8 @@ with sync_playwright() as pw:
     ok(sql(f"select review->>'expired' from pos_offline_sales where company_id='{c74}'") == 'غذاء 374', 'offline (0374): the expired item the customer took is recorded and marked')
     ok(p74.evaluate("offQ().length === 1 && !!offQ()[0].err && offReady().length === 0"), 'offline (0374): a sale the server refuses stays on the device with its reason')
     sqlx(f"update pos_offline_sales set review = review || jsonb_build_object('vat', jsonb_build_object('from', '{d74['from']}', 'to', '{d74['to']}')) where company_id='{c74}'")
-    p74.evaluate("document.body.dataset.x = 1"); go74(p74, '#/pos?set=1', '#page'); (p74.query_selector('#dlg[open]') or p74.click('#pst')); p74.wait_for_selector('#ofrv'); p74.wait_for_selector('[data-ofg]'); t74 = p74.inner_text('#dlg'); ok('غذاء 374' in t74 and 'بيع دون اتصال' in t74 and 'باعه' in t74 and 'fin374@test.sa' in t74 and 'م63' in t74 and '57,500.00' in amt(t74), 'offline (0374): the till settings show both: what to review and what to send again'); fit74(p74, 'offline review')
+    p74.evaluate("document.body.dataset.x = 1"); go74(p74, '#/pos?set=1', '#page'); p74.wait_for_selector('#dlg[open] #ofrv')   # the address opens the till's settings by itself
+    p74.wait_for_selector('#ofrv'); p74.wait_for_selector('[data-ofg]'); t74 = p74.inner_text('#dlg'); ok('غذاء 374' in t74 and 'بيع دون اتصال' in t74 and 'باعه' in t74 and 'fin374@test.sa' in t74 and 'م63' in t74 and '57,500.00' in amt(t74), 'offline (0374): the till settings show both: what to review and what to send again'); fit74(p74, 'offline review')
     go74(p74, '#/sales/' + sql(f"select invoice_id from pos_offline_sales where company_id='{c74}'"), '#xof'); fit74(p74, 'offline invoice'); p74.click('#xof [data-ofk]'); p74.fill('#dlg textarea[name=n]', 'اتصلنا بالعميل'); ok74(p74); seen(p74, "/اتصلنا بالعميل/.test((document.querySelector('#xof') || {}).innerText || '')"); ok(p74.locator('#xof [data-ofk]').count() == 0, 'offline (0374): looked at, with the note on the invoice')
     ok(not p74.errors, 'finance (0374): no page errors on the phone ' + '; '.join(p74.errors)[:200]); p74.context.close()
     ok(not g74.errors, 'finance (0374): no page errors ' + '; '.join(g74.errors)[:200]); g74.context.close()
