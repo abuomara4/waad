@@ -14,7 +14,7 @@ const HF1 = (() => {
     ['الرواتب والتأمينات', ['payroll', 'paygroups', 'offcycle', 'retro', 'payvar', 'gosirecon', 'housingadv', 'costsplit', 'leaveadv', 'dailypay', 'abroad', 'loans', 'estabs', 'inkind', 'commissions', 'payslipmail', 'insurance', 'insfile', 'empcost']],
     ['نهاية الخدمة', ['eos', 'dues', 'clearance', 'eosliab', 'exitresults']],
     ['التوظيف والتهيئة', ['recruit', 'candhub', 'offers', 'interviews', 'talentpool', 'referrals', 'recruitabroad', 'formeremps', 'onboarding', 'onboardplus', 'onbprogress', 'probation']],
-    ['الأداء والتدريب والمواهب', ['perfcycle', 'reviews', 'myperf', 'perfsetup', 'pip', 'okrs', 'salaryreview', 'merit', 'lti', 'competencies', 'succession', 'ninebox', 'careerpaths', 'payequity', 'training', 'traincal', 'trainplan', 'traindisc', 'idp', 'courses', 'hadaf']],
+    ['الأداء والتدريب والمواهب', ['perfcycle', 'reviews', 'myperf', 'perfsetup', 'pip', 'okrs', 'deptwork', 'salaryreview', 'merit', 'lti', 'competencies', 'succession', 'ninebox', 'careerpaths', 'payequity', 'training', 'traincal', 'trainplan', 'traindisc', 'idp', 'courses', 'hadaf']],
     ['الامتثال السعودي والوافدون', ['nitaqat', 'profwage', 'expats', 'govfees', 'housing', 'travel', 'govaffairs', 'govviol', 'housingtix', 'housinginsp', 'camptrans']],
     ['السلامة والعلاقات العمالية', ['safety', 'safetykpi', 'hse', 'safetyinsp', 'penalties', 'workreg', 'grievances', 'announcements', 'surveys', 'pulse']]];
   const OTHER = 'أخرى';

@@ -61,6 +61,11 @@ const GUIDE = {
     { id: 'chat', go: '#/chat', t: ['المحادثة الداخلية', 'Team chat'], s: [
       ['«المحادثة الداخلية» في القائمة الرئيسية: قنوات للمنشأة كلها، ومحادثات خاصة بينك وبين زميل.', '«Team chat» in the main menu: channels for the whole company and private chats between you and a colleague.'],
       ['المحادثة الخاصة لا يراها إلا أنتما، والقنوات يراها أعضاء المنشأة فقط. عدد الرسائل غير المقروءة يظهر بجانب الاسم وفي التنبيهات.', 'A private chat is seen only by the two of you; channels only by the company\'s members. Unread messages show beside the name and in the alerts.']] },
+    { id: 'mywork', go: '#/mywork', t: ['عملي ومهامي ونسبة إنجازي', 'My work, my tasks and my percentage'], s: [
+      ['افتح «عملي» من «خدماتي» واكتب ما أنجزته عن اليوم أو عن أسبوع كامل، حتى سبعة أيام مضت، وأرفق ملفات إن شئت، ثم «إرسال لمديري».', 'Open «My work» in your services and write what you did, for a day or a whole week, up to seven days back; attach files if you like, then «Send to my manager».'],
+      ['تعدّل ما كتبته حتى يقيّمه مديرك: ممتاز، مكتمل، يحتاج تحسين، يعاد. يصلك تنبيه بالتقييم والملاحظة، وترد عليه مرة واحدة.', 'You can change it until your manager marks it: excellent, done, needs improving, do again. You are told of the mark and the remark, and may answer once.'],
+      ['في «مهامي» اضغط «اكتب ما حققته» أمام كل مهمة. إن كان لها مستهدف تكتب الرقم وتُحسب النسبة منه، وإلا تكتب النسبة بنفسك، ومديرك يؤكدها أو يعدلها بسبب تراه.', 'In «My tasks» press «Write what you achieved». With a target you enter the number and the percentage comes from it, otherwise you write the percentage; your manager confirms it or changes it with a reason you can see.'],
+      ['زملاؤك لا يرون ما كتبته، ولا يدخل منه شيء تلقائيا في الراتب أو الجزاءات أو التقييم السنوي.', 'Your colleagues do not see what you write, and nothing of it goes into pay, penalties or the yearly review by itself.']] },
     { id: 'kudos', go: '#/kudos', t: ['الشكر والتقدير', 'Recognition'], s: [
       ['افتح «الشكر والتقدير» واضغط «اشكر زميلا»، واختر الزميل والقيمة (روح الفريق، التميز، المساعدة…) واكتب رسالتك.', 'Open «Recognition», press «Thank a colleague», pick the colleague and the value (teamwork, excellence, help…) and write your message.'],
       ['يرى الجميع الشكر في الصفحة وفي الرئيسية، ويظهر الأكثر شكرا في الشهر.', 'Everyone sees it on the page and on home, with the most thanked of the month.']] },
@@ -118,6 +123,11 @@ const GUIDE = {
     { id: 'team', go: '#/att', t: ['حضور فريقك وإجازاتهم', 'Your team\'s attendance and leave'], s: [
       ['«حضور الفريق» يعرض الحاضر والمتأخر والغائب كل يوم.', '«Team attendance» shows who is present, late or absent each day.'],
       ['«تقويم الإجازات» يعرض من في إجازة، لتنظيم العمل قبل اعتماد طلب جديد.', '«Leave calendar» shows who is on leave, so you can plan before approving a new request.']] },
+    { id: 'deptwork', go: '#/deptwork', t: ['متابعة عمل القسم ومهامه', 'Following the department\'s work and tasks'], s: [
+      ['في «عمل فريقي» (وعند المالك والموارد البشرية «عمل الأقسام») ترى من كتب اليوم ومن لم يكتب، وما ينتظر تقييمك. قيّم سجلا واحدا أو حدد عدة سجلات وقيّمها معا.', 'In «My team\'s work» («Departments\' work» for the owner and HR) you see who wrote today and who did not, and what waits for your mark. Mark one log, or select several and mark them together.'],
+      ['من «+ مهمة جديدة» أضف ما تشاء من المهام أو الأهداف، للقسم كله أو لأشخاص تبحث عنهم وتختارهم، بموعد أو فترة ومستهدف اختياري.', 'With «+ New task» add as many tasks or goals as you like, for the whole department or for people you search for and pick, with a date or a period and an optional target.'],
+      ['افتح المهمة لترى ما كتبه كل موظف ونسبته، ثم أكدها أو عدلها مع السبب. النسبتان تبقيان. نسبة الموظف متوسط مهامه، ونسبة القسم متوسط نسب موظفيه.', 'Open a task to see what each person wrote and their percentage, then confirm it or change it with a reason; both stay. A person\'s percentage is the average of their tasks, a department\'s the average of its people.'],
+      ['لا يصل أحدا تذكير إلا إذا فعّل مدير القسم أو المالك «طلب سجل يومي» من جدول الأقسام.', 'Nobody is reminded unless the head of the department or the owner turns on «Daily log request» in the departments\' table.']] },
     { id: 'fb360', go: '#/reviews', t: ['تقييم 360 وآراء الزملاء', '360 feedback'], s: [
       ['من نافذة تقييم الموظف اضغط «طلب تقييم 360 من الزملاء» واختر الزملاء.', 'From an employee\'s review press «Request 360 feedback from colleagues» and pick colleagues.'],
       ['يظهر لك متوسط التقييم الذاتي وآراء الزملاء بدون أسماء، من رأيين فأكثر.', 'You see the self-rating and colleagues\' averages without names, from two answers.']] },

@@ -848,3 +848,10 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 #psl td:first-child{white-space:normal}#psl .r{white-space:nowrap}
 @media print{.xsh{display:none!important}html:has(body.printing),body.printing{color-scheme:light!important}}
 a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page this person cannot open */
+/* 0385 the department's work */
+.wkq{gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.wkq input[type=search]{flex:1 1 220px;min-width:0}.wkq select{width:auto;max-width:100%}
+.wkl{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px;min-width:0}.wkl:first-child{border-top:0}.wkl .row{gap:8px;flex-wrap:wrap}.wkl>.btn{justify-self:start}.wkh{justify-content:space-between;align-items:flex-start}
+.wktx{white-space:pre-wrap;overflow-wrap:anywhere}.wkbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.wkbar i{display:block;height:100%;background:var(--ok)}
+.wkmk{background:var(--soft2);border-radius:8px;padding:8px 10px}.wkfs{gap:10px;flex-wrap:wrap}.wkms{border:1px solid var(--line);border-radius:10px;display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}.wkms label{display:flex;gap:6px;align-items:center;min-height:36px}
+.wkch{gap:6px;flex-wrap:wrap;margin-bottom:6px}.wkcx{border:0;background:none;color:inherit;font-size:16px;cursor:pointer;min-width:24px;min-height:24px}.wkpr{display:grid;gap:4px;max-height:220px;overflow:auto;margin-top:6px}.wkpk{text-align:start;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer}
+.wkms input{width:18px;height:18px;min-height:0;flex:none;margin:0}.wkl .num,.wkmk .num{white-space:nowrap}

@@ -104,6 +104,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/deleteaccount` | acctdel.js |
 | `#/deliveries` | sales.js |
 | `#/demand` | ops.js |
+| `#/deptwork` | deptwork.js |
 | `#/dims` | finance4.js |
 | `#/directives` | adm24.js |
 | `#/directory` | extras2.js |
@@ -273,6 +274,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mytrips` | field56.js |
 | `#/myvehicle` | admin8.js |
 | `#/myvisits` | field56.js |
+| `#/mywork` | deptwork.js |
 | `#/netting` | fingaps.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
@@ -510,6 +512,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
 - **demo.js**: demoApi, demoArgs, demoFilter, demoKey, demoRpc, demoStart
+- **deptwork.js**: dwkBadge, dwkBar, dwkBindFiles, dwkDay, dwkDep, dwkDue, dwkFig, dwkFiles, dwkForm, dwkGoal, dwkHead, dwkInbox, dwkKpi, dwkList, dwkMarkForm, dwkMarked, dwkMyBind, dwkMyLog, dwkMyTask, dwkNm, dwkNote, dwkNum, dwkPct, dwkPerson, dwkProgress, dwkSel, dwkTask, dwkTasksOpt, dwkTxt
+- **deptworkpure.js**: DWP
+- **deptworkw.js**: workHome, workNav, workNotifs
 - **docgen.js**: breakLines, dgHead, dgKpis, dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, msgTemplate, pdfBlob, pdfBreaks, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docpure.js**: DOCP
 - **docs.js**: activeEmps, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readFile3, readFile5, readSheetFile, salaryFileDialog, saveWithFiles, updateEmployeesDialog, yesNo
@@ -650,7 +655,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **receipts.js**: ocrRead, ocrText, ocrWorker, receiptInfo, receiptKey, receiptReader, receiptRow, receiptSummary
 - **renewal.js**: instCard, renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, stoppedText, supTabs
 - **renewal_admin.js**: instAdminCard, raInstBadge, raLog, raMods, raScore, raSettings, raTemplate, raTouch
-- **report.js**: rpBars, rpBrand, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips, rvBind, rvEnd, rvKind, rvOf, rvSign, rvTaskBtn, rvTop
+- **report.js**: rpBars, rpBrand, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips, rpWork, rvBind, rvEnd, rvKind, rvOf, rvSign, rvTaskBtn, rvTop
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
 - **rptnpure.js**: RNP
 - **rptnv.js**: rnvBtn, rnvCopy, rnvDt, rnvHead, rnvKpi, rnvN, rnvNo, rnvOn, rnvOutsider

@@ -435,6 +435,11 @@ def report_html(name, dg, L, insights, logo='', sar_font='', today='', app_url='
             tiles=tl, main=(t('projects'), ''.join('<div class="pj"><span class="l">%s</span><span class="t"><i class="pl" style="width:%s%%"></i><i class="ac" style="width:%s%%"></i></span><b>%s%%</b></div>' % (
                 e(r['name']), n(r.get('planned')), n(r.get('actual')), num(r.get('actual'))) for r in pj) + '<div class="lg2"><span><i style="background:%s"></i>%s</span><span><i style="background:%s"></i>%s</span></div>' % (BLUE, t('actual'), LINE, t('planned')) if pj else nodata()),
             side=card(t('hours') + ' · ' + t('w8'), bar_chart(wl, [(t('hours'), S('hours'), SAGE)], h=200) if ser else nodata()), row=[], notes=nts, extra=[]))
+    # 0385: the department's tasks and work logs, one line among the notes of its page (counts, never names; only when the department uses them)
+    for k_, ti_ in (('hr', t('hr')), ('fin', t('fin')), ('sales', t('sales')), ('purch', A('المشتريات', 'Purchasing')), ('stock', A('المخزون', 'Inventory')), ('proj', t('proj'))):
+        wl_ = [i for i in ((dg.get('df') or {}).get(k_) or {}).get('k') or [] if i.get('url') == '#/deptwork']
+        for d_ in D:
+            if wl_ and d_['title'] == ti_: d_['notes'] = [' · '.join('%s: %s' % (i[('ar', 'en')[L]], num(i['v'])) for i in wl_)] + list(d_.get('notes') or [])
     # ---- the other departments (0345): one page each, its figures against the previous period and what waits in it now ----
     for dk, dar, den, droute in OTHER_DEPTS + [(k_, v_.get('ar') or '', v_.get('en') or v_.get('ar') or '', '#/dash/departments') for k_, v_ in sorted((dg.get('df') or {}).items(), key=lambda z: str(z[1].get('ar'))) if k_.startswith('d:')]:
         fg = (dg.get('df') or {}).get(dk)

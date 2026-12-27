@@ -101,7 +101,7 @@ VIEWS['#/report'] = async page => {
   if (!shown.some(s => s[0] === st.tab)) st.tab = shown[0][0];
   if (has('owner', 'admin')) r.note_can = ['*']; else r.note_can = await db.rpc('report_note_secs', { p_company: S.cid }).catch(() => []);
   db.rpc('report_opened', { p_company: S.cid, p_kind: st.kind, p_from: st.from }).catch(() => {});   // 0347: the owner sees that the report was opened
-  const html = k => rvTop(k, r, st) + rpSection(k, r, st) + rvEnd(k, r, st);
+  const html = k => rvTop(k, r, st) + rpSection(k, r, st) + rpWork(k, r) + rvEnd(k, r, st);
   $('#rpbody', page).innerHTML = `${rpBrand(r)}<div class="tabs" role="tablist" style="flex-wrap:wrap">${shown.map(([k, t]) => `<button type="button" role="tab" class="tab ${k === st.tab ? 'on' : ''}" aria-selected="${k === st.tab}" data-rt="${k}">${esc(tr(t))}</button>`).join('')}</div>
     <div class="small muted" style="margin:-8px 0 10px">${esc(tr('الفترة'))} <span class="num">${esc(fdate(r.cur.from))} → ${esc(fdate(r.cur.to))}</span> · ${esc(tr(st.cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة بالفترة السابقة'))} <span class="num">${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).from || '—')} → ${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).to || '—')}</span></div>
     <div id="rpsec">${html(st.tab)}</div>`;
@@ -125,6 +125,9 @@ VIEWS['#/report'] = async page => {
 // 0345: whose report it is: the company's logo and name, the period, and Waad's name
 const rpBrand = r => { const c = S.company || {}, nm = (LANG === 'en' && c.name_en) || uN(c.name) || '', lg = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logo || '') ? c.logo : '';
   return `<div class="rpbrand"><span class="rpbl">${lg ? `<img src="${lg}" alt="">` : `<b>${esc(nm.trim().slice(0, 1))}</b>`}</span><div style="min-width:0"><b data-nt>${esc(nm)}</b><div class="small">${esc(tr('التقرير التفاعلي'))} · <span class="num">${esc(fdate(r.cur.from))}${r.cur.to !== r.cur.from ? ' → ' + esc(fdate(r.cur.to)) : ''}</span></div></div><span class="rpbw">${esc(tr('منصة وعد'))}</span></div>`; };
+// 0385: the department's tasks and work logs in one line, on the pages that are not drawn from dept_figs (counts, only when used)
+const rpWork = (k, r) => { const w = RP_DF.includes(k) || k.startsWith('d:') || k === 'exec' ? [] : (((r.df || {})[k] || {}).k || []).filter(x => x.url === '#/deptwork');
+  return w.length ? `<a class="card row small" href="#/deptwork" style="gap:14px;flex-wrap:wrap;color:inherit" data-rpwork>${w.map(x => `<span>${esc(LANG === 'en' ? x.en : tr(x.ar))}: <b class="num">${Math.round(n0(x.v))}</b></span>`).join('')}</a>` : ''; };
 function rpSection(k, r, st) {
   const c = r.cur || {}, p = (st.cmp === 'ly' ? r.ly : r.prev) || {}, ser = r.series || [], step = r.step, X = r.x || {}, D = r.d || {}, g = (o, x) => n0((o || {})[x]);
   const pv = x => (st.cmp === 'ly' && !r.ly) ? null : g(p, x);

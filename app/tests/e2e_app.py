@@ -6420,6 +6420,69 @@ end $$;""")
     er95 = [x for p in (o95, c95, d95) for x in p.errors]; ok(not er95, 'delegate (0384): no page errors ' + '; '.join(er95)[:500])
     for p in (o95, c95, d95): p.context.close()
     # ---------- 0384 END ----------
+    # ---------- 0385 START: the department's work: logs, tasks, percentages (own company) ----------
+    shots96 = os.environ.get('SHOTS96')
+    def shot96(p, n):
+        if shots96: p.wait_for_timeout(400); p.screenshot(path=os.path.join(shots96, n + '.png'), full_page=True)
+    def fresh96(p, h='#/home'): p.evaluate(f"location.hash='{h}'"); p.reload(); p.wait_for_selector('#nav', state='attached', timeout=40000); p.evaluate("waadReady()")
+    def fits96(p, n): ok(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'work (0385): {n} fits {p.viewport_size["width"]} px')
+    o96 = new_page(b); signup(o96, 'o385@test.sa'); o96.wait_for_selector('#cf', timeout=45000)
+    c96 = o96.evaluate("db.rpc('create_company', { p_name: 'منشأة العمل 385', p_vat: '300000000038553', p_cr: '1010038551' })"); sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c96}'")
+    sqlx(f"insert into departments(company_id, name, name_en) values ('{c96}', 'التشغيل الميداني', 'Field operations')"); d96 = sql(f"select id from departments where company_id='{c96}' and name='التشغيل الميداني'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, full_name_en, hire_date, basic, is_saudi, job_title, department_id) values ('{c96}', 'M1', 'ماجد مدير التشغيل', 'Majed Manager', '2022-01-01', 9000, true, 'مدير التشغيل', '{d96}'), ('{c96}', 'E1', 'سارة الفنية', 'Sara Technician', '2022-01-01', 6000, true, 'فنية', '{d96}'), ('{c96}', 'E2', 'راج كومار', 'Raj Kumar', '2022-01-01', 3000, false, 'عامل', '{d96}'), ('{c96}', 'E3', 'نواف العامل', null, '2022-01-01', 3000, true, 'عامل', '{d96}')")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, is_saudi, job_title, department_id) select '{c96}', 'X' || g, 'زميل إضافي ' || g, '2022-01-01', 3000, true, 'عامل', '{d96}' from generate_series(1, 60) g")
+    sqlx(f"update departments set head_id = (select id from employees where company_id='{c96}' and emp_no='M1') where id='{d96}'")
+    m96 = new_page(b, mobile=True); signup(m96, 'm385@test.sa'); m96.wait_for_selector('#cf', timeout=45000); e96 = new_page(b, mobile=True); signup(e96, 'e385@test.sa'); e96.wait_for_selector('#cf', timeout=45000)
+    for u96, n96 in (('m385', 'M1'), ('e385', 'E1')): sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c96}', u.id, 'employee', e.id from auth.users u, employees e where u.email='{u96}@test.sa' and e.company_id='{c96}' and e.emp_no='{n96}'")
+    # the employee, on a phone: from the home page to a log with a file
+    fresh96(e96); e96.wait_for_selector('#wkhe', timeout=30000); ok(True, 'work (0385): the employee''s home page leads to his work'); e96.click('#wkhe'); e96.wait_for_selector('#wknew textarea', timeout=30000)
+    ok('ماجد مدير التشغيل' in e96.inner_text('#page .head') and inmenu(e96, '#/mywork') and not inmenu(e96, '#/deptwork'), 'work (0385): the page says who reads it'); shot96(e96, 'my_empty_390'); fits96(e96, 'the empty page')
+    e96.click('#wksend'); e96.wait_for_selector('#wkerr .err'); ok('اكتب ما أنجزته' in e96.inner_text('#wkerr'), 'work (0385): an empty log says what is missing')
+    e96.fill('#wknew textarea', 'أنهيت جرد الرف الأول\nوسلمت ثلاث طلبات'); e96.set_input_files('#wknew input[type=file]', {'name': 'محضر.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}); e96.click('#wksend')
+    e96.wait_for_selector('#wklogs .wkl', timeout=20000); ok('أنهيت جرد الرف الأول' in e96.inner_text('#wklogs') and 'محضر.pdf' in e96.inner_text('#wklogs'), 'work (0385): the log is listed with its file')
+    e96.click('#wklogs [data-wke]'); e96.wait_for_selector('#dlg[open] #wkfb .btn'); e96.fill('#dlg textarea[name=body]', 'أنهيت جرد الرفين'); modal_ok(e96); seen(e96, "/الرفين/.test((document.querySelector('#wklogs') || {}).innerText)"); ok('الرفين' in e96.inner_text('#wklogs'), 'work (0385): changed before it is marked')
+    e96.fill('#wklogs input[type=search]', 'لا يوجد هذا'); seen(e96, "/لا نتائج/.test(document.querySelector('#wklogs').innerText)"); ok('لا نتائج لبحثك' in e96.inner_text('#wklogs'), 'work (0385): the search box of his logs asks the server')
+    # the manager, on a phone: known from the bell, his menu, a task for the department, another for two people found by the search box
+    fresh96(m96); m96.wait_for_selector('#wkhm', timeout=30000); ok('1' in m96.inner_text('#wkhm'), 'work (0385): the head''s home page says a log waits'); m96.evaluate("BELL_AT = 0; loadNotifs().then(() => 1)"); ok(inmenu(m96, '#/deptwork'), 'work (0385): and the menu has his page, though nobody reports to him by name')
+    go(m96, '#/deptwork?t=in'); m96.wait_for_selector('#wkmain .wkl', timeout=20000); shot96(m96, 'inbox_390'); fits96(m96, 'the inbox')
+    m96.click('#wkmain [data-mk]'); m96.wait_for_selector('#dlg[open] .wkms'); m96.check('#dlg input[value=improve]'); m96.click('#mok'); m96.wait_for_selector('#merr .err'); ok('اكتب ملاحظتك' in m96.inner_text('#merr'), 'work (0385): «needs improving» asks what'); shot96(m96, 'mark_390')
+    m96.fill('#dlg textarea', 'أضف أرقام الجرد'); modal_ok(m96); seen(m96, "/لا توجد سجلات/.test(document.querySelector('#wkmain').innerText)"); ok('لا توجد سجلات هنا' in m96.inner_text('#wkmain'), 'work (0385): a marked log leaves the waiting list')
+    m96.click('#wkadd'); m96.wait_for_selector('#dlg[open] [name=title]'); m96.fill('#dlg [name=title]', 'خمسون زيارة صيانة'); m96.fill('#dlg [name=target]', '50'); m96.fill('#dlg [name=unit]', 'زيارة'); shot96(m96, 'task_form_390'); modal_ok(m96)
+    m96.wait_for_selector('#wktp .wkl', timeout=20000); ok('63' in m96.inner_text('#page .grid') and m96.locator('#wktp .wkl').count() == 50, 'work (0385): the department''s task reaches its 63 people, 50 a page', ); fits96(m96, 'the task')
+    m96.locator('#wktp [data-d="1"]').click(); seen(m96, "document.querySelectorAll('#wktp .wkl').length === 13"); ok(m96.locator('#wktp .wkl').count() == 13, 'work (0385): and the next page')
+    go(m96, '#/deptwork?t=tasks'); m96.wait_for_selector('#wkmain .wkl'); m96.click('#wkadd'); m96.wait_for_selector('#dlg[open] [name=title]'); m96.fill('#dlg [name=title]', 'تدريب على المضخة'); m96.select_option('#dlg [name=scope]', 'people'); m96.select_option('#dlg [name=period]', 'week')
+    m96.click('#mok'); m96.wait_for_selector('#merr .err'); ok('اختر موظفا واحدا' in m96.inner_text('#merr'), 'work (0385): nobody picked, said so')
+    for n96, t96 in (('سارة', 'سارة الفنية'), ('E2', 'راج كومار')):
+        m96.fill('#wkpq', n96); m96.locator('#wkpr [data-ad]', has_text=t96).click()
+    ok(m96.locator('#wkch .badge').count() == 2, 'work (0385): two people found by name and by number'); shot96(m96, 'picker_390'); modal_ok(m96); m96.wait_for_selector('#wktp .wkl'); ok(m96.locator('#wktp .wkl').count() == 2, 'work (0385): the task is theirs alone')
+    # the employee writes what she achieved
+    fresh96(e96, '#/mywork?t=tasks'); e96.wait_for_selector('#wktasks .wkl', timeout=30000); ok(e96.locator('#wktasks .wkl').count() == 2 and 'يحتاج تحسين' in e96.inner_text('#wklogs') and 'أضف أرقام الجرد' in e96.inner_text('#wklogs'), 'work (0385): she sees her two tasks, the mark and the remark')
+    e96.click('#wklogs [data-wkr]'); e96.wait_for_selector('#dlg[open] textarea'); e96.fill('#dlg textarea', 'أضفتها الآن'); modal_ok(e96); seen(e96, "/أضفتها الآن/.test((document.querySelector('#wklogs') || {}).innerText)"); ok(e96.locator('#wklogs [data-wkr]').count() == 0, 'work (0385): one answer, then the button is gone')
+    e96.locator('#wktasks .wkl', has_text='خمسون زيارة').locator('[data-wkt]').click(); e96.wait_for_selector('#dlg[open] [name=val]'); e96.fill('#dlg textarea', 'زرت عشرين عميلا'); e96.fill('#dlg [name=val]', '20'); ok('40%' in e96.inner_text('#wkcalc'), 'work (0385): the percentage shows while she types'); modal_ok(e96)
+    seen(e96, "/20%/.test((document.querySelector('#page .grid') || {}).innerText)"); g96 = e96.inner_text('#page .grid'); ok('20%' in g96 and 'نسبة إنجاز قسمي' in g96, 'work (0385): her percentage is the average of her tasks, beside the total of her department ' + g96.replace('\n', ' ')); shot96(e96, 'my_full_390'); fits96(e96, 'my work')
+    # the manager corrects with a reason; the answer reached him
+    fresh96(m96, '#/deptwork?t=tasks&s=waiting'); m96.wait_for_selector('#wkmain .wkl', timeout=30000); ok(m96.locator('#wkmain .wkl').count() == 1, 'work (0385): one task waits for him'); m96.click('#wkmain .wkl a'); m96.wait_for_selector('#wktp [data-c]')
+    ok('سارة الفنية' in m96.locator('#wktp .wkl').first.inner_text(), 'work (0385): whoever waits comes first'); m96.locator('#wktp [data-c]').first.click(); m96.wait_for_selector('#dlg[open] [name=pct]'); m96.fill('#dlg [name=pct]', '30'); m96.click('#mok'); m96.wait_for_selector('#merr .err'); ok('اكتب سبب تعديل النسبة' in m96.inner_text('#merr'), 'work (0385): a correction gives its reason')
+    m96.fill('#dlg textarea', 'خمس زيارات بلا توثيق'); modal_ok(m96); m96.wait_for_timeout(1200); m96.wait_for_selector('#wktp .wkl'); m96.fill('#wktp input[type=search]', 'سارة'); seen(m96, "document.querySelectorAll('#wktp .wkl').length === 1"); t96 = m96.inner_text('#wktp .wkl'); ok('40%' in t96 and '30%' in t96 and 'بلا توثيق' in t96, 'work (0385): both figures and the reason are kept'); shot96(m96, 'task_390')
+    go(m96, '#/deptwork?t=in&s=reply'); m96.wait_for_selector('#wkmain .wkl'); ok('أضفتها الآن' in m96.inner_text('#wkmain'), 'work (0385): her answer is in his inbox')
+    # the owner, on a computer: departments, who wrote and who did not, one person, the print
+    fresh96(o96, '#/deptwork'); o96.wait_for_selector('#wkdt tbody tr', timeout=30000); ok(inmenu(o96, '#/deptwork') and o96.locator('#wkdt tbody tr', has_text='التشغيل الميداني').count() == 1, 'work (0385): the owner starts from the departments'); shot96(o96, 'depts_1280')
+    o96.click(f'#wkdt [data-ask="{d96}"]'); seen(o96, f"(document.querySelector('#wkdt [data-ask=\"{d96}\"]') || {{}}).ariaPressed === 'true'"); ok(sql(f"select count(*) from work_asks where department_id='{d96}'") == '1', 'work (0385): he turns the daily request on for one department')
+    o96.fill('#wkds', 'الميداني'); ok(o96.locator('#wkdt tbody tr').count() == 1, 'work (0385): the departments have a search box'); o96.click('#wkdt tbody tr td'); o96.wait_for_selector('#wkmain tbody tr'); ok(o96.locator('#wkmain tbody tr').count() == 50 and '64' in o96.inner_text('[data-wkn]'), 'work (0385): then its people, counted and paged'); shot96(o96, 'people_1280')
+    o96.fill('#wkmain input[type=search]', 'سارة'); seen(o96, "document.querySelectorAll('#wkmain tbody tr').length === 1"); o96.click('#wkmain tbody tr td'); o96.wait_for_selector('#wkpt .wkl', timeout=20000); o96.wait_for_selector('#wkpl .wkl'); ok('سارة الفنية' in o96.inner_text('h1') and '15%' in o96.inner_text('#page .grid'), 'work (0385): then the person, with her tasks and logs'); shot96(o96, 'person_1280')
+    with o96.expect_download(timeout=30000) as dl96: o96.click('#wkpl [data-wkx]'); o96.wait_for_selector('#dlg[open] [data-xf=xlsx]'); o96.click('#dlg [data-xf=xlsx]')
+    f96 = os.path.join(tempfile.gettempdir(), 'w385.xlsx'); dl96.value.save_as(f96); x96 = openpyxl.load_workbook(f96).active; ok(any('الرفين' in str(c.value) for r in x96.iter_rows() for c in r), 'work (0385): the list goes to Excel')
+    fresh96(o96, '#/report'); o96.wait_for_selector('#rpsec', timeout=30000)
+    if o96.locator('#page [data-rt]', has_text='التشغيل الميداني').count(): o96.locator('#page [data-rt]', has_text='التشغيل الميداني').click(); ok('إنجاز المهام (%)' in o96.inner_text('#rpsec'), 'work (0385): the management report has the department''s percentage'); shot96(o96, 'report_1280')
+    else: ok(False, 'work (0385): the department has its page in the report')
+    fresh96(o96, '#/mywork'); o96.wait_for_selector('#page .note'); ok('لمن له ملف موظف' in o96.inner_text('#page'), 'work (0385): an owner without an employee file is sent to the departments')
+    fresh96(e96, '#/deptwork'); e96.wait_for_selector('#page .note'); ok('لمن له فريق' in e96.inner_text('#page'), 'work (0385): the managers\' page tells an employee why it is empty')
+    # English and a worker's language
+    e96.evaluate("setLang('en')"); e96.wait_for_timeout(2000); fresh96(e96, '#/mywork'); e96.wait_for_selector('#wktasks .wkl', timeout=30000); t96 = re.sub(r'خمسون.*|تدريب.*|أنهيت.*|أضف.*|زرت.*|وسلمت.*|خمس.*|ماجد.*|محضر.*|زيارة', '', e96.inner_text('#page')); ok(not re.search('[\u0621-\u064a]', t96.replace('Majed Manager', '')), 'work (0385): the English page has no Arabic left ' + str(re.findall('[^\n]*[\u0621-\u064a][^\n]*', t96))[:300]); shot96(e96, 'my_en_390'); fits96(e96, 'the English page')
+    e96.evaluate("setLang('ar')")
+    er96 = [x for p in (o96, m96, e96) for x in p.errors]; ok(not er96, 'work (0385): no page errors ' + '; '.join(er96)[:500])
+    for p in (o96, m96, e96): p.context.close()
+    # ---------- 0385 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
