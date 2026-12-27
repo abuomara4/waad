@@ -160,7 +160,7 @@ function chunkPrefetchList() {
   if (typeof WAAD_CHUNKS === 'undefined') return [];
   const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) return [];
   const n = ['en', 'akb']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
-  if (S.session && !plainEmp()) n.push('forms', 'tools', ...Object.keys(WAAD_CHUNKS).filter(k => /^v_/.test(k)));   // and the screens loaded on first visit
+  if (S.session && !plainEmp()) n.push('forms', 'tools', ...Object.keys(WAAD_CHUNKS).filter(k => /^[vs]_/.test(k)));   // and the screens loaded on first visit
   return n.filter(k => WAAD_CHUNKS[k]).map(k => WAAD_CHUNKS[k]);
 }
 if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => setTimeout(() => chunkPrefetchList().forEach(u => fetch(u).catch(() => {})), 15000));

@@ -27,7 +27,7 @@ if SC['data_in_ksa']:   # the move inside the Kingdom changes the privacy policy
 EN_JS = 'const EN = ' + json.dumps(EN, ensure_ascii=False, separators=(',', ':')) + ';'
 # the system and the demo start with an empty dictionary and load it as the part «en» (12,000 phrases, about a fifth of the page):
 # Arabic users get the screen without waiting for it (boot() starts it right after), English users wait for it in boot().
-# The admin site keeps it inline (EN_JS).
+# The admin site does the same (2026-12-27: it was three quarters of that page); CI copies the part to site/admin/chunks/.
 EN_LAZY = 'const EN = {}; let EN_OK = false;'
 EN_CHUNK = 'Object.assign(EN, ' + json.dumps(EN, ensure_ascii=False, separators=(',', ':')) + '); EN_OK = true;'
 # the website's calculators (site/pages/tools.html) inside the system at #/tools: the same markup and the same code, taken at build time
@@ -74,6 +74,7 @@ _declre = re.compile(r'^(?:const|let|var|class|(?:async )?function\*?) ([A-Za-z_
 _others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js']}   # the admin site's own files too
 _others['forms_lib.js'] = _fl
 LAZY_STUB = {}
+import split as _split
 for _f in LAZY_VIEWS:
     if _f not in _page_files: raise SystemExit('build.py LAZY_VIEWS: %s is not in the page' % _f)
     _src = _others[_f]; _nm = 'v_' + _f[:-3]
@@ -87,13 +88,30 @@ for _f in LAZY_VIEWS:
         if _depth == 0 and _ln and _ln[0] not in ' \t}/)]*' and not re.match(r"(const|let|var|class|async function|function)\b|VIEWS\[|'use strict';", _ln):
             raise SystemExit('build.py LAZY_VIEWS: %s runs code at its top level: %s' % (_f, _ln[:80]))
         _depth = (_depth + len(re.findall(r'(?<!\\)`', _ln))) % 2
-    _part = "void 'v';   // not strict, as inside the page\n" + _src
+    _part = "void 'v';\n" + _split.slim(_src)   # a statement first: not strict, as inside the page
     _h = hashlib.sha256(_part.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_nm, _h)), 'w', encoding='utf-8').write(_part)
     CHUNKS[_nm] = 'chunks/%s-%s.js' % (_nm, _h)
     LAZY_STUB[_f] = '\n'.join("VIEWS['%s'] = lazyView('%s', '%s');" % (k, _nm, k) for k in _keys) + '\n'
+# the other files, cut by app/split.py: what only their own screens use leaves the page for the part s_<name>. PAGE_STAYS = needed in the
+# first seconds, or without a connection (the till), or read by other builds as a whole
+PAGE_STAYS = {'core.js', 'numpure.js', 'sys_texts.js', 'arkey.js', 'captcha.js', 'home.js', 'shell.js', 'pos.js', 'demo.js'}
+_all = dict(_others); _all['tools'] = TOOLS_JS
+STAND = set()
+CUT = _split.split(_all, [f for f in _page_files if f not in PAGE_STAYS and f not in LAZY_VIEWS], ['core.js', 'home.js', 'shell.js'])
+for _f, (_stay, _moved, _screens, _stand) in CUT.items():
+    STAND |= set(_stand); _nm = 's_' + _f[:-3]; _part = "void 's';\n" + _split.slim(_moved)   # a statement first: not strict, as inside the page
+    _h = hashlib.sha256(_part.encode()).hexdigest()[:10]
+    open(os.path.join(CH, '%s-%s.js' % (_nm, _h)), 'w', encoding='utf-8').write(_part)
+    CHUNKS[_nm] = 'chunks/%s-%s.js' % (_nm, _h)
+    LAZY_STUB[_f] = (_stay.rstrip('\n') + '\n' + ''.join("VIEWS['%s'] = lazyView('%s', '%s');\n" % (k, _nm, k) for k in _screens)
+        + ''.join("async function %s(...a) { await needChunk('%s'); return %s(...a); }\n" % (n, _nm, n) for n in _stand))
 _r0 = r
-r = lambda f: LAZY_STUB.get(f) or _r0(f)   # inside the page: the stand-ins in place of the file
+_whole = {}
+def _slim(f):   # sent without comments and indentation (split.slim; the parser reads the same program)
+    if f not in _whole: _whole[f] = _split.slim(LAZY_STUB.get(f) or _r0(f)) if f.endswith('.js') else _r0(f)
+    return _whole[f]
+r = _slim   # inside the page: the stand-ins in place of the file
 CHUNKS_JS = 'const WAAD_CHUNKS = ' + json.dumps(CHUNKS) + ';'
 # the CSP allows Waad's own Supabase project only (security review round 2: *.supabase.co let an injected script send data to any
 # project); the project is config/site.json supabase_url (core.js CFG.url gets the same value). The dev server and the browser tests are same-origin ('self').
@@ -425,7 +443,8 @@ def no_duplicate_names(src, label):
     for m in re.finditer(r'^(?:const|let|class|(?:async )?function) ([A-Za-z_$][\w$]*)', src, re.M):
         (dup if m.group(1) in seen else seen).add(m.group(1))
     if dup: raise SystemExit('%s: names declared twice: %s' % (label, ', '.join(sorted(dup))))
-no_duplicate_names(html + ''.join(open(os.path.join(CH, os.path.basename(v)), encoding='utf-8').read() for v in CHUNKS.values()), 'app')
+# read from the files as written (the page itself is sent without indentation, so its first columns say nothing)
+no_duplicate_names('\n'.join(_others[f] for f in _page_files) + '\n' + _others['forms_lib.js'][len(FORMS_HEAD):] + '\n' + TOOLS_JS, 'app')
 # a call to a database function that no migration makes failed silently behind a catch (company_members, 2026-12-25): the build refuses it
 import glob as _g
 _mig = ''.join(open(f, encoding='utf-8').read() for f in _g.glob(os.path.join(D, '..', 'supabase', 'migrations', '*.sql')))
@@ -434,7 +453,8 @@ _no = sorted({n for f in _g.glob(os.path.join(D, 'src', '*.js')) for n in re.fin
 if _no: raise SystemExit('database functions that do not exist: ' + ', '.join(_no))
 # (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
 start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
+r = lambda f: _split.slim(_r0(f)) if f.endswith('.js') else _r0(f)   # the admin site takes its files whole
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_LAZY + '\nconst WAAD_CHUNKS = ' + json.dumps({'en': CHUNKS['en']}) + ';\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
 # its own manifest and icons (site/admin/manifest.webmanifest, a gold band under the logo): installed on a phone it is a second app,
 # told apart from the system; no service worker: the admin site is never kept on the device
 admin = admin.replace('<meta name="apple-mobile-web-app-title" content="وعد">', '<meta name="apple-mobile-web-app-title" content="إدارة وعد">')

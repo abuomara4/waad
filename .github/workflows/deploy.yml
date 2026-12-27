@@ -333,10 +333,11 @@ jobs:
           mkdir -p site/app site/admin && cp app/waad-app.html site/app/index.html && cp app/waad-admin.html site/admin/index.html
           cmp app/waad-app.html site/app/index.html && cmp app/waad-admin.html site/admin/index.html
           rm -rf site/app/chunks && mkdir -p site/app/chunks && cp app/chunks/*.js site/app/chunks/   # parts loaded on demand (content-hashed names)
+          rm -rf site/admin/chunks && mkdir -p site/admin/chunks && cp app/chunks/en-*.js site/admin/chunks/   # the admin site's English
           rm -rf site/demo/chunks && mkdir -p site/demo/chunks && cp app/chunks/*.js site/demo/chunks/ && cp app/waad-demo.html site/demo/index.html   # the public demo (its recorded data, site/demo/demo-data.json, is committed)
           git config user.name "waad-deploy"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html app/waad-demo.html site/app/chunks app/chunks site/demo/index.html site/demo/chunks
+          git add -A site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html app/waad-demo.html site/app/chunks site/admin/chunks app/chunks site/demo/index.html site/demo/chunks
           if git diff --cached --quiet; then echo "no app changes"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; exit 0; fi
           # no «[skip ci]»: a push made with GITHUB_TOKEN never starts another workflow run, and the tag made Cloudflare Pages
           # (waad-4k1.pages.dev) skip the built app, so it stayed one deploy behind
