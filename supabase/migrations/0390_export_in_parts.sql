@@ -196,7 +196,7 @@ end $$;
 -- one part: from the table p_at (1 = the first) after the key p_after, for about a second or four megabytes, whichever comes first (a look inside it: 3,000 rows or
 -- 1.5 megabytes)
 create or replace function public.company_export_part(p_start uuid, p_at int default 1, p_after jsonb default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare s public.export_starts; t0 timestamptz := clock_timestamp(); i int := greatest(coalesce(p_at, 1), 1); aft jsonb := p_after; total int; tbl text; cond text; wall text; r record; q text; lim int := 500;
+declare s public.export_starts; t0 timestamptz := clock_timestamp(); i int := greatest(coalesce(p_at, 1), 1); aft jsonb := nullif(p_after, 'null'::jsonb); total int; tbl text; cond text; wall text; r record; q text; lim int := 500;
   held jsonb := '{}'; names text[] := '{}'; vals jsonb[] := '{}'; rows jsonb; got int; hid int; sz bigint; lastk jsonb; size bigint := 0; more boolean; t1 timestamptz; fence boolean;
 begin
   select * into s from public.export_starts x where x.id = p_start and x.by_user = (select auth.uid());

@@ -6621,7 +6621,7 @@ end $$;""")
     o97 = new_page(b); signup(o97, 'o390@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
     c97 = o97.evaluate("db.rpc('create_company', { p_name: 'شركة التصدير 390', p_vat: '300000000039053', p_cr: '1010039051' })")
     sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c97}'"); o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()"); o97.evaluate(f"db.rpc('demo_seed', {{ p_company: '{c97}' }})")
-    sqlx(f"insert into audit_log(company_id, action, entity, entity_id, at) select '{c97}', 'update', 'parties', 'n390-' || g, now() - make_interval(mins => 9000 - g) from generate_series(1, 7000) g")
+    sqlx(f"insert into audit_log(company_id, action, entity, entity_id, at) select '{c97}', 'update', 'parties', 'n390-' || g, now() - make_interval(mins => 40000 - g) from generate_series(1, 30000) g")
     sqlx(f"insert into archive_docs(company_id, section, title, file_name, mime, size, data) values ('{c97}', 'hr', 'ملف 390', 'ملف-390.txt', 'text/plain', 5, 'SGVsbG8=')")
     go(o97, '#/settings'); o97.wait_for_selector('#exx'); calls97 = []; bad97 = {'n': 0, 'left': 0}
     def part97(r):   # the server fails for a while: a part is asked again, then the export stops and goes on
@@ -6634,14 +6634,14 @@ end $$;""")
     z97 = zip97.ZipFile(d97.value.path()); n97 = z97.namelist(); r97 = z97.read('اقرأني.txt').decode()
     ok(bad97['n'] == 2 and calls97.count('start') == 1 and len(calls97) >= 5, f'export (0390): read in parts, one start, a failed part asked again ({len(calls97)} calls)')
     ok(d97.value.suggested_filename.endswith('.zip') and 'أُخذت البيانات بين' in r97 and any(n.startswith('01 ') for n in n97) and any(n.endswith('ملف-390.txt') and z97.read(n) == b'Hello' for n in n97), 'export (0390): the ZIP as before, with the attachments, and between which two times')
-    x97 = {w.title: w.max_row - 1 for n in n97 if n.endswith('.xlsx') for w in openpyxl.load_workbook(io97.BytesIO(z97.read(n)), read_only=True).worksheets}; e97 = int(sql(f"select count(*) from employees where company_id='{c97}'")); ok(x97.get('الموظفون') == e97 and e97 > 0, f'export (0390): every employee is in it ({e97})')
+    x97 = {w.title: w.max_row - 1 for n in n97 if n.endswith('.xlsx') for w in openpyxl.load_workbook(io97.BytesIO(z97.read(n))).worksheets}; e97 = int(sql(f"select count(*) from employees where company_id='{c97}'")); ok(x97.get('الموظفون') == e97 and e97 > 0, f'export (0390): every employee is in it ({e97})')
     ok(o97.evaluate("document.querySelector('#exprog').hidden && !document.querySelector('#exx').disabled"), 'export (0390): the progress goes when it is done')
     # it stops, says so, and the next press goes on without a new start
     calls97.clear(); bad97['left'] = 4; o97.click('#exj'); o97.wait_for_function("document.querySelector('#exerr').innerText.length > 5", timeout=60000); ok('ليكمل من حيث توقف' in o97.inner_text('#exprog') and not o97.evaluate("document.querySelector('#exj').disabled"), 'export (0390): stopped, the screen says what was read is kept')
     if os.environ.get('SHOTS97'): o97.locator('#exprog').scroll_into_view_if_needed(); o97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'stopped.png')); o97.set_viewport_size({'width': 390, 'height': 844}); o97.wait_for_timeout(300); o97.locator('#exprog').scroll_into_view_if_needed(); o97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'stopped_390.png')); ok(o97.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'export (0390): fits a phone'); o97.set_viewport_size({'width': 1280, 'height': 900})
     with o97.expect_download(timeout=120000) as d97: o97.click('#exj')
     j97 = json.loads(open(d97.value.path(), encoding='utf-8').read()); a97 = [r['entity_id'] for r in j97['tables']['audit_log'] if str(r.get('entity_id')).startswith('n390-')]
-    ok(calls97.count('start') == 1 and len(a97) == 7000 and len(set(a97)) == 7000 and a97 == sorted(a97, key=lambda x: int(x[5:])), f'export (0390): gone on from the same place: every line of a long log once, in its order ({len(a97)})')
+    ok(calls97.count('start') == 1 and len(a97) == 30000 and len(set(a97)) == 30000 and a97 == sorted(a97, key=lambda x: int(x[5:])), f'export (0390): gone on from the same place: every line of a long log once, in its order ({len(a97)})')
     ok(j97['finished_at'] > j97['exported_at'] and len(j97['tables']) > 900 and 'export_starts' not in j97['tables'] and not o97.errors, 'export (0390): the JSON says between which times, no page errors ' + '; '.join(o97.errors)[:300])
     o97.context.close()
     # ---------- 0390 END ----------

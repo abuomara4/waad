@@ -179,7 +179,7 @@ async function exportFetch(key, begin, tell, rpc = (f, a) => db.rpc(f, a), sleep
     let r;
     for (let i = 0; ; i++) {
       try { r = await rpc('company_export_part', { p_start: run.st.start, p_at: run.at, p_after: run.after }); break; }
-      catch (e) { if (e.code === '42501' || e.status === 401 || e.status === 403) { delete EXP_RUN[key]; throw e; }   // expired, or no longer his right: from the start
+      catch (e) { if (e.code === '42501' || (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) { delete EXP_RUN[key]; throw e; }   // a refusal, not a fault (expired, no longer his right): from the start
         if (i >= EXP_WAIT.length) throw e; await sleep(EXP_WAIT[i]); } }
     for (const [t, rows] of r.parts) { const to = run.tables[t] || (run.tables[t] = []); if (to.length) run.many.add(t); for (const x of rows) to.push(x); run.rows += rows.length; }
     for (const [t, n] of Object.entries(r.withheld || {})) run.withheld[t] = (run.withheld[t] || 0) + n;
