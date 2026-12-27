@@ -20,6 +20,7 @@
   var C = {};   // the thread of the talk: a follow-up question is completed from the one before
   // as typed first; with its typing mistakes corrected only when nothing answers it as typed
   function answer(q0) {
+    q0 = AE.say(q0);
     var a = answer1(q0), x, b, g; if (!a.out || AE.isOut(AE.norm(q0))) return a;
     if ((x = AE.fix(docs, q0)) !== q0 && !(b = answer1(x)).out) return b;
     if ((g = AE.guess(ASK, x)) && g.q && !(b = answer1(g.q)).out) return b;

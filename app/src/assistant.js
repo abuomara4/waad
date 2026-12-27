@@ -59,7 +59,7 @@ function asIndex() { const key = S.cid + '|' + S.role + '|' + [...(S.roles || []
 const AS_KINDS = [['leave', /اجاز|leave|vacation/], ['permit', /استيذان|استاذان|استاذن|(^| )اذن( |$)|permission/], ['punch', /بصمه|ابصم|بصمت|punch/], ['advance', /سلف|advance|loan/],
   ['expense', /من جيبي|مصاريف|مصروف|مطالب|expense|claim/], ['trip', /رحله عمل|انتداب|business trip/], ['overtime', /اضافي|overtime/], ['remote', /عن بعد|remote/],
   ['cert', /تعريف|شهاده راتب|certificate/], ['visa', /تاشير|خروج وعود|exit/], ['ticket', /تذكر|ticket/], ['resign', /استقال|resign/], ['purchase', /طلب شراء|purchase request/]];
-const AS_WANT = /(نسيت ابصم|نسيت البصمه|محتاج|احتاج|عايز|عاوز|بدي|طالب مني|طالبين مني|نفسي|من جيبي|ابي|ابغي|ابغا|ابا|اريد|ودي|اطلب|ارفع|قدم|اسوي|ابدا|كيف اطلب|طلب جديد|want|need|request|apply|submit)/;
+const AS_WANT = /(نسيت ابصم|نسيت البصمه|محتاج|احتاج|طالب مني|طالبين مني|من جيبي|(?:^| )(?:ابي|ابغي|ابغا|ابا|ودي|بدي|عايز|نفسي)(?: |$)|اريد|اطلب|ارفع|قدم|اسوي|ابدا|كيف اطلب|طلب جديد|want|need|request|apply|submit)/;
 const asCard = (o) => o;   // { text, steps, go, goLabel, link, linkLabel, ref, act }
 
 async function asIntent(q) {
@@ -70,12 +70,12 @@ async function asIntent(q) {
   // my leave balance
   // (a question about a kind of leave in the Labor Law — marriage, sick, maternity… — goes to the law, not to my balance)
   const mine = /(رصيد|باقي|متبقي|اجازتي|عندي|(^| )لي |balance|left|my |how many)/.test(n + ' ') && !/(يوافق|يعتمد|موظف|موظفين|فريق)/.test(n);
-  if (emp && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
+  if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
     const b = await leaveBalance();   // the same figure «طلباتي» shows
     return asCard({ text: aF("رصيد إجازتك السنوية المتبقي: {0} يوم، واستحقاقك في السنة: {1} يوم.", "Your remaining annual leave is {0} days; you earn {1} days a year.", b.left, b.ent), go: '#/requests', goLabel: aW('اطلب إجازة', 'Request leave'), act: 'req:leave' });
   }
   // a new request of a kind
-  if (emp && AS_WANT.test(n) && !/(اعرف|كم|مده|متي|هل|ليش|شروط|نظام|ماده|حساب|ايش|وش|what|how long|how much|rules?)/.test(n)) { const k = AS_KINDS.find(([, re]) => re.test(n)); if (k && !(k[0] === 'purchase' && !S.canPR)) {
+  if (emp && AS_WANT.test(n) && (!AS_ASK.test(n) || /^نسيت ابصم/.test(n))) { const k = AS_KINDS.find(([, re]) => re.test(n)); if (k && !(k[0] === 'purchase' && !S.canPR)) {
     const sub = k[0] === 'leave' ? (/مرض|sick/.test(n) ? 'sick' : /سنوي|annual/.test(n) ? 'annual' : '') : '';
     return asCard({ text: aF("أفتح لك نموذج «{0}» الآن، أكمل البيانات واضغط إرسال، ويذهب للاعتماد حسب مسار منشأتك.", "Opening the «{0}» form: fill it in and press Send; it goes for approval along your company's route.", KIND[k[0]] || k[0]), act: 'req:' + k[0] + (sub ? ':' + sub : ''), auto: true });
   } }
@@ -193,7 +193,7 @@ async function asData(q, n) {
     const d = await asHRD();
     return asCard({ text: aF("إخلاءات طرف غير مكتملة: {0}.", "Open clearances: {0}.", n0(d.clearance_open)), go: '#/clearance', goLabel: aW('إخلاء الطرف', 'Clearance') });
   }
-  if (hrQ(/(موظف|عدد|كم|how many|employees)/) && hrQ(/((حسب|كل) (ال)?(قسم|اداره)|بالاقسام|في كل قسم|by department|per department)/)) {
+  if (hrQ(/(عدد|كم|توزيع|حسب|how many|employees)/) && hrQ(/((حسب|كل) (ال)?(قسم|اداره)|بالاقسام|في كل قسم|by department|per department)/)) {
     if (!hrd) return asNo();
     const d = await asHRD(), nm = x => (LANG === 'en' && x.name_en) || x.name;
     return asCard({ text: aW('الموظفون حسب القسم:', 'Employees by department:'), list: (d.by_dept || []).map(x => `${x.name === '—' ? aW('بلا قسم', 'No department') : nm(x)}: ${x.n}`), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
@@ -218,7 +218,7 @@ async function asData(q, n) {
       list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
   }
   // --- somebody else's pay ---
-  if (/(راتب|رواتب|معاش) (ال)?(مدير|موظف|زميل|محاسب|سالم|احمد|محمد)/.test(n) && /(كم|وش|ايش)/.test(n) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', q) : asNo();
+  if (/(راتب|رواتب|معاش) (ال)?(مدير|موظف|زميل|محاسب|سالم|احمد|محمد)/.test(n) && /(كم|وش|ايش|زميل)/.test(n) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', q) : asNo();
   // --- my own pay (any employee) ---
   if (S.emp && /(راتبي|نزل لي|اخر راتب|راتب (هذا )?الشهر|قسيمتي|قسيمه راتبي|معاشي|صافي راتبي|my salary|my pay|payslip)/.test(n)) {
     const lines = await db.get('payroll_lines', { employee_id: 'eq.' + S.emp, select: 'run_id,net,gross' });
@@ -465,10 +465,11 @@ function asOtherCo(q) {
   return o ? asCard({ text: aF('أجيب عن المنشأة المفتوحة الآن «{0}» فقط. لأرقام «{1}» انتقل إليها من قائمة المنشآت ثم اسألني.', 'I answer for the company open now, «{0}», only. For «{1}»\'s figures, switch to it from the company list and ask me there.', new String(cur ? cur.name : ''), new String(o.name)) }) : null;   // String objects: a name is never run through the dictionary (aF translates Arabic words)
 }
 // what is asked about this company or this person now, before the general texts: a balance, today, this month, «عندنا»
-const AS_OWN = /(رصيد|باقي لي|باقي من|كم باقي|وين وصل|عندنا|لدينا|علينا|عندي كم|كم عندي|هالشهر|هذا الشهر|هالربع|هذا الربع|هالسنه|هذه السنه|(غايب|غاب|غياب|حاضر|حضور|متاخر|تاخر|مجاز|اجازه|مبيعات|بعنا|مصروف|داوم).*(اليوم|الحين|الان)|today|this month|this quarter|our |we owe|do (we|i) have|كم (عدد |واحد )?(ال)?(موظف|عامل|عمال|شخص|فاتوره|مشروع|قضيه|تذكره))/;
-const AS_ASK = /(يوافق|يعتمد|اعرف|كم|مده|متي|هل|ليش|شروط|نظام|ماده|حساب|احسب|ايش|وش|what|how long|how much|rules?)/;
+const AS_OWN = /(رصيد|باقي لي|باقي من|كم باقي|وين وصل|عندي كم|كم عندي|هالشهر|هذا الشهر|هالربع|هذا الربع|هالسنه|هذه السنه|today|this month|this quarter|our |we owe|do (we|i) have|كم (عدد |واحد )?(ال)?(موظف|عامل|عمال|شخص|فاتوره|مشروع|قضيه|تذكره))/;
+const AS_NEAR = /((?:غايب|غاب|غياب|حاضر|حضور|متاخر|تاخر|مجاز|اجازه|مبيعات|بعنا|مصروف|داوم).*(?:اليوم|الحين|الان)|عندنا|لدينا|علينا|شركتنا)/, AS_ASK = /(مين|تقويم|اشوف|يوافق|يعتمد|اعرف|كم|مده|(?:^| )متي|هل|ليش|شروط|نظام|ماده|حساب|احسب|ايش|وش|what|how long|how much|rules?)/;
 // as typed first; with its typing mistakes corrected only when nothing answers it as typed
 async function asAnswer(q0) {
+  if (XL !== 'ur') q0 = AE.say(q0);
   const a = await asAnswer1(q0); if (!a.out) return a;
   if (AE.isOut(AE.norm(q0))) { asMiss(q0); return a; }
   const x = AE.fix(asIndex().docs, q0); if (x !== q0) { const b = await asAnswer1(x); if (!b.out) return b; }
@@ -490,7 +491,7 @@ async function asAnswer1(q0) {
     const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n)) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
     // a service to open («ابي سلفه»), an employee to add, a page to open; then a figure of this company; then the texts
     const svc = (S.emp && AS_WANT.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
-    if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || (AS_OWN.test(n) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
+    if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || ((AS_OWN.test(n) || (!ft && AS_NEAR.test(n))) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
     if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); return r; } }
     const b = AE.brain(docs, q, E, C, f);
     if (b) return asOwn(b);

@@ -74,6 +74,6 @@ function flat(a, T) {
   const body = [t(a.title), a.note, a.text, ...(a.list || []), ...(a.steps || []).map(t)].filter(Boolean).join('\n');
   return { text: body, title: t(a.title), ref: a.ref || '', law: a.lawx ? a.lawx.n : a.law ? +((String(t(a.title) + JSON.stringify(a.title))).match(/Article (\d+)/) || [])[1] || null : null, go: a.go || a.link || '', act: a.act || '', rel: a.rel || [], unsure: !!(a.sugg || a.unsure), raw: a };
 }
-module.exports = { app, site, FIG, ROLES, TODAY };
+module.exports = { app, site, FIG, ROLES, TODAY, NOW };
 if (require.main === module) (async () => { const [who, ...qs] = process.argv.slice(2), [r, l] = who.split(':'), A = r === 'site' ? site(l) : app(r, l);
   for (const q of qs) { const x = await A.ask(q); console.log('\n؟ ' + q + '\n' + (x.unsure ? '[unsure] ' : '') + x.text + '\n   → ' + x.go + ' ' + x.act + (x.law ? ' · م' + x.law : '') + (x.rel.length ? ' · rel: ' + x.rel.join(' | ') : '')); } })();
