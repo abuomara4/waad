@@ -323,7 +323,12 @@ function departmentsDlg() {
 const list = () => (cache.deps || []).map(d => `<li class="row" style="justify-content:space-between"><span>${esc(uN(d.name))}${d.name_en ? ' <span class="muted small" dir="ltr" data-nt>' + esc(d.name_en) + '</span>' : ''}</span><button type="button" class="btn sm danger" data-del="${d.id}">حذف</button></li>`).join('') || '<li class="muted">لا توجد أقسام</li>';
 const d = modal('الأقسام', `<ul class="timeline" id="dl">${list()}</ul><div class="row" style="margin-top:10px"><input name="name" placeholder="اسم القسم" style="flex:1"><input name="name_en" placeholder="الاسم بالإنجليزية" dir="ltr" style="flex:1"><button type="button" class="btn pri" id="da">إضافة</button></div>`);
 const redraw = () => { $('#dl', d).innerHTML = list(); $$('[data-del]', d).forEach(b => { const n = (cache.emps || []).filter(e => e.department_id === b.dataset.del && onJob(e)).length;
-sureBtn(b, async () => { try { await db.del('departments', { id: 'eq.' + b.dataset.del }); cache.deps = cache.deps.filter(x => x.id !== b.dataset.del); cache.emps = null; redraw(); } catch (e) { showErr($('#merr', d), e); } },
+sureBtn(b, async () => { try {
+const h = modOn('hr') ? await db.rpc('work_dept_has', { p_company: S.cid, p_dept: b.dataset.del }) : null;   
+const go = async () => { try { await db.del('departments', { id: 'eq.' + b.dataset.del }); cache.deps = cache.deps.filter(x => x.id !== b.dataset.del); cache.emps = null; $('#merr', d).innerHTML = ''; redraw(); } catch (e) { showErr($('#merr', d), e); } };
+if (!h || !h.tasks) return go();
+$('#merr', d).innerHTML = `<div class="note" id="ddw">${esc(tr('مهام هذا القسم'))}: <b class="num">${h.tasks}</b> · ${esc(tr('نسب إنجاز أكدها المدير'))}: <b class="num">${h.ok}</b><br>${esc(tr('تبقى المهام باسم القسم بعد حذفه.'))}<br><button type="button" class="btn sm danger" id="ddy">${esc(tr('حذف القسم'))}</button></div>`; $('#ddw', d).scrollIntoView({ block: 'nearest' }); $('#ddy', d).onclick = go;
+} catch (e) { showErr($('#merr', d), e); } },
 n ? tr('فيه') + ' ' + arCount(n, 'موظف') + ' ' + tr('ويبقون بلا قسم. اضغط مرة أخرى للحذف') : ''); }); };
 redraw();
 $('#da', d).onclick = async () => { const n = $('#mform', d).name.value.trim(); if (n.length < 2) return; try { const ne = $('#mform', d).name_en.value.trim(); const [x] = await db.ins('departments', { company_id: S.cid, name: n, name_en: ne || null }); learnNames(x, BILINGUAL.departments); cache.deps.push(x); $('#mform', d).name.value = ''; $('#mform', d).name_en.value = ''; redraw(); } catch (e) { showErr($('#merr', d), e); } };

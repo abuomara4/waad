@@ -16,6 +16,7 @@ const dwkDay = l => l.kind === 'week' ? `${esc(tr('أسبوع'))} ${dwkNum(l.day
 const dwkPer = { week: 'هذا الأسبوع', month: 'هذا الشهر', quarter: 'هذا الربع', year: 'هذه السنة' };
 const dwkKpi = (t, v, sub, cls) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls || ''}">${v}</div>${sub ? `<div class="muted small">${sub}</div>` : ''}</div>`;
 const dwkSel = (name, xs, v, lab) => `<select name="${name}" aria-label="${esc(tr(lab))}">${xs.map(([k, t]) => opt(k, tr(t), v)).join('')}</select>`;
+const dwkGone = x => x.gone ? ' ' + dwkBadge(['انتهت خدمته', '']) : '';
 const dwkFiles = fs => (fs || []).length ? `<div class="row wkfs">${fs.map(f => `<a href="#" data-wkf="${f.id}" data-nt>📎 ${esc(f.name)}</a>`).join('')}</div>` : '';
 const dwkBindFiles = box => $$('[data-wkf]', box).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.wkf, 'work_files'); });
 const dwkDue = t => { const late = t.status === 'open' && t.due < rToday() && +t.fig !== 100; return `<span class="${late ? 'bad' : 'muted'} small">${esc(tr(t.period === 'day' ? 'ليوم' : 'حتى'))} ${dwkNum(t.due)}${late ? ' · ' + esc(tr('متأخرة')) : ''}</span>`; };
@@ -57,16 +58,16 @@ function dwkList(box, o) {
 const dwkMine = { open: 'مفتوحة', done: 'منتهية', all: 'كل المهام' };
 VIEWS['#/mywork'] = async (page, arg, q) => {
   if (!S.emp) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمن له ملف موظف.'))} <a href="#/deptwork">${esc(tr('عمل الأقسام'))}</a></div>`; return; }
-  const per = dwkPer[q.get('p')] ? q.get('p') : 'month', [a, b] = DWP.span(per, rToday());
-  const [m, open] = await Promise.all([db.rpc('mywork', { p_company: S.cid, p_from: a, p_to: b }), db.rpc('mywork_tasks', { p_company: S.cid, p: { state: 'open', lim: 1000 } })]);
+  const per = dwkPer[q.get('p')] ? q.get('p') : 'month';
+  const [m, open] = await Promise.all([db.rpc('mywork', { p_company: S.cid, p_kind: per }), db.rpc('mywork_tasks', { p_company: S.cid, p: { state: 'open', lim: 1000 } })]);
   const seen = () => db.rpc('work_seen', { p_company: S.cid }).then(() => { BELL_AT = 0; if (S.work) S.work.marked = S.work.tasks = S.work.confirmed = 0; drawNav(); }).catch(() => {});
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('عملي'))}</h1><div class="muted">${esc(tr('اكتب ما أنجزته، وتابع مهامك ونسبة إنجازك'))}</div><div class="muted small">${esc(tr('يقرأ ما تكتبه'))}: ${m.to ? `<span data-nt>${esc(uT(m.to))}</span>` : esc(tr('المالك'))}</div></div>
       <select id="wkper" aria-label="${esc(tr('الفترة'))}" style="width:auto">${Object.entries(dwkPer).map(([k, t]) => opt(k, tr(t), per)).join('')}</select></div>
     ${m.asked && !m.sent ? `<div class="note" id="wkask">${esc(tr('يطلب قسمك سجل عمل كل يوم عمل، ولم تكتب ما أنجزته اليوم بعد.'))}</div>` : ''}
-    <div class="grid">${dwkKpi('نسبة إنجازي', dwkPct(m.pct), m.n ? esc(tr('المهام')) + ': ' + dwkNum(m.n) : esc(tr('لا مهام في هذه الفترة')))}${m.dept ? dwkKpi('نسبة إنجاز قسمي', dwkPct(m.dept.pct), dwkDep(m.dept)) : ''}${dwkKpi('مهامي المفتوحة', m.open, m.late ? `<span class="bad">${esc(tr('متأخرة'))}: ${m.late}</span>` : '')}</div>
+    <div class="grid">${dwkKpi('نسبة إنجازي', dwkPct(m.pct), m.n ? esc(tr('المهام')) + ': ' + dwkNum(m.n) : esc(tr('لا مهام في هذه الفترة')))}${m.dept ? dwkKpi('نسبة إنجاز قسمي', dwkPct(m.dept.pct), m.dept.pct == null ? esc(tr('يظهر إذا كان معك خمسة زملاء أو أكثر لديهم مهام')) : dwkDep(m.dept) + ' · ' + esc(tr('تقريبا، حتى نهاية أمس'))) : ''}${dwkKpi('مهامي المفتوحة', m.open, m.late ? `<span class="bad">${esc(tr('متأخرة'))}: ${m.late}</span>` : '')}</div>
     ${dwkNote()}
     <form class="card" id="wknew" novalidate><h2>${esc(tr('ماذا أنجزت؟'))}</h2><div class="fg">
-      ${field(tr('عن يوم'), `<select name="day">${DWP.days(m.today).map((d, i) => opt('day:' + d, (i === 0 ? tr('اليوم') + ' ' : i === 1 ? tr('أمس') + ' ' : '') + d, 'day:' + m.today)).join('')}${opt('week:' + m.today, tr('هذا الأسبوع كله'))}${opt('week:' + DWP.plus(m.today, -7), tr('الأسبوع الماضي كله'))}</select>`)}
+      ${field(tr('عن يوم'), `<select name="day">${DWP.days(m.today).map((d, i) => opt('day:' + d, (i === 0 ? tr('اليوم') + ' ' : i === 1 ? tr('أمس') + ' ' : '') + d, 'day:' + m.today)).join('')}${opt('week:' + m.today, tr('هذا الأسبوع كله'))}${DWP.lastWeek(m.today) ? opt('week:' + DWP.lastWeek(m.today), tr('الأسبوع الماضي كله')) : ''}</select>`)}
       <div>${`<label for="wktask">${esc(tr('مرتبط بمهمة (اختياري)'))}</label><select name="task" id="wktask">${none('', tr('بدون'))}${open.rows.map(t => `<option value="${t.id}" data-nt>${esc(uT(t.title))}</option>`).join('')}</select>`}</div>
       ${field(tr('ما أنجزته'), `<textarea name="body" rows="4" maxlength="4000" required placeholder="${esc(tr('مثال: أنهيت جرد الرف الأول وسلّمت ثلاث طلبات'))}"></textarea>`, 'wide')}${filePick()}</div>
       <div id="wkerr"></div><div class="row" style="margin-top:10px"><button class="btn pri" id="wksend">${esc(tr('إرسال لمديري'))}</button></div></form>
@@ -101,8 +102,9 @@ function dwkProgress(t) {
   if (t.target) { const v = $('[name=val]', d), c = () => { const p = v.value === '' ? null : DWP.pct(v.value, t.target); $('#wkcalc', d).textContent = tr('المستهدف') + ' ' + r2(+t.target) + (p == null ? '' : ' · ' + tr('النسبة') + ' ' + p + '%'); }; v.oninput = c; c(); }
 }
 const dwkMarked = l => l.mark ? `<div class="wkmk">${dwkBadge(dwkMark[l.mark])} <span class="small muted"><span data-nt>${esc(uT(l.by || ''))}</span> · ${dwkNum(saT(l.marked_at).slice(0, 10))}</span>${l.remark ? dwkTxt(l.remark) : ''}${l.reply ? `<div class="small muted">${esc(tr('رد الموظف'))}:</div>${dwkTxt(l.reply)}` : ''}</div>` : '';
-const dwkMyLog = l => `<div class="wkl"><div class="row wkh"><b>${dwkDay(l)}</b>${l.mark ? (l.new ? dwkBadge(['جديد', 'info']) : '') : dwkBadge(['لم يُقيَّم بعد', ''])}</div>${l.task_t ? `<div class="small muted">${esc(tr('المهمة'))}: <span data-nt>${esc(uT(l.task_t))}</span></div>` : ''}${dwkTxt(l.body)}${dwkFiles(l.files)}${dwkMarked(l)}
-  <div class="row">${l.mark ? (l.reply ? '' : `<button type="button" class="btn sm" data-wkr="${l.id}">${esc(tr('رد على التقييم'))}</button>`) : `<button type="button" class="btn sm" data-wke="${l.id}">${esc(tr('تعديل'))}</button><button type="button" class="btn sm" data-wkd="${l.id}">${esc(tr('حذف'))}</button>`}</div></div>`;
+const dwkEdited = l => l.edited ? `<div class="small warn">${esc(tr('عُدّل'))} ${dwkNum(saT(l.edited).slice(0, 16))}</div>` : '';
+const dwkMyLog = l => `<div class="wkl"><div class="row wkh"><b>${dwkDay(l)}</b>${l.mark ? (l.new ? dwkBadge(['جديد', 'info']) : '') : dwkBadge(['لم يُقيَّم بعد', ''])}</div>${l.task_t ? `<div class="small muted">${esc(tr('المهمة'))}: <span data-nt>${esc(uT(l.task_t))}</span></div>` : ''}${dwkTxt(l.body)}${dwkEdited(l)}${dwkFiles(l.files)}${dwkMarked(l)}
+  <div class="row">${l.mark ? (l.reply ? '' : `<button type="button" class="btn sm" data-wkr="${l.id}">${esc(tr('رد على التقييم'))}</button>`) : `${l.old ? '' : `<button type="button" class="btn sm" data-wke="${l.id}">${esc(tr('تعديل'))}</button>`}<button type="button" class="btn sm" data-wkd="${l.id}">${esc(tr('حذف'))}</button>`}</div></div>`;
 function dwkMyBind(box, rows, tasks) {
   const of = k => rows.find(r => r.id === k);
   $$('[data-wkd]', box).forEach(b => sureBtn(b, async () => { try { await db.rpc('work_log_delete', { p_id: b.dataset.wkd }); toast(tr('تم الحذف')); route(); } catch (e) { toast(e.message); } }));
@@ -147,7 +149,7 @@ VIEWS['#/deptwork'] = async (page, arg, q) => {
   else if (tab === 'tasks') dwkList(box, dwkTasksOpt({ deps, st, a, b, per }));
   else dwkList(box, { fn: p => db.rpc('deptwork_people', { p_company: S.cid, p: Object.assign({ day, from: a, to: b }, p) }), ph: 'ابحث بالاسم أو الرقم أو المسمى', name: 'عمل الموظفين', cap: 5000, empty: 'لا يوجد موظفون هنا', open: x => location.hash = '#/deptwork/' + x.id + '?p=' + per,
     filters: deps + dwkSel('state', [['', 'الكل'], ['missing', 'لم يكتبوا'], ['sent', 'كتبوا']], st, 'الحالة'),
-    cols: [{ t: tr('الموظف'), h: x => dwkNm(x) + ` <span class="muted small num">${esc(x.no)}</span>` }, { t: tr('القسم'), h: x => dwkDep(x.dept) }, { t: tr(day === rToday() ? 'اليوم' : 'اليوم المختار'), h: x => x.sent ? dwkBadge(['كتب', 'ok']) : !x.acc ? `<span class="muted small">${esc(tr('بلا حساب دخول'))}</span>` : x.asked ? dwkBadge(['لم يكتب', 'bad']) : `<span class="muted">${esc(tr('لم يكتب'))}</span>` },
+    cols: [{ t: tr('الموظف'), h: x => dwkNm(x) + ` <span class="muted small num">${esc(x.no)}</span>` + dwkGone(x) }, { t: tr('القسم'), h: x => dwkDep(x.dept) }, { t: tr(day === rToday() ? 'اليوم' : 'اليوم المختار'), h: x => x.sent ? dwkBadge(['كتب', 'ok']) : !x.acc ? `<span class="muted small">${esc(tr('بلا حساب دخول'))}</span>` : x.asked ? dwkBadge(['لم يكتب', 'bad']) : `<span class="muted">${esc(tr('لم يكتب'))}</span>` },
       { t: tr('آخر سجل'), h: x => x.last ? dwkNum(x.last) : '—' }, { t: tr('تنتظر التقييم'), r: 1, h: x => dwkNum(x.wait) }, { t: tr('المهام'), r: 1, h: x => dwkNum(x.tasks) }, { t: tr('نسبة الإنجاز'), r: 1, h: x => dwkPct(x.pct) }] });
 };
 const dwkTasksOpt = ({ deps = '', st, a, b, per, emp }) => ({ fn: p => { const { span, ...x } = p; return db.rpc('deptwork_tasks', { p_company: S.cid, p: Object.assign({ emp: emp || null }, span === 'all' ? {} : { from: a, to: b }, x) }); }, ph: 'ابحث في المهام', name: 'المهام ونسب الإنجاز', cap: 2000, empty: 'لا توجد مهام',
@@ -160,22 +162,27 @@ function dwkInbox(box, { state, deps = '', can, emp }) {
   const pick = new Set(); let rows = [], list;
   const count = () => { const n = $('#wkcnt', box); if (n) { n.textContent = pick.size ? tr('المحدد') + ': ' + pick.size : ''; $('#wkmany', box).disabled = !pick.size; } };
   const row = l => `<div class="wkl" data-l="${l.id}"><div class="row wkh"><span class="row" style="gap:8px">${l.can && !l.mark ? `<input type="checkbox" data-pk="${l.id}" aria-label="${esc(tr('تحديد'))}">` : ''}${emp ? '' : `<a href="#/deptwork/${l.emp}"><b>${dwkNm(l)}</b></a> <span class="small muted">${dwkDep(l.dept)}</span>`}<span class="small">${dwkDay(l)}</span></span>${l.reply_new ? dwkBadge(['رد جديد', 'info']) : l.mark ? '' : dwkBadge(['تنتظر التقييم', 'wait'])}</div>
-      ${l.task_t ? `<div class="small muted">${esc(tr('المهمة'))}: <span data-nt>${esc(uT(l.task_t))}</span></div>` : ''}${dwkTxt(l.body)}${dwkFiles(l.files)}${dwkMarked(l)}${l.can ? `<button type="button" class="btn sm ${l.mark ? '' : 'pri'}" data-mk="${l.id}">${esc(tr(l.mark ? 'تعديل التقييم' : 'تقييم'))}</button>` : ''}</div>`;
+      ${l.task_t ? `<div class="small muted">${esc(tr('المهمة'))}: <span data-nt>${esc(uT(l.task_t))}</span></div>` : ''}${dwkTxt(l.body)}${dwkEdited(l)}${dwkFiles(l.files)}${dwkMarked(l)}${l.can ? `<button type="button" class="btn sm ${l.mark ? '' : 'pri'}" data-mk="${l.id}">${esc(tr(l.mark ? 'تعديل التقييم' : 'تقييم'))}</button>` : ''}</div>`;
   list = dwkList(box, { fn: p => db.rpc('deptwork_logs', { p_company: S.cid, p: Object.assign({ emp: emp || null }, p) }), ph: emp ? 'ابحث في السجلات' : 'ابحث بالاسم أو في النص', name: 'سجلات العمل', cap: 2000, empty: 'لا توجد سجلات هنا',
     filters: deps + dwkSel('state', [['wait', 'تنتظر التقييم'], ['reply', 'ردود جديدة'], ['all', 'الكل'], ...Object.entries(dwkMark).map(([k, v]) => [k, v[0]])], state || (emp ? 'all' : 'wait'), 'الحالة') + `<label class="row small" style="gap:4px">${esc(tr('من'))} <input type="date" name="from" style="width:auto"></label><label class="row small" style="gap:4px">${esc(tr('إلى'))} <input type="date" name="to" style="width:auto"></label>`,
     bar: can ? `<div class="row wkq"><button type="button" class="btn sm" id="wkall">${esc(tr('تحديد كل المعروض'))}</button><button type="button" class="btn sm pri" id="wkmany" disabled>${esc(tr('تقييم المحدد'))}</button><span class="small" id="wkcnt" aria-live="polite"></span></div>` : '',
     row, bind: (b, rs) => { rows = rs; pick.clear(); count();
       $$('[data-pk]', b).forEach(c => c.onchange = () => { c.checked ? pick.add(c.dataset.pk) : pick.delete(c.dataset.pk); count(); });
-      $$('[data-mk]', b).forEach(x => x.onclick = () => dwkMarkForm([x.dataset.mk], rows.find(r => r.id === x.dataset.mk), list));
+      $$('[data-mk]', b).forEach(x => x.onclick = () => dwkMarkForm([rows.find(r => r.id === x.dataset.mk)], list));
       const nw = rs.filter(r => r.reply_new).map(r => r.id); if (nw.length) db.rpc('work_replies_seen', { p_company: S.cid, p_ids: nw }).then(() => { BELL_AT = 0; }).catch(() => {}); },
     xcols: [{ t: tr('الموظف'), h: l => dwkNm(l) }, { t: tr('القسم'), h: l => dwkDep(l.dept) }, { t: tr('التاريخ'), h: dwkDay }, { t: tr('ما أنجزه'), h: l => esc(uT(l.body)) }, { t: tr('التقييم'), h: l => l.mark ? esc(tr(dwkMark[l.mark][0])) : '—' }, { t: tr('الملاحظة'), h: l => esc(l.remark || '') }, { t: tr('رد الموظف'), h: l => esc(uT(l.reply) || '') }] });
-  if (can) { $('#wkall', box).onclick = () => { const cs = $$('[data-pk]', box), on = cs.some(c => !c.checked); cs.forEach(c => { c.checked = on; on ? pick.add(c.dataset.pk) : pick.delete(c.dataset.pk); }); count(); }; $('#wkmany', box).onclick = () => dwkMarkForm([...pick], null, list); }
+  if (can) { $('#wkall', box).onclick = () => { const cs = $$('[data-pk]', box), on = cs.some(c => !c.checked); cs.forEach(c => { c.checked = on; on ? pick.add(c.dataset.pk) : pick.delete(c.dataset.pk); }); count(); }; $('#wkmany', box).onclick = () => dwkMarkForm(rows.filter(r => pick.has(r.id)), list); }
   return list;
 }
-function dwkMarkForm(ids, l, list) {
-  modal(tr(ids.length > 1 ? 'تقييم المحدد' : 'تقييم') + (ids.length > 1 ? ' (' + ids.length + ')' : ''), `${l ? dwkTxt(l.body) : ''}<fieldset class="wkms"><legend>${esc(tr('التقييم'))}</legend>${Object.entries(dwkMark).map(([k, v]) => `<label><input type="radio" name="mark" value="${k}" ${(l && l.mark ? l.mark : 'done') === k ? 'checked' : ''}> ${esc(tr(v[0]))}</label>`).join('')}</fieldset>
-    ${field(tr('ملاحظتك (مطلوبة مع «يحتاج تحسين» و«يعاد»)'), `<textarea name="remark" rows="3" maxlength="1000">${esc((l && l.remark) || '')}</textarea>`)}<p class="small muted">${esc(tr('يراها الموظف، ومن فوقك من المديرين، والمالك.'))}</p>`,
-    { ok: tr('حفظ التقييم'), onOk: async f => { await db.rpc('work_log_mark', { p_ids: ids, p_mark: f.mark, p_remark: f.remark || null }); toast(tr('تم الحفظ')); BELL_AT = 0; await list.show(); } });
+// ls: the logs as the manager sees them, each with its version; one changed meanwhile is not marked: its new text comes into the window instead
+function dwkMarkForm(ls, list) {
+  const many = ls.length > 1, texts = () => ls.length > 1 ? ls.map(l => `<div class="wkl"><b>${dwkNm(l)}</b> <span class="small">${dwkDay(l)}</span>${dwkTxt(l.body)}${dwkEdited(l)}</div>`).join('') : dwkTxt(ls[0].body) + dwkEdited(ls[0]) + dwkFiles(ls[0].files), l0 = many ? {} : ls[0];
+  const d = modal(tr(many ? 'تقييم المحدد' : 'تقييم') + (many ? ' (' + ls.length + ')' : ''), `<div id="wkmt" style="max-height:220px;overflow:auto">${texts()}</div><fieldset class="wkms"><legend>${esc(tr('التقييم'))}</legend>${Object.entries(dwkMark).map(([k, v]) => `<label><input type="radio" name="mark" value="${k}" ${(l0.mark || 'done') === k ? 'checked' : ''}> ${esc(tr(v[0]))}</label>`).join('')}</fieldset>
+    ${field(tr('ملاحظتك (مطلوبة مع «يحتاج تحسين» و«يعاد»)'), `<textarea name="remark" rows="3" maxlength="1000">${esc(l0.remark || '')}</textarea>`)}<p class="small muted">${esc(tr('يراها الموظف، ومن فوقك من المديرين، والمالك.'))}</p>`,
+    { ok: tr('حفظ التقييم'), onOk: async f => {
+      try { await db.rpc('work_log_mark', { p_items: ls.map(l => ({ id: l.id, v: l.v })), p_mark: f.mark, p_remark: f.remark || null }); }
+      catch (e) { if (e.code === 'WK385') { const r = await db.rpc('deptwork_logs', { p_company: S.cid, p: { state: 'all', ids: ls.map(l => l.id), lim: 500 } }); ls = r.rows; $('#wkmt', d).innerHTML = texts(); msgTr($('#wkmt', d)); dwkBindFiles($('#wkmt', d)); list.show(); } throw e; }
+      toast(tr('تم الحفظ')); BELL_AT = 0; await list.show(); } }); dwkBindFiles($('#wkmt', d));
 }
 
 // one person
@@ -186,6 +193,7 @@ async function dwkPerson(page, id, per) {
       <div class="row" style="gap:6px"><select id="wkper" aria-label="${esc(tr('الفترة'))}" style="width:auto">${Object.entries(dwkPer).map(([k, t]) => opt(k, tr(t), per)).join('')}</select>${x.can ? `<button type="button" class="btn pri" id="wkadd">${esc(tr('+ مهمة له'))}</button>` : ''}<a class="btn" href="#/deptwork">${esc(tr('رجوع'))}</a></div></div>
     <div class="grid">${dwkKpi('نسبة الإنجاز', dwkPct(x.pct), x.n ? esc(tr('المهام')) + ': ' + dwkNum(x.n) : esc(tr('لا مهام في هذه الفترة')))}${dwkKpi('سجلات العمل', x.logs, x.acc ? '' : esc(tr('بلا حساب دخول')))}</div>${dwkNote()}
     <div class="card" id="wkpt"><h2>${esc(tr('المهام'))}</h2><div></div></div><div class="card" id="wkpl"><h2>${esc(tr('سجلات العمل'))}</h2><div></div></div>`;
+  if (x.gone) $('.head .muted', page).insertAdjacentHTML('beforeend', dwkGone(x) + ' ' + dwkNum(x.gone));
   $('#wkper', page).onchange = e => location.hash = '#/deptwork/' + id + '?p=' + e.target.value;
   if (x.can) $('#wkadd', page).onclick = () => dwkForm(null, [], true, '', [{ id: x.id, name: x.name, name_en: x.name_en }]);
   dwkList($('#wkpt > div', page), dwkTasksOpt({ a, b, per, emp: id })); dwkInbox($('#wkpl > div', page), { can: x.can, emp: id });
@@ -201,23 +209,24 @@ async function dwkTask(page, id) {
     <div class="grid">${dwkKpi('نسبة الإنجاز', dwkPct(t.avg))}${dwkKpi('الموظفون', t.staff)}</div>${t.done ? `<div class="card"><b>${esc(tr('تُعد منجزة إذا'))}</b>${dwkTxt(t.done)}</div>` : ''}${dwkNote()}<div class="card" id="wktp"></div>`;
   const count = () => { const n = $('#wkcnt', page); if (n) { n.textContent = pick.size ? tr('المحدد') + ': ' + pick.size : ''; $('#wkok', page).disabled = !pick.size; } };
   const save = async (items, reason) => { await db.rpc('work_task_confirm', { p_task: id, p_items: items, p_reason: reason || null }); toast(tr('تم الحفظ')); BELL_AT = 0; route(); };
+  const it = e => ({ e, v: (rows.find(r => r.e === e) || {}).v }), moved = e => { toast(e.message); list.show(); };   // what he saw goes with his answer; changed since: the list shows it anew
   list = dwkList($('#wktp', page), { fn: p => db.rpc('deptwork_task', { p_task: id, p: Object.assign(emp && !p.q ? { emp } : {}, p) }), ph: 'ابحث عن موظف', name: 'نسب إنجاز المهمة', cap: 5000, empty: 'لا يوجد موظفون هنا', filters: dwkSel('state', [['', 'الكل'], ['waiting', 'تنتظر التأكيد'], ['none', 'لم يكتبوا']], '', 'الحالة'),
     bar: t.status === 'cancelled' ? '' : `<div class="row wkq"><button type="button" class="btn sm" id="wkall">${esc(tr('تحديد ما ينتظر التأكيد'))}</button><button type="button" class="btn sm pri" id="wkok" disabled>${esc(tr('تأكيد نسب المحدد كما كُتبت'))}</button><span class="small" id="wkcnt" aria-live="polite"></span></div>`,
-    row: x => `<div class="wkl"><div class="row wkh"><span class="row" style="gap:8px">${x.can && x.waiting ? `<input type="checkbox" data-pk="${x.e}" aria-label="${esc(tr('تحديد'))}">` : ''}<a href="#/deptwork/${x.e}"><b>${dwkNm(x)}</b></a></span>${x.waiting ? '' : x.self_at ? '' : dwkBadge(['لم يكتب', ''])}</div>${dwkBar(x.fig)}<div class="row small">${dwkFig(x)}${num(x)}</div>${x.note ? dwkTxt(x.note) : ''}${x.reason ? `<div class="note small">${esc(tr('سبب تعديل النسبة'))}: <span data-nt>${esc(x.reason)}</span> · <span data-nt>${esc(uT(x.ok_name || ''))}</span></div>` : ''}
+    row: x => `<div class="wkl"><div class="row wkh"><span class="row" style="gap:8px">${x.can && x.waiting ? `<input type="checkbox" data-pk="${x.e}" aria-label="${esc(tr('تحديد'))}">` : ''}<a href="#/deptwork/${x.e}"><b>${dwkNm(x)}</b></a>${dwkGone(x)}</span>${x.waiting ? '' : x.self_at ? '' : dwkBadge(['لم يكتب', ''])}</div>${dwkBar(x.fig)}<div class="row small">${dwkFig(x)}${num(x)}</div>${x.note ? dwkTxt(x.note) : ''}${x.reason ? `<div class="note small">${esc(tr('سبب تعديل النسبة'))}: <span data-nt>${esc(x.reason)}</span> · <span data-nt>${esc(uT(x.ok_name || ''))}</span></div>` : ''}
       ${x.can && t.status !== 'cancelled' ? `<div class="row">${x.waiting ? `<button type="button" class="btn sm pri" data-y="${x.e}">${esc(tr('تأكيد'))}</button>` : ''}<button type="button" class="btn sm" data-c="${x.e}">${esc(tr('تعديل النسبة'))}</button></div>` : ''}</div>`,
     bind: (b, rs) => { rows = rs; pick.clear(); count(); $$('[data-pk]', b).forEach(c => c.onchange = () => { c.checked ? pick.add(c.dataset.pk) : pick.delete(c.dataset.pk); count(); });
-      $$('[data-y]', b).forEach(y => y.onclick = () => busy(y, () => save([{ e: y.dataset.y }]).catch(e => toast(e.message))));
-      $$('[data-c]', b).forEach(c => c.onclick = () => { const x = rows.find(z => z.e === c.dataset.c); modal(tr('تعديل النسبة'), `<p>${dwkNm(x)} · ${esc(tr('كتب الموظف'))}: ${dwkPct(x.pct)}</p><div class="fg">${field(tr('النسبة الصحيحة'), inp('pct', x.fig, 'type="number" min="0" max="100" step="1" inputmode="numeric" required'))}${field(tr('سبب التعديل (يراه الموظف)'), '<textarea name="r" rows="2" maxlength="500"></textarea>', 'wide')}</div>`, { ok: tr('حفظ'), onOk: f => save([{ e: x.e, pct: f.pct }], f.r) }); }); },
+      $$('[data-y]', b).forEach(y => y.onclick = () => busy(y, () => save([it(y.dataset.y)]).catch(moved)));
+      $$('[data-c]', b).forEach(c => c.onclick = () => { const x = rows.find(z => z.e === c.dataset.c); modal(tr('تعديل النسبة'), `<p>${dwkNm(x)} · ${esc(tr('كتب الموظف'))}: ${dwkPct(x.pct)}</p><div class="fg">${field(tr('النسبة الصحيحة'), inp('pct', x.fig, 'type="number" min="0" max="100" step="1" inputmode="numeric" required'))}${field(tr('سبب التعديل (يراه الموظف)'), '<textarea name="r" rows="2" maxlength="500"></textarea>', 'wide')}</div>`, { ok: tr('حفظ'), onOk: f => save([{ e: x.e, v: x.v, pct: f.pct }], f.r).catch(e => { if (e.code === 'WK385') list.show(); throw e; }) }); }); },
     xcols: [{ t: tr('الموظف'), h: x => dwkNm(x) }, { t: tr('الرقم الوظيفي'), h: x => dwkNum(x.no) }, { t: tr('ما حققه'), h: x => esc(uN(x.note) || '') }, { t: tr('الرقم'), r: 1, h: x => x.val == null ? '—' : dwkNum(r2(+x.val)) }, { t: tr('كتب الموظف'), r: 1, h: x => dwkPct(x.pct) }, { t: tr('أكد المدير'), r: 1, h: x => dwkPct(x.ok) }, { t: tr('سبب تعديل النسبة'), h: x => esc(uN(x.reason) || '') }] });
   const on = (s, fn) => { const x = $(s, page); if (x) x.onclick = () => fn(x); }, to = (s, m) => async x => { if (m && !await confirmBox(m[0], m[1], m[2])) return; busy(x, async () => { try { await db.rpc('work_task_state', { p_task: id, p_to: s }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } }); };
   on('#wkall', () => { const cs = $$('[data-pk]', page), all = cs.some(c => !c.checked); cs.forEach(c => { c.checked = all; all ? pick.add(c.dataset.pk) : pick.delete(c.dataset.pk); }); count(); });
-  on('#wkok', x => busy(x, () => save([...pick].map(e => ({ e }))).catch(e => toast(e.message))));
+  on('#wkok', x => busy(x, () => save([...pick].map(it)).catch(moved)));
   on('#wked', () => dwkForm(t, [], true)); on('#wkfin', to('done', [tr('إنهاء المهمة'), tr('لا يكتب عليها أحد بعد إنهائها، وتبقى نسبتها محسوبة.'), tr('إنهاء')])); on('#wkcan', to('cancelled', [tr('إلغاء المهمة'), tr('تختفي من مهام الموظفين ولا تُحسب في النسب.'), tr('إلغاء المهمة')])); on('#wkre', to('open'));
 }
 
 // a new task, or a change to an open one. deps: the departments he may set for; can: he has people of his own to pick from; who: people picked already
 function dwkForm(t, deps, can, dep = '', who = []) {
-  const chosen = new Map((t && t.people ? t.people : who).map(p => [p.id, p])), sc = t ? t.scope : who.length || !deps.length ? 'people' : 'dept', td = rToday();
+  const chosen = new Map((t && t.people ? t.people : who).map(p => [p.id, p])), had = new Set(t ? chosen.keys() : []), sc = t ? t.scope : who.length || !deps.length ? 'people' : 'dept', td = rToday();
   const d = modal(tr(t ? 'تعديل المهمة' : 'مهمة أو هدف جديد'), `<div class="fg">${field(tr('المهمة أو الهدف'), inp('title', t && t.title, 'maxlength="200" required'), 'wide')}
     ${field(tr('متى تُعد منجزة؟ (اختياري)'), `<textarea name="done" rows="2" maxlength="1000">${esc((t && t.done) || '')}</textarea>`, 'wide')}
     ${t ? '' : field(tr('لمن'), `<select name="scope">${deps.length ? opt('dept', tr('القسم كله'), sc) : ''}${can ? opt('people', tr('أشخاص أختارهم'), sc) : ''}</select>`)}
@@ -229,7 +238,7 @@ function dwkForm(t, deps, can, dep = '', who = []) {
     <label class="row wide" style="gap:6px"><input type="checkbox" name="important" value="1" ${t && t.important ? 'checked' : ''}> ${esc(tr('مهمة عاجلة، تظهر بعلامة'))}</label></div><p class="small muted">${esc(tr('مع المستهدف تُحسب النسبة من الرقم الذي يكتبه الموظف، وبدونه يكتب النسبة بنفسه. تُحسب المهام بالتساوي في المتوسط.'))}</p>`,
     { wide: true, ok: tr(t ? 'حفظ' : 'إضافة المهمة'), onOk: async f => {
       const s = t ? t.scope : f.scope, p = { title: f.title, done: f.done, target: f.target || null, unit: f.unit || null, important: !!f.important, due: f.due || null, scope: s };
-      if (s === 'people') { p.people = [...chosen.keys()]; if (!p.people.length) throw new Error(tr('اختر موظفا واحدا على الأقل')); }
+      if (s === 'people') { p.people = [...chosen.keys()].filter(x => !had.has(x)); if (t) p.remove = [...had].filter(x => !chosen.has(x)); if (!chosen.size) throw new Error(tr('اختر موظفا واحدا على الأقل')); }
       if (t) p.id = t.id; else { p.period = f.period; if (s === 'dept') p.dept = f.dept; p.start = f.period === 'day' ? f.due : f.period === 'date' ? null : f.when === 'next' ? DWP.next(f.period, td) : td; }
       const id = await db.rpc('work_task_save', { p_company: S.cid, p }); toast(tr(t ? 'تم الحفظ' : 'وصلت المهمة لأصحابها')); if (t) route(); else { const h = '#/deptwork?task=' + id; location.hash = h; } } });
   const v = n => { const x = $(`[name=${n}]`, d); return x ? x.value : ''; }, sync = () => { const s = t ? t.scope : v('scope'); $$('[data-sc]', d).forEach(x => x.hidden = x.dataset.sc !== s); if (!t) { const day = ['day', 'date'].includes(v('period')); $$('[data-pr]', d).forEach(x => x.hidden = (x.dataset.pr === 'date') !== day); } };

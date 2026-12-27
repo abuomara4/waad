@@ -515,7 +515,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
 - **demo.js**: demoApi, demoArgs, demoFilter, demoKey, demoRpc, demoStart
-- **deptwork.js**: dwkBadge, dwkBar, dwkBindFiles, dwkDay, dwkDep, dwkDue, dwkFig, dwkFiles, dwkForm, dwkGoal, dwkHead, dwkInbox, dwkKpi, dwkList, dwkMarkForm, dwkMarked, dwkMyBind, dwkMyLog, dwkMyTask, dwkNm, dwkNote, dwkNum, dwkPct, dwkPerson, dwkProgress, dwkSel, dwkTask, dwkTasksOpt, dwkTxt
+- **deptwork.js**: dwkBadge, dwkBar, dwkBindFiles, dwkDay, dwkDep, dwkDue, dwkEdited, dwkFig, dwkFiles, dwkForm, dwkGoal, dwkGone, dwkHead, dwkInbox, dwkKpi, dwkList, dwkMarkForm, dwkMarked, dwkMyBind, dwkMyLog, dwkMyTask, dwkNm, dwkNote, dwkNum, dwkPct, dwkPerson, dwkProgress, dwkSel, dwkTask, dwkTasksOpt, dwkTxt
 - **deptworkpure.js**: DWP
 - **deptworkw.js**: workHome, workNav, workNotifs
 - **docgen.js**: breakLines, dgHead, dgKpis, dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, msgTemplate, pdfBlob, pdfBreaks, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
