@@ -30459,9 +30459,8 @@ select t.err(format('select public.company_export_start(%L)', :'gc390'), '42501'
 select t.ok((select count(*) = 0 from public.audit_log where company_id = :'gc390' and data::text ~ 'سري 390') and (select count(*) = 0 from public.audit_marks()), 'change log (0390): and reads no words of a confidential letter there');
 reset role;
 -- the recycle bin: a deleted confidential case by its number only
-insert into public.legal_cases(company_id, title, confidential) values (:'c90', 'قضية محذوفة سرية 390', true), (:'c90', 'قضية محذوفة عادية 390', false);
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'delete', 'legal_cases', gen_random_uuid()::text, jsonb_build_object('title', 'قضية محذوفة ' || k || ' 390', 'confidential', k = 'سرية') from unnest(array['سرية', 'عادية']) k;   -- the system itself closes cases, it never deletes one
 select pg_temp.as390('own') \g /dev/null
-delete from public.legal_cases where company_id = :'c90' and title like 'قضية محذوفة%';
 set role authenticated;
 select t.ok(l ~ 'محذوفة عادية 390' and l !~ 'محذوفة سرية 390', 'recycle bin (0390): a deleted confidential case by its number only', l) from (select public.trash_list(:'c90', public.riyadh_today() - 1, public.riyadh_today())::text l) z;
 reset role;
@@ -30469,7 +30468,7 @@ reset role;
 set session_replication_role = replica;
 insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status, created_by) select :'c90', 'in', 'L' || g, public.riyadh_today(), 'جهة', 'خطاب ' || g, case when g % 3 = 0 then 'confidential' else 'normal' end, 'open', md5('c90own')::uuid from generate_series(1, 5000) g;
 insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'corr_items', x.id::text, jsonb_build_object('old', jsonb_build_object('no', x.no, 'subject', 'أ' || g, 'conf', x.conf), 'new', jsonb_build_object('no', x.no, 'subject', 'ب' || g, 'conf', x.conf)) from public.corr_items x cross join generate_series(1, 10) g where x.company_id = :'c90' and x.no like 'L%';
-insert into public.legal_cases(company_id, title, confidential) select :'c90', 'قضية ' || g, g % 3 = 0 from generate_series(1, 1000) g;
+insert into public.legal_cases(company_id, no, title, confidential) select :'c90', 'P390-' || g, 'قضية ' || g, g % 3 = 0 from generate_series(1, 1000) g;
 insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'legal_cases', x.id::text, jsonb_build_object('old', jsonb_build_object('title', 'أ' || g), 'new', jsonb_build_object('title', 'ب' || g)) from public.legal_cases x cross join generate_series(1, 5) g where x.company_id = :'c90';
 set session_replication_role = origin; analyze public.corr_items; analyze public.audit_log;
 create temp table sp390 (who text, what text, ms numeric, n int); create temp table cc390 as select :'c90'::uuid c; grant all on sp390, cc390 to authenticated; set role authenticated;
