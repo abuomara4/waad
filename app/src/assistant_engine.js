@@ -150,18 +150,19 @@ const AE = (() => {
     s = s.replace(/ (\d+(?:\.\d+)?) (?:الف|الاف|k|thousand)(?= )/g, (_, a) => ' ' + a * 1000).replace(/(\d+000) و? ?(\d{3})(?= )/g, (_, a, b) => +a + +b);
     s = s.replace(/ (سنه|سنوات|سنين|شهر) و ?(?:نص|نصف) /g, ' $1 ½ ').replace(/ (\d+) (سنه|سنوات|سنين) ½ /g, (_, a, u) => ` ${+a + 0.5} ${u} `).replace(/ (\d+) (?:years?) and a half /g, (_, a) => ` ${+a + 0.5} years `);
     s = s.replace(/(خدمتي|خدمت|خدم|بعد|لي|اشتغلت|خدمه) (سنه|سنه وحده|سنه واحده)(?= )/g, '$1 1 سنه').replace(/ ½ /g, ' ').replace(/ a year /g, ' 1 year ');
+    const pr = [...s.matchAll(/ (\d{1,3}) (?:(?:موظف|موظفين|سعوديين|سعودي|منهم|واحد|نفر|شخص) ){0,2}(?:راتبهم|رواتبهم|اجرهم|اجورهم|ب|براتب|راتب|كل واحد) (\d{4,5}) /g)].map(x => [+x[1], +x[2]]); if (pr.length) o.pairs = pr;   // «10 سعوديين رواتبهم 4500 و4 رواتبهم 3500»
     const t = s.trim().split(/\s+/), isN = x => /^\d+(\.\d+)?$/.test(x), rest = [];
     const near = (i, re) => re.test(t[i - 1] || '') || (/^(ال)?(كلي|اجمالي|شهري|شهريا|كامل|الكامل|كله|كلها|شامل|هو|كان|يساوي|صار|له|لي|هي|of|is|ب|حوالي|حدود|ريال)$/.test(t[i - 1] || '') && re.test(t[i - 2] || ''));
     t.forEach((x, i) => { if (!isN(x)) return; const v = +x, a = t[i + 1] || '', put = (k, val) => { if (o[k] == null) o[k] = val; };
       if (/^(سن(?:ه|وات|وت|ين|وي)|عام$|اعوام|year|yr)/.test(a)) return put('years', v);
-      if (/^(شهر$|شهور|اشهر|month)/.test(a) && v < 100) return put('months', v);
+      if (/^(شهر$|شهور|اشهر|month)/.test(a) && v < 100) { if (/^(قبل|من|منذ)$/.test(t[i - 1] || '') && /(تزوج|زواج|ولد|وضع|استقل|استقال|married)/.test(s)) { o.ago = v; return; } return put('months', v); }
       if (/^(يوم|ايام|day)/.test(a)) return put('days', v);
       if (/^(ساع|hour|hr)/.test(a)) { if (near(i, /^و?(دوامي|دوامه|دوام|الدوام|يوميا|daily)$/) || /^(باليوم|يوميا|في اليوم|a day)$/.test(t[i + 2] || '')) return put('daily', v); if (/^(زياده|زايده|اضافي|اضافيه|اوفرتايم|overtime)$/.test(t[i + 2] || '')) { o.hours = v; return; } return put('hours', v); }
       if (/^(جيجا|gb|giga)/.test(a)) return put('gb', v);
       if (/^pct/.test(a)) return put('pct', v);
       if (/^(سعودي|سعوديين|saudi)/.test(a) && v < 1000) return put('saudis', v);
       if (/^(موظف|موظفين|موظفه|عامل|عمال|شخص|employee|staff|worker|people)/.test(a)) return put('people', v);
-      if (near(i, /^(و?(ال)?اساسي(ه|ها)?|basic)$/)) return put('basic', v);
+      if (near(i, /^(و?(ال)?اساس(ي|يه|يها|ه|ها)?|basic)$/)) return put('basic', v);
       if (near(i, /^(و?(ال)?سكن(ه|ها|ي)?|housing)$/)) return put('housing', v);
       if (near(i, /^(و?ال?نقل|و?نقل|مواصلات|والمواصلات|transport)$/)) return put('transport', v);
       if (near(i, /^(خدمتي|خدمه|خدمت|خدم|الخدمه|service)$/) && v < 60) return put('years', v);
@@ -195,7 +196,7 @@ const AE = (() => {
   // which sum a question asks for; null = none
   function sumKind(n, s) {
     const w = s.wage || s.basic || s.guess, lv = /(اجاز|رصيدي|رصيد سنوي|leave|vacation)/.test(n);
-    if (/(عندي|فيها|لدينا|عندنا|have|شركه)/.test(n) && s.people && s.saudis != null) return 'nit';
+    if (s.pairs && /(سعودي|سعوديين|نطاقات|saudi)/.test(n)) return 'nitw';
     if (s.people && s.saudis != null) return 'nit';
     if (s.date && /(تجرب|probation)/.test(n)) return 'prob';
     if (/(استقطاع|نستقطع|يستقطع|withholding)/.test(n) && (w || s.rest[0]) && !/(راتب|تامينات|موظف|gosi)/.test(n)) return 'wht';
@@ -209,7 +210,7 @@ const AE = (() => {
     if (lv && s.days && w && !/(مرض|sick)/.test(n)) return 'lvpay';
     if (Q_UNF.test(n) && w && (s.years || s.months)) return 'unfair';
     if (/(باقي|متبقي)/.test(n) && s.months && w && Q_FIRE.test(n)) return 'unfair';
-    if (/(اشعار|انذار|notice)/.test(n) && w && /(بدون|دون|ما اكملت|ما كملت|بلا|قبل ما اكمل|without)/.test(n) && !Q_EOS.test(n)) return 'nbreak';
+    if (/(اشعار|انذار|يبلغ|بلغنا|يعطينا خبر|notice)/.test(n) && w && /(بدون|دون|ما اكملت|ما كملت|بلا|قبل ما اكمل|ما بلغ|without)/.test(n) && !Q_EOS.test(n)) return 'nbreak';
     if (Q_OT.test(n) && w && s.hours) return 'ot';
     if (Q_OT.test(n) && Q_HOWM.test(n) && (w || s.hours) && !/(سياس|ميزاني|اقصي|حد)/.test(n)) return 'ot';
     if (/(صافي|net)/.test(n) && w && /(راتب|اساسي|salary|pay)/.test(n)) return 'net';
@@ -218,6 +219,8 @@ const AE = (() => {
     if (w && s.days && /(غبت|غياب|غايب|تغيب|absent)/.test(n)) return 'absent';
     if (w && /((اجر|راتب|قيمه|اجره) (ال)?يوم|يوميه|daily (wage|rate))/.test(n)) return 'day';
     if (Q_UNF.test(n) && w && Q_HOWM.test(n)) return 'unfair';
+    if (w && /(خصم|خصومات|حسم|حسومات|استقطاع|deduct)/.test(n) && /(اقصي|اعلي|حد|مجموع|كل الخصومات|max|limit)/.test(n) && !/(تامين|جزاء|غرام)/.test(n)) return 'half';
+    if (Q_OT.test(n) && /(^| )(احسب|احسبها|احسبلي|نحسب) /.test(n) && !/كيف/.test(n) && !/(في النظام|مسير)/.test(n)) return 'ot';
     if (Q_EOS.test(n) && w && (s.years || s.months)) return 'eos';
     if (w && s.years && (Q_RES.test(n) || Q_FIRE.test(n) || /(خدم|service|كم (لي|يطلع|استحق|اخذ)|حقوقي|مستحقات)/.test(n)) && !lv) return 'eos';
     if (Q_EOS.test(n) && !/(اطبع|طباعه|print)/.test(n) && /(^(احسب|احسبها|calculate|compute)|احسب لي)/.test(n)) return 'eos';
@@ -241,7 +244,7 @@ const AE = (() => {
       const r = SUM.eos(w, yrs);
       return Object.assign({ title: ['مكافأة نهاية الخدمة', 'End-of-service award'], law: 84, text: F('مكافأة نهاية الخدمة لأجر {0} ريال وخدمة {1}: إذا انتهت العلاقة بغير الاستقالة {2} ريال (م84)، وإذا كانت استقالة {3} ريال، أي {4}% منها (م85). الأجر هنا هو الأجر الفعلي: الأساسي مع البدلات الثابتة، ولا يشمل بدل الإجازة.',
         'End of service for a wage of SAR {0} and {1} of service: SAR {2} if it ends other than by resignation (Art. 84), SAR {3} on resignation, {4}% of it (Art. 85). The wage is the actual wage: basic plus fixed allowances; unused leave is not included.', M(w), svc, M(r.full), M(r.res), Math.round(r.fr * 100))
-        + (yrs >= 10 ? ' ' + W('ومن أكمل عشر سنوات يستحقها كاملة ولو استقال.', 'After ten full years it is due in full even on resignation.') : '') + (yrs < 2 ? ' ' + W('ولا مكافأة عند الاستقالة قبل إكمال سنتين.', 'There is no award on resignation before two full years.') : '') }, tool('teos', 'حاسبة نهاية الخدمة', 'End-of-service calculator'));
+        + (Q_RES.test(n) && /(تزوج|زواج|ولدت|وضعت|married|birth)/.test(n) ? ' ' + F('والعاملة التي تنهي العقد خلال ستة أشهر من عقد زواجها أو ثلاثة أشهر من وضعها تستحق المكافأة كاملة: {0} ريال (المادة 87).', 'A woman who ends the contract within six months of her marriage or three of giving birth is due the full award: SAR {0} (Article 87).', M(r.full)) : '') + (yrs >= 10 ? ' ' + W('ومن أكمل عشر سنوات يستحقها كاملة ولو استقال.', 'After ten full years it is due in full even on resignation.') : '') + (yrs < 2 ? ' ' + W('ولا مكافأة عند الاستقالة قبل إكمال سنتين.', 'There is no award on resignation before two full years.') : '') }, tool('teos', 'حاسبة نهاية الخدمة', 'End-of-service calculator'));
     }
     if (kind === 'unfair') {
       const left = /(باقي|باقيه|متبقي|تبقي|المده الباقيه|remaining|left)/.test(n) ? (s.months || 0) + (s.years || 0) * 12 : 0;
@@ -252,7 +255,7 @@ const AE = (() => {
         + ' ' + W('وهو غير مكافأة نهاية الخدمة، فتستحقان معا، ما لم يحدد العقد تعويضا آخر.', 'It is separate from the end-of-service award, so both are due, unless the contract sets another compensation.') }, tool('tnot', 'حاسبة الإشعار والتعويض', 'Notice and compensation calculator'));
     }
     if (kind === 'ot') {
-      if (!s.hours) return need('hours', 'كم ساعة إضافية؟', 'How many overtime hours?', [W('5 ساعات', '5 hours'), W('10 ساعات', '10 hours'), W('20 ساعة', '20 hours')]);
+      if (!s.hours) return Object.assign({ law: 107 }, need('hours', 'كم ساعة إضافية؟', 'How many overtime hours?', [W('5 ساعات', '5 hours'), W('10 ساعات', '10 hours'), W('20 ساعة', '20 hours')]));
       if (!w) return need('wage', 'كم الراتب الشهري بالريال؟ واكتب الأساسي إن كان مختلفا، مثل: 6000 والأساسي 4000.', 'What is the monthly wage in riyals? Add the basic if it differs, such as: 6000 basic 4000.', WG);
       const total = s.wage || s.guess || w, basic = s.basic && s.basic <= total ? s.basic : total, dh = s.daily || 8, r = SUM.ot(total, basic, s.hours, dh);
       return Object.assign({ title: ['أجر العمل الإضافي', 'Overtime pay'], law: 107, text: F('أجر {0} ساعة إضافية لأجر شهري {1} ريال (الأساسي {2} ريال): {3} ريال. أجر الساعة الإضافية {4} ريال = أجر الساعة + 50% من أجر الساعة الأساسي (م107)، على 30 يوما × 8 ساعات.'.replace('8 ساعات', dh === 8 ? '8 ساعات' : dh + ' ساعة'),
@@ -269,7 +272,7 @@ const AE = (() => {
           : F('على أجر خاضع للاشتراك {0} ريال، السعودي المسجل قبل يوليو 2024: يقتطع منه {1} ريال ({2}%) ويدفع صاحب العمل {3} ريال ({4}%).', 'On a contribution wage of SAR {0}, a Saudi registered before July 2024: SAR {1} from the employee ({2}%) and SAR {3} from the employer ({4}%).', M(o.base), M(o.emp), o.pe, M(o.er), o.pr) + ' ' + F('والمشترك الجديد بعده: {0} ريال ({1}%) و{2} ريال ({3}%).', 'A new contributor since then: SAR {0} ({1}%) and SAR {2} ({3}%).', M(x.emp), x.pe, M(x.er), x.pr) + (s.exp === 0 ? '' : ' ' + exp);
       t.text += as; return Object.assign(t, tool(kind === 'net' ? 'tnet' : 'tgosi', 'افتح الحاسبة', 'Open the calculator'));
     }
-    if (kind === 'nbreak') { const er = /(انهينا|فصلنا|ننهي|ندفع|الشركه (طلعتني|فصلتني|انهت)|طلعوني|فصلوني|مشوني|انهو عقدي|fired|dismissed)/.test(n), d = er ? 60 : 30;
+    if (kind === 'nbreak') { const er = /(طردوني|طردني|انهينا|فصلنا|ننهي|ندفع|الشركه (طلعتني|فصلتني|انهت)|طلعوني|فصلوني|مشوني|انهو عقدي|fired|dismissed)/.test(n), d = er ? 60 : 30;
       return Object.assign({ title: ['ترك مهلة الإشعار', 'Not keeping the notice'], law: 76, text: (er ? F('في العقد غير محدد المدة والأجر الشهري مهلة صاحب العمل 60 يوما، فإن لم يراعها دفع للعامل أجر المهلة: {0} ريال لراتب {1} ريال', 'On an open-ended contract paid monthly the employer\'s notice is 60 days; not keeping it means paying the worker the wage for it: SAR {0} on SAR {1}', M(r2(w * 2)), M(w)) : F('في العقد غير محدد المدة والأجر الشهري مهلة العامل 30 يوما، فإن لم يراعها دفع لصاحب العمل أجر المهلة: {0} ريال لراتب {1} ريال', 'On an open-ended contract paid monthly the worker\'s notice is 30 days; not keeping it means paying the employer the wage for it: SAR {0} on SAR {1}', M(w), M(w))) + W('، ما لم يتفقا على أكثر من ذلك (المادتان 75 و76).', ', unless they agreed on more (Articles 75 and 76).') }, tool('tnot', 'حاسبة الإشعار والتعويض', 'Notice and compensation calculator')); }
     if (kind === 'fine') return { title: ['الحد الأعلى للغرامة', 'Limit on a fine'], law: 70, text: F('أعلى غرامة عن المخالفة الواحدة لراتب {0} ريال: {1} ريال، وهو أجر خمسة أيام، ولا يقتطع للغرامات في الشهر الواحد أكثر منه (المادة 70).', 'The highest fine for one violation on SAR {0}: SAR {1}, five days\' wage, and no more than that is taken for fines in a month (Article 70).', M(w), M(r2(w / 6))) };
     if (kind === 'wht') { const a = s.guess || s.wage || s.rest[0], k = WHT.find(x => x[0].test(n));
@@ -278,12 +281,14 @@ const AE = (() => {
     if (kind === 'gb') { const u = Math.ceil(s.gb / 50); return { title: ['مساحة ملفات إضافية', 'Extra file storage'], link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page'), text: F('زيادة {0} جيجابايت = {1} × 50 جيجابايت بـ 49 ريالا للواحدة: {2} ريال شهريا شاملة الضريبة.', '{0} GB more = {1} × 50 GB at SAR 49 each: SAR {2} a month including VAT.', s.gb, u, M(u * 49)) }; }
     if (kind === 'be') { const v = s.rest.slice().sort((a, b) => b - a), fx = v[0], pr = v[1], vc = v[2], u = Math.ceil(fx / (pr - vc)); return Object.assign({ title: ['نقطة التعادل', 'Break-even'], text: F('بتكاليف ثابتة {0} ريال وسعر {1} ريال وتكلفة {2} ريال للوحدة: تتعادل عند بيع {3} وحدة، أي مبيعات {4} ريال. (الثابتة ÷ الربح من كل وحدة).', 'With fixed costs of SAR {0}, a price of SAR {1} and a cost of SAR {2} per unit you break even at {3} units, sales of SAR {4} (fixed costs ÷ profit per unit).', M(fx), M(pr), M(vc), u.toLocaleString('en-US'), M(u * pr)) }, tool('tbe', 'حاسبة نقطة التعادل', 'Break-even calculator')); }
     if (kind === 'dep') { const c = s.guess || s.wage || s.rest[0], y = s.years; return Object.assign({ title: ['الإهلاك بالقسط الثابت', 'Straight-line depreciation'], text: F('إهلاك أصل بتكلفة {0} ريال على {1} سنة دون قيمة متبقية: {2} ريال في السنة، و{3} ريال في الشهر.', 'An asset of SAR {0} over {1} years with no residual value: SAR {2} a year, SAR {3} a month.', M(c), y, M(r2(c / y)), M(r2(c / y / 12))) }, tool('tdep', 'حاسبة الإهلاك', 'Depreciation calculator')); }
+    if (kind === 'half') return Object.assign({ title: ['الحد الأعلى للحسم من الأجر', 'Limit on deductions'], law: 93, text: F('أقصى مجموع للحسومات من راتب {0} ريال: {1} ريال، وهو نصف الأجر المستحق (المادة 93). وضمنه: قرض صاحب العمل حتى {2} ريال (10%)، ودين الحكم القضائي حتى {3} ريال (ربع الأجر) ما لم ينص الحكم على غيره (المادة 92).', 'The most that may be deducted in all from SAR {0}: SAR {1}, half the wage due (Article 93). Within it: the employer\'s loan up to SAR {2} (10%), and a court debt up to SAR {3} (a quarter) unless the judgment says otherwise (Article 92).', M(w), M(r2(w / 2)), M(r2(w * 0.1)), M(r2(w / 4))) }, tool('tded', 'حاسبة الحسم', 'Deductions calculator'));
+    if (kind === 'nitw') { const full = s.pairs.filter(p => p[1] >= 4000).reduce((a, p) => a + p[0], 0), half = s.pairs.filter(p => p[1] >= 3000 && p[1] < 4000).reduce((a, p) => a + p[0], 0); return Object.assign({ title: ['احتساب السعوديين في نطاقات', 'How the Saudis count in Nitaqat'], ref: W('القراران الوزاريان 61706 و88444 (hrsd.gov.sa)', 'Ministerial decisions 61706 and 88444 (hrsd.gov.sa)'), text: F('يحتسبون {0}: {1} بأجر 4,000 ريال فأكثر كل واحد موظف كامل، و{2} بأجر من 3,000 إلى أقل من 4,000 كل واحد نصف، ومن دون 3,000 لا يحتسب. ومن 25 أبريل 2027 يصبح الحد 5,000 للكامل و4,000 للنصف.', 'They count as {0}: {1} paid SAR 4,000 or more count fully, {2} paid from 3,000 to under 4,000 count as half each, and below 3,000 none. From 25 April 2027 the limits become 5,000 and 4,000.', full + half / 2, full, half) }, tool('tnit', 'حاسبة نطاقات', 'Nitaqat calculator')); }
     if (kind === 'day') return { title: ['أجر اليوم', 'Daily wage'], text: F('أجر اليوم لراتب {0} ريال: {1} ريال (الأجر الشهري ÷ 30).', 'The daily wage on SAR {0} a month: SAR {1} (monthly wage ÷ 30).', M(w), M(r2(w / 30))) };
     if (kind === 'absent') return { title: ['أجر أيام الغياب', 'Pay for days absent'], law: 70, text: F('أجر {0} يوم غياب لراتب {1} ريال: {2} ريال (الأجر ÷ 30 × الأيام). لا يستحق العامل أجر ما تغيبه دون عذر، وأي غرامة فوقه لا تكون إلا وفق لائحة تنظيم العمل (المواد 66 و67 و70).', 'Pay for {0} days absent on SAR {1}: SAR {2} (wage ÷ 30 × days). Days missed without an excuse are not paid; any fine on top must follow the work regulation (Articles 66, 67 and 70).', s.days, M(w), M(r2(w / 30 * s.days))) };
     if (kind === 'lvpay') return Object.assign({ title: ['أجر رصيد الإجازة', 'Pay for unused leave'], law: 111, text: F('أجر {0} يوم إجازة غير مستخدمة لراتب {1} ريال: {2} ريال (الأجر ÷ 30 × الأيام). يستحقه العامل إذا ترك العمل قبل استعمالها (المادة 111)، ولا يجوز استبدالها بمال أثناء الخدمة (المادة 109).', 'Pay for {0} unused leave days on SAR {1}: SAR {2} (wage ÷ 30 × days). It is due when the worker leaves before using them (Article 111); leave may not be exchanged for money during service (Article 109).', s.days, M(w), M(r2(w / 30 * s.days))) }, tool('tleave', 'حاسبة الإجازة', 'Leave calculator'));
     if (kind === 'sick') { const r = SUM.sick(w || 0, s.days);
       return Object.assign({ title: ['أجر الإجازة المرضية', 'Sick leave pay'], law: 117, text: F('{0} يوم إجازة مرضية في السنة المرضية الواحدة: {1} يوم بأجر كامل، و{2} يوم بثلاثة أرباع الأجر، و{3} يوم دون أجر (المادة 117).', '{0} days of sick leave in one sick-leave year: {1} at full pay, {2} at three-quarters and {3} unpaid (Article 117).', s.days, r.a, r.b, r.c)
-        + (w ? ' ' + F('لراتب {0} ريال يصرف عنها {1} ريال.', 'On SAR {0} that pays SAR {1}.', M(w), M(r.pay)) : '') + (r.over ? ' ' + W('وما زاد على 120 يوما خارج مدة الإجازة المرضية في النظام.', 'Beyond 120 days is outside the sick leave the law gives.') : '') }, tool('tsick', 'حاسبة الإجازة المرضية', 'Sick leave calculator')); }
+        + (w ? ' ' + F('لراتب {0} ريال يصرف عنها {1} ريال، أي ينقص {2} ريال عن أجر الأيام كاملة.', 'On SAR {0} that pays SAR {1}, SAR {2} less than full pay for those days.', M(w), M(r.pay), M(r2(w / 30 * s.days - r.pay))) : '') + (r.over ? ' ' + W('وما زاد على 120 يوما خارج مدة الإجازة المرضية في النظام.', 'Beyond 120 days is outside the sick leave the law gives.') : '') }, tool('tsick', 'حاسبة الإجازة المرضية', 'Sick leave calculator')); }
     if (kind === 'vat') { const a = s.guess || s.rest[0] || s.wage, inc = /(شامل|شامله|مع الضريبه|includ|inclusive)/.test(n) && !/(غير شامل|exclud)/.test(n), r = SUM.vat(a, inc);
       return Object.assign({ title: ['ضريبة القيمة المضافة 15%', 'VAT 15%'], ref: W('هيئة الزكاة والضريبة والجمارك (zatca.gov.sa)', 'ZATCA (zatca.gov.sa)'), text: F('قبل الضريبة {0} ريال، والضريبة 15% {1} ريال، والإجمالي {2} ريال.', 'Before VAT SAR {0}, VAT 15% SAR {1}, total SAR {2}.', M(r.net), M(r.v), M(r.t)) + (inc ? '' : ' ' + W('اعتبرت المبلغ قبل الضريبة؛ إن كان شاملا لها فاكتب «شامل».', 'I took the amount as before VAT; if it includes VAT, type «inclusive».')) }, tool('tvat', 'حاسبة الضريبة', 'VAT calculator')); }
     if (kind === 'nit') return Object.assign({ title: ['نسبة السعوديين', 'Share of Saudis'], text: F('{0} سعوديين من {1} موظفين = {2}%، إذا كان أجر كل سعودي (الأساسي والسكن) 4,000 ريال فأكثر. ومن 3,000 إلى أقل من 4,000 يحتسب نصف موظف، ومن 25 أبريل 2027 يصبح الحد 5,000. والتصنيف الفعلي ما تعرضه منصة قوى.', '{0} Saudis out of {1} staff = {2}%, if each Saudi\'s wage (basic and housing) is SAR 4,000 or more. From 3,000 to under 4,000 counts as half, and from 25 April 2027 the threshold is 5,000. The actual band is what Qiwa shows.', s.saudis, s.people, r2(s.saudis / s.people * 100)), ref: W('القراران الوزاريان 61706 و88444 (hrsd.gov.sa)', 'Ministerial decisions 61706 and 88444 (hrsd.gov.sa)') }, tool('tnit', 'حاسبة نطاقات', 'Nitaqat calculator'));
@@ -311,7 +316,7 @@ const AE = (() => {
     if (s.saudis != null || s.wage) return null;
     if (/(باقه|باقات|الباقه|plan)/.test(n) && !num && !/(كيف|زاد|تجاوز|الغي|تاخر)/.test(n)) { const m = MODP.find(x => x[1].test(n.replace(/(^| )(ال)?باق[^ ]*/g, ' '))); if (m && !(named.length && /(فرق|difference)/.test(n))) { const p = PLANS[m[0]];
       return Object.assign({ price: 1, title: W('الباقة المناسبة', 'The plan you need'), text: W('ما ذكرته يبدأ من باقة «' + T(p.n) + '» وما فوقها.', 'What you named starts with the ' + T(p.n) + ' plan.') + (named.length && !named.includes(p) && PLANS.indexOf(named[0]) < m[0] ? ' ' + W('وليس في «' + T(named[0].n) + '».', 'It is not in ' + T(named[0].n) + '.') : ''), list: [T(p.n) + ': ' + SAR(p.p) + W(' شهريا لمدة 12 شهرا أو ', ' a month for 12 months or ') + SAR(p.p * 10) + W(' مرة واحدة للسنة، تشمل ', ' once for the year, includes ') + p.inc + W(' موظفا. ', ' employees. ') + T(p.m)] }, page); } }
-    if (num && (Q_PRICE.test(n) || /(ادفع|ندفع|اشتراك|باقه|pay|plan)/.test(n) || (site && onlyPrice(n)))) {
+    if (num && (Q_PRICE.test(n) || /(ادفع|ندفع|اشتراك|باقه|يطلع|بالشهر|بالسنه|pay|plan)/.test(n) || (site && onlyPrice(n)))) {
       const fit = PLANS.filter(p => num <= p.max), nm = fit.filter(p => named.includes(p)), ok = nm.length ? nm : fit;   // a plan too small for the headcount: the ones that fit
       return Object.assign({ price: 1, title: W('سعر الاشتراك السنوي لـ ' + num + ' موظفا', 'Yearly subscription price for ' + num + ' employees'), text: term,
         list: ok.map(p => { const m = p.p + Math.max(0, num - p.inc) * p.x; return T(p.n) + ': ' + SAR(m * 10) + W(' مرة واحدة للسنة، أو ', ' once for the year, or ') + SAR(m) + W(' شهريا لمدة 12 شهرا', ' a month for 12 months') + ' (' + T(p.m) + ')'; }) }, page); }
@@ -324,7 +329,7 @@ const AE = (() => {
     return null;
   }
   // ---- outside: things Waad has nothing on. He says what he covers, and never offers something near as if it were the answer ----
-  const OUT = /(طقس|درجه الحراره|مطر|مباراه|مباريات|الدوري|كوره|كره القدم|كبسه|(^| )طبخ|طبخه|شاورما|الذهب|بيتكوين|عملات رقميه|سعر الدولار|سعر اليورو|سعر صرف|سهم (ارامكو|سابك)|سعر سهم|سعر السهم|الاسهم|تداول|قصيده|نكته|اغنيه|فيلم|مسلسل|رييس (امريكا|الدوله|الجمهور)|عاصمه|(اوقات|وقت|مواقيت) (ال)?صلاه|صداع|علاج ال|دواء|رخصه قياده|رخصه القياده|قطع الاشاره|ساهر|مخالفه (سرعه|مرور)|المكينه|الشكمان|حلم |حلمت|تفسير حلم|منام|(ارباح|ربح|مبيعات|راتب|رواتب|سهم|موظفين).*(ارامكو|سابك|الراجحي|(^| )stc)|(مبيعات|ارباح|ربح).*(منافس|جنبنا|اللي جنبي)|قضيتي.*(متي|بكم|رقم|القاضي|اربح)|بيحكم|انحف|تنحيف|ر[ي]?جيم|(اصلح|تصليح) (مكيف|السياره|سيارتي)|مولف (كتاب|روايه)|القمر|قطوه|(^| )قطه|قطتي|كلبي|اجازه (ال)?(مدارس|دراسه|ترم)|اجازه نهايه الترم|سعر تذكره|تذكره (ال)?طيران (ل|الي|من)|تذكره طيران ارخص|افرمل|طليقتي|طلاق|حضانه العيال|حضانه عيالي|كاس العالم|world cup|جوال اشتريه|رحله طيران|تذكره طيران ل|للفرنسي|ترجم لي|منافسي|منافسين|قيود افضل|شركه (قيود|دفتره|جسر|مسار)|رواتب شركه|(اكسب|افوز|اربح) (ال)?(قضيه|دعوي)|weather|football|recipe for|capital of|president of|joke|poem|movie|bitcoin|gold price|stock price)/;
+  const OUT = /(طقس|درجه الحراره|مطر|مباراه|مباريات|الدوري|كوره|كره القدم|كبسه|(^| )طبخ|طبخه|شاورما|الذهب|بيتكوين|عملات رقميه|سعر الدولار|سعر اليورو|سعر صرف|سهم (ارامكو|سابك)|سعر سهم|سعر السهم|الاسهم|تداول|قصيده|نكته|اغنيه|فيلم|مسلسل|رييس (امريكا|الدوله|الجمهور)|عاصمه|(اوقات|وقت|مواقيت) (ال)?صلاه|صداع|علاج ال|دواء|رخصه قياده|رخصه القياده|قطع الاشاره|نتايج القدرات|القدرات|حساب المواطن|تجديد (ال)?جواز|اجدد جواز|حلمي|اطلق زوجتي|كابتشينو|cappuccino|ساهر|مخالفه (سرعه|مرور)|المكينه|الشكمان|حلم |حلمت|تفسير حلم|منام|(ارباح|ربح|مبيعات|راتب|رواتب|سهم|موظفين).*(ارامكو|سابك|الراجحي|(^| )stc)|(مبيعات|ارباح|ربح).*(منافس|جنبنا|اللي جنبي)|قضيتي.*(متي|بكم|رقم|القاضي|اربح)|بيحكم|انحف|تنحيف|ر[ي]?جيم|(اصلح|تصليح) (مكيف|السياره|سيارتي)|مولف (كتاب|روايه)|القمر|قطوه|(^| )قطه|قطتي|كلبي|اجازه (ال)?(مدارس|دراسه|ترم)|اجازه نهايه الترم|سعر تذكره|تذكره (ال)?طيران (ل|الي|من)|تذكره طيران ارخص|افرمل|طليقتي|طلاق|حضانه العيال|حضانه عيالي|كاس العالم|world cup|جوال اشتريه|رحله طيران|تذكره طيران ل|للفرنسي|ترجم لي|منافسي|منافسين|قيود افضل|شركه (قيود|دفتره|جسر|مسار)|رواتب شركه|(اكسب|افوز|اربح) (ال)?(قضيه|دعوي)|weather|football|recipe for|capital of|president of|joke|poem|movie|bitcoin|gold price|stock price)/;
   // a question of the domain that only shares a word with those («مندوب المبيعات… عند منافس» in a contract)
   const isOut = n => OUT.test(n) && !/(اضيف|عمله|فاتوره|ربحيه|رخصه العمل|عقد|contract)/.test(n);
   const outCard = (E, rel) => ({ out: true, text: E.app ? E.W('هذا خارج ما أجيب عنه. أجيب عن نظام وعد وأسعاره وطريقة استخدامه، وعن نظام العمل السعودي والتأمينات والضريبة والزكاة، وعن بيانات منشأتك المسموحة لك. إن كان سؤالك عن واحد منها فاكتبه بكلمات أخرى، أو راسل فريق الدعم.', 'This is outside what I cover. I answer about Waad, its prices and how to use it, the Saudi Labor Law, GOSI, VAT and zakat, and the company data you may see. If your question is about one of them, put it in other words, or write to support.')
@@ -352,7 +357,7 @@ const AE = (() => {
     if (C.ask && C.calc && few <= 7 && !own) { if (any) return merge(); const v = s.rest[0]; if (v != null && few <= 3) return merge({ [C.ask]: v }); if (/^سنتان$/.test(n)) return merge({ years: 2 }); }
     if (C.price && few <= 5 && /(تشمل|تغطي|فيها|كم موظف|سنوي|شهري|شامل|yearly|monthly|include)/.test(n)) return { q: C.fam + ' ' + n };
     const lead = LEAD.test(n); let m = n.replace(LEAD, '').trim() || n; const alt = [C.fam && C.fam + ' ' + m, C.how && C.how + ' ' + m, C.metric && C.metric + ' ' + m, C.q.length < 90 && C.q + ' ' + m].filter(Boolean);   // tried when nothing answers the question by itself
-    const back = few <= 8 && /(^| )(بدالها|بدالهم|بدلها|بدله|عنها|منها|فيها|لها|عليها|لهم كلهم|تمددها|امددها|احوله|احولها|اطبعها|اطبعه|الغيها|الغيه|اعدلها|اعدله|اسجله|اخذها)( |$)/.test(m), bare = n.split(' ').every(w => /^(كم|وكم|يوم|شهر|سنه|مده|اقصي|اكثر|اقل|براتب|بدون|راتب|متي|كيف|ليش|وين|موظف|بكم|سعر|طريقه|اطبع|how|many|days|long|when)$/.test(w));
+    const back = few <= 5 && /(^| )(بدالها|بدالهم|بدلها|بدله|عنها|منها|فيها|لها|عليها|لهم كلهم|تمددها|امددها|احوله|احولها|اطبعها|اطبعه|الغيها|الغيه|اعدلها|اعدله|اسجله|اخذها)( |$)/.test(m), bare = n.split(' ').every(w => /^(كم|وكم|يوم|شهر|سنه|مده|اقصي|اكثر|اقل|براتب|بدون|راتب|متي|كيف|ليش|وين|موظف|بكم|سعر|طريقه|اطبع|how|many|days|long|when)$/.test(w));
     if (C.calc && few <= 6 && (lead || few <= 3) && (any || ((Q_RES.test(n) || Q_FIRE.test(n)) && C.calc === 'eos' && !C.ask)) && (lead ? !own || own === C.calc : !own)) return merge();
     // «نعطيه ايام راحة بدالها؟», «ادفع لهم كلهم»: a word that points back needs the question before it
     if (back && (lead || !own)) { const x = alt.find(a => fact(docs, a) || (typeof AKR !== 'undefined' && AKR.some(r => fits(r[0], norm(a))))); if (x) return { q: x, alt }; }
@@ -367,21 +372,58 @@ const AE = (() => {
     if (C.fam && fact(docs, C.fam + ' ' + m)) return { q: C.fam + ' ' + m, alt };
     return { q: m, alt };
   }
-  // ---- the nearest question he is known to answer (AKQ, kb/rasheed_ask.tsv: «s» everywhere, «w» the website, «a» the system, «o» outside),
-  // by words and by three-letter pieces, so a dialect ending or a slip still counts; used only when nothing else answered ----
-  function near(list, q) {
-    const feats = t => { const f = new Map(); tokens(t).forEach(x => f.set('w' + x, 1)); norm(t).split(' ').forEach(w => { if (w.length > 3) { const p = '_' + w + '_'; for (let i = 0; i < p.length - 2; i++) f.set(p.slice(i, i + 3), 0.35); } }); return f; };
-    const X = list.x_ || (list.x_ = (() => { const F = list.map(e => feats(e[1])), df = new Map(); F.forEach(f => f.forEach((_, k) => df.set(k, (df.get(k) || 0) + 1))); const idf = k => Math.log(1 + F.length / (1 + (df.get(k) || 0))), len = f => Math.sqrt([...f].reduce((a, [k, v]) => a + (v * idf(k)) ** 2, 0)); return { F, idf, len, N: F.map(len) }; })());
-    const f = feats(q), n = X.len(f) || 1;
-    return X.F.map((g, i) => { let s = 0; f.forEach((v, k) => { const u = g.get(k); if (u) s += v * u * X.idf(k) ** 2; }); return { s: s / (n * X.N[i]), q: list[i][1], o: list[i][0] === 'o' }; }).sort((a, b) => b.s - a.s).slice(0, 6);
+  // ---- the second reader: which topic a question sounds like, learned from about 9,000 phrasings (site/kb/rasheed_train.tsv and the
+  // tested bank) by site/assistant_model.js, which ships only its weights (AKM). It knows words, pairs of words, pieces of words and the
+  // consonants of a word, so a slip, a dialect ending or Arabic in Latin letters («kam rateb») still counts. Nothing is sent anywhere. ----
+  const AZ = [['sh', 'ش'], ['ch', 'ش'], ['kh', 'خ'], ['gh', 'غ'], ['th', 'ث'], ['dh', 'ذ'], ['3', 'ع'], ['7', 'ح'], ['5', 'خ'], ['6', 'ط'], ['8', 'ق'], ['9', 'ص'], ['2', ''], ['b', 'ب'], ['t', 'ت'], ['j', 'ج'], ['g', 'ق'], ['d', 'د'], ['r', 'ر'], ['z', 'ز'], ['s', 'س'], ['f', 'ف'], ['q', 'ق'], ['k', 'ك'], ['l', 'ل'], ['m', 'م'], ['n', 'ن'], ['p', 'ب'], ['v', 'ف'], ['x', 'كس']];
+  const latin = w => { let s = w.replace(/^(el|al|il|l)-?(?=.{2})/, '').replace(/(.)\1/g, '$1'), o = ''; while (s) { const r = AZ.find(([a]) => s.startsWith(a)); if (r) { o += r[1]; s = s.slice(r[0].length); } else s = s.slice(1); } return o; };
+  const bones = w => w.replace(/^(و|ف|ب|ل|ك)?(ال|لل)/, '').replace(/[اويهء]/g, '');
+  function feats(q) {
+    const t = say(q), f = new Map(), w = norm(t).split(' ').filter(Boolean), k = tokens(t), a = (x, v) => { if (!(f.get(x) >= v)) f.set(x, v); };
+    k.forEach(x => a('w' + x, 1)); for (let i = 0; i + 1 < k.length; i++) a('b' + k[i] + '_' + k[i + 1], 0.6);
+    w.forEach(x => { if (x.length < 3) return; const p = '_' + x + '_'; for (let i = 0; i < p.length - 2; i++) a(p.slice(i, i + 3), 0.25); for (let i = 0; i < p.length - 3; i++) a(p.slice(i, i + 4), 0.3);
+      const s = /^[a-z0-9]+$/.test(x) ? latin(x) : bones(x); if (s.length > 1) a('s' + s, 0.6); });
+    expand(k).forEach((v, x) => { if (v < 1) a('w' + x, 0.25); }); return f;
   }
-  // what to do with a question nothing answered: { q } answer this one instead, { opts } ask which of these is meant, or null = outside
-  function guess(list, q) {
-    const h = near(list, q); if (!h.length || h[0].o || isOut(norm(q))) return null;
-    if (h[0].s >= 0.45 && !(h[1].o && h[1].s > h[0].s * 0.9)) return { q: h[0].q };
-    // a shared whole word, not only shared letters; and nothing outside among the nearest
-    const w = new Set(tokens(q)), c = h.slice(0, 3).some(x => x.o) ? [] : h.filter(x => x.s >= 0.3 && tokens(x.q).some(t => w.has(t) && !/^(كم|شرك|يوم|شهر|سن)/.test(t))).slice(0, 3); return c.length ? { opts: c.map(x => x.q) } : null;
+  // ---- Arabic typed in Latin letters («kam ejazat alzawaj»): each word by its consonants → the commonest word of the texts with the same ones ----
+  const ARZ = {}; 'yom:يوم youm:يوم ayam:ايام kam:كم km:كم kaif:كيف kif:كيف kef:كيف keef:كيف wen:وين wain:وين ween:وين fen:وين abi:ابي abgha:ابي abga:ابي abghi:ابي abe:ابي ana:انا la:لا law:لو lw:لو eza:اذا itha:اذا idha:اذا hal:هل ya3ni:يعني yani:يعني mta:متي meta:متي mata:متي ay:اي wesh:وش wsh:وش esh:وش eish:وش fe:في fi:في min:من men:من 3la:علي ala:علي 3ala:علي ma:ما mafi:مافي aw:او wala:ولا bas:بس li:لي'.split(' ').forEach(x => { const [a, b] = x.split(':'); ARZ[a] = b; });
+  const soft = b => b.replace(/ص/g, 'س').replace(/ط/g, 'ت').replace(/ض/g, 'د').replace(/ظ|ذ/g, 'ز').replace(/ث/g, 'ت');
+  function arz(docs, q) { if (/[^\x00-\x7f]/.test(q)) return q; const V = vocab(docs), w = norm(q).split(' ');
+    if (!V.sk) { V.sk = new Map(); V.v.forEach((c, k) => { if (c < 3) return; const b = soft(bones(k)); if (b.length < 2) return; const o = V.sk.get(b) || V.sk.set(b, []).get(b); o.push([k, c]); }); V.en = new Set(); docs.forEach(d => (norm((d.t || '') + ' ' + (d.x || '')).match(/(?:^| )[a-z]{2,}(?= |$)/g) || []).forEach(x => V.en.add(x.trim()))); }
+    // of the words with these consonants the one whose vowels fit («ejaza» = اجازه, not يجوز), then the commonest
+    const pick = (b, x) => { const l = V.sk.get(b); if (!l) return null; const f = k => (/^[aei]/.test(x) === /^(ال)?[اع]/.test(k) ? 2 : 0) + (/(a|ah|eh|at)$/.test(x) === /[ها]$/.test(k) ? 1.5 : 0) + (/(i|y)$/.test(x) === /ي$/.test(k) ? 1 : 0) + (/^(al|el)/.test(x) && /^ال/.test(k) ? 1 : 0) - Math.abs(k.replace(/^ال/, '').length - x.replace(/^(al|el)/, '').replace(/[aeiou]+/g, 'a').length) * 0.2; return l.map(([k, c]) => [k, f(k) + Math.log(c) * 0.35]).sort((p, q) => q[1] - p[1])[0]; };
+    const own = w.filter(x => /[a-z]/.test(x) && !/^(al|el|il|lel|bel|fel|the|w)$/.test(x)); if (!own.length || own.filter(x => V.en.has(x) && !ARZ[x]).length > own.length / 2) return q;
+    let hit = 0; const out = w.map(x => { if (ARZ[x]) { hit++; return ARZ[x]; } if (/^\d+$/.test(x)) return x; const l = soft(latin(x)), h = soft(latin(x.replace(/h/g, '7'))); const r = pick(l, x) || pick(h, x) || pick(l.replace(/ت$/, ''), x) || pick(h.replace(/ت$/, ''), x); if (r) { hit++; return r[0]; } return x; });
+    return hit >= own.length * 0.6 ? out.filter(x => !/^(al|el|il|lel|bel|fel|w)$/.test(x)).join(' ') : q; }
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const slot = x => { let h = 2166136261; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 16777619); } return (h ^ (h >>> 15)) & 262143; };   // 18 bits = three letters
+  // AKM: { c: [[topic, weights]] }, weights = four letters each: the slot (3) and its weight (1)
+  function model(M) { if (M.x_) return M.x_; const at = new Map(), val = {}; [...B64].forEach((c, i) => { val[c] = i; });
+    M.c.forEach(([, w], j) => { for (let i = 0; i < w.length; i += 4) { const k = (val[w[i]] << 12) | (val[w[i + 1]] << 6) | val[w[i + 2]]; let a = at.get(k); if (!a) at.set(k, a = []); a.push(j, val[w[i + 3]] / 63); } });
+    return (M.x_ = { at, n: M.c.length }); }
+  // the topics a question sounds like, best first: [{ id, s }]
+  function topics(M, q, keep) { const X = model(M), sc = new Float64Array(X.n); let len = 0;
+    feats(q).forEach((v, x) => { const a = X.at.get(slot(x)), idf = Math.log((X.n + 1) / ((a ? a.length / 2 : 0) + 0.5)); len += (v * idf) ** 2 * (a ? 1 : 0.3); if (a) for (let i = 0; i < a.length; i += 2) sc[a[i]] += v * a[i + 1]; });
+    const o = []; for (let j = 0; j < X.n; j++) if (sc[j] > 0 && (!keep || keep(M.c[j][0]))) o.push({ id: M.c[j][0], s: sc[j] / (Math.sqrt(len) || 1) });
+    return o.sort((a, b) => b.s - a.s).slice(0, 8); }
+  // ---- the two readers together ----
+  const isOutId = id => /^out/.test(id);
+  const same = (M, a, b) => a === b || (isOutId(a) && isOutId(b)) || M.g.some(x => x.includes(a.replace(/^(fact|route):/, '')) && x.includes(b.replace(/^(fact|route):/, '')));
+  /* what to do with the topic the patterns found (r, or '' for none) and the topics the second reader heard (h):
+     { id } answer it · { ask: [ids] } «which one do you mean?» · null = nothing known. A pattern's answer stands when the second reader has
+     it among its own first ones or hears nothing clear; when it clearly hears another topic, the person chooses. */
+  function decide(M, r, h) {
+    const s1 = h.length ? h[0].s : 0, other = h.find(x => !same(M, x.id, h[0].id)), s2 = other ? other.s : 0, clear = s1 - s2 >= DEC.gap * s1;
+    const uniq = l => { const o = []; l.forEach(x => { if (!isOutId(x) && !o.some(y => same(M, x, y))) o.push(x); }); return o.slice(0, 4); };
+    // a figure of the company or a service: any topic of that kind among the first ones agrees with it
+    if (r) { const k = r === 'data:' ? h.findIndex(x => /^(data|svc|price|calc):/.test(x.id)) : h.findIndex(x => same(M, x.id, r)), sr = k < 0 ? 0 : h[k].s; if (k === 0 || sr >= DEC.near * s1 || s1 < DEC.doubt) return { id: r };
+      if (isOutId(h[0].id)) return r !== 'data:' && s1 >= 0.15 && clear ? null : { id: r };
+      return { ask: uniq((r === 'data:' ? [] : [r]).concat(h.slice(0, 3).map(x => x.id))) }; }
+    if (!s1 || h.slice(0, 3).some(x => isOutId(x.id) && x.s >= s1 * 0.7)) return null;   // it sounds like what others asked outside the domain
+    if (s1 >= DEC.sure && clear) return { id: h[0].id };
+    return s1 >= DEC.low ? { ask: uniq(h.filter(x => x.s >= s1 * 0.6).slice(0, 5).map(x => x.id)) } : null;
   }
+  const DEC = { near: 0.85, doubt: 0.05, sure: 0.11, gap: 0.15, low: 0.06 };   // set on phrasings it had not learned: about 1 question in 12 gets the buttons
   // the verb of a «how do I» question, kept for the next one («كيف اضيف عميل» → «طيب والمورد»)
   const howOf = n => { const m = n.match(/^(.*?(?:كيف|وين|ابي|ابغي|how (?:do i|to|can i))\s+\S+)/); return m ? m[1] : ''; };
   // the answer from the sums, the prices, the law's articles and the texts; null when it needs the screens or the search. C keeps the
@@ -399,5 +441,5 @@ const AE = (() => {
       return c; }
     return null;
   }
-  return { norm, tokens, stem, index, search, has, expand, docText, lawFind, lawCard, lawCited, slots, SUM, PLANS, price, fact, fits, factCard, sum, sumKind, fix, follow, howOf, brain, outCard, isOut, say, cnt, near, guess, SURE: nq => (nq >= 5 ? 0.72 : nq >= 3 ? 0.8 : 0.9) };
+  return { norm, tokens, stem, index, search, has, expand, docText, lawFind, lawCard, lawCited, slots, SUM, PLANS, price, fact, fits, factCard, sum, sumKind, fix, follow, howOf, brain, outCard, isOut, say, arz, cnt, same, decide, DEC, topics, feats, slot, B64, SURE: nq => (nq >= 5 ? 0.72 : nq >= 3 ? 0.8 : 0.9) };
 })();

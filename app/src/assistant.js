@@ -70,7 +70,7 @@ async function asIntent(q) {
   // my leave balance
   // (a question about a kind of leave in the Labor Law — marriage, sick, maternity… — goes to the law, not to my balance)
   const mine = /(رصيد|باقي|متبقي|اجازتي|عندي|(^| )لي |balance|left|my |how many)/.test(n + ' ') && !/(يوافق|يعتمد|موظف|موظفين|فريق)/.test(n);
-  if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
+  if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|استقل|يروح|عادي|اشتغل|يحق|يجوز|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
     const b = await leaveBalance();   // the same figure «طلباتي» shows
     return asCard({ text: aF("رصيد إجازتك السنوية المتبقي: {0} يوم، واستحقاقك في السنة: {1} يوم.", "Your remaining annual leave is {0} days; you earn {1} days a year.", b.left, b.ent), go: '#/requests', goLabel: aW('اطلب إجازة', 'Request leave'), act: 'req:leave' });
   }
@@ -80,7 +80,7 @@ async function asIntent(q) {
     return asCard({ text: aF("أفتح لك نموذج «{0}» الآن، أكمل البيانات واضغط إرسال، ويذهب للاعتماد حسب مسار منشأتك.", "Opening the «{0}» form: fill it in and press Send; it goes for approval along your company's route.", KIND[k[0]] || k[0]), act: 'req:' + k[0] + (sub ? ':' + sub : ''), auto: true });
   } }
   // where is my request
-  if (emp && /(طلبي|طلباتي|وين وصل|حاله طلب|my request|request status)/.test(n)) {
+  if (emp && /((^| )(طلبي|طلباتي)( |$)|وين وصل|حاله طلب|my request|request status)/.test(n)) {
     const rs = await db.get('requests', { employee_id: 'eq.' + S.emp, select: 'kind,status,route,step,created_at', order: 'created_at.desc', limit: 3 });
     if (!rs.length) return asCard({ text: aW('ليس لديك طلبات بعد.', 'You have no requests yet.'), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
     return asCard({ text: aW('آخر طلباتك:', 'Your latest requests:'), list: rs.map(r => `${tr(KIND[r.kind] || r.kind)} · ${tr((STATUS[r.status] || [r.status])[0])}${r.status === 'pending' && r.route ? ' · ' + aW('عند', 'with') + ' ' + tr(STEP[r.route[r.step]] || '') : ''} · ${saT(r.created_at).slice(0, 10)}`), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
@@ -364,12 +364,13 @@ function asRoute(q) {
   const n = AE.norm(q); if (typeof AKR === 'undefined') return null;
   const all = AKR.filter(([p]) => AE.fits(p, n)).map(x => x[1]); if (!all.length) return null;
   const h = asOkRoute(all[0]) ? all[0] : all.find(asOkRoute);
-  if (!h) return asClosed(all[0], (asScreen(all[0]) || { t: '' }).t || '');
+  const mark = (c, r) => { if (c) c.rt = 'route:' + r.split('?')[0]; return c; };   // which topic this is, for the second reader
+  if (!h) return mark(asClosed(all[0], (asScreen(all[0]) || { t: '' }).t || ''), all[0]);
   const g = AE.search(asIndex(), q, 8).find(x => x.d.c === 'u' && x.d.go === h && x.cov >= 0.75);
-  if (g) return asCard({ title: g.d.tt, steps: g.d.steps, acts: asActs(h, q), go: h, goLabel: aW('افتح الصفحة', 'Open the page') });
-  return asScreenCard(h, q);
+  if (g) return mark(asCard({ title: g.d.tt, steps: g.d.steps, acts: asActs(h, q), go: h, goLabel: aW('افتح الصفحة', 'Open the page') }), h);
+  return mark(asScreenCard(h, q), h);
 }
-const AS_HOW = /((?:^| )و?كيف|(?:^| )و?وين|اغير|احدد|اضيف|اضافه|اسوي|اسجل|تسجيل|انشئ|اطبع|طباعه|اصدر|اصدار|استورد|استيراد|اضبط|اعدل|احذف|اعتمد|اجهز|افتح|اربط|ربط|جديد|جديده|في النظام|في وعد|how (do|to|can)|add|create|make|print|import|set up|edit|where (do|can|is the))/, AS_SUM = /(نحسب|اعترض|احسب|تحسب|تنحسب|يحسب|ينحسب|حساب|calculat|اتظلم|يجوز|يحق|هل )/;
+const AS_HOW = /((?:^| )و?كيف|(?:^| )و?وين|اغير|احدد|اضيف|اضافه|اسوي|اسجل|تسجيل|انشئ|اطبع|طباعه|اصدر|اصدار|استورد|استيراد|اضبط|اعدل|احذف|اعتمد|اجهز|افتح|اربط|ربط|جديد|جديده|في النظام|في وعد|how (do|to|can)|add|create|make|print|import|set up|edit|where (do|can|is the))/, AS_SUM = /(نحسب|اعترض|احسب|تحسب|تنحسب|يحسب|ينحسب|(?:^| )حساب |calculat|اتظلم|يجوز|يحق|هل )/;
 function asSearch(q) {
   const n = AE.norm(q), how = AS_HOW.test(n), law = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n);
   const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1, l: law ? 1.7 : how ? 0.5 : 0.9, k: how ? 0.8 : 1.15 };
@@ -467,40 +468,58 @@ function asOtherCo(q) {
 // what is asked about this company or this person now, before the general texts: a balance, today, this month, «عندنا»
 const AS_OWN = /(رصيد|باقي لي|باقي من|كم باقي|وين وصل|عندي كم|كم عندي|هالشهر|هذا الشهر|هالربع|هذا الربع|هالسنه|هذه السنه|today|this month|this quarter|our |we owe|do (we|i) have|كم (عدد |واحد )?(ال)?(موظف|عامل|عمال|شخص|فاتوره|مشروع|قضيه|تذكره))/;
 const AS_NEAR = /((?:غايب|غاب|غياب|حاضر|حضور|متاخر|تاخر|مجاز|اجازه|مبيعات|بعنا|مصروف|داوم).*(?:اليوم|الحين|الان)|عندنا|لدينا|علينا|شركتنا)/, AS_ASK = /(مين|تقويم|اشوف|يوافق|يعتمد|اعرف|كم|مده|(?:^| )متي|هل|ليش|شروط|نظام|ماده|حساب|احسب|ايش|وش|what|how long|how much|rules?)/;
-// as typed first; with its typing mistakes corrected only when nothing answers it as typed
-async function asAnswer(q0) {
-  if (XL !== 'ur') q0 = AE.say(q0);
-  const a = await asAnswer1(q0); if (!a.out) return a;
-  if (AE.isOut(AE.norm(q0))) { asMiss(q0); return a; }
-  const x = AE.fix(asIndex().docs, q0); if (x !== q0) { const b = await asAnswer1(x); if (!b.out) return b; }
-  // then the nearest question he is known to answer, or which of the nearest is meant
-  const list = AS.ask || (AS.ask = (typeof AKQ !== 'undefined' ? AKQ : []).filter(e => e[0] !== 'w')), g = AE.guess(list, x);
-  if (g && g.q) { const b = await asAnswer1(g.q); if (!b.out) return b; }
-  asMiss(q0);
-  return g && g.opts && LANG !== 'en' ? asCard({ ask: 'which', text: aW('هل تقصد واحدا من هذه؟', 'Did you mean one of these?'), opts: g.opts }) : a;
+// a topic by its name (kb/rasheed.py): from a button of «which one do you mean?», or when the second reader is sure
+const asFact = id => asIndex().docs.find(d => d.c === 'k' && 'fact:' + d.i === id);
+// a button shows the topic's real title: the screen's name, or the guide's heading with the guide's name before it
+function asTitle(id) {
+  if (id.startsWith('route:')) { const h = id.slice(6), N = AS.ix && AS.ix.names || (asIndex().names = new Map(navItems().filter(i => i.h).map(i => [i.h.split('?')[0], i.t]).reverse())), sc = asScreen(h); return sc ? aT(sc.t) : N.has(h) ? tr(N.get(h)) : ''; }
+  const d = asFact(id); if (!d) return id === 'price:all' ? aW('أسعار وعد وباقاته', 'Waad\'s prices and plans') : AKM.q[id] || '';
+  const t = aT(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1];
+}
+async function asTopic(id) {
+  const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
+  if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
+  const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
+  return AKM.q[id] ? asAnswer1(AKM.q[id]) : null;
+}
+// the patterns answer; the second reader (AE.topics) agrees, doubts (then the person chooses) or finds the topic the patterns missed
+async function asAnswer(q0, id) {
+  try {
+    if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
+    if (XL !== 'ur') q0 = AE.say(q0);
+    let a = await asAnswer1(q0); const E = asE(), out = () => { asMiss(q0); return asOwn(AE.outCard(E)); };
+    if (AE.isOut(AE.norm(q0))) return out();
+    if (!a) { const x = AE.arz(asIndex().docs, q0); if (x !== q0) { q0 = x; a = await asAnswer1(x); } }   // Arabic in Latin letters
+    if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
+    const mine = a && a.data && !a.turn;   // a figure or a service (asIntent): the second reader may hear a rule or a screen instead
+    if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   // a sum, a figure of the company, a service, an article by its number, a follow-up
+    const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && !S.emp)), k = AE.decide(AKM, r, h);
+    if (k && k.id) return a && k.id === r ? a : await asTopic(k.id) || a;
+    const ask = k ? k.ask.filter(asTitle) : [];
+    if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
+    if (ask.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: ask.map(t => ({ t: asTitle(t), id: t })) });
+    if (ask.length) return a || await asTopic(ask[0]);
+    return (a ? null : asSearch(q0)) || out();
+  } catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
 async function asAnswer1(q0) {
-  try {
     const oc = asOtherCo(q0); if (oc) return oc;
     const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
     // a question in English that the texts answer as it is needs no bridge
     const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
     const br = own ? '' : asBridge(q0), f = br ? { q: br } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
-    const data = async () => { const r = await asIntent(q); if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
+    const data = async () => { const r = await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
     if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
     const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n)) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
     // a service to open («ابي سلفه»), an employee to add, a page to open; then a figure of this company; then the texts
     const svc = (S.emp && AS_WANT.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
     if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || ((AS_OWN.test(n) || (!ft && AS_NEAR.test(n))) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
-    if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); return r; } }
+    if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); r.turn = q !== q0 && !br; return r; } }
     const b = AE.brain(docs, q, E, C, f);
-    if (b) return asOwn(b);
-    let r = await data() || asRoute(q);
-    for (const a of (r ? [] : f.alt || [])) { const n2 = AE.norm(a), x = AS_HOW.test(n2) ? asRoute(a) || AE.brain(docs, a, E, C, null) : AE.brain(docs, a, E, C, null) || asRoute(a); if (x && !x.out) { AS.ctx = Object.assign({}, C, { q: a, n: n2 }); return x.title || x.text ? asOwn(x) : x; } }
-    r = r || asSearch(q);
-    if (r) { if (!AS.ctx || AS.ctx.q !== q) keep({ how: AE.howOf(n) }); return r; }
-    return asOwn(AE.outCard(E, AE.search(ix, q, 8).filter(h => h.cov >= 0.45 && h.d.c !== 'x').slice(0, 3).map(h => aT(h.d.tt))));
-  } catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
+    if (b) { if (b.out) return null; const c = asOwn(b); c.turn = q !== q0 && !br; return c; }
+    const r = await data() || asRoute(q); if (r) { if (!AS.ctx || AS.ctx.q !== q) keep({ how: AE.howOf(n) }); if (r.rt) r.turn = q !== q0 && !br; return r; }
+    for (const a of f.alt || []) { const n2 = AE.norm(a), x = AS_HOW.test(n2) ? asRoute(a) || AE.brain(docs, a, E, C, null) : AE.brain(docs, a, E, C, null) || asRoute(a); if (x && !x.out) { AS.ctx = Object.assign({}, C, { q: a, n: n2 }); const c = x.rt ? x : asOwn(x); c.turn = true; return c; } }
+    return null;
 }
 
 function asSuggestions() {
@@ -529,7 +548,7 @@ function asMsgHtml(m) {
     ${a.lawx ? `<details class="aslawx"><summary>${esc(aW('نص ' + a.lawx.tt[0] + ' من نظام العمل', a.lawx.tt[1] + ' (official text, Arabic)'))}</summary><p class="aslaw" dir="rtl" lang="ar">${esc(a.lawx.tx)}</p></details>` : ''}
     ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
-    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
+    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => `<button type="button" class="chip" data-q="${esc(r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
     ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}</div></div>`;
 }
 async function asDo(act, d) {
@@ -552,7 +571,7 @@ async function asDo(act, d) {
   }
 }
 function assistantOpen() {
-  Promise.all([needChunk('akb'), typeof XL !== 'undefined' && XL ? needChunk('akx_' + XL) : null]).then(() => { AS.ix = null; AS.ask = null; }).catch(() => {});   // the knowledge centre and the Labor Law, loaded the first time Rasheed opens
+  Promise.all([needChunk('akb'), typeof XL !== 'undefined' && XL ? needChunk('akx_' + XL) : null]).then(() => { AS.ix = null; }).catch(() => {});   // the knowledge centre and the Labor Law, loaded the first time Rasheed opens
   if (!AS.log.length) {
     const h = typeof helpFor === 'function' ? helpFor(location.hash) : null;
     const fn = S.myEmp && S.myEmp.full_name ? S.myEmp.full_name.split(' ')[0] + '، ' : '', fne = S.myEmp && (S.myEmp.full_name_en || '').split(' ')[0];
@@ -568,11 +587,11 @@ function assistantOpen() {
   const log = $('#aslog', d), q = $('#asq', d);
   const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); log.scrollTop = log.scrollHeight; };
   let autoT = 0;   // a pending «open it for you» is dropped when the person asks something else
-  const ask = async text => { text = String(text || '').trim(); if (!text) return; clearTimeout(autoT); AS.log.push({ me: 1, q: text }); AS.log.push({ a: asCard({ text: '…' }) }); draw();
-    const a = await asAnswer(text); AS.log[AS.log.length - 1] = { a }; if (AS.log.length > 40) AS.log = AS.log.slice(-40); draw();
+  const ask = async (text, id) => { text = String(text || '').trim(); if (!text) return; clearTimeout(autoT); AS.log.push({ me: 1, q: text }); AS.log.push({ a: asCard({ text: '…' }) }); draw();
+    const a = await asAnswer(text, id); AS.log[AS.log.length - 1] = { a }; if (AS.log.length > 40) AS.log = AS.log.slice(-40); draw();
     if (a.auto && (a.act || a.go)) autoT = setTimeout(() => { if (!d.open) return; if (a.act) asDo(a.act, d); else { d.close(); location.hash = a.go; } }, 900); };
   $('#mform', d).onsubmit = ev => { ev.preventDefault(); const v = q.value; q.value = ''; ask(v); };
-  d.addEventListener('click', ev => { const c = ev.target.closest('[data-q]'); if (c) { ev.preventDefault(); ask(c.dataset.q); return; }
+  d.addEventListener('click', ev => { const c = ev.target.closest('[data-q]'); if (c) { ev.preventDefault(); ask(c.dataset.q, c.dataset.t); return; }
     const a = ev.target.closest('[data-act]'); if (a) { ev.preventDefault(); asDo(a.dataset.act, d); return; }
     if (ev.target.closest('#asmiss')) { ev.preventDefault(); asMisses(); return; }
     if (ev.target.closest('[data-go],#ashelp')) d.close(); });

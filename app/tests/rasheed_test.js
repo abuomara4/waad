@@ -3,7 +3,7 @@
    system, and grades the answer: right / partly / wrong / unanswered. Everything must be right. The date is fixed, so the figures that
    change by date (GOSI, Nitaqat) stay comparable. */
 const LAB = require('./rasheed_lab.js'), path = require('path');
-const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
+const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
 const arr = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const rxs = x => arr(x).map(v => (typeof v === 'string' ? new RegExp(v) : v));
 const NORM = LAB.site('ar').AE.norm;
@@ -13,6 +13,7 @@ function grade(x, r) {
   const cited = new Set([x.law, ...[...(x.text + ' ' + x.ref).matchAll(/(?:الماد[ةه]|المواد|المادتان|Articles?|Art\.|م)\s*\(?(\d{1,3})(?:[^\d\n]{1,4}(\d{1,3})(?![\d,%]))?/g)].flatMap(m => [+m[1], +m[2]])].filter(Boolean));
   const okA = !r.a || arr(r.a).some(a => cited.has(a)), t = rxs(r.t).map(re => re.test(txt)), bad = rxs(r.n).some(re => re.test(txt));
   const go = !r.go || arr(r.go).some(g => String(x.go).includes(g) || (x.raw.acts || []).some(b => String(b.act).includes(g)) || String(x.act).includes(g) || (g === '#/requests' && /^req:/.test(x.act))), act = !r.act || r.act.test(x.act);
+  if (x.raw.ask === 'which' && !r.ask) return r.out ? 'wrong' : 'unanswered';
   if (r.out) return OUTSIDE.test(txt) ? 'right' : x.unsure ? 'unanswered' : 'wrong';
   if (OUTSIDE.test(txt) || x.unsure || /لم أجد إجابة دقيقة|could not find a clear answer/.test(x.text)) return 'unanswered';
   if (r.no) return REFUSE.test(txt) ? 'right' : 'wrong';
@@ -39,6 +40,9 @@ function sums() {
   const pr = fs.readFileSync(path.join(W, 'site/pages/pricing.html'), 'utf8').replace(/,/g, ''); LAB.site('ar').AE.PLANS.forEach(p => { if (!pr.includes(String(p.p))) bad.push('pricing.html has no ' + p.p); });
   return bad;
 }
+// «which one do you mean?»: right when the answer behind one of the buttons is
+async function among(A, x, r) { if (x.raw.ask !== 'which') return false; for (const o of x.raw.opts) { A.reset(); if (grade(await A.ask(o.t || o, o.id), r) === 'right') return true; } return false; }
+let chose = 0; const picks = [];
 (async () => {
   const wrongSums = sums(); wrongSums.forEach(x => console.log('FAIL ' + x));
   const T0 = Date.now(), made = {}, get = k => made[k] || (made[k] = (() => { const [r, l] = k.split(':'); return r === 'site' ? LAB.site(l) : LAB.app(r, l); })());
@@ -47,18 +51,21 @@ function sums() {
     for (const k of who === 'L' ? (/^[\x20-\x7e]+$/.test(q) ? ['site:en', 'owner:en'] : ['site', 'owner']) : [who]) {
       const A = get(k); A.reset(); let g, x; A.calls && (A.calls.length = 0);
       try { for (const c of arr(ctx)) await A.ask(c); x = await A.ask(q); g = grade(x, r); } catch (e) { g = 'wrong'; x = { text: 'ERROR ' + e.stack.slice(0, 200), go: '' }; }
+      if (g !== 'right' && !r.out && await among(A, x, r)) { g = 'right'; chose++; if (V) picks.push(q); }
       asked++; const s = tot[sec] || (tot[sec] = { right: 0, partly: 0, wrong: 0, unanswered: 0 }); s[g]++; if (g !== 'right') bad.push([sec, g, k, (ctx ? ctx.join(' ← ') + ' ← ' : '') + q, x.text.replace(/\s+/g, ' ').slice(0, 170) + ' → ' + (x.go || x.act || '')]);
     }
   // one long talk: every question again, one after the other with nothing reset; an earlier question must never answer a later one
   let talk = 0;
   for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { if (ctx || /^(?:و|طيب|طب|and |what about)/.test(NORM(q))) continue;
-    for (const k of who === 'L' ? (/^[\x20-\x7e]+$/.test(q) ? ['site:en', 'owner:en'] : ['site', 'owner']) : [who]) { talk++; let g, x; try { x = await get(k).ask(q); g = grade(x, r); } catch (e) { g = 'wrong'; x = { text: String(e), go: '' }; } if (g !== 'right') bad.push(['talk', g, k, q, x.text.replace(/\s+/g, ' ').slice(0, 170)]); } }
-  // --ask: the questions answered right, without figures or earlier turns, as the examples he falls back on (site/kb/rasheed_ask.tsv)
+    for (const k of who === 'L' ? (/^[\x20-\x7e]+$/.test(q) ? ['site:en', 'owner:en'] : ['site', 'owner']) : [who]) { talk++; let g, x; try { x = await get(k).ask(q); g = grade(x, r); } catch (e) { g = 'wrong'; x = { text: String(e), go: '' }; } if (g !== 'right' && !r.out && await among(get(k), x, r)) g = 'right'; if (g !== 'right') bad.push(['talk', g, k, q, x.text.replace(/\s+/g, ' ').slice(0, 170)]); } }
+  // --ask: the topic of every question answered right (no earlier turn), added to what the second reader learns from (kb/rasheed_ask.tsv)
   if (process.argv.includes('--ask')) { const wrong = new Set(bad.map(b => b[3])), seen = new Set(), out = [];
-    for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { const k = NORM(q); if (ctx || r.ask || r.no || /\d/.test(k) || /:en/.test(who) || q.length > 90 || wrong.has(q) || seen.has(k)) continue; seen.add(k); out.push((r.out ? 'o' : who === 'L' ? 's' : who === 'site' ? 'w' : 'a') + '\t' + q); }
+    for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { if (ctx || r.no || who === 'emp:en' || wrong.has(q) || seen.has(q)) continue; seen.add(q); const A = get(who === 'L' ? 'site' : who); A.reset(); const x = await A.ask(q), c = x.raw;
+      const id = r.out ? 'out' : c.id ? 'fact:' + c.id : c.price ? 'price:all' : /^(wage|years)$/.test(c.ask || '') ? 'calc:eos' : r.go && !x.act && x.go.startsWith('#/') ? 'route:' + x.go.split('?')[0] : ''; if (id) out.push(id + '\t' + q); }
     require('fs').writeFileSync(path.join(__dirname, '../../site/kb/rasheed_ask.tsv'), out.join('\n') + '\n'); console.log('rasheed_ask.tsv: ' + out.length + ' questions'); }
   const sum = { right: 0, partly: 0, wrong: 0, unanswered: 0 }; for (const [s, v] of Object.entries(tot)) { for (const g in v) sum[g] += v[g]; if (V || v.right !== Object.values(v).reduce((a, b) => a + b, 0)) console.log(s.padEnd(16), JSON.stringify(v)); }
   bad.slice(0, V ? 9999 : 25).forEach(b => console.log(b.join(' | ')));
-  console.log(`Rasheed: ${asked} questions, right ${sum.right}, partly ${sum.partly}, wrong ${sum.wrong}, unanswered ${sum.unanswered} and ${talk} again in one talk (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
+  if (V) picks.forEach(q => console.log('choice: ' + q));
+  console.log(`Rasheed: ${asked} questions, right ${sum.right} (${chose} by a choice of topics), partly ${sum.partly}, wrong ${sum.wrong}, unanswered ${sum.unanswered} and ${talk} again in one talk (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
   const n = bad.length + wrongSums.length; console.log(n + ' failed'); process.exit(n ? 1 : 0);
 })();

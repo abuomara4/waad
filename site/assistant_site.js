@@ -12,19 +12,32 @@
   var SAR = function (n) { return '\u2066\u20C1 ' + Number(n).toLocaleString('en') + '\u2069'; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var docs = (window.AKB || []).map(function (d) { var x = AE.docText(d); return Object.assign({}, d, { tt: d.t, xx: x, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: x[0] + ' ' + x[1] }); });
-  var ASK = (window.AKQ || []).filter(function (e) { return e[0] !== 'a'; });
+  var M = window.AKM;
   var ix = AE.index(docs), log = [];
   // the engine's helpers in this page's language: W a pair, T a text, F a sentence with figures, M an amount
   var E = { W: W, T: T, SAR: SAR, day: new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), M: function (v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
     F: function (ar, e) { var v = [].slice.call(arguments, 2); return AE.cnt((en() ? e : ar).replace(/\{(\d)\}/g, function (_, i) { return v[+i]; }), en()); } };
   var C = {};   // the thread of the talk: a follow-up question is completed from the one before
-  // as typed first; with its typing mistakes corrected only when nothing answers it as typed
-  function answer(q0) {
-    q0 = AE.say(q0);
-    var a = answer1(q0), x, b, g; if (!a.out || AE.isOut(AE.norm(q0))) return a;
-    if ((x = AE.fix(docs, q0)) !== q0 && !(b = answer1(x)).out) return b;
-    if ((g = AE.guess(ASK, x)) && g.q && !(b = answer1(g.q)).out) return b;
-    return g && g.opts && !en() ? { ask: 'which', text: W('هل تقصد واحدا من هذه؟', 'Did you mean one of these?'), opts: g.opts } : a;
+  // a topic by its name (kb/rasheed.py): from a button of «which one do you mean?», or when the second reader is sure
+  var TOPIC = {}; docs.forEach(function (d) { if (d.c === 'k') TOPIC['fact:' + d.i] = d; });
+  // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
+  function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
+  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
+  function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
+  function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
+  // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
+  function answer(q0, id) {
+    if (id && (TOPIC[id] || M.q[id])) return byTopic(id);
+    q0 = AE.say(q0); var n0 = AE.norm(q0), a = answer1(q0), x, b, h, k;
+    if (AE.isOut(n0)) return out();
+    if (!a && (x = AE.arz(docs, q0)) !== q0) { q0 = x; a = answer1(x); }   // Arabic in Latin letters
+    if (!a && (x = AE.fix(docs, q0)) !== q0) a = answer1(x);
+    if (a && (a.turn || !a.id)) return a;   // a sum, a price, an article by its number, a follow-up
+    h = AE.topics(M, q0); k = AE.decide(M, a ? 'fact:' + a.id : '', h);
+    if (k && k.id) return a && k.id === 'fact:' + a.id ? a : byTopic(k.id) || a;
+    if (k && k.ask.length > 1) return { ask: 'which', text: W('تقصد أي واحد؟', 'Which one do you mean?'), opts: k.ask.map(function (i) { return { t: title(i), id: i }; }) };
+    if (k && k.ask.length === 1) return a || byTopic(k.ask[0]);
+    return (a ? null : found(q0)) || out(h.filter(function (y) { return !/^out/.test(y.id) && y.s > 0.1; }).slice(0, 3).map(function (y) { return title(y.id); }));
   }
   function answer1(q0) {
     var n0 = AE.norm(q0);
@@ -35,11 +48,16 @@
     if (/^(كم )?(مده )?(ال)?تجربه( كم( مدتها| يوم)?)?$/.test(n)) return { ask: 'which', text: W('أي تجربة تقصد؟', 'Which one do you mean?'), opts: [W('التجربة المجانية لوعد', 'Waad free trial'), W('فترة تجربة الموظف في نظام العمل', 'Probation period in the Labor Law')] };
     var b = AE.brain(docs, q, E, C, f);
     if (!b) (f.alt || []).some(function (a) { b = AE.brain(docs, a, E, C, null); if (b && b.out) b = null; return b; });
-    if (b) { if (b.out) { b.link = 'contact.html#contact'; b.linkLabel = W('تواصل معنا', 'Contact us'); } else if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
+    if (b && b.out) return null;
+    if (b) { b.turn = q !== q0 || !!f.calc; return done(b); }
+    return null;
+  }
+  // the site's other texts (guides, policies, glossary, pages), only when most of the question is in one of them
+  function found(q) {
+    var n = AE.norm(q);
     var lawq = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n), nq = AE.tokens(q).length;
     var h = AE.search(ix, q, 10).map(function (x) { return { d: x.d, cov: x.cov, s: x.s * (x.d.c === 'l' ? (lawq ? 1.7 : 0.9) : x.d.c === 'k' ? 1.15 : 1) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 6);
-    var near = h.filter(function (x) { return x.cov >= 0.45; }).slice(0, 3).map(function (x) { return T(x.d.tt); });
-    if (!h.length || h[0].s < 1.2 || h[0].cov < AE.SURE(nq)) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
+    if (!h.length || h[0].s < 1.2 || h[0].cov < AE.SURE(nq)) return null;
     C.fam = ''; C.calc = null; C.q = q;
     var d = h[0].d, rel = h.slice(1).filter(function (x) { return x.s > h[0].s * 0.45 && T(x.d.tt) !== T(d.tt); }).slice(0, 3).map(function (x) { return T(x.d.tt); });
     if (d.c === 'l') { var c = AE.lawCard(d, W); if (!c.rel) c.rel = rel; return c; }
@@ -54,16 +72,16 @@
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
       (a.lawx ? '<details class="aslawx"><summary>' + esc(W('نص ' + a.lawx.tt[0] + ' من نظام العمل', 'Labor Law, ' + a.lawx.tt[1].replace('Labor Law, ', '') + ' (official text, Arabic)')) + '</summary><p class="aslaw" dir="rtl" lang="ar">' + esc(a.lawx.tx) + '</p></details>' : '') +
       (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(url(a.link)) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
-      (a.opts && a.opts.length ? '<div class="asr">' + a.opts.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') +
+      (a.opts && a.opts.length ? '<div class="asr">' + a.opts.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r.t || r) + '"' + (r.id ? ' data-t="' + esc(r.id) + '"' : '') + '>' + esc(r.t || r) + '</button>'; }).join('') + '</div>' : '') +
       (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
   }
-  window.__asAnswer = answer; window.__asReset = function () { C = {}; };   // the tests ask here (app/tests/rasheed_test.js)
+  window.__asAnswer = answer; window.__asPatterns = answer1; window.__asReset = function () { C = {}; };   // the tests ask here (app/tests/rasheed_test.js)
   window.waadAssistant = function () {
     var p = document.getElementById('aspanel');
     if (!p) {
       p = document.createElement('div'); p.id = 'aspanel'; p.className = 'aspanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', W('رشيد · مساعد وعد', 'Rasheed · Waad assistant'));
       document.body.appendChild(p);
-      p.addEventListener('click', function (e) { var c = e.target.closest('[data-q]'); if (c) { e.preventDefault(); ask(c.dataset.q); } if (e.target.closest('#asx')) close(); });
+      p.addEventListener('click', function (e) { var c = e.target.closest('[data-q]'); if (c) { e.preventDefault(); ask(c.dataset.q, c.dataset.t); } if (e.target.closest('#asx')) close(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && p.classList.contains('on')) close(); });
     }
     var sug = [W('كم السعر؟', 'How much is it?'), W('عندي 40 موظف، كم أدفع؟', 'I have 40 employees, what do I pay?'), W('اطلب تجربة', 'Request a trial'), W('هل يرسل وعد الملفات إلى مدد؟', 'Does Waad send files to Mudad?'), W('مدة الإجازة السنوية', 'Annual leave length'), W('أين تُخزن بياناتي؟', 'Where is my data stored?')];
@@ -75,7 +93,7 @@
     var lg = p.querySelector('#aslog'), q = p.querySelector('#asq');
     var draw = function () { lg.innerHTML = log.map(msg).join(''); lg.scrollTop = lg.scrollHeight; };
     window.__asAsk = ask;
-    function ask(t) { t = String(t || '').trim(); if (!t) return; log.push({ me: 1, q: t }); log.push({ a: answer(t) }); if (log.length > 40) log = log.slice(-40); draw(); }
+    function ask(t, id) { t = String(t || '').trim(); if (!t) return; log.push({ me: 1, q: t }); log.push({ a: answer(t, id) }); if (log.length > 40) log = log.slice(-40); draw(); }
     p.querySelector('#asf').onsubmit = function (e) { e.preventDefault(); var v = q.value; q.value = ''; ask(v); };
     function close() { p.classList.remove('on'); var b = document.getElementById('asbtn'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } }
     draw(); p.classList.add('on'); var b = document.getElementById('asbtn'); if (b) b.setAttribute('aria-expanded', 'true');
