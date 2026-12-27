@@ -37,7 +37,7 @@ GROUPS = [
   ('مقيم', 'Muqeem', 'منصة خدمات الإقامات والتأشيرات لغير السعوديين.', 'The platform for iqama and visa services for non-Saudis.'),
   ('التأمينات الاجتماعية', 'GOSI', 'المؤسسة العامة للتأمينات الاجتماعية: المعاشات والأخطار المهنية وساند.', 'The General Organization for Social Insurance: pensions, occupational hazards and SANED.'),
   ('ساند', 'SANED', 'التأمين ضد التعطل عن العمل للسعوديين: 0.75% من الموظف و0.75% من صاحب العمل.', 'Unemployment insurance for Saudis: 0.75% from the employee and 0.75% from the employer.'),
-  ('الأجر الخاضع للاشتراك', 'Contribution wage', 'الأساسي مع السكن بين 1,500 و45,000 ريال شهريا.', 'Basic plus housing, between SAR 1,500 and 45,000 a month.'),
+  ('الأجر الخاضع للاشتراك', 'Contribution wage', 'الأساسي مع السكن، بحد أعلى 45,000 ريال شهريا وحد أدنى 1,500 ريال للسعودي.', 'Basic plus housing, up to SAR 45,000 a month and at least SAR 1,500 for a Saudi.'),
   ('نطاقات', 'Nitaqat', 'برنامج يصنف المنشآت حسب نسبة التوطين مقارنة بنشاطها وحجمها.', 'A programme ranking companies by Saudization for their activity and size.'),
   ('التوطين', 'Saudization', 'نسبة الموظفين السعوديين في المنشأة.', 'The share of Saudi staff.'),
   ('الإقامة', 'Iqama', 'وثيقة إقامة العامل غير السعودي في المملكة.', 'A non-Saudi worker\'s residence permit.'),

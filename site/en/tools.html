@@ -379,7 +379,7 @@ video{-webkit-touch-callout:none}
       </form>
       <form class="card tool" hidden id="tgosi" onsubmit="return false">
         <h3><span class="ar">اشتراكات التأمينات وتكلفة الموظف</span><span class="en">GOSI and the employee's cost</span></h3>
-        <p class="small"><span class="ar">الأجر الخاضع = الأساسي + السكن، بين 1,500 و45,000</span><span class="en">Contribution wage = basic + housing, between 1,500 and 45,000</span></p>
+        <p class="small"><span class="ar">الأجر الخاضع = الأساسي + السكن، حتى 45,000، ولا يقل عن 1,500 للسعودي</span><span class="en">Contribution wage = basic + housing, up to 45,000 and no less than 1,500 for a Saudi</span></p>
         <label><span class="ar">الراتب الأساسي</span><span class="en">Basic salary</span><input type="number" name="basic" min="0" step="0.01" value="8000"></label>
         <label><span class="ar">بدل السكن</span><span class="en">Housing allowance</span><input type="number" name="housing" min="0" step="0.01" value="2000"></label>
         <label><span class="ar">البدلات الأخرى</span><span class="en">Other allowances</span><input type="number" name="other" min="0" step="0.01" value="800"></label>
@@ -715,7 +715,7 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
   // GOSI pension share: 9%; for those first registered from July 2024 it rises 0.5 each July 2025–2028 (same as Waad)
   var annuity = function (first) { var isNew = first && new Date(first) >= new Date('2024-07-03'), now = new Date();
     return !isNew ? 9 : 9 + 0.5 * ['2025-07-01', '2026-07-01', '2027-07-01', '2028-07-01'].filter(function (d) { return now >= new Date(d); }).length; };
-  var gosi = function (b, h, sa, first) { var base = Math.min(Math.max(b + h, 1500), 45000), an = annuity(first);
+  var gosi = function (b, h, sa, first) { var base = Math.min(Math.max(b + h, +sa ? 1500 : 400), 45000), an = annuity(first);
     return { base: base, emp: sa ? base * (an + 0.75) / 100 : 0, er: base * (sa ? an + 0.75 + 2 : 2) / 100, er_rate: sa ? an + 2.75 : 2, emp_rate: sa ? an + 0.75 : 0 }; };
   // completed calendar (Gregorian) years from s to the day after e, then the part of the current year in proportion to its days
   // (Art. 84; Art. 10 lets the contract choose the Gregorian calendar, as Waad's contracts do by default)

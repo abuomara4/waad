@@ -366,7 +366,7 @@ video{-webkit-touch-callout:none}
   // GOSI pension share: 9%; for those first registered from July 2024 it rises 0.5 each July 2025–2028 (same as Waad)
   var annuity = function (first) { var isNew = first && new Date(first) >= new Date('2024-07-03'), now = new Date();
     return !isNew ? 9 : 9 + 0.5 * ['2025-07-01', '2026-07-01', '2027-07-01', '2028-07-01'].filter(function (d) { return now >= new Date(d); }).length; };
-  var gosi = function (b, h, sa, first) { var base = Math.min(Math.max(b + h, 1500), 45000), an = annuity(first);
+  var gosi = function (b, h, sa, first) { var base = Math.min(Math.max(b + h, +sa ? 1500 : 400), 45000), an = annuity(first);
     return { base: base, emp: sa ? base * (an + 0.75) / 100 : 0, er: base * (sa ? an + 0.75 + 2 : 2) / 100, er_rate: sa ? an + 2.75 : 2, emp_rate: sa ? an + 0.75 : 0 }; };
   // completed calendar (Gregorian) years from s to the day after e, then the part of the current year in proportion to its days
   // (Art. 84; Art. 10 lets the contract choose the Gregorian calendar, as Waad's contracts do by default)
