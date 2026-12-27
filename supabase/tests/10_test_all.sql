@@ -29642,6 +29642,9 @@ reset role; update public.work_tasks set created_at = now() - interval '3 days' 
 -- H1: the total an employee sees
 set role authenticated; select pg_temp.as85(22) \g /dev/null
 select t.ok((x->'dept'->>'pct')::int = 25 and not (x->'dept' ? 'n') and (x->>'pct')::int = 22, 'work (0385) review: with five others he sees the total of his department, rounded, and never how many they are', x::text) from public.mywork(:'r85', 'month') x;
+reset role; update public.work_task_people set pct = 100 where task_id = :'rk85' and employee_id = pg_temp.f85(22); set role authenticated; select pg_temp.as85(22) \g /dev/null
+select t.ok((public.mywork(:'r85', 'month')->'dept'->>'pct')::int = 25 and (public.mywork(:'r85', 'month')->>'pct')::int = 100, 'work (0385) second review: his own figure never moves the total he sees, so he cannot undo the rounding');
+reset role; update public.work_task_people set pct = 22 where task_id = :'rk85' and employee_id = pg_temp.f85(22); set role authenticated; select pg_temp.as85(22) \g /dev/null
 select t.err(format('select public.mywork(%L, %L)', :'r85', 'custom'), 'الفترة', 'work (0385) review: he chooses among the running periods only');
 select t.ok(not exists(select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'mywork' and pg_get_function_identity_arguments(oid) ~ 'date'), 'work (0385) review: and never the dates');
 select pg_temp.as85(21) \g /dev/null

@@ -320,7 +320,7 @@ begin
       from public.employees c join public.departments d on d.id = c.department_id join public.work_task_people p on p.employee_id = c.id join public.work_tasks k on k.id = p.task_id
      where c.company_id = p_company and c.department_id = e.department_id and c.id is distinct from d.head_id and c.hire_date <= t and (c.end_date is null or c.end_date >= sp[1])
        and p.created_at < t0 and k.created_at < t0 and case when k.day_on = t then k.day_status else k.status end <> 'cancelled' and k.from_day <= sp[2] and case when k.day_on = t then k.day_due else k.due_on end >= sp[1] group by 1)
-  select count(*) filter (where x.emp <> me) n, avg(x.pct) pct into dn from x;
+  select count(*) n, avg(x.pct) pct into dn from x where x.emp <> me;   -- his own figure stays out: by moving it day after day he could undo the rounding
   q := coalesce((select m.full_name from public.employees m where m.id = e.manager_id and m.id <> me and public.at_work(m.hire_date, m.end_date, t)),
     (select h.full_name from public.departments d join public.employees h on h.id = d.head_id and h.id <> me and public.at_work(h.hire_date, h.end_date, t) where d.id = e.department_id));
   return jsonb_build_object('today', t, 'to', q, 'pct', round(f.pct), 'n', f.n,
