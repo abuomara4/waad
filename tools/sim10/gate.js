@@ -7,7 +7,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const HTTP = +(process.env.HTTP || 54601), N = +(process.env.POOL || 10), ROOT = process.env.ROOT, STATIC = process.argv[2] || path.join(ROOT, 'app'), SITE = path.join(ROOT, 'site');
 const ID = /^[a-z_][a-z0-9_]*$/, OPS = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' }, refresh = new Map();
 let stats = {}, errs = {}, waits = [], fns = null, tcache = new Map(); const bad = (code, msg, st = 400) => Object.assign(new Error(msg), { code, st });
-const free = [], queue = []; let cpool = [];
+const free = [], queue = [];
 async function take() { if (free.length) return free.pop(); return new Promise((ok, no) => { const w = { ok, t: setTimeout(() => { queue.splice(queue.indexOf(w), 1); no(bad('PGRST003', 'Timed out acquiring connection from connection pool.', 504)); }, 10000) }; queue.push(w); }); }
 function give(c) { const w = queue.shift(); if (w) { clearTimeout(w.t); w.ok(c); } else free.push(c); }
 async function run(claims, sql, tag) {   // one round trip: the claims, the role and the query in a transaction
@@ -15,7 +15,7 @@ async function run(claims, sql, tag) {   // one round trip: the claims, the role
   try {
     const u = claims && claims.sub; const r = await c.query(`begin; select set_config('statement_timeout', '${u ? 8000 : 3000}', true), set_config('request.jwt.claim.sub', ${lit(u || '')}, true), set_config('request.jwt.claims', ${lit(claims ? JSON.stringify(claims) : '{}')}, true); set local role ${u ? 'authenticated' : 'anon'}; ${sql}; commit`);
     return r.length > 1 ? r[r.length - 1][0] : null;
-  } catch (e) { failed = e; if (c.dead) { cpool.push(open()); } else await c.query('rollback').catch(() => {}); throw e; }
+  } catch (e) { failed = e; if (!c.dead) await c.query('rollback').catch(() => {}); throw e; }
   finally { if (c.dead) { open().then(give); } else give(c); const t2 = process.hrtime.bigint(), ms = Number(t2 - t1) / 1e6, w = Number(t1 - t0) / 1e6; const s = (stats[tag] = stats[tag] || { t: [], w: 0, e: 0 }); s.t.push(ms); s.w += w; waits.push(w); if (failed) { s.e++; const k = tag + ' ' + failed.code + ' ' + String(failed.message).slice(0, 90); errs[k] = (errs[k] || 0) + 1; } }
 }
 const cond = (k, v) => { if (!ID.test(k)) throw bad('PGRST100', 'bad column ' + k); if (v.startsWith('not.')) return `not (${cond(k, v.slice(4))})`; const i = v.indexOf('.'), op = v.slice(0, i), x = v.slice(i + 1);

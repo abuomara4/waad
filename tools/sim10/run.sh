@@ -15,7 +15,8 @@ case "${1:?part}" in
  record) fresh; python3 "$T/crawl.py" --co "$TENC" --routes main --record --out record;;
  crawl) fresh; python3 "$T/crawl.py" --co "$BIG" --out crawl-desktop --record --shots; python3 "$T/crawl.py" --co "$BIG" --roles owner,hr,finance,manager,employee --phone --out crawl-phone; python3 "$T/crawl.py" --admin --out crawl-admin; python3 "$T/crawl.py" --admin --phone --out crawl-admin-phone; [ -n "${CHANGED:-}" ] && python3 "$T/crawl.py" --co c400,c309,c293,c210,c150,c100,c025 --roles owner,manager,employee --routes "$CHANGED" --out crawl-changed;;
  slow) bash "$T/snap.sh" restore "$SN" >/dev/null; q -f "$T/iso_light.sql"; node "$T/iso.js" --fns --own-only --par "${PAR:-2}" --out sweep --co "$TENC" --roles owner,hr,finance,manager,employee; node "$T/slow.js";;
- load) fresh; node "$T/load.js" "${2:-all}" ${LOAD:-}; python3 "$T/probe_money.py" > "$S10/logs/money-after-load.log" 2>&1; mv "$S10/out/money.json" "$S10/out/money-after-load.json"; tail -30 "$S10/logs/money-after-load.log";;
+ load) # each group starts from clean data: a payroll approved by one part must not be in the way of the next
+   for g in ${2:-rush,till,office,jobs monthend races}; do fresh; node "$T/load.js" "$g" ${LOAD:-}; [ "$g" = races ] || { MONEY_OUT="money-after-load-$g" python3 "$T/probe_money.py" > "$S10/logs/money-after-load-$g.log" 2>&1; tail -14 "$S10/logs/money-after-load-$g.log"; }; done;;
  site) fresh; python3 "$T/website.py";;
  summary) python3 "$T/summary.py";;
  small) bash "$T/snap.sh" restore empty off >/dev/null; python3 "$T/gen.py" c060 c008 && bash "$T/snap.sh" save small; export SN=small TENC=c060,c008 BIG=c060,c008; for p in money iso record slow site; do bash "$T/run.sh" $p || echo "FAILED $p"; done;;

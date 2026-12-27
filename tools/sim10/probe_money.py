@@ -69,7 +69,7 @@ def payroll(k, cid):
                     if ms <= d <= me and idx > 30 and d not in hol: sick += dr * (D('0.25') if idx <= 90 else 1)
                     d += dt.timedelta(1)
             sick = r2(sick); absent = late = 0; ot = Z; d = max(first, astart)
-            while d <= min(last, dt.date.today()):
+            while d <= min(last, YDAY):   # a payroll counts attendance up to yesterday
                 r = ros.get((i, d)); s = (sh.get(r['shift_id']) if r and not r['off'] else None) if r else sh.get(e['shift_id']) or dflt
                 work = s is not None and (r is not None or (d.weekday() + 1) % 7 in [int(x) for x in s['work_days']]); p = att[i].get(d)
                 onleave = any(a <= d <= z for _, a, z in lv[i])
@@ -174,10 +174,10 @@ _h = {}
 def has(f): _h.setdefault(f, one(f"select count(*) n from pg_proc where proname = '{f}' and pronamespace = 'public'::regnamespace") > 0); return _h[f]
 def col(t, c): return one(f"select count(*) n from pg_attribute where attrelid = 'public.{t}'::regclass and attname = '{c}'") > 0
 if __name__ == '__main__':
-    W = json.load(open(os.path.join(S10, 'world.json')))['companies']; ks = sys.argv[1:] or [c['k'] for c in W]; t0 = time.time()
+    YDAY = day(one('select riyadh_today() - 1 d')); W = json.load(open(os.path.join(S10, 'world.json')))['companies']; ks = sys.argv[1:] or [c['k'] for c in W]; t0 = time.time()
     for c in W:
         if c['k'] not in ks: continue
         t = time.time()
         for f in (payroll, books, eos, leaves): f(c['k'], c['id'])
         x = [r for r in res if r['co'] == c['k']]; print(c['k'], len(x), 'checks,', sum(not r['ok'] for r in x), 'differ', round(time.time() - t, 1), 's', flush=True)
-    json.dump(dict(part='money', checks=len(res), bad=[r for r in res if not r['ok']], all=res, secs=round(time.time() - t0, 1)), open(os.path.join(S10, 'out', 'money.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump(dict(part='money', checks=len(res), bad=[r for r in res if not r['ok']], all=res, secs=round(time.time() - t0, 1)), open(os.path.join(S10, 'out', os.environ.get('MONEY_OUT', 'money') + '.json'), 'w'), ensure_ascii=False, indent=1)
