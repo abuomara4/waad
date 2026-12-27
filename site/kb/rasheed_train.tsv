@@ -9449,3 +9449,35 @@ fact:ded-loan	can my company cut my salary to repay the loan I took
 fact:ded-loan	how much can be deducted monthly for a company loan
 fact:trial	try
 fact:trial	try waad
+fact:wage-basis	يبغون يحولون راتبي من شهري الى يومي
+fact:wage-basis	الشركه تبي تخليني بالساعه بدل الشهري
+fact:wage-basis	ينفع يحولوني لاجر بالقطعه
+fact:profession	رخصة العمل مكتوب عامل واشتغل سايق
+fact:profession	مهنتي بالاقامه غير شغلي
+fact:profession	working outside the profession on my iqama
+fact:rest-collect	نجمع ايام الراحه لاننا بموقع بعيد
+fact:rest-collect	نشتغل شهرين ورا بعض بالصحراء وناخذ الراحات مره وحده
+fact:waiver	خلوني اوقع تنازل عن حقوقي وانا موظف
+fact:waiver	وقعت على ابراء ذمه وانا على راس العمل
+fact:waiver	is a waiver of my rights valid while employed
+fact:excluded	الشغاله عندي ينطبق عليها نظام العمل
+fact:excluded	السواق الخاص يخضع لنظام العمل
+fact:excluded	does the labor law cover domestic workers
+fact:idle-day	مافي كهرباء بالمصنع ورجعونا يخصمون علينا
+fact:idle-day	جيت الدوام وقالوا مافي شغل اليوم
+fact:repeat-pen	كررت نفس المخالفه بعد سنه يزيدون العقوبه
+fact:repeat-pen	متى ما يحق لهم يشددون الجزاء
+fact:pen-refuse	الموظف رفض يوقع على الانذار
+fact:pen-refuse	ما يبي يستلم قرار الجزاء
+fact:injury	اخوي توفى باصابة عمل كم تعويض الورثه
+fact:injury	عامل اتصاب في الشغل ياخد كام
+fact:lv-death	my father died how many days leave
+fact:trial	خلصت ايام التجربه وما اعتمدت مسير
+fact:fees-expat	who pays my ticket home after the contract
+fact:service-cert	خلص عقدي وابغى اوراقي وشهاداتي منهم
+fact:hr-season	متى يحق للشركه تزيد الدوام الى ١٠ ساعات
+fact:hr-season	متى تقدر الشركه تشغلنا ١٠ ساعات
+fact:hr-season	متى يحق لهم يزيدون ساعات الدوام فوق الثمان
+fact:lv-death	how many days off when a parent dies
+fact:pay-delay	المدير يخصم من راتبي ويتاخر بالصرف ايش اسوي
+fact:fees-expat	who pays the return ticket when my contract ends
