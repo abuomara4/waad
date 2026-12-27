@@ -2776,8 +2776,9 @@ with sync_playwright() as pw:
     ok('صافي الربح' in ask('كم صافي الربح هذه السنة؟') and 'البنك' in ask('كم رصيد البنك؟'), 'assistant: net profit and the bank balance from the books (departments trial)')
     ok('نفس الفترة من العام الماضي' in ask('كم مبيعات الشهر الماضي مقارنة بنفس الشهر من السنة الماضية؟') and 'قبل الضريبة' in ask('كم المبيعات من 2026-01-01 الى 2026-03-31'),
        'assistant (0304): a period in the question, and a comparison with last year')
+    # a question typed in English is answered in English on an Arabic screen too (rasheed96)
     # a question in a worker's own language is matched to Rasheed's own question (the trial: about 1.5 of 25 understood)
-    ok('السعوديون' in ask('What is our Saudization rate?') and 'على رأس العمل' in ask('कितने कर्मचारी हैं?') and 'المادة 109' in ask('年假有多少天？') and 'المتأخرون اليوم' in ask('Who is late today?'),
+    ok(re.search('of [\\d,]+ employees are Saudi', ask('What is our Saudization rate?')) and 'على رأس العمل' in ask('कितने कर्मचारी हैं?') and 'المادة 109' in ask('年假有多少天？') and 'Late today' in ask('Who is late today?'),
        'assistant: English, Hindi and Chinese questions are understood and answered')
     ok('م84' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين') and 'م107' in ask('كم أجر 10 ساعات اضافي لراتب 6000 ريال'), 'assistant: computes the end-of-service award and overtime pay with their articles')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
