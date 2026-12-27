@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="bf3c8188bb2b">
+<meta name="waad-build" content="7ee0dbb94a8f">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-37YoduCiHwlUyM/k9NsmwyuthKDyBZrvkDlUVaOwdjc=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vR04CmS1qB39eMPqQW9QYOn5gBv6IuAAE/t7pC+KaUI=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-37YoduCiHwlUyM/k9NsmwyuthKDyBZrvkDlUVaOwdjc=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-uM23MUc/aVftrmDVicELxiGfX0HU9XYKdFE3NYkLufo=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -6786,6 +6786,10 @@ return `<div style="position:relative;height:14px;background:var(--soft);border-
     <div style="position:absolute;top:-3px;height:20px;width:2px;background:var(--ink);inset-inline-start:${pt.toFixed(1)}%"></div></div>`;
 }
 const DONUT_C = ['#217FE1', '#C9B27B', '#ef4444', '#3fc392', '#8b5cf6'];
+function fitFont(t, w, max, min) {
+try { const c = fitFont.c || (fitFont.c = document.createElement('canvas').getContext('2d')); c.font = '700 100px ' + getComputedStyle(document.body).fontFamily;
+return Math.max(min, Math.min(max, Math.floor(1000 * w / c.measureText(t).width) / 10)); } catch (e) { return Math.max(min, Math.min(max, w / (t.length * .76))); }
+}
 function donut(rows, fmt = v => String(v)) {
 const all = (rows || []).map(r => ({ label: r.label, v: Math.max(0, n0(r.v)) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
 const total = all.reduce((a, r) => a + r.v, 0);
@@ -6795,7 +6799,7 @@ const R = 54, sw = 20, C = 2 * Math.PI * R, cx = 70, cy = 70; let off = 0;
 const gap = segs.length > 1 ? 2 : 0;   
 const arcs = segs.map((s, i) => { const col = DONUT_C[i] || '#94a3b8', len = s.v / total * C, dash = Math.max(0.5, len - gap), o = off; off += len;
 return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(uN(s.label))}: ${esc(fmt(s.v))} (${r2(s.v / total * 100)}%)</title></circle>`; }).join('');
-const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), ml = mid.replace(/[\u2066-\u2069]/g, '').length, mf = Math.max(9, Math.min(22, Math.floor(88 / (ml * (LANG === 'ar' ? .56 : .76)))));
+const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), mf = fitFont(mid, 84, 22, 7);
 const legend = segs.map((s, i) => `<div class="row small" style="gap:6px;margin:2px 0;align-items:center"><span style="flex:none;width:10px;height:10px;border-radius:2px;background:${DONUT_C[i] || '#94a3b8'}"></span><span style="flex:1">${esc(uN(s.label))}</span><b class="num">${esc(fmt(s.v))}</b><span class="muted num" style="min-width:42px;text-align:end">${r2(s.v / total * 100)}%</span></div>`).join('');
 return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="${mf}" font-weight="700" fill="var(--ink)">${esc(mid)}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
 }

@@ -30,7 +30,11 @@ try:
         pg.evaluate("location.hash = '#/dash/exec'"); pg.wait_for_selector('#dsec .dc svg.chart', timeout=8000)
         ok(pg.evaluate("(() => { const s = document.querySelector('#dsec .ansec'), k = [...s.children].map(x => x.className); return s.querySelectorAll('.dk .kpi').length === 4 && k.indexOf('dc') === k.indexOf('grid dk') + 1 && k.lastIndexOf('grid') > k.indexOf('dc'); })()"), 'dashboard: four figures, the charts, then the other figures')
         ok(pg.evaluate("(() => { const c = s => s.replace(/[\\u2066-\\u2069\\u00a0\\u20c1 ]/g, ''); return [c(moneyS(12378000)), c(moneyS(729000)), c(moneyS(999900)), c(moneyS(-152100)), moneyS(99999.5) === money(99999.5), moneyS(null)].join('|'); })()") == '12.4مليون|729ألف|1.0مليون|-152ألف|true|—', 'dashboard: large amounts in short, below 100,000 in full')
-        ok(pg.evaluate("(() => { const d = document.createElement('div'); d.innerHTML = donut([{ label: 'أ', v: 412600000 }, { label: 'ب', v: 98000000 }], v => money(v)); document.body.append(d); const t = d.querySelector('svg text'), w = t.getBBox().width; d.remove(); return w <= 90; })()"), 'dashboard: the ring\'s total stays inside the ring')
+        ok(pg.evaluate("""(() => { const was = document.body.style.fontFamily, bad = [];
+          for (const f of [was, 'Verdana, "DejaVu Sans"', 'monospace']) for (const v of [4126e5, 126e5, 9e4, 4126e8]) { document.body.style.fontFamily = f;
+            const d = document.createElement('div'); d.innerHTML = donut([{ label: 'أ', v }, { label: 'ب', v: v / 4 }], x => money(x)); document.body.append(d);
+            const w = d.querySelector('svg text').getBBox().width; d.remove(); if (w > 90) bad.push([f, v, Math.round(w)]); }
+          document.body.style.fontFamily = was; return bad; })()""") == [], 'dashboard: the ring\'s total stays inside the ring, also in wide fonts')
         lctx = b.new_context(viewport={'width': 1280, 'height': 860}); lctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())
         for lc, want in (('en', 'Home'), ('ur', 'ہوم'), ('zh', '首页')):
             lp = lctx.new_page(); lp.goto('http://localhost:%d/?lang=%s' % (PORT, lc)); lp.wait_for_selector('#nav', timeout=20000)

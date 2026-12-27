@@ -40,6 +40,11 @@ function bullet(value, target, { max, fmt = v => String(v), good } = {}) {
 
 // donut for genuine part-to-whole: top 5 slices, the rest folded into "أخرى"; legend carries label + value + %
 const DONUT_C = ['#217FE1', '#C9B27B', '#ef4444', '#3fc392', '#8b5cf6'];
+// the font size at which a text takes at most w px, measured in this device's own font (fallback fonts differ in width)
+function fitFont(t, w, max, min) {
+  try { const c = fitFont.c || (fitFont.c = document.createElement('canvas').getContext('2d')); c.font = '700 100px ' + getComputedStyle(document.body).fontFamily;
+    return Math.max(min, Math.min(max, Math.floor(1000 * w / c.measureText(t).width) / 10)); } catch (e) { return Math.max(min, Math.min(max, w / (t.length * .76))); }
+}
 function donut(rows, fmt = v => String(v)) {
   const all = (rows || []).map(r => ({ label: r.label, v: Math.max(0, n0(r.v)) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
   const total = all.reduce((a, r) => a + r.v, 0);
@@ -49,7 +54,7 @@ function donut(rows, fmt = v => String(v)) {
   const gap = segs.length > 1 ? 2 : 0;   // 2px surface gap between slices
   const arcs = segs.map((s, i) => { const col = DONUT_C[i] || '#94a3b8', len = s.v / total * C, dash = Math.max(0.5, len - gap), o = off; off += len;
     return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(uN(s.label))}: ${esc(fmt(s.v))} (${r2(s.v / total * 100)}%)</title></circle>`; }).join('');
-  const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), ml = mid.replace(/[\u2066-\u2069]/g, '').length, mf = Math.max(9, Math.min(22, Math.floor(88 / (ml * (LANG === 'ar' ? .56 : .76)))));
+  const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), mf = fitFont(mid, 84, 22, 7);
   const legend = segs.map((s, i) => `<div class="row small" style="gap:6px;margin:2px 0;align-items:center"><span style="flex:none;width:10px;height:10px;border-radius:2px;background:${DONUT_C[i] || '#94a3b8'}"></span><span style="flex:1">${esc(uN(s.label))}</span><b class="num">${esc(fmt(s.v))}</b><span class="muted num" style="min-width:42px;text-align:end">${r2(s.v / total * 100)}%</span></div>`).join('');
   return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="${mf}" font-weight="700" fill="var(--ink)">${esc(mid)}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
 }
