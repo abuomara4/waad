@@ -272,6 +272,13 @@ with sync_playwright() as pw:
     g2.set_viewport_size({'width': 1280, 'height': 800}); g2.goto('https://site.test/tl/index.html', wait_until='load')
     if g2.locator('#mn').is_visible(): g2.click('#mn')
     ok(g2.locator('#nl a[data-page=pricing]').is_visible() and g2.evaluate("document.querySelector('#nl a[data-page=pricing]').getBoundingClientRect().right <= innerWidth"), 'website: the menu of the Filipino page opens on a laptop')
+    # an application form has no print button (the owner, 27 Dec 2026), its two buttons stand apart, and a mobile the browser filled in without its zero is taken
+    for p in ('partners.html', 'accountants.html'):
+        g2.goto('https://site.test/' + p, wait_until='load'); pr = g2.locator('[data-pr-open]').count()
+        r = g2.evaluate("""() => { document.querySelectorAll('#lfap [data-step]').forEach(x => { x.hidden = x.dataset.step !== '2'; }); lfback.hidden = false; const a = lfback.getBoundingClientRect(), b = lfnext.getBoundingClientRect(), f = lfap.elements.phone;
+          return [Math.max(a.left - b.right, b.left - a.right) >= 8, ...['551234567', '+966 55 123 4567', '00966551234567', '٠٥٥١٢٣٤٥٦٧', '0551234567', '12345'].map(v => { f.value = v; f.dispatchEvent(new Event('change')); return f.value; })]; }""")
+        ok(pr == 0 and r == [True] + ['0551234567'] * 5 + ['12345'], 'website %s: no print button in the application, its buttons stand apart, a mobile is taken however it is filled in %s' % (p, r))
+    g2.goto('https://site.test/tools.html', wait_until='load'); ok(g2.locator('form.tool [data-pr-open]').count() > 30, 'website tools: every calculator still prints')
     vis = lambda: [i for i in ('lfback', 'lfnext', 'lfsend') if g2.locator('#' + i).is_visible()]
     arab = []
     for l in LANGS:

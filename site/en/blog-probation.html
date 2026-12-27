@@ -296,6 +296,7 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .tourv{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#142039;box-shadow:0 18px 40px -18px rgba(20,32,57,.45);display:block}
 .tourch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.tourch button{font:inherit;font-size:14px;border:1px solid rgba(20,32,57,.18);background:#fff;color:#142039;border-radius:999px;padding:6px 14px;cursor:pointer}.tourch button.on{background:#142039;color:#fff;border-color:#142039}.tourch button:hover,.tourch button:focus-visible{border-color:#8a641f;color:#8a641f}
+#lfap [data-step]:not([hidden]){display:flex;flex-direction:column;gap:14px}
 .pquiz{max-width:640px;margin:0 auto}.pquiz label.row{flex-direction:row;align-items:center;gap:10px;font-weight:500;cursor:pointer}.pquiz label.row input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--blue)}.pquiz .tout p{margin:4px 0}
 /* Waad brand guidelines (2026) */
 h1,h2,h3,.kicker{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
@@ -661,11 +662,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};
     var one=document.querySelector('.print-me summary');var ct=document.querySelector('form.tool.pr-me h3'),tl=document.body.classList.contains('pr-tool');t.textContent=one?(!en?'وصف وظيفي: ':document.documentElement.getAttribute('data-xl')?'':'Job description: ')+pick(one):tl&&ct?pick(ct):pick(document.querySelector('.phero h1'));});
-  // what to print (owner 2026-12-27): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
+  // what to print (owner 2026-12-27; calculators only, never an application form): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
   // the text is the calculator's guide: it opens with the same figures (kept in this browser only) and prints from there.
   // the letterhead is hidden on the screen, so its lazy logo would miss the first print: fetched quietly once the page is there
   window.addEventListener('load',function(){setTimeout(function(){var i=document.getElementById('pblogo');if(i)i.loading='eager'},600)});
-  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
+  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')).filter(function(f){return f.querySelector('.tout')}),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
     if(!art)forms.forEach(function(f){f.appendChild(document.getElementById('prt').content.cloneNode(true))});
     function clear(){B.classList.remove('pr-text','pr-tool','pr-one');forms.forEach(function(f){f.classList.remove('pr-me')})}
     function run(mode){clear();if(cur){cur.classList.add('pr-me');B.classList.add('pr-one')}if(mode==='text'||mode==='tool')B.classList.add('pr-'+mode);window.print()}

@@ -3422,7 +3422,7 @@ with sync_playwright() as pw:
     sp.goto('file://' + kdir + '/policy-leave.html'); sp.wait_for_selector('.kn-policy')
     ok(all(h in sp.inner_text('.kn-policy') for h in ('الغرض', 'النطاق', 'الأحكام', 'الإجراءات', 'المسؤوليات')), 'website policies: each policy has purpose, scope, provisions, procedures and responsibilities')
     sp.goto('file://' + kdir + '/glossary.html'); sp.wait_for_selector('[data-kn-search]'); sp.fill('[data-kn-search]', 'ساند'); sp.wait_for_timeout(200)
-    ok(sp.locator('.kn-g:not([hidden])').count() >= 1 and sp.locator('.kn-g:not([hidden])').count() < 5, 'website glossary: search filters the terms')
+    ok(sp.locator('.kn-g:visible').count() >= 1 and sp.locator('.kn-g:visible').count() < 5, 'website glossary: search filters the terms')
     sp.goto('file://' + kdir + '/news.html'); sp.wait_for_selector('.kn-rel'); srcs = sp.eval_on_selector_all('.kn-rel', "els => els.map(e => [...e.querySelectorAll('a[target=_blank]')].map(a => new URL(a.href).hostname).join())")
     ok(len(srcs) >= 11 and all(h.endswith(('.gov.sa',)) for h in srcs), 'website news: every regulation item links to its official government source')
     sp.goto('file://' + kdir + '/updates.html'); sp.wait_for_selector('.kn-rel'); ok(sp.locator('.kn-rel').count() >= 6, 'website: what\'s new lists every release since launch')
