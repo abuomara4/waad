@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="d844c9b2b399">
+<meta name="waad-build" content="7fc0a749f4a7">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-M/MRNvLULp3qbGjyFGprybGns6HzWGxEti/m3vMShuc=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-baHLA9eO3H6KqK5jY2fAL9f+FLyYVemqqqqHhBLM5G8=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-IPQjJx30U/7qcPTx2zuJlNWX8G4VLeQTleN2KyFMuIs=' 'sha256-M/MRNvLULp3qbGjyFGprybGns6HzWGxEti/m3vMShuc=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -4891,8 +4891,8 @@ VIEWS['#/emp'] = lazyView('s_hr', '#/emp');
 async function employeeForm(...a) { await needChunk('s_hr'); return employeeForm(...a); }
 async function bankFile(...a) { await needChunk('s_hr'); return bankFile(...a); }
 async function wpsFile(...a) { await needChunk('s_hr'); return wpsFile(...a); }
-async function exportCompany(...a) { await needChunk('s_hr'); return exportCompany(...a); }
 async function zatcaCard(...a) { await needChunk('s_hr'); return zatcaCard(...a); }
+async function exportCompany(...a) { await needChunk('s_hr'); return exportCompany(...a); }
 async function budgetBox(...a) { await needChunk('s_hr'); return budgetBox(...a); }
 async function sickBox(...a) { await needChunk('s_hr'); return sickBox(...a); }
 
@@ -5239,8 +5239,8 @@ async function readXlsx(...a) { await needChunk('s_talent'); return readXlsx(...
 async function impServer(...a) { await needChunk('s_talent'); return impServer(...a); }
 async function mySafetyTalks(...a) { await needChunk('s_talent'); return mySafetyTalks(...a); }
 async function myTrainingHtml(...a) { await needChunk('s_talent'); return myTrainingHtml(...a); }
-async function impLists(...a) { await needChunk('s_talent'); return impLists(...a); }
 async function importEmployees(...a) { await needChunk('s_talent'); return importEmployees(...a); }
+async function impLists(...a) { await needChunk('s_talent'); return impLists(...a); }
 async function hireForm(...a) { await needChunk('s_talent'); return hireForm(...a); }
 async function candFiles(...a) { await needChunk('s_talent'); return candFiles(...a); }
 
@@ -8283,8 +8283,8 @@ browser: ${esc(uT(r.agent) || '—')}
 times: ${r.times} · users: ${r.users} · companies: ${r.companies} · last: ${esc(String(r.last_at))}</div>`));
 srvErrBox(page, n).catch(() => {});
 };
-async function adminExport(...a) { await needChunk('s_platform'); return adminExport(...a); }
 async function platGroupCard(...a) { await needChunk('s_platform'); return platGroupCard(...a); }
+async function adminExport(...a) { await needChunk('s_platform'); return adminExport(...a); }
 async function pcSave(...a) { await needChunk('s_platform'); return pcSave(...a); }
 async function quickAct(...a) { await needChunk('s_platform'); return quickAct(...a); }
 async function siteDefaults(...a) { await needChunk('s_platform'); return siteDefaults(...a); }
@@ -9770,8 +9770,8 @@ else { await db.rpc('member_branch_strict_set', Object.assign({ p_on: false }, a
 toast(tr('تم الحفظ')); route(); } });
 }
 async function dsrTool(...a) { await needChunk('s_settings2'); return dsrTool(...a); }
-async function bulkLogins(...a) { await needChunk('s_settings2'); return bulkLogins(...a); }
 async function branchStrict(...a) { await needChunk('s_settings2'); return branchStrict(...a); }
+async function bulkLogins(...a) { await needChunk('s_settings2'); return bulkLogins(...a); }
 
 'use strict';
 
@@ -10008,8 +10008,8 @@ if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'asfab
 b.hidden = false; b.innerHTML = `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><span class="asft">${esc(aW('اسأل رشيد', 'Ask Rasheed'))}</span>`;
 b.setAttribute('aria-label', aW('اسأل رشيد', 'Ask Rasheed'));
 }
-async function asMisses(...a) { await needChunk('s_assistant'); return asMisses(...a); }
 async function asAnswer(...a) { await needChunk('s_assistant'); return asAnswer(...a); }
+async function asMisses(...a) { await needChunk('s_assistant'); return asMisses(...a); }
 
 'use strict';
  
@@ -12280,9 +12280,9 @@ return d;
 if (!ADMIN) setInterval(() => { lawCallCheck().catch(() => {}); }, 6000);
 async function lawCallStart(...a) { await needChunk('s_lawfirm'); return lawCallStart(...a); }
 async function lawCallCheck(...a) { await needChunk('s_lawfirm'); return lawCallCheck(...a); }
+async function firmInbox(...a) { await needChunk('s_lawfirm'); return firmInbox(...a); }
 async function firmProfile(...a) { await needChunk('s_lawfirm'); return firmProfile(...a); }
 async function firmTeam(...a) { await needChunk('s_lawfirm'); return firmTeam(...a); }
-async function firmInbox(...a) { await needChunk('s_lawfirm'); return firmInbox(...a); }
 async function firmMakeAccount(...a) { await needChunk('s_lawfirm'); return firmMakeAccount(...a); }
 
 'use strict';
@@ -12711,8 +12711,8 @@ async function legalCaseExtras(...a) { await needChunk('s_legal2'); return legal
 async function legalPoaExtras(...a) { await needChunk('s_legal2'); return legalPoaExtras(...a); }
 async function agNegotiation(...a) { await needChunk('s_legal2'); return agNegotiation(...a); }
 async function myLegalExtras(...a) { await needChunk('s_legal2'); return myLegalExtras(...a); }
-async function poaUsesBox(...a) { await needChunk('s_legal2'); return poaUsesBox(...a); }
 async function matterTasks(...a) { await needChunk('s_legal2'); return matterTasks(...a); }
+async function poaUsesBox(...a) { await needChunk('s_legal2'); return poaUsesBox(...a); }
 async function matterTime(...a) { await needChunk('s_legal2'); return matterTime(...a); }
 async function entityPeople(...a) { await needChunk('s_legal2'); return entityPeople(...a); }
 async function entityEvents(...a) { await needChunk('s_legal2'); return entityEvents(...a); }
@@ -13472,8 +13472,8 @@ async function govMinutesTab(...a) { await needChunk('s_grc'); return govMinutes
 async function govCalendarTab(...a) { await needChunk('s_grc'); return govCalendarTab(...a); }
 async function boardMinutesCard(...a) { await needChunk('s_grc'); return boardMinutesCard(...a); }
 async function wbClean(...a) { await needChunk('s_grc'); return wbClean(...a); }
-async function grcCaseDlg(...a) { await needChunk('s_grc'); return grcCaseDlg(...a); }
 async function grcEvidenceGet(...a) { await needChunk('s_grc'); return grcEvidenceGet(...a); }
+async function grcCaseDlg(...a) { await needChunk('s_grc'); return grcCaseDlg(...a); }
 
 'use strict';
 const govW = () => S.ta ? !!S.ta.gov_w : govTeam();
@@ -15333,8 +15333,8 @@ VIEWS['#/strategy'] = lazyView('s_gov27', '#/strategy');
 async function govIndepDlg(...a) { await needChunk('s_gov27'); return govIndepDlg(...a); }
 async function gov27Tab(...a) { await needChunk('s_gov27'); return gov27Tab(...a); }
 async function myInitCard(...a) { await needChunk('s_gov27'); return myInitCard(...a); }
-async function govNotifyDlg(...a) { await needChunk('s_gov27'); return govNotifyDlg(...a); }
 async function govShareCall(...a) { await needChunk('s_gov27'); return govShareCall(...a); }
+async function govNotifyDlg(...a) { await needChunk('s_gov27'); return govNotifyDlg(...a); }
 
 
 
@@ -17623,8 +17623,8 @@ VIEWS['#/catalog'] = lazyView('s_purchx', '#/catalog');
 async function tenderBox(...a) { await needChunk('s_purchx'); return tenderBox(...a); }
 async function poExtra(...a) { await needChunk('s_purchx'); return poExtra(...a); }
 async function supRecords(...a) { await needChunk('s_purchx'); return supRecords(...a); }
-async function supPortalDialog(...a) { await needChunk('s_purchx'); return supPortalDialog(...a); }
 async function supFileUp(...a) { await needChunk('s_purchx'); return supFileUp(...a); }
+async function supPortalDialog(...a) { await needChunk('s_purchx'); return supPortalDialog(...a); }
 
 
 

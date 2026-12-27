@@ -237,6 +237,7 @@ h2{font-size:clamp(26px,3.6vw,38px);line-height:1.3;margin:8px 0 12px}
   .phero{background:none!important;color:#142039!important;padding:0 0 8px!important}.phero h1{color:#142039!important}
   body.print-one [data-kn-item]:not(.print-me),body.print-one [data-kd-group]:not(:has(.print-me)) .kn-h,body.print-one .phero p{display:none!important}
   details.kn-d{break-inside:avoid}details.kn-d:not([open])>*:not(summary){display:none}}
+/* the long lists («ما الجديد»، الأخبار) are drawn as the reader reaches them: a slow phone was busy 1.8 s before */@media screen{.kn-rel:nth-of-type(n+4){content-visibility:auto;contain-intrinsic-size:auto 500px}}
 .prd{border:0;border-radius:16px;padding:24px;max-width:380px;width:calc(100% - 32px);box-shadow:0 24px 60px rgba(20,32,57,.3)}.prd::backdrop{background:rgba(11,20,38,.55)}.prd h2{font-size:20px;margin:0 0 14px;color:var(--navy)}.prd .btn{display:block;width:100%;margin:0 0 10px;text-align:center}.prd .btn[data-pr=""]{background:none;color:var(--muted);margin:0}.prd .btn[hidden]{display:none}.kn-est{opacity:.8;margin-top:12px}#calc{scroll-margin-top:84px}
 .kn-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.kn-tabs button,.tdepts button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .kn-tabs button[aria-pressed=true],.tdepts button[aria-pressed=true]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
