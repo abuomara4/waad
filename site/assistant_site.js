@@ -2,7 +2,8 @@
    visitor opens it). Answers from the site's own texts (window.AKB: FAQ, pages, knowledge centre); prices are the engine's
    PLANS (keep in sync with migration 0242 and the pricing page). Nothing is sent anywhere. ===== */
 (function () {
-  var en = function () { return document.documentElement.lang !== 'ar'; };   // the five more languages have no texts here: English, not Arabic
+  var EQ = false, lastE = false;   // a question typed in English is answered in English on the Arabic page too
+  var en = function () { return EQ || document.documentElement.lang !== 'ar'; };   // the five more languages have no texts here: English, not Arabic
   // the page may sit one folder down (/en/, /ur/ …): the system and the knowledge articles (Arabic + English only) are not beside it
   var ROOT = window.WAAD_ROOT || '', APP = window.WAAD_APP || 'app/', XL = !/^(ar|en)$/.test(document.documentElement.lang);
   var url = function (u) { return /^https?:/.test(u) ? u : u.indexOf('app/') === 0 ? APP + u.slice(4) : XL && /^[a-z0-9-]+\.html/.test(u) && !/^(index|contact|pricing)\.html/.test(u) ? ROOT + 'en/' + u : /^[a-z]+\//.test(u) ? ROOT + u : u; };
@@ -22,12 +23,16 @@
   var TOPIC = {}; docs.forEach(function (d) { if (d.c === 'k') TOPIC['fact:' + d.i] = d; });
   // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
   function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
-  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
+  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
   function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
   // a law answer, a figure or a price says what he understood, and offers the next nearest topics (engine `frame`)
   function answer(q0, id) {
+    EQ = document.documentElement.lang === 'ar' && (id ? lastE : AE.english(docs, q0)); lastE = EQ;
+    try { var a = answer0(q0, id); if (EQ) a.en = true; return a; } finally { EQ = false; }
+  }
+  function answer0(q0, id) {
     if (id && (TOPIC[id] || M.q[id])) return byTopic(id);
     q0 = AE.arz(docs, AE.say(q0)); var a = answer2(q0);
     if (!a) return out();
@@ -39,7 +44,7 @@
     if (!a && (x = AE.arz(docs, q0)) !== q0) { q0 = x; a = answer1(x); }   // Arabic in Latin letters
     if (!a && (x = AE.fix(docs, q0)) !== q0) a = answer1(x);
     if (a && (a.turn || !a.id)) return a;   // a sum, a price, an article by its number, a follow-up
-    h = AE.topics(M, q0); k = AE.decide(M, a ? 'fact:' + a.id : '', h);
+    h = AE.topics(M, q0); k = AE.decide(M, a ? 'fact:' + a.id : '', h, q0);
     if (k && k.id) return a && k.id === 'fact:' + a.id ? a : byTopic(k.id) || a;
     if (k && k.ask.length > 1) return { ask: 'which', text: W('تقصد أي واحد؟', 'Which one do you mean?'), opts: k.ask.map(function (i) { return { t: title(i), id: i }; }) };
     if (k && k.ask.length === 1) return a || byTopic(k.ask[0]);
@@ -71,11 +76,11 @@
     return { title: d.tt, text: T(d.xx), ref: d.r || '', lawx: AE.lawCited(docs, d), link: d.u, linkLabel: d.c === 's' ? W('افتح الصفحة', 'Open the page') : d.c === 'p' ? W('افتح السياسة', 'Open the policy') : W('اقرأ المزيد', 'Read more'), rel: rel };
   }
   // one answer that cannot be drawn never takes the talk down with it
-  function msg(m) { try { return msg1(m); } catch (e) { return '<div class="asrow"><div class="asm bot"><p>' + esc(W('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.')) + '</p></div></div>'; } }
+  function msg(m) { EQ = !!(m.a && m.a.en); try { return msg1(m); } catch (e) { return '<div class="asrow"><div class="asm bot"><p>' + esc(W('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.')) + '</p></div></div>'; } finally { EQ = false; } }
   function msg1(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
     var a = m.a;
-    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
+    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot"' + (a.en ? ' dir="ltr"' : '') + '>' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
       (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
       AE.lawHtml(a.lawx, E, esc) +

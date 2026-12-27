@@ -9,14 +9,16 @@
 const asXL = xlS;
 // a sentence with changing values: the template is translated as a whole ({0}, {1}… stay), then the values go in; a value that is a
 // word (a request kind) is translated too
+let AS_EN = false;   // a question typed in English is answered in English, whatever the language of the screens (asAnswer, asMsgHtml)
+const aEn = () => AS_EN || LANG === 'en';
 const aF = (ar, en, ...v) => {
   const put = t => t.replace(/\{(\d)\}/g, (_, i) => { const x = v[+i]; return typeof x === 'string' && /[\u0600-\u06FF]/.test(x) ? aW(x, tr(x)) : x; });
-  return asCount(put(LANG === 'en' ? asXL(ar) || en : ar));
+  return asCount(put(aEn() ? asXL(ar) || en : ar));
 };
 // a number with its noun («6 سنوات»، «21 يوما»، «1 invoice»): the engine's cnt, shared with the website
-const asCount = t => (LANG === 'en' && XL ? t : AE.cnt(t, LANG === 'en'));
-const aW = (ar, en) => (LANG === 'en' ? asXL(ar) || en : ar);
-const aT = p => (Array.isArray(p) ? (LANG === 'en' ? asXL(p[0]) || p[1] || p[0] : p[0] || p[1]) : (p || ''));
+const asCount = t => (LANG === 'en' && XL ? t : AE.cnt(t, aEn()));
+const aW = (ar, en) => (aEn() ? asXL(ar) || en : ar);
+const aT = p => (Array.isArray(p) ? (aEn() ? asXL(p[0]) || p[1] || p[0] : p[0] || p[1]) : (p || ''));
 let AS = { ix: null, key: '', log: [], ctx: null };   // ctx: the thread of the talk, for a follow-up question
 // screens built by shared list functions (no title of their own in the code): their buttons, or the route of a new document
 const AS_EXTRA = [
@@ -484,13 +486,17 @@ function asTitle(id) {
 async function asTopic(id) {
   const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
   if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
-  const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
+  const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || ''), id: d.i }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
   // a figure this account has no answer for is refused plainly, never left empty
   return AKM.q[id] ? await asAnswer1(AKM.q[id]) || (id.startsWith('data:') ? asNo() : null) : null;
 }
 // the patterns answer; the second reader (AE.topics) agrees, doubts (then the person chooses) or finds the topic the patterns missed
 // a law answer, a figure or a price says what he understood, and offers the next nearest topics (engine `frame`)
 async function asAnswer(q0, id) {
+  AS_EN = LANG !== 'en' && (id ? AS.lastEn : AE.english(asIndex().docs, q0)); AS.lastEn = AS_EN;
+  try { const a = await asAnswer3(q0, id); if (AS_EN) a.en = true; return a; } finally { AS_EN = false; }
+}
+async function asAnswer3(q0, id) {
   const a = await asAnswer2(q0, id) || asOwn(AE.outCard(asE())); if (id || !a || typeof AKM === 'undefined' || !(a.calc || a.price || a.id)) return a;
   const q = AE.arz(asIndex().docs, XL !== 'ur' ? AE.say(q0) : q0); return AE.frame(asIndex().docs, AKM, q, a, AE.topics(AKM, q, asCanTopic), asE(), asTitle);
 }
@@ -506,7 +512,7 @@ async function asAnswer2(q0, id) {
     if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
     const mine = a && a.data && !a.turn;   // a figure or a service (asIntent): the second reader may hear a rule or a screen instead
     if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   // a sum, a figure of the company, a service, an article by its number, a follow-up
-    const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h);
+    const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h, q0);
     if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;
     if (k && k.id) return (a && k.id === r ? a : await asTopic(k.id) || a) || out();
     const ask = k ? k.ask.filter(asTitle) : [];
@@ -522,7 +528,8 @@ async function asAnswer1(q0) {
     // a question in English that the texts answer as it is needs no bridge
     const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
     const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
-    const rule = () => { const d = AE.fact(docs, q); return d && AKM.l && AKM.l.includes(d.i) && /((^| )(اذا|لو|هل|يحق|يجوز|يلزم|يلزمني|يقدر|يقدرون|نظاما|if|can|does|must)( |$)|(وش|ايش|كم) علي( |$)|تعويض|ابي استقيل|بلغ )/.test(n); };   // «اذا بلغ الموظف 60 ينتهي عقده؟»
+    // a rule of the law is never answered with a figure of the company («اذا بلغ الموظف 60 ينتهي عقده؟»، «كم فتره التجربه بالنظام»)
+    const rule = () => { const d = AE.fact(docs, q); return d && AKM.l && AKM.l.includes(d.i) && (AKM.u.includes(d.i) && !/(عندنا|عندي|لدينا|علينا|شركتنا|اليوم|الحين|هالشهر|هذا الشهر|هالربع|رصيدي|طلبي|عقدي|اقامتي|جوازي|راتبي|كم موظف|كم عدد|مين |من اللي)/.test(n) || /(^| )(بالنظام|نظاما|بالقانون|قانونا|نظام العمل)( |$)/.test(n) || /((^| )(اذا|لو|if|does|must)( |$)|(وش|ايش|كم) علي( |$)|تعويض|ابي استقيل|بلغ )/.test(n) || AE.asRule(n) && !/(عندنا|عندي|لدينا|شركتنا|اليوم|الحين|هالشهر|هذا الشهر|رصيدي|طلبي|عقدي|اقامتي|جوازي|راتبي|كم موظف|كم عدد|مين |من اللي)/.test(n)); };
     const data = async () => { const r = typeof AKM !== 'undefined' && rule() ? null : await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
     if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
     const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n.replace(/(ايش|وش|شو|شنو) (اسوي|نسوي|اعمل|نعمل)/g, ''))) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
@@ -555,11 +562,11 @@ function asSuggestions() {
 
 // ---------- the chat ----------
 // one answer that cannot be drawn never takes the talk down with it
-function asMsgHtml(m) { try { return asMsgHtml1(m); } catch (e) { console.error(e); return `<div class="asrow"><div class="asm bot"><p>${esc(aW('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.'))}</p></div></div>`; } }
+function asMsgHtml(m) { AS_EN = !!(m.a && m.a.en); try { return asMsgHtml1(m); } catch (e) { console.error(e); return `<div class="asrow"><div class="asm bot"><p>${esc(aW('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.'))}</p></div></div>`; } finally { AS_EN = false; } }
 function asMsgHtml1(m) {
   if (m.me) return `<div class="asm me" dir="auto">${esc(m.q)}</div>`;
   const a = m.a;
-  return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot">${a.und ? AE.headHtml(a, asE(), esc) : a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
+  return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot"${a.en ? ' dir="ltr"' : ''}>${a.und ? AE.headHtml(a, asE(), esc) : a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
     ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}

@@ -427,11 +427,15 @@ const t = aT(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0
 async function asTopic(id) {
 const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
 if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
-const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
+const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || ''), id: d.i }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
 
 return AKM.q[id] ? await asAnswer1(AKM.q[id]) || (id.startsWith('data:') ? asNo() : null) : null;
 }
 async function asAnswer(q0, id) {
+AS_EN = LANG !== 'en' && (id ? AS.lastEn : AE.english(asIndex().docs, q0)); AS.lastEn = AS_EN;
+try { const a = await asAnswer3(q0, id); if (AS_EN) a.en = true; return a; } finally { AS_EN = false; }
+}
+async function asAnswer3(q0, id) {
 const a = await asAnswer2(q0, id) || asOwn(AE.outCard(asE())); if (id || !a || typeof AKM === 'undefined' || !(a.calc || a.price || a.id)) return a;
 const q = AE.arz(asIndex().docs, XL !== 'ur' ? AE.say(q0) : q0); return AE.frame(asIndex().docs, AKM, q, a, AE.topics(AKM, q, asCanTopic), asE(), asTitle);
 }
@@ -447,7 +451,7 @@ if (!a) { const x = AE.arz(asIndex().docs, q0); if (x !== q0) { q0 = x; a = awai
 if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
 const mine = a && a.data && !a.turn;   
 if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   
-const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h);
+const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h, q0);
 if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;
 if (k && k.id) return (a && k.id === r ? a : await asTopic(k.id) || a) || out();
 const ask = k ? k.ask.filter(asTitle) : [];
@@ -463,7 +467,8 @@ const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
 
 const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
 const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
-const rule = () => { const d = AE.fact(docs, q); return d && AKM.l && AKM.l.includes(d.i) && /((^| )(اذا|لو|هل|يحق|يجوز|يلزم|يلزمني|يقدر|يقدرون|نظاما|if|can|does|must)( |$)|(وش|ايش|كم) علي( |$)|تعويض|ابي استقيل|بلغ )/.test(n); };   
+
+const rule = () => { const d = AE.fact(docs, q); return d && AKM.l && AKM.l.includes(d.i) && (AKM.u.includes(d.i) && !/(عندنا|عندي|لدينا|علينا|شركتنا|اليوم|الحين|هالشهر|هذا الشهر|هالربع|رصيدي|طلبي|عقدي|اقامتي|جوازي|راتبي|كم موظف|كم عدد|مين |من اللي)/.test(n) || /(^| )(بالنظام|نظاما|بالقانون|قانونا|نظام العمل)( |$)/.test(n) || /((^| )(اذا|لو|if|does|must)( |$)|(وش|ايش|كم) علي( |$)|تعويض|ابي استقيل|بلغ )/.test(n) || AE.asRule(n) && !/(عندنا|عندي|لدينا|شركتنا|اليوم|الحين|هالشهر|هذا الشهر|رصيدي|طلبي|عقدي|اقامتي|جوازي|راتبي|كم موظف|كم عدد|مين |من اللي)/.test(n)); };
 const data = async () => { const r = typeof AKM !== 'undefined' && rule() ? null : await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
 if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
 const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n.replace(/(ايش|وش|شو|شنو) (اسوي|نسوي|اعمل|نعمل)/g, ''))) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));

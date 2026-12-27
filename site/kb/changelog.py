@@ -3,6 +3,14 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('تأمينات غير السعودي (0391): الحد الأدنى للأجر المحسوب 400 ريال لمن يخضع لفرع الأخطار المهنية وحده، و1,500 للسعودي، حسب المادة 19 من لائحة التسجيل والاشتراكات. والمسيرات المعتمدة لا تتغير',
+   'GOSI for non-Saudis (0391): the lowest counted wage is SAR 400 for whoever is in the occupational hazards branch only, and SAR 1,500 for Saudis, by Article 19 of the registration and contributions regulations. Approved payrolls do not change'),
+  ('دعم التوظيف من هدف (0391): أقل أجر مدعوم يرتفع في وعد إلى 5,000 ريال من 25 أبريل 2027 ثم 6,000 ريال من 25 أبريل 2028، وعلى الدعم القائم من دعم مايو',
+   'HRDF employment support (0391): the lowest supported wage rises in Waad to SAR 5,000 from 25 April 2027, then SAR 6,000 from 25 April 2028, and for running support from the support of May'),
+  ('تصدير بيانات المنشأة أسرع (0390): يصل على أجزاء فلا ينقطع مع كثرة الموظفين، ولا يدخل فيه ما لا يحق لقارئه، مثل اسم صاحب البلاغ المجهول ونص الخطابات السرية، ويذكر الملف ما لم يدخل',
+   "A faster export of the company's data (0390): it arrives in parts, so it does not stop for large companies. It leaves out what its reader may not see, such as the sender of an anonymous report and the text of confidential letters, and the file says what was left out"),
+  ('رشيد: صُححت أجوبة كثيرة في نظام العمل والتأمينات والضريبة على نصوصها الرسمية، ويجمع السكن مع الأساسي في الحساب، ويكمل سؤال المتابعة على موضوعه',
+   'Rasheed: many answers on labor law, GOSI and tax were corrected against their official texts, housing is added to the basic wage in his sums, and a follow-up question stays on its topic'),
   ('خانة بحث في كل قائمة طويلة وكل اختيار طويل (0389)، تفهم اختلاف الكتابة وتصل إلى السجلات الأقدم، والبحث الشامل يجد المستندات والطلبات والإعدادات',
    "A search box in every long list and long choice (0389): it forgives spelling differences and reaches older records, and the global search finds documents, requests and settings"),
   ('«عملي» و«عمل الأقسام» (0385): يكتب الموظف ما أنجزه كل يوم أو أسبوع ويرفق ملفاته، ويقيّمه مديره بملاحظة يراها. ومهام وأهداف بلا حد للعدد، للقسم كله أو لأشخاص، بنسبة إنجاز يؤكدها المدير ويطلع عليها المالك',

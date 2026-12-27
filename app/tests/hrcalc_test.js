@@ -58,6 +58,7 @@ ok(H.hadafPct({ female: true, disabled: true, sme: true, sector: true, outside: 
 ok(H.hadafMonthly(5000, 30) === 1500 && H.hadafMonthly(8000, 50) === 3000 && H.hadafMonthly(12000, 30) === 3000, 'min(3,000, share of the wage)');
 ok(H.hadafMonthly(5000, 90) === 2500, 'a share above 50% is held at 50%');
 ok(H.hadafEligible(4000) && H.hadafEligible(15000) && !H.hadafEligible(3999) && !H.hadafEligible(15001), 'eligible wage 4,000–15,000');
+ok(H.hadafMin('2027-04-24') === 4000 && H.hadafMin('2027-04-25') === 5000 && H.hadafMin('2028-04-25') === 6000 && H.hadafMin('2027-04-30', '2026-06-01') === 4000 && H.hadafMin('2027-05-01', '2026-06-01') === 5000 && H.hadafMin('2027-04-25', '2027-04-25') === 5000 && H.hadafMin('2028-05-01', '2027-04-25') === 6000 && H.hadafMin('2028-04-30', '2027-04-25') === 5000 && !H.hadafEligible(4500, '2027-05-01', '2026-06-01'), 'eligible wage by date: 5,000 from 25 Apr 2027 (running support from May), 6,000 from 2028');
 ok(H.tamheerCheck({ age: 30, expYears: 1, months: 6, trainees: 1, saudis: 10 }).length === 0, 'Tamheer: all conditions met');
 ok(H.tamheerCheck({ age: 31, expYears: 2, months: 7, trainees: 2, saudis: 10 }).join() === 'age,experience,months,share', 'Tamheer: age, experience, months and the 10% share');
 ok(H.addMonths('2027-01-01', 24) === '2028-12-31' && H.addMonths('2026-03-15', 6) === '2026-09-14' && H.addMonths('2026-08-31', 6) === '2027-02-27', 'support periods end the day before');

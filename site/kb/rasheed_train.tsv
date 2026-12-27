@@ -9517,3 +9517,118 @@ fact:einv-fine	fine for not issuing e-invoices
 fact:retire	اذا بلغ الموظف ٦٠ ينتهي عقده
 fact:retire	كم سن التقاعد الجديد
 fact:retire	عمري ٥٩ متى اتقاعد
+fact:vat-export	نصدر بضاعه لاوروبا كم الضريبه
+fact:vat-export	هل الصادرات عليها ضريبه
+fact:vat-export	ابيع لعميل في مصر واشحن له كم ضريبتها
+fact:vat-export	is export zero rated for vat
+fact:vat-export	شروط الضريبه الصفريه على التصدير
+fact:vat-rent	اجرت شقه سكنيه هل احسب ضريبه
+fact:vat-rent	ايجار المحل التجاري عليه ضريبه
+fact:vat-rent	ايجار المكتب كم ضريبته
+fact:vat-rent	is residential rent exempt from vat
+fact:vat-rent	صاحب العماره ياخذ ضريبه على ايجار البيت
+fact:vat-car	ضريبة سيارات الشركه تنخصم
+fact:vat-car	اشترينا سيارة للمدير نسترد الضريبه
+fact:vat-car	ضريبة البنزين والصيانه تسترد
+fact:vat-car	can I claim vat on a company car
+fact:vat-late	تاخرنا في اقرار الضريبه كم الغرامه
+fact:vat-late	ما سددت ضريبة القيمه المضافه بوقتها
+fact:vat-late	كم غرامة عدم التسجيل في الضريبه
+fact:vat-late	late vat return penalty
+fact:keep-records	كم سنه نحتفظ بالدفاتر المحاسبيه
+fact:keep-records	متى اقدر اتلف الفواتير القديمه
+fact:keep-records	how long should I keep invoices
+fact:keep-records	مدة حفظ السجلات الضريبيه
+fact:invoice-fix	غلطت في الفاتوره وش اسوي
+fact:invoice-fix	الفاتوره فيها خطا بالمبلغ كيف اصححها
+fact:invoice-fix	اقدر اعدل الفاتوره بعد ما ارسلتها
+fact:invoice-fix	الغي فاتوره صدرت بالغلط
+fact:invoice-fix	I issued a wrong invoice how to correct it
+fact:tax-foreign	شريكي امريكي ندفع زكاه ولا ضريبه
+fact:tax-foreign	كم ضريبة الدخل على المستثمر الاجنبي
+fact:tax-foreign	الشريك الخليجي عليه ضريبه ولا زكاه
+fact:tax-foreign	شركه مختلطه سعودي واجنبي وش ندفع
+fact:tax-foreign	corporate income tax for foreign owned company
+fact:gosi-due	متى ندفع التامينات كل شهر
+fact:gosi-due	تاخرنا في سداد التامينات كم الغرامه
+fact:gosi-due	اخر يوم لسداد اشتراكات التامينات
+fact:gosi-due	when is gosi payment due
+fact:early-pension	كم شهر لازم اشترك عشان اتقاعد بدري
+fact:early-pension	التقاعد المبكر كم سنة خدمه
+fact:early-pension	اشتراكي ٢٠ سنه اقدر اتقاعد مبكر
+fact:early-pension	early retirement gosi months
+fact:transfer-expat	العامل يبي ينقل كفالته وانا رافض
+fact:transfer-expat	اقدر انقل كفالتي بدون موافقة الكفيل
+fact:transfer-expat	ما عطوني رواتب ٣ شهور اقدر انقل كفالتي
+fact:transfer-expat	نقل خدمات عامل الى شركتنا وش يلزم
+fact:transfer-expat	can I transfer sponsorship without employer consent
+fact:women-night	الموظفه تقدر تداوم ورديه ليليه
+fact:women-night	ممنوع شغل البنات بالليل؟
+fact:women-night	can women work night shifts
+fact:suspend	وقفوني عن العمل بدون راتب كم يوم يحق لهم
+fact:suspend	نقدر نوقف الموظف لين يخلص التحقيق
+fact:suspend	الموظف مسجون كم ندفع له
+fact:suspend	suspend employee without pay how many days
+fact:rest-work	داومت يوم راحتي وش يحق لي
+fact:rest-work	اشتغلنا السبت وهو اجازتنا كم ينحسب
+fact:rest-work	كلفوني اداوم الجمعه كم التعويض
+fact:rest-work	working on my day off how is it paid
+fact:ramadan-non	الموظف المسيحي كم ساعه يداوم برمضان
+fact:ramadan-non	ramadan hours for non muslims
+fact:lv-death-other	توفى خالي كم اجازتي
+fact:lv-death-other	وفاة العمه لها اجازه
+fact:lv-death-other	leave for death of an uncle
+fact:gosi-transport	بدل المواصلات ينحسب عليه تامينات
+fact:gosi-transport	هل ادخل بدل النقل في وعاء التامينات
+fact:nit-platinum	وش الفرق بين الاخضر والبلاتيني
+fact:nit-platinum	نطاقنا احمر وش يوقف علينا
+fact:nit-platinum	مزايا النطاق الاخضر المرتفع
+fact:nit-platinum	what services stop in the red band
+fact:plans-diff	قارن لي بين باقات وعد
+fact:plans-diff	ايش يفرق نمو عن اساس
+fact:plans-diff	compare your plans
+fact:how-leave	كيف موظفيني يقدمون اجازاتهم
+fact:how-leave	من وين الموظف يرفع طلب الاجازه
+fact:how-leave	how do employees request leave
+fact:how-cert	كيف اصدر خطاب تعريف للموظف
+fact:how-cert	وين اطبع شهادة راتب
+fact:how-cert	print a salary certificate for an employee
+fact:probation-twice	نبي نجربه مره ثانيه بوظيفه غير
+fact:probation-twice	رجع لنا موظف قديم نقدر نحطه تجربه
+fact:lv-cash	الموظف يبيع اجازته للشركه
+fact:fine-max	كم اعلى جزاء ينخصم بالشهر
+fact:abs-80	غاب ٢٠ يوم متقطعه بالسنه وش نسوي معاه
+fact:eos-80	سرق من الشركه وفصلناه له مكافاه
+fact:wps-late	ما رفعنا ملف مدد وش يصير لنا
+fact:wps-when	متى نرفع ملف حماية الاجور
+fact:transfer	نقلوني فرع ثاني وانا رافض
+fact:lv-holidays	العيد جا وانا باجازتي السنويه ينحسب منها
+fact:lv-nurse	لين متى ساعة الرضاعه
+fact:notice-break	استقال وما كمل الاشعار
+fact:resign-accept	قدمت استقالتي وما ردوا كم انتظر
+route:#/migrate	كيف انقل بيانات الموظفين من ملف اكسل
+route:#/migrate	عندي اكسل فيه الموظفين ابي ادخله
+route:#/payroll	وين القى ملف مدد عشان ارفعه
+route:#/payroll	من وين انزل ملف حماية الاجور
+route:#/zakat	ابي اقدر زكاة المنشاه
+route:#/zakat	وين اقدر زكاة الشركه لهالسنه
+route:#/assets	اشترينا سياره كيف ينحسب استهلاكها
+route:#/assets	ابي احسب استهلاك سيارات المنشاه
+route:#/assets	سياره للمحل نبي نهلكها على خمس سنين
+fact:lv-maternity	موظفه حامل متى تبدا اجازتها وكم مدتها
+fact:lv-maternity	الحامل كم اجازتها وهل راتبها كامل
+fact:eos-80	قبل الفصل على الماده ثمانين لازم نعطيه فرصه يعترض
+fact:fees-expat	متى يستحق العامل تذكره
+fact:fees-expat	تذكرة الموظف الاجنبي حقه متى
+fact:unfair	نفصله لان راتبه عالي يصير
+fact:unfair	يبون يستغنون عني عشان راتبي كبير
+data:mybalance	what is my leave balance
+data:mybalance	how many leave days do I have left
+fact:flex-work	العمل المرن له اجازات ومكافاه
+fact:flex-work	موظف بعقد مرن كم ساعه يشتغل
+fact:hr-guards	الحارس كم ساعه يداوم
+fact:hr-guards	عمال النظافه كم ساعات دوامهم
+fact:vat-import	اشترينا برنامج من شركه امريكيه نحسب ضريبه
+fact:vat-import	reverse charge vat on foreign services
+fact:gosi-gcc	موظف كويتي كم تاميناته
+fact:gosi-gcc	gosi for gcc nationals

@@ -176,6 +176,9 @@ select t.eq(public.gosi_employee(false, 5000, 1250, false, '2026-10-31'), 0, 'no
 select t.eq(public.gosi_employer(true, 8000, 2000, false, '2026-10-31'), 1175, 'employer GOSI old regime 11.75%');
 select t.eq(public.gosi_employer(true, 8000, 2000, true, '2026-10-31'), 1275, 'employer GOSI new regime 12.75% (Oct 2026)');
 select t.eq(public.gosi_employer(false, 5000, 1250, false, '2026-10-31'), 125, 'employer pays 2% hazards for non-Saudis');
+-- 0391: Registration and Contributions Regulations, Art. 19(1): not under 1,500 for the pensions branch, 400 for the hazards branch alone; both up to 45,000
+select t.ok(public.gosi_employer(false, 800, 200, false, '2026-10-31') = 20 and public.gosi_employer(false, 300, 0, false, '2026-10-31') = 8 and public.gosi_employer(false, 60000, 0, true, '2026-10-31') = 900
+  and public.gosi_employer(true, 800, 200, false, '2026-10-31') = 176.25, 'GOSI (0391): the lowest wage is 1,500 for a Saudi and 400 for hazards only');
 select t.eq((select award from public.eos_calc(10000, '2023-01-01', '2025-12-31', 'resign')), 5000, 'EOS resignation 3 calendar years = 1/3 of 15,000 (0267)');
 select t.eq((select award from public.eos_calc(10000, '2023-01-01', '2024-06-30', 'resign')), 0, 'EOS resignation < 2 years = 0');
 select t.eq((select fraction from public.eos_calc(10000, '2015-01-01', '2026-01-01', 'resign')), 1, 'EOS resignation 10+ years = full');
@@ -26719,6 +26722,10 @@ select t.ok((select overtime = 18.75 and late_deduction = 6.25 and day_hours = 8
 -- 0391: 3,000 x 3 minutes / 14,400 = 0.625 exactly: half a halala goes up, as everywhere else
 select t.ot81(:'e3', :'d81', 60, 60, 3); select public.payroll_line_recalc(:'rb81', :'e3');
 select t.eq((select late_deduction from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 0.63, 'late (0391): divided once, at the end');
+-- 0391: the payroll line and its report keep the same base: a non-Saudi on 1,000 is counted on 1,000, a GCC citizen (pensions branch) on 1,500
+select t.ok((select public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": false, "gcc_emp_pct": null, "gcc_er_pct": null}'), 800, 200) = 1000
+  and public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": false, "gcc_emp_pct": 5, "gcc_er_pct": 9}'), 800, 200) = 1500 and public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": true}'), 800, 200) = 1500
+  from public.employees e where id = :'e3'), 'GOSI (0391): the base kept on the line: a non-Saudi on 1,000 is counted on 1,000, a Saudi and a GCC citizen on 1,500');
 select t.ot81(:'e3', :'d81', 60, 60, 30); select public.payroll_line_recalc(:'rb81', :'e3');
 select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
 select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'مصرح|صلاحية|42501', 'hour (0375): the owner decides it, not HR');
