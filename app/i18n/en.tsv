@@ -3141,6 +3141,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إعفاء من الصورة	Lift the photo
 إعفاء موظف من مستحق مسير سابق	Employee waived from an amount due from an earlier payroll
 إعلان	announcement
+إعلان الصندوق	The fund's announcement
 إعلان الهيئة عن المجموعة الخامسة والعشرين	The Authority's notice on wave 25
 إعلان جديد	New announcement
 إعلان حادث كبير	Declare a major incident
@@ -3344,6 +3345,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إلغاء وإصدار بديلة	Cancel and issue a replacement
 إلكتروني	Electronic
 إلى	to
+إلى 15,000 ريال	to SAR 15,000
 إلى أقل من	to below
 إلى أقل منه	to below it
 إلى إدارة	To a department
@@ -19151,6 +19153,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ريال لكل وحدة	SAR per unit
 ريال للوحدة	SAR per unit
 ريال مبيعات بعد تكلفة البضاعة	SAR of sales after the cost of goods
+ريال من	SAR from
 ريال من يوليو	riyals from July
 ريال و	riyals and
 ريال ومن	riyals and from
@@ -26022,6 +26025,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يُوقف المستودع الافتراضي	The default warehouse cannot be deactivated
 لا يُوقف مستودع فيه رصيد	A warehouse with stock cannot be deactivated
 لائحة أو مذكرة	Pleading or memorandum
+لائحة التسجيل والاشتراكات م	Registration and Contributions Regulations, Art.
 لائحة الفوترة الإلكترونية	E-Invoicing Regulation
 لائحة تنظيم العمل	Work regulation
 لائحة حوكمة الشركات	Corporate Governance Regulations
@@ -32350,6 +32354,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وحدة سكنية	Housing unit
 وحدة غير معروفة	Unknown unit
 وحدة فوترة لكل فرع	An e-invoicing unit per branch
+وحده الأدنى	and its minimum is
 وحدها	alone
 وحدّث سعر الصرف عند الحاجة	and update the exchange rate when needed
 وحدّه السنوي	and the yearly cap is
@@ -32685,6 +32690,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وعقود الإيجار وانتهاؤها	and the leases and their end dates
 وعقود موردي التقنية	and IT vendor contracts
 وعلى أساس الاستقالة	and on a resignation basis
+وعلى الدعم القائم من دعم شهر مايو في السنتين	and for support already running, from the support of May in each year
 وعلى السعودي وأسرته في القطاع الخاص	and Saudi employees and their families in the private sector
 وعليه متأخر	with overdue
 وعليه نأمل منك الرد كتابيا وحضور التحقيق لسماع أقوالك وتحقيق دفاعك	Accordingly, please reply in writing and attend the investigation to give your statement and defence
@@ -33425,6 +33431,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويراها فريق التقنية فقط	and only the IT team sees it
 ويراها فريق التقنية ويعدّلها عند الحاجة	and the IT team sees it and edits it when needed
 ويراها مالك المنشأة في إعداداته	and the company owner sees it in settings
+ويرتفع أقل أجر مدعوم إلى	The lowest supported wage rises to
 ويرحّل الفروقات شخص آخر	and someone else posts the differences
 ويرى الجميع تقدم أهداف المنشأة والأقسام	and everyone sees the progress of company and department objectives
 ويرى المبلّغ في صفحة القناة أن المالك هو من يستلم	On the channel page the reporter sees that the owner receives reports

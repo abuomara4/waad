@@ -548,3 +548,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0387_statutory_dates.sql**: stat_dates_core, stat_push_due, stat_stage, statutory_dates
 - **0389_search_everywhere.sql**: list_find, quick_find, quick_find_docs
 - **0390_export_in_parts.sql**: audit_conf, audit_fact, audit_open, audit_seen, company_export_data, company_export_part, company_export_start, export_begin, export_plan, export_row_sql, export_secret_col, platform_export_start, zz_p390
+- **0391_trial_small_fixes.sql**: gosi_base_for

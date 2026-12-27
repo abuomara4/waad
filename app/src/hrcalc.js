@@ -57,11 +57,15 @@ const HRC = (() => {
     if (cat && has((x.ow || {})[cat]) && wg >= +((x.w_min || {})[cat] || 0)) return +x.ow[cat];
     return wg >= x.full ? 1 : wg >= x.half ? x.half_w : 0;
   }
-  const HADAF = { base: 30, step: 10, maxPct: 50, cap: 3000, minWage: 4000, maxWage: 15000, months: 24 };
+  const HADAF = { base: 30, step: 10, maxPct: 50, cap: 3000, minWage: 4000, maxWage: 15000, months: 24,
+    // the fund's announcement of 29 Oct 2026, with decision 88444: new requests from 25 April, running ones from the support of May
+    steps: [{ from: '2027-04-25', running: '2027-05-01', min: 5000 }, { from: '2028-04-25', running: '2028-05-01', min: 6000 }] };
+  // the lowest wage supported on a day (YYYY-MM-DD) for support that began on `start` (none: a new request)
+  const hadafMin = (on, start) => HADAF.steps.reduce((m, s) => on && (start >= s.from ? on >= s.from : on >= (start ? s.running : s.from)) ? s.min : m, HADAF.minWage);
   const HADAF_F = ['female', 'disabled', 'sme', 'sector', 'outside', 'occupation'];
   const hadafPct = f => Math.min(HADAF.maxPct, HADAF.base + HADAF.step * HADAF_F.filter(k => (f || {})[k]).length);
   const hadafMonthly = (wage, pct, cap) => r2(Math.min((+wage || 0) * Math.min(+pct || 0, HADAF.maxPct) / 100, cap == null || cap === '' ? HADAF.cap : +cap));
-  const hadafEligible = wage => +wage >= HADAF.minWage && +wage <= HADAF.maxWage;
+  const hadafEligible = (wage, on, start) => +wage >= hadafMin(on, start) && +wage <= HADAF.maxWage;
   const TAMHEER = { stipend: 3000, minMonths: 3, maxMonths: 6, maxAge: 30, maxExp: 1, maxShare: 10 };
   function tamheerCheck(p) {   // the conditions not met, as keys
     const x = p || {}, out = [];
@@ -87,6 +91,6 @@ const HRC = (() => {
   function estSplit(rows) { const m = new Map(); (rows || []).forEach(r => { const k = r.est || null; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return [...m.entries()].sort((a, b) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0)).map(([est, xs]) => ({ est, rows: xs })); }
   // additions and removals of insured members between two days
   const insMoves = (mem, from, to) => ({ add: (mem || []).filter(m => m.start_date >= from && m.start_date <= to && !(m.end_date && m.end_date < m.start_date)), del: (mem || []).filter(m => m.end_date && m.end_date >= from && m.end_date <= to && m.status !== 'active') });
-  return { bankSplit, estSplit, insMoves, nitSim, bonus, band, r2, NIT_PHASES, nitOfficial, nitNext, nitRuleOn, nitWeight, HADAF, HADAF_F, hadafPct, hadafMonthly, hadafEligible, TAMHEER, tamheerCheck, addMonths };
+  return { bankSplit, estSplit, insMoves, nitSim, bonus, band, r2, NIT_PHASES, nitOfficial, nitNext, nitRuleOn, nitWeight, HADAF, HADAF_F, hadafPct, hadafMonthly, hadafMin, hadafEligible, TAMHEER, tamheerCheck, addMonths };
 })();
 if (typeof module !== 'undefined') module.exports = HRC;
