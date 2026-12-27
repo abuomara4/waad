@@ -30,7 +30,8 @@
   function answer(q0, id) {
     if (id && (TOPIC[id] || M.q[id])) return byTopic(id);
     q0 = AE.arz(docs, AE.say(q0)); var a = answer2(q0);
-    return a && (a.calc || a.price || a.id) ? AE.frame(docs, M, q0, a, AE.topics(M, q0), E, title) : a;
+    if (!a) return out();
+    return (a.calc || a.price || a.id) ? AE.frame(docs, M, q0, a, AE.topics(M, q0), E, title) : a;
   }
   function answer2(q0) {
     var n0 = AE.norm(q0), a = answer1(q0), x, b, h, k;
@@ -69,7 +70,9 @@
     if (d.c === 'k') { var k = AE.factCard(docs, d, E); k.rel = rel; return k; }
     return { title: d.tt, text: T(d.xx), ref: d.r || '', lawx: AE.lawCited(docs, d), link: d.u, linkLabel: d.c === 's' ? W('افتح الصفحة', 'Open the page') : d.c === 'p' ? W('افتح السياسة', 'Open the policy') : W('اقرأ المزيد', 'Read more'), rel: rel };
   }
-  function msg(m) {
+  // one answer that cannot be drawn never takes the talk down with it
+  function msg(m) { try { return msg1(m); } catch (e) { return '<div class="asrow"><div class="asm bot"><p>' + esc(W('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.')) + '</p></div></div>'; } }
+  function msg1(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
     var a = m.a;
     return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +

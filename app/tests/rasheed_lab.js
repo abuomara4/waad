@@ -55,12 +55,12 @@ function app(role, lang) {
     S.company = { id: 'c1', name: 'شركة المختبر', att_enabled: true, fy_end_month: 12 }; S.sub = { status: 'active', modules: MODS[R.plan], tier: R.plan, plan: R.plan, ends_on: '2099-01-01', paid_until: '2099-01-01' }; S.premium = R.plan !== 'asas'; S.canPR = true;
     S.open = R.plan === 'asas' ? { asas: true, numow: false, riyada: false, enterprise: false } : { asas: true, numow: true, riyada: true, enterprise: true };
   }})(${JSON.stringify(R)}, ${JSON.stringify(MODS)}, ${JSON.stringify(lang || 'ar')});
-  globalThis.__lab = { ask: (q, id) => asAnswer(q, id), pat: q => asAnswer1(AE.say(q)), nav: () => navItems().filter(i => i.h).map(i => i.h), db, AE, docs: () => asIndex().docs, S, AS, T: aT };`;
+  globalThis.__lab = { ask: (q, id) => asAnswer(q, id), pat: q => asAnswer1(AE.say(q)), html: a => asMsgHtml1({ a }), nav: () => navItems().filter(i => i.h).map(i => i.h), db, AE, docs: () => asIndex().docs, S, AS, T: aT };`;
   // the calls a screen makes on the way (leave balance, employees) answer from the sample company
   vm.runInContext(code + setup, g, { filename: 'waad-app.js' });
   const m = mockDb(calls); g.__lab.db.rpc = m.rpc; g.__lab.db.get = m.get; g.__m = { ent: FIG.ent, left: FIG.left, ref: { headcount: FIG.headcount, saudi: FIG.saudi, turnover: FIG.turnover, leavers: FIG.leftM, joiners: FIG.joinM } };
   vm.runInContext('leaveBalance = async () => ({ left: __m.left, ent: __m.ent }); hrRef = async () => __m.ref; employeesMap = async () => ({ e1: { full_name: "سالم أحمد" }, e2: { full_name: "منى خالد" } });', g);
-  return { ask: async (q, id) => flat(await g.__lab.ask(q, id), g.__lab.T), pat: async q => { const a = await g.__lab.pat(q); return a && !a.out ? (a.turn || !(a.id || a.rt) ? 'trust' : a.rt || 'fact:' + a.id) : ''; }, nav: g.__lab.nav, docs: g.__lab.docs, calls, reset: () => { g.__lab.AS.ctx = null; } , AE: g.__lab.AE };
+  return { ask: async (q, id) => flat(await g.__lab.ask(q, id), g.__lab.T), pat: async q => { const a = await g.__lab.pat(q); return a && !a.out ? (a.turn || !(a.id || a.rt) ? 'trust' : a.rt || 'fact:' + a.id) : ''; }, html: a => g.__lab.html(a.raw), nav: g.__lab.nav, docs: g.__lab.docs, calls, reset: () => { g.__lab.AS.ctx = null; } , AE: g.__lab.AE };
 }
 function site(lang) {
   const g = box(); vm.createContext(g); g.document.documentElement = { lang: lang || 'ar' };

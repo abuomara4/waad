@@ -3,7 +3,7 @@
    system, and grades the answer: right / partly / wrong / unanswered. Everything must be right. The date is fixed, so the figures that
    change by date (GOSI, Nitaqat) stay comparable. */
 const LAB = require('./rasheed_lab.js'), path = require('path');
-const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js', './rasheed_bank10.js', './rasheed_bank11.js', './rasheed_bank12.js', './rasheed_figs.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
+const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js', './rasheed_bank10.js', './rasheed_bank11.js', './rasheed_bank12.js', './rasheed_review.js', './rasheed_figs.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
 const arr = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const rxs = x => arr(x).map(v => (typeof v === 'string' ? new RegExp(v) : v));
 const NORM = LAB.site('ar').AE.norm;
@@ -58,6 +58,10 @@ let chose = 0; const picks = [];
   let talk = 0;
   for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { if (ctx || /^(?:و|طيب|طب|and |what about)/.test(NORM(q))) continue;
     for (const k of who === 'L' ? (/^[\x20-\x7e]+$/.test(q) ? ['site:en', 'owner:en'] : ['site', 'owner']) : [who]) { talk++; let g, x; try { x = await get(k).ask(q); g = grade(x, r); } catch (e) { g = 'wrong'; x = { text: String(e), go: '' }; } if (g !== 'right' && !r.out && await among(get(k), x, r)) g = 'right'; if (g !== 'right') bad.push(['talk', g, k, q, x.text.replace(/\s+/g, ' ').slice(0, 170)]); } }
+  // every figure and service the second reader knows, asked by every role: always an answer that can be drawn (a null one once broke the
+  // chat until the page was reloaded)
+  let roles = 0; const D0 = require('fs').readFileSync(path.join(__dirname, '../../site/kb/rasheed_train.tsv'), 'utf8').split('\n').filter(l => /^(data|svc|price|calc):/.test(l)).map(l => l.split('\t')[1]);
+  if (!file) for (const k of ['owner', 'hr', 'fin', 'emp', 'sales', 'asas']) for (const q of D0) { roles++; const A = get(k); A.reset(); try { const x = await A.ask(q); if (!x.raw || !(x.raw.text || x.raw.title || (x.raw.steps || []).length)) throw new Error('empty answer'); A.html(x); } catch (e) { bad.push(['roles', 'wrong', k, q, String(e.message)]); } }
   // --ask: the topic of every question answered right (no earlier turn), added to what the second reader learns from (kb/rasheed_ask.tsv)
   if (process.argv.includes('--ask')) { const wrong = new Set(bad.map(b => b[3])), seen = new Set(), out = [];
     for (const f of BANKS) for (const rows of Object.values(require(f))) for (const [who, q, r, ctx] of rows) { if (ctx || r.no || who === 'emp:en' || wrong.has(q) || seen.has(q)) continue; seen.add(q); const A = get(who === 'L' ? 'site' : who); A.reset(); const x = await A.ask(q), c = x.raw;
@@ -68,6 +72,6 @@ let chose = 0; const picks = [];
   const sum = { right: 0, partly: 0, wrong: 0, unanswered: 0 }; for (const [s, v] of Object.entries(tot)) { for (const g in v) sum[g] += v[g]; if (V || v.right !== Object.values(v).reduce((a, b) => a + b, 0)) console.log(s.padEnd(16), JSON.stringify(v)); }
   bad.slice(0, V ? 9999 : 25).forEach(b => console.log(b.join(' | ')));
   if (V) picks.forEach(q => console.log('choice: ' + q));
-  console.log(`Rasheed: ${asked} questions, right ${sum.right} (${chose} by a choice of topics), partly ${sum.partly}, wrong ${sum.wrong}, unanswered ${sum.unanswered} and ${talk} again in one talk (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
+  console.log(`Rasheed: ${asked} questions, right ${sum.right} (${chose} by a choice of topics), partly ${sum.partly}, wrong ${sum.wrong}, unanswered ${sum.unanswered} and ${talk} again in one talk, ${roles} by role (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
   const n = bad.length + wrongSums.length; console.log(n + ' failed'); process.exit(n ? 1 : 0);
 })();

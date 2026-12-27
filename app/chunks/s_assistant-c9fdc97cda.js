@@ -43,6 +43,9 @@ return asCard({ text: aW('أهلا بك. أنا رشيد مساعد وعد، ا�
 if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n) && n.split(' ').length <= 6) return asCard({ text: aW('العفو، في الخدمة دائما.', 'You are welcome.') });
 
 
+
+const who = n.match(/(?:^| )(?:راتب|معاش|رصيد (?:ال)?اجاز(?:ه|ات)|رصيد) ([\u0621-\u064a]{3,})(?: |$)/);
+if (who && /(^| )(كم|وش|ايش|عطني|ورني|ابي اعرف)( |$)/.test(n) && !/^(ال|هال|هذا|هذه|هالشهر|شهر|شهري|اخر|سنه|اجاز|بنك|حساب|صندوق|مورد|عميل|حقي|حقتي|عندي|لي$|باقي|متبقي|كامل|اساسي|صافي|رمضان|ساند|تقاعد|وعد|سنوي|مرضي|استاذ|الحين|يوم|كم|وش|متي|حتي|لين|من$|في$|بعد|قبل|لو$|اذا)/.test(who[1]) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', '') : asNo();
 const mine = /(رصيد|باقي|متبقي|اجازتي|عندي|(^| )لي |balance|left|my |how many)/.test(n + ' ') && !/(يوافق|يعتمد|موظف|موظفين|فريق)/.test(n);
 if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|استقل|يروح|عادي|اشتغل|يحق|يجوز|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
 const b = await leaveBalance();   
@@ -108,7 +111,7 @@ const ds = await db.get('employee_documents', { employee_id: 'eq.' + S.emp, sele
 return asCard({ text: ds.length ? aW('وثائقك المسجلة وتواريخ انتهائها:', 'Your documents on file and when they expire:') : aW('لا توجد وثائق مسجلة لك. يسجلها قسم الموارد البشرية.', 'No documents are on file for you; HR records them.'),
 list: ds.map(d => `${asDT(d.doc_type)} · ${d.expiry_date ? fdate(d.expiry_date) : aW('بلا تاريخ', 'no date')}`), go: '#/emp', goLabel: aW('ملفي', 'My file') });
 }
-if (S.emp && /(عقدي|my contract)/.test(n)) {
+if (S.emp && /(عقدي|my contract)/.test(n) && !/(استقيل|استقال|اترك|فصل|طرد|انهو|انهي|تعويض|اشعار|يحق|يجوز|يقدر|اذا|لو |وش علي|ايش علي|resign|quit|fire|terminat|compensat|notice|can )/.test(n)) {
 const [c] = await db.get('contracts', { employee_id: 'eq.' + S.emp, select: 'contract_type,start_date,end_date', order: 'start_date.desc', limit: 1 });
 return asCard({ text: !c ? aW('لا يوجد عقد مسجل لك. يسجله قسم الموارد البشرية.', 'No contract is on file for you; HR records it.') : c.end_date ? aF('عقدك محدد المدة، بدأ في {0} وينتهي في {1}.', 'Your contract is fixed-term: it started on {0} and ends on {1}.', fdate(c.start_date), fdate(c.end_date)) : aF('عقدك غير محدد المدة، بدأ في {0}.', 'Your contract is open-ended; it started on {0}.', fdate(c.start_date)), go: '#/emp', goLabel: aW('ملفي', 'My file') });
 }
@@ -242,7 +245,7 @@ const tb = await db.rpc('trial_balance', { p_company: S.cid, p_as_of: today() })
 return asCard({ text: aF('الرصيد اليوم: البنك {0} ريال، والصندوق {1} ريال، والمجموع {2} ريال.', 'Balance today: bank SAR {0}, cash box SAR {1}, total SAR {2}.', moneyN(bal(/^112/)), moneyN(bal(/^111/)), moneyN(bal(/^11[12]/))), go: '#/reports?r=tb', goLabel: aW('ميزان المراجعة', 'Trial balance') });
 }
 if (/(موردين|الموردين|للموردين|مورد|suppliers?|payables?)/.test(n) && /(كم|علينا|مستحق|ندين|ديون|رصيد|owe|due|how much|balance)/.test(n)) {
-if (!can('reports')) return asNo();   
+if (!(can('reports') || can('purch'))) return asNo();   
 const rows = await db.rpc('aging', { p_company: S.cid, p_kind: 'purchase', p_as_of: today() }), tot = rows.reduce((a, r) => a + n0(r.net), 0), od = rows.reduce((a, r) => a + n0(r.d1_30) + n0(r.d31_60) + n0(r.d61_90) + n0(r.d90_plus), 0);
 return asCard({ text: aF('المستحق للموردين: {0} ريال، منها {1} ريال تجاوزت موعد السداد.', 'Owed to suppliers: SAR {0}, of which SAR {1} is past due.', moneyN(tot), moneyN(od)), list: rows.filter(r => n0(r.net) > 0).sort((a, b) => n0(b.net) - n0(a.net)).slice(0, 5).map(r => `${r.party} · ${moneyN(n0(r.net))}`), go: '#/reports?r=ap', goLabel: aW('أعمار الموردين', 'Payables aging') });
 }
@@ -425,10 +428,11 @@ async function asTopic(id) {
 const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
 if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
 const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
-return AKM.q[id] ? asAnswer1(AKM.q[id]) : null;
+
+return AKM.q[id] ? await asAnswer1(AKM.q[id]) || (id.startsWith('data:') ? asNo() : null) : null;
 }
 async function asAnswer(q0, id) {
-const a = await asAnswer2(q0, id); if (id || !a || typeof AKM === 'undefined' || !(a.calc || a.price || a.id)) return a;
+const a = await asAnswer2(q0, id) || asOwn(AE.outCard(asE())); if (id || !a || typeof AKM === 'undefined' || !(a.calc || a.price || a.id)) return a;
 const q = AE.arz(asIndex().docs, XL !== 'ur' ? AE.say(q0) : q0); return AE.frame(asIndex().docs, AKM, q, a, AE.topics(AKM, q, asCanTopic), asE(), asTitle);
 }
 const asCanTopic = t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t));
@@ -445,11 +449,11 @@ const mine = a && a.data && !a.turn;
 if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   
 const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h);
 if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;
-if (k && k.id) return a && k.id === r ? a : await asTopic(k.id) || a;
+if (k && k.id) return (a && k.id === r ? a : await asTopic(k.id) || a) || out();
 const ask = k ? k.ask.filter(asTitle) : [];
 if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
 if (ask.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: ask.map(t => ({ t: asTitle(t), id: t })) });
-if (ask.length) return (a && ask[0] === r ? a : await asTopic(ask[0])) || a;
+if (ask.length) return (a && ask[0] === r ? a : await asTopic(ask[0])) || a || out();
 return (a ? null : asSearch(q0)) || out();
 } catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
@@ -459,7 +463,8 @@ const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
 
 const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
 const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
-const data = async () => { const r = await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
+const rule = () => { const d = AE.fact(docs, q); return d && AKM.l && AKM.l.includes(d.i) && /((^| )(اذا|لو|هل|يحق|يجوز|يلزم|يلزمني|يقدر|يقدرون|نظاما|if|can|does|must)( |$)|(وش|ايش|كم) علي( |$)|تعويض|ابي استقيل|بلغ )/.test(n); };   
+const data = async () => { const r = typeof AKM !== 'undefined' && rule() ? null : await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
 if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
 const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n.replace(/(ايش|وش|شو|شنو) (اسوي|نسوي|اعمل|نعمل)/g, ''))) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
 

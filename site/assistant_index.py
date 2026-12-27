@@ -11,7 +11,7 @@ sys.path.insert(0, D)
 from kb.articles import ARTICLES
 from kb.policies import POLICIES
 from kb.glossary import GROUPS
-from kb.rasheed import FACTS, ROUTES, DATA, SAME
+from kb.rasheed import FACTS, ROUTES, DATA, SAME, TEXTS
 sys.path.insert(0, os.path.join(D, '..', 'tools'))
 import siteconf   # config/site.json: addresses and the «data inside the Kingdom» switch
 SC = siteconf.load()
@@ -115,6 +115,7 @@ def fact_docs(app):
                 elif k == 's': n, i = v.split('/'); parts.append(tuple(sec[int(n)][int(i)])); u = u or 'security.html'
                 else: raise SystemExit('kb/rasheed.py %s: %s' % (fid, c))
             x = [' '.join(p[0] for p in parts), ' '.join(p[1] for p in parts)]
+        if fid in TEXTS: x = list(TEXTS[fid])
         if o.get('t'): t = list(o['t'])
         if not t or not all(x): raise SystemExit('kb/rasheed.py %s: no title or text' % fid)
         d = dict(c='k', i=fid, m=PAT(pats), t=t, x=x, u=u, r=ref)

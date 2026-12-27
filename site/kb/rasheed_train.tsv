@@ -9481,3 +9481,39 @@ fact:hr-season	متى يحق لهم يزيدون ساعات الدوام فوق 
 fact:lv-death	how many days off when a parent dies
 fact:pay-delay	المدير يخصم من راتبي ويتاخر بالصرف ايش اسوي
 fact:fees-expat	who pays the return ticket when my contract ends
+fact:saned-cond	انا مستقيل هل لي ساند
+fact:saned-cond	استقلت من عملي يصرف لي ساند
+fact:saned-cond	وش شروط ساند
+fact:saned-cond	فصلوني كيف استحق ساند
+fact:saned-cond	كم شهر لازم اشتغل عشان اخذ ساند
+fact:saned-cond	متى اسجل في ساند بعد ترك العمل
+fact:saned-cond	الاجنبي له ساند
+fact:saned-cond	do I qualify for SANED if I resigned
+fact:saned-amt	كم يعطيني ساند
+fact:saned-amt	كم شهر يستمر ساند
+fact:saned-amt	كم مبلغ تعويض ساند
+fact:saned-amt	راتب ساند كم
+fact:saned-amt	how much does SANED pay and for how long
+fact:gosi-saned	وش هو ساند
+fact:gosi-saned	كم نسبة اشتراك ساند
+fact:lv-maternity-pay	مين يدفع راتب اجازة الوضع
+fact:lv-maternity-pay	التامينات تدفع اجازة الامومه
+fact:lv-maternity-pay	تعويض الامومه من التامينات
+fact:lv-maternity-pay	الشركه تسترد راتب الموظفه في اجازة الوضع
+fact:lv-maternity-pay	موظفه لها ٨ شهور اشتراك وولدت مين يدفع راتبها
+fact:lv-maternity-pay	who pays maternity leave, the employer or GOSI
+fact:notice-fixed	كم مهلة الاشعار في العقد المحدد المده
+fact:notice-fixed	عقدي سنه لازم ابلغهم قبل
+fact:notice-fixed	الشركه ما تبي تجدد العقد المحدد كم تبلغني قبل
+fact:notice-fixed	notice period on a fixed term contract
+fact:resign-fixed	عقدي محدد باقي ٥ شهور وابي استقيل وش علي
+fact:resign-fixed	ابي اترك الشغل قبل ما يخلص العقد المحدد
+fact:resign-fixed	لو استقلت وباقي بالعقد سنه وش يلزمني
+fact:resign-fixed	quit before my fixed term contract ends
+fact:einv-fine	كم غرامة عدم اصدار الفواتير الالكترونيه
+fact:einv-fine	ما نصدر فواتير الكترونيه وش العقوبه
+fact:einv-fine	مخالفات الفوتره كم
+fact:einv-fine	fine for not issuing e-invoices
+fact:retire	اذا بلغ الموظف ٦٠ ينتهي عقده
+fact:retire	كم سن التقاعد الجديد
+fact:retire	عمري ٥٩ متى اتقاعد

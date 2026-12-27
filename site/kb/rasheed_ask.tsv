@@ -54,7 +54,6 @@ fact:lv-pay-first	اجر الاجازة السنوية متى يدفع
 fact:lv-sick-year	متى تبدا سنة الاجازة المرضية
 fact:lv-annual	annual leave days
 fact:lv-sick	sick leave saudi labor law
-fact:lv-maternity	maternity leave
 fact:lv-newborn	paternity leave
 fact:lv-marriage	marriage leave
 fact:lv-maternity-ext	تمديد اجازة الوضع بدون راتب
@@ -970,6 +969,7 @@ fact:einv-simple	الفاتوره المبسطه متى ترسل لهيئة ال
 fact:nit-half	السعودي اللي راتبه ٣٥٠٠ يحسب كم بنطاقات
 fact:notice	What is the notice period if the employer ends an indefinite contract with monthly pay?
 fact:lv-marriage	how many days of paid marriage leave do I get?
+fact:pay-delay	والله يا رشيد انا شغال بشركة مقاولات من ثلاث سنين وما يعطوني الراتب الا كل شهرين مره هل هذا يجوز
 fact:ded-damage	انا كسرت جهاز في الشغل بالغلط والمدير يقول بيخصم قيمته كلها من راتب هالشهر يحق له؟
 fact:hr-season	في موسم الجرد السنوي عندنا ضغط كبير هل نقدر نتجاوز ساعات العمل العاديه وكم يوم بالسنه
 fact:eos	كم مكافأة نهاية خدمتي
@@ -1805,6 +1805,37 @@ fact:sub-how	كيف ادفع؟ فيه مدى ولا تحويل
 fact:sub-multi	عندي ٣ شركات، اشتراك واحد يكفي ولا كل وحده لحالها
 fact:sub-invite	اذا دعوت محل صاحبي واشترك وش استفيد
 price:all	ابغا اعرف شي قبل ما نشترك: احنا مطعم في المدينه عندنا ٤٥ موظف ونبي رواتب وفواتير ضريبيه مربوطه بفاتوره، اي باقه وكم بالسنه؟
+fact:notice	كم مهلة الإشعار
+fact:notice	كم مدة الاشعار لو استقلت
+fact:notice-fixed	كم مهلة الإشعار في العقد المحدد المدة
+fact:notice	انا اجري يومي كم مهلة الاشعار
+fact:notice-fixed	notice period for a fixed term contract
+fact:notice	صاحب العمل يبي ينهي عقدي الغير محدد كم يعطيني اشعار
+fact:saned-cond	انا مستقيل هل لي ساند
+fact:saned-cond	وش شروط ساند
+fact:saned-amt	كم يعطيني ساند
+fact:saned-amt	كم شهر يستمر ساند
+fact:saned-cond	فصلوني من الشغل كيف استحق ساند
+fact:gosi-saned	كم نسبة ساند
+fact:saned-cond	can I get SANED if I resign
+fact:gosi-saned	ساند
+fact:lv-maternity-pay	مين يدفع راتب اجازة الوضع
+fact:lv-maternity-pay	هل التامينات تعوض الشركه عن اجازة الامومه
+fact:lv-maternity-pay	غير سعوديه تاخذ تعويض الامومه من التامينات؟
+fact:retire	اذا بلغ الموظف 60 ينتهي عقده؟
+fact:retire	لو وصل الموظف ٦٠ سنه لازم نقاعده
+fact:resign-fixed	عقدي محدد باقي 5 شهور وابي استقيل وش علي
+fact:retire	كم سن التقاعد
+route:#/employees	كم راتب خالد
+fact:einv-waad	هل وعد يدعم الفوترة الالكترونية
+fact:sec-vuln	كيف ابلغ عن ثغره امنيه
+fact:einv-fine	كم غرامة عدم اصدار الفواتير الالكترونية
+fact:vat-register	متى يلزمني التسجيل بضريبة القيمة المضافة
+fact:vat-register	التسجيل الاختياري بالضريبه كم
+fact:wht	كم ضريبة الاستقطاع على النقل البري
+fact:nit-new	كم الحد الجديد للسعودي في نطاقات 2027
+fact:nit-new	كيف ينحسب العمل المرن في نطاقات ٢٠٢٧
+fact:lv-maternity	maternity leave
 fact:eos	نهايه الخدمه كيف احسبها
 fact:eos-resign	هل المستقيل له نهاية خدمة
 fact:leave-81	صاحب العمل ما يعطيني راتبي هل اترك العمل
@@ -1815,7 +1846,6 @@ fact:einv-2	المرحلة الثانية من الفوترة الالكترون
 fact:ot	كم لي على الساعات الزياده اللي اشتغلتها الشهر اللي راح
 fact:noncompete	Can my old company stop me from working for a competitor? The contract says 5 years
 fact:wps-when	كم معنا وقت نرفع ملف الرواتب على مدد
-fact:pay-delay	والله يا رشيد انا شغال بشركة مقاولات من ثلاث سنين وما يعطوني الراتب الا كل شهرين مره هل هذا يجوز
 fact:eos	ازاي احسب نهاية خدمة موظف ماشي
 route:#/settings	كيف اربط فواتيري مع فاتورة الهيئه
 fact:probation	ينفع اخلي الموظف تحت التجربه سنه كامله ولا لا
