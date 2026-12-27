@@ -6616,6 +6616,46 @@ end $$;""")
     ok(o97.evaluate("document.querySelector('#dpt').selectedOptions[0].text") == 'مؤسسة الأمل', 'search (0389): a customer the list did not hold is found and chosen')
     ok(not o97.errors, 'search (0389): no page errors ' + '; '.join(o97.errors)[:400]); o97.context.close()
     # ---------- 0389 END ----------
+    # ---------- 0390 START: the full copy in parts, from the button to the file (own company) ----------
+    import zipfile as zip97, io as io97
+    o97 = new_page(b); signup(o97, 'o390@test.sa'); o97.wait_for_selector('#cf', timeout=45000)
+    c97 = o97.evaluate("db.rpc('create_company', { p_name: 'شركة التصدير 390', p_vat: '300000000039053', p_cr: '1010039051' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c97}'"); o97.reload(); o97.wait_for_selector('#nav', state='attached', timeout=40000); o97.evaluate("waadReady()"); o97.evaluate(f"db.rpc('demo_seed', {{ p_company: '{c97}' }})")
+    sqlx(f"insert into audit_log(company_id, action, entity, entity_id, at) select '{c97}', 'update', 'parties', 'n390-' || g, now() - make_interval(mins => 40000 - g) from generate_series(1, 30000) g")
+    sqlx(f"insert into archive_docs(company_id, section, title, file_name, mime, size, data) values ('{c97}', 'hr', 'ملف 390', 'ملف-390.txt', 'text/plain', 5, 'SGVsbG8=')")
+    go(o97, '#/settings'); o97.wait_for_selector('#exx'); calls97 = []; bad97 = {'n': 0, 'left': 0}
+    def part97(r):   # the server fails for a while: a part is asked again, then the export stops and goes on
+        calls97.append(r.request.post_data_json); q = r.request.post_data_json
+        if q['p_at'] > 1 and bad97['left'] > 0: bad97['left'] -= 1; bad97['n'] += 1; r.fulfill(status=503, content_type='application/json', body='{"message":"upstream timeout"}')
+        else: r.continue_()
+    o97.route('**/rpc/company_export_part', part97); o97.route('**/rpc/company_export_start', lambda r: (calls97.append('start'), r.continue_()))
+    bad97['left'] = 2
+    with o97.expect_download(timeout=120000) as d97: o97.click('#exx')
+    z97 = zip97.ZipFile(d97.value.path()); n97 = z97.namelist(); r97 = z97.read('اقرأني.txt').decode()
+    ok(bad97['n'] == 2 and calls97.count('start') == 1 and len(calls97) >= 5, f'export (0390): read in parts, one start, a failed part asked again ({len(calls97)} calls)')
+    ok(d97.value.suggested_filename.endswith('.zip') and 'أُخذت البيانات بين' in r97 and any(n.startswith('01 ') for n in n97) and any(n.endswith('ملف-390.txt') and z97.read(n) == b'Hello' for n in n97), 'export (0390): the ZIP as before, with the attachments, and between which two times')
+    ok('لم يُدرج في الملف حفاظا على الخصوصية' in r97 and 'بلاغا دون اسمه' in r97, 'export (0390): the file says what was left out and why')
+    x97 = {w.title: w.max_row - 1 for n in n97 if n.endswith('.xlsx') for w in openpyxl.load_workbook(io97.BytesIO(z97.read(n))).worksheets}; e97 = int(sql(f"select count(*) from employees where company_id='{c97}'")); ok(x97.get('الموظفون') == e97 and e97 > 0, f'export (0390): every employee is in it ({e97})')
+    ok(o97.evaluate("document.querySelector('#exprog').hidden && !document.querySelector('#exx').disabled"), 'export (0390): the progress goes when it is done')
+    # it stops, says so, and the next press goes on without a new start
+    calls97.clear(); bad97['left'] = 4; o97.click('#exj'); o97.wait_for_function("document.querySelector('#exerr').innerText.length > 5", timeout=60000); ok('ليكمل من حيث توقف' in o97.inner_text('#exprog') and not o97.evaluate("document.querySelector('#exj').disabled"), 'export (0390): stopped, the screen says what was read is kept')
+    if os.environ.get('SHOTS97'): o97.locator('#exprog').scroll_into_view_if_needed(); o97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'stopped.png')); o97.set_viewport_size({'width': 390, 'height': 844}); o97.wait_for_timeout(300); o97.locator('#exprog').scroll_into_view_if_needed(); o97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'stopped_390.png')); ok(o97.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'export (0390): fits a phone'); o97.set_viewport_size({'width': 1280, 'height': 900})
+    with o97.expect_download(timeout=120000) as d97: o97.click('#exj')
+    j97 = json.loads(open(d97.value.path(), encoding='utf-8').read()); a97 = [r['entity_id'] for r in j97['tables']['audit_log'] if str(r.get('entity_id')).startswith('n390-')]
+    ok(calls97.count('start') == 1 and len(a97) == 30000 and len(set(a97)) == 30000 and a97 == sorted(a97, key=lambda x: int(x[5:])), f'export (0390): gone on from the same place: every line of a long log once, in its order ({len(a97)})')
+    ok(j97['finished_at'] > j97['exported_at'] and len(j97['tables']) > 900 and 'export_starts' not in j97['tables'] and not o97.errors, 'export (0390): the JSON says between which times, no page errors ' + '; '.join(o97.errors)[:300])
+    ok(set(j97['left_out']) == {'ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'}, 'export (0390): in the JSON in every language of the system')
+    # the platform's own screen: asked, approved by the owner, read in parts, used once
+    t97 = new_page(b); signup(t97, 'team390@test.sa'); t97.wait_for_selector('#cf', timeout=45000); sqlx("update platform_settings set require_admin_mfa=false where true"); sqlx("insert into platform_admins(user_id, username, perms) select id, 'team390', array['export'] from auth.users where email='team390@test.sa' on conflict do nothing")
+    t97.goto(BASE + '/waad-admin.html#/company/' + c97); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); t97.fill('#dlg textarea[name=reason]', 'طلب المالك نسخته 390'); modal_ok(t97)
+    q97 = sql(f"select id from export_requests where company_id='{c97}' and status='pending'"); o97.evaluate(f"db.rpc('export_request_decide', {{ p_id: '{q97}', p_ok: true }})")
+    t97.reload(); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] select[name=fmt]'); l97 = []; t97.route('**/rpc/*export*', lambda r: (l97.append(r.request.url.split('/')[-1]), r.continue_()))
+    if os.environ.get('SHOTS97'): t97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'platform.png'))
+    with t97.expect_download(timeout=120000) as d97: t97.click('#mok')
+    z97 = zip97.ZipFile(d97.value.path()); ok('platform_export_start' in l97 and l97.count('company_export_part') >= 1 and any(n.endswith('ملف-390.txt') for n in z97.namelist()) and 'لم يُدرج في الملف' in z97.read('اقرأني.txt').decode(), f'export (0390): the platform screen reads it in parts, files included {l97}')
+    t97.wait_for_timeout(500); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); ok(sql(f"select count(*) from company_exports_log where company_ref='{c97}'") == '1' and not t97.errors, 'export (0390): the approval served once, written in the log ' + '; '.join(t97.errors)[:300])
+    t97.context.close(); o97.context.close()
+    # ---------- 0390 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

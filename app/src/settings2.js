@@ -235,7 +235,7 @@ async function dsrTool(box) {
       const sheets = Object.entries(r.tables || {}).map(([t, rows]) => { rows = Array.isArray(rows) ? rows : [rows]; const cols = [...new Set(rows.flatMap(x => Object.keys(x || {})))];
         return { name: t, rows: [cols, ...rows.map(x => cols.map(k => x[k] == null ? '' : typeof x[k] === 'object' ? JSON.stringify(x[k]) : x[k]))] }; });
       const nm = 'waad-person-' + (e.emp_no || 'x');
-      anSave(zipStore([['data.json', JSON.stringify(r, null, 1)], [nm + '.xlsx', new Uint8Array(await xlsxBook(sheets).arrayBuffer())]], 'application/zip'), nm + '.zip');
+      anSave(zipStore([[LANG === 'en' ? 'README.txt' : 'اقرأني.txt', '\ufeff' + tr(r.note || '')], ['data.json', JSON.stringify(r, null, 1)], [nm + '.xlsx', new Uint8Array(await xlsxBook(sheets).arrayBuffer())]], 'application/zip'), nm + '.zip');
       db.rpc('dsr_log', { p_company: S.cid, p_emp: id, p_action: 'export', p_reason: tr('تصدير بيانات بطلب صاحبها') }).catch(() => {});
     } catch (e) { toast(e.message); } });
   $('#dsrc', c).onclick = () => { const id = pick(); if (!id) return; db.rpc('dsr_log', { p_company: S.cid, p_emp: id, p_action: 'correct', p_reason: tr('فتح الملف لتصحيح البيانات بطلب صاحبها') }).catch(() => {}); location.hash = '#/emp/' + id; };

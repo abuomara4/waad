@@ -868,3 +868,4 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 .sfl{overflow:auto;overscroll-behavior:contain;margin-top:6px;max-height:320px}.sfi{padding:7px 10px;border-radius:7px;cursor:pointer;overflow-wrap:anywhere;line-height:1.5}.sfi:hover{background:var(--soft2)}.sfi.on{background:var(--soft)}.sfi[aria-selected=true]{font-weight:700}.sfi[aria-disabled=true]{opacity:.5;cursor:default}.sfg{padding:8px 10px 2px;font-weight:700;font-size:13px;color:var(--muted)}.sfm{padding:6px 10px;font-size:13px;color:var(--muted)}
 .sfs{inset:auto 0 0;top:auto;width:100%;max-width:none;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.sfs .sfl{max-height:min(52vh,420px)}.sfs .sfi{padding:12px 10px}
 @media print{.lfb,.sfp{display:none!important}}
+#exprog{margin-top:10px}#exprog progress{width:100%;height:10px;accent-color:var(--prim)}

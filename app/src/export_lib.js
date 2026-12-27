@@ -21,7 +21,7 @@ function xlsxBook(sheets) {
   const colL = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26), used = new Set();
   const nm = s => { let b = String(s).replace(/[\[\]:*?/\\]/g, ' ').slice(0, 28).trim() || 'Sheet', n = b, i = 2; while (used.has(n.toLowerCase())) n = b.slice(0, 25) + ' ' + i++; used.add(n.toLowerCase()); return n; };
   const rtl = document.documentElement.dir === 'rtl', names = sheets.map(s => nm(s.name));
-  const sheetXml = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}/></sheetViews><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="${Math.max(2, ...rows.map(r => r.length))}" width="16" customWidth="1"/></cols><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v && typeof v === 'object' && isFinite(v.sar) ? `<c r="${colL(ci)}${ri + 1}" s="3"><v>${v.sar}</v></c>` : typeof v === 'number' && ri > 0 && isFinite(v) ? `<c r="${colL(ci)}${ri + 1}" s="2"><v>${v}</v></c>` : `<c r="${colL(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const sheetXml = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}/></sheetViews><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="${rows.reduce((m, r) => Math.max(m, r.length), 2)}" width="16" customWidth="1"/></cols><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v && typeof v === 'object' && isFinite(v.sar) ? `<c r="${colL(ci)}${ri + 1}" s="3"><v>${v.sar}</v></c>` : typeof v === 'number' && ri > 0 && isFinite(v) ? `<c r="${colL(ci)}${ri + 1}" s="2"><v>${v}</v></c>` : `<c r="${colL(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
   return zipStore([
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -165,7 +165,64 @@ const fieldTitle = k => { if (!k) return ''; const x = EXP_C[k] || EXP_C[k.repla
 const expPick = p => xT(p[0], p[1]);
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-// d = the result of company_export / platform_company_export; returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in
+/* 0390: the copy is read in short parts (a signed-in call is stopped at 8 s): begin() starts it on the server, then company_export_part goes from place to
+   place. A part that failed is asked again; when it still fails, what was read stays in the page and the next press goes on from the same place (EXP_RUN,
+   by key; nothing of it is kept on the device). tell({tables, of, rows}) = the progress. Returns the shape company_export had, between two times. */
+const EXP_RUN = {};
+const EXP_WAIT = [600, 2000, 5000];
+async function exportFetch(key, begin, tell, rpc = (f, a) => db.rpc(f, a), sleep = ms => new Promise(r => setTimeout(r, ms))) {
+  let run = EXP_RUN[key];
+  if (run && Date.now() > run.until) run = EXP_RUN[key] = null;
+  if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, after: null, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
+  const show = () => tell && tell({ tables: run.done, of: run.st.tables.length, rows: run.rows }); show();
+  while (run.at) {
+    let r;
+    for (let i = 0; ; i++) {
+      try { r = await rpc('company_export_part', { p_start: run.st.start, p_at: run.at, p_after: run.after }); break; }
+      catch (e) { if (e.code === '42501' || (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) { delete EXP_RUN[key]; throw e; }   // a refusal, not a fault (expired, no longer his right): from the start
+        if (i >= EXP_WAIT.length) throw e; await sleep(EXP_WAIT[i]); } }
+    for (const [t, rows] of r.parts) { const to = run.tables[t] || (run.tables[t] = []); if (to.length) run.many.add(t); for (const x of rows) to.push(x); run.rows += rows.length; }
+    for (const [t, n] of Object.entries(r.withheld || {})) run.withheld[t] = (run.withheld[t] || 0) + n;
+    if (run.after || (r.next && r.next.after)) [run.after && run.st.tables[run.at - 1], r.next && r.next.after && run.st.tables[r.next.at - 1]].forEach(t => t && run.many.add(t));
+    run.at = r.next ? r.next.at : 0; run.after = r.next ? r.next.after : null; run.done = r.done; run.end = r.at; show();
+  }
+  delete EXP_RUN[key];
+  // a table read in several looks came by its key: back to the order it was written in
+  const when = r => String(r.created_at || r.at || r.day || r.date || '');
+  for (const t of run.many) { let a = run.tables[t]; if (a.length && a[0].id != null) a = run.tables[t] = [...new Map(a.map(x => [x.id, x])).values()];   // changed while it was read: its last form, once
+    if (a.length && when(a[0])) a.sort((x, y) => { const p = when(x), q = when(y); return p < q ? -1 : p > q ? 1 : 0; }); }
+  const { start, expires_at, started_at, tables, ...head } = run.st;
+  return { ...head, exported_at: started_at, finished_at: run.end, tables: run.tables, withheld: run.withheld };
+}
+// what the screen says meanwhile: el = an empty box under the button
+function expSay(el) {
+  const n = x => Number(x || 0).toLocaleString('en'), put = (bar, t, live) => { if (!el || !el.isConnected) return; el.hidden = false;
+    if (!$('.xpt', el)) el.innerHTML = `<progress max="100" aria-label="${esc(xT('تقدم التصدير', 'Export progress'))}"></progress><div class="small muted xpt" role="status"></div>`;
+    const p = $('progress', el); if (bar == null) p.removeAttribute('value'); else p.value = bar; p.hidden = live === 0; const w = $('.xpt', el); if (w.textContent !== t) w.textContent = t; };
+  return {
+    rows: p => put(Math.round(p.tables / p.of * 100), xT(`نقرأ بياناتك: ${n(p.tables)} من ${n(p.of)} جدولا · ${n(p.rows)} سجل. أبقِ الصفحة مفتوحة.`, `Reading your data: ${n(p.tables)} of ${n(p.of)} tables · ${n(p.rows)} records. Keep this page open.`)),
+    pack: () => put(null, xT('نجهّز الملف مع المرفقات…', 'Preparing the file with the attachments…')),
+    end: () => { if (el) { el.hidden = true; el.innerHTML = ''; } },
+    stop: key => { const r = EXP_RUN[key]; if (r) put(Math.round(r.done / r.st.tables.length * 100), xT('توقف التصدير. ما قُرئ محفوظ في هذه الصفحة: اضغط الزر مرة أخرى ليكمل من حيث توقف.', 'The export stopped. What was read is kept in this page: press the button again to go on from there.')); else if (el) { el.hidden = true; el.innerHTML = ''; } } };
+}
+// the JSON file, a table at a time: one string of everything passes the browser's limit in a large company
+function exportJson(d) {
+  const { tables, ...rest } = d, head = { ...rest, left_out: EXP_LEFT }, out = [JSON.stringify(head, null, 1).replace(/\n}$/, ''), ',\n "tables": {']; let n = 0;
+  for (const [t, rows] of Object.entries(tables)) { out.push((n++ ? ',' : '') + '\n  ' + JSON.stringify(t) + ': ['); for (let i = 0; i < rows.length; i += 500) out.push((i ? ',\n' : '\n') + rows.slice(i, i + 500).map(r => '   ' + JSON.stringify(r)).join(',\n')); out.push(rows.length ? '\n  ]' : ']'); }
+  out.push('\n }\n}'); return new Blob(out, { type: 'application/json' });
+}
+// what every copy leaves out, said in the file itself, in all the languages of the system (0390)
+const EXP_LEFT = {
+  ar: 'لم يُدرج في الملف حفاظا على الخصوصية: المحادثات والرسائل الخاصة وملفاتها، والخطابات والتوجيهات والقضايا السرية ونصوصها في سجل التغييرات، وهوية من قدّم بلاغا دون اسمه، وكلمات المرور والمفاتيح السرية.',
+  en: 'Left out of this file to protect privacy: private chats and messages with their files, confidential letters, directives and cases with their words in the change log, who sent an anonymous complaint, and passwords and secret keys.',
+  ur: 'رازداری کے تحفظ کے لیے اس فائل میں شامل نہیں: نجی چیٹس اور پیغامات اور ان کی فائلیں، خفیہ خطوط، ہدایات اور مقدمات اور تبدیلیوں کے ریکارڈ میں ان کا متن، گمنام شکایت کرنے والے کی شناخت، اور پاس ورڈ اور خفیہ کلیدیں۔',
+  hi: 'गोपनीयता की रक्षा के लिए इस फ़ाइल में शामिल नहीं: निजी चैट और संदेश व उनकी फ़ाइलें, गोपनीय पत्र, निर्देश और मामले तथा बदलाव लॉग में उनका पाठ, बिना नाम शिकायत करने वाले की पहचान, और पासवर्ड व गुप्त कुंजियाँ।',
+  tl: 'Hindi isinama sa file na ito para protektahan ang privacy: mga pribadong chat at mensahe at ang mga file nito, mga kumpidensyal na liham, direktiba at kaso at ang laman ng mga ito sa talaan ng pagbabago, kung sino ang nagsumite ng reklamong walang pangalan, at mga password at lihim na susi.',
+  bn: 'গোপনীয়তা রক্ষায় এই ফাইলে রাখা হয়নি: ব্যক্তিগত চ্যাট ও বার্তা এবং সেগুলির ফাইল, গোপনীয় চিঠি, নির্দেশ ও মামলা এবং পরিবর্তনের লগে সেগুলির লেখা, নাম ছাড়া অভিযোগকারীর পরিচয়, এবং পাসওয়ার্ড ও গোপন কী।',
+  zh: '为保护隐私，本文件未包含：私聊和私人消息及其文件，机密信函、指令和案件及其在更改日志中的文字，匿名投诉人的身份，以及密码和密钥。' };
+const expLeftN = d => Object.values(d.withheld || {}).reduce((a, n) => a + (+n || 0), 0);
+const EXP_SHEET = 250000;   // rows in one sheet: a longer table goes on in the next (Excel takes 1,048,576)
+// d = the result of exportFetch (or of company_export / platform_company_export); returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in
 // Storage (0198); without it (the platform's export) such files are listed as not included
 async function exportZip(d, companyName, getFile) {
   const tables = d.tables || {}, files = [], done = new Set(), ar = LANG !== 'en';
@@ -179,6 +236,7 @@ async function exportZip(d, companyName, getFile) {
     const ids = all.filter(c => c === 'id' || /_id$/.test(c)), cols = [...all.filter(c => !ids.includes(c)), ...ids];
     return { name: expPick(EXP_T[t] || [t, t]), rows: [[...cols.map(c => EXP_C[c] ? expPick(EXP_C[c]) : c), ...defs.map(c => (!ar && c.label_en) || c.label)],
       ...rows.map(r => [...cols.map(c => cell(r[c])), ...defs.map(c => cell(r.custom && r.custom[c.id] != null ? r.custom[c.id] : null))])] }; };
+  const cut = sh => sh.flatMap(s => { if (s.rows.length <= EXP_SHEET + 1) return [s]; const o = []; for (let i = 1; i < s.rows.length; i += EXP_SHEET) o.push({ name: s.name, rows: [s.rows[0], ...s.rows.slice(i, i + EXP_SHEET)] }); return o; });
   const index = [];
   EXP_SECTIONS.forEach(([sn, list], i) => { const sh = list.map(sheet).filter(Boolean); if (!sh.length) return;
     const fname = String(i + 1).padStart(2, '0') + ' ' + expPick(sn) + '.xlsx'; index.push([fname, sh.map(s => s.name + ' (' + (s.rows.length - 1) + ')').join('، ')]);
@@ -197,8 +255,8 @@ async function exportZip(d, companyName, getFile) {
       if (u) att.push([path, u]); } }
   if (attRows.length > 1) { const fname = '98 ' + (ar ? 'قائمة المرفقات' : 'Attachments list') + '.xlsx'; index.push([fname, String(attRows.length - 1)]); files.push([fname, [{ name: ar ? 'المرفقات' : 'Attachments', rows: attRows }]]); }
   const entries = [];
-  for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(sheets).arrayBuffer())]);
-  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), '',
+  for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(cut(sheets)).arrayBuffer())]);
+  const readme = [(ar ? 'نسخة كاملة من بيانات المنشأة: ' : 'Full copy of the company data: ') + companyName, (ar ? 'تاريخ التصدير: ' : 'Exported at: ') + saT(d.exported_at), ...(d.finished_at ? [ar ? 'أُخذت البيانات بين ' + saT(d.exported_at) + ' و' + saT(d.finished_at) + '. ما كُتب أو عُدّل بينهما قد يظهر في جدول دون آخر.' : 'The data was taken between ' + saT(d.exported_at) + ' and ' + saT(d.finished_at) + '. What was written or changed in between may show in one table and not in another.'] : []), EXP_LEFT[(typeof XL !== 'undefined' && XL) || LANG] + (expLeftN(d) ? (ar ? ' عدد السجلات التي لم تُدرج: ' : ' Records left out: ') + expLeftN(d) + '.' : ''), '',
     ...index.map(([f, s]) => f + '\n   ' + s), '', ar ? 'كل ملف Excel قسم، وكل ورقة فيه جدول. الأعمدة id وما ينتهي بـ _id تربط الجداول ببعضها. المرفقات الأصلية في مجلد «المرفقات».' : 'Each Excel file is a section and each sheet a table. The id and *_id columns link the tables. The original attachments are in the «Attachments» folder.'].join('\n');
   return zipStore([[ar ? 'اقرأني.txt' : 'README.txt', '﻿' + readme], ...entries, ...att], 'application/zip');
 }

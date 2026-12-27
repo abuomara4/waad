@@ -684,11 +684,11 @@ async function adminExport(c) {
   const hist = rq.length ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('الطلبات السابقة'))}</summary>${rq.map(r => `<div>${esc(tr(ST[r.status] || r.status))} · <span class="num">${esc(saT(r.requested_at).slice(0, 10))}</span> · ${esc(uN(r.reason))}</div>`).join('')}</details>` : '';
   if (live) return modal(tr('تصدير بيانات المنشأة بموافقة المالك'), `<p class="small" style="margin-top:0"><b>${esc(uN(c.name))}</b> · ${esc(tr('وافق'))} ${esc(uT(live.decided_name) || '')} <span class="num">${esc(saT(live.decided_at))}</span></p>
     <p class="small">${esc(uN(live.reason))}</p><p class="small muted">${esc(tr('الموافقة لتصدير واحد خلال 48 ساعة. سلّم الملف للمالك وحده.'))}</p>
-    <div class="fg">${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div>${hist}`,
+    <div class="fg">${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div><div id="exprog" hidden></div>${hist}`,
     { ok: tr('تصدير'), onOk: async f => {
-      const d = await db.rpc('platform_company_export', { p_company: c.company_id, p_reason: '', p_files: true }), base = 'waad-' + (d.company_code || 'company') + '-' + today();
-      const getFile = adminExportFiles(d); delete d.file_key;   // the key fetches this export's stored files only; it is not written into the file
-      if (f.fmt === 'json') { await adminExportJsonFiles(d, getFile); anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
+      const say = expSay($('#exprog')), d = await exportFetch('waad:' + c.company_id + S.session.user.id, () => db.rpc('platform_export_start', { p_company: c.company_id, p_reason: '', p_files: true }), say.rows).catch(e => { say.stop('waad:' + c.company_id + S.session.user.id); throw e; }), base = 'waad-' + (d.company_code || 'company') + '-' + today();
+      const getFile = adminExportFiles(d); delete d.file_key; say.pack();   // the key fetches this export's stored files only; it is not written into the file
+      if (f.fmt === 'json') { await adminExportJsonFiles(d, getFile); anSave(exportJson(d), base + '.json'); }
       else anSave(await exportZip(d, c.name, getFile), base + '.zip');
       toast(tr('تم التصدير، وسيصل المالك إيميل بذلك')); } });
   if (pend) return modal(tr('طلب تصدير بانتظار المالك'), `<p class="small" style="margin-top:0"><b>${esc(uN(c.name))}</b> · <span class="num">${esc(saT(pend.requested_at))}</span></p>
