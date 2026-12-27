@@ -36,7 +36,12 @@ function fromHash(){var h=location.hash.slice(1);if(h&&document.querySelector('[
 # one job description printed alone, with the Waad letterhead
 PRINT_ONE_JS = """<script>(function(){document.querySelectorAll('[data-print-one]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();var d=b.closest('details');d.open=true;d.classList.add('print-me');document.body.classList.add('print-one');
 window.print();setTimeout(function(){d.classList.remove('print-me');document.body.classList.remove('print-one')},400)})})})();</script>"""
-PRINT_BTN = '<div class="kn-tools"><button class="btn line" type="button" onclick="window.print()">%s</button></div>' % bi('طباعة أو حفظ PDF', 'Print or save as PDF')
+# the button asks what to print when the page has both a text and a calculator (layout.html, data-pr-open)
+PRINT_BTN = '<div class="kn-tools"><button class="btn line" type="button" data-pr-open>%s</button></div>' % bi('طباعة أو حفظ PDF', 'Print or save as PDF')
+JUMP_BTN = '<div class="kn-tools" style="gap:10px;flex-wrap:wrap"><a class="btn gold" href="#calc">%s</a><button class="btn line" type="button" data-pr-open>%s</button></div>' % (bi('الانتقال إلى الحاسبة ↓', 'Go to the calculator ↓'), bi('طباعة أو حفظ PDF', 'Print or save as PDF'))
+# the references are Arabic names of laws and practices; the other languages read them in English (kb/refs_en.json)
+REF_EN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kb', 'refs_en.json'), encoding='utf-8'))
+ref = lambda t: bi(t, REF_EN.get(t, t))
 
 HUB = ('knowledge.html', 'مركز وعد للمعرفة', 'Waad Knowledge Centre')
 NOTE = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عام، راجعناه على النص الرسمي لنظام العمل المنشور من وزارة الموارد البشرية (بتعديلاته حتى 2025). المرجع النهائي هو النظام ولوائحه والمنصات الرسمية، فراجع المختص قبل أي قرار.',
@@ -96,8 +101,8 @@ def tool_block(slug):
     tid = TOOL_FOR[slug][0]
     m = re.search(r'<form class="card tool" hidden id="%s".*?</form>' % tid, _TOOLS, re.S)
     form = m.group(0).replace(' hidden id=', ' id=', 1)
-    return ('<section style="padding-bottom:0"><div class="wrap kn-tool" style="max-width:860px"><div class="tools tone">%s</div>'
-            '<p class="small kn-note">%s <a href="tools.html#%s">%s</a></p></div></section>' % (form, bi('نتائج تقديرية للاسترشاد، والتفاصيل والاستثناءات في الدليل أدناه.', 'Estimates for guidance; the details and exceptions are in the guide below.'), tid, bi('كل حاسبات وعد ←', 'All Waad calculators →')))
+    return ('<section style="padding-top:0;padding-bottom:0" id="calc"><div class="wrap kn-tool" style="max-width:860px"><div class="tools tone">%s</div>'
+            '<p class="small kn-est">%s <a href="tools.html#%s">%s</a></p></div></section>' % (form, bi('نتائج تقديرية للاسترشاد، والتفاصيل والاستثناءات في نص الدليل.', 'Estimates for guidance; the details and exceptions are in the text of the guide.'), tid, bi('كل حاسبات وعد ←', 'All Waad calculators →')))
 
 def article(a):
     cat = next(c for c in CATS if c[0] == a['cat'])
@@ -109,9 +114,9 @@ def article(a):
     body = ''.join('<h2>%s</h2><p>%s</p>' % (bi(h1, h2), bi(p1, p2)) for h1, h2, p1, p2 in a['body'])
     rel = [x for x in ARTICLES if x['cat'] == a['cat'] and x is not a] + [x for x in ARTICLES if x['cat'] != a['cat']]
     more = ''.join('<li><a href="blog-%s.html">%s</a></li>' % (x['slug'], bi(x['ar'], x['en'])) for x in rel[:5])
-    return (hero(a['ar'], a['en'], a['sar'], a['sen'], ('blog.html', 'الأدلة والمقالات', 'Guides and articles')) + tool_block(a['slug'])
-            + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<div class="kn-cat">%s</div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s<div class="card"><h3>%s</h3><ul class="kn-list">%s</ul></div></div></section>' % (
-                PRINT_BTN, bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), e(a['refs']), NOTE if a['cat'] in HR_CATS else NOTE_BIZ, CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema
+    return (hero(a['ar'], a['en'], a['sar'], a['sen'], ('blog.html', 'الأدلة والمقالات', 'Guides and articles'))
+            + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<div class="kn-cat">%s</div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article></div></section>%s<section><div class="wrap kn-art">%s<div class="card kn-more"><h3>%s</h3><ul class="kn-list">%s</ul></div></div></section>' % (
+                JUMP_BTN if a['slug'] in TOOL_FOR else PRINT_BTN, bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), ref(a['refs']), NOTE if a['cat'] in HR_CATS else NOTE_BIZ, tool_block(a['slug']), CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema
             + (_TOOLS_JS if a['slug'] in TOOL_FOR else ''))
 
 def policies():
@@ -133,8 +138,8 @@ def policy(p):
         'url': BASE + 'policy-%s.html' % p['slug'], 'publisher': {'@type': 'Organization', 'name': 'وعد Waad', 'url': BASE}},
         crumbs(('مركز وعد للمعرفة', 'knowledge.html'), ('مكتبة السياسات', 'policies.html'), (p['ar'], 'policy-%s.html' % p['slug']))]})
     return schema + (hero(p['ar'], p['en'], 'نموذج سياسة قابل للتعديل', 'An adaptable policy template', ('policies.html', 'مكتبة السياسات', 'Policy library'))
-            + '<section><div class="wrap kn-art"><article class="card kn-policy"><div class="kn-tools"><button class="btn line" type="button" onclick="window.print()">%s</button></div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s</div></section>' % (
-                bi('طباعة أو حفظ PDF', 'Print or save as PDF'), body, bi('المرجع:', 'Reference:'), e(p['refs']), NOTE, CTA))
+            + '<section><div class="wrap kn-art"><article class="card kn-policy"><div class="kn-tools"><button class="btn line" type="button" data-pr-open>%s</button></div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s</div></section>' % (
+                bi('طباعة أو حفظ PDF', 'Print or save as PDF'), body, bi('المرجع:', 'Reference:'), ref(p['refs']), NOTE, CTA))
 
 def jobs():
     groups, counts = '', {}
@@ -159,12 +164,12 @@ def glossary():
     terms = [{'@type': 'DefinedTerm', 'name': a, 'alternateName': b, 'description': c} for _, _, _, ts in GROUPS for a, b, c, d in ts]
     schema = ld({'@context': 'https://schema.org', '@type': 'DefinedTermSet', 'name': 'قاموس المنشأة — وعد', 'url': BASE + 'glossary.html', 'hasDefinedTerm': terms})
     return schema + (hero('قاموس المنشأة', 'Company glossary', 'معاني المصطلحات التي تحتاجها في الموارد البشرية والامتثال والمالية والمبيعات والمشتريات والمخزون والمشاريع', 'The terms you need across HR, compliance, finance, sales, purchasing, inventory and projects', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s%s%s</div></section>%s' % (SEARCH, groups, NOTE, SEARCH_JS))
+            + '<section><div class="wrap kn-art">%s%s%s%s</div></section>%s' % (PRINT_BTN, SEARCH, groups, NOTE, SEARCH_JS))
 
 def updates():
     blocks = ''.join('<div class="card kn-rel"><div class="ud">%s</div><ul>%s</ul></div>' % (bi(d1, d2), ''.join('<li>%s</li>' % bi(a, b) for a, b in items)) for d1, d2, items in RELEASES)
     return (hero('ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات وعد منذ إطلاقه، وتصل لكل المشتركين تلقائيا وبدون رسوم', 'Every Waad update since launch; all reach every subscriber automatically at no cost', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s</div></section>' % (blocks + CTA))
+            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + blocks + CTA))
 
 def news():
     def line(k, ke, v): return '<p class="small"><b>%s:</b> %s</p>' % (bi(k, ke), bi(*v)) if v else ''
@@ -173,7 +178,7 @@ def news():
         line('السريان', 'In force', n['effective']), line('يخص', 'Concerns', n['who']), line('في وعد', 'In Waad', n['waad']), n['url'], bi('المصدر الرسمي: ' + n['source'][0], 'Official source: ' + n['source'][1])) for n in NEWS)
     note = '<p class="small">%s</p>' % bi('ملخصات للتعريف، والمرجع هو النص في المصدر الرسمي. وعد نظام تقني خاص ولا يمثل أي جهة حكومية.', 'Summaries for information; the text at the official source prevails. Waad is a private software system and represents no government body.')
     return (hero('أخبار الأنظمة', 'Regulation news', 'قرارات وأنظمة رسمية تهم المنشآت في السعودية، وكل خبر برابط مصدره الرسمي', 'Official decisions and laws that matter to companies in Saudi Arabia, each with a link to its official source', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s</div></section>' % (note + blocks + CTA))
+            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + note + blocks + CTA))
 
 # the search-result description: a short summary gets the article's title before it (search engines show about 160 characters)
 def meta_desc(a, tail='دليل عملي مجاني من مركز وعد للمعرفة.'):

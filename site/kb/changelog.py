@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('طباعة الأدلة والحاسبات في الموقع: تختار النص والحاسبة أو النص فقط أو الحاسبة فقط، والنص قبل الحاسبة، ولا تطبع معها الأدلة ذات الصلة',
+   'Printing guides and calculators on the website: choose the text and the calculator, the text only or the calculator only. The text comes before the calculator, and related guides are not printed'),
+  ('الموقع كله بسبع لغات: الأدلة والمقالات والسياسات والأوصاف الوظيفية والقاموس والأخبار والتحديثات بالأردية والهندية والفلبينية والبنغالية والصينية أيضا',
+   'The whole website in seven languages: guides, policies, job descriptions, the glossary, news and updates are now in Urdu, Hindi, Filipino, Bengali and Chinese too'),
+  ('فيديو التعريف بوعد: شاشات محدثة ومشهد جديد عن مكاتب المحاماة والمحاسبة والمراجعة',
+   'The video introducing Waad: updated screens and a new scene about law, accounting and audit offices'),
   ('صفحة انضمام مكاتب المحاماة فيها الآن رابط إلى صفحة مكاتب المحاسبة والمراجعة في أسفلها',
    'The law firms page now links to the accounting and audit offices page at its foot'),
   ('قائمة «حسابي»: لا تزيد على طول الشاشة، وتنزل بالتمرير، و«تسجيل الخروج» ظاهر دائما في أسفلها',

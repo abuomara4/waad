@@ -279,7 +279,9 @@ with sync_playwright() as p:
           ['payment_out', 20000, [{ roles: ['finance'] }, { roles: ['owner', 'admin'] }], 12, 'المدفوعات الكبيرة: توقيعان'],
           ['sales_invoice', 100000, [{ roles: ['sales'] }, { roles: ['finance'] }], 48, 'فواتير المبيعات الكبيرة']])
         await T(() => db.ins('appr_rules', { company_id: c, doc_type: dt, min_amount: min, steps, escalate_hours: esc, note })); }""")
-    shots += [('legal', '#/legal?t=cases'), ('lawfirms', '#/legal?t=firms'), ('gov', '#/gov'), ('it', '#/it'), ('approvals', '#/docappr?t=rules')]
+    # accounting and audit offices (0380): the page of the company with a bookkeeper and an auditor, both invented
+    if not DEMO_OUT: sys.path.insert(0, SITE); from offices_seed import offices_sql; mx(offices_sql(cid))
+    shots += [('acctfirm', '#/acctfirm'), ('legal', '#/legal?t=cases'), ('lawfirms', '#/legal?t=firms'), ('gov', '#/gov'), ('it', '#/it'), ('approvals', '#/docappr?t=rules')]
     if DEMO_OUT:
         dk = demo_new_screens(o, mx, cid)
         o.reload(); o.wait_for_selector('#nav')
@@ -322,14 +324,15 @@ with sync_playwright() as p:
         json.dump(data, open(DEMO_OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print('demo: %d screens, %d answers, %d KB, errors: %s' % (len(routes), len(keep), os.path.getsize(DEMO_OUT) // 1024, errs[:3])); b.close(); sys.exit(0)
     if os.environ.get('ONLY'): shots = [x for x in shots if x[0] in os.environ['ONLY'].split(',')]   # ONLY=agreements regenerates just those
+    o.set_viewport_size({'width': 1280, 'height': 736})   # the pictures' size on the website; the trial bar is hidden
     for lang in ('ar', 'en'):
         o.evaluate("l => localStorage.setItem('waad.lang', JSON.stringify(l))", lang); o.reload(); o.wait_for_selector('#nav')
         for name, route in shots:
-            o.evaluate("h => location.hash = h", route); o.mouse.move(1279, 799); o.wait_for_timeout(1500); o.screenshot(path=f'{OUT}/{name}-{lang}.png')
+            o.evaluate("h => location.hash = h", route); o.mouse.move(1279, 735); o.wait_for_timeout(1500); o.evaluate("() => { for (const i of ['subbar', 'setupg']) { const b = document.getElementById(i); if (b) b.style.display = 'none'; } }"); o.wait_for_timeout(120); o.screenshot(path=f'{OUT}/{name}-{lang}.png')
     print('errors:', errs[:3]); b.close()
 from PIL import Image
 for name, _ in shots:
     for lang in ('ar', 'en'):
-        im = Image.open(f'{OUT}/{name}-{lang}.png').convert('RGB').resize((1280, 800), Image.LANCZOS)
+        im = Image.open(f'{OUT}/{name}-{lang}.png').convert('RGB').resize((1280, 736), Image.LANCZOS)
         im.save(os.path.join(SITE, 'img', f'{name}-{lang}.webp'), 'WEBP', quality=80, method=6)
 print('wrote site/img/*.webp')

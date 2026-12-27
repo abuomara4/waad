@@ -8,9 +8,9 @@ BASE = 'http://127.0.0.1:54321'; PW = 'Passw0rd!x'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public', 'shots')
 INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE
 SCREENS = [('home', '#/home'), ('employees', '#/employees'), ('payroll', '#/payroll/{run}'), ('compliance', '#/compliance'),
-           ('invoice', '#/sales/{inv}'), ('reports', '#/reports'), ('items', '#/items'), ('att', '#/att'), ('dash', '#/hrdash'), ('service', '#/fieldjobs?s=all'), ('legal', '#/legal?t=cases'), ('gov', '#/gov')]
+           ('invoice', '#/sales/{inv}'), ('reports', '#/reports'), ('items', '#/items'), ('att', '#/att'), ('dash', '#/hrdash'), ('service', '#/fieldjobs?s=all'), ('legal', '#/legal?t=cases'), ('gov', '#/gov'), ('offices', '#/acctfirm')]
 FOCUS = {'home': '.kpi', 'employees': '#page table', 'payroll': '#page table', 'compliance': '.kpi', 'invoice': 'svg.qr, img.qr, .qr, canvas',
-         'reports': '#page table', 'items': '#page table', 'att': '#page table', 'dash': '.kpi', 'service': '#page table', 'legal': '.kpi', 'gov': '.kpi'}
+         'reports': '#page table', 'items': '#page table', 'att': '#page table', 'dash': '.kpi', 'service': '#page table', 'legal': '.kpi', 'gov': '.kpi', 'offices': '#page .card:has(a[href^="#/acctfirm/"])'}
 RECT = """sel => { const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < innerHeight && r.bottom > 0; });
   if (!els.length) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const e of els) { const r = e.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
@@ -50,8 +50,11 @@ with sync_playwright() as p:
         for (const tx of ['اعتماد القوائم المالية للربع الثالث', 'الموافقة على افتتاح فرع جدة']) await db.ins('gov_resolutions', { meeting_id: m.id, company_id: c, text: tx, votes_for: 3, votes_against: 0, votes_abstain: 0, due: dd(60) });
         await db.ins('gov_meetings', { body_id: bd.id, company_id: c, at: new Date(Date.now() + 9 * 864e5).toISOString(), place: 'قاعة الاجتماعات' }); } catch (e) {}
       return { run, inv }; }""")
+    # the accounting offices (0380), invented, straight into the throwaway database
+    import sys, urllib.request
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')); from offices_seed import offices_sql
+    urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': offices_sql(o.evaluate('S.cid'))}).encode(), headers={'Content-Type': 'application/json'}))
     state = ctx.storage_state(); ctx.close()
-    import sys
     LANGS = sys.argv[1:] or ['ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh']   # the workers' languages read the English side, translated (waad.xl)
     for lang in LANGS:
         os.makedirs(os.path.join(OUT, lang), exist_ok=True)
@@ -60,7 +63,7 @@ with sync_playwright() as p:
             c.add_init_script(INIT); c.add_init_script("localStorage.setItem('waad.lang', JSON.stringify('%s')); localStorage.setItem('waad.xl', JSON.stringify(%s))" % ('ar' if lang == 'ar' else 'en', 'null' if lang in ('ar', 'en') else "'%s'" % lang))
             c.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
             v = c.new_page(); v.goto(BASE + '/waad-app.html#/home'); v.wait_for_selector('#nav', state='attached')
-            for name, route in SCREENS:
+            for name, route in [x for x in SCREENS if x[0] in os.environ.get('ONLY', x[0]).split(',')]:   # ONLY=offices takes just those
                 v.evaluate("h => location.hash = h", route.format(run=ids['run'], inv=ids['inv'] or '')); v.wait_for_timeout(1600); v.evaluate(HIDE)
                 v.mouse.move(vp['width'] - 1, vp['height'] - 1); v.wait_for_timeout(200)
                 v.screenshot(path=os.path.join(OUT, lang, f'{name}-{kind}.png'), timeout=120000)   # Chinese fonts load slowly

@@ -272,6 +272,27 @@ with sync_playwright() as pw:
     g2.evaluate("document.querySelector('#lfap [name=phone]').value = '٠٥٥١١١٠٠٠٠'"); g2.click('#lfnext'); s3 = vis()   # set without typing, as an autofill does
     ok(s1 == ['lfnext'] and s2 == ['lfback', 'lfnext'], 'partners (G43): «next» alone on the first step, «back» and «next» on the second %s' % [s1, s2])
     ok(s3 == ['lfback', 'lfsend'], 'partners (G44): a mobile in Arabic digits passes, and «send» shows on the last step only %s %s' % (s3, g2.inner_text('#lfmsg')))
+    # printing (owner 2026-12-27): the page asks what to print, the text comes before the calculator, related guides never print
+    c3 = b.new_context(viewport={'width': 1200, 'height': 900}); c3.route(re.compile(r'^https?://'), lambda r: r.abort()); c3.route('https://site.test/**', disk); g3 = c3.new_page()
+    g3.add_init_script("window.__n = 0; window.print = () => { window.__n++; }")
+    SEE = "() => { const v = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }; return [v('article.kn-policy'), v('form.tool:not([hidden])'), v('.kn-more'), v('.kn-cta'), v('.pbrand'), v('header')]; }"
+    def printed(mode, opener='article [data-pr-open]'):
+        g3.click(opener)
+        if mode is not None: g3.wait_for_selector('#prd[open]'); g3.click('[data-pr=%s]' % mode)
+        g3.emulate_media(media='print'); r = g3.evaluate(SEE); g3.emulate_media(media='screen'); g3.evaluate("window.dispatchEvent(new Event('afterprint'))"); return r
+    badp = []
+    for l in ('', 'en', 'ur'):
+        g3.goto('https://site.test/' + (l + '/' if l else '') + 'blog-end-of-service.html', wait_until='load')
+        if not g3.evaluate("document.querySelector('article.kn-policy').getBoundingClientRect().bottom < document.querySelector('form.tool').getBoundingClientRect().top"): badp.append((l, 'the calculator is before the text'))
+        for m, want in (('both', [True, True]), ('text', [True, False]), ('tool', [False, True])):
+            r = printed(m)
+            if r != want + [False, False, True, False]: badp.append((l, m, r))
+        g3.goto('https://site.test/' + (l + '/' if l else '') + 'blog-article-80-81.html', wait_until='load'); r = printed(None)
+        if r != [True, False, False, False, True, False] or g3.evaluate('window.__n') != 1: badp.append((l, 'guide without a calculator', r))
+    ok(not badp, 'print: the text, the calculator or both, without the related guides, in the order text then calculator %s' % badp[:3])
+    g3.goto('https://site.test/tools.html#teos', wait_until='load'); g3.fill('#teos [name=wage]', '12345'); r = printed('tool', '#teos [data-pr-open]')
+    g3.click('#teos [data-pr-open]'); g3.click('[data-pr=both]'); g3.wait_for_url('**/blog-end-of-service.html'); until(g3, 'window.__n === 1')
+    ok(r[1] and not r[2] and g3.input_value('#teos [name=wage]') == '12345', 'print: a calculator prints alone, or with its guide and the same figures')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
