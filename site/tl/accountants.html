@@ -296,6 +296,7 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .tourv{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#142039;box-shadow:0 18px 40px -18px rgba(20,32,57,.45);display:block}
 .tourch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.tourch button{font:inherit;font-size:14px;border:1px solid rgba(20,32,57,.18);background:#fff;color:#142039;border-radius:999px;padding:6px 14px;cursor:pointer}.tourch button.on{background:#142039;color:#fff;border-color:#142039}.tourch button:hover,.tourch button:focus-visible{border-color:#8a641f;color:#8a641f}
+#lfap [data-step]:not([hidden]){display:flex;flex-direction:column;gap:14px}
 .pquiz{max-width:640px;margin:0 auto}.pquiz label.row{flex-direction:row;align-items:center;gap:10px;font-weight:500;cursor:pointer}.pquiz label.row input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--blue)}.pquiz .tout p{margin:4px 0}
 /* Waad brand guidelines (2026) */
 h1,h2,h3,.kicker{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
@@ -397,7 +398,7 @@ video{-webkit-touch-callout:none}
       <p class="small" style="margin:0"><span class="ar">وعد منصة ربط: التعاقد والأتعاب بين المكتب والمنشأة مباشرة، ولا يراجع وعد حسابات أحد ولا يقدم رأيا محاسبيا.</span><span class="en" lang="tl">Tagapag-ugnay ang Waad: ang kontrata at bayad ay direkta sa pagitan ng opisina at kumpanya. Hindi nag-a-audit ang Waad at hindi nagbibigay ng opinyong pang-accounting.</span></p>
       </div>
       <label style="display:none" aria-hidden="true">website<input name="hp" tabindex="-1" autocomplete="off"></label>
-      <div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn line" id="lfback" hidden><span class="ar">السابق</span><span class="en" lang="tl">Bumalik</span></button><button type="button" class="btn gold" id="lfnext"><span class="ar">التالي</span><span class="en" lang="tl">Susunod</span></button><button class="btn gold" type="submit" id="lfsend" hidden><span class="ar">إرسال الطلب</span><span class="en" lang="tl">Ipadala ang application</span></button></div>
+      <div class="row" style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn line" id="lfback" hidden><span class="ar">السابق</span><span class="en" lang="tl">Bumalik</span></button><button type="button" class="btn gold" id="lfnext"><span class="ar">التالي</span><span class="en" lang="tl">Susunod</span></button><button class="btn gold" type="submit" id="lfsend" hidden><span class="ar">إرسال الطلب</span><span class="en" lang="tl">Ipadala ang application</span></button></div>
       <p id="lfmsg" role="status" style="margin:0;font-weight:600"></p>
     </form>
     <p class="small" style="text-align:center;margin-top:16px"><a href="partners.html"><span class="ar">مكتب محاماة؟ صفحة مكاتب المحاماة هنا</span><span class="en" lang="tl">Law firm? Narito ang pahina ng mga law firm</span></a></p>
@@ -431,7 +432,10 @@ video{-webkit-touch-callout:none}
   var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
   // 0368: Arabic digits in any box (num.js, the helper of every form); a number set without typing (autofill) is read the same way
   var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
-  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(DG(v).replace(/[\s-]/g,''))};
+  // however it is typed or filled in by the browser (5…, 9665…, +966 5…, 009665…, Arabic digits): kept as 05XXXXXXXX
+  var np=function(v){var t=DG(v).replace(/[^0-9]/g,'').replace(/^(00)?966/,'').replace(/^0+/,'');return /^5[0-9]{8}$/.test(t)?'0'+t:DG(v)};
+  var phone=function(v){return /^05[0-9]{8}$/.test(np(v))};
+  f.phone.addEventListener('change',function(){f.phone.value=np(f.phone.value)});
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
     if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
     if(n===1&&!AC&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
@@ -453,7 +457,7 @@ video{-webkit-touch-callout:none}
     if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
     var p={
       name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:(f.year||{}).value||null,lawyers_count:+(f.cnt||{}).value||null,
-      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic?DG(f.plic.value):null,phone:DG(f.phone.value),email:f.email.value,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic?DG(f.plic.value):null,phone:np(f.phone.value),email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
     if(AC){p.kind='acct';p.offers=checked('of');p.license_scope=f.scope.value}
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
@@ -569,11 +573,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};
     var one=document.querySelector('.print-me summary');var ct=document.querySelector('form.tool.pr-me h3'),tl=document.body.classList.contains('pr-tool');t.textContent=one?(!en?'وصف وظيفي: ':document.documentElement.getAttribute('data-xl')?'':'Job description: ')+pick(one):tl&&ct?pick(ct):pick(document.querySelector('.phero h1'));});
-  // what to print (owner 2026-12-27): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
+  // what to print (owner 2026-12-27; calculators only, never an application form): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
   // the text is the calculator's guide: it opens with the same figures (kept in this browser only) and prints from there.
   // the letterhead is hidden on the screen, so its lazy logo would miss the first print: fetched quietly once the page is there
   window.addEventListener('load',function(){setTimeout(function(){var i=document.getElementById('pblogo');if(i)i.loading='eager'},600)});
-  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
+  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')).filter(function(f){return f.querySelector('.tout')}),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
     if(!art)forms.forEach(function(f){f.appendChild(document.getElementById('prt').content.cloneNode(true))});
     function clear(){B.classList.remove('pr-text','pr-tool','pr-one');forms.forEach(function(f){f.classList.remove('pr-me')})}
     function run(mode){clear();if(cur){cur.classList.add('pr-me');B.classList.add('pr-one')}if(mode==='text'||mode==='tool')B.classList.add('pr-'+mode);window.print()}
