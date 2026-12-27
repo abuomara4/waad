@@ -6627,7 +6627,7 @@ end $$;""")
     go(o97, '#/settings'); o97.wait_for_selector('#exx'); calls97 = []; bad97 = {'n': 0, 'left': 0}
     def part97(r):   # the server fails for a while: a part is asked again, then the export stops and goes on
         calls97.append(r.request.post_data_json); q = r.request.post_data_json
-        if q['p_at'] > 1 and bad97['left'] > 0: bad97['left'] -= 1; bad97['n'] += 1; r.fulfill(status=503, content_type='application/json', body='{"message":"upstream timeout"}')
+        if q['p_n'] > 1 and bad97['left'] > 0: bad97['left'] -= 1; bad97['n'] += 1; r.fulfill(status=503, content_type='application/json', body='{"message":"upstream timeout"}')
         else: r.continue_()
     o97.route('**/rpc/company_export_part', part97); o97.route('**/rpc/company_export_start', lambda r: (calls97.append('start'), r.continue_()))
     bad97['left'] = 2

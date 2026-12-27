@@ -21,18 +21,17 @@ const EXP_WAIT = [600, 2000, 5000];
 async function exportFetch(key, begin, tell, rpc = (f, a) => db.rpc(f, a), sleep = ms => new Promise(r => setTimeout(r, ms))) {
 let run = EXP_RUN[key];
 if (run && Date.now() > run.until) run = EXP_RUN[key] = null;
-if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, after: null, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
+if (!run) { const st = await begin(); run = EXP_RUN[key] = { st, until: Date.now() + 9e6, at: 1, tables: {}, many: new Set(), withheld: {}, rows: 0, done: 0, end: st.started_at }; st.tables.forEach(t => { run.tables[t] = []; }); }
 const show = () => tell && tell({ tables: run.done, of: run.st.tables.length, rows: run.rows }); show();
 while (run.at) {
 let r;
 for (let i = 0; ; i++) {
-try { r = await rpc('company_export_part', { p_start: run.st.start, p_at: run.at, p_after: run.after }); break; }
+try { r = await rpc('company_export_part', { p_start: run.st.start, p_n: run.at }); break; }
 catch (e) { if (e.code === '42501' || (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) { delete EXP_RUN[key]; throw e; }   
 if (i >= EXP_WAIT.length) throw e; await sleep(EXP_WAIT[i]); } }
 for (const [t, rows] of r.parts) { const to = run.tables[t] || (run.tables[t] = []); if (to.length) run.many.add(t); for (const x of rows) to.push(x); run.rows += rows.length; }
-for (const [t, n] of Object.entries(r.withheld || {})) run.withheld[t] = (run.withheld[t] || 0) + n;
-if (run.after || (r.next && r.next.after)) [run.after && run.st.tables[run.at - 1], r.next && r.next.after && run.st.tables[r.next.at - 1]].forEach(t => t && run.many.add(t));
-run.at = r.next ? r.next.at : 0; run.after = r.next ? r.next.after : null; run.done = r.done; run.end = r.at; show();
+if (r.withheld) run.withheld = r.withheld;   
+run.at = r.next || 0; run.done = r.done; run.end = r.at; show();
 }
 delete EXP_RUN[key];
 

@@ -209,7 +209,7 @@ const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتم�
 cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',
 sent: 'مرسل', returned: 'مرتجع', expired: 'منتهي', received: 'مستلم', delivered: 'مسلّم', prepared: 'مُعدّ', reviewed: 'تمت مراجعته', withdrawn: 'مسحوب', true: 'نعم', false: 'لا' };
 const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'] };
+const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'], export: ['تصدير', 'wait'], export_part: ['قراءة جزء من التصدير', 'wait'] };
 VIEWS['#/changes'] = async (page, arg, q) => {
 if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }   
 const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
