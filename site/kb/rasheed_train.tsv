@@ -9430,3 +9430,22 @@ route:#/tax	تقدير زكاة الشركه هالسنه
 route:#/settings	كيف اربط مع فاتورة المرحله الثانيه من وين
 route:#/settings	وين الصق رمز فاتورة
 route:#/settings	اربط النظام بمنصة فاتورة
+fact:einv-phases	وش الفرق بين المرحلتين بالفوترة
+fact:einv-phases	الفرق بين مرحلة الاصدار ومرحلة الربط
+fact:einv-phases	المرحله الاولى والثانيه ايش الفرق
+fact:einv-phases	difference between phase one and phase two e-invoicing
+fact:einv-phases	كم مرحله للفوتره الالكترونيه
+route:#/fieldreps	كيف اسجل زيارة عميل
+route:#/fieldreps	خطة زيارات المندوبين
+fact:hr-prayer	وقت الصلاه ينحسب من الدوام
+fact:hr-prayer	البريك محسوب من ساعات العمل ولا لا
+fact:hr-prayer	is lunch break part of working hours
+fact:eos-force	تركت الشغل بسبب ظروف قاهره كم مكافاتي
+fact:eos-force	المصنع احترق وتركنا العمل هل تنقص المكافاه
+fact:employer-death	كفيلي مات وش يصير بعقدي
+fact:employer-death	صاحب المؤسسه توفى هل ينتهي العقد
+fact:employer-death	my employer died what happens to my contract
+fact:ded-loan	can my company cut my salary to repay the loan I took
+fact:ded-loan	how much can be deducted monthly for a company loan
+fact:trial	try
+fact:trial	try waad

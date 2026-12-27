@@ -49,7 +49,7 @@ if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n) && n.sp
 
 
 const mine = /(رصيد|باقي|متبقي|اجازتي|عندي|(^| )لي |balance|left|my |how many)/.test(n + ' ') && !/(يوافق|يعتمد|موظف|موظفين|فريق)/.test(n);
-if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
+if (emp && !/(قيم|بيع|ابيع|فلوس|راتبي|استقل|يروح|عادي|اشتغل|يحق|يجوز|\d)/.test(n) && ((mine && /(اجاز|leave|vacation)/.test(n)) || /^(كم )?رصيدي( كم)?$/.test(n)) && !/(مرض|وضع|زواج|حج|sick|maternity|hajj)/.test(n)) {
 const b = await leaveBalance();   
 return asCard({ text: aF("رصيد إجازتك السنوية المتبقي: {0} يوم، واستحقاقك في السنة: {1} يوم.", "Your remaining annual leave is {0} days; you earn {1} days a year.", b.left, b.ent), go: '#/requests', goLabel: aW('اطلب إجازة', 'Request leave'), act: 'req:leave' });
 }
@@ -59,7 +59,7 @@ const sub = k[0] === 'leave' ? (/مرض|sick/.test(n) ? 'sick' : /سنوي|annua
 return asCard({ text: aF("أفتح لك نموذج «{0}» الآن، أكمل البيانات واضغط إرسال، ويذهب للاعتماد حسب مسار منشأتك.", "Opening the «{0}» form: fill it in and press Send; it goes for approval along your company's route.", KIND[k[0]] || k[0]), act: 'req:' + k[0] + (sub ? ':' + sub : ''), auto: true });
 } }
 
-if (emp && /(طلبي|طلباتي|وين وصل|حاله طلب|my request|request status)/.test(n)) {
+if (emp && /((^| )(طلبي|طلباتي)( |$)|وين وصل|حاله طلب|my request|request status)/.test(n)) {
 const rs = await db.get('requests', { employee_id: 'eq.' + S.emp, select: 'kind,status,route,step,created_at', order: 'created_at.desc', limit: 3 });
 if (!rs.length) return asCard({ text: aW('ليس لديك طلبات بعد.', 'You have no requests yet.'), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
 return asCard({ text: aW('آخر طلباتك:', 'Your latest requests:'), list: rs.map(r => `${tr(KIND[r.kind] || r.kind)} · ${tr((STATUS[r.status] || [r.status])[0])}${r.status === 'pending' && r.route ? ' · ' + aW('عند', 'with') + ' ' + tr(STEP[r.route[r.step]] || '') : ''} · ${saT(r.created_at).slice(0, 10)}`), go: '#/requests', goLabel: aW('طلباتي', 'My requests') });
@@ -189,6 +189,8 @@ return asCard({ text: list.length ? (wantC && wantD ? aF("مستندات وعق�
 : wantC ? aF('عقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).', '{1} contracts expired or ending within {0} days ({2} already expired).', days, list.length, exp) : aF('مستندات منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية)، دون العقود.', '{1} documents expired or ending within {0} days ({2} already expired), contracts not counted.', days, list.length, exp)) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
 list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
 }
+if (/(ورني|وريني|عطني|كم|ابي اشوف|show me) راتب (زميلي|زميلتي|صاحبي|مديري|المدير|فلان)/.test(n) && !isHR()) return asNo();
+if (/(اعدل|اغير|ازيد|ارفع|زود|change|raise) (راتبي|my (salary|pay))/.test(n) && !isHR()) return asNo();
 
 if (/(راتب|رواتب|معاش) (ال)?(مدير|موظف|زميل|محاسب|سالم|احمد|محمد)/.test(n) && /(كم|وش|ايش|زميل)/.test(n) && !/\d/.test(n)) return isHR() || has('finance') ? asScreenCard('#/employees', q) : asNo();
 
@@ -326,12 +328,13 @@ function asRoute(q) {
 const n = AE.norm(q); if (typeof AKR === 'undefined') return null;
 const all = AKR.filter(([p]) => AE.fits(p, n)).map(x => x[1]); if (!all.length) return null;
 const h = asOkRoute(all[0]) ? all[0] : all.find(asOkRoute);
-if (!h) return asClosed(all[0], (asScreen(all[0]) || { t: '' }).t || '');
+const mark = (c, r) => { if (c) c.rt = 'route:' + r.split('?')[0]; return c; };   
+if (!h) return mark(asClosed(all[0], (asScreen(all[0]) || { t: '' }).t || ''), all[0]);
 const g = AE.search(asIndex(), q, 8).find(x => x.d.c === 'u' && x.d.go === h && x.cov >= 0.75);
-if (g) return asCard({ title: g.d.tt, steps: g.d.steps, acts: asActs(h, q), go: h, goLabel: aW('افتح الصفحة', 'Open the page') });
-return asScreenCard(h, q);
+if (g) return mark(asCard({ title: g.d.tt, steps: g.d.steps, acts: asActs(h, q), go: h, goLabel: aW('افتح الصفحة', 'Open the page') }), h);
+return mark(asScreenCard(h, q), h);
 }
-const AS_HOW = /((?:^| )و?كيف|(?:^| )و?وين|اغير|احدد|اضيف|اضافه|اسوي|اسجل|تسجيل|انشئ|اطبع|طباعه|اصدر|اصدار|استورد|استيراد|اضبط|اعدل|احذف|اعتمد|اجهز|افتح|اربط|ربط|جديد|جديده|في النظام|في وعد|how (do|to|can)|add|create|make|print|import|set up|edit|where (do|can|is the))/, AS_SUM = /(نحسب|اعترض|احسب|تحسب|تنحسب|يحسب|ينحسب|حساب|calculat|اتظلم|يجوز|يحق|هل )/;
+const AS_HOW = /((?:^| )و?كيف|(?:^| )و?وين|اغير|احدد|اضيف|اضافه|اسوي|اسجل|تسجيل|انشئ|اطبع|طباعه|اصدر|اصدار|استورد|استيراد|اضبط|اعدل|احذف|اعتمد|اجهز|افتح|اربط|ربط|جديد|جديده|في النظام|في وعد|how (do|to|can)|add|create|make|print|import|set up|edit|where (do|can|is the))/, AS_SUM = /(نحسب|اعترض|احسب|تحسب|تنحسب|يحسب|ينحسب|(?:^| )حساب |calculat|اتظلم|يجوز|يحق|هل )/;
 function asSearch(q) {
 const n = AE.norm(q), how = AS_HOW.test(n), law = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n);
 const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1, l: law ? 1.7 : how ? 0.5 : 0.9, k: how ? 0.8 : 1.15 };
@@ -418,37 +421,56 @@ return o ? asCard({ text: aF('أجيب عن المنشأة المفتوحة ال
 }
 const AS_OWN = /(رصيد|باقي لي|باقي من|كم باقي|وين وصل|عندي كم|كم عندي|هالشهر|هذا الشهر|هالربع|هذا الربع|هالسنه|هذه السنه|today|this month|this quarter|our |we owe|do (we|i) have|كم (عدد |واحد )?(ال)?(موظف|عامل|عمال|شخص|فاتوره|مشروع|قضيه|تذكره))/;
 const AS_NEAR = /((?:غايب|غاب|غياب|حاضر|حضور|متاخر|تاخر|مجاز|اجازه|مبيعات|بعنا|مصروف|داوم).*(?:اليوم|الحين|الان)|عندنا|لدينا|علينا|شركتنا)/, AS_ASK = /(مين|تقويم|اشوف|يوافق|يعتمد|اعرف|كم|مده|(?:^| )متي|هل|ليش|شروط|نظام|ماده|حساب|احسب|ايش|وش|what|how long|how much|rules?)/;
-async function asAnswer(q0) {
+const asFact = id => asIndex().docs.find(d => d.c === 'k' && 'fact:' + d.i === id);
+function asTitle(id) {
+if (id.startsWith('route:')) { const h = id.slice(6), N = AS.ix && AS.ix.names || (asIndex().names = new Map(navItems().filter(i => i.h).map(i => [i.h.split('?')[0], i.t]).reverse())), sc = asScreen(h); return sc ? aT(sc.t) : N.has(h) ? tr(N.get(h)) : ''; }
+const d = asFact(id); if (!d) return id === 'price:all' ? aW('أسعار وعد وباقاته', 'Waad\'s prices and plans') : AKM.q[id] || '';
+const t = aT(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1];
+}
+async function asTopic(id) {
+const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
+if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
+const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || '') }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
+return AKM.q[id] ? asAnswer1(AKM.q[id]) : null;
+}
+async function asAnswer(q0, id) {
+try {
+if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
 if (XL !== 'ur') q0 = AE.say(q0);
-const a = await asAnswer1(q0); if (!a.out) return a;
-if (AE.isOut(AE.norm(q0))) { asMiss(q0); return a; }
-const x = AE.fix(asIndex().docs, q0); if (x !== q0) { const b = await asAnswer1(x); if (!b.out) return b; }
-
-const list = AS.ask || (AS.ask = (typeof AKQ !== 'undefined' ? AKQ : []).filter(e => e[0] !== 'w')), g = AE.guess(list, x);
-if (g && g.q) { const b = await asAnswer1(g.q); if (!b.out) return b; }
-asMiss(q0);
-return g && g.opts && LANG !== 'en' ? asCard({ ask: 'which', text: aW('هل تقصد واحدا من هذه؟', 'Did you mean one of these?'), opts: g.opts }) : a;
+const nm = AE.norm(q0), scr = nm.length > 2 && !AE.fact(asIndex().docs, q0) && navItems().find(i => i.h && (AE.norm(i.t) === nm || AE.norm(tr(i.t)) === nm)); if (scr) { const c = await asTopic('route:' + scr.h.split('?')[0]); if (c) return c; }   
+let a = await asAnswer1(q0); const E = asE(), out = () => { asMiss(q0); return asOwn(AE.outCard(E)); };
+if (AE.isOut(AE.norm(q0))) return out();
+if (!a) { const x = AE.arz(asIndex().docs, q0); if (x !== q0) { q0 = x; a = await asAnswer1(x); } }   
+if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
+const mine = a && a.data && !a.turn;   
+if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   
+const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h);
+if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;
+if (k && k.id) return a && k.id === r ? a : await asTopic(k.id) || a;
+const ask = k ? k.ask.filter(asTitle) : [];
+if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
+if (ask.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: ask.map(t => ({ t: asTitle(t), id: t })) });
+if (ask.length) return (a && ask[0] === r ? a : await asTopic(ask[0])) || a;
+return (a ? null : asSearch(q0)) || out();
+} catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
 async function asAnswer1(q0) {
-try {
 const oc = asOtherCo(q0); if (oc) return oc;
 const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
 
 const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
-const br = own ? '' : asBridge(q0), f = br ? { q: br } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
-const data = async () => { const r = await asIntent(q); if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
+const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
+const data = async () => { const r = await asIntent(q); if (r) r.data = true; if (r) keep({ metric: (m => m ? 'كم ' + m[0] : '')(n.match(/(المبيعات|مبيعات|المشتريات|مشتريات|المصروفات|مصروفات|صافي الربح|الربح|التحصيل|sales|purchases|expenses|profit)/)) }); return r; };
 if (f.calc) return asOwn(AE.brain(docs, q, E, C, f));
 const kind = AE.sumKind(n, AE.slots(q)), ft = AE.fact(docs, q), how = AS_HOW.test(n) && !(ft && !/((?:^| )و?(?:كيف|وين)|اضيف|اسوي|انشئ|اطبع|طباعه|how|where|add|create)/.test(n)) && (!AS_SUM.test(n) || /(في النظام|في وعد|اطبع|طباعه)/.test(n));
 
-const svc = (S.emp && AS_WANT.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
+const svc = (S.emp && AS_WANT.test(n) && !/(^| )(مين|who) /.test(n) && !/(موظف|(^| )(له|لهم)( |$))/.test(n) && !AS_ASK.test(n) && !(/(كيف|طريقه)/.test(n) && !br)) || /(اضيف|اضافه|ادخل|اسجل|add|new) (an? )?(new )?(موظف|employee)( جديد)?$/.test(n) || /((^| )(ال|ل)?شعار|logo)/.test(n) || (/حسابي|my account/.test(n) && /(حذف|احذف|delete)/.test(n)) || /^(افتح|روح|ودني|وديني|open|go to) /.test(n);
+if (/(^| )(مين|who) /.test(n) && /(اجازه|اجازات|مجاز|on leave)/.test(n) && /(الجاي|القادم|بكره|بكرا|الاسبوع|next|week)/.test(n)) { const r = asRoute(q); if (r) return r; }   
 if (!kind && !AE.isOut(n) && !AE.lawFind(docs, q) && !AE.price(q, E) && (svc || ((AS_OWN.test(n) || (!ft && AS_NEAR.test(n))) && !how) || (!ft && !how))) { const r = await data(); if (r) return r; }
-if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); return r; } }
+if (how && !kind) { const r = asRoute(q); if (r) { keep({ how: AE.howOf(n) }); r.turn = q !== q0 && !br; return r; } }
 const b = AE.brain(docs, q, E, C, f);
-if (b) return asOwn(b);
-let r = await data() || asRoute(q);
-for (const a of (r ? [] : f.alt || [])) { const n2 = AE.norm(a), x = AS_HOW.test(n2) ? asRoute(a) || AE.brain(docs, a, E, C, null) : AE.brain(docs, a, E, C, null) || asRoute(a); if (x && !x.out) { AS.ctx = Object.assign({}, C, { q: a, n: n2 }); return x.title || x.text ? asOwn(x) : x; } }
-r = r || asSearch(q);
-if (r) { if (!AS.ctx || AS.ctx.q !== q) keep({ how: AE.howOf(n) }); return r; }
-return asOwn(AE.outCard(E, AE.search(ix, q, 8).filter(h => h.cov >= 0.45 && h.d.c !== 'x').slice(0, 3).map(h => aT(h.d.tt))));
-} catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
+if (b) { if (b.out) return null; const c = asOwn(b); c.turn = q !== q0 && !br; return c; }
+const r = await data() || asRoute(q); if (r) { if (!AS.ctx || AS.ctx.q !== q) keep({ how: AE.howOf(n) }); if (r.rt) r.turn = q !== q0 && !br; return r; }
+for (const a of f.alt || []) { const n2 = AE.norm(a), x = AS_HOW.test(n2) ? asRoute(a) || AE.brain(docs, a, E, C, null) : AE.brain(docs, a, E, C, null) || asRoute(a); if (x && !x.out) { AS.ctx = Object.assign({}, C, { q: a, n: n2 }); const c = x.rt ? x : asOwn(x); c.turn = true; return c; } }
+return null;
 }
