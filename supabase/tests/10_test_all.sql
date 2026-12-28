@@ -31177,6 +31177,14 @@ select set_config('request.jwt.claim.sub', md5('u403')::uuid::text, false) \g /d
 select t.ok(public.proj_can(:'c399') and jsonb_array_length(public.timesheets_pending(:'c399')) = 0, 'hours waiting (0403): an accountant of one branch does not see another');
 reset role; update public.employees set branch_id = :'bb399' where id = :'e399';
 select t.ok(jsonb_array_length(public.timesheets_pending(:'c399')) = 1, 'hours waiting (0403): and sees his own');
+insert into auth.users(id, email) values (md5('w403')::uuid, 'w403@test');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c399', md5('w403')::uuid, 'employee', :'e399');
+select set_config('request.jwt.claim.sub', md5('w403')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 0 from public.staff_logins(:'c399')), 'who signs in (0403): an employee gets nothing');
+select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 1 from public.staff_logins(:'c399') where employee_id = :'e399' and not by_number), 'who signs in (0403): the owner sees him, by e-mail');
+reset role; update auth.users set email = public.staff_email(:'c399', :'e399') where id = md5('w403')::uuid;
+select t.ok((select by_number from public.staff_logins(:'c399') where employee_id = :'e399'), 'who signs in (0403): and by his number');
 -- ===== 0403 END =====
 
 
