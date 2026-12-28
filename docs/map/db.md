@@ -553,3 +553,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0391_trial_small_fixes.sql**: gosi_base_for
 - **0392_site_requests.sql**: platform_site_request_set, site_request, site_request_sent, site_requests_due
 - **0393_admin_console.sql**: platform_act, platform_client, platform_log_cut, platform_log_keep, platform_log_list, platform_site_request_save, platform_site_request_steps, platform_site_requests
+- **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free

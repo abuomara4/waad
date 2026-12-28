@@ -125,6 +125,54 @@ async function asIntent(q) {
   return null;
 }
 
+// ---------- «المساعد» (0396): a request said in one sentence is prepared, the person reviews it and sends it himself ----------
+// dopure.js reads the kind, the dates, the hours, the amount and the reason. What it understood is listed before anything opens; what is
+// not clear is asked, never guessed. A question is never taken for a request (app/tests/dopure_test.js holds both sides).
+const AS_GOT = { sub: ['النوع', 'Type'], from: ['من', 'From'], to: ['إلى', 'To'], days: ['عدد الأيام', 'Days'], day: ['اليوم', 'Day'], hours: ['عدد الساعات', 'Hours'], time: ['الوقت', 'Time'], part: ['الوقت', 'Time'], why: ['السبب', 'Reason'], what: ['البيان', 'What for'], aim: ['الغرض', 'Purpose'],
+  dest: ['الوجهة', 'Destination'], amount: ['المبلغ', 'Amount'], inst: ['عدد الأقساط', 'Instalments'], pin: ['وقت الحضور', 'Clock-in time'], pout: ['وقت الانصراف', 'Clock-out time'], ptime: ['وقت الحضور أو الانصراف، صباحا أو مساء', 'The clock-in or clock-out time, morning or evening'] };
+const AS_DOW = [['الأحد', 'Sunday'], ['الاثنين', 'Monday'], ['الثلاثاء', 'Tuesday'], ['الأربعاء', 'Wednesday'], ['الخميس', 'Thursday'], ['الجمعة', 'Friday'], ['السبت', 'Saturday']];
+const asDay = d => aW(...AS_DOW[new Date(d + 'T00:00:00Z').getUTCDay()]) + ' ' + d;
+const asSub = s => { if (s === 'annual_out') return aW('إجازة سنوية خارجية', 'Annual leave abroad'); const l = (cache.lt || []).find(x => x.code === s) || {}; return l.name_ar ? aW(l.name_ar, l.name_en || tr(l.name_ar)) : s; };
+const asAsk = x => ({ two: () => aF('اليوم الذي ذكرته يحتمل تاريخين. أيهما تقصد؟', 'The day you named may be either of two dates. Which one do you mean?'), which: () => aF('ذكرت أكثر من يوم: {0} و{1}. اكتب اليوم الذي تريده، أو من يوم إلى يوم.', 'You named more than one day: {0} and {1}. Write the day you want, or from one day to another.', new String(asDay(x.a)), new String(asDay(x.b))),
+  apart: () => aF('هل تريد يومين منفصلين ({0} و{1}) أم كل ما بينهما؟ اليومان المنفصلان طلبان. اكتب «من يوم إلى يوم» أو يوما واحدا.', 'Two separate days ({0} and {1}), or everything between them? Two separate days are two requests. Write «from … to …» or one day.', new String(asDay(x.a)), new String(asDay(x.b))),
+  past: () => aF('{0} تاريخ مضى. اكتب التاريخ الصحيح.', '{0} is in the past. Write the right date.', new String(asDay(x.a))), future: () => aF('{0} لم يأت بعد. اكتب يوم البصمة المنسية.', '{0} has not come yet. Write the day of the forgotten punch.', new String(asDay(x.a))),
+  order: () => aF('النهاية {1} قبل البداية {0}. اكتب التاريخين من جديد: من يوم إلى يوم.', 'The end {1} comes before the start {0}. Write both dates again: from one day to another.', new String(asDay(x.a)), new String(asDay(x.b))), bad: () => aW('هذا التاريخ غير موجود في التقويم. اكتبه من جديد.', 'This date is not in the calendar. Write it again.'),
+  count: () => aF('كتبت {0} يوم، وبين التاريخين {1} يوم. اكتب التاريخين الصحيحين.', 'You wrote {0} days, but the two dates make {1} days. Write the right dates.', x.n, x.m), week: () => aW('أي أيام بالضبط؟ اكتب من يوم إلى يوم.', 'Which days exactly? Write from one day to another.'),
+  half: () => aW('الإجازة بالأيام الكاملة. لجزء من اليوم اطلب استئذانا واكتب عدد الساعات.', 'Leave is taken in full days. For part of a day ask for a permission and write the hours.'), hours: () => aF('كتبت {0} ساعة، والوقت الذي ذكرته {1} ساعة. كم ساعة تريد؟', 'You wrote {0} hours, but the time you gave is {1} hours. How many hours do you want?', x.n, x.m),
+  permit: () => aW('الاستئذان من نصف ساعة إلى 4 ساعات. كم ساعة تريد؟ لأكثر من ذلك اطلب إجازة.', 'A permission is half an hour to 4 hours. How many hours do you want? For more, ask for leave.'), ot: () => aW('ساعات العمل الإضافي في الطلب حتى 12 ساعة. كم ساعة تريد؟', 'Overtime in one request is up to 12 hours. How many hours do you want?'),
+  inst: () => aW('الأقساط من 1 إلى 24. على كم قسط تريدها؟', 'Instalments are 1 to 24. Over how many do you want it?'), sum: () => aF('ذكرت مبلغين: {0} و{1}. اكتب مبلغ هذا الطلب وحده.', 'You gave two amounts: {0} and {1}. Write the amount of this request only.', moneyN(x.a), moneyN(x.b)) }[x.c] || (() => ''))();
+const asGotV = (c, v) => (['from', 'to', 'day'].includes(c) ? asDay(v) : c === 'sub' ? asSub(v) : c === 'amount' ? moneyN(v) + ' ' + aW('ريال', 'SAR') : c === 'time' ? v.join(' - ') : String(v));
+async function asPrep(q) {
+  const cm = DOP.cmd(q); if (cm) { AS.prep = null; return asCmd(cm); }
+  const o = { today: today(), hijri: typeof hijriToG === 'function' ? hijriToG : null }, pv = AS.prep; AS.prep = null; if (!S.emp) return null;
+  const r = (pv && pv.co === S.cid && DOP.read(q, o, pv.r)) || DOP.read(q, o); if (!r || !r.has) return null;
+  if ((r.k === 'punch' && !(S.company && S.company.att_enabled)) || (r.k === 'visa' && !(S.myEmp && S.myEmp.is_saudi === false)) || !mayOpen('#/requests')) return null;
+  if (r.k === 'leave') await LEAVE_TYPES().catch(() => []);
+  AS.prep = { co: S.cid, r }; const list = r.got.map(([c, v]) => aW(...AS_GOT[c]) + ': ' + asGotV(c, v)), kind = new String(aW(KIND[r.k], tr(KIND[r.k])));
+  if (r.ask.length) { const x = r.ask[0]; return asCard({ text: aF('فهمت أنك تريد «{0}».', 'You want «{0}».', kind) + ' ' + asAsk(x), opts: (x.opts || []).map(([d, t]) => ({ t: asDay(d), say: t })), go: '#/requests', goLabel: aW('طلباتي', 'My requests') }); }
+  const id = (AS.forms = AS.forms || []).push(r) - 1;
+  return asCard({ text: aF('هذا ما فهمته لطلب «{0}»:', 'This is what I understood for «{0}»:', kind), list, tail: (r.miss.length ? aW('ينقص', 'Missing') + ': ' + r.miss.map(c => aW(...AS_GOT[c])).join(aEn() ? ', ' : '، ') + '. ' + aW('اكتبه هنا أو أكمله في النموذج.', 'Write it here or complete it in the form.') + ' ' : '') + aW('أعبئ النموذج، وأنت تراجعه وترسله.', 'I fill in the form; you review it and send it.'), act: 'prep:' + id, go: '#/requests', goLabel: aW('جهّز الطلب', 'Prepare the request') });
+}
+// the commands of HR and finance: the page of the helper opens on the right opening, and the person works there
+async function asCmd(c) {
+  if (c.c === 'pay') { if (!(isHR() || has('finance') || hrCan('hr_pay_prep') || hrCan('hr_pay'))) return asNo(); const h = VIEWS['#/payhelp'] ? '#/payhelp' : '#/payroll'; if (!mayOpen(h)) return asClosed(h, (asScreen('#/payroll') || { t: '' }).t);
+    return asCard({ text: h === '#/payhelp' ? aW('أفتح لك مراجعة المسير: كل ملاحظة ومعها سببها، والقرار لك.', 'Opening the payroll review: every remark with its reason, and the decision is yours.') : aW('أفتح لك مسير الرواتب.', 'Opening the payroll.'), go: h, goLabel: aW('افتح', 'Open'), auto: true }); }
+  if (!(isHR() || hrCan('hr_recruit'))) return asNo(); if (!mayOpen('#/hirehelp')) return asClosed('#/recruit', (asScreen('#/recruit') || { t: '' }).t);
+  const ops = await db.get('job_openings', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,title,title_en', order: 'created_at.desc' }), key = s => DOP.norm(s).t.split(' ').map(w => w.replace(/^(?:وال|لل|ال)/, '')).filter(Boolean), w = key(c.job);
+  if (!ops.length) return asCard({ text: aW('لا توجد وظيفة شاغرة مفتوحة الآن.', 'There is no open job opening now.'), go: '#/recruit', goLabel: aW('التوظيف', 'Recruitment') });
+  const nm = x => (aEn() && x.title_en) || x.title, all = x => { const t = key(x.title + ' ' + (x.title_en || '')); return w.every(y => t.includes(y)); }, hit = w.length ? ops.filter(all) : ops, same = w.length ? hit.filter(x => key(x.title).join(' ') === w.join(' ') || key(x.title_en || '').join(' ') === w.join(' ')) : [], one = same.length === 1 ? same : hit;
+  if (one.length === 1) return asCard({ text: c.c === 'sort' ? aF('أفتح لك فرز المتقدمين على «{0}». أرتبهم حسب متطلبات الوظيفة، والقرار لك.', 'Opening the applicants for «{0}», sorted by the job\'s requirements. The decision is yours.', new String(nm(one[0]))) : aF('أفتح لك ترتيب مقابلات «{0}». أقترح الأوقات المتاحة، وأنت تعتمدها.', 'Opening the interviews for «{0}». I propose the free times and you approve them.', new String(nm(one[0]))), go: `#/hirehelp?o=${one[0].id}&do=${c.c}`, goLabel: aW('افتح', 'Open'), auto: true });
+  return asCard({ text: one.length ? aW('على أي وظيفة؟', 'Which job opening?') : aW('لم أجد وظيفة مفتوحة بهذا الاسم. اختر من المفتوحة:', 'I found no open job with this name. Choose from the open ones:'), opts: (one.length ? one : ops).slice(0, 12).map(x => ({ t: nm(x), href: `#/hirehelp?o=${x.id}&do=${c.c}` })) });
+}
+// what the sentence said goes into the form's fields; what it did not say stays empty where the form would have put today
+function asFill(D, r) {
+  const f = Object.assign({}, r.f), note = [f.note, f.when && aW('الوقت', 'Time') + ': ' + f.when.join(' - ')].filter(Boolean).join(aEn() ? '. ' : '، '), v = n => D.querySelector(`[name="${n}"]`); delete f.when; delete f.sub; delete f.note; if (note) f.note = note;
+  if (r.k === 'expense' && f.cat) { const k = DOP.norm(f.cat).t.split(' '), o = [...v('ecat').options].find(x => x.value && DOP.norm(x.value).t.split(' ').some(w => w.length > 2 && k.includes(w))); if (o) f.ecat = o.value; } delete f.cat; if (f.home) f.rmplace = aW('المنزل', 'Home'); delete f.home;
+  const E = { leave: { from: 'from', to: 'to' }, permit: { day: 'from', hours: 'hours' }, punch: { day: 'pday' }, trip: { from: 'trfrom', to: 'trto' }, remote: { from: 'rmfrom', to: 'rmto' }, overtime: { day: 'otday', hours: 'othours' }, visa: { from: 'tfrom', to: 'tto' } }[r.k] || {}; r.miss.forEach(c => { if (E[c] && !(E[c] in f)) f[E[c]] = ''; });
+  Object.entries(f).forEach(([n, x]) => { const el = v(n); if (!el) return; if (el.type === 'checkbox') el.checked = !!x; else if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(x))) return; else el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+  const b = D.querySelector('.db'); if (b) b.insertAdjacentHTML('afterbegin', `<div class="note small" id="asfill" data-nt role="status">${esc(aW('عبّأ رشيد النموذج مما كتبته. راجعه ثم اضغط إرسال.', 'Rasheed filled in the form from what you wrote. Review it, then press Send.'))}</div>`);
+}
+
 // ---------- figures from the company's own data (owner 2026-12-14: «ضفها واكثر») ----------
 // Each answer reads what the matching screen reads, through the same calls and permissions, and is offered only to someone who may
 // open that screen; a figure this account may not see gets a plain «not within your permissions», never a guess.
@@ -503,6 +551,7 @@ async function asAnswer3(q0, id) {
 const asCanTopic = t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t));
 async function asAnswer2(q0, id) {
   try {
+    if (!id) { const c = await asPrep(q0); if (c) return c; }
     if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
     if (XL !== 'ur') q0 = AE.say(q0);
     const nm = AE.norm(q0), scr = nm.length > 2 && !AE.fact(asIndex().docs, q0) && navItems().find(i => i.h && (AE.norm(i.t) === nm || AE.norm(tr(i.t)) === nm)); if (scr) { const c = await asTopic('route:' + scr.h.split('?')[0]); if (c) return c; }   // a screen's own name opens it
@@ -547,7 +596,7 @@ async function asAnswer1(q0) {
 
 function asSuggestions() {
   const s = [], nav = h => navItems().some(i => i.h && i.h.split('?')[0] === h);
-  if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('كم صافي راتبي؟', 'What is my net pay?'), aW('أبي أطلب إجازة', 'I want to request leave'), aW('وين وصل طلبي؟', 'Where is my request?'));
+  if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('كم صافي راتبي؟', 'What is my net pay?'), aW('أبي أطلب إجازة', 'I want to request leave'), ...(XL ? [] : [aW('أبي استئذان ساعتين بكرة', 'I need permission for 2 hours tomorrow')]), aW('وين وصل طلبي؟', 'Where is my request?'));
   if (nav('#/approvals') && (has('manager') || S.hasTeam || NAVC.approvals)) s.push(aW('الطلبات بانتظار اعتمادي', 'Requests waiting for my approval'));
   if (isHR()) s.push(aW('مين غايب اليوم؟', 'Who is absent today?'), aW('وش الإقامات والعقود اللي تنتهي؟', 'Which iqamas and contracts are ending?'), aW('كم نسبة التوطين؟', 'What is our Saudization?'), aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'));
   if (can('je')) s.push(aW('اسوي قيد يومية', 'Make a journal entry'), aW('كيف أقفل الشهر', 'How do I close the month?'));
@@ -569,16 +618,18 @@ function asMsgHtml1(m) {
   return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot"${a.en ? ' dir="ltr"' : ''}>${a.und ? AE.headHtml(a, asE(), esc) : a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
     ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
+    ${a.tail ? `<p class="small">${esc(a.tail)}</p>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
     ${AE.lawHtml(a.lawx, asE(), esc)}
     ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
-    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => `<button type="button" class="chip" data-q="${esc(r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
+    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => r.href ? `<a class="chip" href="${esc(r.href)}" data-go>${esc(r.t)}</a>` : `<button type="button" class="chip" data-q="${esc(r.say || r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
     ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}${AE.tailHtml(a, asE(), esc)}</div></div>`;
 }
 async function asDo(act, d) {
-  const [kind, a, b, c] = act.split(':');
+  let [kind, a, b, c] = act.split(':'); const pr = kind === 'prep' ? (AS.forms || [])[+a] : null;
   d.close();
+  if (pr) { kind = 'req'; a = pr.k; b = pr.sub; AS.prep = null; }
   if (kind === 'req') {
     if (location.hash !== '#/requests') location.hash = '#/requests';
     for (let i = 0; i < 40 && !$('#page #nr'); i++) await new Promise(r => setTimeout(r, 100));
@@ -587,6 +638,7 @@ async function asDo(act, d) {
     const rk = $('#dlg[open] #rk'); if (!rk) return;
     if ([...rk.options].some(o => o.value === a)) { rk.value = a; rk.dispatchEvent(new Event('change', { bubbles: true })); }
     const sub = $('#dlg[open] select[name=sub]'); if (b && sub && [...sub.options].some(o => o.value === b)) { sub.value = b; sub.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (pr) asFill($('#dlg'), pr);
   } else if (kind === 'go') { location.hash = a;
   } else if (kind === 'click') {
     const route = a, sel = b;

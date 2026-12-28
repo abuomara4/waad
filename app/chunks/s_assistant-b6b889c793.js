@@ -96,6 +96,41 @@ if (r) return asCard({ text: aW('تفضل:', 'Here it is:'), title: r.d.tt, go: 
 }
 return null;
 }
+const AS_GOT = { sub: ['النوع', 'Type'], from: ['من', 'From'], to: ['إلى', 'To'], days: ['عدد الأيام', 'Days'], day: ['اليوم', 'Day'], hours: ['عدد الساعات', 'Hours'], time: ['الوقت', 'Time'], part: ['الوقت', 'Time'], why: ['السبب', 'Reason'], what: ['البيان', 'What for'], aim: ['الغرض', 'Purpose'],
+dest: ['الوجهة', 'Destination'], amount: ['المبلغ', 'Amount'], inst: ['عدد الأقساط', 'Instalments'], pin: ['وقت الحضور', 'Clock-in time'], pout: ['وقت الانصراف', 'Clock-out time'], ptime: ['وقت الحضور أو الانصراف، صباحا أو مساء', 'The clock-in or clock-out time, morning or evening'] };
+const AS_DOW = [['الأحد', 'Sunday'], ['الاثنين', 'Monday'], ['الثلاثاء', 'Tuesday'], ['الأربعاء', 'Wednesday'], ['الخميس', 'Thursday'], ['الجمعة', 'Friday'], ['السبت', 'Saturday']];
+const asDay = d => aW(...AS_DOW[new Date(d + 'T00:00:00Z').getUTCDay()]) + ' ' + d;
+const asSub = s => { if (s === 'annual_out') return aW('إجازة سنوية خارجية', 'Annual leave abroad'); const l = (cache.lt || []).find(x => x.code === s) || {}; return l.name_ar ? aW(l.name_ar, l.name_en || tr(l.name_ar)) : s; };
+const asAsk = x => ({ two: () => aF('اليوم الذي ذكرته يحتمل تاريخين. أيهما تقصد؟', 'The day you named may be either of two dates. Which one do you mean?'), which: () => aF('ذكرت أكثر من يوم: {0} و{1}. اكتب اليوم الذي تريده، أو من يوم إلى يوم.', 'You named more than one day: {0} and {1}. Write the day you want, or from one day to another.', new String(asDay(x.a)), new String(asDay(x.b))),
+apart: () => aF('هل تريد يومين منفصلين ({0} و{1}) أم كل ما بينهما؟ اليومان المنفصلان طلبان. اكتب «من يوم إلى يوم» أو يوما واحدا.', 'Two separate days ({0} and {1}), or everything between them? Two separate days are two requests. Write «from … to …» or one day.', new String(asDay(x.a)), new String(asDay(x.b))),
+past: () => aF('{0} تاريخ مضى. اكتب التاريخ الصحيح.', '{0} is in the past. Write the right date.', new String(asDay(x.a))), future: () => aF('{0} لم يأت بعد. اكتب يوم البصمة المنسية.', '{0} has not come yet. Write the day of the forgotten punch.', new String(asDay(x.a))),
+order: () => aF('النهاية {1} قبل البداية {0}. اكتب التاريخين من جديد: من يوم إلى يوم.', 'The end {1} comes before the start {0}. Write both dates again: from one day to another.', new String(asDay(x.a)), new String(asDay(x.b))), bad: () => aW('هذا التاريخ غير موجود في التقويم. اكتبه من جديد.', 'This date is not in the calendar. Write it again.'),
+count: () => aF('كتبت {0} يوم، وبين التاريخين {1} يوم. اكتب التاريخين الصحيحين.', 'You wrote {0} days, but the two dates make {1} days. Write the right dates.', x.n, x.m), week: () => aW('أي أيام بالضبط؟ اكتب من يوم إلى يوم.', 'Which days exactly? Write from one day to another.'),
+half: () => aW('الإجازة بالأيام الكاملة. لجزء من اليوم اطلب استئذانا واكتب عدد الساعات.', 'Leave is taken in full days. For part of a day ask for a permission and write the hours.'), hours: () => aF('كتبت {0} ساعة، والوقت الذي ذكرته {1} ساعة. كم ساعة تريد؟', 'You wrote {0} hours, but the time you gave is {1} hours. How many hours do you want?', x.n, x.m),
+permit: () => aW('الاستئذان من نصف ساعة إلى 4 ساعات. كم ساعة تريد؟ لأكثر من ذلك اطلب إجازة.', 'A permission is half an hour to 4 hours. How many hours do you want? For more, ask for leave.'), ot: () => aW('ساعات العمل الإضافي في الطلب حتى 12 ساعة. كم ساعة تريد؟', 'Overtime in one request is up to 12 hours. How many hours do you want?'),
+inst: () => aW('الأقساط من 1 إلى 24. على كم قسط تريدها؟', 'Instalments are 1 to 24. Over how many do you want it?'), sum: () => aF('ذكرت مبلغين: {0} و{1}. اكتب مبلغ هذا الطلب وحده.', 'You gave two amounts: {0} and {1}. Write the amount of this request only.', moneyN(x.a), moneyN(x.b)) }[x.c] || (() => ''))();
+const asGotV = (c, v) => (['from', 'to', 'day'].includes(c) ? asDay(v) : c === 'sub' ? asSub(v) : c === 'amount' ? moneyN(v) + ' ' + aW('ريال', 'SAR') : c === 'time' ? v.join(' - ') : String(v));
+async function asPrep(q) {
+const cm = DOP.cmd(q); if (cm) { AS.prep = null; return asCmd(cm); }
+const o = { today: today(), hijri: typeof hijriToG === 'function' ? hijriToG : null }, pv = AS.prep; AS.prep = null; if (!S.emp) return null;
+const r = (pv && pv.co === S.cid && DOP.read(q, o, pv.r)) || DOP.read(q, o); if (!r || !r.has) return null;
+if ((r.k === 'punch' && !(S.company && S.company.att_enabled)) || (r.k === 'visa' && !(S.myEmp && S.myEmp.is_saudi === false)) || !mayOpen('#/requests')) return null;
+if (r.k === 'leave') await LEAVE_TYPES().catch(() => []);
+AS.prep = { co: S.cid, r }; const list = r.got.map(([c, v]) => aW(...AS_GOT[c]) + ': ' + asGotV(c, v)), kind = new String(aW(KIND[r.k], tr(KIND[r.k])));
+if (r.ask.length) { const x = r.ask[0]; return asCard({ text: aF('فهمت أنك تريد «{0}».', 'You want «{0}».', kind) + ' ' + asAsk(x), opts: (x.opts || []).map(([d, t]) => ({ t: asDay(d), say: t })), go: '#/requests', goLabel: aW('طلباتي', 'My requests') }); }
+const id = (AS.forms = AS.forms || []).push(r) - 1;
+return asCard({ text: aF('هذا ما فهمته لطلب «{0}»:', 'This is what I understood for «{0}»:', kind), list, tail: (r.miss.length ? aW('ينقص', 'Missing') + ': ' + r.miss.map(c => aW(...AS_GOT[c])).join(aEn() ? ', ' : '، ') + '. ' + aW('اكتبه هنا أو أكمله في النموذج.', 'Write it here or complete it in the form.') + ' ' : '') + aW('أعبئ النموذج، وأنت تراجعه وترسله.', 'I fill in the form; you review it and send it.'), act: 'prep:' + id, go: '#/requests', goLabel: aW('جهّز الطلب', 'Prepare the request') });
+}
+async function asCmd(c) {
+if (c.c === 'pay') { if (!(isHR() || has('finance') || hrCan('hr_pay_prep') || hrCan('hr_pay'))) return asNo(); const h = VIEWS['#/payhelp'] ? '#/payhelp' : '#/payroll'; if (!mayOpen(h)) return asClosed(h, (asScreen('#/payroll') || { t: '' }).t);
+return asCard({ text: h === '#/payhelp' ? aW('أفتح لك مراجعة المسير: كل ملاحظة ومعها سببها، والقرار لك.', 'Opening the payroll review: every remark with its reason, and the decision is yours.') : aW('أفتح لك مسير الرواتب.', 'Opening the payroll.'), go: h, goLabel: aW('افتح', 'Open'), auto: true }); }
+if (!(isHR() || hrCan('hr_recruit'))) return asNo(); if (!mayOpen('#/hirehelp')) return asClosed('#/recruit', (asScreen('#/recruit') || { t: '' }).t);
+const ops = await db.get('job_openings', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,title,title_en', order: 'created_at.desc' }), key = s => DOP.norm(s).t.split(' ').map(w => w.replace(/^(?:وال|لل|ال)/, '')).filter(Boolean), w = key(c.job);
+if (!ops.length) return asCard({ text: aW('لا توجد وظيفة شاغرة مفتوحة الآن.', 'There is no open job opening now.'), go: '#/recruit', goLabel: aW('التوظيف', 'Recruitment') });
+const nm = x => (aEn() && x.title_en) || x.title, all = x => { const t = key(x.title + ' ' + (x.title_en || '')); return w.every(y => t.includes(y)); }, hit = w.length ? ops.filter(all) : ops, same = w.length ? hit.filter(x => key(x.title).join(' ') === w.join(' ') || key(x.title_en || '').join(' ') === w.join(' ')) : [], one = same.length === 1 ? same : hit;
+if (one.length === 1) return asCard({ text: c.c === 'sort' ? aF('أفتح لك فرز المتقدمين على «{0}». أرتبهم حسب متطلبات الوظيفة، والقرار لك.', 'Opening the applicants for «{0}», sorted by the job\'s requirements. The decision is yours.', new String(nm(one[0]))) : aF('أفتح لك ترتيب مقابلات «{0}». أقترح الأوقات المتاحة، وأنت تعتمدها.', 'Opening the interviews for «{0}». I propose the free times and you approve them.', new String(nm(one[0]))), go: `#/hirehelp?o=${one[0].id}&do=${c.c}`, goLabel: aW('افتح', 'Open'), auto: true });
+return asCard({ text: one.length ? aW('على أي وظيفة؟', 'Which job opening?') : aW('لم أجد وظيفة مفتوحة بهذا الاسم. اختر من المفتوحة:', 'I found no open job with this name. Choose from the open ones:'), opts: (one.length ? one : ops).slice(0, 12).map(x => ({ t: nm(x), href: `#/hirehelp?o=${x.id}&do=${c.c}` })) });
+}
 const asNav = h => navItems().some(i => i.h === h);
 const asHRD = async () => (AS_HRD && Date.now() - AS_HRD.t < 60000 ? AS_HRD.d : (AS_HRD = { t: Date.now(), d: await db.rpc('hr_dashboard', { p_company: S.cid }) }).d);
 const asDT = k => { const a = (typeof DOC_T !== 'undefined' && DOC_T[k]) || k || ''; return aW(a, tr(a)); };
@@ -442,6 +477,7 @@ const q = AE.arz(asIndex().docs, XL !== 'ur' ? AE.say(q0) : q0); return AE.frame
 const asCanTopic = t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t));
 async function asAnswer2(q0, id) {
 try {
+if (!id) { const c = await asPrep(q0); if (c) return c; }
 if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
 if (XL !== 'ur') q0 = AE.say(q0);
 const nm = AE.norm(q0), scr = nm.length > 2 && !AE.fact(asIndex().docs, q0) && navItems().find(i => i.h && (AE.norm(i.t) === nm || AE.norm(tr(i.t)) === nm)); if (scr) { const c = await asTopic('route:' + scr.h.split('?')[0]); if (c) return c; }   
