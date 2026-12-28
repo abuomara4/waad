@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
+  ('تقرير المدير يفتح خلال ثوان في المنشآت الكبيرة بدل أن يتوقف (0402)',
+   'The manager\'s report opens within seconds in big companies instead of stopping (0402)'),
   ('السرعة في المنشآت الكبيرة (0398، 0399): التقارير السنوية وسجل التغييرات وفتح النظام وترحيل الإجازات والأثر الرجعي واستيراد البصمات ودوران المخزون أسرع بكثير، والأرقام نفسها',
    'Speed in big companies (0398, 0399): the year reports, the change log, opening the system, leave carried over, retroactive pay, punch import and stock turnover are much faster, with the same figures'),
   ('إصلاحات من تجربة عشر شركات (0399): مقارنة الفروع تعرض المبيعات والمرتجعات والصافي كلها قبل الضريبة، وشاشة الدفعات المستحقة تعمل مهما كثرت الفواتير، ونتائج الاستبيانات تفتح لمدير القسم',
