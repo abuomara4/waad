@@ -31120,6 +31120,52 @@ select t.ok((select count(*) = 1 from pg_indexes where schemaname = 'public' and
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0398 END =====
 
+-- ===== 0401 START: the report answers in time, same figures (own company) =====
+reset role;
+insert into auth.users(id, email) select md5('z01' || x)::uuid, 'z01' || x || '@test' from unnest(array['own','hr','br','mgr','emp','out']) x;
+create function pg_temp.as401(x text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('z01' || x)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); $$;
+select pg_temp.as401('own') \g /dev/null
+select public.create_company('شركة تقرير 401', '300000000040173', '1010040171') as c401 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c401';
+insert into public.branches(company_id, code, name) values (:'c401', 'A1', 'فرع أول 401'), (:'c401', 'B1', 'فرع ثان 401');
+insert into public.departments(company_id, name) values (:'c401', 'قسم ألف 401'), (:'c401', 'قسم باء 401');
+select id as d401 from public.departments where company_id = :'c401' and name = 'قسم ألف 401' \gset
+select id as b401 from public.branches where company_id = :'c401' and code = 'A1' \gset
+select id as x401 from public.branches where company_id = :'c401' and code = 'B1' \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id, department_id)
+  select :'c401', 'Z' || g, 'موظف تقرير ' || g, true, 'm', 'فني', date '2021-01-01', 5000, 1000, 500, case when g < 3 then :'b401'::uuid else :'x401'::uuid end, case when g = 1 then :'d401'::uuid else (select id from public.departments where company_id = :'c401' and name = 'قسم باء 401') end from generate_series(1, 4) g;
+update public.employees set manager_id = (select id from public.employees where company_id = :'c401' and emp_no = 'Z1') where company_id = :'c401' and emp_no = 'Z2';
+insert into public.members(company_id, user_id, role) values (:'c401', md5('z01hr')::uuid, 'hr');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c401', md5('z01br')::uuid, 'hr', array[:'b401'::uuid], true);
+insert into public.members(company_id, user_id, role, employee_id) select :'c401', md5('z01' || case emp_no when 'Z1' then 'mgr' else 'emp' end)::uuid, 'employee', id from public.employees where company_id = :'c401' and emp_no in ('Z1', 'Z2');
+insert into public.items(company_id, code, name, type) values (:'c401', 'K1', 'صنف 401 أول', 'stock'), (:'c401', 'K2', 'صنف 401 راكد', 'stock'), (:'c401', 'K3', 'صنف 401 بلا حركة', 'stock');
+set session_replication_role = replica;
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, late_min) select :'c401', e.id, public.riyadh_today() - g, (public.riyadh_today() - g) + interval '5 hours', (public.riyadh_today() - g) + interval '13 hours', case when g <= right(e.emp_no, 1)::int then 9 else 0 end
+  from public.employees e, generate_series(1, 5) g where e.company_id = :'c401';
+insert into public.stock_moves(company_id, item_id, date, qty, value, source) select :'c401', i.id, public.riyadh_today() - v.ago, v.q, v.val, v.s from public.items i join (values ('K1', 40, 100, 1000, 'purchase'), ('K1', 10, -45, -450, 'sale'), ('K1', 100, -5, -50, 'sale'), ('K2', 200, 7, 70, 'purchase')) v(c, ago, q, val, s) on v.c = i.code where i.company_id = :'c401';
+set session_replication_role = origin;
+create function pg_temp.r401(c uuid, b uuid default null, d uuid default null) returns jsonb language sql as $$ select public.my_report(c, 'custom', public.riyadh_today() - 5, public.riyadh_today(), b, d) $$;
+select t.ok((select string_agg(concat_ws(':', code, on_hand::float8, per_day::float8, days_left, slow, value::float8), ' ' order by code) = 'K1:50:0.5:100:f:500 K2:7:0:t:70' from public.pr_stock(:'c401')), 'report (0401): the stock forecast in one pass: on hand, a day''s use, days left, idle, value; an item without a move is not listed',
+  (select string_agg(concat_ws(':', code, on_hand::float8, per_day::float8, days_left, slow, value::float8), ' ' order by code) from public.pr_stock(:'c401')));
+select t.ok((r->'cur'->>'present_days')::int = 20 and (r->'cur'->>'late')::int = 10 and (r->'stock'->>'stock_value')::numeric = 570, 'report (0401): the owner: every day and every item', r->>'cur') from (select pg_temp.r401(:'c401') r) z;
+select t.ok((r->'cur'->>'present_days')::int = 5 and (r->'cur'->>'late')::int = 1, 'report (0401): one department chosen: its person only', r->>'cur') from (select pg_temp.r401(:'c401', null, :'d401') r) z;
+select t.ok((r->'hr'->>'staff')::int = 2 and (r2->'hr'->>'staff')::int = 4, 'report (0401): one branch chosen: its staff; none chosen: everybody', r->>'hr') from (select pg_temp.r401(:'c401', :'b401') r, pg_temp.r401(:'c401') r2) z;
+select pg_temp.as401('hr') \g /dev/null
+select t.ok((r->'cur'->>'present_days')::int = 20 and r ? 'hr' and not r ? 'fin' and not r ? 'stock' and not r->'cur' ? 'sales', 'report (0401): HR: its own part, no money of the other departments', r->>'sections') from (select pg_temp.r401(:'c401') r) z;
+select pg_temp.as401('br') \g /dev/null
+select t.ok((r->'hr'->>'staff')::int = 2 and r->'filters'->>'branch' = :'b401', 'report (0401): a person limited to a branch gets that branch', r->>'filters') from (select pg_temp.r401(:'c401') r) z;
+select t.err(format('select pg_temp.r401(%L, %L)', :'c401', :'x401'), 'خارج الفروع|42501', 'report (0401): and no other');
+select pg_temp.as401('mgr') \g /dev/null
+select t.err(format('select pg_temp.r401(%L)', :'c401'), 'غير مصرح|42501', 'report (0401): a manager without a department''s right is refused');
+select pg_temp.as401('emp') \g /dev/null
+select t.err(format('select pg_temp.r401(%L)', :'c401'), 'غير مصرح|42501', 'report (0401): so is an employee');
+select pg_temp.as401('out') \g /dev/null
+select t.err(format('select pg_temp.r401(%L)', :'c401'), 'غير مصرح|42501', 'report (0401): and an outsider');
+reset role;
+select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname <> 'rd_ok' and p.prosrc ~ 'public\.rd_ok\(') and not has_function_privilege('authenticated', 'public.rd_ids()', 'execute') and not has_function_privilege('anon', 'public.rd_ids()', 'execute'), 'report (0401): no function asks the department rule row by row, and the set is closed');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0401 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

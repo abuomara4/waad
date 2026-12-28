@@ -353,7 +353,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0167_predictions.sql**: pr_absence, pr_alerts, pr_alerts_for, pr_attrition, pr_attrition_raw, pr_breakdowns, pr_buying, pr_buying_raw, pr_cashflow_raw, pr_customers_pay, pr_expense_outliers_raw, pr_expiry_raw, pr_hiring, pr_leads, pr_leave_build, pr_median, pr_overload, pr_overtime, pr_payroll_next, pr_projects_raw, pr_promotion, pr_stock_raw, pr_sys, predict_digest
 - **0168_owner_digest.sql**: pr_pnl_safe, pr_projects
 - **0169_expats.sql**: expat_digest, expat_overview, expat_renewals_raw, expat_set, expat_settings, transfer_save
-- **0170_period_reports.sql**: owner_digest, pr_overload_n, rb_ok, rd_ok, weekly_report_now
+- **0170_period_reports.sql**: owner_digest, pr_overload_n, rd_ok, weekly_report_now
 - **0171_report_distribution.sql**: report_pick, reports_set
 - **0172_plans_by_employees.sql**: plan_quote, platform_save_plan, pr_g_fin, pr_g_hr, pr_g_proj, pr_g_sales, pr_g_stock, premium_guard, premium_on
 - **0173_att_identity.sql**: att_device_reset, att_identity_check, clock
@@ -559,3 +559,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free
 - **0397_vat_settlement.sql**: vat_settlements
 - **0398_faster_reports.sql**: audit_area, zz_c398
+- **0401_my_report.sql**: rb_ok, rd_ids
