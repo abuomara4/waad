@@ -3,8 +3,13 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
+  ('رشيد يحسب الزكاة من الوعاء، وأجر إجازة جزء من السنة، وحد الحسم لحكم قضائي، وإذا لم يتضح السؤال يعرض أقرب المواضيع لتختار',
+   'Rasheed works out zakat from its base, leave pay for part of a year and the limit of a court deduction; when a question is not clear he offers the nearest topics to choose from'),
   ('تقرير المدير يفتح خلال ثوان في المنشآت الكبيرة بدل أن يتوقف (0402)',
    'The manager\'s report opens within seconds in big companies instead of stopping (0402)'),
+
+  ('العقود الحكومية في المشاريع (0401): حسب نظام المنافسات والمشتريات الحكومية الذي يبدأ العمل به في 2 يناير 2027، يحسب وعد مبلغ الضمان النهائي وآخر موعد لتقديمه والحد الأعلى لغرامة التأخير، وينبهك حتى تسجل الضمان',
+   'Government contracts in projects (0401): under the Government Tenders and Procurement Law, in force from 2 January 2027, Waad works out the final guarantee, its deadline and the cap on delay penalties, and alerts you until the guarantee is recorded'),
   ('السرعة في المنشآت الكبيرة (0398، 0399): التقارير السنوية وسجل التغييرات وفتح النظام وترحيل الإجازات والأثر الرجعي واستيراد البصمات ودوران المخزون أسرع بكثير، والأرقام نفسها',
    'Speed in big companies (0398, 0399): the year reports, the change log, opening the system, leave carried over, retroactive pay, punch import and stock turnover are much faster, with the same figures'),
   ('إصلاحات من تجربة عشر شركات (0399): مقارنة الفروع تعرض المبيعات والمرتجعات والصافي كلها قبل الضريبة، وشاشة الدفعات المستحقة تعمل مهما كثرت الفواتير، ونتائج الاستبيانات تفتح لمدير القسم',

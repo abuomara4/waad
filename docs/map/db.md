@@ -562,4 +562,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0398_faster_reports.sql**: audit_area, zz_c398
 - **0399_trial_ten.sql**: branch_sales_compare, flex_week, leave_carry_report, retro_scan
 - **0400_site_funnel.sql**: platform_site_funnel, site_funnel_hit, site_hit, site_page_ok
+- **0401_government_contracts.sql**: govc_alerts, govc_of, govc_terms, govc_workday, project_govc
 - **0402_my_report.sql**: rb_ok, rd_ids

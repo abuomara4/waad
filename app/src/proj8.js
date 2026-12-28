@@ -85,11 +85,37 @@ function prjFormX(v, deps) {
     ${field('لون النطاق (يحدده مدير المشروع)', `<select name="scope_rag"><option value="">—</option>${['green', 'amber', 'red'].map(c => opt(c, tr(RAG_C[c][1]), v.scope_rag)).join('')}</select>`)}
     ${field('ملاحظة النطاق', inp('scope_note', v.scope_note, 'maxlength="500"'), 'wide')}
     <div class="wide"><b class="small">${esc(tr('أيام العمل للجدول الزمني (فارغ = أيام تقويمية)'))}</b><div class="row small" style="gap:8px;flex-wrap:wrap">${D.map((t, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wd="${i}" style="width:auto"${wd.includes(i) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div></div>
-    <label class="row small" style="gap:6px"><input type="checkbox" name="rd" style="width:auto"${v.rd ? ' checked' : ''}> ${esc(tr('مشروع بحث وتطوير'))}</label>${field('بداية مرحلة التطوير (لمشاريع البحث والتطوير)', inp('rd_dev_from', v.rd_dev_from, 'type="date"'))}`;
+    <label class="row small" style="gap:6px"><input type="checkbox" name="rd" style="width:auto"${v.rd ? ' checked' : ''}> ${esc(tr('مشروع بحث وتطوير'))}</label>${field('بداية مرحلة التطوير (لمشاريع البحث والتطوير)', inp('rd_dev_from', v.rd_dev_from, 'type="date"'))}${prjGovForm(v)}`;
 }
 function prjFormGet(f, d) {
   const wd = $$('[data-wd]:checked', d).map(x => +x.dataset.wd);
-  return { department_id: blank(f.department_id), scope_rag: blank(f.scope_rag), scope_note: blank(f.scope_note), work_days: wd.length ? wd : null, rd: !!f.rd, rd_dev_from: blank(f.rd_dev_from) };
+  return { department_id: blank(f.department_id), scope_rag: blank(f.scope_rag), scope_note: blank(f.scope_note), work_days: wd.length ? wd : null, rd: !!f.rd, rd_dev_from: blank(f.rd_dev_from), ...prjGovGet(f) };
+}
+/* 0401: a government contract (Government Tenders and Procurement Law M/76, Arts. 59, 63, 70, 71): the final guarantee's deadline and the cap on delay penalties.
+   The database works the figures out (govc_terms); nothing is calculated here. */
+const GOV_T = { supply: 'توريد', service: 'خدمات ذات تنفيذ مستمر', other: 'أعمال أو خدمات أخرى' };
+const prjGovForm = v => `<details class="wide"${v.gov_type ? ' open' : ''}><summary>${esc(tr('عقد مع جهة حكومية'))}</summary><div class="fg" style="margin-top:8px">
+    ${field('نوع العقد الحكومي', `<select name="gov_type"><option value="">${esc(tr('ليس عقدا حكوميا'))}</option>${Object.entries(GOV_T).map(([k, t]) => opt(k, tr(t), v.gov_type)).join('')}</select>`)}
+    ${field('تاريخ إبلاغك بقرار الترسية', inp('gov_award_date', v.gov_award_date, 'type="date"'))}
+    ${field('قيمة العقد شاملة الضريبة', inp('gov_value', v.gov_value, 'type="number" step="0.01" min="0.01"'))}
+    ${field('نسبة الضمان النهائي % (فارغ = 5%)', inp('gov_lg_pct', v.gov_lg_pct, 'type="number" step="0.01" min="0.01" max="100"'))}
+    ${field('الحد الأعلى لغرامة التأخير % (فارغ = حد النظام)', inp('gov_penalty_pct', v.gov_penalty_pct, 'type="number" step="0.01" min="0.01" max="100"'))}
+    <label class="row small wide" style="gap:6px"><input type="checkbox" name="gov_lg_extended" style="width:auto"${v.gov_lg_extended ? ' checked' : ''}> ${esc(tr('مددت الجهة مهلة الضمان مدة مماثلة'))}</label>
+    <label class="row small wide" style="gap:6px"><input type="checkbox" name="gov_lg_exempt" style="width:auto"${v.gov_lg_exempt ? ' checked' : ''}> ${esc(tr('العقد معفى من الضمان النهائي (م59/2)'))}</label></div></details>`;
+const prjGovGet = f => f.gov_type ? { gov_type: f.gov_type, gov_award_date: blank(f.gov_award_date), gov_value: blank(f.gov_value), gov_lg_pct: blank(f.gov_lg_pct), gov_penalty_pct: blank(f.gov_penalty_pct), gov_lg_extended: !!f.gov_lg_extended, gov_lg_exempt: !!f.gov_lg_exempt }
+  : { gov_type: null, gov_award_date: null, gov_value: null, gov_lg_pct: null, gov_penalty_pct: null, gov_lg_extended: false, gov_lg_exempt: false };
+async function prjGovBox(body, p) {
+  if (!p.gov_type) return;
+  const g = await db.rpc('project_govc', { p_project: p.id }); if (!g || !body.isConnected) return;
+  const row = (t, v) => `<tr><td>${esc(tr(t))}</td><td class="r">${v}</td></tr>`;
+  const say = g.state === 'before' ? tr('أُبلغت بالترسية قبل العمل بالنظام الجديد (2 يناير 2027)، فلا تُحسب هذه الحدود هنا. راجع شروط عقدك.') : g.state === 'missing' ? tr('أدخل تاريخ إبلاغك بالترسية وقيمة العقد شاملة الضريبة من «تعديل» لتظهر المهلة والحدود.') : '';
+  const lg = g.lg_required ? row('الضمان النهائي المطلوب', `<b>${money(g.lg_amount)}</b> <span class="num small muted">${+g.lg_pct}%</span>`) + row('آخر موعد لتقديمه', `<b>${fdate(g.lg_due)}</b>`)
+      + row('المسجل على المشروع', `${money(g.lg_have)} <span class="badge ${g.lg_ok ? 'ok' : g.days < 0 ? 'bad' : 'wait'}">${esc(tr(g.lg_ok ? 'مكتمل' : g.days < 0 ? 'انتهت المهلة' : 'لم يكتمل'))}</span>`)
+    : row('الضمان النهائي', esc(tr(g.lg_why === 'small' ? 'غير لازم: القيمة لا تتجاوز 300 ألف ريال' : 'غير لازم: حالة معفاة')));
+  body.insertAdjacentHTML('beforeend', `<div class="card" id="pgov"><h2>${esc(tr('عقد حكومي'))} · ${esc(tr(GOV_T[p.gov_type]))}</h2>${say ? `<div class="note">${esc(say)}</div>` : `<div class="tw"><table><tbody>${lg}
+      ${row('الحد الأعلى لغرامة التأخير', `<b>${money(g.penalty_max)}</b> <span class="num small muted">${+g.penalty_pct}%</span>`)}</tbody></table></div>
+    <p class="small muted">${esc(tr('مهلة تقديم الضمان 15 يوم عمل من إبلاغك بالترسية (الأحد إلى الخميس، دون العطل المسجلة في منشأتك)، وقد تمددها الجهة مدة مماثلة. وتُحسم قيمة ما لم يُنفذ إضافة إلى الغرامة.'))}</p>`}
+    <p class="small muted">${esc(tr('المصدر: نظام المنافسات والمشتريات الحكومية، المواد 59، 63، 70، 71.'))} <a href="https://www.uqn.gov.sa/decisions-and-regulations/4001762" target="_blank" rel="noopener">${esc(tr('نص النظام'))}</a>${can('je') || can('reports') ? ` · <a href="#/facilities">${esc(tr('القروض وخطابات الضمان'))}</a>` : ''}</p></div>`);
 }
 const prjTabsX = p => [['budget', 'الموازنة حسب البند'], ['links', 'السلامة والملكية الفكرية'], ['permits', 'تصاريح العمل في الموقع'], ['housing', 'سكن العمال'], ['close', p.closed_at ? 'الإغلاق (مغلق)' : 'الإغلاق والدروس']];
 async function prjTabX(tab, body, p) {
