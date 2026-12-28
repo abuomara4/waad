@@ -31284,6 +31284,19 @@ select t.err(format('select public.salesx_get(%L)', :'c399'), '42501', 'sales se
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
 -- ===== 0404 END =====
 
+-- ===== 0405 START: the morning rush at the check-in =====
+select t.ok((select bool_and(l.lanname = 'plpgsql' and p.prosecdef and p.provolatile = 's' and p.proconfig @> array['search_path=public']) and count(*) = 12 from pg_proc p join pg_language l on l.oid = p.prolang
+  where p.pronamespace = 'public'::regnamespace and p.proname in ('member_live','mfa_required_me','domain_block_me','aal_ok','aal_ok_in','my_employee','shift_spans','shift_spans_few','shift_span','att_bounds','punch_day','my_companies')),
+  'check-in rush (0405): the helpers keep their plan, and their rights');
+select t.ok((select regexp_replace(a.prosrc, '^.*?(with e as )', '\1') = regexp_replace(b.prosrc, '^.*?(with e as )', '\1')
+  from pg_proc a, pg_proc b where a.oid = 'public.shift_spans(uuid[], date, date)'::regprocedure and b.oid = 'public.shift_spans_few(uuid[], date, date)'::regprocedure), 'check-in rush (0405): one shift query in both');
+select t.ok(not has_function_privilege('authenticated', 'public.shift_spans_few(uuid[], date, date)', 'execute'), 'check-in rush (0405): the inner one is closed');
+select t.ok((select count(*) > 0 and count(*) = count(*) filter (where (x.ss, x.se, x.sid) is not distinct from (y.ss, y.se, y.sid)) from (select array_agg(id) a from (select id from public.employees order by id limit 60) z) q,
+  lateral public.shift_spans(q.a, public.riyadh_today() - 5, public.riyadh_today()) x full join lateral (select z.* from public.employees e, public.shift_spans(array[e.id], public.riyadh_today() - 5, public.riyadh_today()) z where e.id in (select id from public.employees order by id limit 60)) y on y.emp = x.emp and y.day = x.day),
+  'check-in rush (0405): one person alone gets the same shifts as in a list');
+select t.ok(position('on conflict (employee_id, day) do nothing returning id into rid' in pg_get_functiondef('public.clock(uuid, numeric, numeric, numeric, text, text)'::regprocedure)) > 0, 'check-in rush (0405): two taps at once, one record and a clear message');
+-- ===== 0405 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

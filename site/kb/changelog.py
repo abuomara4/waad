@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
+  ('تسجيل الحضور وقت الزحمة (0405): يستقبل وعد بصمات أكثر في اللحظة نفسها، ومن ضغط مرتين يُسجل حضوره مرة واحدة برسالة واضحة',
+   'Check-in at the morning rush (0405): Waad takes more check-ins at the same moment, and whoever taps twice is recorded once, with a clear message'),
+  ('إعدادات المبيعات (0404)، مثل نسبة تكلفة الطعام المستهدفة، يراها من عنده صلاحية المبيعات فقط',
+   'Sales settings (0404), such as the target food cost, are seen only by those with the sales permission'),
   ('رشيد يحسب الزكاة من الوعاء، وأجر إجازة جزء من السنة، وحد الحسم لحكم قضائي، وإذا لم يتضح السؤال يعرض أقرب المواضيع لتختار',
    'Rasheed works out zakat from its base, leave pay for part of a year and the limit of a court deduction; when a question is not clear he offers the nearest topics to choose from'),
   ('تقرير المدير يفتح خلال ثوان في المنشآت الكبيرة بدل أن يتوقف (0402)',
