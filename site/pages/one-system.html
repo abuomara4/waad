@@ -53,7 +53,7 @@
     var n = Math.max(1, Math.round(+f.emp.value || 0)), need = f.n_proj.checked ? 2 : f.n_ops.checked ? 1 : 0;
     var now = ['hr', 'fin', 'ops', 'proj', 'oth'].reduce(function (a, k) { var box = f['n_' + k]; return a + ((!box || box.checked) ? Math.max(0, +f['c_' + k].value || 0) : 0); }, 0);
     var plan = P.filter(function (x) { return x.lv >= need && n <= x.max; })[0];
-    if (!plan) { out.innerHTML = L('لأكثر من 500 موظف: باقة «مؤسسات» تبدأ من 4,999 ريالا شهريا ضمن اشتراك سنوي.', 'Over 500 employees: the «Enterprise» plan from 4,999 SAR a month on a yearly subscription.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
+    if (!plan) { out.innerHTML = L('لأكثر من 500 موظف: باقة «مؤسسات» بعرض سعر حسب احتياجك.', 'Over 500 employees: the «Enterprise» plan, by quote for your needs.') + ' <a href="request.html?t=quote">' + L('اطلب عرض سعر', 'Ask for a quote') + '</a>'; return; }
     var m = plan.p + Math.max(0, n - plan.inc) * plan.ex, y = m * 10;   // a year paid up front = 10 months
     var html = '<div>' + L('باقة وعد المناسبة', 'The Waad plan that fits') + ': <b>' + L(plan.k, plan.e) + '</b> (' + L('اشتراك سنوي', 'yearly subscription') + ') · <span class="big">' + sar(y) + '</span> ' + L('مرة واحدة للسنة (وفّر شهرين)', 'once for the year (save 2 months)') + ' · ' + L('أو', 'or') + ' ' + sar(m) + ' ' + L('شهريا لمدة 12 شهرا', 'a month for 12 months') + '</div>';
     if (now > 0) {

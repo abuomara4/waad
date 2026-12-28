@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('باقة «مؤسسات» صارت بعرض سعر حسب عدد الموظفين والشركات وما تحتاجه، والرد خلال يوم عمل',
+   'The Enterprise plan is now by quote, for your headcount, companies and needs, answered within one business day'),
   ('زر واحد في كل الموقع لطلب العرض: «اطلب عرضا توضيحيا»',
    'One button across the website to ask for a demo: «Request a demo»'),
   ('طلب عرض أو تجربة أو عرض سعر من الموقع (0392): نموذج واحد بالاسم والجوال وإيميل العمل والمنشأة وعدد الموظفين، ورد خلال يوم عمل. ورشيد يرحب بالزائر ويعرض عليه ما يحتاجه',

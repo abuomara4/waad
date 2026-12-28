@@ -84,7 +84,8 @@ with sync_playwright() as pw:
             if g.locator('#pq input[name=%s]' % x).count(): g.set_checked('#pq input[name=%s]' % x, x == box)
         g.fill('#pq input[name=n]', str(n)); g.wait_for_timeout(60); return g.inner_text('#pq .tout')
     ad = {n: advice(n, 'stock') for n in (399, 400, 401, 450, 500)}
-    ok('«ريادة»' in ad[399].split('\n')[0] and '«مؤسسات»' in ad[400].split('\n')[0] and 'أقل سعرا' not in ad[400] and all('«مؤسسات»' in ad[n].split('\n')[0] and '49,990' in ad[n] and 'أقل سعرا' in ad[n] for n in (401, 450, 500)), 'pricing: 399 employees with projects = Riyada, 400 the same price and so the plan that holds more, 401 to 500 = Enterprise at 49,990, which costs less')
+    ok(all('«ريادة»' in ad[n].split('\n')[0] and 'بعرض سعر' in ad[n] for n in ad) and 'قد تناسبك «مؤسسات»' not in ad[400] and all('قد تناسبك «مؤسسات»' in ad[n] for n in (401, 450, 500)), 'pricing: up to 500 employees with projects = Riyada; above 400 he is told of Enterprise, by quote')
+    ok('«مؤسسات»' in advice(900).split('\n')[0] and g.locator('#pq .tout a[href="request.html?t=quote"]').count() == 1 and not [f for f in ('index', 'pricing', 'one-system', 'enterprise') if re.search('4,?999|49,?990', open(os.path.join(SITE, f + '.html'), encoding='utf8').read())], 'pricing: above 500 employees = a quote, and no page shows a price for Enterprise')
     a3 = advice(30, 'ent'); ok('«مؤسسات»' in a3.split('\n')[0] and 'لا تكلفك' not in a3 and 'تحصل على «ريادة»' not in a3, 'pricing: a group of companies is advised Enterprise, and not Riyada, which has no groups')
     ok('«أساس»' in advice(30).split('\n')[0] and 'تحصل على «ريادة»' in advice(30), 'pricing: a small company still sees what more would buy')
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
