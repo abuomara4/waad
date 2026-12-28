@@ -128,7 +128,7 @@ try:
     problems, _, T = go_live.dry_run(args(domain=D, layout='subdomains'), datetime.date(2026, 12, 17)); temps.append(T)
     ok(not problems, 'go_live (subdomains): the address check finds nothing left %s' % problems[:3])
     idx = read(T, 'site/index.html'); app = read(T, 'app/waad-app.html')
-    ok('href="https://app.%s/?start=signup"' % D in idx and 'href="app/' not in idx and 'href="../app/' not in read(T, 'site/en/index.html')
+    ok('href="https://app.%s/"' % D in idx and 'href="https://app.%s/?start=signup"' % D in read(T, 'site/request.html') and 'href="app/' not in idx and 'href="app/' not in read(T, 'site/request.html') and 'href="../app/' not in read(T, 'site/en/index.html')
        and '<link rel="canonical" href="https://www.%s/">' % D in idx, 'go_live (subdomains): the website links to https://app.…, canonical on www.')
     ok('const SITE_URL = "https://www.%s/";' % D in app and 'const APP_URL = DEV_FILE ? \'waad-app.html\' : "https://app.%s/";' % D in app
        and "'https://app.%s/?start=signup'" % D in read(T, 'site/assistant.js'), 'go_live (subdomains): the system links back to www. and the admin/app addresses are fixed')

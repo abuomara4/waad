@@ -176,6 +176,9 @@ select t.eq(public.gosi_employee(false, 5000, 1250, false, '2026-10-31'), 0, 'no
 select t.eq(public.gosi_employer(true, 8000, 2000, false, '2026-10-31'), 1175, 'employer GOSI old regime 11.75%');
 select t.eq(public.gosi_employer(true, 8000, 2000, true, '2026-10-31'), 1275, 'employer GOSI new regime 12.75% (Oct 2026)');
 select t.eq(public.gosi_employer(false, 5000, 1250, false, '2026-10-31'), 125, 'employer pays 2% hazards for non-Saudis');
+-- 0391: Registration and Contributions Regulations, Art. 19(1): not under 1,500 for the pensions branch, 400 for the hazards branch alone; both up to 45,000
+select t.ok(public.gosi_employer(false, 800, 200, false, '2026-10-31') = 20 and public.gosi_employer(false, 300, 0, false, '2026-10-31') = 8 and public.gosi_employer(false, 60000, 0, true, '2026-10-31') = 900
+  and public.gosi_employer(true, 800, 200, false, '2026-10-31') = 176.25, 'GOSI (0391): the lowest wage is 1,500 for a Saudi and 400 for hazards only');
 select t.eq((select award from public.eos_calc(10000, '2023-01-01', '2025-12-31', 'resign')), 5000, 'EOS resignation 3 calendar years = 1/3 of 15,000 (0267)');
 select t.eq((select award from public.eos_calc(10000, '2023-01-01', '2024-06-30', 'resign')), 0, 'EOS resignation < 2 years = 0');
 select t.eq((select fraction from public.eos_calc(10000, '2015-01-01', '2026-01-01', 'resign')), 1, 'EOS resignation 10+ years = full');
@@ -2200,7 +2203,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k', 'site_request')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -3329,6 +3332,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1
 select public.platform_company_export(:'cid', '', true) as aexp \gset
 select t.err($$select public.platform_company_export('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent: one approval allows one export only');
 select t.ok((select status = 'used' and used_at is not null from public.platform_export_requests(:'cid') where id = :'xreq1'), 'export consent: the approval is marked used');
+select t.err($$select public.platform_export_start('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent (0390): the copy in parts asks for the same approval');
 select public.platform_export_request(:'cid', 'طلب سيرفضه المالك') as xreq2 \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -13131,6 +13135,39 @@ set role anon;
 select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية', 'نبي ريادة', null)$$, 'permission denied', 'sales (0302): anon cannot send a sales request');
 reset role;
 
+-- ================= REQUESTS FROM THE WEBSITE (0392) =================
+reset role; delete from public.law_firm_apply_hits;
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false); set role anon;
+\set rq '"name":"سعد الاختبار","email":"Saad@Big392.example","company":"شركة 392 القابضة","size":"501-1000","phone":"+966 50 111 2392"'
+select t.err('select public.site_request(''{' || :'rq' || ',"size":"many"}'')', 'عدد الموظفين', 'website requests (0392): the company size is one of the list');
+select t.err('select public.site_request(''{' || :'rq' || ',"phone":"0112223333"}'')', '05XXXXXXXX', 'website requests (0392): a mobile number is needed');
+select t.err('select public.site_request(''{' || :'rq' || ',"email":"saad"}'')', 'البريد', 'website requests (0392): and a valid e-mail');
+select t.err('select public.site_request(''{' || :'rq' || ',"company":" "}'')', 'اسم المنشأة', 'website requests (0392): and the company');
+select public.site_request(('{' || :'rq' || ',"kind":"demo","needs":["hr","finance","hack"],"lang":"en","job":"مدير الموارد البشرية"}')::jsonb);
+select t.err($$select * from public.site_requests$$, 'permission denied', 'website requests (0392): a visitor reads nobody''s request');
+select t.err($$select * from public.platform_site_requests(null)$$, 'permission denied', 'website requests (0392): nor the team''s list');
+select public.site_request(('{' || :'rq' || ',"kind":"trial"}')::jsonb); select public.site_request(('{' || :'rq' || ',"kind":"quote"}')::jsonb);
+select t.err('select public.site_request(''{' || :'rq' || '}'')', 'وصلنا طلبك', 'website requests (0392): one address sends three a day at most');
+reset role;
+select id as r392 from public.site_requests where kind = 'demo' and email = 'saad@big392.example' \gset
+select t.ok((select phone = '0501112392' and needs @> array['hr','finance'] and cardinality(needs) = 2 and lang = 'en' and status = 'new' from public.site_requests where id = :'r392'),
+  'website requests (0392): the mobile is kept as 05XXXXXXXX and only known needs are kept');
+select t.ok(exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): a new request is due for the team''s alert');
+select public.site_request_sent(:'r392');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): the team is alerted once');
+select t.ok(not has_function_privilege('authenticated', 'public.site_requests_due()', 'execute') and not has_function_privilege('anon', 'public.site_request_sent(uuid)', 'execute')
+  and not has_table_privilege('authenticated', 'public.site_requests', 'select'), 'website requests (0392): the alert is server-only and the table is closed');
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select * from public.platform_site_requests(null)$$, '42501|الصلاحية', 'website requests (0392): a customer''s owner cannot open the list');
+select t.err($$select public.platform_site_request_set('$$ || :'r392' || $$', 'won', null)$$, '42501|الصلاحية', 'website requests (0392): nor change a request');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.platform_site_requests('new') where email = 'saad@big392.example'), 'website requests (0392): the Waad team sees them');
+select public.platform_site_request_set(:'r392', 'contacted', 'موعد الأحد');
+select t.ok((select status = 'contacted' and staff_note = 'موعد الأحد' and handled_at is not null from public.platform_site_requests(null) where id = :'r392'), 'website requests (0392): and marks who was contacted');
+select t.err($$select public.platform_site_request_set('$$ || :'r392' || $$', 'done', null)$$, 'حالة غير معروفة', 'website requests (0392): only the four states');
+reset role; delete from public.law_firm_apply_hits;
+
 -- ================= 0303: platform and IT gaps =================
 reset role;
 select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
@@ -15393,8 +15430,8 @@ reset role;
 select t.ok(not exists(select 1 from public.audit_log where company_id = :'c9' and (data::text like '%سر خاص%' or data::text like '%النص الأصلي 309%' or data::text like '%النص المعدل 309%')), 'chat (0309): the change log carries no chat text');
 select set_config('request.jwt.claim.sub', :'o9', false);
 select t.ok((select x->'tables'->'chat_post_versions' = '[]'::jsonb and x->'tables'->'chat_review_log' = '[]'::jsonb and not (x->'tables'->'chat_posts')::text like '%سر خاص%'
-    and not exists(select 1 from jsonb_array_elements(x->'tables'->'chat_channels') c where c->>'kind' <> 'channel') from (select public.company_export_data(:'c9', false) x) z),
-  'chat (0309): the company''s export holds the company-wide channels only');
+    and not exists(select 1 from jsonb_array_elements(x->'tables'->'chat_channels') c where c->>'kind' not in ('channel', 'dept')) from (select public.company_export_data(:'c9', false) x) z),
+  'chat (0309, 0390): the company''s export holds the company-wide channels and the rooms of departments only');
 -- archived and announcement channels
 select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
 select public.chat_channel_archive(:'ch9');
@@ -25917,6 +25954,7 @@ insert into public.leave_advances(company_id, employee_id, request_id, from_date
 insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, payload) values (:'c75', :'e2', 'leave', 'sick', 'approved', :'td75'::date + 30, :'td75'::date + 31, 2, '{"doc_ref":"PSL370002"}');
 select t.ok((select from_date = :'td75'::date + 32 and to_date = :'td75'::date + 36 and days = 5 from public.requests where id = :'ad75') and (select from_date = :'td75'::date + 32 and to_date = :'td75'::date + 36 and amount = 1333.35 from public.leave_advances where request_id = :'ad75'), 'sick (0370): the advance follows the leave');
 -- L3: asked before it began, answered on its fourth day
+delete from public.attendance where id = :'at75';   -- the Friday he worked: on a Monday it falls on the first day of this leave
 insert into public.requests(company_id, employee_id, kind, sub, status, from_date, to_date, days, route, step) values (:'c75', :'e4', 'leave', 'annual', 'approved', :'td75'::date - 3, :'td75'::date + 6, 10, '{hr}', 1) returning id as lt75 \gset
 insert into public.leave_changes(company_id, request_id, employee_id, act, old_from, old_to, old_days, new_days, reason) values (:'c75', :'lt75', :'e4', 'cancel', :'td75'::date - 3, :'td75'::date + 6, 10, 0, 'تغيّر السفر') returning id as kt75 \gset
 select set_config('request.jwt.claim.sub', :'h75', false); set role authenticated;
@@ -26715,6 +26753,14 @@ reset role;
 select t.ot81(:'e3', :'d81', 60, 60, 30);
 select public.payroll_line_recalc(:'rb81', :'e3');
 select t.ok((select overtime = 18.75 and late_deduction = 6.25 and day_hours = 8 from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 'hour (0375): as before by default: a day ÷ 8');
+-- 0391: 3,000 x 3 minutes / 14,400 = 0.625 exactly: half a halala goes up, as everywhere else
+select t.ot81(:'e3', :'d81', 60, 60, 3); select public.payroll_line_recalc(:'rb81', :'e3');
+select t.eq((select late_deduction from public.payroll_lines where run_id = :'rb81' and employee_id = :'e3'), 0.63, 'late (0391): divided once, at the end');
+-- 0391: the payroll line and its report keep the same base: a non-Saudi on 1,000 is counted on 1,000, a GCC citizen (pensions branch) on 1,500
+select t.ok((select public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": false, "gcc_emp_pct": null, "gcc_er_pct": null}'), 800, 200) = 1000
+  and public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": false, "gcc_emp_pct": 5, "gcc_er_pct": 9}'), 800, 200) = 1500 and public.gosi_base_for(jsonb_populate_record(e, '{"is_saudi": true}'), 800, 200) = 1500
+  from public.employees e where id = :'e3'), 'GOSI (0391): the base kept on the line: a non-Saudi on 1,000 is counted on 1,000, a Saudi and a GCC citizen on 1,500');
+select t.ot81(:'e3', :'d81', 60, 60, 30); select public.payroll_line_recalc(:'rb81', :'e3');
 select set_config('request.jwt.claim.sub', :'h81', false); set role authenticated;
 select t.err($$select public.hour_basis_set('$$ || :'c81' || $$', 'shift')$$, 'مصرح|صلاحية|42501', 'hour (0375): the owner decides it, not HR');
 reset role; select set_config('request.jwt.claim.sub', :'o81', false); set role authenticated;
@@ -29788,7 +29834,7 @@ select t.ok((select x->'usual' = '["cs", "sales"]' or x->'usual' = '["sales"]' f
 select t.ok((select x->'usual' ? 'exec' from public.report_to_person(:'c96', pg_temp.u96('adm')) x) and (select x->'usual' = '[]' from public.report_to_person(:'c96', pg_temp.u96('a1')) x), 'reports to (0386): an admin sees everything, a salesman nothing');
 select public.report_to_save(:'c96', pg_temp.u96('hb'), '{"fin":["week","day"],"sales":["day","week"],"stock":["month"]}') \g /dev/null
 select t.ok((select sections = array['fin','sales','stock'] and kinds = array['day','week','month'] and active and sec_kinds = '{"fin":["day","week"],"sales":["day","week"],"stock":["month"]}' from public.report_recipients where company_id = :'c96' and user_id = pg_temp.u96('hb')), 'reports to (0386): finance daily and weekly, inventory monthly');
-select t.ok((select (x->>'total')::int = 1 and x->'rows'->0->'plan'->'stock' = '["month"]' and x->'rows'->0->>'name' = 'هبة المالية' from public.report_to_list(:'c96') x) and (select (x->>'total')::int = 1 from public.report_to_list(:'c96', 'هبه') x) and (select (x->>'total')::int = 0 and (x->>'all')::int = 1 from public.report_to_list(:'c96', 'سعيد') x)
+select t.ok((select (x->>'total')::int = 1 and x->'rows'->0->'plan'->'stock' = '["month"]' and x->'rows'->0->>'name' = 'هبة المالية' and x->'rows'->0 ? 'name_en' from public.report_to_list(:'c96') x) and (select (x->>'total')::int = 1 from public.report_to_list(:'c96', 'هبه') x) and (select (x->>'total')::int = 0 and (x->>'all')::int = 1 from public.report_to_list(:'c96', 'سعيد') x)
   and (select jsonb_array_length(x->'rows') = 0 from public.report_to_list(:'c96', null, 50) x), 'reports to (0386): the list, its search and its pages');
 select t.ok((select count(*) = 1 and bool_and(r->>'user_id' = pg_temp.u96('a1')::text) from jsonb_array_elements(public.report_to_pick(:'c96', 'امل')->'rows') r) and (select (x->>'total')::int = 8 from public.report_to_pick(:'c96') x), 'reports to (0386): anybody with an account can be chosen, the owner not among them', public.report_to_pick(:'c96')->>'total');
 select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{}'), 'إدارة واحدة', 'reports to (0386): nothing chosen, refused'); select t.err(format('select public.report_to_save(%L, %L, %L)', :'c96', pg_temp.u96('hb'), '{"fin":[]}'), 'موعدا واحدا', 'reports to (0386): a department without a time, refused');
@@ -30143,6 +30189,876 @@ do $$ declare r text; n int := 0; bad text := ''; begin
   perform t.ok(n > 500 and bad = '', 'search (0389): every list of records can be asked (' || n || ') ' || left(bad, 300)); end $$;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 -- ===== 0389 END =====
+
+-- ===== 0390 START: the full copy of a company's data in parts, the same rows as before (every company of this suite that has an owner and most to tell) =====
+reset role; select set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+create temp table ex390(who text, t text, m text);
+-- the rows 0390 writes differently on purpose, tested by themselves below
+create function pg_temp.moved390(t text, r jsonb) returns boolean language sql immutable as $$ select t in ('grievances', 'grievance_messages', 'server_errors') or t = 'audit_log' and r->>'entity' in ('corr_items', 'corr_refs', 'exec_directives') $$;
+-- the function as it stood before 0390 (0270 with 0307, 0358, 0361, 0362), only its rows are written down instead of being copied into one answer
+CREATE OR REPLACE FUNCTION pg_temp.export_old(p_company uuid, p_files boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  f jsonb := jsonb_build_object('companies', format('id = %L', p_company));   -- table → where clause
+  skip text[] := array['client_errors', 'doc_sequences', 'platform_admins', 'platform_settings', 'zatca_secrets', 'zatca_unit_secrets', 'portal_links', 'company_exports_log', 'company_deletions',
+                       'recruit_mailbox_secrets', 'support_mailbox_secrets', 'store_link_secrets', 'store_link_starts', 'export_file_grants', 'mail_outbox', 'file_trash', 'file_sweep_key', 'face_templates', 'face_consents', 'att_photo_free', 'export_starts'];
+  t record; fk record; pass int; added boolean; res jsonb := '{}'; rows jsonb; wall text; k7 int; held jsonb := '{}'; strip text[]; n int := 0; tot int := 0; names text[] := '{}';
+begin
+  for t in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'company_id' and not a.attisdropped
+              and c.relname <> all(skip) loop
+    f := f || jsonb_build_object(t.relname, format('company_id = %L', p_company));
+  end loop;
+  for pass in 1..4 loop
+    added := false;
+    for fk in select distinct on (c.relname) c.relname child, a.attname col, p.relname parent, pa.attname pcol
+                from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_class p on p.oid = k.confrelid
+                join pg_attribute a on a.attrelid = c.oid and a.attnum = k.conkey[1]
+                join pg_attribute pa on pa.attrelid = p.oid and pa.attnum = k.confkey[1]
+               where k.contype = 'f' and cardinality(k.conkey) = 1 and c.relnamespace = 'public'::regnamespace and p.relnamespace = 'public'::regnamespace
+                 and f ? p.relname and not f ? c.relname and c.relname <> all(skip)
+               order by c.relname, k.conname loop
+      f := f || jsonb_build_object(fk.child, format('%I in (select %I from public.%I where %s)', fk.col, fk.pcol, fk.parent, f->>fk.parent));
+      added := true;
+    end loop;
+    exit when not added;
+  end loop;
+  for t in select key tbl, value #>> '{}' cond from jsonb_each(f) order by key loop
+    wall := public.export_wall(t.tbl, p_company);
+    if wall is not null then
+      execute format('select count(*) from public.%I x where %s and not coalesce((%s), false)', t.tbl, t.cond, wall) into k7;
+      if k7 > 0 then held := held || jsonb_build_object(t.tbl, k7); end if;
+      t.cond := t.cond || ' and (' || wall || ')';
+    end if;
+    strip := array(
+      select a.attname::text from pg_attribute a where a.attrelid = ('public.' || quote_ident(t.tbl))::regclass and a.attnum > 0 and not a.attisdropped
+         and (public.export_secret_col(t.tbl, a.attname)
+              or (t.tbl in ('attendance', 'att_face_refs') and a.attname in ('in_photo', 'out_photo', 'photo') and exists(select 1 from public.face_reviewers fr where fr.company_id = p_company))
+              or (not p_files and ((a.attname = 'data' and a.atttypid = 'text'::regtype) or (t.tbl = 'companies' and a.attname = 'logo')))));
+    -- an audit entry keeps a row of another table: its keys are judged by that table (an invitation's code)
+    execute format('select coalesce(jsonb_agg(public.export_scrub(to_jsonb(x) - %L::text[]%s)), ''[]'') from public.%I x where %s', strip,
+                   case when t.tbl = 'audit_log' then ' || jsonb_build_object(''data'', public.audit_shown(x.entity, public.export_scrub(x.data, x.entity)))' else '' end, t.tbl, t.cond) into rows;
+    n := n + 1; tot := tot + jsonb_array_length(rows);
+    insert into ex390(who, t, m) select 'old', t.tbl, md5(r::text) from jsonb_array_elements(rows) r where not pg_temp.moved390(t.tbl, r); names := names || t.tbl;
+  end loop;
+  return jsonb_build_object('company_id', p_company, 'exported_at', now(), 'with_files', p_files, 'tables', to_jsonb(names), 'withheld', held, 'n_tables', n, 'n_rows', tot);
+end $function$;
+-- the copy read to its end, place by place
+create temp table tx390(start uuid, n int, x text);
+create function pg_temp.parts390(p_start uuid, p_after text default null) returns jsonb language plpgsql as $$
+declare x jsonb; p int := 1; mx numeric := 0; t0 timestamptz; early boolean := false;
+begin
+  loop
+    t0 := clock_timestamp(); x := public.company_export_part(p_start, p); mx := greatest(mx, extract(epoch from clock_timestamp() - t0));
+    insert into tx390 values (p_start, p, x::text);
+    insert into ex390(who, t, m) select 'part', q->>0, md5(r::text) from jsonb_array_elements(x->'parts') q, jsonb_array_elements(q->1) r where not pg_temp.moved390(q->>0, r);
+    exit when x->'next' = 'null'::jsonb or p > 2000; early := early or x ? 'withheld' or jsonb_typeof(x->'next') <> 'number'; p := (x->>'next')::int;
+    if p_after is not null then execute p_after; end if;   -- what happens in the company between two parts
+  end loop;
+  return jsonb_build_object('held', x->'withheld', 'n', p, 'max', mx, 'early', early);
+end $$;
+create temp table co390 as select c.id c, m.user_id u, (select count(*) from public.audit_log a where a.company_id = c.id) n from public.companies c join public.members m on m.company_id = c.id and m.role = 'owner';
+create temp table am390(c uuid, files boolean, bad text, held text, n int, mx numeric, rows bigint);
+do $$ declare r record; a jsonb; b jsonb; s jsonb; p jsonb; f boolean; begin
+  for r in select * from co390 where n > 0 and (c in (select company_id from public.legal_cases where confidential) or c in (select company_id from public.wb_cases) or c in (select company_id from public.face_reviewers) or c in (select company_id from public.chat_channels where kind = 'dm')
+      or c in (select c from co390 order by n desc limit 4)) order by n desc limit 12 loop
+    perform set_config('request.jwt.claim.sub', r.u::text, true);
+    foreach f in array array[true, false] loop
+      delete from ex390 where true;
+      a := pg_temp.export_old(r.c, f); b := public.company_export_data(r.c, f); s := public.export_begin(r.c, f, 'owner');
+      insert into ex390(who, t, m) select 'new', e.key, md5(q::text) from jsonb_each(b->'tables') e, jsonb_array_elements(e.value) q where not pg_temp.moved390(e.key, q);
+      p := pg_temp.parts390((s->>'start')::uuid);
+      insert into am390 select r.c, f, coalesce((select string_agg(distinct z.t, ',') from (select t, m, count(*) filter (where who = 'old') o, count(*) filter (where who = 'new') w, count(*) filter (where who = 'part') g from ex390 group by 1, 2) z where z.o <> z.w or z.w <> z.g), '')
+          || case when (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(a->'tables') k) or (select array_agg(k order by k) from jsonb_object_keys(b->'tables') k) is distinct from (select array_agg(k order by k) from jsonb_array_elements_text(s->'tables') k) then ' tables' else '' end
+          || case when (a->'withheld') <> (b->'withheld') or (b->'withheld') <> (p->'held') then ' withheld' else '' end || case when (a->>'n_rows') <> (b->>'n_rows') then ' count' else '' end,
+        (a->'withheld')::text, (p->>'n')::int, (p->>'max')::numeric, (a->>'n_rows')::bigint;
+    end loop; end loop; end $$;
+select t.ok((select count(*) >= 8 and bool_and(bad = '') from am390), 'export (0390): the copy as it was, in one call and in parts hold the same rows of every table, with and without the files', (select string_agg(c || ' ' || files || ': ' || bad, '; ') from am390 where bad <> ''));
+select t.ok((select count(*) filter (where held <> '{}') >= 2 and bool_and(mx < 8) from am390), 'export (0390): with the walls (legal, reports of violations) and their counts, each part short', (select string_agg(held || ' ' || round(mx, 1), '; ') from am390));
+
+-- the wall of the log in sets gives each row the answer of audit_row_ok
+create temp table wl390(c uuid, n int, bad int);
+do $$ declare r record; w text := public.export_wall('audit_log', gen_random_uuid()); b int; k int; begin
+  for r in select distinct a.c, o.u from am390 a join co390 o on o.c = a.c loop perform set_config('request.jwt.claim.sub', r.u::text, true);
+    execute format('select count(*), count(*) filter (where coalesce((%s), false) is distinct from coalesce(public.audit_row_ok(x.company_id, x.entity, x.entity_id, x.data), false)) from public.audit_log x where x.company_id = $1 and public.audit_area(x.entity) is not null', w) into k, b using r.c;
+    insert into wl390 values (r.c, k, b); end loop; end $$;
+select t.ok((select sum(n) > 20 and sum(bad) = 0 from wl390), 'export wall (0390): the log''s wall is the rule of audit_row_ok, row by row', (select sum(n) || ' / ' || sum(bad) from wl390));
+
+-- a long table is read by looks and nothing is lost or twice; a table hanging on another, a key of two columns, a long number
+insert into auth.users(id, email) select md5('c90' || k)::uuid, k || '@c90.test' from unnest(array['own','adm','two','out']) k;
+create function pg_temp.as390(k text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('c90' || k)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) $$;
+select pg_temp.as390('own') \g /dev/null
+select public.create_company('التصدير 390', '300000000039013', '1010039001') as c90 \gset
+select pg_temp.as390('out') \g /dev/null
+select public.create_company('غريبة 390', '300000000039023', '1010039002') as x90 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c90', :'x90');
+insert into public.members(company_id, user_id, role) values (:'c90', md5('c90adm')::uuid, 'admin'), (:'c90', md5('c90two')::uuid, 'owner');
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data, at) select case when g % 3 = 0 then :'x90' else :'c90' end::uuid, null, 'update', 'parties', g::text, jsonb_build_object('n', g, 'pad', repeat(md5(g::text), 40), 'token', 'سر390', 'deep', jsonb_build_object('api_token', 'سر390', 'ok', 1)), now() - make_interval(secs => g / 7) from generate_series(1, 9000) g;
+insert into public.invites(company_id, email, role, code) values (:'c90', 'i@c90.test', 'employee', 'INVITE390X') on conflict do nothing;
+set role authenticated; select pg_temp.as390('own') \g /dev/null
+select public.company_export_start(:'c90', true) as s90 \gset
+select t.ok((select count(*) = 1 from public.audit_log where company_id = :'c90' and action = 'export' and (data->>'parts')::boolean) and (select count(*) = 1 from public.access_log where company_id = :'c90' and kind = 'export'), 'export (0390): the start is written down once, in the change log and the access log');
+reset role; delete from ex390 where true; grant insert, select on ex390, tx390 to authenticated; set role authenticated;
+select pg_temp.parts390((:'s90'::jsonb->>'start')::uuid) as p90 \gset
+reset role;
+select t.ok((select count(*) filter (where t = 'audit_log') >= 6000 and count(*) filter (where t = 'audit_log') = count(distinct m) filter (where t = 'audit_log') from ex390) and (:'p90'::jsonb->>'n')::int > 1, 'export (0390): a long log in several looks, each line once', :'p90');
+create temp table txt390 as select x v from tx390 where start = (:'s90'::jsonb->>'start')::uuid;
+select t.ok((select count(*) > 1 and not bool_or(v ~ 'سر390|INVITE390X') and not bool_or(v like '%' || :'x90' || '%') from txt390), 'export (0390): no part carries a secret word or another company');
+set role authenticated;
+select t.ok((select x->'next' = 'null' and x ? 'withheld' from public.company_export_part((:'s90'::jsonb->>'start')::uuid, (:'p90'::jsonb->>'n')::int) x), 'export (0390): the last part may be asked for again: its answer may be lost on the way');
+select t.err(format('select public.company_export_part(%L, %s)', :'s90'::jsonb->>'start', n), 'الموضع غير صحيح', 'export (0390): one start, one copy: no going back, no place of the reader''s choosing: ' || n) from unnest(array[1, 0, -1, 999]) n;
+select t.err(format('select public.company_export_part(%L, null)', :'s90'::jsonb->>'start'), 'الموضع غير صحيح', 'export (0390): nor none'); select t.ok(not (:'p90'::jsonb->>'early')::boolean, 'export (0390): what was held back is told with the last part only, and the next place is a number, never a key');
+select public.company_export_start(:'c90', true) as s90 \gset
+-- who may
+select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), '42501', 'export (0390): the start of one person serves nobody else: ' || w) from unnest(array['two','adm','out']) w cross join lateral (select pg_temp.as390(w)) s;
+select pg_temp.as390('own') \g /dev/null
+select t.err('select public.company_export_part(gen_random_uuid())', '42501', 'export (0390): no part without a start'); select t.err('select public.company_export_part(null)', '42501', 'export (0390): nor with none');
+select t.err(format('select public.company_export_start(%L)', :'c90'), 'لمالك المنشأة فقط', 'export (0390): started by the owner only: ' || w) from unnest(array['adm','out']) w cross join lateral (select pg_temp.as390(w)) s;
+select t.err('select * from public.export_starts', 'permission denied', 'export (0390): the starts are not read'); select t.err(format('select public.export_begin(%L, true, %L)', :'c90', 'owner'), 'permission denied', 'export (0390): nor made past the check'); select t.err(format('select public.export_plan(%L)', :'c90'), 'permission denied', 'export (0390): nor the plan');
+select t.err(format('select public.platform_export_start(%L, %L)', :'c90', 'x'), '42501|غير مصرح', 'export (0390): the platform''s way is the platform''s');
+reset role; set role anon; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'permission denied', 'export (0390): nobody without signing in'); reset role;
+-- the right is asked for at every part, and the start ends
+select pg_temp.as390('two') \g /dev/null
+update public.members set role = 'admin' where company_id = :'c90' and user_id = md5('c90own')::uuid;
+set role authenticated; select pg_temp.as390('own') \g /dev/null
+select t.err(format('select public.company_export_part(%L, 1)', :'s90'::jsonb->>'start'), 'لمالك المنشأة فقط', 'export (0390): an owner no more, the next part is refused'); reset role;
+select pg_temp.as390('two') \g /dev/null
+update public.members set role = 'owner' where company_id = :'c90' and user_id = md5('c90own')::uuid;
+select pg_temp.as390('own') \g /dev/null
+update public.export_starts set expires_at = now() - interval '1 second' where id = (:'s90'::jsonb->>'start')::uuid;
+set role authenticated; select t.err(format('select public.company_export_part(%L)', :'s90'::jsonb->>'start'), 'انتهت مهلة', 'export (0390): an expired start is refused');
+-- five an hour, both ways counted together
+select count(*) from (select public.company_export_start(:'c90') from generate_series(1, 2)) z \g /dev/null
+select public.company_export(:'c90') is not null as y90 \gset
+select t.err(format('select public.company_export_start(%L)', :'c90'), 'انتظر ساعة', 'export (0390): at most five an hour, in parts or in one call'); select t.err(format('select public.company_export(%L)', :'c90'), 'انتظر ساعة', 'export (0390): the same count for the older way');
+reset role; select t.ok(not exists(select 1 from public.export_starts where id = (:'s90'::jsonb->>'start')::uuid), 'export (0390): an expired start is cleared away');
+-- the platform's own copy: with the owner's approval, once, written in the log that outlives the company
+set role authenticated; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false) \g /dev/null
+select public.platform_export_request(:'c90', 'طلبتَ نسختك بالهاتف') as q90 \gset
+select pg_temp.as390('two') \g /dev/null
+select public.export_request_decide(:'q90', true) \g /dev/null
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false) \g /dev/null
+select public.platform_export_start(:'c90', '', true) as w390 \gset
+select t.ok(:'w390'::jsonb->>'file_key' ~ '^[0-9a-f]{64}$' and :'w390'::jsonb->>'company_name' = 'التصدير 390' and jsonb_array_length(public.company_export_part((:'w390'::jsonb->>'start')::uuid)->'parts') > 0, 'export consent (0390): approved, the platform reads it in parts');
+select public.company_export_part((:'w390'::jsonb->>'start')::uuid) is not null \g /dev/null
+reset role; select t.ok((select array_agg((data->>'again')::boolean order by id) = array[false, true] from public.audit_log where company_id = :'c90' and action = 'export_part' and data->>'by' = 'waad'), 'export consent (0390): every reading by Waad''s team is in the company''s own log, a second one too'); set role authenticated;
+select t.err(format('select public.platform_export_start(%L, %L)', :'c90', ''), 'لا توجد موافقة سارية', 'export consent (0390): one approval, one start');
+select t.ok((select status = 'used' from public.platform_export_requests(:'c90') where id = :'q90'), 'export consent (0390): the approval is marked used');
+select pg_temp.as390('two') \g /dev/null
+select t.err(format('select public.company_export_part(%L)', :'w390'::jsonb->>'start'), '42501', 'export consent (0390): the platform''s start does not serve the owner');
+reset role; select t.ok((select count(*) = 1 from public.company_exports_log where company_ref = :'c90' and with_files) and (select count(*) = 1 from public.audit_log where company_id = :'c90' and data->>'by' = 'waad' and action = 'export'), 'export consent (0390): in the exports log and the company''s change log');
+-- private conversations and their files stay out, a department's room is in it from the owner's line on (review of 0390)
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing) values (:'c90', 'W1', 'وليد 390', '1000003901', true, '2024-01-01', 8000, 2000) returning id as e90 \gset
+insert into public.departments(company_id, name) values (:'c90', 'قسم الحائط') returning id as d90 \gset
+insert into public.chat_channels(company_id, kind, name, members, dept_id, lead_emp, created_by) values (:'c90', 'dm', null, array[md5('c90adm')::uuid, md5('c90two')::uuid], null, null, md5('c90adm')::uuid), (:'c90', 'group', 'مجموعة الحائط', array[md5('c90adm')::uuid, md5('c90two')::uuid], null, null, md5('c90adm')::uuid),
+  (:'c90', 'team', null, null, null, :'e90', null), (:'c90', 'exec', null, null, null, null, null), (:'c90', 'channel', 'قناة الحائط', null, null, null, md5('c90adm')::uuid), (:'c90', 'dept', null, null, :'d90', null, null);
+create temp table w390 as select c.kind from public.chat_channels c where c.company_id = :'c90';
+do $$ declare r record; v bigint; c uuid := (select company_id from public.employees where national_id = '1000003901'); k text; ch uuid; begin
+  foreach k in array array['before', 'after', 'gone'] loop
+    for r in select distinct kind from w390 loop
+      select id into ch from public.chat_channels where company_id = c and kind = r.kind;
+      insert into public.chat_posts(channel_id, company_id, user_id, body) values (ch, c, md5('c90adm')::uuid, 'نص390 ' || r.kind || ' ' || k) returning id into v;
+      insert into public.chat_files(post_id, channel_id, company_id, user_id, file_name, mime, size, data) values (v, ch, c, md5('c90adm')::uuid, 'ملف390-' || r.kind || '-' || k || '.txt', 'text/plain', 3, 'YWJj');
+      insert into public.msg_tr(src, ref, lang, body, company_id) values ('chat', v::text, 'en', 'tr390 ' || r.kind || ' ' || k, c);
+      if k = 'gone' then update public.chat_posts set deleted_at = now(), body = '' where id = v; end if;
+    end loop;
+    if k = 'before' then update public.chat_channels set owner_after = (select max(p.id) from public.chat_posts p where p.channel_id = chat_channels.id) where company_id = c and kind = 'dept'; end if;
+  end loop; end $$;
+insert into public.team_msgs(company_id, kind, from_user, from_emp, from_name, to_emp, recipients, scope, subject, body) values (:'c90', 'msg', md5('c90adm')::uuid, :'e90', 'وليد', :'e90', array[:'e90']::uuid[], null, 'خاص390', 'لمديري فقط 390');
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'c90', 'in', 'IN-390-1', public.riyadh_today(), 'جهة', 'خطاب سري 390', 'confidential', 'open') returning id as ci90 \gset
+insert into public.corr_refs(company_id, item_id, from_user, from_name, to_user, to_name, note, status) values (:'c90', :'ci90', md5('c90adm')::uuid, 'مدير', md5('c90two')::uuid, 'مالك', 'توجيه سري 390', 'open');
+insert into public.exec_directives(company_id, no, issuer_emp, to_emp, subject, body, conf, status, due_on, written_by) values (:'c90', 'D-390', :'e90', :'e90', 'توجيه 390', 'أمر سري 390', 'confidential', 'open', public.riyadh_today() + 5, md5('c90adm')::uuid);
+insert into public.exec_directive_log(company_id, directive_id, action, note) select :'c90', id, 'progress', 'متابعة سرية 390' from public.exec_directives where company_id = :'c90' and no = 'D-390';
+insert into public.legal_cases(company_id, title, confidential) values (:'c90', 'قضية سرية 390', true), (:'c90', 'قضية عادية 390', false);
+delete from ex390 where true; create temp table wall390 as select public.company_export_data(:'c90', true) x;
+create temp table seen390 as select t.k tbl, coalesce(string_agg(r->>coalesce(case t.k when 'chat_files' then 'file_name' else 'body' end, ''), '|' order by r->>'id'), '') v from wall390, unnest(array['chat_posts','chat_files','msg_tr']) t(k), jsonb_array_elements(x->'tables'->t.k) r group by 1;
+select t.ok((select count(*) = 3 and bool_and(v !~ '(dm|group|team|exec)' and v ~ 'channel.before' and v ~ 'channel.after' and v ~ 'dept.after' and v !~ 'dept.before') and bool_and(tbl = 'chat_posts' or v !~ 'gone') from seen390), 'export wall (0390): messages, files and translations of company channels, and of a department''s room from the owner''s line; nothing private, no file of a deleted message', (select string_agg(tbl || ': ' || v, E'\n') from seen390));
+select t.ok((select (x->'withheld'->>'chat_posts')::int = 13 and (x->'withheld'->>'chat_files')::int = 15 and (x->'withheld'->>'msg_tr')::int = 15 and (x->'withheld'->>'chat_channels')::int = 4 and x->'withheld' ?& array['team_msgs','corr_items','corr_refs','exec_directives','exec_directive_log'] from wall390), 'export wall (0390): what is held back is counted', (select x->>'withheld' from wall390));
+select t.ok((select not ((x->'tables') - 'audit_log')::text ~ '(لمديري فقط|سري|سرية) 390' from wall390) or not (select ((x->'tables') - 'audit_log' - 'legal_cases')::text ~ '(لمديري فقط|سري|سرية) 390' from wall390), 'export wall (0390): nor a message to a manager, a confidential letter''s referral or a confidential directive');
+select set_config('request.jwt.claim.sub', md5('c90two')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false) \g /dev/null
+select public.export_begin(:'c90', true, 'platform')->>'start' as sp390 \gset
+select pg_temp.parts390(:'sp390') as pp390 \gset
+select t.ok((:'pp390'::jsonb->'held'->>'legal_cases')::int = 1 and not exists(select 1 from tx390 where start = :'sp390'::uuid and x ~ 'قضية سرية 390') and exists(select 1 from tx390 where start = :'sp390'::uuid and x ~ 'قضية عادية 390'), 'export wall (0390): a confidential case is not in the platform''s copy either, and is counted', :'pp390');
+-- a table that hangs on one with a wall has its own wall, or its reason here
+select t.ok(x.l is null, 'export wall (0390): what hangs on a closed record is closed too', x.l) from (select string_agg(distinct c.relname || '.' || a.attname, ', ') l from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_class p on p.oid = k.confrelid join pg_attribute a on a.attrelid = c.oid and a.attnum = k.conkey[1]
+  where k.contype = 'f' and c.relnamespace = 'public'::regnamespace and exists(select 1 from public.export_plan(:'c90') e where e.tbl = c.relname) and public.export_wall(p.relname, :'c90') is not null and public.export_wall(c.relname, :'c90') is null
+    and (c.relname, a.attname) not in (values ('swot_items', 'directive_id'), ('tax_assessments', 'legal_case_id'))) x;   -- both carry their own words and only the number of the other
+select pg_temp.as390('two') \g /dev/null
+select t.ok((select (pg_temp.parts390((public.export_begin(:'c90', true, 'owner')->>'start')::uuid)->'held') = (select x->'withheld' from wall390)), 'export wall (0390): the parts hold back the same');
+-- the names of the columns of the copy: one that looks like a secret is either left out or has its reason here (review of 0390). Names only, never a value.
+create temp table why390(tbl text, col text, why text);
+insert into why390 values
+ (null, 'account_code', 'number of an account in the books'), (null, 'supplier_code', 'the supplier''s item number'), (null, 'vat_code', 'reason of a VAT rate'), (null, 'vat_exempt_code', 'reason of a VAT rate'), (null, 'postal_code', 'address'), (null, 'occ_code', 'official occupation number'),
+ (null, 'doc_code', 'number of a policy'), (null, 'group_code', 'account of the group''s chart'), (null, 'parent_code', 'account above'), (null, 'list_code', 'sanctions list'), (null, 'ref_code', 'the referral code the company gives out'), (null, 'last_code', 'answer number of a web site'),
+ (null, 'pass_code', 'printed on the visitor''s badge, for one day'), (null, 'phone_key', 'the phone number written one way'), (null, 'receipt_key', 'told a double receipt apart'), (null, 'auto_key', 'which automatic entry made it'), (null, 'skey', 'name of a listed person or an item of a shop'), (null, 'tkey', 'a job title written one way'),
+ (null, 'key_control', 'yes or no'), (null, 'key_only', 'yes or no'), (null, 'key_id', 'number of a record, the key itself is not in it'), (null, 'hourly_rate', 'money'), ('project_tasks', 'dep_links', 'tasks'), ('cs_settings', 'help_key', 'address of the public help page'),
+ ('lead_forms', 'key', 'address of a public form'), ('mkt_events', 'key', 'address of a public page'), ('grc_settings', 'gov_otp', 'yes or no'), ('members', 'must_change_password', 'yes or no'), ('companies', 'pw_complex', 'yes or no'), ('companies', 'pw_history', 'a number of the policy'), ('companies', 'pw_min_len', 'a number of the policy'), ('calibration_changes', 'session_id', 'a review meeting'),
+ (null, 'hash', 'seal of a document or a mark against a double line'), (null, 'text_hash', 'seal of a text'), (null, 'sign_hash', 'seal of a signed letter'), (null, 'report_hash', 'seal of a report'), (null, 'minutes_hash', 'seal of minutes'), (null, 'price_hash', 'seal of a price'), (null, 'appr_hash', 'seal of an approved count'),
+ ('companies', 'code', 'the sign-in code known to every employee; opens nothing alone'), ('gift_cards', 'code', 'the company''s own cards, needed to honour them'), ('mkt_event_regs', 'code', 'ticket of an event'), (null, 'code', 'number of a record');
+select t.ok(x.l is null, 'export (0390): no exported column looks like a secret without a reason written here', x.l) from (select string_agg(p.tbl || '.' || a.attname, ', ' order by p.tbl) l from public.export_plan(gen_random_uuid()) p join pg_attribute a on a.attrelid = ('public.' || quote_ident(p.tbl))::regclass and a.attnum > 0 and not a.attisdropped
+  where not public.export_secret_col(p.tbl, a.attname) and a.attname ~* '(token|secret|passw|pwd|^pw|pin(_|$)|key|hash|otp|refresh|credential|salt|nonce|^code$|_code$|session)'
+    and not exists(select 1 from why390 w where w.col = a.attname and (w.tbl = p.tbl or w.tbl is null and not (a.attname in ('key', 'help_key', 'gov_otp', 'session_id'))))) x;
+select t.ok(public.export_secret_col('recruit_mailbox_oauth', 'refresh') and public.export_secret_col('report_outsider_keys', 'pw') and public.export_secret_col('mkt_unsub_keys', 'key') and public.export_secret_col('pos_sup_pins', 'pin_hash') and not public.export_secret_col('mkt_events', 'key')
+  and public.export_scrub('{"a":{"refresh":"x","pin_hash":"y","b":1}}') = '{"a":{"b":1}}', 'export (0390): the refresh token, the password of an outside report and the key of an unsubscribe link stay out, nested too');
+
+-- a complaint without a name, in every copy (review of 0390)
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing) values (:'c90', 'G1', 'صاحب البلاغ 390', '1000003902', true, '2024-01-01', 8000, 2000) returning id as g390 \gset
+insert into auth.users(id, email) values (md5('c90gr')::uuid, 'gr@c90.test'); insert into public.members(company_id, user_id, role, employee_id) values (:'c90', md5('c90gr')::uuid, 'employee', :'g390');
+set role authenticated; select pg_temp.as390('gr') \g /dev/null
+select public.grievance_submit(:'c90', 'conduct', 'بلاغ مجهول 390', 'نص البلاغ المجهول في هذا الاختبار', true, 'hr'), public.grievance_submit(:'c90', 'conduct', 'بلاغ باسمه 390', 'نص البلاغ باسم صاحبه في الاختبار', false, 'hr') \g /dev/null
+reset role; select id as ga390 from public.grievances where company_id = :'c90' and anonymous \gset
+set role authenticated; select public.grievance_reply(:'ga390', 'تفصيل من صاحبه') \g /dev/null
+select pg_temp.as390('adm') \g /dev/null
+select public.grievance_reply(:'ga390', 'رد من الإدارة') \g /dev/null
+reset role; insert into public.server_errors(company_id, src, fn, code, status, user_id) values (:'c90', 'rpc', 'grievance_submit', '57014', 500, md5('c90gr')::uuid);
+create temp table gx390 as select public.company_export_data(:'c90', true)->'tables' x;
+select t.ok((select count(*) filter (where (r->>'anonymous')::boolean and r->'employee_id' = 'null' and r->>'body' like 'نص البلاغ المجهول%' and r->>'status' = 'review') = 1 and count(*) filter (where not (r->>'anonymous')::boolean and r->>'employee_id' = :'g390') = 1 from gx390, jsonb_array_elements(x->'grievances') r)
+  and (select count(*) = 2 and bool_and((r->>'side' = 'reporter') = (r->'by_user' = 'null')) from gx390, jsonb_array_elements(x->'grievance_messages') r), 'export (0390): a complaint without a name keeps its words and its state, never who sent it');
+-- wherever his number stands in the copy, it is not beside the complaint: his account, his record, and the complaint he signed
+select t.ok(x.l is null, 'export (0390): nothing else in the copy ties him to it', x.l) from (select string_agg(distinct e.key, ',') l from gx390, jsonb_each(x) e, jsonb_array_elements(e.value) r
+  where (r::text like '%' || :'g390' || '%' or r::text like '%' || md5('c90gr')::uuid || '%') and (r::text ~ 'grievance|بلاغ مجهول' and not (e.key = 'grievances' and not (r->>'anonymous')::boolean) or r::text like '%' || :'ga390' || '%')) x;
+set role authenticated; select pg_temp.as390('adm') \g /dev/null
+select t.ok((select jsonb_array_length(d->'tables'->'grievances') = 1 and not d::text ~ 'بلاغ مجهول' and d ? 'note' from public.dsr_export(:'c90', :'g390') d), 'export (0390): nor does the copy of one person''s data show HR the complaint he sent without his name');
+reset role;
+
+-- the words of a confidential record in the change log
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'c90', 'in', 'IN-390-2', public.riyadh_today(), 'جهة', 'خطاب عادي 390', 'normal', 'open');
+update public.corr_items set subject = 'خطاب سري 390 بعد التعديل' where id = :'ci90'; update public.corr_items set subject = 'خطاب عادي 390 معدل' where company_id = :'c90' and no = 'IN-390-2'; update public.exec_directives set subject = 'أمر سري 390 معدل' where company_id = :'c90';
+create temp table ax390 as select r from (select public.company_export_data(:'c90', false)->'tables'->'audit_log' l) z, jsonb_array_elements(l) r where r->>'entity' in ('corr_items', 'corr_refs', 'exec_directives');
+select t.ok((select count(*) >= 7 and not bool_or(r::text ~ 'سري 390') and bool_or(r::text ~ 'خطاب عادي 390 معدل') and bool_and(r->>'at' is not null and r->>'entity_id' is not null) and bool_or(r::text ~ 'IN-390-1') from ax390), 'export (0390): the change log of a confidential letter, referral or directive gives who, when and which, without the words', (select string_agg(r->>'entity' || ' ' || (r->>'data'), E'\n') from ax390 where r::text ~ 'سري 390'));
+set role authenticated;
+create function pg_temp.log390(c uuid) returns text language sql as $$ select (select string_agg(concat_ws(' ', entity, field, old_value, new_value), '|') from public.field_changes_page(c, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null, null, null, 2000) where entity in ('corr_items','corr_refs','exec_directives'))
+  || '##' || (select string_agg(concat_ws(' ', entity, field, old_value, new_value), '|') from public.field_changes(c, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null) where entity in ('corr_items','corr_refs','exec_directives')) || '##' || coalesce((select string_agg(data::text, '|') from public.audit_log where company_id = c and entity in ('corr_items','corr_refs','exec_directives')), '') $$;
+reset role; insert into auth.users(id, email) values (md5('c90ad2')::uuid, 'ad2@c90.test'); insert into public.members(company_id, user_id, role) values (:'c90', md5('c90ad2')::uuid, 'admin');   -- an admin who is no party to them
+set role authenticated; select pg_temp.as390('ad2') \g /dev/null
+select t.ok(l !~ 'سري 390' and l ~ 'خطاب عادي 390 معدل' and (length(l) - length(replace(l, 'لا يُعرض هنا', ''))) / length('لا يُعرض هنا') >= 4, 'change log (0390): an admin who may not open a confidential letter or directive sees that it changed, not its words, on the page and in the table', l) from (select pg_temp.log390(:'c90') l) z;
+select pg_temp.as390('two') \g /dev/null
+select t.ok(l ~ 'خطاب سري 390 بعد التعديل' and l !~ 'أمر سري 390', 'change log (0390): the owner opens every letter, so he reads its changes; not a confidential directive he is no party to', l) from (select pg_temp.log390(:'c90') l) z;
+reset role;
+select t.ok(not exists(select 1 from pg_trigger g where g.tgfoid = 'public.audit_trigger'::regproc and g.tgrelid::regclass::text ~ '^(chat_|team_msg|grievance|wb_|staff_sugg|sugg_|survey_resp)'), 'change log (0390): private chats, complaints and anonymous suggestions are never written into it');
+-- rows that change between two parts (review M2): every record that was there at the start is in the copy, once
+insert into public.exec_directives(company_id, no, issuer_emp, to_emp, subject, body, conf, status, priority, due_on) select :'c90', 'M' || lpad(g::text, 5, '0'), :'e90', :'e90', 'توجيه ' || g, repeat('س', 3000), 'normal', case when g % 2 = 0 then 'open' else 'done' end, 'normal', public.riyadh_today() + g % 30 from generate_series(1, 2500) g;
+create temp table mv390 as select id from public.exec_directives where company_id = :'c90';
+select public.export_begin(:'c90', false, 'owner')->>'start' as sm390 \gset
+select pg_temp.parts390(:'sm390', format('update public.exec_directives set status = case status when ''open'' then ''done'' else ''open'' end, priority = case priority when ''normal'' then ''urgent'' else ''normal'' end, due_on = due_on - 40, subject = subject || ''.'' where company_id = %L', :'c90')) as pm390 \gset
+select t.ok((:'pm390'::jsonb->>'n')::int > 2 and (select count(*) = (select count(*) - 1 from mv390) and count(distinct v->>'id') = count(*) from tx390 z, jsonb_array_elements(z.x::jsonb->'parts') q, jsonb_array_elements(q->1) v where z.start = :'sm390'::uuid and q->>0 = 'exec_directives'), 'export (0390): records changed between the parts: none lost, none twice (one is confidential)', :'pm390');
+delete from public.exec_directives where company_id = :'c90' and no like 'M0%';
+select t.ok(pg_get_functiondef('public.company_export_part(uuid,integer)'::regprocedure) ~ 't0 := clock_timestamp\(\);.*total := jsonb_array_length' and pg_get_functiondef('public.company_export_part(uuid,integer)'::regprocedure) ~ 'for update', 'export (0390): a part asked twice at once waits, then has its own whole second (tried with three sessions)');
+-- two copies at once keep their own places
+select pg_temp.as390('two') \g /dev/null
+create temp table two390 as select g, (public.export_begin(:'c90', true, 'owner')->>'start')::uuid s from generate_series(1, 2) g;
+do $$ declare a uuid := (select s from two390 where g = 1); b uuid := (select s from two390 where g = 2); x jsonb; y jsonb; na int := 1; nb int := 1; begin
+  while na is not null or nb is not null loop
+    if na is not null then x := public.company_export_part(a, na); insert into tx390 values (a, na, x::text); na := (x->>'next')::int; end if;
+    if nb is not null then y := public.company_export_part(b, nb); insert into tx390 values (b, nb, y::text); nb := (y->>'next')::int; end if;
+  end loop; end $$;
+select t.ok((select count(distinct m) = 1 from (select t.g, (select md5(string_agg(r::text, '|' order by r::text)) from tx390 z, jsonb_array_elements(z.x::jsonb->'parts') q, jsonb_array_elements(q->1) r where z.start = t.s) m from two390 t) z), 'export (0390): two copies at the same time are each whole');
+-- the log marks: the same answer as the rule of the letters themselves, for everybody
+do $$ declare k text; c uuid := (select company_id from public.employees where national_id = '1000003901'); bad int; tot int := 0; begin
+  foreach k in array array['own', 'two', 'adm', 'ad2'] loop
+    perform set_config('request.jwt.claim.sub', md5('c90' || k)::uuid::text, true);
+    select count(*) filter (where m.open is distinct from (x.conf = 'normal' or x.id in (select y from public.my_corr_ids() y))) into bad from public.corr_items x left join public.audit_marks() m on m.k = 'corr_items:' || x.id where x.company_id = c;
+    tot := tot + bad;
+  end loop; perform t.ok(tot = 0, 'change log (0390): what is open in the log is what my_corr_ids opens'); end $$;
+-- whoever is not asked about elsewhere: branch HR, somebody whose service ended, a delegate who only looks
+insert into public.branches(company_id, code, name) values (:'c90', 'B90', 'فرع 390') returning id as b390 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, basic, housing, branch_id) values (:'c90', 'BH', 'موارد الفرع 390', '1000003903', true, '2024-01-01', 8000, 2000, :'b390'), (:'c90', 'ND', 'انتهت خدمته 390', '1000003904', true, '2024-01-01', 8000, 2000, null);
+insert into auth.users(id, email) select md5('c90' || k)::uuid, k || '@c90.test' from unnest(array['bh', 'nd', 'go', 'gd']) k;
+insert into public.members(company_id, user_id, role, employee_id, branches, branch_strict) select :'c90', md5('c90bh')::uuid, 'hr', id, array[:'b390']::uuid[], true from public.employees where company_id = :'c90' and emp_no = 'BH';
+insert into public.members(company_id, user_id, role, employee_id) select :'c90', md5('c90nd')::uuid, 'admin', id from public.employees where company_id = :'c90' and emp_no = 'ND'; update public.employees set end_date = public.riyadh_today() - 1 where company_id = :'c90' and emp_no = 'ND';
+set role authenticated;
+select t.err(format(q, :'c90'), 'لمالك المنشأة|42501|غير مصرح', 'export (0390): refused to ' || w || ': ' || left(q, 45)) from unnest(array['bh', 'nd', 'gr']) w cross join lateral (select pg_temp.as390(w)) s cross join unnest(array['select public.company_export_start(%L)', 'select public.company_export(%L)', 'select count(*) from public.field_changes_page(%L, public.riyadh_today(), public.riyadh_today(), null, null, null, null, 10)']) q;
+select t.ok(n = 0, 'change log (0390): the table gives nothing to ' || w) from unnest(array['bh', 'nd', 'gr']) w cross join lateral (select pg_temp.as390(w)) s cross join lateral (select count(*) n from public.audit_log where company_id = :'c90' or w is null) z;
+select pg_temp.as390('bh') \g /dev/null
+select t.err(format('select public.dsr_export(%L, %L)', :'c90', :'g390'), '42501|غير مصرح', 'export (0390): branch HR takes no copy of somebody of another branch');
+reset role; select pg_temp.as390('two') \g /dev/null
+update public.employees set branch_id = :'b390' where id = :'g390'; set role authenticated; select pg_temp.as390('bh') \g /dev/null
+select t.ok(not public.dsr_export(:'c90', :'g390')::text ~ 'بلاغ مجهول|"token_hash"|"pin_hash"', 'export (0390): nor of his own branch with the complaint sent without a name');
+select pg_temp.as390('go') \g /dev/null
+select public.create_company('أم 390', '300000000039063', '1010039061') as gp390 \gset
+reset role; update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'gp390'; select pg_temp.as390('go') \g /dev/null
+select public.group_create(:'gp390', 'مجموعة 390') as gg390 \gset
+select public.group_company_create(:'gg390', 'فرعية 390', '300000000039073', '1010039071', true) as gc390 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'gc390';
+insert into public.members(company_id, user_id, role) values (:'gp390', md5('c90gd')::uuid, 'finance'); select public.group_delegate_add(:'gg390', md5('c90gd')::uuid, array[:'gc390']::uuid[], array['all'], null, 'متابعة') \g /dev/null
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status) values (:'gc390', 'in', 'IN-390-9', public.riyadh_today(), 'جهة', 'خطاب سري 390', 'confidential', 'open'); update public.corr_items set subject = 'خطاب سري 390 ب' where company_id = :'gc390';
+set role authenticated; select pg_temp.as390('gd') \g /dev/null
+select public.group_view_open(:'gc390') \g /dev/null
+select t.err(format('select public.company_export_start(%L)', :'gc390'), '42501', 'export (0390): not started by whoever only looks into the company'); select t.err(format('select public.company_export(%L)', :'gc390'), '42501', 'export (0390): in neither way');
+select t.ok((select count(*) = 0 from public.audit_log where company_id = :'gc390' and data::text ~ 'سري 390') and (select count(*) = 0 from public.audit_marks()), 'change log (0390): and reads no words of a confidential letter there');
+reset role;
+-- the recycle bin: a deleted confidential case by its number only
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'delete', 'legal_cases', gen_random_uuid()::text, jsonb_build_object('title', 'قضية محذوفة ' || k || ' 390', 'confidential', k = 'سرية') from unnest(array['سرية', 'عادية']) k;   -- the system itself closes cases, it never deletes one
+select pg_temp.as390('own') \g /dev/null
+set role authenticated;
+select t.ok(l ~ 'محذوفة عادية 390' and l !~ 'محذوفة سرية 390', 'recycle bin (0390): a deleted confidential case by its number only', l) from (select public.trash_list(:'c90', public.riyadh_today() - 1, public.riyadh_today())::text l) z;
+reset role;
+-- a large register: 5,000 letters, 50,000 lines of log. The page took a minute before the marks were asked for once.
+set session_replication_role = replica;
+insert into public.corr_items(company_id, direction, no, date, party, subject, conf, status, created_by) select :'c90', 'in', 'L' || g, public.riyadh_today(), 'جهة', 'خطاب ' || g, case when g % 3 = 0 then 'confidential' else 'normal' end, 'open', md5('c90own')::uuid from generate_series(1, 5000) g;
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'corr_items', x.id::text, jsonb_build_object('old', jsonb_build_object('no', x.no, 'subject', 'أ' || g, 'conf', x.conf), 'new', jsonb_build_object('no', x.no, 'subject', 'ب' || g, 'conf', x.conf)) from public.corr_items x cross join generate_series(1, 10) g where x.company_id = :'c90' and x.no like 'L%';
+insert into public.legal_cases(company_id, no, title, confidential) select :'c90', 'P390-' || g, 'قضية ' || g, g % 3 = 0 from generate_series(1, 1000) g;
+insert into public.audit_log(company_id, actor, action, entity, entity_id, data) select :'c90', md5('c90own')::uuid, 'update', 'legal_cases', x.id::text, jsonb_build_object('old', jsonb_build_object('title', 'أ' || g), 'new', jsonb_build_object('title', 'ب' || g)) from public.legal_cases x cross join generate_series(1, 5) g where x.company_id = :'c90';
+set session_replication_role = origin; analyze public.corr_items; analyze public.audit_log;
+create temp table sp390 (who text, what text, ms numeric, n int); create temp table cc390 as select :'c90'::uuid c; grant all on sp390, cc390 to authenticated; set role authenticated;
+do $$ declare w text; q text; t0 timestamptz; n int; c uuid := (select z.c from cc390 z); begin
+  foreach w in array array['ad2', 'two'] loop perform set_config('request.jwt.claim.sub', md5('c90' || w)::uuid::text, true);
+    foreach q in array array['select count(*) from public.field_changes_page($1, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null, null, null, 500)', 'select count(*) from public.field_changes($1, public.riyadh_today() - 1, public.riyadh_today() + 1, null, null)',
+        'select count(*) from (select id from public.audit_log where company_id = $1 order by at desc limit 500) z', 'select jsonb_array_length(public.trash_list($1, public.riyadh_today() - 1, public.riyadh_today()))'] loop
+      t0 := clock_timestamp(); execute q into n using c; insert into sp390 values (w, substr(q, 22, 40), extract(epoch from clock_timestamp() - t0) * 1000, n); end loop; end loop; end $$;
+reset role;
+select t.ok((select max(ms) < 4000 from sp390), 'change log (0390): 5,000 letters and 50,000 lines, each page in time', (select string_agg(who || ' ' || what || ' ' || round(ms), '; ') from sp390));
+-- a company whose subscription ended still takes its data
+update public.company_subscriptions set status = 'active', sub_ends = public.riyadh_today() - 400 where company_id = :'x90';
+set role authenticated; select pg_temp.as390('out') \g /dev/null
+select t.ok((select jsonb_array_length(x->'tables') > 900 from public.company_export_start(:'x90', true) x), 'export (0390): also after the subscription ended');
+reset role;
+select t.ok(not exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'export_starts') and exists(select 1 from public.export_plan(:'c90') p where p.tbl = 'audit_log'), 'export (0390): the starts are not part of the copy');
+select t.ok((select r.fast and r.pk = 'x.at, x.id' from public.export_row_sql('audit_log', :'c90', true) r) and (select r.fast and r.pk = 'x.id' from public.export_row_sql('chat_posts', :'c90', true) r), 'export (0390): the change log and the chat are read by the company''s own index');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select public.company_purge_do(:'x90', 'اختبار 390', false) \g /dev/null
+select t.ok(not exists(select 1 from public.export_starts where company_id = :'x90'), 'export (0390): the starts go with their company');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0390 END =====
+
+-- ================= THE ADMIN SITE: THE TEAM'S LOG, THE SALES PATH, ONE CLIENT PAGE (0393) =================
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select username as adm393 from public.platform_team() where is_me \gset
+\set sv 'select public.platform_site_request_save(''' :r392 ''', '
+select t.err(:'sv' || $$'{"status":"demo"}')$$, 'موعد العرض', 'sales path (0393): a demo needs its appointment');
+select t.err(:'sv' || $$'{"status":"quoted"}')$$, 'قيمة عرض', 'sales path (0393): a quote needs its amount');
+select t.err(:'sv' || $$'{"status":"lost"}')$$, 'سبب', 'sales path (0393): a lost request needs its reason');
+select t.err(:'sv' || $$'{"status":"contacted","assigned":"nobody393"}')$$, 'فريق وعد', 'sales path (0393): only a member of the team follows a request');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'demo', 'demo_at', '2027-01-04T10:30', 'assigned', :'adm393', 'next_step', 'إرسال عرض السعر', 'next_on', '2027-01-05'));
+select t.ok((select status = 'demo' and demo_at = '2027-01-04 07:30+00' and assigned = :'adm393' and next_on = '2027-01-05' and next_step = 'إرسال عرض السعر' from public.platform_site_requests(null) where id = :'r392'),
+  'sales path (0393): the appointment is kept in Riyadh time with who follows it and the next step');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'quoted', 'quote_amount', '48000', 'assigned', :'adm393', 'next_on', '2027-01-09'));
+select t.ok((select quote_amount = 48000 and quote_on = public.riyadh_today() from public.platform_site_requests('quoted') where id = :'r392'), 'sales path (0393): the quote is dated the day it was sent');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'won', 'quote_amount', '48000', 'became', :'cid', 'next_on', '2027-01-09'));
+select t.ok((select became_company = :'cid' and became_name is not null and next_on is null from public.platform_site_requests('won') where id = :'r392'), 'sales path (0393): an agreed request points to its company and has nothing left to follow');
+select t.ok((select jsonb_array_length(x) = 4 and x->0->'ch'->'status' = '["quoted", "won"]' and x->0->>'by' = :'adm393' from (select public.platform_site_request_steps(:'r392') x) z), 'sales path (0393): every step is kept with who made it, newest first');
+select t.ok((select x->'request'->>'id' = :'r392' and (x->'request'->>'linked')::boolean and jsonb_typeof(x->'health') = 'object' and jsonb_typeof(x->'tickets') = 'array' and jsonb_typeof(x->'touches') = 'array' and jsonb_typeof(x->'log') = 'array'
+  from (select public.platform_client(:'cid') x) z), 'client page (0393): where the client came from, its health, requests, calls and the team''s actions in one answer');
+select max((x->>'id')::bigint) as l393 from jsonb_array_elements(public.platform_log_list()) x \gset
+select public.platform_storage_extra_set(:'cid', 50);
+select t.ok((select count(*) = 1 and bool_and(x->>'area' = 'company_subscriptions' and x->>'act' = 'edit' and x->>'co' = :'cid' and x->>'by_name' = :'adm393' and x->'ch'->'extra_storage_gb'->>1 = '50' and not x ? 'by_user') from jsonb_array_elements(public.platform_log_list()) x where (x->>'id')::bigint > :l393),
+  'team log (0393): extra space given to a company is one line with who, which company and what changed');
+select t.ok(jsonb_array_length(public.platform_log_list(jsonb_build_object('area', 'company_subscriptions', 'q', :'adm393', 'from', public.riyadh_today()))) >= 1
+  and jsonb_array_length(public.platform_log_list('{"by":"nobody393"}')) = 0 and jsonb_array_length(public.platform_log_list('{"to":"2020-01-01"}')) = 0, 'team log (0393): found by person, place, words and day');
+select public.platform_storage_extra_set(:'cid', 0);
+reset role;
+select t.err($$update public.platform_log set by_name = 'x' where id = $$ || :l393, 'لا يُعدَّل', 'team log (0393): nobody edits a line, the database owner included');
+select t.err($$delete from public.platform_log where id = $$ || :l393, 'لا يُعدَّل', 'team log (0393): nor deletes one');
+select t.ok(not exists(select 1 from public.platform_log, jsonb_object_keys(ch) k where k ~ '(password|secret|token|_pk)'), 'team log (0393): no key or password is ever written');
+select count(*) as n393 from public.platform_log \gset
+update public.platform_settings set tr_company_pct = tr_company_pct where true;
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false);
+update public.company_subscriptions set note = coalesce(note, '') || ' ' where company_id = :'cid';
+select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393): the jobs, and a save that changes nothing, write no line');
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.support_open(:'cid', 'question', 'سؤال 393', 'نص السؤال هنا', null);
+select t.err($$select public.platform_log_list()$$, '42501|الصلاحية', 'team log (0393): a customer''s owner cannot read it');
+select t.err($$select public.platform_client('$$ || :'cid' || $$')$$, '42501|غير مصرح', 'client page (0393): nor open a client page');
+select t.err(:'sv' || $$'{"status":"won"}')$$, '42501|الصلاحية', 'sales path (0393): nor move a request');
+select t.err($$select * from public.platform_log$$, 'permission denied', 'team log (0393): the table is closed');
+reset role;
+select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393): a customer''s own action is not the team''s');
+select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)', 'execute') and not has_function_privilege('anon', 'public.platform_client(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_request_save(uuid,jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.platform_site_request_steps(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_requests(text)', 'execute'), 'admin site (0393): no anonymous access');
+
+-- ================= INTERNAL VACANCIES AND THE CAREER PATH (0394) =================
+reset role; select set_config('request.jwt.claims', '{}', false);
+insert into auth.users(id, email) select md5('c94' || x)::uuid, x || '@c94.test' from unnest(array['own','hr','mg','e1','e2','bh','ou','rc']) x;
+select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select public.create_company('غريبة 394', null, '1010039402') as x94 \gset
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); set role authenticated;
+select public.create_company('المسارات 394', null, '1010039401') as c94 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'c94', 'قسم 394') returning id as d94 \gset
+insert into public.branches(company_id, code, name) values (:'c94', 'B94', 'فرع 394') returning id as b94 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport) values
+ (:'c94', 'O', 'مالك المسارات', true, 'm', 'المدير', '2015-01-01', 20000, 0, 0), (:'c94', 'H', 'موارد المسارات', true, 'f', 'مديرة الموارد', '2016-01-01', 15000, 0, 0),
+ (:'c94', 'M', 'مدير المبيعات', true, 'm', 'مدير مبيعات', '2017-01-01', 12000, 0, 0);
+select id as m94 from public.employees where company_id = :'c94' and emp_no = 'M' \gset
+select id as h94 from public.employees where company_id = :'c94' and emp_no = 'H' \gset
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'c94', 'G1', 'الأولى', 4000, 7000), (:'c94', 'G2', 'الثانية', 8000, 12000);
+insert into public.job_descriptions(company_id, title, department_id) values (:'c94', 'بائع', :'d94') returning id as j1 \gset
+insert into public.job_descriptions(company_id, title, department_id, license_req) values (:'c94', 'مشرف مبيعات', :'d94', 'رخصة مهنية') returning id as j2 \gset
+insert into public.job_descriptions(company_id, title, department_id) values (:'c94', 'مدير مبيعات', :'d94') returning id as j3 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, manager_id, phone, email, jd_id, branch_id) values
+ (:'c94', 'E1', 'بائع أول 394', true, 'm', 'بائع', public.riyadh_today() - 1200, 5000, 1000, 500, :'m94', '0509400001', 'e1@c94.test', :'j1', :'b94'),
+ (:'c94', 'E2', 'بائع ثان 394', true, 'f', 'بائع', public.riyadh_today() - 100, 5000, 1000, 500, :'m94', '0509400002', 'e2@c94.test', :'j1', null);
+select id as e94 from public.employees where company_id = :'c94' and emp_no = 'E1' \gset
+select id as f94 from public.employees where company_id = :'c94' and emp_no = 'E2' \gset
+update public.members set employee_id = (select id from public.employees where company_id = :'c94' and emp_no = 'O') where company_id = :'c94' and role = 'owner';
+insert into public.members(company_id, user_id, role, employee_id) select :'c94', md5('c94hr')::uuid, 'hr', id from public.employees where company_id = :'c94' and emp_no = 'H';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c94', md5('c94mg')::uuid, 'employee', :'m94'), (:'c94', md5('c94e1')::uuid, 'employee', :'e94'), (:'c94', md5('c94e2')::uuid, 'employee', :'f94');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c94', md5('c94bh')::uuid, 'hr', array[:'b94']::uuid[], true);
+-- ---- the opening: inside first, outside after the day passes ----
+select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.careers_link_get(:'c94') as t94 \gset
+insert into public.job_openings(company_id, title, department_id, positions, requirements, public, jd_id, internal, internal_until, internal_only_until)
+ values (:'c94', 'مشرف مبيعات', :'d94', 1, 'خبرة سنتين', true, :'j2', true, public.riyadh_today() + 10, public.riyadh_today() + 5) returning id as o94 \gset
+insert into public.job_openings(company_id, title, positions, public) values (:'c94', 'وظيفة للعموم 394', 1, true) returning id as p94 \gset
+select t.err($$insert into public.job_openings(company_id, title, internal_only_until) values ('$$ || :'c94' || $$', 'خطأ 394', current_date)$$, 'internal_only', 'internal jobs (0394): days for the employees only need the opening offered to them');
+select t.ok((select string_agg(x->>'title', ',') = 'وظيفة للعموم 394' from jsonb_array_elements(public.careers_view(:'t94')->'jobs') x), 'internal jobs (0394): the public page does not show an opening kept for the employees');
+select t.ok(not (public.job_share(:'o94')->>'live')::boolean and (public.job_share(:'p94')->>'live')::boolean, 'internal jobs (0394): the share screen says it is not live yet');
+select t.err($$select public.careers_apply('$$ || :'t94' || $$', '$$ || :'o94' || $$', 'متقدم خارجي', '0555555555', null, null)$$, 'غير متاحة', 'internal jobs (0394): nor can an outsider apply to it by its number');
+update public.job_openings set internal_only_until = public.riyadh_today() - 1 where id = :'o94';
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.careers_view(:'t94')->'jobs')), 'internal jobs (0394): the day passed, the public page shows it by itself');
+update public.job_openings set internal_only_until = public.riyadh_today() where id = :'o94';
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.careers_view(:'t94')->'jobs')), 'internal jobs (0394): the last day still belongs to the employees');
+insert into public.candidates(company_id, opening_id, full_name, phone, notes) values (:'c94', :'o94', 'مرشح خارجي 394', '0509499999', 'سر الموارد') returning id as k94 \gset
+select t.err($$insert into public.candidates(company_id, opening_id, full_name, internal_emp) values ('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'مدسوس 394', '$$ || :'e94' || $$')$$, 'صفحة الموظف|42501', 'internal jobs (0394): nobody writes an employee''s application for him');
+-- ---- the employee ----
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select public.internal_jobs(:'c94') as v94 \gset
+select t.ok(jsonb_array_length((:'v94')::jsonb->'jobs') = 1 and (:'v94')::jsonb->'jobs'->0->>'id' = :'o94' and (:'v94')::jsonb->'jobs'->0->>'requirements' = 'خبرة سنتين' and (:'v94')::jsonb->'jobs'->0->>'dept' = 'قسم 394',
+  'internal jobs (0394): the employee sees the opening offered to him, with its department and requirements');
+select t.ok((public.internal_jobs_count(:'c94')->>'open')::int = 1 and (public.internal_jobs_count(:'c94')->>'fresh')::int = 1, 'internal jobs (0394): the menu counts it');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'p94' || $$', 'أرغب')$$, 'غير متاحة للموظفين', 'internal jobs (0394): an opening not offered to the employees is refused');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'أرغب', 'x.exe', 'application/x-msdownload', 'TVqQ')$$, 'PDF', 'internal jobs (0394): a file of another kind is refused');
+select public.internal_apply(:'c94', :'o94', 'أرغب في الترقي', 'cv.pdf', 'application/pdf', encode('%PDF-1.4 seed', 'base64')) as i94 \gset
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'مرة أخرى')$$, 'سبق أن', 'internal jobs (0394): one application per opening per employee');
+select public.internal_jobs(:'c94') as v94 \gset
+select t.ok((:'v94')::jsonb->'mine'->0->>'state' = 'received' and ((:'v94')::jsonb->'mine'->0->>'files')::int = 1 and ((:'v94')::jsonb->'jobs'->0->>'applied')::boolean and :'v94' !~ 'سر الموارد|مرشح خارجي|score|notes|stage',
+  'internal jobs (0394): he sees the state of his own application, nothing of the others, no score and no note');
+select t.ok((select count(*) = 0 from public.candidates) and (select count(*) = 0 from public.candidate_files) and (select count(*) = 0 from public.job_openings), 'internal jobs (0394): the recruitment tables stay closed to him');
+select t.err($$select public.internal_withdraw('$$ || :'k94' || $$')$$, '42501|غير مصرح', 'internal jobs (0394): he cannot withdraw somebody else''s application');
+select public.internal_withdraw(:'i94');
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'withdrawn' and not (public.internal_jobs(:'c94')->'jobs'->0->>'applied')::boolean, 'internal jobs (0394): he withdraws it');
+select t.err($$select public.internal_withdraw('$$ || :'i94' || $$')$$, 'من قبل', 'internal jobs (0394): once');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err($$update public.candidates set stage = 'screening' where id = '$$ || :'i94' || $$'$$, 'سحب الموظف', 'internal jobs (0394): HR does not bring back what he withdrew');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_apply(:'c94', :'o94', 'عدت') = :'i94', 'internal jobs (0394): he applies again on the same record');
+-- ---- HR ----
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.ok((select internal_emp = :'e94' and employee_id is null and source = 'internal' and stage = 'applied' and full_name = 'بائع أول 394' and phone = '0509400001' and notes ~ 'الترقي' and notes ~ 'عدت' from public.candidates where id = :'i94'),
+  'internal jobs (0394): HR finds him among the candidates as an employee, his note kept');
+select t.ok((select internal_emp = :'e94' from public.candidates_fp where id = :'i94'), 'internal jobs (0394): the masked view carries it too');
+select t.err($$update public.candidates set internal_emp = null where id = '$$ || :'i94' || $$'$$, '42501|يدويا', 'internal jobs (0394): the mark cannot be taken off to hire him as a new employee');
+select t.err($$select public.hire_candidate('$$ || :'i94' || $$', '{"emp_no":"N1","basic":5000,"nationality":"SA","gender":"m"}')$$, 'طلب نقل أو ترقية', 'internal jobs (0394): hiring refuses an employee and points to the transfer request');
+update public.candidates set stage = 'interview', interview_at = now() + interval '2 days', interview_type = 'onsite', interview_place = 'المكتب' where id = :'i94';
+select public.candidate_score_save(:'i94', '{"technical":4}', 'hire', 'ممتاز سري');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'interview' and public.internal_jobs(:'c94')->'mine'->0->'interview'->>'place' = 'المكتب' and public.internal_jobs(:'c94')::text !~ 'سري', 'internal jobs (0394): he sees his interview, not its score');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|غير مصرح', 'internal jobs (0394): he does not raise his own transfer');
+reset role; select set_config('request.jwt.claim.sub', md5('c94mg')::text, false); set role authenticated;
+select t.ok((public.internal_jobs(:'c94')->'mine') = '[]'::jsonb and (select count(*) = 0 from public.candidates), 'internal jobs (0394): his manager is told nothing');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|غير مصرح', 'internal jobs (0394): nor does the manager accept him');
+reset role; select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, '42501|غير مصرح', 'internal jobs (0394): another company reads none');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'x')$$, '42501|غير مصرح', 'internal jobs (0394): nor applies');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{}')$$, '42501|غير مصرح', 'internal jobs (0394): nor moves anybody');
+select t.ok(public.internal_jobs_count(:'c94') is null, 'internal jobs (0394): its menu count is empty');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err($$select public.internal_move('$$ || :'k94' || $$', public.riyadh_today(), '{}')$$, 'ليس موظفا', 'internal jobs (0394): an outside candidate has no transfer');
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); update public.employees set branch_id = null where id = :'e94'; select set_config('request.jwt.claim.sub', md5('c94bh')::text, false); set role authenticated;
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|خارج فروعك', 'internal jobs (0394): HR of one branch moves nobody outside it');
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); update public.employees set branch_id = :'b94' where id = :'e94'; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.internal_move(:'i94', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","basic":6000,"reason":"نجح في المقابلة"}') as r94 \gset
+select t.ok((select kind = 'move' and status = 'pending' and employee_id = :'e94' from public.requests where id = :'r94') and (select stage = 'offer' and internal_request = :'r94' from public.candidates where id = :'i94'),
+  'internal jobs (0394): the transfer request is raised and tied to the application');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"job_title":"مشرف مبيعات","reason":"x"}')$$, 'ينتظر الاعتماد', 'internal jobs (0394): once at a time');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.err($$select public.internal_withdraw('$$ || :'i94' || $$')$$, 'للاعتماد', 'internal jobs (0394): no withdrawing under the approver''s hand');
+reset role;
+select t.ok((select jd_id = :'j1' from public.employees where id = :'e94'), 'internal jobs (0394): nothing changes before the approval');
+
+do $$ declare r uuid := (select internal_request from public.candidates c join public.companies k on k.id = c.company_id where k.name = 'المسارات 394' and c.internal_request is not null); who text; i int := 0;
+begin
+  while (select status from public.requests where id = r) = 'pending' and i < 8 loop i := i + 1;
+    foreach who in array array['mg','hr','own'] loop
+      perform set_config('request.jwt.claim.sub', md5('c94' || who)::text, true);
+      begin perform public.decide_request(r, true); exception when others then null; end;
+      exit when (select status from public.requests where id = r) <> 'pending';
+    end loop;
+  end loop;
+end $$;
+select t.ok((select status = 'approved' from public.requests where id = :'r94'), 'internal jobs (0394): the request passes its usual approvals');
+select t.ok((select job_title = 'مشرف مبيعات' and basic = 6000 and jd_id = :'j2' from public.employees where id = :'e94') and (select stage = 'hired' and employee_id = :'e94' from public.candidates where id = :'i94')
+  and (select status = 'closed' from public.job_openings where id = :'o94') and (select count(*) = 5 from public.employees where company_id = :'c94'), 'internal jobs (0394): the approval changes his file, accepts the application and closes the opening; no second record');
+select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'accepted' and public.internal_jobs(:'c94')->'jobs' = '[]'::jsonb, 'internal jobs (0394): he reads that he was accepted');
+reset role; insert into public.courses(company_id, title, lesson) values (:'c94', 'أساسيات القيادة', 'درس');
+set role authenticated;
+-- ---- the career path ----
+select t.err($$select public.career_save('$$ || :'c94' || $$', '[]')$$, '42501|غير مصرح', 'career path (0394): an employee writes no steps');
+select t.err($$select public.career_ready('$$ || :'c94' || $$')$$, '42501|غير مصرح', 'career path (0394): nor sees who is ready');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j1', 'min_months', 6))), 'مختلفتين', 'career path (0394): a job does not lead to itself');
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j2', 'min_months', '1.5'))), 'عدد صحيح', 'career path (0394): whole months only');
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', gen_random_uuid(), 'min_months', 6))), 'ليس من المنشأة', 'career path (0394): only the company''s own jobs');
+select t.ok(public.career_save(:'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j2', 'min_months', 6, 'note', 'دورة المبيعات'), jsonb_build_object('from_jd', :'j2', 'to_jd', :'j3', 'min_months', 24))) = 2, 'career path (0394): the reviewed draft is saved at once');
+select id as cp94 from public.career_paths where from_jd = :'j1' \gset
+select public.competency_save(:'c94', null, 'التفاوض', 'core', '') \g /dev/null
+select public.competency_save(:'c94', null, 'القيادة', 'leadership', '') \g /dev/null
+select id as q1 from public.competencies where company_id = :'c94' and name = 'التفاوض' \gset
+select id as q2 from public.competencies where company_id = :'c94' and name = 'القيادة' \gset
+select public.jd_competencies_set(:'j2', jsonb_build_object(:'q1', 3, :'q2', 2));
+select public.employee_competencies_set(:'f94', jsonb_build_object(:'q1', 3, :'q2', 1));
+select public.employee_jd_set(:'e94', :'j1');
+select t.ok(public.career_mine(:'c94', :'f94')->>'mine' = 'false', 'career path (0394): HR opens the path of an employee');
+select t.ok(jsonb_array_length(public.idp_suggest(:'f94')->'gaps') >= 1 and public.idp_suggest(:'f94')::text ~ 'أساسيات القيادة', 'career path (0394): the development plan still finds the same courses');
+reset role; insert into public.job_openings(company_id, title, jd_id, internal) values (:'c94', 'مشرف ثان 394', :'j2', true);
+select set_config('request.jwt.claim.sub', md5('c94e2')::text, false); set role authenticated;
+select public.career_mine(:'c94') as v94 \gset
+select t.ok((:'v94')::jsonb->>'mine' = 'true' and jsonb_array_length((:'v94')::jsonb->'steps') = 1 and (select (s->>'months')::int = 3 and (s->>'need')::int = 6 and (s->>'comp_n')::int = 2 and (s->>'comp_ok')::int = 1
+    and not (s->>'lic_ok')::boolean and s->>'lic' = 'رخصة مهنية' and not (s->>'ready')::boolean and s->>'note' = 'دورة المبيعات' and s->'next'->0->>'title' = 'مدير مبيعات' and s->'openings'->0->>'title' = 'مشرف ثان 394'
+    from (select (:'v94')::jsonb->'steps'->0 s) x), 'career path (0394): what she has and what is missing: months, competencies, the licence, the open vacancy, the step after');
+select t.ok((select x->>'name' = 'القيادة' and (x->>'level')::int = 1 and (x->>'need')::int = 2 and x->'courses'->0->>'title' = 'أساسيات القيادة' from (select (:'v94')::jsonb->'steps'->0->'comps'->0 x) z)
+  and not ((:'v94')::jsonb->'steps'->0->'comps'->1 ? 'courses'), 'career path (0394): the missing competency comes first, with the course that raises it');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'e94' || $$')$$, '42501|غير مصرح', 'career path (0394): a colleague''s path is closed');
+reset role; select set_config('request.jwt.claim.sub', md5('c94mg')::text, false); set role authenticated;
+select t.ok(jsonb_array_length(public.career_mine(:'c94', :'f94')->'steps') = 1, 'career path (0394): the direct manager sees the path of his report');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'h94' || $$')$$, '42501|غير مصرح', 'career path (0394): not of somebody else');
+reset role; select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'f94' || $$')$$, '42501|غير مصرح', 'career path (0394): another company reads none');
+select t.err($$select public.career_ready_list('$$ || :'cp94' || $$')$$, '42501|غير مصرح', 'career path (0394): nor the list of the ready');
+reset role;
+insert into public.employee_documents(company_id, employee_id, doc_type, title, expiry_date) values (:'c94', :'f94', 'professional', 'رخصة', public.riyadh_today() + 100);
+update public.employees set hire_date = public.riyadh_today() - 400 where id = :'f94';
+select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.employee_competencies_set(:'f94', jsonb_build_object(:'q2', 2));
+select t.ok((public.career_ready(:'c94')->'steps'->:'cp94'->>'n')::int = 2 and (public.career_ready(:'c94')->'steps'->:'cp94'->>'ready')::int = 1 and (public.career_ready(:'c94')->>'no_jd')::int = 3 and public.career_ready(:'c94')->'no_comp' = jsonb_build_array(:'j3'),
+  'career path (0394): HR sees how many are ready for the step, who has no job description, and the jobs with no competencies');
+select t.ok((select x->0->>'no' = 'E2' and (x->0->>'ready')::boolean and x->1->>'no' = 'E1' and not (x->1->>'ready')::boolean from (select public.career_ready_list(:'cp94') x) z), 'career path (0394): the ready ones first in the list');
+select t.ok((select (x->>'months')::int = 0 from jsonb_array_elements(public.career_ready_list(:'cp94')) x where x->>'no' = 'E1'), 'career path (0394): the months count from the last change of job, not from the first day');
+reset role; select set_config('request.jwt.claim.sub', md5('c94bh')::text, false); set role authenticated;
+select t.ok((public.career_ready(:'c94')->'steps'->:'cp94'->>'n')::int = 1 and jsonb_array_length(public.career_ready_list(:'cp94')) = 1, 'career path (0394): HR of one branch counts that branch only');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'f94' || $$')$$, '42501|غير مصرح', 'career path (0394): ... and opens nobody outside it');
+reset role; set role anon;
+select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, 'permission denied', 'internal jobs (0394): closed without sign-in');
+select t.err($$select public.career_mine('$$ || :'c94' || $$')$$, 'permission denied', 'career path (0394): closed without sign-in');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+
+
+-- ===== 0396 START: the recruitment helper: sorting, moving, free times, the interview plan (own companies) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000396' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@396.test' from generate_series(1, 6) g on conflict do nothing;
+create function pg_temp.as96h(k int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000396' || lpad(k::text, 2, '0'), false), set_config('request.jwt.claims', '{}', false) $$;
+-- 1 owner, 2 plain employee, 3 owner of another company, 4 HR of one branch, 5 holds the recruitment permission only
+select pg_temp.as96h(3) \g /dev/null
+set role authenticated; select public.create_company('غريبة 396', null, '1010039699') as x96 \gset
+select pg_temp.as96h(1) \g /dev/null
+select public.create_company('منشأة التوظيف 396', null, '1010039601') as c96 \gset
+reset role; select public.riyadh_today() as td \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = :'td'::date + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c96', :'x96');
+select (:'td'::date + 14 - extract(dow from :'td'::date)::int) as sun96 \gset
+insert into public.branches(company_id, code, name) values (:'c96', 'R96', 'الرياض 396') returning id as b1_96 \gset
+insert into public.branches(company_id, code, name) values (:'c96', 'J96', 'جدة 396') returning id as b2_96 \gset
+delete from public.shifts where company_id = :'c96';
+delete from public.holidays where company_id = :'c96';
+insert into public.shifts(company_id, name, start_time, end_time, is_default) values (:'c96', 'صباحية 396', '08:00', '16:00', true);
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) select :'c96', 'H' || g, 'مقابل رقم ' || g, '2024-01-01', 9000, case when g = 4 then :'b2_96'::uuid else :'b1_96'::uuid end from generate_series(1, 5) g;
+select id as e1_96 from public.employees where company_id = :'c96' and emp_no = 'H1' \gset
+select id as e2_96 from public.employees where company_id = :'c96' and emp_no = 'H2' \gset
+select id as e4_96 from public.employees where company_id = :'c96' and emp_no = 'H4' \gset
+select id as e5_96 from public.employees where company_id = :'c96' and emp_no = 'H5' \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c96', '00000000-0000-0000-0000-000000039602', 'employee', :'e2_96'), (:'c96', '00000000-0000-0000-0000-000000039604', 'hr', :'e4_96'), (:'c96', '00000000-0000-0000-0000-000000039605', 'employee', :'e5_96');
+update public.members set branches = array[:'b2_96'::uuid], branch_strict = true where company_id = :'c96' and user_id = '00000000-0000-0000-0000-000000039604';
+insert into public.member_perms(company_id, user_id, perm) values (:'c96', '00000000-0000-0000-0000-000000039605', 'hr_recruit');
+insert into public.job_openings(company_id, title, cv_reqs) values (:'c96', 'محاسب 396', '{"must":["الرواتب","excel"],"nice":[],"years":2,"edu":null,"langs":[],"certs":[]}') returning id as o96 \gset
+insert into public.job_openings(company_id, title) values (:'c96', 'سائق 396') returning id as o2_96 \gset
+insert into public.job_openings(company_id, title) values (:'x96', 'وظيفة الغريبة') returning id as ox96 \gset
+insert into public.candidates(company_id, opening_id, full_name, stage, phone) select :'c96', :'o96', 'مرشح رقم ' || g, case g when 5 then 'rejected' when 6 then 'screening' when 7 then 'offer' else 'applied' end, '05000003960' from generate_series(1, 7) g;
+create temp table k96 as select substr(full_name, 10)::int k, id from public.candidates where opening_id = :'o96'; grant select on k96 to authenticated;
+create function pg_temp.k96(k int) returns uuid language sql stable as $$ select id from k96 where k96.k = $1 $$;
+insert into public.candidates(company_id, opening_id, full_name) values (:'c96', :'o2_96', 'مرشح السائق') returning id as kd96 \gset
+insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data, created_at) values (:'c96', pg_temp.k96(1), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now() - interval '2 days'), (:'c96', pg_temp.k96(2), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now());
+update public.candidates c set cv_score = 90, cv_at = now() - interval '1 day', cv_match = jsonb_build_object('matched', '[{"term":"الرواتب","evidence":"مسيرات الرواتب"}]'::jsonb, 'missing', '[]'::jsonb, 'years', 3, 'personal', '["age","gender"]'::jsonb, 'req', o.cv_reqs)
+  from public.job_openings o where o.id = c.opening_id and c.id in (pg_temp.k96(1), pg_temp.k96(2));
+select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
+
+-- ---------- the sheet ----------
+select public.hire_sheet(:'o96') as s96 \gset
+select t.ok(jsonb_array_length(:'s96'::jsonb->'rows') = 6 and not exists(select 1 from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(5)::text), 'hire helper (0396): every candidate still in the race in one request, the refused one left out');
+select t.ok((select (r->>'fresh')::boolean and (r->>'cv')::boolean and r->'m'->'matched'->0->>'evidence' = 'مسيرات الرواتب' from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(1)::text)
+  and (select not (r->>'fresh')::boolean from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(2)::text), 'hire helper (0396): a CV newer than its analysis is to be read again');
+select t.ok(:'s96' !~ '(is_saudi|gender|national_id|personal|birth|expected_salary)', 'hire helper (0396): nationality, gender, ID, personal details and the asked pay are not in the answer');
+update public.job_openings set cv_reqs = jsonb_set(cv_reqs, '{years}', '5') where id = :'o96';
+select t.ok((select not bool_or((r->>'fresh')::boolean) from jsonb_array_elements(public.hire_sheet(:'o96')->'rows') r), 'hire helper (0396): other requirements make every analysis old');
+
+-- ---------- moving the ticked ones ----------
+select public.hire_stage_set(:'o96', array[pg_temp.k96(1), pg_temp.k96(2), pg_temp.k96(5), pg_temp.k96(6), pg_temp.k96(7), :'kd96'::uuid], 'screening') as mv96 \gset
+select t.ok(:mv96 = 2 and (select string_agg(stage, ',' order by full_name) from public.candidates where opening_id = :'o96') = 'screening,screening,applied,applied,rejected,screening,offer', 'hire helper (0396): the ticked ones move together; the refused, the offered and another opening''s candidate do not');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', array['$$ || pg_temp.k96(3) || $$']::uuid[], 'rejected')$$, 'اختر الفرز', 'hire helper (0396): it never refuses anybody');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', array['$$ || pg_temp.k96(3) || $$']::uuid[], 'hired')$$, 'اختر الفرز', 'hire helper (0396): nor hires');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', '{}', 'interview')$$, 'اختر المرشحين', 'hire helper (0396): nobody ticked, nothing moves');
+
+-- ---------- free times ----------
+reset role;
+insert into public.holidays(company_id, day, name) values (:'c96', :'sun96'::date + 1, 'عطلة 396');
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 2, :'sun96'::date + 2, 1, 'approved', '{hr}'), (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 3, :'sun96'::date + 3, 1, 'pending', '{hr}');
+insert into public.rooms(company_id, name, capacity) values (:'c96', 'قاعة 396', 6) returning id as r96 \gset
+insert into public.room_bookings(company_id, room_id, title, starts_at, ends_at, employee_id, people) values (:'c96', :'r96', 'اجتماع سري جدا', :'sun96'::date + time '09:00', :'sun96'::date + time '10:00', :'e4_96', array[:'e1_96'::uuid]);
+insert into public.gov_bodies(company_id, name, kind) values (:'c96', 'لجنة 396', 'committee') returning id as g96 \gset
+insert into public.gov_members(company_id, body_id, name, employee_id) values (:'c96', :'g96', 'عضو 396', :'e1_96');
+insert into public.gov_meetings(company_id, body_id, no, at) values (:'c96', :'g96', 'G396', ((:'sun96'::date + time '13:00') at time zone 'Asia/Riyadh'));
+set role authenticated;
+select public.interview_busy(:'o96', array[:'e1_96', :'e2_96']::uuid[], :'sun96'::date, :'sun96'::date + 5, :'r96') as b96 \gset
+create function pg_temp.d96(b jsonb, i int, e text) returns jsonb language sql immutable as $$ select x from jsonb_array_elements(b->i->'emps') x where x->>'id' = e $$;
+select t.ok(pg_temp.d96(:'b96', 0, :'e1_96')->'busy' = '[[540, 600, "meeting"], [780, 900, "meeting"]]' and pg_temp.d96(:'b96', 0, :'e1_96')->>'f' = '480' and pg_temp.d96(:'b96', 0, :'e1_96')->>'t' = '960', 'interview times (0396): inside the shift, with the room he was invited to and his committee''s meeting taken out', pg_temp.d96(:'b96', 0, :'e1_96')::text);
+select t.ok(:'b96' !~ 'سري', 'interview times (0396): the subject of a meeting is not told');
+select t.ok(:'b96'::jsonb->0->'room' = '[[540, 600, "room"]]', 'interview times (0396): the room''s own bookings come with it');
+select t.ok(pg_temp.d96(:'b96', 1, :'e1_96')->>'off' = 'holiday' and pg_temp.d96(:'b96', 2, :'e2_96')->>'off' = 'leave' and pg_temp.d96(:'b96', 2, :'e1_96')->>'off' is null and pg_temp.d96(:'b96', 3, :'e2_96')->>'off' is null and pg_temp.d96(:'b96', 5, :'e1_96')->>'off' = 'rest',
+  'interview times (0396): a holiday, an approved leave and the weekly rest close the day; a leave still waiting does not');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', '{}', '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل', 'interview times (0396): somebody must interview');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || (:'sun96'::date + 40) || $$')$$, '31', 'interview times (0396): a month at the most');
+
+-- ---------- the plan ----------
+create function pg_temp.p96(h text, slots jsonb, cands uuid[] default null, room uuid default null, extra jsonb default '{}') returns jsonb language sql as $$ select jsonb_strip_nulls(jsonb_build_object('mode', 'onsite', 'place', 'المكتب', 'minutes', 45, 'how', h, 'slots', slots, 'cands', to_jsonb(cands), 'room', room)) || extra $$;
+create function pg_temp.at96(d date, tm time) returns text language sql immutable as $$ select to_char((d + tm) at time zone 'Asia/Riyadh' at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') $$;
+\set ppl96 '{"people":["' :e1_96 '"]}'
+select public.interview_plan(:'o96', pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96', '10:00'), 'cand', pg_temp.k96(1)), jsonb_build_object('at', pg_temp.at96(:'sun96', '11:00'), 'cand', pg_temp.k96(2))), null, :'r96', :'ppl96'::jsonb)) as pl96 \gset
+select t.ok((:'pl96'::jsonb->>'slots')::int = 2 and (select count(*) = 2 and bool_and(place = 'قاعة 396' and room_booking_id is not null and candidate_id is not null) from public.interview_slots where opening_id = :'o96')
+  and (select stage = 'interview' and interview_at = pg_temp.at96(:'sun96', '10:00')::timestamptz from public.candidates where id = pg_temp.k96(1)), 'interview plan (0396): one press makes the slots, gives each candidate his own and books the room');
+select t.ok(pg_temp.d96(public.interview_busy(:'o96', array[:'e1_96']::uuid[], :'sun96', :'sun96'), 0, :'e1_96')->'busy' @> '[[600, 645, "interview"], [660, 705, "interview"]]', 'interview times (0396): the new interviews are busy time for the next plan');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'), 'cand', pg_temp.k96(3)), jsonb_build_object('at', pg_temp.at96(:'sun96', '13:30'), 'cand', pg_temp.k96(4))), null, null, :'ppl96'::jsonb) || $$')$$,
+  'لم يعد متاحا', 'interview plan (0396): a time that is no longer free stops the plan');
+select t.ok((select count(*) = 2 from public.interview_slots where opening_id = :'o96') and (select stage = 'applied' from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): and nothing of it stays');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96', '10:15'), 'own', true, 'cand', pg_temp.k96(3))), null, null, :'ppl96'::jsonb) || $$')$$, 'موعد آخر', 'interview plan (0396): two interviews at once are refused even when HR wrote the time');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'), 'cand', :'kd96')), null, null, :'ppl96'::jsonb) || $$')$$, 'مرشح غير موجود', 'interview plan (0396): a candidate of another opening is refused');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'))), null, null, :'ppl96'::jsonb) || $$')$$, 'اختر المرشحين', 'interview plan (0396): each time needs its candidate when HR gives them out');
+select public.interview_plan(:'o96', pg_temp.p96('link', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00')), jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '17:00'), 'own', true)), array[pg_temp.k96(3), pg_temp.k96(4)], null, :'ppl96'::jsonb)) as pk96 \gset
+select t.ok(jsonb_array_length(:'pk96'::jsonb->'links') = 2 and (select bool_and(x->>'token' ~ '^[0-9a-f]{64}$') from jsonb_array_elements(:'pk96'::jsonb->'links') x) and (select stage = 'applied' from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): or each candidate gets his private link, and nothing is booked before he chooses; a time HR wrote outside the shift is kept');
+select (select x->>'token' from jsonb_array_elements(:'pk96'::jsonb->'links') x where x->>'c' = pg_temp.k96(3)::text) as tk96 \gset
+reset role; set role anon;
+select t.ok(jsonb_array_length(public.hr_link_view(:'tk96')->'slots') = 2, 'interview plan (0396): the candidate sees the free times without signing in');
+select public.hr_link_act(:'tk96', 'book', jsonb_build_object('slot', public.hr_link_view(:'tk96')->'slots'->0->>'id')) \g /dev/null
+reset role; set role authenticated;
+select t.ok((select stage = 'interview' and interview_at = pg_temp.at96(:'sun96'::date + 3, '10:00')::timestamptz from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): and his choice books it');
+select public.slot_cancel(id) from public.interview_slots where candidate_id = pg_temp.k96(1) \g /dev/null
+select t.ok((select count(*) filter (where b.status = 'cancelled') = 1 and count(*) filter (where b.status = 'booked') = 1 from public.room_bookings b join public.interview_slots s on s.room_booking_id = b.id where s.opening_id = :'o96'), 'interview plan (0396): a cancelled interview frees its room, the other keeps it');
+
+-- ---------- who may ----------
+select t.err($$select public.hire_sheet('$$ || :'ox96' || $$')$$, '42501|غير مصرح', 'hire helper (0396): another company''s opening is closed');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array[(select id from public.employees where company_id <> '$$ || :'c96' || $$' limit 1), gen_random_uuid()], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل', 'interview times (0396): nor can somebody outside the company be looked up');
+create function pg_temp.no96(k int, n text) returns void language plpgsql as $$ declare o text := current_setting('t96.o'); e text := current_setting('t96.e'); begin perform pg_temp.as96h(k);
+  perform t.err(format('select public.hire_sheet(%L)', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the sheet'); perform t.err(format('select public.hire_stage_set(%L, array[%L]::uuid[], ''interview'')', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': moving');
+  perform t.err(format('select public.interview_busy(%L, array[%L]::uuid[], current_date + 1, current_date + 2)', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': times'); perform t.err(format('select public.interview_plan(%L, ''{}'')', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the plan'); end $$;
+select set_config('t96.o', :'o96', false), set_config('t96.e', :'e1_96', false) \g /dev/null
+select pg_temp.no96(2, 'a plain employee is refused'); select pg_temp.no96(3, 'another company''s owner is refused');
+select pg_temp.as96h(5) \g /dev/null
+select t.ok(jsonb_array_length(public.hire_sheet(:'o96')->'rows') = 6, 'hire helper (0396): the recruitment permission is enough');
+select pg_temp.as96h(4) \g /dev/null
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل|فروعك', 'interview times (0396): HR of one branch does not read the day of another branch''s employee');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.interview_day(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'public.hire_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.interview_people_need(uuid,uuid[],uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.hire_sheet(uuid)', 'execute') and not has_function_privilege('anon', 'public.interview_plan(uuid,jsonb)', 'execute'), 'hire helper (0396): the inner functions are closed, and nothing is open without signing in');
+-- 600 candidates and 4 interviewers over a month: one call each
+insert into public.candidates(company_id, opening_id, full_name) select :'c96', :'o2_96', 'مرشح كثير ' || g from generate_series(1, 600) g;
+select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
+select clock_timestamp() as t0_96 \gset
+select t.ok(jsonb_array_length(public.hire_sheet(:'o2_96')->'rows') = 601, 'hire helper (0396): 600 candidates in one call');
+select t.ok(jsonb_array_length(public.interview_busy(:'o2_96', array[:'e1_96', :'e2_96', :'e4_96', :'e5_96']::uuid[], :'sun96', :'sun96'::date + 30)) = 31, 'interview times (0396): four people over a month in one call');
+select t.ok(clock_timestamp() - :'t0_96'::timestamptz < interval '4 seconds', 'hire helper (0396): both within four seconds', (clock_timestamp() - :'t0_96'::timestamptz)::text);
+reset role;
+-- ===== 0396 END =====
+
+
+-- ================= TWO HELPERS: THE NEXT BILL OF A SUPPLIER, AND A PAYROLL BEFORE ITS APPROVAL (0395) =================
+insert into auth.users(id, email) select md5('h95' || k)::uuid, 'h95' || k || '@test' from unnest(array['own','hr','fin','emp','br','out','oth','pur']) k;
+create or replace function pg_temp.as395(p text) returns text language sql as $$ select set_config('request.jwt.claim.sub', md5('h95' || p)::uuid::text, false) || set_config('request.jwt.claims', '{"aal":"aal2"}', false) $$;
+grant execute on function pg_temp.as395(text) to authenticated;
+select pg_temp.as395('own') \g /dev/null
+set role authenticated;
+select public.create_company('مساعد 395', '300000000039563', '1010039561') as c95 \gset
+select pg_temp.as395('oth') \g /dev/null
+select public.create_company('أخرى 395', '300000000039573', '1010039571') as o95 \gset
+reset role;
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 9000, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c95', :'o95');
+insert into public.branches(company_id, code, name) values (:'c95', 'B95', 'فرع 395') returning id as b95 \gset
+insert into public.members(company_id, user_id, role) values (:'c95', md5('h95hr')::uuid, 'hr'), (:'c95', md5('h95fin')::uuid, 'finance'), (:'c95', md5('h95pur')::uuid, 'accountant');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c95', md5('h95br')::uuid, 'hr', array[:'b95'::uuid], true);
+
+-- ---- the supplier's earlier bills
+insert into public.parties(company_id, kind, name, vat_no) values (:'c95', 'supplier', 'مؤجر 395', '300000000039593') returning id as p95 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c95', 'supplier', 'مورد جديد 395', '300000000039603') returning id as q95 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c95', 'supplier', 'مورد متفرق 395', '300000000039613') returning id as m95 \gset
+insert into public.parties(company_id, kind, name) values (:'o95', 'supplier', 'مورد الأخرى') returning id as x95 \gset
+insert into public.cost_centers(company_id, code, name) values (:'c95', 'CC95', 'المعرض') returning id as cc95 \gset
+insert into public.items(company_id, code, name, type) values (:'c95', 'I95', 'ورق', 'stock') returning id as i95 \gset
+select code as ac95 from public.accounts where company_id = :'c95' and type = 'exp' and not is_header order by code limit 1 \gset
+select code as ad95 from public.accounts where company_id = :'c95' and type = 'exp' and not is_header order by code offset 1 limit 1 \gset
+select pg_temp.as395('own') \g /dev/null
+set role authenticated;
+select public.post_purchase_bill_wh(:'c95', jsonb_build_object('party', :'p95', 'date', public.riyadh_today() - 40 * g, 'due', public.riyadh_today() - 40 * g + 30, 'ref', 'A' || g, 'cost_center', case when g < 5 then :'cc95' end,
+  'lines', jsonb_build_array(jsonb_build_object('account', case when g = 3 then :'ad95' else :'ac95' end, 'qty', 1, 'price', 1000 + g, 'vat', 15)))) from generate_series(1, 5) g \g /dev/null
+select public.post_purchase_bill_wh(:'c95', jsonb_build_object('party', :'m95', 'date', public.riyadh_today() - 9 + g, 'ref', 'M' || g, 'lines', jsonb_build_array(
+  jsonb_build_object('account', case when g < 3 then :'ac95' else :'ad95' end, 'qty', 1, 'price', 50, 'vat', 15), jsonb_build_object('item', :'i95', 'qty', 2, 'price', 10 + g, 'vat', 15)))) from generate_series(1, 4) g \g /dev/null
+select public.bill_hint(:'c95', :'p95') as h95 \gset
+select t.ok(h->'account' = jsonb_build_object('code', :'ac95', 'used', 4, 'of', 5) and (h->'vat'->>'rate')::numeric = 15 and (h->'cc'->>'id') = :'cc95' and h->'due' = '{"days": 30, "used": 5, "of": 5}' and h->'usual' = '{"median": 1153.45, "of": 5}',
+  'bill hint (0395): the account of 4 bills of 5, its VAT, the cost centre, the days to pay and the usual amount', h::text) from (select :'h95'::jsonb h) z;
+select t.ok(h->'account' = 'null' and (h->'items'->:'i95'->>'price')::numeric = 14 and h->'items'->:'i95'->>'on' = (public.riyadh_today() - 5)::text, 'bill hint (0395): no account below 60%, and the last price of an item', h::text) from (select public.bill_hint(:'c95', :'m95') h) z;
+select t.ok(h->>'bills' = '0' and h->'account' = 'null' and h->'usual' = 'null' and h->'items' = '{}', 'bill hint (0395): a new supplier has nothing to say', h::text) from (select public.bill_hint(:'c95', :'q95') h) z;
+select t.err(format('select public.bill_hint(%L, %L)', :'c95', :'x95'), '42501|اختر المورد', 'bill hint (0395): not the supplier of another company');
+select pg_temp.as395('oth') \g /dev/null
+select t.err(format('select public.bill_hint(%L, %L)', :'c95', :'p95'), '42501|غير مصرح', 'bill hint (0395): nor by another company');
+select pg_temp.as395('out') \g /dev/null
+select t.err(format('select public.bill_hint(%L, %L)', :'c95', :'p95'), '42501|غير مشمول|غير مصرح', 'bill hint (0395): nor by an outsider');
+reset role;
+-- somebody limited to a branch learns from the bills of that branch only
+update public.members set role = 'accountant' where user_id = md5('h95br')::uuid;
+set role authenticated; select pg_temp.as395('br') \g /dev/null
+select t.ok(public.bill_hint(:'c95', :'p95')->>'bills' = '0', 'bill hint (0395): a buyer of one branch does not learn from the bills of the others');
+reset role; update public.members set role = 'hr' where user_id = md5('h95br')::uuid;
+update public.purchase_bills set status = 'void' where company_id = :'c95' and party_id = :'p95' and supplier_ref in ('A1', 'A2', 'A4');
+set role authenticated; select pg_temp.as395('pur') \g /dev/null
+select t.ok(h->>'bills' = '2' and h->'account' = 'null' and h->'usual' = 'null', 'bill hint (0395): cancelled bills do not count, one use is not a habit, and the buyer may ask', h::text) from (select public.bill_hint(:'c95', :'p95') h) z;
+reset role;
+
+-- ---- the payroll. ms = the month before this one; four payrolls before it are approved
+select (date_trunc('month', public.riyadh_today()) - interval '1 month')::date as ms95 \gset
+create or replace function pg_temp.iban95(n int) returns text language sql as $$ select 'SA' || lpad((98 - mod((lpad('80' || lpad(n::text, 18, '0'), 20, '0') || '281000')::numeric, 97))::text, 2, '0') || lpad('80' || lpad(n::text, 18, '0'), 20, '0') $$;
+insert into public.employees(company_id, emp_no, full_name, gender, is_saudi, nationality, national_id, hire_date, basic, housing, transport, iban, branch_id)
+select :'c95', 'H' || lpad(g::text, 2, '0'), 'موظف مساعد ' || g, 'm', g <> 14, case when g = 14 then 'IN' end, case when g = 14 then '2' else '1' end || lpad((95000 + g)::text, 9, '0'), date '2022-01-01', 6000, 1500, 500, pg_temp.iban95(g), case when g = 20 then :'b95'::uuid end from generate_series(1, 20) g;
+create temp table e95 as select emp_no no, id from public.employees where company_id = :'c95'; grant select on e95 to authenticated;
+create or replace function pg_temp.f95(p_run uuid, p_no text) returns text language sql as $$ select coalesce(string_agg((z->>'level') || ':' || (z->>'code') || case when z->>'ref' <> '' then ':' || (z->>'ref') else '' end, ' ' order by z->>'code', z->>'ref'), '') from jsonb_array_elements(public.pay_help(p_run)->'rows') z where z->>'no' = p_no $$;
+create or replace function pg_temp.r95(p_run uuid, p_no text, p_code text) returns jsonb language sql as $$ select z from jsonb_array_elements(public.pay_help(p_run)->'rows') z where z->>'no' = p_no and z->>'code' = p_code order by z->>'ref' limit 1 $$;
+grant execute on function pg_temp.f95(uuid, text), pg_temp.r95(uuid, text, text) to authenticated;
+select pg_temp.as395('own') \g /dev/null
+do $$ declare m date; rid uuid; c uuid := (select company_id from public.employees where id = (select id from e95 limit 1)); begin
+  for m in select ((date_trunc('month', public.riyadh_today()) - interval '1 month')::date - make_interval(months => k))::date from generate_series(4, 1, -1) k loop
+    rid := public.payroll_prepare(c, extract(year from m)::int, extract(month from m)::int, null);
+    perform public.payroll_sign(rid); perform public.payroll_sign(rid); perform public.payroll_approve(rid);
+  end loop; end $$;
+-- the log of hiring days is older than a year, as in a company that has been here for long
+update public.salary_history set created_at = now() - interval '3 years' where company_id = :'c95';
+set role authenticated;
+select public.payroll_prepare(:'c95', extract(year from :'ms95'::date)::int, extract(month from :'ms95'::date)::int, null) as r95 \gset
+select t.ok(jsonb_array_length(x->'rows') = 0 and x->>'lines' = '20' and x->'earlier' = '[]' and x->>'limited' = 'false', 'payroll helper (0395): a clean payroll has nothing to look at', x::text) from (select public.pay_help(:'r95') x) z;
+reset role;
+-- each person gets one fault
+create or replace function pg_temp.id95(p text) returns uuid language sql as $$ select id from e95 where no = p $$; grant execute on function pg_temp.id95(text) to authenticated;
+delete from public.payroll_lines where run_id = :'r95' and employee_id = pg_temp.id95('H01');
+update public.employees set end_date = :'ms95'::date - 3 where id = pg_temp.id95('H02');
+update public.employees set end_date = :'ms95'::date + 9 where id = pg_temp.id95('H03');
+update public.employees set iban = (select iban from public.employees where id = pg_temp.id95('H05')) where id = pg_temp.id95('H04');
+update public.employees set iban = null where id = pg_temp.id95('H06');
+update public.employees set iban = 'SA0080000000000000000095' where id = pg_temp.id95('H07');
+alter table public.employees disable trigger user; update public.employees set national_id = (select national_id from public.employees where id = pg_temp.id95('H09')) where id = pg_temp.id95('H08'); alter table public.employees enable trigger user;
+update public.payroll_lines set net = 0, carry_out = 300 where run_id = :'r95' and employee_id = pg_temp.id95('H10');
+update public.payroll_lines set damages = 4000 where run_id = :'r95' and employee_id = pg_temp.id95('H11');
+update public.payroll_lines set gosi = 10 where run_id = :'r95' and employee_id = pg_temp.id95('H13');
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'c95', pg_temp.id95('H14'), 'iqama', '2000095014', public.riyadh_today() - 20);
+insert into public.employee_allowances(company_id, employee_id, name, amount, start_on, created_at) values (:'c95', pg_temp.id95('H15'), 'بدل جوال', 200, '2023-01-01', now() - interval '2 years'), (:'c95', pg_temp.id95('H15'), 'الجوال', 150, '2023-01-01', now() - interval '2 years'), (:'c95', pg_temp.id95('H15'), 'بدل السكن', 100, '2023-01-01', now() - interval '2 years');
+insert into public.requests(company_id, employee_id, kind, status, amount, payload) values (:'c95', pg_temp.id95('H16'), 'advance', 'approved', 900, '{"inst":3}');
+set role authenticated;
+select public.payroll_set_line(:'r95', pg_temp.id95('H12'), 30, 0, 0, 0) \g /dev/null
+select public.payroll_set_line(:'r95', pg_temp.id95('H17'), 0, 5000, 0, 0) \g /dev/null
+select public.payroll_refresh(:'r95', array[pg_temp.id95('H15')]) \g /dev/null
+select t.ok(pg_temp.f95(:'r95', 'H01') = 'error:missing' and pg_temp.r95(:'r95', 'H01', 'missing')->>'amount' = '8000.00', 'payroll helper: somebody in service who is not in it', pg_temp.f95(:'r95', 'H01'));
+select t.ok(pg_temp.f95(:'r95', 'H02') = 'error:after_end', 'payroll helper: paid after his last day', pg_temp.f95(:'r95', 'H02'));
+select t.ok(pg_temp.f95(:'r95', 'H03') = 'error:part_full' and pg_temp.r95(:'r95', 'H03', 'part_full')->'facts'->>'days' = '10', 'payroll helper: left on the tenth and paid the whole month', pg_temp.f95(:'r95', 'H03'));
+select t.ok(pg_temp.f95(:'r95', 'H04') = 'error:iban_dup' and pg_temp.f95(:'r95', 'H05') = 'error:iban_dup' and x->'facts'->'with'->0->>'no' = 'H05' and x->'facts'->>'n' = '1' and length(x->'facts'->>'last') = 4, 'payroll helper: one bank account for two people, its last four digits only', x::text) from (select pg_temp.r95(:'r95', 'H04', 'iban_dup') x) z;
+select t.ok(pg_temp.f95(:'r95', 'H06') = 'check:iban_none' and pg_temp.f95(:'r95', 'H07') = 'error:iban_bad', 'payroll helper: no account, and an account whose check digits are wrong', pg_temp.f95(:'r95', 'H06') || ' ' || pg_temp.f95(:'r95', 'H07'));
+select t.ok(pg_temp.f95(:'r95', 'H08') = 'error:id_dup' and pg_temp.f95(:'r95', 'H09') = 'error:id_dup', 'payroll helper: one identity number for two people', pg_temp.f95(:'r95', 'H08'));
+select t.ok(pg_temp.f95(:'r95', 'H10') = 'error:net', 'payroll helper: nothing left to pay', pg_temp.f95(:'r95', 'H10'));
+select t.ok(pg_temp.f95(:'r95', 'H11') ~ 'error:half' and pg_temp.r95(:'r95', 'H11', 'half')->'facts'->>'half' = '4000.00', 'payroll helper: deductions above half the wage (Art. 93)', pg_temp.r95(:'r95', 'H11', 'half')::text);
+select t.ok(pg_temp.f95(:'r95', 'H12') = 'check:ot_high check:ot_typed', 'payroll helper: hours typed without a request, and far above his usual', pg_temp.f95(:'r95', 'H12'));
+select t.ok(pg_temp.f95(:'r95', 'H13') = 'error:gosi' and (x->'facts'->>'line')::numeric = 10 and (x->'facts'->>'calc')::numeric > 500, 'payroll helper: a GOSI share the wage does not give', x::text) from (select pg_temp.r95(:'r95', 'H13', 'gosi') x) z;
+select t.ok(pg_temp.f95(:'r95', 'H14') = 'check:paper:iqama', 'payroll helper: an expired iqama of somebody being paid', pg_temp.f95(:'r95', 'H14'));
+select t.ok(pg_temp.f95(:'r95', 'H15') = 'check:allow:file:سكن check:allow:جوال', 'payroll helper: an allowance twice, and one that repeats the housing of his file', pg_temp.f95(:'r95', 'H15'));
+select t.ok(pg_temp.f95(:'r95', 'H16') = 'check:loan' and pg_temp.r95(:'r95', 'H16', 'loan')->>'amount' = '300.00', 'payroll helper: an instalment that is due and is not here', pg_temp.f95(:'r95', 'H16'));
+select t.ok(pg_temp.f95(:'r95', 'H17') = 'check:jump' and pg_temp.r95(:'r95', 'H17', 'jump')->'facts'->>'bonus' = '5000.00' and not exists(select 1 from jsonb_array_elements(public.pay_help(:'r95', 90)->'rows') z where z->>'code' = 'jump'), 'payroll helper: a net far from last month''s, by the limit asked for', pg_temp.r95(:'r95', 'H17', 'jump')::text);
+select t.ok(pg_temp.f95(:'r95', 'H18') = '' and pg_temp.f95(:'r95', 'H20') = '', 'payroll helper: nobody else is named');
+-- a wage changed in his file with no reason written; with a reason it is no finding
+update public.employees set basic = 6500 where id = pg_temp.id95('H18');
+select public.salary_change(pg_temp.id95('H19'), 6700, 1500, 500, :'ms95', 'ترقية', false) \g /dev/null
+reset role; update public.salary_history set effective_on = :'ms95' where company_id = :'c95' and employee_id = pg_temp.id95('H18') and created_at > now() - interval '1 day'; set role authenticated;
+select t.ok(pg_temp.f95(:'r95', 'H18') = 'error:changed check:wage:reason' and pg_temp.f95(:'r95', 'H19') = '', 'payroll helper: a wage changed after the draft was worked out with no reason written; a raise with its reason is no finding', pg_temp.f95(:'r95', 'H18') || ' / ' || pg_temp.f95(:'r95', 'H19'));
+select public.payroll_refresh(:'r95', array[pg_temp.id95('H18')]) \g /dev/null
+select t.ok(pg_temp.f95(:'r95', 'H18') = 'check:wage:reason' and pg_temp.f95(:'r95', 'H19') = '', 'payroll helper: worked out again, only the missing reason stays', pg_temp.f95(:'r95', 'H18') || ' / ' || pg_temp.f95(:'r95', 'H19'));
+
+-- ---- «checked», by whom, and until the figures change
+select jsonb_build_array(jsonb_build_object('emp', x->>'emp', 'code', x->>'code', 'ref', x->>'ref', 'sig', x->>'sig')) as i95a from (select pg_temp.r95(:'r95', 'H17', 'jump') x) z \gset
+select pg_temp.as395('hr') \g /dev/null
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', ' '), 'اكتب ما تأكدت منه', 'payroll helper: a mark needs its note');
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', '[]', 'تأكدت'), 'اختيار غير صحيح', 'payroll helper: and something to mark');
+select t.ok(public.pay_help_mark(:'r95', :'i95a', 'مكافأة نهاية المشروع') = 1 and pg_temp.r95(:'r95', 'H17', 'jump')->'mark'->>'note' = 'مكافأة نهاية المشروع' and pg_temp.r95(:'r95', 'H17', 'jump')->'mark'->>'by' <> '', 'payroll helper: HR marks it, with the note and the name');
+select public.payroll_set_line(:'r95', pg_temp.id95('H17'), 0, 5500, 0, 0) \g /dev/null
+select t.ok(x->'mark' = 'null' and x->'was'->>'note' = 'مكافأة نهاية المشروع', 'payroll helper: other figures, and it comes back with the old note beside it', x::text) from (select pg_temp.r95(:'r95', 'H17', 'jump') x) z;
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), 'تغيرت الأرقام', 'payroll helper: figures read before the change are not marked');
+select public.payroll_set_line(:'r95', pg_temp.id95('H17'), 0, 5000, 0, 0) \g /dev/null
+select t.ok(pg_temp.r95(:'r95', 'H17', 'jump')->'mark'->>'note' is not null and public.pay_help_mark(:'r95', :'i95a', null, true) = 1 and pg_temp.r95(:'r95', 'H17', 'jump')->'mark' = 'null', 'payroll helper: the same figures again are the ones he checked; and the mark can be taken off');
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', jsonb_build_array(jsonb_build_object('emp', pg_temp.id95('H17'), 'code', 'stale', 'ref', 'x', 'sig', 'x')), 'تأكدت منها'), 'لا يكفي تأكيده', 'payroll helper: what approval itself refuses is not settled by a mark');
+select t.ok(public.pay_help_mark(:'r95', :'i95a', 'مكافأة نهاية المشروع') = 1, 'payroll helper: marked for the approved payroll below');
+select pg_temp.as395('fin') \g /dev/null
+select t.ok(jsonb_array_length(public.pay_help(:'r95')->'rows') > 15, 'payroll helper: finance, which approves, reads it');
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501|غير مصرح', 'payroll helper: and does not mark in HR''s place');
+select pg_temp.as395('br') \g /dev/null
+select t.ok(x->>'limited' = 'true' and x->>'lines' = '1' and jsonb_array_length(x->'rows') = 0, 'payroll helper: HR of one branch sees its people only', x::text) from (select public.pay_help(:'r95') x) z;
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501', 'payroll helper: and marks nobody else''s');
+select t.err(format('select public.pay_help_mark(%L, %L, null, true)', :'r95', :'i95a'), '42501', 'payroll helper: nor takes a mark off them');
+reset role; insert into public.members(company_id, user_id, role, employee_id) values (:'c95', md5('h95emp')::uuid, 'employee', pg_temp.id95('H05')); set role authenticated;
+select pg_temp.as395('emp') \g /dev/null
+select t.err(format('select public.pay_help(%L)', :'r95'), '42501', 'payroll helper: an employee is refused');
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501', 'payroll helper: and marks nothing');
+select pg_temp.as395('oth') \g /dev/null
+select t.err(format('select public.pay_help(%L)', :'r95'), '42501', 'payroll helper: another company is refused');
+select pg_temp.as395('out') \g /dev/null
+select t.err(format('select public.pay_help(%L)', :'r95'), '42501', 'payroll helper: an outsider is refused');
+select t.err('select * from public.pay_help_marks', 'permission denied', 'payroll helper: the table of marks is closed');
+select t.err(format('select * from public.pay_help_rows(%L, false, 20)', :'r95'), 'permission denied', 'payroll helper: and so is its inside');
+reset role;
+-- HR marks nothing about his own pay
+update public.members set employee_id = pg_temp.id95('H17') where company_id = :'c95' and user_id = md5('h95hr')::uuid;
+set role authenticated; select pg_temp.as395('hr') \g /dev/null
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501', 'payroll helper: nobody but the owner confirms a finding on his own pay');
+reset role;
+-- attendance on, everybody punches but one
+update public.companies set att_enabled = true, att_start = :'ms95'::date - 200 where id = :'c95';
+delete from public.shifts where company_id = :'c95'; update public.employees set shift_id = null where company_id = :'c95';
+set session_replication_role = replica;
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, source) select :'c95', e.id, d::date, d + interval '5 hours', d + interval '13 hours', 'hr' from e95 e, generate_series(:'ms95'::date, :'ms95'::date + 27, interval '1 day') d where e.no <> 'H20';
+set session_replication_role = origin;
+set role authenticated; select pg_temp.as395('own') \g /dev/null
+select public.payroll_prepare(:'c95', extract(year from :'ms95'::date)::int, extract(month from :'ms95'::date)::int, null) \g /dev/null
+select t.ok(pg_temp.f95(:'r95', 'H20') = 'error:no_att' and pg_temp.r95(:'r95', 'H20', 'no_att')->'facts'->>'shift' = 'false' and not pg_temp.f95(:'r95', 'H18') ~ 'no_att', 'payroll helper: a whole month without a punch, paid in full', pg_temp.f95(:'r95', 'H20'));
+select t.ok(not pg_temp.f95(:'r95', 'H01') ~ 'missing' and pg_temp.f95(:'r95', 'H02') = '' and not pg_temp.f95(:'r95', 'H03') ~ 'part_full' and pg_temp.f95(:'r95', 'H16') = '', 'payroll helper: worked out again, what the calculation settles is gone', pg_temp.f95(:'r95', 'H01') || '/' || pg_temp.f95(:'r95', 'H03') || '/' || pg_temp.f95(:'r95', 'H16'));
+-- approval is not blocked by it, and an approved payroll keeps what was confirmed
+select public.payroll_sign(:'r95') \g /dev/null
+select public.payroll_sign(:'r95') \g /dev/null
+select t.ok(public.payroll_approve(:'r95') is not null, 'payroll helper: the rules of approval are as they were');
+select t.ok(x->'run'->>'status' = 'approved' and jsonb_array_length(x->'rows') = 1 and x->'rows'->0->'mark'->>'note' = 'مكافأة نهاية المشروع', 'payroll helper: an approved payroll shows what was confirmed on it', x::text) from (select public.pay_help(:'r95') x) z;
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), 'معتمد', 'payroll helper: and takes no more marks');
+reset role;
+select t.ok((select count(*) >= 3 from public.audit_log where company_id = :'c95' and entity = 'pay_help_marks'), 'payroll helper: every mark is in the change log');
+select t.ok(not has_function_privilege('anon', 'public.pay_help(uuid, numeric)', 'execute') and not has_function_privilege('anon', 'public.pay_help_mark(uuid, jsonb, text, boolean, numeric)', 'execute') and not has_function_privilege('anon', 'public.bill_hint(uuid, uuid)', 'execute'), 'helpers (0395): no anonymous access');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0395 END =====
+
+-- ===== 0397 START: paying the VAT of a quarter does not lower the VAT of the next one (own company) =====
+reset role;
+insert into auth.users(id, email) values (md5('v97')::uuid, 'v97@test');
+select set_config('request.jwt.claim.sub', md5('v97')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة سداد 397', '300000000039773', '1010039771') as c397 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c397';
+insert into public.parties(company_id, kind, name, vat_no) values (:'c397', 'customer', 'عميل 397', '300000000039783') returning id as p397 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c397', 'S97', 'خدمة 397', 'service', 1000) returning id as i397 \gset
+select period_start as q397 from public.vat_period_of(public.riyadh_today(), false) \gset
+select public.post_sales_invoice(:'c397', jsonb_build_object('party', :'p397', 'date', :'q397'::date - 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'i397', 'qty', 1, 'price', 10000)))) \g /dev/null
+select public.post_sales_invoice(:'c397', jsonb_build_object('party', :'p397', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i397', 'qty', 1, 'price', 2000)))) \g /dev/null
+select public.post_manual_journal(:'c397', public.riyadh_today(), 'سداد الضريبة', '[{"a":"2200","d":1500},{"a":"1120","c":1500}]') as j397 \gset
+select public.company_analytics(:'c397', date_trunc('year', public.riyadh_today())::date, public.riyadh_today()) as a397 \gset
+select t.eq((:'a397'::jsonb->'exec'->'vat_cur'->>'net')::numeric, 300::numeric, 'VAT paid (0397): the running quarter keeps its own VAT whatever was paid for the one before');
+select t.eq((:'a397'::jsonb->'exec'->'vat_due'->>'net')::numeric, 1500::numeric, 'VAT paid (0397): and the quarter before shows what its return says');
+select t.eq((public.vat_return(:'c397', :'q397'::date, public.riyadh_today())->>'net')::numeric, 300::numeric, 'VAT paid (0397): the same as the VAT return');
+select public.post_manual_journal(:'c397', public.riyadh_today(), 'بيع نقدي بقيد', '[{"a":"1120","d":1150},{"a":"4100","c":1000},{"a":"2200","c":150}]') \g /dev/null
+select t.eq((public.company_analytics(:'c397', :'q397'::date, public.riyadh_today())->'exec'->'vat_cur'->>'net')::numeric, 450::numeric, 'VAT paid (0397): a sale written by hand still counts');
+select t.ok(not has_function_privilege('authenticated', 'public.vat_settlements(uuid)', 'execute') and not has_function_privilege('anon', 'public.vat_settlements(uuid)', 'execute'), 'VAT paid (0397): the inner function is closed');
+-- ===== 0397 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

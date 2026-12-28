@@ -245,7 +245,7 @@ VIEWS['#/cyclecount'] = async (page, arg, q) => {
       ${r.open ? '' : `<div class="row" style="gap:8px;margin-top:8px"><label class="row small" style="gap:6px"><input type="checkbox" id="mfxbl" style="width:auto"> ${esc(tr('جرد أعمى'))}</label><button class="btn pri" id="mfxo">${esc(tr('فتح جرد دوري للمحدد'))} (<span class="num">${due.length}</span>)</button></div>`}</div>`;
   $('#mfxw', page).onsubmit = e => { e.preventDefault(); location.hash = '#/cyclecount?w=' + formData(e.target).w; };
   $('#mfxx', page).onclick = () => exportMenu($('#mfxt', page), tr('الجرد الدوري'));
-  const o = $('#mfxo', page); if (o) o.onclick = () => busy(o, async () => { const ids = $$('[data-mfcc]:checked', page).map(x => x.dataset.mfcc); if (!ids.length) return toast(tr('اختر الأصناف المستحق جردها'));
+  const o = $('#mfxo', page); if (o) o.onclick = () => busy(o, async () => { const ids = $$('[data-mfcc]:checked', page).filter(lfSeen).map(x => x.dataset.mfcc); if (!ids.length) return toast(tr('اختر الأصناف المستحق جردها'));
     try { const id = await db.rpc('cycle_count_open', { p_company: S.cid, p_wh: wh, p_items: ids, p_blind: $('#mfxbl', page).checked }); location.hash = '#/counts/' + id; } catch (e) { toast(e.message); } });
 };
 
@@ -266,7 +266,7 @@ VIEWS['#/putaway'] = async (page, arg, q) => {
       { t: 'المقترح', h: r => r.bins.map(b => `<label class="row small" style="gap:6px"><input type="checkbox" checked data-mfpi="${r.item}" data-mfpb="${b.bin}" style="width:auto"> <b class="num">${esc(b.code)}</b> <input type="number" min="0" step="0.001" value="${+b.qty}" data-mfpq style="width:90px"> <span class="muted">${esc(tr(MFX_WHY[b.why] || ''))}</span></label>`).join('') || `<span class="muted">${esc(tr('لا موقع مناسب'))}</span>` },
       { t: 'يبقى بلا موقع', r: 1, h: r => +r.left ? `<span class="bad num">${qtyTxt(r.left)}</span>` : '—' }], rows, { empty: 'كل ما في المستودع في مواقعه' })}
       ${flat.length ? `<button class="btn pri" id="mfxpd" style="margin-top:8px">${esc(tr('تأكيد الإيداع المحدد'))}</button>` : ''}</div>`;
-    wf(); const b = $('#mfxpd', page); if (b) b.onclick = () => busy(b, async () => { const ls = $$('[data-mfpi]:checked', page).map(x => ({ item: x.dataset.mfpi, bin: x.dataset.mfpb, qty: +$('[data-mfpq]', x.closest('label')).value || 0 })).filter(x => x.qty > 0);
+    wf(); const b = $('#mfxpd', page); if (b) b.onclick = () => busy(b, async () => { const ls = $$('[data-mfpi]:checked', page).filter(lfSeen).map(x => ({ item: x.dataset.mfpi, bin: x.dataset.mfpb, qty: +$('[data-mfpq]', x.closest('label')).value || 0 })).filter(x => x.qty > 0);
       try { await db.rpc('putaway_do', { p_company: S.cid, p_wh: wh, p_lines: ls }); toast(tr('تم الإيداع')); route(); } catch (e) { toast(e.message); } });
     return;
   }
@@ -307,7 +307,7 @@ VIEWS['#/waves'] = async (page, arg) => {
   bindRows(page, wv, w => location.hash = '#/waves/' + w.id);
   $('#mfxwn', page).onclick = async () => { const wa = ws.filter(w => w.active && !w.is_transit), emps = await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id,full_name', order: 'full_name' }).catch(() => []);
     const d = modal(tr('موجة تجهيز'), `<div class="fg">${field('المستودع', mfxWhSel(wa, (wa.find(w => w.is_default) || wa[0] || {}).id, 'wh'))}${field('المجهِّز', `<select name="emp">${opt('', '—', '')}${emps.map(e => opt(e.id, uT(e.full_name), '')).join('')}</select>`)}</div><div id="mfxwc" class="small muted">…</div>`, {
-      ok: 'إنشاء', onOk: async f => { const ids = $$('[data-mfwo]:checked', d).map(x => x.dataset.mfwo); if (!ids.length) throw new Error(tr('اختر أوامر البيع'));
+      ok: 'إنشاء', onOk: async f => { const ids = $$('[data-mfwo]:checked', d).filter(lfSeen).map(x => x.dataset.mfwo); if (!ids.length) throw new Error(tr('اختر أوامر البيع'));
         const id = await db.rpc('wave_create', { p_company: S.cid, p_wh: f.wh, p_orders: ids, p_assigned: f.emp || null }); location.hash = '#/waves/' + id; } });
     const load = async () => { const c = await db.rpc('wave_candidates', { p_company: S.cid, p_wh: $('[name=wh]', d).value }).catch(e => { toast(e.message); return []; });
       $('#mfxwc', d).innerHTML = c.length ? c.map(x => `<label class="row small" style="gap:6px;margin:3px 0"><input type="checkbox" data-mfwo="${x.order}" checked style="width:auto"> <b class="num">${esc(x.no)}</b> <span data-nt>${esc(x.customer || '')}</span> · ${esc(tr('بنود'))} <span class="num">${x.lines}</span></label>`).join('') : esc(tr('لا أوامر بيع مفتوحة بانتظار التجهيز في هذا المستودع')); };

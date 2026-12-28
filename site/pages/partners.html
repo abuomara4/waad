@@ -36,7 +36,7 @@
       <label><span><span class="ar">الاسم الكامل *</span><span class="en">Full name *</span></span><input name="contact" maxlength="150" required></label>
       <label><span><span class="ar">صفتك في المكتب *</span><span class="en">Your role in the firm *</span></span><select name="role" required><option value="">—</option><option value="owner" data-ar="مالك المكتب" data-en="Owner">مالك المكتب</option><option value="partner" data-ar="شريك" data-en="Partner">شريك</option><option value="manager" data-ar="مدير المكتب" data-en="Firm manager">مدير المكتب</option><option value="lawyer" data-ar="محام في المكتب" data-en="Lawyer at the firm">محام في المكتب</option></select></label>
       <label><span><span class="ar">رقم رخصة المحاماة الخاصة بك *</span><span class="en">Your lawyer licence number *</span></span><input name="plic" maxlength="40" required dir="ltr"></label>
-      <label><span><span class="ar">الجوال *</span><span class="en">Mobile *</span></span><input name="phone" maxlength="20" required dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
+      <label><span><span class="ar">الجوال *</span><span class="en">Mobile *</span></span><input name="phone" maxlength="20" autocomplete="tel" required dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
       <label><span><span class="ar">البريد الإلكتروني (تصله طلبات المنشآت) *</span><span class="en">E-mail (company requests go here) *</span></span><input name="email" type="email" maxlength="200" required dir="ltr"></label>
       </div>
       <div data-step="3" hidden>
@@ -51,7 +51,7 @@
       <p class="small" style="margin:0"><span class="ar">وعد منصة ربط: التعاقد والأتعاب بين المكتب والمنشأة مباشرة وفق نظام المحاماة، ولا يقدم وعد رأيا قانونيا.</span><span class="en">Waad connects: the engagement and fees are directly between the firm and the company under the Advocacy Law; Waad gives no legal advice.</span></p>
       </div>
       <label style="display:none" aria-hidden="true">website<input name="hp" tabindex="-1" autocomplete="off"></label>
-      <div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn line" id="lfback" hidden><span class="ar">السابق</span><span class="en">Back</span></button><button type="button" class="btn gold" id="lfnext"><span class="ar">التالي</span><span class="en">Next</span></button><button class="btn gold" type="submit" id="lfsend" hidden><span class="ar">إرسال الطلب</span><span class="en">Send the application</span></button></div>
+      <div class="row" style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn line" id="lfback" hidden><span class="ar">السابق</span><span class="en">Back</span></button><button type="button" class="btn gold" id="lfnext"><span class="ar">التالي</span><span class="en">Next</span></button><button class="btn gold" type="submit" id="lfsend" hidden><span class="ar">إرسال الطلب</span><span class="en">Send the application</span></button></div>
       <p id="lfmsg" role="status" style="margin:0;font-weight:600"></p>
     </form>
     <p class="small" style="text-align:center;margin-top:16px"><a href="accountants.html"><span class="ar">مكتب محاسبة أو مراجعة؟ صفحة مكاتب المحاسبة والمراجعة هنا</span><span class="en">An accounting or audit office? The accounting offices page is here</span></a></p>
@@ -85,7 +85,10 @@
   var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
   // 0368: Arabic digits in any box (num.js, the helper of every form); a number set without typing (autofill) is read the same way
   var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
-  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(DG(v).replace(/[\s-]/g,''))};
+  // however it is typed or filled in by the browser (5…, 9665…, +966 5…, 009665…, Arabic digits): kept as 05XXXXXXXX
+  var np=function(v){var t=DG(v).replace(/[^0-9]/g,'').replace(/^(00)?966/,'').replace(/^0+/,'');return /^5[0-9]{8}$/.test(t)?'0'+t:DG(v)};
+  var phone=function(v){return /^05[0-9]{8}$/.test(np(v))};
+  f.phone.addEventListener('change',function(){f.phone.value=np(f.phone.value)});
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
     if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
     if(n===1&&!AC&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
@@ -107,7 +110,7 @@
     if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
     var p={
       name:f.name.value,firm_type:f.ft.value,license_no:DG(f.lic.value),cr_no:DG(f.cr.value)||null,city:f.city.value,address:f.addr.value,short_address:DG(f.sa.value).trim()||null,map_url:f.map.value.trim()||null,founded_year:(f.year||{}).value||null,lawyers_count:+(f.cnt||{}).value||null,
-      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic?DG(f.plic.value):null,phone:DG(f.phone.value),email:f.email.value,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic?DG(f.plic.value):null,phone:np(f.phone.value),email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
     if(AC){p.kind='acct';p.offers=checked('of');p.license_scope=f.scope.value}
     // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,

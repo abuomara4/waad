@@ -7,7 +7,7 @@ const dgTxt = (() => { const d = document.createElement('div'); return h => { d.
 // the rows of one table as text: a long table drawn in pages (core.js tbl) gives every row (after its search), not only those drawn
 function tableRows(tb) {
   const w = tb.closest && tb.closest('[data-tm]'), t = w && typeof TBLS !== 'undefined' && TBLS.get(w.dataset.tm);
-  const nt = !t && typeof lfNoteOf === 'function' && lfNoteOf(tb); if (nt) toast(nt);   // 0389: a list being searched: its shown rows, said
+  const nt = typeof lfNoteOf === 'function' && lfNoteOf(tb); if (nt) toast(nt);   // 0389: a list being searched: its shown rows, said
   const rowsOf = list => Array.from(list || []).filter(r => !r.classList.contains('lfx')).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
   if (!t) { if (w && typeof toast === 'function') toast(tr('الجدول أطول من المعروض: أعد فتح الصفحة ثم صدّره ليدخل كل صف'));   // 0342: never a silent cut
     return rowsOf(tb.rows); }

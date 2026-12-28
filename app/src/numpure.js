@@ -48,7 +48,7 @@ var NUMX = (function () {
     var fire = function (t) { t.dispatchEvent(new Event('input', { bubbles: true })); };
     doc.addEventListener('beforeinput', function (e) {
       var t = e.target, d = e.data; if (d && comma.has(t) && /[.\u066B]/.test(d)) comma.delete(t);   // a real decimal sign: the comma before it is settled
-      if (!d || !e.cancelable || !isIn(t) || !special(d, box(t))) return;
+      if (!d || !e.cancelable || e.defaultPrevented || !isIn(t) || !special(d, box(t))) return;
       var p = box(t) ? typed(d, rate(t)) : { put: digits(d), comma: false };
       if (box(t) && d.length > 1 && !p.put) return;                      // no number in what was pasted: the browser decides
       e.preventDefault(); if (!p.put) return;
@@ -58,8 +58,10 @@ var NUMX = (function () {
       if (noCaret(t)) { var ok = false; try { ok = doc.execCommand('insertText', false, p.put); } catch (er) { /* below */ } if (!ok) { t.value = (t.value || '') + p.put; fire(t); } }
       else { t.setRangeText(p.put, t.selectionStart, t.selectionEnd, 'end'); fire(t); }
     }, true);
+    // a phone keyboard that composes (Android): the value is left alone until the word is settled, then read once
+    doc.addEventListener('compositionend', function (e) { var t = e.target; if (isIn(t)) setTimeout(function () { if (t.value) fire(t); }, 0); }, true);
     doc.addEventListener('input', function (e) {
-      var t = e.target; if (!isIn(t) || !t.value) return;
+      var t = e.target; if (!isIn(t) || !t.value || e.isComposing) return;
       if (comma.has(t)) { var r = follow(comma.get(t), t.value, rate(t)); if (r.st) comma.set(t, r.st); else comma.delete(t); if (r.set) { t.value = r.set; return; } }
       if (!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value)) return;         // autofill or a keyboard that skips beforeinput
       if (noCaret(t)) { t.value = digits(t.value); return; }

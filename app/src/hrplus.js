@@ -17,9 +17,9 @@ function barChart(bars, series, { h = 160, fmt = v => String(v) } = {}) {
     <div class="row small" style="gap:12px">${series.map(s => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.color}"></span> ${esc(tr(s.name))}</span>`).join('')}</div>`;
 }
 const hbars = (rows, fmt = v => String(v)) => { const max = Math.max(1, ...rows.map(r => n0(r.v)));
-  return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="min-width:120px">${r.href ? `<a href="${esc(r.href)}">${esc(uN(r.label))}</a>` : esc(uN(r.label))}</span>
+  return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="flex:0 0 clamp(96px,34%,200px);min-width:0;overflow-wrap:anywhere">${r.href ? `<a href="${esc(r.href)}">${esc(uN(r.label))}</a>` : esc(uN(r.label))}</span>
     <span style="flex:1;background:var(--soft);border-radius:4px;height:12px;position:relative"><span style="position:absolute;inset:0;inset-inline-end:auto;width:${(n0(r.v) / max * 100).toFixed(1)}%;background:var(--accent);border-radius:4px"></span></span>
-    <b class="num" style="min-width:40px;text-align:end">${esc(fmt(r.v))}</b></div>`).join(''); };
+    <b class="num" style="min-width:76px;text-align:end">${esc(fmt(r.v))}</b></div>`).join(''); };
 
 // tiny inline trend line (no axes/labels) shown next to a headline number — the guide's "indicator line / sparkline"
 const sparkline = (vals, color = 'var(--accent)') => { const v = (vals || []).map(n0); if (v.length < 2) return '';
@@ -40,6 +40,11 @@ function bullet(value, target, { max, fmt = v => String(v), good } = {}) {
 
 // donut for genuine part-to-whole: top 5 slices, the rest folded into "أخرى"; legend carries label + value + %
 const DONUT_C = ['#217FE1', '#C9B27B', '#ef4444', '#3fc392', '#8b5cf6'];
+// the font size at which a text takes at most w px, measured in this device's own font (fallback fonts differ in width)
+function fitFont(t, w, max, min) {
+  try { const c = fitFont.c || (fitFont.c = document.createElement('canvas').getContext('2d')); c.font = '700 100px ' + getComputedStyle(document.body).fontFamily;
+    return Math.max(min, Math.min(max, Math.floor(1000 * w / c.measureText(t).width) / 10)); } catch (e) { return Math.max(min, Math.min(max, w / (t.length * .76))); }
+}
 function donut(rows, fmt = v => String(v)) {
   const all = (rows || []).map(r => ({ label: r.label, v: Math.max(0, n0(r.v)) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
   const total = all.reduce((a, r) => a + r.v, 0);
@@ -49,8 +54,9 @@ function donut(rows, fmt = v => String(v)) {
   const gap = segs.length > 1 ? 2 : 0;   // 2px surface gap between slices
   const arcs = segs.map((s, i) => { const col = DONUT_C[i] || '#94a3b8', len = s.v / total * C, dash = Math.max(0.5, len - gap), o = off; off += len;
     return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(uN(s.label))}: ${esc(fmt(s.v))} (${r2(s.v / total * 100)}%)</title></circle>`; }).join('');
+  const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), mf = fitFont(mid, 74, 22, 7);
   const legend = segs.map((s, i) => `<div class="row small" style="gap:6px;margin:2px 0;align-items:center"><span style="flex:none;width:10px;height:10px;border-radius:2px;background:${DONUT_C[i] || '#94a3b8'}"></span><span style="flex:1">${esc(uN(s.label))}</span><b class="num">${esc(fmt(s.v))}</b><span class="muted num" style="min-width:42px;text-align:end">${r2(s.v / total * 100)}%</span></div>`).join('');
-  return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">${esc(fmt(total))}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
+  return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="${mf}" font-weight="700" fill="var(--ink)">${esc(mid)}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
 }
 
 VIEWS['#/hrdash'] = async page => {

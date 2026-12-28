@@ -49,7 +49,7 @@ NOTE = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عام، 
                                               'General guidance checked against the official Labor Law text published by the Ministry of Human Resources (amended to 2025). The final reference is the law, its regulations and the official platforms; consult a specialist before any decision.')
 NOTE_BIZ = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عام مبني على ما تنشره هيئة الزكاة والضريبة والجمارك والممارسات المحاسبية المتعارف عليها. المرجع النهائي هو الأنظمة واللوائح الرسمية، فراجع محاسبك أو مستشارك الضريبي قبل أي قرار.',
                                                   'General guidance based on what the Zakat, Tax and Customs Authority publishes and on accepted accounting practice. The final reference is the official regulations; consult your accountant or tax adviser before any decision.')
-CTA = '<div class="kn-cta card">%s<a class="btn gold" href="app/?start=signup">%s</a></div>' % (
+CTA = '<div class="kn-cta card">%s<a class="btn gold" href="request.html?t=trial">%s</a></div>' % (
     bi('طبق هذا تلقائيا في منشأتك: وعد يحسب الإجازات والرواتب والمكافآت وينبهك قبل كل موعد', 'Apply this automatically: Waad calculates leave, payroll and awards and alerts you before every deadline', 'p'),
     bi('اطلب تجربة وعد مجانا 14 يوما', 'Request a free 14-day trial of Waad'))
 # one search for every long list of the website (0389): the box; its script is in layout.html (KN_FIND), for every page and every language

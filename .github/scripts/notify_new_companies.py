@@ -497,6 +497,21 @@ def team_sales():
         for r in rows: psql("select public.sales_alert_sent('%s')" % r['id'])
         print('sales: told the team about %d request(s)' % len(rows))
 
+def team_site_requests():
+    """0392: a visitor asked for a demo, a trial or a quote on the website → tell the team once per request."""
+    rows = json.loads(psql("select public.site_requests_due()") or '[]')
+    if not rows: return
+    kinds = {'demo': 'عرض توضيحي', 'trial': 'تجربة', 'quote': 'عرض سعر'}
+    title = 'وعد: ' + ar_n(len(rows), 'طلب جديد من الموقع', 'طلبان جديدان من الموقع', 'طلبات جديدة من الموقع', 'طلبا جديدا من الموقع')
+    body = title + ' — افتح لوحة الإدارة ← طلبات العروض: ' + ADMIN + '#/requests'   # WhatsApp: the count only, no names or numbers
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['وعدنا كل من يطلب من الموقع بالتواصل خلال يوم عمل. اتصل به ثم غيّر حالة الطلب في لوحة الإدارة.'],
+                          box=('', ['%s — %s موظف — %s: %s' % (r['company'], r['size'], kinds.get(r['kind'], ''), r['name']) for r in rows]), tone='info',
+                          btn=(ADMIN + '#/requests', 'افتح طلبات العروض'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
+    if sent:
+        for r in rows: psql("select public.site_request_sent('%s')" % r['id'])
+        print('website: told the team about %d request(s)' % len(rows))
+
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
@@ -1847,7 +1862,7 @@ def run_part(f):
 
 run_part(team)
 if not TEST:
-    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
+    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, team_site_requests, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
         run_part(part)
 if FAILED:   # the rest has run: now the run says it, by the names of the parts only (the log is public)
     print('::error::parts that failed: %d (%s)' % (len(FAILED), ', '.join(FAILED))); sys.exit(1)

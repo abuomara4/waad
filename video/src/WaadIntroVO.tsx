@@ -8,7 +8,7 @@ import {COPY, type Lang} from './copy';
 import {LightSweep} from './parts';
 import {rtl} from './brand';
 import {CtaScene, FeatureScene, HookScene, IntroScene} from './Scenes';
-import {CUT, FULL, OFFICES, OFFICES_LEN, SHIFT, START} from './voTimes';
+import {CUT, FULL, OFFICES, OFFICES_LEN, START, OFFER, OFFER_LEN} from './voTimes';
 import {VO_XL} from './voXl';
 
 // the introduction to Waad with a narration timed to its scenes: the logo reveal, the promise, eight sections, then the offer.
@@ -81,8 +81,8 @@ export const WaadIntroVO: React.FC<{lang?: Lang}> = ({lang = 'ar'}) => {
           <Sequence name="narration offices" from={t.A + Math.round(OFFICES * FPS_VO)} durationInFrames={Math.ceil(OFFICES_LEN * FPS_VO) + 6} layout="none">
             <Audio src={staticFile('vo6/offices.wav')} volume={0.82} />
           </Sequence>
-          <Sequence name="narration offer" from={t.A + Math.round((CUT + SHIFT) * FPS_VO)} durationInFrames={Math.ceil((55.84 - CUT) * FPS_VO) + 6} layout="none">
-            <Audio src={staticFile('vo5/full.wav')} trimBefore={Math.round(CUT * FPS_VO)} volume={1} />
+          <Sequence name="narration offer" from={t.A + Math.round(OFFER * FPS_VO)} durationInFrames={Math.ceil(OFFER_LEN * FPS_VO) + 6} layout="none">
+            <Audio src={staticFile('vo7/offer.wav')} volume={0.8} />
           </Sequence>
         </>
       ) : (

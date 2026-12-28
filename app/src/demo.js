@@ -17,6 +17,9 @@ function demoRpc(name, body) {
   return best;
 }
 async function demoStart() {
+  // the website opens the demo in the visitor's language (demo/?lang=en); their own later choice inside the demo stays theirs
+  const ql = new URLSearchParams(location.search).get('lang');
+  if (ql && (ql === 'ar' || ql === 'en' || XLS[ql]) && ql !== (XL || LANG)) { XL = XLS[ql] ? ql : ''; LANG = ql === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); }
   const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
   bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('اطلب تجربة'))}</a>`;
   document.body.prepend(bar);
@@ -33,7 +36,7 @@ async function demoStart() {
     let rows; try { rows = JSON.parse(txt); } catch (e) { continue; }
     if (!Array.isArray(rows)) continue;
     const have = DM.rows.get(t[2]) || new Map();
-    rows.forEach(r => { const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
+    rows.forEach(r => { if (r) { learnName(r.name, r.name_en); learnName(r.full_name, r.full_name_en); } const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
     DM.rows.set(t[2], have);
   }
   S.session = { access_token: 'demo', refresh_token: 'demo', expires_at: Date.now() + 365 * 864e5, user: d.user }; S.cid = d.cid;

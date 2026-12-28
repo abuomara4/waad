@@ -40,6 +40,10 @@ PAGES = [  # page, output file, title, description
      'باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مرة واحدة بسعر 10 أشهر أو شهريا على 12 شهرا، مع تجربة مجانية 14 يوما.'),
     ('one-system', 'one-system.html', 'نظام واحد بدل ثلاثة: احسب ما توفره مع وعد | وعد',
      'احسب ما تدفعه اليوم على أنظمة الموارد البشرية والمحاسبة والمخزون المنفصلة، وقارنه بسعر وعد لعدد موظفيك: نظام سعودي واحد بلا نقل يدوي.'),
+    ('request', 'request.html', 'اطلب عرضا توضيحيا أو تجربة أو عرض سعر | وعد',
+     'اكتب اسمك وجوالك ومنشأتك وعدد موظفيك، ويتواصل معك فريق وعد خلال يوم عمل لعرض النظام على طريقة عمل منشأتك.'),
+    ('customers', 'customers.html', 'عملاؤنا | وعد',
+     'منشآت تعمل على وعد.'),
     ('founding', 'founding.html', 'برنامج المنشآت المؤسِّسة | وعد',
      'أول مسير رواتب صحيح خلال 7 أيام: ننقل بياناتك، ونشغّل أول مسير بالتوازي مع طريقتك، ودعم واتساب أيام الصرف، وسعر ثابت سنتين. لأول 20 منشأة.'),
     ('tools', 'tools.html', 'حاسبات وعد المجانية | وعد',
@@ -67,8 +71,8 @@ PAGES = [  # page, output file, title, description
 # value «السيادة والأمان»), Arabic + English
 ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
 # pages built but kept out of the sitemap, llms.txt and search (noindex) and not linked from other pages: the founding-companies
-# programme waits for a start date (owner 2026-12-22)
-HIDDEN = {'founding.html'}
+# programme waits for a start date (owner 2026-12-22); the customers page waits for the first customer who agrees (owner 2026-12-27)
+HIDDEN = {'founding.html', 'customers.html'}
 PAGES += ABOUT   # published 2026-12-17 (owner); the «السيادة والأمان» value switches from the pre-launch wording to the present with data_in_ksa
 
 # «دليل الاستخدام» is for subscribers: it lives inside the system (#/guide, by role, after signing in). The website page only
@@ -133,7 +137,9 @@ EN_TITLES = {   # the main pages: what people search for in English
     'enterprise.html': 'Waad for large companies: legal, governance and IT',
     'one-system.html': 'One system instead of three: what you save with Waad',
     'contact.html': 'Waad FAQ and contact',
+    'request.html': 'Request a Waad demo, trial or price quote',
     'tools.html': 'Free Saudi HR and payroll calculators | Waad',
+    'customers.html': 'Our customers',
     'partners.html': 'Join Waad as a partner law firm',
     'accountants.html': 'Join Waad as an accounting or audit office',
 }
@@ -149,6 +155,11 @@ def en_desc(body, desc):
     return d if len(d) <= 160 else d[:157].rsplit(' ', 1)[0] + '…'
 # an option that carries both languages shows its own page's one before any script runs
 opt_en = lambda t: re.sub(r'(<option\b[^>]*\bdata-en="([^"]*)"[^>]*>)[^<]*(</option>)', r'\1\2\3', t)
+# the home page's picture shows the system in the page's own language (img/hero-<language>-<width>.webp), and the demo opens in it
+HERO_ALT = {'en': "Waad's dashboard on a laptop, with sample data", 'ur': 'لیپ ٹاپ پر وعد کا ڈیش بورڈ، نمونہ ڈیٹا کے ساتھ', 'hi': 'लैपटॉप पर Waad का डैशबोर्ड, नमूना डेटा के साथ', 'tl': 'Dashboard ng Waad sa laptop, may sample na data', 'bn': 'ল্যাপটপে Waad-এর ড্যাশবোর্ড, নমুনা ডেটাসহ', 'zh': '笔记本电脑上的 Waad 仪表板（示例数据）'}
+def own_lang(t, code):
+    t = t.replace('img/scr-ar-', 'img/scr-%s-' % code).replace('img/hero-ar-', 'img/hero-%s-' % code).replace('alt="لوحة التحكم في وعد على لابتوب، ببيانات تجريبية"', 'alt="%s"' % HERO_ALT[code])
+    return t.replace('href="../demo/"', 'href="../demo/?lang=%s"' % code)
 def en_page(t):
     def fix(m):
         attr, v = m.group(1), m.group(2)
@@ -156,6 +167,8 @@ def en_page(t):
         if v.split('#')[0].split('?')[0] in PAGE_NAMES or v.startswith('./'): return m.group(0)
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    t = re.sub(r'srcset="([^"]*)"', lambda m: 'srcset="%s"' % re.sub(r'(^|, )(?=img/)', r'\1../', m.group(1)), t)
+    t = own_lang(t, 'en')
     return opt_en(t.replace('url(img/', 'url(../img/')).replace('placeholder="ابحث… / Search…"', 'placeholder="Search…"')
 
 # the main pages also in the workers' and investors' languages (owner 2026-12-13: «في السعودية مستثمرين ممكن يكون واحد من
@@ -200,6 +213,8 @@ def xl_page(t, code):
         if f in PAGE_NAMES: return '%s="../en/%s"' % (attr, v)   # a knowledge article: its English version
         return '%s="../%s"' % (attr, v)
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    t = re.sub(r'srcset="([^"]*)"', lambda m: 'srcset="%s"' % re.sub(r'(^|, )(?=img/)', r'\1../', m.group(1)), t)
+    t = own_lang(t, code)
     t = opt_en(t.replace('url(img/', 'url(../img/'))
     # the calculators page: its results in this language too (the same switch as inside the system, build.py of the app)
     a = "var ar = function () { return document.documentElement.lang !== 'en'; };"

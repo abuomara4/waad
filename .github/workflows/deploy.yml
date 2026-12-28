@@ -34,11 +34,14 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          base="${BASE:-$BEFORE}"
+          # a push is compared with the last PUBLISHED system, not with the push before it: a push of texts after a system push that had
+          # failed took the short way and the system stayed unpublished (2026-12-28)
+          last="$(git log --format=%H --grep='^Deploy [0-9a-f]*: built app' -1)"
+          base="${BASE:-${last:-$BEFORE}}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then echo "app=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           app=0
           for f in $(git diff --name-only "$base" "${{ github.sha }}"); do
-            case "$f" in site/app/*|site/admin/*) app=1;; site/*|docs/*|video/*|*.md) ;; *) app=1;; esac
+            case "$f" in site/app/*|site/admin/*|site/demo/demo-data.json|site/screens.py) app=1;; site/*|docs/*|video/*|*.md) ;; *) app=1;; esac
           done
           echo "app=$app" >> "$GITHUB_OUTPUT"; echo "full system tests: $app"
 
@@ -52,6 +55,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Pages match their sources
         run: python3 site/build.py && git diff --exit-code -- site/*.html site/sitemap.xml || { echo "::error::Run python3 site/build.py and commit the built pages"; exit 1; }
+      - name: Rasheed answers his question bank from the site's texts
+        run: node app/tests/rasheed_test.js
       - name: Every page opens, links work, calculators give the right figures
         run: |
           pip install --break-system-packages playwright==1.49.1
@@ -119,10 +124,78 @@ jobs:
           # every inline script of the pages (the system page is two parts since 2026-12-19: core.js first, then the rest)
           python3 -c "import re;[open('/tmp/%s.%d.js'%(f,i),'w').write(x) for f in ['waad-app.html','waad-admin.html','waad-demo.html'] for i,x in enumerate(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S))]"
           for f in /tmp/waad-*.html.*.js app/chunks/*.js; do node --check "$f" || exit 1; done
-          python3 app/i18n/sys_texts.py --check && node app/tests/systext_test.js   # texts the database writes round a typed value
+          # one command a line: bash -e does not stop at a failure inside «a && b && c» unless it is the last command of the step (2026-12-28)
+          python3 app/i18n/sys_texts.py --check
+          node app/tests/systext_test.js   # texts the database writes round a typed value
           node --expose-internals app/tests/form_nest.js   # no form inside a window's form, every button in a window has its type, every saving is waited for
           node --expose-internals app/tests/typed_text.js   # typed text goes to the screen with its mark (core.js uT / uN), never through the translator
-          node app/tests/words_test.js && node app/tests/acctpure_test.js && node app/tests/deptwork_test.js && node app/tests/num_test.js && node app/tests/doc_test.js && node app/tests/wiring_test.js && node app/tests/hrt75_test.js && node app/tests/hrs81_test.js && node app/tests/imp66_test.js && node app/tests/fix69_test.js && node app/tests/priv58_test.js && node app/tests/aireg_test.js && node app/tests/comms96_test.js && node app/tests/law82_test.js && node app/tests/field56_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/f6pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/salesfix_test.js && node app/tests/fin74_test.js && node app/tests/ops57_test.js && node app/tests/consumer60_test.js && node app/tests/stores61_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrf1_test.js && node app/tests/face62_test.js && node app/tests/shell_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/report_to_test.py && python3 .github/scripts/webhook_send_test.py && python3 .github/scripts/web_monitor_test.py && python3 .github/scripts/backup_store_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js && node app/tests/ics_test.js && node app/tests/platf3_test.js && node app/tests/r1pure_test.js && python3 .github/scripts/health_alerts_test.py && python3 .github/scripts/mkt_mail_test.py && node app/tests/mkt55_test.js
+          # one command a line: bash -e does not stop at a failure inside «a && b && c» unless it is the last command of the step (2026-12-28)
+          node app/tests/rasheed_test.js
+          node app/tests/words_test.js
+          node app/tests/acctpure_test.js
+          node app/tests/deptwork_test.js
+          node app/tests/num_test.js
+          node app/tests/doc_test.js
+          node app/tests/wiring_test.js
+          node app/tests/hrt75_test.js
+          node app/tests/hrs81_test.js
+          node app/tests/imp66_test.js
+          node app/tests/fix69_test.js
+          node app/tests/priv58_test.js
+          node app/tests/aireg_test.js
+          node app/tests/comms96_test.js
+          node app/tests/export_parts_test.js
+          node app/tests/law82_test.js
+          node app/tests/field56_test.js
+          node app/tests/qrread_test.js
+          node app/tests/whatif_test.js
+          node app/tests/cvmatch_test.js
+          node app/tests/cpm_test.js
+          node app/tests/projpure_test.js
+          node app/tests/pl22pure_test.js
+          node app/tests/f6pure_test.js
+          node app/tests/pmopure_test.js
+          node app/tests/sitework_test.js
+          node app/tests/salespure_test.js
+          node app/tests/salesnpure_test.js
+          node app/tests/salesb_test.js
+          node app/tests/salesfix_test.js
+          node app/tests/fin74_test.js
+          node app/tests/ops57_test.js
+          node app/tests/consumer60_test.js
+          node app/tests/stores61_test.js
+          node app/tests/supplypure_test.js
+          node app/tests/legaldiff_test.js
+          node app/tests/reports_test.js
+          node app/tests/fingap_test.js
+          node app/tests/gov7_test.js
+          node app/tests/barread_test.js
+          node app/tests/hrna_test.js
+          node app/tests/hrf1_test.js
+          node app/tests/face62_test.js
+          node app/tests/shell_test.js
+          node app/tests/hrnb_test.js
+          node app/tests/rptn_test.js
+          node app/tests/finnew_test.js
+          node app/tests/admr_test.js
+          node app/tests/admin30pure_test.js
+          python3 .github/scripts/recruit_mail_test.py
+          python3 .github/scripts/support_mail_test.py
+          python3 .github/scripts/report_to_test.py
+          python3 .github/scripts/webhook_send_test.py
+          python3 .github/scripts/web_monitor_test.py
+          python3 .github/scripts/backup_store_test.py
+          node app/tests/pptx_test.js
+          node app/tests/plata_test.js
+          node app/tests/ics_test.js
+          node app/tests/platf3_test.js
+          node app/tests/r1pure_test.js
+          python3 .github/scripts/health_alerts_test.py
+          python3 .github/scripts/mkt_mail_test.py
+          node app/tests/career_test.js
+          node app/tests/dopure_test.js
+          node app/tests/payhelp_test.js
+          node app/tests/mkt55_test.js
           python3 mobile/build_test.py   # the phone apps' build scripts and files
           python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies
       - name: Browser tests
@@ -195,9 +268,45 @@ jobs:
       - name: The tested files are the built files
         run: sha256sum --quiet -c app/RELEASE.sha256
 
+  # every screen at five widths, on a server of its own (it took half of part 1)
+  browser3:
+    needs: changes
+    if: needs.changes.outputs.app == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      browser: ${{ steps.browser.outcome }}
+      apphash: ${{ steps.build.outputs.apphash }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Build the app
+        id: build
+        run: |
+          python3 app/build.py
+          sha256sum app/waad-app.html app/waad-admin.html app/waad-demo.html app/chunks/*.js > app/RELEASE.sha256
+          echo "apphash=$(sha256sum app/RELEASE.sha256 | cut -c1-64)" >> "$GITHUB_OUTPUT"
+      - name: Browser tests, part 3
+        id: browser
+        run: |
+          pip install --break-system-packages playwright==1.49.1 openpyxl pillow numpy opencv-python-headless
+          # the Ubuntu mirror sometimes fails to resolve on the runner: refresh and retry before giving up
+          # if it keeps failing, install the browser alone: the runner image already has its system libraries
+          ok=0; for i in 1 2; do timeout 300 python3 -m playwright install --with-deps chromium && { ok=1; break; }; echo "retry $i"; sleep 20; sudo apt-get update -qq || true; done
+          [ $ok = 1 ] || python3 -m playwright install chromium
+          export CHROME_PATH=$(python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")
+          bash devserver/start.sh app > dev.log 2>&1 || { cat dev.log; exit 1; }
+          SHOTS=/tmp/shots python3 app/tests/e2e_part.py 3
+      - name: The tested files are the built files
+        run: sha256sum --quiet -c app/RELEASE.sha256
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [db, test, browser1]
+    needs: [db, test, browser1, browser3]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
@@ -210,11 +319,12 @@ jobs:
       # every test gate must have passed and reported itself: a gate with no result (renamed, never run) stops the release (WAD-17)
       - name: Test gates passed
         env:
-          G: "db=${{ needs.db.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};browser1=${{ needs.browser1.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
+          G: "db=${{ needs.db.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};browser1=${{ needs.browser1.outputs.browser }};browser3=${{ needs.browser3.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
           H1: ${{ needs.browser1.outputs.apphash }}
           H2: ${{ needs.test.outputs.apphash }}
+          H3: ${{ needs.browser3.outputs.apphash }}
         run: |
-          [ -n "$H1" ] && [ "$H1" = "$H2" ] || { echo "::error::the two browser jobs did not test the same files"; exit 1; }
+          [ -n "$H1" ] && [ "$H1" = "$H2" ] && [ "$H1" = "$H3" ] || { echo "::error::the browser jobs did not test the same files"; exit 1; }
           bad=0; IFS=';'; for g in $G; do r=${g#*=}
             if [ -z "$r" ]; then echo "::error::test gate ${g%%=*} is MISSING (no result)"; bad=1
             elif [ "${g%%=*}" != apphash ] && [ "$r" != success ]; then echo "::error::test gate ${g%%=*}: $r"; bad=1; fi; done

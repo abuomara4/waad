@@ -95,7 +95,7 @@ VIEWS['#/cards'] = async page => {
       { onOk: async f => { await db.rpc('corp_card_assign', { p_txn: t.id, p_emp: blank(f.e) }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-ccd]', page).forEach(b => b.onclick = () => modal(tr('استبعاد الحركة'), `<p class="muted small">${esc(tr('مثل سداد البطاقة نفسه أو حركة مكررة: لا تُرحّل.'))}</p><div class="fg">${field('السبب', inp('r', '', 'required maxlength="300"'), 'wide')}</div>`,
     { ok: 'استبعاد', onOk: async f => { await db.rpc('corp_card_exclude', { p_txn: b.dataset.ccd, p_reason: f.r }); toast(tr('تم')); route(); } }));
-  if ($('#ccpost', page)) $('#ccpost', page).onclick = () => busy($('#ccpost', page), async () => { const ids = $$('[data-cck]:checked', page).map(c => c.dataset.cck);
+  if ($('#ccpost', page)) $('#ccpost', page).onclick = () => busy($('#ccpost', page), async () => { const ids = $$('[data-cck]:checked', page).filter(lfSeen).map(c => c.dataset.cck);
     if (!ids.length) { toast(tr('لا توجد حركات بانتظار المالية')); return; }
     const n = await db.rpc('corp_card_post', { p_txns: ids }); toast(tr('رُحّلت') + ' ' + n); route(); });
 };

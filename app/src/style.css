@@ -322,7 +322,7 @@ tr.hl td{background:var(--waitbg)}
 .kcard{display:block;padding:8px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;background:var(--bg)}
 .kcard:hover{border-color:var(--accent)}
 .steps{display:flex;gap:6px;flex-wrap:wrap}
-.plat .top{position:sticky;top:0;z-index:5}
+.plat .top{position:sticky;top:0;z-index:5}.plat .top .brand{margin:0}
 .plat .page{max-width:1200px;margin:0 auto}
 @media (max-width:600px){.kcol{flex-basis:78vw}}
 /* admin site: section tabs, daily bars, two-column cards, FAQ editor */
@@ -342,6 +342,7 @@ tr.hl td{background:var(--waitbg)}
 .ann{display:flex;align-items:center;gap:10px;margin:12px 16px 0;padding:9px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:14px}
 .ann span{flex:1}.ann.warn{border-color:var(--bad)}
 .ann .x{border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}
+.ptabs.psub{padding:4px 16px;background:var(--bg)}.ptabs.psub[hidden]{display:none}.ptabs.psub a{padding:5px 12px;font-size:.92em}
 .ptabs.pfil{border:0;background:none;padding:0 0 10px}
 .pdl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}.pdl dt{color:var(--muted);font-size:13px}.pdl dd{margin:0}
 .pnote{border-top:1px solid var(--line);padding:8px 0}.pnote:first-of-type{border-top:0}
@@ -656,7 +657,7 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
   #af>div[style*="height:10px"]{height:4px!important}#af>div[style*="height:12px"]{height:8px!important}
 }
 /* «رشيد»: an article of the Labor Law keeps its lines and paragraphs */
-.asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
+.asm .asund{color:var(--muted);font-size:13px}.asm .asund b{color:var(--ink,inherit)}.asm .asref{color:var(--muted);font-size:12px;margin:3px 0}.asm .asalso{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.asm .asmissn{border-inline-start:3px solid var(--gold,#C9B27B);padding-inline-start:8px}.asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
 /* «ماذا نفعل؟» (0175): numbered recommendations, the urgent ones marked */
 .prdo{border-inline-start:4px solid var(--gold,#C9B27B)}.prdol{margin:6px 0 0;padding-inline-start:22px}.prdol>li{margin-bottom:8px;line-height:1.7}
 .prdol>li.bad::marker{color:var(--bad)}.prdol>li.wait::marker{color:var(--wait)}.prdol ul{margin:4px 0 0;padding-inline-start:18px}.prwi .field{min-width:150px;flex:1}
@@ -868,3 +869,8 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 .sfl{overflow:auto;overscroll-behavior:contain;margin-top:6px;max-height:320px}.sfi{padding:7px 10px;border-radius:7px;cursor:pointer;overflow-wrap:anywhere;line-height:1.5}.sfi:hover{background:var(--soft2)}.sfi.on{background:var(--soft)}.sfi[aria-selected=true]{font-weight:700}.sfi[aria-disabled=true]{opacity:.5;cursor:default}.sfg{padding:8px 10px 2px;font-weight:700;font-size:13px;color:var(--muted)}.sfm{padding:6px 10px;font-size:13px;color:var(--muted)}
 .sfs{inset:auto 0 0;top:auto;width:100%;max-width:none;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.sfs .sfl{max-height:min(52vh,420px)}.sfs .sfi{padding:12px 10px}
 @media print{.lfb,.sfp{display:none!important}}
+#exprog{margin-top:10px}#exprog progress{width:100%;height:10px;accent-color:var(--prim)}
+/* the dashboards: four figures, then the charts beside each other, then the other figures */
+.grid.dk{margin-bottom:14px}.grid.dk:has(> .card.kpi) > *{flex:1 1 200px;margin:0}.dk .kpi{position:relative;padding-bottom:14px}.dk .dsp{position:absolute;inset-inline-end:16px;top:14px}.dk .dsp .spark{width:58px;height:18px}.dkh{margin:20px 0 8px}
+.dc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}.dc>.card{margin:0;min-width:0}.dc>.card:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:900px){.dc{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grid.dk:has(> .card.kpi) > *{flex-basis:140px}.dk .kpi .v{font-size:20px}.dk .dsp{position:static;margin-top:6px}}

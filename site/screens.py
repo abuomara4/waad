@@ -149,6 +149,100 @@ def demo_new_screens(o, mx, cid):
       await rpc('sanction_owner_save', { p_party: a.cust[1], p_id: null, p: { name: 'برقوق فستق النموذجي', name_en: 'Barquq Fustuq Namudhaji', role: 'مالك', birth: '1994-03-02', country: '', share: '60' } }); await rpc('sanction_owner_save', { p_party: a.cust[0], p_id: null, p: { name: 'ريان المثالي', name_en: '', role: 'مدير', birth: '', country: '', share: '' } });
       const hits = await db.get('sanction_hits', { company_id: eq(c), order: 'score.desc' }), h = hits.find(x => x.subj_kind === 'owner'); if (hits.length < 3 || !h) throw new Error('sanctions: ' + hits.length + ' possible matches, 3 expected');
       await rpc('sanction_decide', { p_hit: h.id, p_decision: 'false', p_reason: 'سنة الميلاد مختلفة في السجل التجاري' });""", k)
+    # 0385 to 0387: the department's work, reports to chosen people, a department's room, and staff that the statutory dates name. Everybody invented;
+    # each step is taken by the person himself through the system's own functions (the sign-in is only named to the database)
+    mx(r"""
+      create function pg_temp.as_(k text) returns void language sql as $f$ select set_config('request.jwt.claim.sub', md5('demo' || k)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) $f$;
+      create function pg_temp.e_(n text) returns uuid language sql as $f$ select id from public.employees where company_id = '%(c)s' and emp_no = n $f$;
+      do $d$
+      declare c uuid := '%(c)s'; td date := public.riyadh_today(); da uuid; ds uuid; t uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; l uuid; ch uuid; r record;
+        gm uuid := (select user_id from public.members where company_id = c and role = 'owner');
+      begin
+        select department_id into da from public.employees where id = pg_temp.e_('1001'); select department_id into ds from public.employees where id = pg_temp.e_('1002');
+        insert into public.employees(company_id, emp_no, full_name, full_name_en, job_title, job_title_en, department_id, manager_id, is_saudi, nationality, gender, hire_date, basic, housing, transport) values (c, '1101', 'هند التجريبية', 'Hind Tajribiya', 'مدير مالي', 'Finance Manager', da, pg_temp.e_('1001'), true, 'SA', 'f', td - 1300, 14000, 3500, 1000);
+        insert into public.employees(company_id, emp_no, full_name, full_name_en, job_title, job_title_en, department_id, manager_id, is_saudi, nationality, gender, hire_date, basic, housing, transport)
+          select c, x.no, x.ar, x.en, x.j, x.je, da, pg_temp.e_('1101'), x.sa, x.nat, x.g, td - x.days, x.b, x.h, 500 from (values ('1102', 'لمى المثالية', 'Lama Mithaliya', 'محاسب', 'Accountant', true, 'SA', 'f', 640, 6800, 1700), ('1103', 'يزيد النموذجي', 'Yazid Namudhaji', 'محاسب', 'Accountant', true, 'SA', 'm', 300, 3800, 950),
+            ('1104', 'رافي كومار', 'Ravi Kumar', 'محاسب', 'Accountant', false, 'IN', 'm', 1500, 5200, 1300), ('1105', 'جون سانتوس', 'John Santos', 'محاسب', 'Accountant', false, 'PH', 'm', 900, 5400, 1350), ('1106', 'سمير الافتراضي', 'Samir Iftiradi', 'محاسب', 'Accountant', false, 'EG', 'm', 820, 5600, 1400),
+            ('1107', 'أروى التوضيحية', 'Arwa Tawdihiya', 'منسق إداري', 'Administrative Coordinator', true, 'SA', 'f', 410, 5000, 1250)) x(no, ar, en, j, je, sa, nat, g, days, b, h);
+        insert into public.employee_documents(company_id, employee_id, doc_type, issue_date, expiry_date) select c, e.id, 'work_permit', td - 800, case when e.emp_no = '1104' then td - 430 else td + 240 end from public.employees e
+          where e.company_id = c and not e.is_saudi and (e.end_date is null or e.end_date >= td) and not exists(select 1 from public.employee_documents d where d.employee_id = e.id and d.doc_type = 'work_permit');
+        insert into auth.users(id, email) select md5('demo' || k)::uuid, 'staff' || k || '@example.com' from unnest(array['1002', '1003', '1004', '1101', '1102', '1103', '1104', '1105', '1106', '1107', 'vp']) k;
+        insert into public.members(company_id, user_id, role, employee_id) select c, md5('demo' || k)::uuid, case k when '1101' then 'finance' when 'vp' then 'admin' when '1002' then 'manager' when '1004' then 'storekeeper' else 'employee' end, pg_temp.e_(k) from unnest(array['1002', '1003', '1004', '1101', '1102', '1103', '1104', '1105', '1106', '1107', 'vp']) k;
+        update public.departments set head_id = pg_temp.e_('1101') where id = da; update public.departments set head_id = pg_temp.e_('1002') where id = ds;
+        -- tasks: of the whole department, and of people; a number to reach, or a percentage each one writes
+        perform pg_temp.as_('vp');
+        t := public.work_task_save(c, jsonb_build_object('title', 'تحديث أدلة إجراءات القسم', 'done', 'دليل مكتوب ومعتمد لكل إجراء', 'scope', 'dept', 'dept', da, 'period', 'month', 'target', 6, 'unit', 'دليل'));
+        t2 := public.work_task_save(c, jsonb_build_object('title', 'زيارة أكبر خمسة عملاء', 'done', 'محضر لكل زيارة', 'scope', 'people', 'people', jsonb_build_array(pg_temp.e_('1001')), 'period', 'quarter', 'target', 5, 'unit', 'زيارة'));
+        perform pg_temp.as_('1101');
+        t3 := public.work_task_save(c, jsonb_build_object('title', 'مطابقة أرصدة البنوك', 'done', 'لا فروق مفتوحة أقدم من أسبوع', 'scope', 'people', 'people', jsonb_build_array(pg_temp.e_('1102'), pg_temp.e_('1103'), pg_temp.e_('1104')), 'period', 'date', 'due', td + 6, 'important', true));
+        t4 := public.work_task_save(c, jsonb_build_object('title', 'أرشفة فواتير الموردين', 'scope', 'people', 'people', jsonb_build_array(pg_temp.e_('1105'), pg_temp.e_('1107')), 'period', 'date', 'due', td + 20, 'target', 300, 'unit', 'فاتورة'));
+        perform public.work_ask_set(c, da, true);
+        perform pg_temp.as_('1002'); t5 := public.work_task_save(c, jsonb_build_object('title', 'متابعة عروض الأسعار المفتوحة', 'scope', 'dept', 'dept', ds, 'period', 'month', 'target', 20, 'unit', 'عرض'));
+        for r in select * from (values ('1102', t, 5, 'خمسة أدلة اعتُمدت وبقي دليل الخزينة'), ('1103', t, 4, 'أربعة أدلة جاهزة'), ('1104', t, 3, 'ثلاثة أدلة، والرابع قيد المراجعة'), ('1105', t, 6, 'كل الأدلة المطلوبة'), ('1106', t, 2, 'دليلان، وتأخرت بسبب الإقفال'), ('1107', t, 5, 'خمسة أدلة مع نماذجها'), ('1105', t4, 210, 'أرشفت فواتير تسعة أشهر'), ('1003', t5, 13, 'تواصلت مع 13 عميلا')) x(k, tk, v, n) loop
+          perform pg_temp.as_(r.k); perform public.work_task_progress(r.tk, jsonb_build_object('note', r.n, 'val', r.v)); end loop;
+        perform pg_temp.as_('1102'); perform public.work_task_progress(t3, '{"note":"طابقت بنكين من ثلاثة","pct":70}'); perform pg_temp.as_('1103'); perform public.work_task_progress(t3, '{"note":"طابقت الحساب الجاري","pct":50}');
+        perform pg_temp.as_('1101');   -- confirmed as written, corrected with a reason; the others wait
+        perform public.work_task_confirm(t, (select jsonb_agg(jsonb_build_object('e', p.employee_id, 'v', p.ver)) from public.work_task_people p where p.task_id = t and p.employee_id in (pg_temp.e_('1102'), pg_temp.e_('1103'), pg_temp.e_('1107'))));
+        perform public.work_task_confirm(t, (select jsonb_agg(jsonb_build_object('e', p.employee_id, 'v', p.ver, 'pct', 80)) from public.work_task_people p where p.task_id = t and p.employee_id = pg_temp.e_('1105')), 'دليل المشتريات يحتاج اعتمادا');
+        perform public.work_task_confirm(t3, (select jsonb_agg(jsonb_build_object('e', p.employee_id, 'v', p.ver)) from public.work_task_people p where p.task_id = t3 and p.employee_id = pg_temp.e_('1102')));
+        -- logs in every state
+        for r in select * from (values ('1102', 0, 'أقفلت يومية المبيعات وطابقت الصندوق', null, null), ('1103', 0, 'سجلت 14 فاتورة موردين', null, null), ('1107', 0, 'رتبت اجتماع الأسبوع وأرسلت جدول الأعمال', null, null), ('1104', 1, 'طابقت كشف البنك لهذا الأسبوع', 'great', 'عمل دقيق'), ('1105', 1, 'أدخلت عهدة النثرية', 'improve', 'أرفق صور الإيصالات'),
+            ('1106', 2, 'جهزت تقرير المصروفات', 'redo', 'المقارنة بالشهر السابق ناقصة'), ('1102', 2, 'أعددت مذكرة التسوية', 'done', null), ('1003', 0, 'زرت ثلاثة عملاء في حي النموذج', null, null)) x(k, ago, b, m, rm) loop
+          perform pg_temp.as_(r.k); l := public.work_log_save(c, jsonb_build_object('body', r.b, 'day', td - r.ago)); update public.work_logs set created_at = created_at - make_interval(days => r.ago) where id = l;
+          if r.m is not null then perform pg_temp.as_('1101'); perform public.work_log_mark((select jsonb_build_array(jsonb_build_object('id', x.id, 'v', x.ver)) from public.work_logs x where x.id = l), r.m, r.rm); end if;
+          if r.m = 'improve' then perform pg_temp.as_(r.k); perform public.work_log_reply(l, 'أرفقتها في ملف العهدة'); end if;
+        end loop;
+        -- his own page: the visitor is the general manager
+        perform set_config('request.jwt.claim.sub', gm::text, false);
+        perform public.work_task_progress(t, '{"note":"راجعت أربعة أدلة","val":4}'); perform public.work_task_progress(t2, '{"note":"ثلاث زيارات، والرابعة الأسبوع القادم","val":3}');
+        l := public.work_log_save(c, jsonb_build_object('body', 'اجتماع مع مدير المبيعات عن خطة الربع القادم', 'day', td - 1)); perform public.work_log_save(c, '{"body":"زيارة عميل في الرياض ومراجعة عرض السعر"}');
+        perform pg_temp.as_('vp'); perform public.work_log_mark((select jsonb_build_array(jsonb_build_object('id', x.id, 'v', x.ver)) from public.work_logs x where x.id = l), 'great', 'ممتاز، أرسل الخطة لبقية المديرين');
+        -- all of it since last week: an employee sees the total of his department as yesterday left it
+        update public.work_tasks set created_at = now() - interval '6 days' where company_id = c; update public.work_task_people set created_at = now() - interval '6 days', day_on = null, day_fig = null where company_id = c;
+        update public.work_task_people set self_at = self_at - interval '2 days', ok_at = ok_at - interval '2 days' where company_id = c;
+        -- who gets which reports, and when
+        perform set_config('request.jwt.claim.sub', gm::text, false);
+        perform public.report_to_save(c, md5('demo1101')::uuid, '{"fin":["day","month"],"sales":["week"],"purch":["week"],"stock":["month"]}'); perform public.report_to_save(c, md5('demo1002')::uuid, '{"sales":["day","week"],"cs":["week"]}'); perform public.report_to_save(c, md5('demo1004')::uuid, '{"stock":["week"],"mfg":["month"]}');
+        -- the room of the department: a guest from sales, one who only reads
+        perform public.chat_ensure(c);   -- the rooms by the chart
+        perform pg_temp.as_('1101'); ch := public.chat_dept_open(c, da); insert into public.chat_posts(channel_id, company_id, user_id, body) values (ch, c, md5('demo1101')::uuid, 'أهلا بفريق الإدارة والمالية. إقفال الشهر يوم الخميس.');
+        perform public.chat_room_set(ch, md5('demo1002')::uuid, 'guest'); perform public.chat_room_set(ch, md5('demo1106')::uuid, 'ro');
+        for r in select * from (values ('1102', 'مطابقة البنوك تنتهي غدا.'), ('1002', 'أرسلت لكم كشف عمولات المبيعات.'), ('1101', 'وصل، شكرا. نراجعه في اجتماع الغد.')) x(k, b) loop perform pg_temp.as_(r.k); insert into public.chat_posts(channel_id, company_id, user_id, body) values (ch, c, md5('demo' || r.k)::uuid, r.b); end loop;
+        update public.chat_channels set last_at = last_at - interval '1 hour' where company_id = c and id <> ch;   -- one transaction, one moment: the room with the talk comes first
+        -- a course to finish, a paper to sign, and numbered devices: three screens that would open empty
+        perform pg_temp.as_('vp'); l := public.course_save(c, null, 'حماية البيانات الشخصية في العمل', 'اجمع أقل ما تحتاجه، ولا ترسل ملفات الموظفين إلى بريد شخصي، وأبلغ عن أي تسرب فور علمك به.', null, 80, true);
+        insert into public.course_questions(course_id, company_id, q, options, sort) values (l, c, 'وصلك ملف رواتب بالخطأ، ماذا تفعل؟', '["أحذفه وأبلغ المرسل","أحفظه عندي"]', 1);
+        perform public.course_assign(l, array[pg_temp.e_('1001'), pg_temp.e_('1102'), pg_temp.e_('1103')], td + 14);
+        perform public.sign_request_create(c, pg_temp.e_('1001'), 'policy', null, 'سياسة استخدام الأجهزة', 'أقر بأني قرأت سياسة استخدام أجهزة المنشأة وألتزم بها.');
+        perform set_config('request.jwt.claim.sub', gm::text, false);
+        insert into public.items(company_id, code, name, name_en, type, sale_price, track_serial) values (c, 'SCN-01', 'قارئ باركود لاسلكي', 'Wireless barcode scanner', 'stock', 650, true) returning id into t;
+        update public.appr_rules set active = false where company_id = c and doc_type = 'purchase_order';   -- this one order needs no signatures here; the rules come back below
+        t2 := public.po_save(c, jsonb_build_object('party', (select id from public.parties where company_id = c and kind = 'supplier' order by name limit 1), 'expected', td, 'lines', jsonb_build_array(jsonb_build_object('item', t, 'qty', 4, 'price', 410))));
+        update public.purchase_orders set status = 'open' where id = t2 and status not in ('open', 'received');
+        perform public.grn_post_sn(t2, jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', (select id from public.purchase_order_lines where order_id = t2 limit 1), 'qty', 4, 'serials', jsonb_build_array('SCN-DEMO-001', 'SCN-DEMO-002', 'SCN-DEMO-003', 'SCN-DEMO-004')))));
+        set constraints all immediate; update public.appr_rules set active = true where company_id = c and doc_type = 'purchase_order';
+      end $d$""".replace('%(c)s', cid))
+    k['work'] = o.evaluate("""async () => { const c = S.cid, t = await db.rpc('deptwork_tasks', { p_company: c, p: { state: 'all' } }), l = await db.rpc('deptwork_people', { p_company: c, p: { q: '110' } }), r = await db.rpc('chat_dept_rooms', { p_company: c });
+      return { tasks: t.rows.map(x => x.id), people: l.rows.map(x => x.id), rooms: r.map(x => x.channel).filter(Boolean) }; }""")
+    if len(k['work']['tasks']) < 4 or len(k['work']['people']) < 7 or not k['work']['rooms']: sys.exit('demo: the department work is not all there: %s' % k['work'])
+    import demo_year; mx(demo_year.people(cid))
+    # 0394 to 0396: job descriptions with a next step, an opening offered to the employees, and applicants whose CVs are read by the page's own rules
+    # (all invented). What a supplier's earlier bills say is asked once for each supplier, so the bill form has its answer.
+    mx("""insert into public.job_grades(company_id, code, name, min_basic, max_basic) select '%(c)s', v.* from (values ('D1', 'أخصائي', 5000, 9000), ('D2', 'مشرف', 9000, 15000)) v(a, b, x, y) where not exists(select 1 from public.job_grades g where g.company_id = '%(c)s' and g.code = v.a);
+      insert into public.job_descriptions(company_id, title, title_en, department_id, grade_id) select '%(c)s', v.t, v.e, (select department_id from public.employees where company_id = '%(c)s' and emp_no = v.n), (select id from public.job_grades where company_id = '%(c)s' and code = v.g limit 1)
+        from (values ('أخصائي مبيعات', 'Sales Specialist', '1003', 'D1'), ('مشرف مبيعات', 'Sales Supervisor', '1003', 'D2'), ('محاسب', 'Accountant', '1102', 'D1'), ('رئيس حسابات', 'Chief Accountant', '1102', 'D2')) v(t, e, n, g) where not exists(select 1 from public.job_descriptions j where j.company_id = '%(c)s' and j.title = v.t);
+      update public.employees e set jd_id = j.id from public.job_descriptions j where e.company_id = '%(c)s' and j.company_id = e.company_id and j.title = case when e.emp_no = '1003' then 'أخصائي مبيعات' when e.emp_no in ('1102', '1103', '1104', '1105', '1106') then 'محاسب' end""".replace('%(c)s', cid))
+    k['help'] = run("""const jd = Object.fromEntries((await db.get('job_descriptions', { company_id: eq(c) })).map(j => [j.title, j.id])), e = Object.fromEntries((await db.get('employees', { company_id: eq(c) })).map(x => [x.emp_no, x]));
+      await rpc('career_save', { p_company: c, p_rows: [{ from_jd: jd['أخصائي مبيعات'], to_jd: jd['مشرف مبيعات'], min_months: 24, note: 'اجتياز دورة قيادة الفرق' }, { from_jd: jd['محاسب'], to_jd: jd['رئيس حسابات'], min_months: 24, note: '' }] });
+      await ins('job_openings', { company_id: c, title: 'مشرف مبيعات', title_en: 'Sales Supervisor', positions: 1, department_id: e['1003'].department_id, jd_id: jd['مشرف مبيعات'], description: 'الإشراف على فريق المبيعات في المعرض.', requirements: 'خبرة سنتين في المبيعات.', status: 'open', public: true, internal: true, internal_until: d(20), internal_only_until: d(6) });
+      const must = ['خدمة العملاء', 'Excel'], q = Object.assign(CVM.reqsFrom(''), { must, nice: ['CRM'], years: 1 });
+      await db.upd('job_openings', { id: eq(a.job) }, { cv_reqs: q });
+      for (const [n, en, ph, t] of [['لينا التجريبية', 'Lina Tajribiya', '0550000071', 'أخصائية خدمة العملاء. خبرة 4 سنوات في خدمة العملاء. إجادة Excel و CRM.'], ['مازن النموذجي', 'Mazen Namudhaji', '0550000072', 'موظف استقبال. خبرة سنتان في خدمة العملاء.'], ['وليد الافتراضي', 'Walid Iftiradi', '0550000073', 'سائق. رخصة نقل ثقيل.'], ['نورة المثالية', 'Noura Mithaliya', '0550000074', 'خدمة العملاء 3 سنوات و Excel متقدم.']]) {
+        const x = await ins('candidates', { company_id: c, opening_id: a.job, full_name: n, full_name_en: en, phone: ph, stage: 'applied', source: 'demo' });
+        await ins('candidate_files', { company_id: c, candidate_id: x.id, file_name: 'cv.pdf', mime: 'application/pdf', size: 9, data: 'JVBERi0xLjQK' });
+        const m = CVM.analyse(t, q); await db.upd('candidates', { id: eq(x.id) }, { cv_score: m.score, cv_match: Object.assign(m, { req: q }), cv_at: new Date(Date.now() + 1000).toISOString() }); }
+      const steps = await db.get('career_paths', { company_id: eq(c) }), runs = await db.get('payroll_runs', { company_id: eq(c), status: 'eq.draft' }), sups = await db.get('parties', { company_id: eq(c), kind: 'eq.supplier' });
+      return { steps: steps.map(x => x.id), emps: ['1003', '1102'].map(n => e[n].id), runs: runs.map(x => x.id), sups: sups.map(x => x.id) };""", k)
     return k
 
 with sync_playwright() as p:
@@ -160,12 +254,17 @@ with sync_playwright() as p:
     o.fill('input[name=email]', 'owner@demo.test'); o.fill('input[name=password]', PW); o.fill('input[name=password2]', PW); o.check('input[name=agree]'); o.click('#ab')
     o.wait_for_selector('#cf'); o.fill('#cf input[name=name]', 'مؤسسة الريادة للتجارة'); o.fill('#cf input[name=owner_phone]', '0500000000'); o.fill('#cf input[name=city]', 'الرياض'); o.select_option('#cf select[name=size_band]', '11-50'); o.select_option('#cf select[name=industry]', 'trade'); o.check('#cf input[name=xfer]');  o.fill('#cf input[name=vat]', '300000000000003'); o.click('#cb')
     o.wait_for_selector('#ccok'); o.check('#ccok'); o.click('#mok'); o.wait_for_selector('#dlg', state='hidden')
-    res = o.evaluate("""async () => {
+    import urllib.request, urllib.error
+    def mx(q):
+        try: urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
+        except urllib.error.HTTPError as e: sys.exit('sql: ' + e.read().decode()[:1500])
+    o.evaluate("db.rpc('demo_seed', { p_company: S.cid })")
+    if DEMO_OUT: sys.path.insert(0, SITE); import demo_year; mx(demo_year.books(o.evaluate('S.cid'))); o.reload(); o.wait_for_selector('#nav')
+    res = o.evaluate("""async year => {   // year: the demo's twelve months are already there (demo_year.py)
       const c = S.cid, out = {};
-      await db.rpc('demo_seed', { p_company: c });
       const items = await db.get('items', { company_id: 'eq.' + c, type: 'eq.stock' });
       const today = new Date().toISOString().slice(0, 10);
-      for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
+      if (!year) for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' });
       const all = await db.get('items', { company_id: 'eq.' + c });
       const by = Object.fromEntries(all.map(i => [i.code, i]));
@@ -178,15 +277,13 @@ with sync_playwright() as p:
       for (const [ref, lines] of [['S-2041', [['PRD-01', 15, 1300], ['PRD-02', 20, 390]]], ['S-2057', [['PRD-02', 12, 385]]]]) { try { out.bills.push(await db.rpc('post_purchase_bill', { p_company: c, p_doc: { party: sup[0].id, ref, lines: lines.map(([code, qty, price]) => ({ item: by[code].id, qty, price })) } })); } catch (e) { out.bills.push('ERR ' + e.message); } }
       // last month's payroll prepared, signed by HR and finance, approved and paid (payslips and the wage protection file ready); this month's left as a draft
       const d = new Date(), pm = d.getMonth() === 0 ? 12 : d.getMonth(), py = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
-      try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
+      if (!year) try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
         await db.rpc('payroll_approve', { p_run: pr }); await db.rpc('payroll_mark_paid', { p_run: pr, p_account: '1120' }); out.paid = pr; } catch (e) { out.paid = 'ERR ' + e.message; }
-      try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
+      if (!year) try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
       out.projects = (await db.get('projects', { company_id: 'eq.' + c })).map(p => p.id);
-      return out; }""")
+      return out; }""", bool(DEMO_OUT))
     print(json.dumps(res, ensure_ascii=False)[:600])
     # e-invoicing: link the sample company to Fatoora on the local mock only, post one invoice and mark it cleared (no ZATCA call)
-    import urllib.request
-    def mx(q): urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
     cid = o.evaluate('S.cid')
     mx(f"insert into zatca_settings(company_id, enabled, env, onboarded_at) values ('{cid}', true, 'simulation', now()) on conflict (company_id) do update set enabled = true")
     mx(f"update parties set vat_no = '310000000000003' where id = (select id from parties where company_id = '{cid}' and kind = 'customer' order by name limit 1)")
@@ -297,11 +394,14 @@ with sync_playwright() as p:
                        'prj': ['#/projects/' + v + '?t=' + t for t in ('over', 'plan', 'gantt', 'hours', 'team', 'changes', 'risks', 'subs', 'site', 'pdocs', 'handover')]}[k]
         # the tabs and details of the screens of 0355 to 0357, then the screens themselves again: the last answer of a call is the one a
         # visitor gets when the demo is asked something that was not recorded
-        new = ['#/oee', '#/mailings', '#/fieldreps', '#/myvisits', '#/techboard', '#/trips', '#/webmon', '#/sanctions', '#/pr', '#/content', '#/paymarket', '#/scalecodes']
+        new = ['#/oee', '#/mailings', '#/fieldreps', '#/myvisits', '#/techboard', '#/trips', '#/webmon', '#/sanctions', '#/pr', '#/content', '#/paymarket', '#/scalecodes', '#/deptwork?t=in', '#/deptwork?t=tasks', '#/deptwork?t=people', '#/deptwork', '#/mywork', '#/reportto', '#/compliance?t=dates', '#/chat']
         ids2 = o.evaluate("async () => (await db.rpc('mkt_mail_home', { p_company: S.cid })).mailings.map(m => '#/mailings/' + m.id)")
         routes += ['#/doclayout/letter']   # 0358: the second designer (the invoice's one, #/fieldprivacy and #/mailholds are in VIEWS); the privacy setting stays unset here
         routes += ['#/recruit/' + dk['job'], '#/jobshare/' + dk['job']] + ids2 + ['#/trips/' + t for t in dk['trips']] + ['#/pr/' + dk['pr'][r] for r in ('r1', 'r2', 'r3', 'r4')] + ['#/trips?t=caps', '#/techboard?v=day', '#/content?v=list']
         routes += ['#/pr?t=' + t for t in ('cov', 'con', 'fol')] + ['#/fieldreps?t=' + t for t in ('plans', 'set')] + ['#/fieldreps?t=plans&e=' + e for e in (dk['gm'], dk['rep'])] + ['#/sanctions?t=' + t for t in ('parties', 'lists', 'log', 'hits&s=true', 'hits&s=false', 'hits&s=all', 'hits&s=open')]
+        wk = dk['work']; routes += ['#/deptwork?t=in&s=' + x for x in ('all', 'reply')] + ['#/deptwork?t=tasks&s=waiting'] + ['#/deptwork?task=' + x for x in wk['tasks']] + ['#/deptwork/' + x for x in wk['people']] + ['#/mywork?p=' + x for x in ('week', 'quarter', 'year')] + ['#/chat?c=' + x for x in wk['rooms']]
+        hp = dk['help']; routes += ['#/hirehelp?o=' + dk['job'], '#/hirehelp?o=' + dk['job'] + '&do=meet'] + ['#/careerpaths/' + x for x in hp['steps']] + ['#/mypath/' + x for x in hp['emps']] + ['#/payhelp?run=' + x for x in hp['runs']]; new += ['#/jobsin', '#/mypath', '#/careerpaths', '#/payhelp', '#/hirehelp?o=' + dk['job']]
+        o.evaluate("async l => { for (const p of l) await db.rpc('bill_hint', { p_company: S.cid, p_party: p }); }", hp['sups'])
         rec = []
         for h in routes + new + ['#/home']:
             try:

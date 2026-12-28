@@ -26,9 +26,17 @@ function lfItems(l) {
     left = Math.max(1, ...[...r.cells].map(c => c.rowSpan || 1)) - 1; }
   return out;
 }
-const lfText = e => { let t = e.textContent; for (const x of e.querySelectorAll('input,select,textarea')) t += ' ' + (x.tagName === 'SELECT' ? [...x.selectedOptions].map(o => o.text).join(' ') : /^(checkbox|radio|hidden|password|file)$/.test(x.type) ? '' : x.value); return t; };
-function lfApply(l, v) {
+// a tick on a line the search has hidden: on the screens that act on ticked lines (LF_ACT: approve, reject, pay, match …) it takes no part, elsewhere (a form) it is saved; the box says which
+const LF_ACT = '[data-ri],[data-ocf],[data-tsr],[data-bm],[data-rst],[data-mfpi],[data-mfcc],[data-mfwo],[data-bk]:not([data-v]),[data-pb],[data-cck],[data-gf],[data-sb],[data-apsel],[data-prc],[data-rc],[data-scvi]';
+const lfSeen = x => !x.closest('.lfx');
+// the words of a line: a choice counts by what is chosen, not by everything it offers
+const lfText = e => { let t = e.textContent; for (const x of e.querySelectorAll('select,textarea')) t = t.replace(x.textContent, () => ' '); for (const x of e.querySelectorAll('input,select,textarea')) t += ' ' + (x.tagName === 'SELECT' ? [...x.selectedOptions].map(o => o.text).join(' ') : /^(checkbox|radio|hidden|password|file)$/.test(x.type) ? '' : x.value); return t; };
+const LF_CNT = new Map();
+function lfApply(l, v, place, typed) {
   const ws = arWords(v), it = lfItems(l), hit = it.map(g => !ws.length || arHas(lfKey(g.els.map(lfText).join(' ')), ws)); let n = 0, all = 0;
+  // a line added while a search is on («+ بند»: one new line with fields to fill) stays in sight until the text changes
+  if (typed) it.forEach(g => { delete g.els[0].lfKeep; }); else if (ws.length && it.length > 1) { const nw = it.filter(g => !g.els[0].lfOld), add = nw.length === 1 ? nw[0] : nw.length === it.length && LF_CNT.get(place) === it.length - 1 ? it[it.length - 1] : null; if (add && add.els[0].querySelector('input:not([type=checkbox]),select,textarea')) add.els[0].lfKeep = 1; }
+  it.forEach((g, i) => { g.els[0].lfOld = 1; if (g.els[0].lfKeep) hit[i] = true; }); if (place) LF_CNT.set(place, it.length);
   it.forEach((g, i) => { if (!g.head) return; let any = false; for (let j = i + 1; j < it.length && !it[j].head; j++) { if (hit[i] && ws.length) hit[j] = true; any = any || hit[j]; } if (any) hit[i] = true; });
   it.forEach((g, i) => { if (!g.head) { all++; if (hit[i]) n++; } g.els.forEach(e => e.classList.toggle('lfx', !hit[i])); });
   l.classList.toggle('lfon', !!ws.length);   // the company's settings: the search looks in every tab, not only the open one
@@ -53,14 +61,17 @@ function lfBox(l, place) {
   // the box belongs to no form: it neither submits one, nor marks it changed
   q.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; lfRun(b); } });
   q.addEventListener('change', e => e.stopPropagation());
-  q.addEventListener('input', e => { e.stopPropagation(); lfHere = { place, at: Date.now() }; clearTimeout(b.lfT); if (lfSize(l) > 400) b.lfT = setTimeout(() => lfRun(b), 150); else lfRun(b); });
+  q.addEventListener('input', e => { e.stopPropagation(); lfHere = { place, at: Date.now() }; clearTimeout(b.lfT); if (lfSize(l) > 400) b.lfT = setTimeout(() => lfRun(b, 1), 150); else lfRun(b, 1); });
   return b;
 }
 let lfHere = { place: '', at: 0 };
 const lfSize = l => l.tagName === 'TABLE' ? [...l.tBodies].reduce((a, t) => a + t.rows.length, 0) : lfItems(l).length;
-function lfRun(b) {
-  const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
+function lfRun(b, typed) {
+  const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v, b.lfWhere, typed), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
   const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${tr('من')} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
+  const tk = [...b.lfList.querySelectorAll('.lfx input[type=checkbox]:checked')], act = tk.filter(x => x.matches(LF_ACT)).length, was = b.lfHid || 0; b.lfHid = act;
+  if (v.trim() && (act || tk.length)) out.textContent += ' · ' + (act ? tr('محدد مخفي لا يدخل في الإجراء') + ': ' + lfNum(act) : tr('محدد ومخفي') + ': ' + lfNum(tk.length));
+  if (act !== was) { const x = b.lfList.querySelector('input[type=checkbox]:is(' + LF_ACT + ')'); if (x) x.dispatchEvent(new Event('change', { bubbles: true })); }   // the count and the total beside the button
   lfOlder(out, v, all);
 }
 function lfScan(root) {
@@ -164,7 +175,7 @@ function selOpen(sel, first = '') {
     let x = document.documentElement.dir === 'rtl' ? r.right - w : r.left, y = up ? r.top - p.offsetHeight - 4 : r.bottom + 4; x = Math.max(8, Math.min(x, innerWidth - w - 8)); p.style.left = x + 'px'; p.style.top = y + 'px'; const g = p.getBoundingClientRect(); if (Math.abs(g.left - x) > 1 || Math.abs(g.top - y) > 1) { p.style.left = 2 * x - g.left + 'px'; p.style.top = 2 * y - g.top + 'px'; } };
   const off = e => { if (!p.contains(e.target) && e.target !== sel) close(); }, slide = e => { if (!p.contains(e.target)) { const r = sel.getBoundingClientRect(); if (!sel.isConnected || r.bottom < 0 || r.top > innerHeight) close(); else place(); } };
   const close = back => { clearTimeout(tm); seq++; p.remove(); SEL_OPEN = null; document.removeEventListener('pointerdown', off, true); window.removeEventListener('scroll', slide, true); window.removeEventListener('hashchange', close); if (back === true && sel.isConnected) sel.focus({ preventScroll: true }); };
-  const pick = i => { const r = hits[i]; if (!r || r.o.disabled) return; const ch = !r.o.selected; r.o.selected = true; close(true); if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const pick = i => { const r = hits[i]; if (!r || r.o.disabled) return; if (!sel.contains(r.o)) { const o = [...sel.options].find(o => o.value === r.o.value); if (!o) return draw(); r.o = o; } const ch = !r.o.selected; r.o.selected = true; close(true); if (ch) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); } };
   q.addEventListener('input', e => { e.stopPropagation(); at = -1; draw(); clearTimeout(tm); const my = ++seq, v = q.value.trim(); if (kind == null || v.length < 2 || !S.cid || DEMO) return;
     tm = setTimeout(async () => { const rs = await db.rpc('party_find', { p_company: S.cid, p_kind: kind || null, p_q: v, p_limit: 30 }).catch(() => []); if (my !== seq || !Array.isArray(rs)) return;   // the server holds every customer, even those a long list did not load
       const have = new Set([...sel.options].map(o => o.value)); let k = 0; rs.forEach(r => { if (have.has(r.id) || r.active === false) return; sel.add(new Option(r.name, r.id)); k++; if (typeof sel.sfAdd === 'function') sel.sfAdd(r); }); if (k) draw(); }, 300); });
