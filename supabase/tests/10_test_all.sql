@@ -31165,6 +31165,20 @@ select t.ok(public.retro_scan(:'c399', 12, true, public.riyadh_today()) = 0, 're
 select t.ok(not has_function_privilege('anon', 'public.retro_scan(uuid, integer, boolean, date)', 'execute') and not has_function_privilege('anon', 'public.flex_week(uuid, date)', 'execute'), 'speed (0399): closed to visitors');
 -- ===== 0399 END =====
 
+-- ===== 0403 START: the trial of ten companies, second round (company of 0399) =====
+insert into public.projects(company_id, no, name, billing, status) values (:'c399', 'P-403', 'مشروع 403', 'internal', 'active') returning id as p403 \gset
+insert into auth.users(id, email) values (md5('u403')::uuid, 'u403@test');
+insert into public.members(company_id, user_id, role, branches) values (:'c399', md5('u403')::uuid, 'accountant', array[:'bb399'::uuid]);
+insert into public.member_perms(company_id, user_id, perm) values (:'c399', md5('u403')::uuid, 'proj');
+update public.employees set branch_id = :'ba399' where id = :'e399';
+insert into public.timesheets(company_id, project_id, employee_id, work_date, hours, status) values (:'c399', :'p403', :'e399', public.riyadh_today(), 4, 'submitted');
+select t.ok(jsonb_array_length(public.timesheets_pending(:'c399')) = 1, 'hours waiting (0403): the owner sees every branch');
+select set_config('request.jwt.claim.sub', md5('u403')::uuid::text, false) \g /dev/null
+select t.ok(public.proj_can(:'c399') and jsonb_array_length(public.timesheets_pending(:'c399')) = 0, 'hours waiting (0403): an accountant of one branch does not see another');
+reset role; update public.employees set branch_id = :'bb399' where id = :'e399';
+select t.ok(jsonb_array_length(public.timesheets_pending(:'c399')) = 1, 'hours waiting (0403): and sees his own');
+-- ===== 0403 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

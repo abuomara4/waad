@@ -113,7 +113,8 @@ def books(k, cid):
     chk(k, 'entries that do not balance', 0, one(f"select count(*) n from (select entry_id from journal_lines where company_id = '{cid}' group by 1 having sum(debit) <> sum(credit)) x"))
     own = one(f"select user_id from members where company_id = '{cid}' and role = 'owner' limit 1"); as_ = lambda s: f"select ({s}) v from (select set_config('request.jwt.claim.sub', '{own}', true)) z"
     tb = rows(f"select t.* from (select set_config('request.jwt.claim.sub', '{own}', true)) z, lateral trial_balance('{cid}', riyadh_today()) t") if has('trial_balance') else None
-    if tb is not None: chk(k, 'trial_balance() debit', sum((max(v, Z) for v in bal.values()), Z), sum((D(x.get('debit') or 0) for x in tb), Z), note='closing balances')
+    td = rows(f"select l.account_code a, sum(l.debit - l.credit) v from journal_lines l join journal_entries j on j.id = l.entry_id where l.company_id = '{cid}' and j.date <= riyadh_today() group by 1")   # the payroll of the running month is dated on its last day
+    if tb is not None: chk(k, 'trial_balance() debit', sum((max(x['v'], Z) for x in td), Z), sum((D(x.get('debit') or 0) for x in tb), Z), note='closing balances')
     inv = rows(f"select i.id, i.date, i.total, i.vat, i.subtotal, i.status, i.party_id from sales_invoices i where i.company_id = '{cid}' and i.status = 'posted'")
     ln = collections.defaultdict(list)
     for l in rows(f"select l.invoice_id, l.qty, l.unit_price, l.vat_rate, l.vat from sales_invoice_lines l join sales_invoices i on i.id = l.invoice_id where i.company_id = '{cid}'"): ln[l['invoice_id']].append(l)

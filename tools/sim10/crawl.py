@@ -46,7 +46,7 @@ def look(p, who, route, others):
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH')); t0 = time.time()
     if A.admin:
-        uid = sql("select md5('s10platform')::uuid"); c, p = newpage(b, uid, 'platform@s10.test', None, A.phone, '/waad-admin.html'); rs = p.evaluate('Object.keys(VIEWS)')
+        uid = sql("select md5('s10platform')::uuid"); c, p = newpage(b, uid, 'platform@s10.test', None, A.phone, '/waad-admin.html'); rs = ['#/' + k for k in p.evaluate('PTABS.map(t => t[0])')] + [f"#/company/{W[k]['id']}{t}" for k in ('c802', 'c008') for t in ('', '/money', '/care', '/log', '/data')]
         for r in rs: x, q = look(p, 'platform:admin', r, []); res['pages'].append(x)
         c.close()
     else:
