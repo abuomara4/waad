@@ -423,6 +423,7 @@ async function prjBaselineTab(body, p) {
 async function pmoNotifs(add, safe) {
   if (!modOn('proj')) return;
   const td = today();
+  if (prjOffice() || S.emp) for (const x of await safe(db.rpc('govc_alerts', { p_company: S.cid })) || []) add((x.days < 0 ? 'انتهت مهلة الضمان النهائي للمشروع ' : 'موعد الضمان النهائي للمشروع ') + x.no + ' · ' + fdate(x.due), '#/projects/' + x.id, { hot: 1 });   // 0401
   if (prjOffice()) {
     const [rq, g, s, bl] = await Promise.all([safe(db.get('project_requests', Object.assign(C(), { status: 'in.(submitted,reviewed)', select: 'id' }))), safe(db.get('project_milestones', Object.assign(C(), { gate_status: 'eq.pending', select: 'id' }))),
       safe(db.get('project_status_reports', Object.assign(C(), { status: 'eq.submitted', select: 'id' }))), safe(db.get('project_baselines', Object.assign(C(), { status: 'eq.proposed', select: 'id' })))]);

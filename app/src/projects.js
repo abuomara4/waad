@@ -131,6 +131,7 @@ async function projectView(page, id) {
         <div class="row" style="gap:6px;flex-wrap:wrap">${can('stock') ? `<button class="btn" id="pmat">${esc(tr('صرف مواد من المخزون'))}</button>` : ''}${can('purch') ? `<a class="btn" href="#/porders/new">${esc(tr('أمر شراء'))}</a>` : ''}
           ${p.cost_center_id && can('reports') ? `<a class="btn" href="#/costcenters">${esc(tr('تقرير مراكز التكلفة'))}</a>` : ''}</div>
         ${n0(r.unposted_labor) ? `<p class="small muted">${esc(tr('تكلفة ساعات معتمدة لم تُرحَّل بعد'))}: <span class="num">${money(r.unposted_labor)}</span></p>` : ''}</div>`;
+    if (typeof prjGovBox === 'function') prjGovBox(body, p).catch(e => toast(e.message));   // 0401
     if ($('#pmat', body)) $('#pmat', body).onclick = async () => {
       const [items, whf] = await Promise.all([db.get('items', Object.assign(C(), { type: 'eq.stock', order: 'code' })), whField(null, 'يُصرف من مستودع')]);
       modal(tr('صرف مواد للمشروع'), `<div class="fg">${field('الصنف', `<select name="item">${items.map(i => opt(i.id, i.code + ' · ' + uN(i.name))).join('')}</select>`)}${field('الكمية', inp('qty', '', 'type="number" step="0.001" min="0.001" required'))}

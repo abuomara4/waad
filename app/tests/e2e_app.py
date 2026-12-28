@@ -2150,6 +2150,11 @@ with sync_playwright() as pw:
     go(o, '#/projects/' + prj_id + '?t=hours'); o.wait_for_selector('#plab'); o.click('#plab'); o.wait_for_selector('#dlg input[name=d]'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from journal_entries where source='project' and source_id='" + prj_id + "'") == '1', 'labor cost of the hours posted to the project')
     go(o, '#/projects/' + prj_id); o.wait_for_selector('#pbody .kpi'); ok('100%' in o.inner_text('#pbody'), 'overview: progress from the done task (100% of the only milestone)')
+    # government contract (0401): its fields in the project form, the guarantee's deadline and the penalty cap on the overview
+    o.click('#pedit'); o.wait_for_selector('#dlg input[name=name]'); o.click('#dlg details summary:has-text("عقد مع جهة حكومية")'); o.select_option('#dlg select[name=gov_type]', 'supply')
+    o.fill('#dlg input[name=gov_award_date]', '2027-01-03'); o.fill('#dlg input[name=gov_value]', '1000000'); modal_ok(o); o.wait_for_selector('#pgov table'); gv = o.inner_text('#pgov')
+    ok('50,000' in gv and '60,000' in gv and 'لم يكتمل' in gv, 'government contract: 5% guarantee of 50,000 still to submit and a 6% cap of 60,000')
+    ok(sql("select gov_type||'|'||gov_award_date||'|'||(project_gov_due) from (select p.*, govc_of(p.id)->>'lg_due' project_gov_due from projects p where p.id='" + prj_id + "') x") == 'supply|2027-01-03|2027-01-24', 'government contract: 15 working days after the award')
     # ---------- Projects phase two (0124): contract items, progress claims, change order approved by the customer's link, risks, allocation ----------
     go(o, '#/projects'); o.wait_for_selector('#nprj'); o.click('#nprj'); o.wait_for_selector('#dlg input[name=name]')
     o.fill('#dlg input[name=name]', 'مبنى إداري'); o.select_option('#dlg select[name=billing]', 'claims'); o.select_option('#dlg select[name=party_id]', index=1)

@@ -64,6 +64,19 @@ page.innerHTML = `<div class="head"><div><a href="#/portfolio" class="small back
 $('#rdx', page).onclick = () => exportMenu($('#rdl', page), 'rnd-' + y, tr('إنفاق البحث والتطوير') + ' ' + y);
 bindRows($('#rdl', page), rows, x => location.hash = '#/projects/' + x.id + '?t=budget');
 };
+async function prjGovBox(body, p) {
+if (!p.gov_type) return;
+const g = await db.rpc('project_govc', { p_project: p.id }); if (!g || !body.isConnected) return;
+const row = (t, v) => `<tr><td>${esc(tr(t))}</td><td class="r">${v}</td></tr>`;
+const say = g.state === 'before' ? tr('أُبلغت بالترسية قبل العمل بالنظام الجديد (2 يناير 2027)، فلا تُحسب هذه الحدود هنا. راجع شروط عقدك.') : g.state === 'missing' ? tr('أدخل تاريخ إبلاغك بالترسية وقيمة العقد شاملة الضريبة من «تعديل» لتظهر المهلة والحدود.') : '';
+const lg = g.lg_required ? row('الضمان النهائي المطلوب', `<b>${money(g.lg_amount)}</b> <span class="num small muted">${+g.lg_pct}%</span>`) + row('آخر موعد لتقديمه', `<b>${fdate(g.lg_due)}</b>`)
++ row('المسجل على المشروع', `${money(g.lg_have)} <span class="badge ${g.lg_ok ? 'ok' : g.days < 0 ? 'bad' : 'wait'}">${esc(tr(g.lg_ok ? 'مكتمل' : g.days < 0 ? 'انتهت المهلة' : 'لم يكتمل'))}</span>`)
+: row('الضمان النهائي', esc(tr(g.lg_why === 'small' ? 'غير لازم: القيمة لا تتجاوز 300 ألف ريال' : 'غير لازم: حالة معفاة')));
+body.insertAdjacentHTML('beforeend', `<div class="card" id="pgov"><h2>${esc(tr('عقد حكومي'))} · ${esc(tr(GOV_T[p.gov_type]))}</h2>${say ? `<div class="note">${esc(say)}</div>` : `<div class="tw"><table><tbody>${lg}
+      ${row('الحد الأعلى لغرامة التأخير', `<b>${money(g.penalty_max)}</b> <span class="num small muted">${+g.penalty_pct}%</span>`)}</tbody></table></div>
+    <p class="small muted">${esc(tr('مهلة تقديم الضمان 15 يوم عمل من إبلاغك بالترسية (الأحد إلى الخميس، دون العطل المسجلة في منشأتك)، وقد تمددها الجهة مدة مماثلة. وتُحسم قيمة ما لم يُنفذ إضافة إلى الغرامة.'))}</p>`}
+    <p class="small muted">${esc(tr('المصدر: نظام المنافسات والمشتريات الحكومية، المواد 59، 63، 70، 71.'))} <a href="https://www.uqn.gov.sa/decisions-and-regulations/4001762" target="_blank" rel="noopener">${esc(tr('نص النظام'))}</a>${can('je') || can('reports') ? ` · <a href="#/facilities">${esc(tr('القروض وخطابات الضمان'))}</a>` : ''}</p></div>`);
+}
 async function prjTabX(tab, body, p) {
 if (tab === 'budget') return prjBudgetTab(body, p);
 if (tab === 'links') return prjLinksTab(body, p);

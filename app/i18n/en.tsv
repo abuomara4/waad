@@ -115,6 +115,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 آخر مورد	Last supplier
 آخر موعد	Due date
 آخر موعد لإشعار عدم التجديد	Non-renewal notice deadline
+آخر موعد لتقديمه	Deadline to submit it
 آخر موعد لتوقيع الجزاء	Last day to impose the penalty
 آخر موعد للإشعار	Notice deadline
 آخر موعد للإشعار بعدم التجديد	last day to give notice of not renewing
@@ -454,6 +455,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أدخل بندا واحدا على الأقل بكمية وسعر	Enter at least one line with a quantity and a price
 أدخل بنداً واحداً على الأقل بكمية وسعر	Enter at least one line with a quantity and a price
 أدخل بنود الفاتورة	Enter the invoice lines
+أدخل تاريخ إبلاغك بالترسية وقيمة العقد شاملة الضريبة من	Enter the date you were told of the award and the contract value including VAT from
 أدخل تاريخ الإشعار	Enter the notice date
 أدخل تاريخ البداية	Enter the start date
 أدخل تاريخ الدراسة	Enter the survey's date
@@ -1224,6 +1226,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أعمار الذمم المدينة	AR aging
 أعمار المخزون	Stock ages
 أعمال	Business
+أعمال أو خدمات أخرى	Works or other services
 أعمال إنشاءات أو مقاولات	Construction or contracting works
 أعمال الإصلاح اللازمة	Repair work needed
 أعمال التقنية المرتبطة	Linked IT work
@@ -1517,6 +1520,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ألف	thousand
 ألف اسم للمنشأة	thousand names a company
 ألف خطوة في المرة حدا أعلى	At most a thousand steps at a time
+ألف ريال	thousand riyals
 ألف ساعة	thousand hours
 ألف طلب في الساعة لكل مفتاح	1,000 calls an hour per key
 ألماني	German
@@ -2205,6 +2209,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُبلغت الجهة	Authority notified
 أُبلغت الجهة المختصة	Competent authority notified
 أُبلغت الموارد البشرية لتخبرك بالطريقة الأنسب	HR was told, to let you know the best way
+أُبلغت بالترسية قبل العمل بالنظام الجديد	You were told of the award before the new law took effect
 أُبلغت زاتكا	Reported to ZATCA
 أُبلغت متأخرة	Told late
 أُتلف	Destroyed
@@ -5891,6 +5896,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأجور مقارنة بالسوق	Pay compared with the market
 الأجور من المسيرات الشهرية والأسبوعية المعتمدة كما تُقيد في الدفاتر	Wages come from the approved monthly and weekly payrolls as entered in the books
 الأحد	Sunday
+الأحد إلى الخميس	Sunday to Thursday
 الأحداث	Events
 الأحداث اللاحقة	subsequent events
 الأحدث أولا	newest first
@@ -7808,6 +7814,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الحد الأدنى للدرجة الفنية	Minimum technical score
 الحد الأدنى للطلب	Minimum order
 الحد الأعلى	Upper limit
+الحد الأعلى لغرامة التأخير	Cap on delay penalties
 الحد الأعلى للعضو في المسير	Cap per member in a run
 الحد الأعلى للمستخدمين	User limit
 الحد الأعلى للملف	Maximum file size
@@ -9133,6 +9140,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الضمان النظامي	Statutory warranty
 الضمان النظامي حتى	Statutory warranty until
 الضمان النظامي للمستهلك	The consumer's statutory warranty
+الضمان النهائي	Final guarantee
+الضمان النهائي المطلوب	Final guarantee required
 الضمان حتى	Warranty until
 الضمان والإصلاح	Warranty and repairs
 الضمني أو معدل الاقتراض الإضافي	implicit or incremental borrowing rate
@@ -9364,6 +9373,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 العقد ليس في منشأتك	The contract is not in your company
 العقد ليس قائما	The contract is not open
 العقد ليس قيد المراجعة القانونية	The contract is not under legal review
+العقد معفى من الضمان النهائي	The contract is exempt from the final guarantee
 العقد مغلق	The contract is closed
 العقد موقّع	The contract is signed
 العقد موقّع بلا مدة تجديد مكتوبة	The contract is signed with no renewal term written
@@ -10031,6 +10041,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 القيمة تقديرية بقيمة الوحدة في الخطة	The value is an estimate at the plan's unit value
 القيمة غير صحيحة	Invalid value
 القيمة قبل الضريبة	Value before VAT
+القيمة لا تتجاوز	the value does not exceed
 القيمة لا تخص هذا البعد	The value does not belong to this dimension
 القيمة مخفية	The value is hidden
 القيمة من تكلفة ما بيع أو استُهلك في الفترة	Value is the cost of what was sold or used in the period
@@ -11034,6 +11045,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المستويات المحققة	Levels met
 المستويات المميزة	Privileged levels
 المسجل	Registered
+المسجل على المشروع	Recorded on the project
 المسجل غير موجود	Registrant not found
 المسجل في التأمينات	registered in GOSI
 المسجل في الحسابات	Recorded in accounts
@@ -12414,6 +12426,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 انتهت مهلة التظلم	The grievance period has ended
 انتهت مهلة الربط أو استُخدم الرابط من قبل	The time to link ended or the address was used before
 انتهت مهلة الربط أو بدأه مستخدم آخر	The time to link ended or another user started it
+انتهت مهلة الضمان النهائي للمشروع	The final guarantee is past its deadline for project
 انتهت مهلة الفسخ	The time to cancel ended
 انتهت مهلة تنزيل مرفقات هذا التصدير	The time to download this export's attachments has ended
 انتهت مهلة هذا التصدير	This export has expired
@@ -13684,6 +13697,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تاريخ إبلاغ العامل بالقرار غير صحيح	Invalid date of notifying the worker of the decision
 تاريخ إبلاغ العامل كتابة	Date the worker was notified in writing
 تاريخ إبلاغ العامل كتابةً	Date the worker was notified in writing
+تاريخ إبلاغك بقرار الترسية	Date you were told of the award
 تاريخ إبلاغه	Date notified
 تاريخ إثبات الإرسال	Date sending was proven
 تاريخ إرسال العرض	Quote sent on
@@ -16891,6 +16905,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حالة غير صالحة	Invalid status
 حالة غير صحيحة	Invalid status
 حالة غير معروفة	Unknown status
+حالة معفاة	an exempt case
 حالتي	My status
 حامل البطاقة	Cardholder
 حان	Due
@@ -17875,6 +17890,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ختم المنشأة	Company stamp
 خدمات	Services
 خدمات اتصالات هاتفية دولية	International telecommunications services
+خدمات ذات تنفيذ مستمر	Continuous services
 خدمات سحابية	Cloud services
 خدمات فنية أو استشارية	Technical or consulting services
 خدمات مالية	Financial services
@@ -18428,6 +18444,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 دون التوقعات بكثير	Far below expectations
 دون الربيع الأدنى	Below the 25th percentile
 دون الرواتب وبيانات الأقسام	without pay or department data
+دون العطل المسجلة في منشأتك	without the holidays recorded in your company
 دون المستهدف	Below target
 دون المطلوب	Below the requirement
 دون الوسيط	Below the median
@@ -18643,6 +18660,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 راجع سببه	Check why
 راجع سياسة المنشأة وأمانة المجلس	Check the company's policy and the board secretariat
 راجع شروط البرنامج في حسابك لدى الصندوق قبل كل مطالبة	Check the programme's terms in your account with the fund before each claim
+راجع شروط عقدك	Check the terms of your contract
 راجع طلباتك له ووافق من جديد	review your requests to it and agree again
 راجع عنوان الخطة ومدتها	Check the plan title and period
 راجع في الدليل ما يخص هذه الأسئلة ثم أعد الاختبار	Review these questions in the guide, then retake the quiz
@@ -22127,6 +22145,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عقد تأجير	Rental contract
 عقد توريد	Supply contract
 عقد جديد	New contract
+عقد حكومي	Government contract
 عقد خدمات	Services contract
 عقد خدمة جديد	New service contract
 عقد زواجها	Her marriage contract
@@ -22145,6 +22164,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عقد قديم موقّع ورقيا	Old contract signed on paper
 عقد محدد المدة	Fixed-term contract
 عقد محدد المدة ينتهي خلال	fixed-term contract(s) ending within
+عقد مع جهة حكومية	Contract with a government body
 عقد مع عميل	Contract with a customer
 عقد مع مورد	Contract with a supplier
 عقد يتجدد تلقائيا	A contract renews by itself
@@ -22637,6 +22657,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 غير صحيحة	incorrect
 غير فعالة	Ineffective
 غير فعّال	Ineffective
+غير لازم	Not required
 غير مؤسف	Non-regrettable
 غير مؤكد	Not confirmed
 غير مباشرة	Indirect
@@ -23245,6 +23266,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فلا توزّع راتبه على المشروع نفسه هنا حتى لا تُحمّل التكلفة مرتين	so do not distribute their salary to the same project here, to avoid charging the cost twice
 فلا تُحذف	so it cannot be deleted
 فلا تُحسب مهلة إشعار	so no notice is counted
+فلا تُحسب هذه الحدود هنا	so these limits are not calculated here
 فلا تُحسب وحداتها	so their units are not counted
 فلا تُحصَّل الضريبة	so no VAT is collected
 فلا تُسلَّم للعميل	so it is not handed to the customer
@@ -24132,6 +24154,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قيمة العرض	Quote amount
 قيمة العرض في السنة	Quote amount per year
 قيمة العقد	Contract value
+قيمة العقد شاملة الضريبة	Contract value including VAT
 قيمة العقد قبل الضريبة	Contract value before VAT
 قيمة العقود	Contract value
 قيمة العقود الجارية	Active contracts value
@@ -26443,6 +26466,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لتصلك التنبيهات قبل انتهاء الاستمارات والتأمين	so you get alerts before registrations and insurance expire
 لتطبيق الاعتماد فعليا على المستندات استخدم	To enforce approvals on documents, use
 لتطبيق قاعدة المغادرة في الخطة	to apply the plan's leaver rule
+لتظهر المهلة والحدود	to see the deadline and the limits
 لتعديل الأجر أو إضافة بدلات أخرى	To change the wage or add other allowances
 لتعيد إرساله بنفسك	for you to send it again
 لتعيّن كلمة مرور وتدخل بها هنا	to set a password and sign in with it here
@@ -27325,6 +27349,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ليس دورك في اعتماد هذا الطلب	It is not your turn to approve this request
 ليس صورة أو	is not an image or
 ليس طلب كتالوج معتمدا	Not an approved catalogue request
+ليس عقدا حكوميا	Not a government contract
 ليس على رأس العمل	Not employed
 ليس في القائمة	is not in the list
 ليس في الماضي	not in the past
@@ -28400,6 +28425,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مدد	Mudad
 مدد الاستلام والمعالجة أهداف داخلية تحددها المنشأة	Acknowledgement and resolution periods are internal targets set by the company
 مدد متفق عليها مع طرف	Periods agreed with someone
+مددت الجهة مهلة الضمان مدة مماثلة	The government body extended the guarantee deadline by the same period
 مددها أو أكد أن موعد عودته تغيّر	extend it or confirm that the return date changed
 مدراء الأقسام فقط	Department managers only
 مدراء الأقسام يطلبون الوظائف بتكلفتها	Department managers request positions with their cost
@@ -30461,6 +30487,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مهلة الرد في الماضي	The reply date is in the past
 مهلة الرد لكل جهة من	Response period per authority from
 مهلة المورد	Supplier lead time
+مهلة تقديم الضمان	The guarantee must be submitted within
 مهلة قرار الحذف	Deletion decision deadline
 مهلة كل مرحلة	Deadline per step
 مهلة معالجة الثغرات بالأيام حسب الخطورة	Vulnerability remediation deadline in days by severity
@@ -30691,6 +30718,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موعد الخطوة	Step date
 موعد الرد	Response due
 موعد الرد حسب العقد	Reply date per the contract
+موعد الضمان النهائي للمشروع	Final guarantee due for project
 موعد العرض	Demo appointment
 موعد الفحص	Inspection time
 موعد المراجعة	Review date
@@ -30988,6 +31016,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نسبة الضريبة غير صحيحة	Invalid tax rate
 نسبة الضريبة يحددها محاسب المنشأة حسب نوع العقار	The company's accountant sets the VAT rate by the kind of property
 نسبة الضغط من الزيارات	Click rate from visits
+نسبة الضمان النهائي	Final guarantee rate
 نسبة العجز	Disability
 نسبة العمولة	Commission rate
 نسبة العمولة بين	The commission rate is between
@@ -31155,6 +31184,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نص المشاركة	Text to share
 نص الموافقة على التواصل	Contact consent wording
 نص الميثاق	Charter text
+نص النظام	Text of the law
 نص النموذج بالعربي	Form text in Arabic
 نص النموذج بالعربية	Form text in Arabic
 نص ترحيبي للمبلّغ	Welcome text for reporters
@@ -31471,6 +31501,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نوع الطلب غير صحيح	Invalid request type
 نوع الطلب لا يطابق نوع المكتب	The kind of application does not match the kind of office
 نوع العقد	Contract type
+نوع العقد الحكومي	Type of government contract
 نوع العقد غير معروف	Unknown contract type
 نوع العقد مطلوب	The contract type is required
 نوع العلاقة	Relationship
@@ -32737,6 +32768,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وتُحسب على شهر الرواتب	and count within the payroll month
 وتُحسب من العدد المتفق عليه	and counts toward the agreed number
 وتُحسب من ساعات العمل	and counts as working time
+وتُحسم قيمة ما لم يُنفذ إضافة إلى الغرامة	The value of what was not carried out is deducted on top of the penalty
 وتُحمّل تكلفة المرفوض على السليم	and the cost of rejects is loaded on the good units
 وتُحوَّل تلقائيا	and are converted automatically
 وتُحوَّل تلقائياً	and are converted automatically
@@ -33305,6 +33337,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وقد تختلف يوما حسب رؤية الهلال	and may differ by a day depending on the crescent sighting
 وقد تغير السوق بعدها	and the market has changed since
 وقد تكون شبكتك تمنعها	your network may be blocking it
+وقد تمددها الجهة مدة مماثلة	and the government body may extend it by the same period
 وقد لا يكتشف اسما كُتب ناقصا	and may miss a name that was not written in full
 وقد يتأخر الفحص عند ازدحام خدمة الجدولة	and a check may be late when the scheduling service is busy
 وقد يتلاعب بها الجهاز	and the device may be tampered with
@@ -35203,6 +35236,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يوم صرف الرواتب من الشهر	Salary pay day of the month
 يوم صنف	item-days
 يوم عمل	working day
+يوم عمل من إبلاغك بالترسية	working days from being told of the award
 يوم غياب	absent days
 يوم في المرة	days at a time
 يوم متبقي	days left

@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
+  ('العقود الحكومية في المشاريع (0401): حسب نظام المنافسات والمشتريات الحكومية الذي يبدأ العمل به في 2 يناير 2027، يحسب وعد مبلغ الضمان النهائي وآخر موعد لتقديمه والحد الأعلى لغرامة التأخير، وينبهك حتى تسجل الضمان',
+   'Government contracts in projects (0401): under the Government Tenders and Procurement Law, in force from 2 January 2027, Waad works out the final guarantee, its deadline and the cap on delay penalties, and alerts you until the guarantee is recorded'),
   ('رقم «ضريبة القيمة المضافة المستحقة» في لوحة التحكم (0397): قيد سداد ضريبة الربع السابق لا يُنقص ضريبة الربع الجاري، فيطابق الرقم إقرار الضريبة. الإقرار نفسه كان صحيحا',
    'The VAT due on the dashboard (0397): the entry that pays the last quarter\'s VAT no longer lowers the running quarter, so the figure matches the VAT return. The return itself was always right'),
   ('«المبيعات حسب الفرع» في لوحة التحكم بدون ضريبة، فمجموع الفروع يساوي الإيرادات المكتوبة فوقه',

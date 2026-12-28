@@ -31059,6 +31059,42 @@ select t.eq((public.company_analytics(:'c397', :'q397'::date, public.riyadh_toda
 select t.ok(not has_function_privilege('authenticated', 'public.vat_settlements(uuid)', 'execute') and not has_function_privilege('anon', 'public.vat_settlements(uuid)', 'execute'), 'VAT paid (0397): the inner function is closed');
 -- ===== 0397 END =====
 
+-- ===== 0401 START: government contracts, the final guarantee's deadline and the penalty cap (own company) =====
+reset role;
+-- worked by hand: awarded Sunday 3 January 2027, 15 working days end on Sunday 24 January; two holidays move it to Tuesday the 26th; extended, 30 days end on 14 February
+select t.ok(public.govc_workday('2027-01-03', 15) = '2027-01-24'::date, 'government contract (0401): 15 working days after a Sunday');
+select t.ok(public.govc_workday('2027-01-07', 1) = '2027-01-10'::date, 'government contract (0401): the day after a Thursday is Sunday');
+select t.ok(public.govc_workday('2027-01-03', 15, array['2027-01-11','2027-01-12','2027-01-15']::date[]) = '2027-01-26'::date, 'government contract (0401): holidays are left out, one on a Friday changes nothing');
+select t.ok((public.govc_terms('other', '2027-01-03', 1000000, null, null, true, false)->>'lg_due')::date = '2027-02-14'::date, 'government contract (0401): extended by the same period');
+select t.ok(x->>'state' = 'ok' and (x->>'lg_required')::boolean and (x->>'lg_amount')::numeric = 50000 and (x->>'penalty_max')::numeric = 60000, 'government contract (0401): supply, 5% guarantee and a 6% cap', x::text) from (select public.govc_terms('supply', '2027-01-03', 1000000, null, null, false, false) x) z;
+select t.ok((public.govc_terms('other', '2027-01-03', 1000000, null, null, false, false)->>'penalty_max')::numeric = 150000 and (public.govc_terms('service', '2027-01-03', 1000000, null, null, false, false)->>'penalty_max')::numeric = 150000, 'government contract (0401): 15% for the others and for continuous services');
+select t.ok((public.govc_terms('supply', '2027-01-03', 1000000, 10, 8, false, false)->>'lg_amount')::numeric = 100000 and (public.govc_terms('supply', '2027-01-03', 1000000, 10, 8, false, false)->>'penalty_max')::numeric = 80000, 'government contract (0401): the percentages of the tender papers come first');
+select t.ok(not (public.govc_terms('supply', '2027-01-03', 300000, null, null, false, false)->>'lg_required')::boolean and (public.govc_terms('supply', '2027-01-03', 300000.01, null, null, false, false)->>'lg_required')::boolean
+  and not (public.govc_terms('supply', '2027-01-03', 900000, null, null, false, true)->>'lg_required')::boolean, 'government contract (0401): none up to 300,000 or in an exempt case');
+select t.ok(public.govc_terms('supply', '2027-01-01', 1000000, null, null, false, false) = '{"state":"before"}' and public.govc_terms('supply', '2027-01-03', null, null, null, false, false)->>'state' = 'missing' and public.govc_terms(null, '2027-01-03', 1, null, null, false, false) is null, 'government contract (0401): no figure before the law or without the value');
+insert into auth.users(id, email) values (md5('g401')::uuid, 'g401@test'), (md5('g401x')::uuid, 'g401x@test');
+select set_config('request.jwt.claim.sub', md5('g401')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة عقود 401', '300000000040103', '1010040101') as c401 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c401';
+set role authenticated;
+insert into public.projects(company_id, name, gov_type, gov_award_date, gov_value) values (:'c401', 'توريد 401', 'supply', greatest(public.riyadh_today(), '2027-01-03'::date), 1000000) returning id as p401 \gset
+insert into public.projects(company_id, name) values (:'c401', 'مشروع عادي 401') returning id as q401 \gset
+select t.ok(jsonb_array_length(public.govc_alerts(:'c401')) = 1 and public.govc_alerts(:'c401')->0->>'id' = :'p401', 'government contract (0401): the bell names the award without its guarantee');
+select t.ok(public.project_govc(:'q401') is null, 'government contract (0401): an ordinary project shows nothing');
+select public.lg_create(:'c401', jsonb_build_object('bank', 'بنك 401', 'type', 'performance', 'amount', 40000, 'margin_pct', 0, 'expiry', public.riyadh_today() + 400)) as l401 \gset
+select public.lg_set_project(:'l401', :'p401') \g /dev/null
+select t.ok((public.project_govc(:'p401')->>'lg_have')::numeric = 40000 and not (public.project_govc(:'p401')->>'lg_ok')::boolean and jsonb_array_length(public.govc_alerts(:'c401')) = 1, 'government contract (0401): a guarantee below the amount is not enough');
+select public.lg_create(:'c401', jsonb_build_object('bank', 'بنك 401', 'type', 'performance', 'amount', 10000, 'margin_pct', 0, 'expiry', public.riyadh_today() + 400)) as m401 \gset
+select public.lg_set_project(:'m401', :'p401') \g /dev/null
+select t.ok((public.project_govc(:'p401')->>'lg_ok')::boolean and public.govc_alerts(:'c401') = '[]', 'government contract (0401): once it is complete the bell is quiet');
+select set_config('request.jwt.claim.sub', md5('g401x')::uuid::text, false) \g /dev/null
+select t.err(format('select public.project_govc(%L)', :'p401'), '42501', 'government contract (0401): an outsider is refused');
+select t.ok(public.govc_alerts(:'c401') = '[]'::jsonb, 'government contract (0401): and gets no list');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.govc_of(uuid)', 'execute') and not has_function_privilege('anon', 'public.govc_alerts(uuid)', 'execute'), 'government contract (0401): the inner functions are closed');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0401 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
