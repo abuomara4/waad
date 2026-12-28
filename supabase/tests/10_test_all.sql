@@ -30574,11 +30574,11 @@ select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)'
 -- ===== 0396 START: the recruitment helper: sorting, moving, free times, the interview plan (own companies) =====
 reset role;
 insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000396' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@396.test' from generate_series(1, 6) g on conflict do nothing;
-create function pg_temp.as96(k int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000396' || lpad(k::text, 2, '0'), false), set_config('request.jwt.claims', '{}', false) $$;
+create function pg_temp.as96h(k int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000396' || lpad(k::text, 2, '0'), false), set_config('request.jwt.claims', '{}', false) $$;
 -- 1 owner, 2 plain employee, 3 owner of another company, 4 HR of one branch, 5 holds the recruitment permission only
-select pg_temp.as96(3) \g /dev/null
+select pg_temp.as96h(3) \g /dev/null
 set role authenticated; select public.create_company('غريبة 396', null, '1010039699') as x96 \gset
-select pg_temp.as96(1) \g /dev/null
+select pg_temp.as96h(1) \g /dev/null
 select public.create_company('منشأة التوظيف 396', null, '1010039601') as c96 \gset
 reset role; select public.riyadh_today() as td \gset
 update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = :'td'::date + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c96', :'x96');
@@ -30606,7 +30606,7 @@ insert into public.candidates(company_id, opening_id, full_name) values (:'c96',
 insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data, created_at) values (:'c96', pg_temp.k96(1), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now() - interval '2 days'), (:'c96', pg_temp.k96(2), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now());
 update public.candidates c set cv_score = 90, cv_at = now() - interval '1 day', cv_match = jsonb_build_object('matched', '[{"term":"الرواتب","evidence":"مسيرات الرواتب"}]'::jsonb, 'missing', '[]'::jsonb, 'years', 3, 'personal', '["age","gender"]'::jsonb, 'req', o.cv_reqs)
   from public.job_openings o where o.id = c.opening_id and c.id in (pg_temp.k96(1), pg_temp.k96(2));
-select pg_temp.as96(1) \g /dev/null
+select pg_temp.as96h(1) \g /dev/null
 set role authenticated;
 
 -- ---------- the sheet ----------
@@ -30673,21 +30673,21 @@ select t.ok((select count(*) filter (where b.status = 'cancelled') = 1 and count
 -- ---------- who may ----------
 select t.err($$select public.hire_sheet('$$ || :'ox96' || $$')$$, '42501|غير مصرح', 'hire helper (0396): another company''s opening is closed');
 select t.err($$select public.interview_busy('$$ || :'o96' || $$', array[(select id from public.employees where company_id <> '$$ || :'c96' || $$' limit 1), gen_random_uuid()], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل', 'interview times (0396): nor can somebody outside the company be looked up');
-create function pg_temp.no96(k int, n text) returns void language plpgsql as $$ declare o text := current_setting('t96.o'); e text := current_setting('t96.e'); begin perform pg_temp.as96(k);
+create function pg_temp.no96(k int, n text) returns void language plpgsql as $$ declare o text := current_setting('t96.o'); e text := current_setting('t96.e'); begin perform pg_temp.as96h(k);
   perform t.err(format('select public.hire_sheet(%L)', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the sheet'); perform t.err(format('select public.hire_stage_set(%L, array[%L]::uuid[], ''interview'')', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': moving');
   perform t.err(format('select public.interview_busy(%L, array[%L]::uuid[], current_date + 1, current_date + 2)', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': times'); perform t.err(format('select public.interview_plan(%L, ''{}'')', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the plan'); end $$;
 select set_config('t96.o', :'o96', false), set_config('t96.e', :'e1_96', false) \g /dev/null
 select pg_temp.no96(2, 'a plain employee is refused'); select pg_temp.no96(3, 'another company''s owner is refused');
-select pg_temp.as96(5) \g /dev/null
+select pg_temp.as96h(5) \g /dev/null
 select t.ok(jsonb_array_length(public.hire_sheet(:'o96')->'rows') = 6, 'hire helper (0396): the recruitment permission is enough');
-select pg_temp.as96(4) \g /dev/null
+select pg_temp.as96h(4) \g /dev/null
 select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل|فروعك', 'interview times (0396): HR of one branch does not read the day of another branch''s employee');
 reset role;
 select t.ok(not has_function_privilege('authenticated', 'public.interview_day(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'public.hire_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.interview_people_need(uuid,uuid[],uuid)', 'execute')
   and not has_function_privilege('anon', 'public.hire_sheet(uuid)', 'execute') and not has_function_privilege('anon', 'public.interview_plan(uuid,jsonb)', 'execute'), 'hire helper (0396): the inner functions are closed, and nothing is open without signing in');
 -- 600 candidates and 4 interviewers over a month: one call each
 insert into public.candidates(company_id, opening_id, full_name) select :'c96', :'o2_96', 'مرشح كثير ' || g from generate_series(1, 600) g;
-select pg_temp.as96(1) \g /dev/null
+select pg_temp.as96h(1) \g /dev/null
 set role authenticated;
 select clock_timestamp() as t0_96 \gset
 select t.ok(jsonb_array_length(public.hire_sheet(:'o2_96')->'rows') = 601, 'hire helper (0396): 600 candidates in one call');
