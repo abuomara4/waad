@@ -22,8 +22,8 @@
   // a topic by its name (kb/rasheed.py): from a button of «which one do you mean?», or when the second reader is sure
   var TOPIC = {}; docs.forEach(function (d) { if (d.c === 'k') TOPIC['fact:' + d.i] = d; });
   // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
-  function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
-  function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
+  function title(id) { if (M.a && M.a[id]) return T(M.a[id]); var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
+  function byTopic(id) { if (M.a && M.a[id]) { C = { q: title(id), n: AE.norm(title(id)), fam: '', slots: {} }; return AE.lawTopic(docs, M, id, E); } var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
   function done(b) { if (b.link === 'app/?start=signup') { b.link = 'request.html?t=trial'; b.linkLabel = W('اطلب تجربة', 'Request a trial'); } return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
@@ -33,7 +33,7 @@
     try { var a = answer0(q0, id); if (EQ) a.en = true; return a; } finally { EQ = false; }
   }
   function answer0(q0, id) {
-    if (id && (TOPIC[id] || M.q[id])) return byTopic(id);
+    if (id && (TOPIC[id] || M.q[id] || (M.a && M.a[id]))) return byTopic(id);
     q0 = AE.arz(docs, AE.say(q0)); var a = answer2(q0);
     if (!a) return out();
     return (a.calc || a.price || a.id) ? AE.frame(docs, M, q0, a, AE.topics(M, q0), E, title) : a;
@@ -48,12 +48,13 @@
     if (k && k.id) return a && k.id === 'fact:' + a.id ? a : byTopic(k.id) || a;
     if (k && k.ask.length > 1) return { ask: 'which', text: W('تقصد أي واحد؟', 'Which one do you mean?'), opts: k.ask.map(function (i) { return { t: title(i), id: i }; }) };
     if (k && k.ask.length === 1) return a || byTopic(k.ask[0]);
-    return (a ? null : found(q0)) || out(h.filter(function (y) { return !/^out/.test(y.id) && y.s > 0.1; }).slice(0, 3).map(function (y) { return title(y.id); }));
+    return (a ? null : found(q0)) || AE.near(M, n0, h, title, E) || out(h.filter(function (y) { return !/^out/.test(y.id) && y.s > 0.1; }).slice(0, 3).map(function (y) { return title(y.id); }));
   }
   function answer1(q0) {
     var n0 = AE.norm(q0);
     if (/^(السلام|سلام|مرحب|هلا|اهلا|صباح|مساء|hi|hello|hey)( |$)/.test(n0) && n0.split(' ').length <= 4) return { text: W('أهلا بك. اسألني عن وعد وأسعاره ومزاياه، أو عن نظام العمل، أو اطلب التجربة المجانية.', 'Hello. Ask me about Waad, its prices and features, the Labor Law, or request a trial.') };
     if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n0) && n0.split(' ').length <= 6) return { text: W('العفو، في الخدمة دائما.', 'You are welcome.') };
+    var ld = !AE.sumKind(n0, AE.slots(q0)) && AE.lead(M, n0), lc = ld ? byTopic(ld) : null; if (lc) { lc.turn = true; return lc; }
     var f = AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q);
     // «how long is the trial» on the website is either of two: one short question, then the answer
     if (/^(كم )?(مده )?(ال)?تجربه( كم( مدتها| يوم)?)?$/.test(n)) return { ask: 'which', text: W('أي تجربة تقصد؟', 'Which one do you mean?'), opts: [W('التجربة المجانية لوعد', 'Waad free trial'), W('فترة تجربة الموظف في نظام العمل', 'Probation period in the Labor Law')] };
