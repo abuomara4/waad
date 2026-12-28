@@ -30571,6 +30571,7 @@ select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393)
 select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)', 'execute') and not has_function_privilege('anon', 'public.platform_client(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_request_save(uuid,jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.platform_site_request_steps(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_requests(text)', 'execute'), 'admin site (0393): no anonymous access');
 
+-- ================= INTERNAL VACANCIES AND THE CAREER PATH (0394) =================
 reset role; select set_config('request.jwt.claims', '{}', false);
 insert into auth.users(id, email) select md5('c94' || x)::uuid, x || '@c94.test' from unnest(array['own','hr','mg','e1','e2','bh','ou','rc']) x;
 select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
@@ -30737,7 +30738,10 @@ select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, 'permission 
 select t.err($$select public.career_mine('$$ || :'c94' || $$')$$, 'permission denied', 'career path (0394): closed without sign-in');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+
+
 -- ===== 0396 START: the recruitment helper: sorting, moving, free times, the interview plan (own companies) =====
+reset role;
 insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000396' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@396.test' from generate_series(1, 6) g on conflict do nothing;
 create function pg_temp.as96h(k int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000396' || lpad(k::text, 2, '0'), false), set_config('request.jwt.claims', '{}', false) $$;
 -- 1 owner, 2 plain employee, 3 owner of another company, 4 HR of one branch, 5 holds the recruitment permission only
@@ -30772,6 +30776,7 @@ insert into public.candidate_files(company_id, candidate_id, file_name, mime, si
 update public.candidates c set cv_score = 90, cv_at = now() - interval '1 day', cv_match = jsonb_build_object('matched', '[{"term":"الرواتب","evidence":"مسيرات الرواتب"}]'::jsonb, 'missing', '[]'::jsonb, 'years', 3, 'personal', '["age","gender"]'::jsonb, 'req', o.cv_reqs)
   from public.job_openings o where o.id = c.opening_id and c.id in (pg_temp.k96(1), pg_temp.k96(2));
 select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
 
 -- ---------- the sheet ----------
 select public.hire_sheet(:'o96') as s96 \gset
@@ -30790,6 +30795,7 @@ select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', array['$$ || p
 select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', '{}', 'interview')$$, 'اختر المرشحين', 'hire helper (0396): nobody ticked, nothing moves');
 
 -- ---------- free times ----------
+reset role;
 insert into public.holidays(company_id, day, name) values (:'c96', :'sun96'::date + 1, 'عطلة 396');
 insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 2, :'sun96'::date + 2, 1, 'approved', '{hr}'), (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 3, :'sun96'::date + 3, 1, 'pending', '{hr}');
 insert into public.rooms(company_id, name, capacity) values (:'c96', 'قاعة 396', 6) returning id as r96 \gset
@@ -30797,6 +30803,7 @@ insert into public.room_bookings(company_id, room_id, title, starts_at, ends_at,
 insert into public.gov_bodies(company_id, name, kind) values (:'c96', 'لجنة 396', 'committee') returning id as g96 \gset
 insert into public.gov_members(company_id, body_id, name, employee_id) values (:'c96', :'g96', 'عضو 396', :'e1_96');
 insert into public.gov_meetings(company_id, body_id, no, at) values (:'c96', :'g96', 'G396', ((:'sun96'::date + time '13:00') at time zone 'Asia/Riyadh'));
+set role authenticated;
 select public.interview_busy(:'o96', array[:'e1_96', :'e2_96']::uuid[], :'sun96'::date, :'sun96'::date + 5, :'r96') as b96 \gset
 create function pg_temp.d96(b jsonb, i int, e text) returns jsonb language sql immutable as $$ select x from jsonb_array_elements(b->i->'emps') x where x->>'id' = e $$;
 select t.ok(pg_temp.d96(:'b96', 0, :'e1_96')->'busy' = '[[540, 600, "meeting"], [780, 900, "meeting"]]' and pg_temp.d96(:'b96', 0, :'e1_96')->>'f' = '480' and pg_temp.d96(:'b96', 0, :'e1_96')->>'t' = '960', 'interview times (0396): inside the shift, with the room he was invited to and his committee''s meeting taken out', pg_temp.d96(:'b96', 0, :'e1_96')::text);
@@ -30824,6 +30831,7 @@ select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp
 select public.interview_plan(:'o96', pg_temp.p96('link', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00')), jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '17:00'), 'own', true)), array[pg_temp.k96(3), pg_temp.k96(4)], null, :'ppl96'::jsonb)) as pk96 \gset
 select t.ok(jsonb_array_length(:'pk96'::jsonb->'links') = 2 and (select bool_and(x->>'token' ~ '^[0-9a-f]{64}$') from jsonb_array_elements(:'pk96'::jsonb->'links') x) and (select stage = 'applied' from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): or each candidate gets his private link, and nothing is booked before he chooses; a time HR wrote outside the shift is kept');
 select (select x->>'token' from jsonb_array_elements(:'pk96'::jsonb->'links') x where x->>'c' = pg_temp.k96(3)::text) as tk96 \gset
+reset role; set role anon;
 select t.ok(jsonb_array_length(public.hr_link_view(:'tk96')->'slots') = 2, 'interview plan (0396): the candidate sees the free times without signing in');
 select public.hr_link_act(:'tk96', 'book', jsonb_build_object('slot', public.hr_link_view(:'tk96')->'slots'->0->>'id')) \g /dev/null
 reset role; set role authenticated;
@@ -30843,25 +30851,31 @@ select pg_temp.as96h(5) \g /dev/null
 select t.ok(jsonb_array_length(public.hire_sheet(:'o96')->'rows') = 6, 'hire helper (0396): the recruitment permission is enough');
 select pg_temp.as96h(4) \g /dev/null
 select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل|فروعك', 'interview times (0396): HR of one branch does not read the day of another branch''s employee');
+reset role;
 select t.ok(not has_function_privilege('authenticated', 'public.interview_day(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'public.hire_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.interview_people_need(uuid,uuid[],uuid)', 'execute')
   and not has_function_privilege('anon', 'public.hire_sheet(uuid)', 'execute') and not has_function_privilege('anon', 'public.interview_plan(uuid,jsonb)', 'execute'), 'hire helper (0396): the inner functions are closed, and nothing is open without signing in');
 -- 600 candidates and 4 interviewers over a month: one call each
 insert into public.candidates(company_id, opening_id, full_name) select :'c96', :'o2_96', 'مرشح كثير ' || g from generate_series(1, 600) g;
 select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
 select clock_timestamp() as t0_96 \gset
 select t.ok(jsonb_array_length(public.hire_sheet(:'o2_96')->'rows') = 601, 'hire helper (0396): 600 candidates in one call');
 select t.ok(jsonb_array_length(public.interview_busy(:'o2_96', array[:'e1_96', :'e2_96', :'e4_96', :'e5_96']::uuid[], :'sun96', :'sun96'::date + 30)) = 31, 'interview times (0396): four people over a month in one call');
 select t.ok(clock_timestamp() - :'t0_96'::timestamptz < interval '4 seconds', 'hire helper (0396): both within four seconds', (clock_timestamp() - :'t0_96'::timestamptz)::text);
+reset role;
 -- ===== 0396 END =====
-=======
+
+
 -- ================= TWO HELPERS: THE NEXT BILL OF A SUPPLIER, AND A PAYROLL BEFORE ITS APPROVAL (0395) =================
 insert into auth.users(id, email) select md5('h95' || k)::uuid, 'h95' || k || '@test' from unnest(array['own','hr','fin','emp','br','out','oth','pur']) k;
 create or replace function pg_temp.as395(p text) returns text language sql as $$ select set_config('request.jwt.claim.sub', md5('h95' || p)::uuid::text, false) || set_config('request.jwt.claims', '{"aal":"aal2"}', false) $$;
 grant execute on function pg_temp.as395(text) to authenticated;
 select pg_temp.as395('own') \g /dev/null
+set role authenticated;
 select public.create_company('مساعد 395', '300000000039563', '1010039561') as c95 \gset
 select pg_temp.as395('oth') \g /dev/null
 select public.create_company('أخرى 395', '300000000039573', '1010039571') as o95 \gset
+reset role;
 update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 9000, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c95', :'o95');
 insert into public.branches(company_id, code, name) values (:'c95', 'B95', 'فرع 395') returning id as b95 \gset
 insert into public.members(company_id, user_id, role) values (:'c95', md5('h95hr')::uuid, 'hr'), (:'c95', md5('h95fin')::uuid, 'finance'), (:'c95', md5('h95pur')::uuid, 'accountant');
@@ -30877,6 +30891,7 @@ insert into public.items(company_id, code, name, type) values (:'c95', 'I95', '�
 select code as ac95 from public.accounts where company_id = :'c95' and type = 'exp' and not is_header order by code limit 1 \gset
 select code as ad95 from public.accounts where company_id = :'c95' and type = 'exp' and not is_header order by code offset 1 limit 1 \gset
 select pg_temp.as395('own') \g /dev/null
+set role authenticated;
 select public.post_purchase_bill_wh(:'c95', jsonb_build_object('party', :'p95', 'date', public.riyadh_today() - 40 * g, 'due', public.riyadh_today() - 40 * g + 30, 'ref', 'A' || g, 'cost_center', case when g < 5 then :'cc95' end,
   'lines', jsonb_build_array(jsonb_build_object('account', case when g = 3 then :'ad95' else :'ac95' end, 'qty', 1, 'price', 1000 + g, 'vat', 15)))) from generate_series(1, 5) g \g /dev/null
 select public.post_purchase_bill_wh(:'c95', jsonb_build_object('party', :'m95', 'date', public.riyadh_today() - 9 + g, 'ref', 'M' || g, 'lines', jsonb_build_array(
@@ -30891,6 +30906,7 @@ select pg_temp.as395('oth') \g /dev/null
 select t.err(format('select public.bill_hint(%L, %L)', :'c95', :'p95'), '42501|غير مصرح', 'bill hint (0395): nor by another company');
 select pg_temp.as395('out') \g /dev/null
 select t.err(format('select public.bill_hint(%L, %L)', :'c95', :'p95'), '42501|غير مشمول|غير مصرح', 'bill hint (0395): nor by an outsider');
+reset role;
 -- somebody limited to a branch learns from the bills of that branch only
 update public.members set role = 'accountant' where user_id = md5('h95br')::uuid;
 set role authenticated; select pg_temp.as395('br') \g /dev/null
@@ -30899,6 +30915,7 @@ reset role; update public.members set role = 'hr' where user_id = md5('h95br')::
 update public.purchase_bills set status = 'void' where company_id = :'c95' and party_id = :'p95' and supplier_ref in ('A1', 'A2', 'A4');
 set role authenticated; select pg_temp.as395('pur') \g /dev/null
 select t.ok(h->>'bills' = '2' and h->'account' = 'null' and h->'usual' = 'null', 'bill hint (0395): cancelled bills do not count, one use is not a habit, and the buyer may ask', h::text) from (select public.bill_hint(:'c95', :'p95') h) z;
+reset role;
 
 -- ---- the payroll. ms = the month before this one; four payrolls before it are approved
 select (date_trunc('month', public.riyadh_today()) - interval '1 month')::date as ms95 \gset
@@ -30917,8 +30934,10 @@ do $$ declare m date; rid uuid; c uuid := (select company_id from public.employe
   end loop; end $$;
 -- the log of hiring days is older than a year, as in a company that has been here for long
 update public.salary_history set created_at = now() - interval '3 years' where company_id = :'c95';
+set role authenticated;
 select public.payroll_prepare(:'c95', extract(year from :'ms95'::date)::int, extract(month from :'ms95'::date)::int, null) as r95 \gset
 select t.ok(jsonb_array_length(x->'rows') = 0 and x->>'lines' = '20' and x->'earlier' = '[]' and x->>'limited' = 'false', 'payroll helper (0395): a clean payroll has nothing to look at', x::text) from (select public.pay_help(:'r95') x) z;
+reset role;
 -- each person gets one fault
 create or replace function pg_temp.id95(p text) returns uuid language sql as $$ select id from e95 where no = p $$; grant execute on function pg_temp.id95(text) to authenticated;
 delete from public.payroll_lines where run_id = :'r95' and employee_id = pg_temp.id95('H01');
@@ -30934,6 +30953,7 @@ update public.payroll_lines set gosi = 10 where run_id = :'r95' and employee_id 
 insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'c95', pg_temp.id95('H14'), 'iqama', '2000095014', public.riyadh_today() - 20);
 insert into public.employee_allowances(company_id, employee_id, name, amount, start_on, created_at) values (:'c95', pg_temp.id95('H15'), 'بدل جوال', 200, '2023-01-01', now() - interval '2 years'), (:'c95', pg_temp.id95('H15'), 'الجوال', 150, '2023-01-01', now() - interval '2 years'), (:'c95', pg_temp.id95('H15'), 'بدل السكن', 100, '2023-01-01', now() - interval '2 years');
 insert into public.requests(company_id, employee_id, kind, status, amount, payload) values (:'c95', pg_temp.id95('H16'), 'advance', 'approved', 900, '{"inst":3}');
+set role authenticated;
 select public.payroll_set_line(:'r95', pg_temp.id95('H12'), 30, 0, 0, 0) \g /dev/null
 select public.payroll_set_line(:'r95', pg_temp.id95('H17'), 0, 5000, 0, 0) \g /dev/null
 select public.payroll_refresh(:'r95', array[pg_temp.id95('H15')]) \g /dev/null
@@ -30990,10 +31010,12 @@ select pg_temp.as395('out') \g /dev/null
 select t.err(format('select public.pay_help(%L)', :'r95'), '42501', 'payroll helper: an outsider is refused');
 select t.err('select * from public.pay_help_marks', 'permission denied', 'payroll helper: the table of marks is closed');
 select t.err(format('select * from public.pay_help_rows(%L, false, 20)', :'r95'), 'permission denied', 'payroll helper: and so is its inside');
+reset role;
 -- HR marks nothing about his own pay
 update public.members set employee_id = pg_temp.id95('H17') where company_id = :'c95' and user_id = md5('h95hr')::uuid;
 set role authenticated; select pg_temp.as395('hr') \g /dev/null
 select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501', 'payroll helper: nobody but the owner confirms a finding on his own pay');
+reset role;
 -- attendance on, everybody punches but one
 update public.companies set att_enabled = true, att_start = :'ms95'::date - 200 where id = :'c95';
 delete from public.shifts where company_id = :'c95'; update public.employees set shift_id = null where company_id = :'c95';
@@ -31010,10 +31032,12 @@ select public.payroll_sign(:'r95') \g /dev/null
 select t.ok(public.payroll_approve(:'r95') is not null, 'payroll helper: the rules of approval are as they were');
 select t.ok(x->'run'->>'status' = 'approved' and jsonb_array_length(x->'rows') = 1 and x->'rows'->0->'mark'->>'note' = 'مكافأة نهاية المشروع', 'payroll helper: an approved payroll shows what was confirmed on it', x::text) from (select public.pay_help(:'r95') x) z;
 select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), 'معتمد', 'payroll helper: and takes no more marks');
+reset role;
 select t.ok((select count(*) >= 3 from public.audit_log where company_id = :'c95' and entity = 'pay_help_marks'), 'payroll helper: every mark is in the change log');
 select t.ok(not has_function_privilege('anon', 'public.pay_help(uuid, numeric)', 'execute') and not has_function_privilege('anon', 'public.pay_help_mark(uuid, jsonb, text, boolean, numeric)', 'execute') and not has_function_privilege('anon', 'public.bill_hint(uuid, uuid)', 'execute'), 'helpers (0395): no anonymous access');
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0395 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
