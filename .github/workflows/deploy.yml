@@ -34,11 +34,14 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          base="${BASE:-$BEFORE}"
+          # a push is compared with the last PUBLISHED system, not with the push before it: a push of texts after a system push that had
+          # failed took the short way and the system stayed unpublished (2026-12-28)
+          last="$(git log --format=%H --grep='^Deploy [0-9a-f]*: built app' -1)"
+          base="${BASE:-${last:-$BEFORE}}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then echo "app=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           app=0
           for f in $(git diff --name-only "$base" "${{ github.sha }}"); do
-            case "$f" in site/app/*|site/admin/*) app=1;; site/*|docs/*|video/*|*.md) ;; *) app=1;; esac
+            case "$f" in site/app/*|site/admin/*|site/demo/demo-data.json|site/screens.py) app=1;; site/*|docs/*|video/*|*.md) ;; *) app=1;; esac
           done
           echo "app=$app" >> "$GITHUB_OUTPUT"; echo "full system tests: $app"
 
