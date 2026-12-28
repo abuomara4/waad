@@ -158,7 +158,7 @@ with sync_playwright() as pw:
 
     # invites
     def invite(email, role, emp_label):
-        go(o, '#/users'); o.click('#ni'); o.fill('#dlg input[name=email]', email); o.select_option('#dlg select[name=role]', role)
+        go(o, '#/users'); open_dlg(o, '#ni', '#dlg[open] input[name=email]'); o.wait_for_timeout(400); o.is_visible('#dlg[open] input[name=email]') or open_dlg(o, '#ni', '#dlg[open] input[name=email]'); o.fill('#dlg input[name=email]', email); o.select_option('#dlg select[name=role]', role)
         o.select_option('#dlg select[name=emp]', label=emp_label); o.click('#mok')
         o.wait_for_selector('#dlg[open] #ic'); code = o.inner_text('#ic')
         ok(email in o.inner_text('#dlg') and 'نسخ' in o.inner_text('#dlg'), 'invite code pops up after creating invite (' + email + ')')
