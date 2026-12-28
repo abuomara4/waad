@@ -164,7 +164,7 @@ if (!hrd) return asNo();
 const t = (await asHRD()).today || {}, ab = Math.max(0, n0(t.expected) - n0(t.present));   
 return asCard({ text: aF("حضور اليوم: {0} من {1}، متأخرون {2}، في إجازة {3}، ولم يسجّل حضورا بعد {4}.", "Today: {0} of {1} present, {2} late, {3} on leave, {4} not clocked in yet.", n0(t.present), n0(t.expected), n0(t.late), n0(t.leave), ab), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
 }
-if (hrQ(/(متاخر|تاخير|تاخر|late)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct|عميل|عملاء|فاتور|فواتير|سداد|تحصيل|مورد|customer|invoice|payment|supplier|overdue)/.test(n)) {
+if (hrQ(/(متاخر|تاخير|تاخر|late)/) && !/(^| )(تاخرت|تاخيري|تاخيراتي)( |$)|my late|was i late/.test(n) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct|عميل|عملاء|فاتور|فواتير|سداد|تحصيل|مورد|customer|invoice|payment|supplier|overdue)/.test(n)) {
 if (!hrd) return asNo();
 
 const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: today(), p_to: today() }), employeesMap(true)]);
@@ -455,11 +455,13 @@ const AS_OWN = /(رصيد|باقي لي|باقي من|كم باقي|وين وص�
 const AS_NEAR = /((?:غايب|غاب|غياب|حاضر|حضور|متاخر|تاخر|مجاز|اجازه|مبيعات|بعنا|مصروف|داوم).*(?:اليوم|الحين|الان)|عندنا|لدينا|علينا|شركتنا)/, AS_ASK = /(مين|تقويم|اشوف|يوافق|يعتمد|اعرف|كم|مده|(?:^| )متي|هل|ليش|شروط|نظام|ماده|حساب|احسب|ايش|وش|what|how long|how much|rules?)/;
 const asFact = id => asIndex().docs.find(d => d.c === 'k' && 'fact:' + d.i === id);
 function asTitle(id) {
+if (AKM.a && AKM.a[id]) return aT(AKM.a[id]);
 if (id.startsWith('route:')) { const h = id.slice(6), N = AS.ix && AS.ix.names || (asIndex().names = new Map(navItems().filter(i => i.h).map(i => [i.h.split('?')[0], i.t]).reverse())), sc = asScreen(h); return sc ? aT(sc.t) : N.has(h) ? tr(N.get(h)) : ''; }
 const d = asFact(id); if (!d) return id === 'price:all' ? aW('أسعار وعد وباقاته', 'Waad\'s prices and plans') : AKM.q[id] || '';
 const t = aT(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1];
 }
 async function asTopic(id) {
+if (AKM.a && AKM.a[id]) { AS.ctx = { q: asTitle(id), n: AE.norm(asTitle(id)), slots: {} }; return asOwn(AE.lawTopic(asIndex().docs, AKM, id, asE())); }
 const t = asTitle(id), keep = o => { AS.ctx = Object.assign({ q: t, n: AE.norm(t), slots: {} }, o); };
 if (id.startsWith('route:')) { const h = id.slice(6); keep({ how: '' }); return asOkRoute(h) ? asScreenCard(h, t) : asClosed(h, (asScreen(h) || { t }).t); }
 const d = asFact(id); if (d) { keep({ fam: AE.norm(d.f || ''), id: d.i }); return asOwn(AE.factCard(asIndex().docs, d, asE())); }
@@ -478,20 +480,20 @@ const asCanTopic = t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t
 async function asAnswer2(q0, id) {
 try {
 if (!id) { const c = await asPrep(q0); if (c) return c; }
-if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id])) { const c = await asTopic(id); if (c) return c; }
+if (id && typeof AKM !== 'undefined' && (id.startsWith('route:') || asFact(id) || AKM.q[id] || AKM.a[id])) { const c = await asTopic(id); if (c) return c; }
 if (XL !== 'ur') q0 = AE.say(q0);
 const nm = AE.norm(q0), scr = nm.length > 2 && !AE.fact(asIndex().docs, q0) && navItems().find(i => i.h && (AE.norm(i.t) === nm || AE.norm(tr(i.t)) === nm)); if (scr) { const c = await asTopic('route:' + scr.h.split('?')[0]); if (c) return c; }   
-let a = await asAnswer1(q0); const E = asE(), out = () => { asMiss(q0); return asOwn(AE.outCard(E)); };
+let a = await asAnswer1(q0); const E = asE(), out = () => { asMiss(q0); const nr = typeof AKM !== 'undefined' && AE.near(AKM, AE.norm(q0), AE.topics(AKM, q0, t => asCanTopic(t) && !(t.startsWith('route:') && !asOkRoute(t.slice(6)))), asTitle, E); return nr ? asCard(nr) : asOwn(AE.outCard(E)); };
 if (AE.isOut(AE.norm(q0))) return out();
 if (!a) { const x = AE.arz(asIndex().docs, q0); if (x !== q0) { q0 = x; a = await asAnswer1(x); } }   
 if (!a) { const x = AE.fix(asIndex().docs, q0); if (x !== q0) a = await asAnswer1(x); }
 const mine = a && a.data && !a.turn;   
 if ((a && !mine && (a.turn || !(a.id || a.rt))) || typeof AKM === 'undefined') return a || asSearch(q0) || out();   
-const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h, q0);
+const r = mine ? 'data:' : a ? a.rt || 'fact:' + a.id : '', h = AE.topics(AKM, q0, t => /^out/.test(t) || !(t.startsWith('route:') && !asTitle(t)) && !(/^(svc:(?!addemp)|data:my)/.test(t) && (!S.emp || /(^| )(مين|who) /.test(AE.norm(q0))))), k = AE.decide(AKM, r, h, q0);
 if (mine && (!k || k.id) && (/(^| )(كم|مين|عدد|رصيدي|how many|how much|who|our)( |$)/.test(AE.norm(q0)) || (!k && h[0].s < 0.12))) return a;   
 if (k && k.id) return (a && k.id === r ? a : await asTopic(k.id) || a) || out();
 const ask = k ? k.ask.filter(asTitle) : [];
-if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
+if (mine && k && k.ask) { const f = k.ask[0], s = h[0].s; return s >= 0.07 && /^(fact|route|law)/.test(f) && !/(^| )(كم|مين|عدد|رصيدي|اللي|وش|how|who|which)( |$)/.test(AE.norm(q0)) ? await asTopic(f) || a : a; }
 if (ask.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: ask.map(t => ({ t: asTitle(t), id: t })) });
 if (ask.length) return (a && ask[0] === r ? a : await asTopic(ask[0])) || a || out();
 return (a ? null : asSearch(q0)) || out();
@@ -500,6 +502,7 @@ return (a ? null : asSearch(q0)) || out();
 async function asAnswer1(q0) {
 const oc = asOtherCo(q0); if (oc) return oc;
 const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
+const ld = typeof AKM !== 'undefined' && !AE.sumKind(AE.norm(q0), AE.slots(q0)) && AE.lead(AKM, AE.norm(q0)); if (ld) { const c = await asTopic(ld); if (c) { c.turn = true; return c; } }
 
 const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
 const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
