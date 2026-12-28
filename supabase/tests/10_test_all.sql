@@ -31247,6 +31247,7 @@ select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.c
 -- ===== 0402 END =====
 
 -- ===== 0403 START: the trial of ten companies, second round (company of 0399) =====
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
 insert into public.projects(company_id, no, name, billing, status) values (:'c399', 'P-403', 'مشروع 403', 'internal', 'active') returning id as p403 \gset
 insert into auth.users(id, email) values (md5('u403')::uuid, 'u403@test');
 insert into public.members(company_id, user_id, role, branches) values (:'c399', md5('u403')::uuid, 'accountant', array[:'bb399'::uuid]);
