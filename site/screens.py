@@ -225,6 +225,23 @@ def demo_new_screens(o, mx, cid):
     k['work'] = o.evaluate("""async () => { const c = S.cid, t = await db.rpc('deptwork_tasks', { p_company: c, p: { state: 'all' } }), l = await db.rpc('deptwork_people', { p_company: c, p: { q: '110' } }), r = await db.rpc('chat_dept_rooms', { p_company: c });
       return { tasks: t.rows.map(x => x.id), people: l.rows.map(x => x.id), rooms: r.map(x => x.channel).filter(Boolean) }; }""")
     if len(k['work']['tasks']) < 4 or len(k['work']['people']) < 7 or not k['work']['rooms']: sys.exit('demo: the department work is not all there: %s' % k['work'])
+    # 0394 to 0396: job descriptions with a next step, an opening offered to the employees, and applicants whose CVs are read by the page's own rules
+    # (all invented). What a supplier's earlier bills say is asked once for each supplier, so the bill form has its answer.
+    mx("""insert into public.job_grades(company_id, code, name, min_basic, max_basic) select '%(c)s', v.* from (values ('D1', 'أخصائي', 5000, 9000), ('D2', 'مشرف', 9000, 15000)) v(a, b, x, y) where not exists(select 1 from public.job_grades g where g.company_id = '%(c)s' and g.code = v.a);
+      insert into public.job_descriptions(company_id, title, title_en, department_id, grade_id) select '%(c)s', v.t, v.e, (select department_id from public.employees where company_id = '%(c)s' and emp_no = v.n), (select id from public.job_grades where company_id = '%(c)s' and code = v.g limit 1)
+        from (values ('أخصائي مبيعات', 'Sales Specialist', '1003', 'D1'), ('مشرف مبيعات', 'Sales Supervisor', '1003', 'D2'), ('محاسب', 'Accountant', '1102', 'D1'), ('رئيس حسابات', 'Chief Accountant', '1102', 'D2')) v(t, e, n, g) where not exists(select 1 from public.job_descriptions j where j.company_id = '%(c)s' and j.title = v.t);
+      update public.employees e set jd_id = j.id from public.job_descriptions j where e.company_id = '%(c)s' and j.company_id = e.company_id and j.title = case when e.emp_no = '1003' then 'أخصائي مبيعات' when e.emp_no in ('1102', '1103', '1104', '1105', '1106') then 'محاسب' end""".replace('%(c)s', cid))
+    k['help'] = run("""const jd = Object.fromEntries((await db.get('job_descriptions', { company_id: eq(c) })).map(j => [j.title, j.id])), e = Object.fromEntries((await db.get('employees', { company_id: eq(c) })).map(x => [x.emp_no, x]));
+      await rpc('career_save', { p_company: c, p_rows: [{ from_jd: jd['أخصائي مبيعات'], to_jd: jd['مشرف مبيعات'], min_months: 24, note: 'اجتياز دورة قيادة الفرق' }, { from_jd: jd['محاسب'], to_jd: jd['رئيس حسابات'], min_months: 24, note: '' }] });
+      await ins('job_openings', { company_id: c, title: 'مشرف مبيعات', title_en: 'Sales Supervisor', positions: 1, department_id: e['1003'].department_id, jd_id: jd['مشرف مبيعات'], description: 'الإشراف على فريق المبيعات في المعرض.', requirements: 'خبرة سنتين في المبيعات.', status: 'open', public: true, internal: true, internal_until: d(20), internal_only_until: d(6) });
+      const must = ['خدمة العملاء', 'Excel'], q = Object.assign(CVM.reqsFrom(''), { must, nice: ['CRM'], years: 1 });
+      await db.upd('job_openings', { id: eq(a.job) }, { cv_reqs: q });
+      for (const [n, en, ph, t] of [['لينا التجريبية', 'Lina Tajribiya', '0550000071', 'أخصائية خدمة العملاء. خبرة 4 سنوات في خدمة العملاء. إجادة Excel و CRM.'], ['مازن النموذجي', 'Mazen Namudhaji', '0550000072', 'موظف استقبال. خبرة سنتان في خدمة العملاء.'], ['وليد الافتراضي', 'Walid Iftiradi', '0550000073', 'سائق. رخصة نقل ثقيل.'], ['نورة المثالية', 'Noura Mithaliya', '0550000074', 'خدمة العملاء 3 سنوات و Excel متقدم.']]) {
+        const x = await ins('candidates', { company_id: c, opening_id: a.job, full_name: n, full_name_en: en, phone: ph, stage: 'applied', source: 'demo' });
+        await ins('candidate_files', { company_id: c, candidate_id: x.id, file_name: 'cv.pdf', mime: 'application/pdf', size: 9, data: 'JVBERi0xLjQK' });
+        const m = CVM.analyse(t, q); await db.upd('candidates', { id: eq(x.id) }, { cv_score: m.score, cv_match: Object.assign(m, { req: q }), cv_at: new Date(Date.now() + 1000).toISOString() }); }
+      const steps = await db.get('career_paths', { company_id: eq(c) }), runs = await db.get('payroll_runs', { company_id: eq(c), status: 'eq.draft' }), sups = await db.get('parties', { company_id: eq(c), kind: 'eq.supplier' });
+      return { steps: steps.map(x => x.id), emps: ['1003', '1102'].map(n => e[n].id), runs: runs.map(x => x.id), sups: sups.map(x => x.id) };""", k)
     return k
 
 with sync_playwright() as p:
@@ -379,6 +396,8 @@ with sync_playwright() as p:
         routes += ['#/recruit/' + dk['job'], '#/jobshare/' + dk['job']] + ids2 + ['#/trips/' + t for t in dk['trips']] + ['#/pr/' + dk['pr'][r] for r in ('r1', 'r2', 'r3', 'r4')] + ['#/trips?t=caps', '#/techboard?v=day', '#/content?v=list']
         routes += ['#/pr?t=' + t for t in ('cov', 'con', 'fol')] + ['#/fieldreps?t=' + t for t in ('plans', 'set')] + ['#/fieldreps?t=plans&e=' + e for e in (dk['gm'], dk['rep'])] + ['#/sanctions?t=' + t for t in ('parties', 'lists', 'log', 'hits&s=true', 'hits&s=false', 'hits&s=all', 'hits&s=open')]
         wk = dk['work']; routes += ['#/deptwork?t=in&s=' + x for x in ('all', 'reply')] + ['#/deptwork?t=tasks&s=waiting'] + ['#/deptwork?task=' + x for x in wk['tasks']] + ['#/deptwork/' + x for x in wk['people']] + ['#/mywork?p=' + x for x in ('week', 'quarter', 'year')] + ['#/chat?c=' + x for x in wk['rooms']]
+        hp = dk['help']; routes += ['#/hirehelp?o=' + dk['job'], '#/hirehelp?o=' + dk['job'] + '&do=meet'] + ['#/careerpaths/' + x for x in hp['steps']] + ['#/mypath/' + x for x in hp['emps']] + ['#/payhelp?run=' + x for x in hp['runs']]; new += ['#/jobsin', '#/mypath', '#/careerpaths', '#/payhelp', '#/hirehelp?o=' + dk['job']]
+        o.evaluate("async l => { for (const p of l) await db.rpc('bill_hint', { p_company: S.cid, p_party: p }); }", hp['sups'])
         rec = []
         for h in routes + new + ['#/home']:
             try:
