@@ -86,22 +86,24 @@ VIEWS['#/crmrules'] = async page => {
   const v = r || { assign_mode: 'off', reps: [], regions: {}, score_rules: [], hot_from: 60 }, me = ((S.session || {}).user || {}).id;
   const mgr = has('owner', 'admin') || (sset.rep_managers || []).includes(me), un = {}; ppl.forEach(p => un[p.id] = p.name);
   const srcs = typeof CRM_SRC !== 'undefined' ? CRM_SRC : {};
-  const ruleRow = x => `<tr><td><select data-rf>${Object.entries(S7V_F).map(([k, n]) => opt(k, tr(n), x.f)).join('')}</select></td><td><input data-rv value="${esc(x.v == null ? '' : x.v)}" style="width:140px" list="s7vsrc"></td><td><input data-rp type="number" min="-100" max="100" value="${esc(x.pts == null ? 10 : x.pts)}" style="width:80px"></td><td><button type="button" class="btn sm" data-rx>×</button></td></tr>`;
+  // the lead's source is picked by its name, never typed as a code
+  const valBox = (f, val) => f === 'source' && Object.keys(srcs).length ? `<select data-rv aria-label="${esc(tr('القيمة'))}" style="width:140px">${(val && !srcs[val] ? opt(val, val, val) : '') + Object.entries(srcs).map(([k, n]) => opt(k, tr(n), val)).join('')}</select>` : `<input data-rv aria-label="${esc(tr('القيمة'))}" value="${esc(val == null ? '' : val)}" style="width:140px">`;
+  const ruleRow = x => `<tr><td><select data-rf>${Object.entries(S7V_F).map(([k, n]) => opt(k, tr(n), x.f)).join('')}</select></td><td>${valBox(x.f, x.v)}</td><td><input data-rp type="number" min="-100" max="100" value="${esc(x.pts == null ? 10 : x.pts)}" style="width:80px"></td><td><button type="button" class="btn sm" data-rx>×</button></td></tr>`;
   const cityOf = id => Object.entries(v.regions || {}).filter(([, u]) => u === id).map(([c]) => c).join('، ');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تقييم العملاء المحتملين وتوزيعهم'))}</h1><div class="muted">${esc(tr('نقاط لكل محتمل بحسب قواعد المنشأة، وتوزيع آلي للمحتملين الجدد بلا مندوب (من نماذج الموقع والاستيراد والربط البرمجي) على المندوبين: بالتناوب أو بالمدينة أو للأقل حملا.'))}</div></div></div>
     <form class="card" id="s7vcr" novalidate><h2 style="margin-top:0">${esc(tr('التوزيع'))}</h2><div class="fg">${field('طريقة التوزيع', `<select name="mode">${[['off', 'بلا توزيع آلي'], ['round', 'بالتناوب'], ['region', 'بالمدينة (وإلا بالتناوب)'], ['load', 'للأقل فرصا مفتوحة']].map(([k, n]) => opt(k, tr(n), v.assign_mode)).join('')}</select>`)}
       <label class="row" style="gap:6px"><input type="checkbox" name="all" style="width:auto" ${v.assign_all ? 'checked' : ''}> ${esc(tr('وزّع أيضا ما يدخله غير المندوبين (استيراد مدير مثلا)'))}</label></div>
       <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('المندوب'))}</th><th>${esc(tr('يستلم'))}</th><th>${esc(tr('مدنه (مفصولة بفاصلة)'))}</th></tr></thead><tbody>${ppl.map(p => `<tr><td>${esc(uN(p.name))}</td><td><input type="checkbox" data-rep="${p.id}" style="width:auto" ${(v.reps || []).includes(p.id) ? 'checked' : ''}></td><td><input data-cities="${p.id}" value="${esc(cityOf(p.id))}" style="min-width:200px"></td></tr>`).join('')}</tbody></table></div>
-      <h2>${esc(tr('قواعد النقاط'))}</h2><datalist id="s7vsrc">${Object.keys(srcs).map(k => `<option value="${esc(k)}">${esc(tr(srcs[k]))}</option>`).join('')}</datalist>
+      <h2>${esc(tr('قواعد النقاط'))}</h2>
       <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الشرط'))}</th><th>${esc(tr('القيمة'))}</th><th>${esc(tr('النقاط'))}</th><th></th></tr></thead><tbody id="s7vrb">${(v.score_rules || []).map(ruleRow).join('')}</tbody></table></div>
       <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm" id="s7vra">+ ${esc(tr('قاعدة'))}</button>${field('محتمل ساخن من (نقطة)', inp('hot', v.hot_from, 'type="number" min="1" max="1000" style="width:90px"'))}</div>
-      <p class="small muted">${esc(tr('قيم المصدر: website, referral, call, social, exhibition, campaign, other.'))}</p>
       ${mgr ? `<div class="row" style="gap:8px"><button class="btn pri">${esc(tr('حفظ'))}</button><button type="button" class="btn" id="s7vrs">${esc(tr('إعادة التقييم وتوزيع غير المسندة'))}</button></div>` : `<p class="small muted">${esc(tr('يعدّل القواعد المالك أو المدير أو مدير المبيعات.'))}</p>`}<div id="s7vce"></div></form>
     <div class="card"><h2 style="margin-top:0">${esc(tr('أعلى المحتملين المفتوحين تقييما'))}</h2>${tbl([{ t: 'الفرصة', h: l => `<a href="#/crm/${l.id}" class="num">${esc(l.no)}</a> ${esc(uT(l.title))}` }, { t: 'الجهة', h: l => esc(uT(l.prospect) || '') },
       { t: 'التقييم', r: 1, h: l => `<span class="badge ${l.score >= (v.hot_from || 60) ? 'ok' : 'info'}">${l.score}</span>` }, { t: 'المندوب', h: l => esc(un[l.owner_id] || '—') + (l.assigned_how ? ` <span class="small muted">(${esc(tr('آليا'))})</span>` : '') }], leads, { empty: 'لا توجد فرص مقيّمة' })}</div>`;
   const rb = $('#s7vrb', page);
   $('#s7vra', page).onclick = () => rb.insertAdjacentHTML('beforeend', ruleRow({ f: 'source', v: 'website', pts: 10 }));
   rb.addEventListener('click', e => { if (e.target.matches('[data-rx]')) e.target.closest('tr').remove(); });
+  rb.addEventListener('change', e => { if (e.target.matches('[data-rf]')) $('[data-rv]', e.target.closest('tr')).parentElement.innerHTML = valBox(e.target.value, null); });
   if (!mgr) return;
   $('#s7vcr', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
     const reps = $$('[data-rep]', page).filter(x => x.checked).map(x => x.dataset.rep), regions = {};

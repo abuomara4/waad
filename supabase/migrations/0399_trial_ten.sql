@@ -101,3 +101,30 @@ notify pgrst, 'reload schema';
 -- 802 people. Asked once now.
 select pg_temp.p99('my_team', 'public.my_employee(p_company)', '(select public.my_employee(p_company))', 2);
 select pg_temp.p99('my_team', 'and public.is_member(p_company)', 'and (select public.is_member(p_company))');
+-- 4) Leaves carried over: one answer built at once instead of a list copied again for every person
+create or replace function public.leave_carry_report(p_company uuid, p_as_of date default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare d date := coalesce(p_as_of, public.riyadh_today());
+begin
+  if not coalesce((public.has_role(p_company, array['owner','admin','hr']) or public.fin_can(p_company, 'hr_emp')), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('emp', z.id, 'name', z.full_name, 'emp_no', z.emp_no, 'years', z.s,
+               'plan', (select jsonb_agg(jsonb_build_object('from', p.from_date, 'to', p.to_date, 'status', p.status) order by p.from_date) from public.leave_plans p
+                         where p.employee_id = z.id and p.status <> 'cancelled' and p.to_date >= d)) order by z.emp_no)
+      from (select x.id, x.full_name, x.emp_no, public.leave_carry_status(x.id, d) s from public.employees x
+             where x.company_id = p_company and x.hire_date <= d - 365 and (x.end_date is null or x.end_date >= d)
+               and (p_company IN (SELECT public.unscoped_cos()) OR coalesce((p_company, x.id) IN (SELECT s_.company_id, s_.employee_id FROM public.scoped_emps() s_), false)) offset 0) z
+     where jsonb_array_length(z.s) > 0), '[]'::jsonb);
+end $$;
+-- 5) Conflicting duties: only who holds some permission is asked about the eight pairs, not every plain employee
+select pg_temp.p99('sod_conflicts', 'from public.members m left join auth.users u on u.id = m.user_id left join public.employees e on e.id = m.employee_id',
+ 'from (select k.* from public.members k where k.company_id = p_company and (k.role in (''hr'', ''finance'') or cardinality(coalesce(k.extra_roles, ''{}'')) > 0 or exists(select 1 from public.member_perms x where x.company_id = p_company and x.user_id = k.user_id)
+        or exists(select 1 from public.finance_permissions f where f.company_id = p_company and f.role = k.role)) offset 0) m left join auth.users u on u.id = m.user_id left join public.employees e on e.id = m.employee_id');
+-- 6) Stock turnover: the moves are added up once for all items, not read again six times for every item
+select pg_temp.p99('stock_turnover', $o$           (select -sum(m.value) from mv m where m.item_id = i.id and m.date >= p_from and (m.source in ('sale','return') or (m.source = 'production' and m.qty < 0))) used,
+           (select -sum(m.qty) from mv m where m.item_id = i.id and m.date >= p_from and (m.source in ('sale','return') or (m.source = 'production' and m.qty < 0))) uq,
+           (select sum(m.value * (select count(*) from unnest(pts) d where d >= m.date)) / cardinality(pts) from mv m where m.item_id = i.id) av,
+           (select sum(m.qty) from mv m where m.item_id = i.id) oh, (select sum(m.value) from mv m where m.item_id = i.id) ov
+           from public.items i where i.company_id = p_company and i.type = 'stock' and exists(select 1 from mv m where m.item_id = i.id))$o$, $n$           g.used, g.uq, g.av, g.oh, g.ov
+           from public.items i join (select m.item_id, -sum(m.value) filter (where m.date >= p_from and (m.source in ('sale','return') or (m.source = 'production' and m.qty < 0))) used,
+                  -sum(m.qty) filter (where m.date >= p_from and (m.source in ('sale','return') or (m.source = 'production' and m.qty < 0))) uq,
+                  sum(m.value * (select count(*) from unnest(pts) d where d >= m.date)) / cardinality(pts) av, sum(m.qty) oh, sum(m.value) ov from mv m group by m.item_id) g on g.item_id = i.id
+           where i.company_id = p_company and i.type = 'stock')$n$);
