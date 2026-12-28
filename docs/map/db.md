@@ -214,6 +214,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0390_export_in_parts.sql**: export_places, export_starts
 - **0392_site_requests.sql**: site_requests
 - **0393_admin_console.sql**: platform_log
+- **0395_bill_hint_pay_helper.sql**: pay_help_marks
 
 ## Functions
 
@@ -553,3 +554,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0391_trial_small_fixes.sql**: gosi_base_for
 - **0392_site_requests.sql**: platform_site_request_set, site_request, site_request_sent, site_requests_due
 - **0393_admin_console.sql**: platform_act, platform_client, platform_log_cut, platform_log_keep, platform_log_list, platform_site_request_save, platform_site_request_steps, platform_site_requests
+- **0395_bill_hint_pay_helper.sql**: bill_hint, pay_help, pay_help_key, pay_help_mark, pay_help_rows, pay_help_sig

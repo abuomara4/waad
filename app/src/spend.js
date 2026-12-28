@@ -17,12 +17,13 @@ VIEWS['#/supinbox'] = async page => {
   bindRows(page, rows, async x => {
     const bills = x.status === 'approved' ? await db.get('purchase_bills', Object.assign({ company_id: 'eq.' + S.cid, status: 'eq.posted', order: 'date.desc', limit: 50, select: 'id,no,date,total,supplier_ref,party_id' }, x.party_id ? { party_id: 'eq.' + x.party_id } : {})) : [];
     const d = modal(tr('فاتورة مورد واردة'), `<p><b>${esc(pm[x.party_id] || x.supplier_name || '')}</b> · <span class="num">${esc(x.supplier_ref || '')}</span> · ${x.amount == null ? '' : money(x.amount)} <span class="badge ${SINB[x.status][1]}">${esc(tr(SINB[x.status][0]))}</span></p>
-      ${x.note ? `<p class="small">${esc(uN(x.note))}</p>` : ''}${x.review_note ? `<p class="small">${esc(tr('ملاحظة المراجعة'))}: ${esc(uN(x.review_note))}</p>` : ''}<div id="sifb"></div>
+      ${x.note ? `<p class="small">${esc(uN(x.note))}</p>` : ''}${x.review_note ? `<p class="small">${esc(tr('ملاحظة المراجعة'))}: ${esc(uN(x.review_note))}</p>` : ''}<div id="siph"></div><div id="sifb"></div>
       ${x.status === 'new' && reviewer ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="margin-top:8px"><button type="button" class="btn pri" id="siok">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="sino">${esc(tr('رفض'))}</button></div>` : ''}
-      ${x.status === 'approved' ? (bills.length ? field('اربطها بفاتورة الشراء المرحّلة', `<select name="bill">${bills.map(b => opt(b.id, b.no + ' · ' + fdate(b.date) + ' · ' + money(b.total) + (b.supplier_ref ? ' · ' + b.supplier_ref : ''))).join('')}</select>`) + `<button type="button" class="btn pri" id="silk" style="margin-top:8px">${esc(tr('ربط'))}</button>`
-        : `<p class="muted small">${esc(tr('سجّل فاتورة الشراء لهذا المورد من «فواتير المشتريات» ثم اربطها هنا.'))} <a href="#/purchases/new">${esc(tr('فاتورة شراء جديدة'))}</a></p>`) : ''}
+      ${x.status === 'approved' ? (bills.length ? field('اربطها بفاتورة الشراء المرحّلة', `<select name="bill">${bills.map(b => opt(b.id, b.no + ' · ' + fdate(b.date) + ' · ' + money(b.total) + (b.supplier_ref ? ' · ' + b.supplier_ref : ''))).join('')}</select>`) + `<div class="row" style="margin-top:8px"><button type="button" class="btn pri" id="silk">${esc(tr('ربط'))}</button><a class="btn" href="#/purchases/new?inbox=${x.id}" data-ia="dlgx">${esc(tr('فاتورة شراء جديدة'))}</a></div>`
+        : `<p class="muted small">${esc(tr('سجّل فاتورة الشراء لهذا المورد من «فواتير المشتريات» ثم اربطها هنا.'))} <a href="#/purchases/new?inbox=${x.id}" data-ia="dlgx">${esc(tr('فاتورة شراء جديدة'))}</a></p>`) : ''}
       ${x.bill_id ? `<p><a href="#/purchases/${x.bill_id}">${esc(tr('فتح فاتورة الشراء'))}</a></p>` : ''}`);
     fileBox($('#sifb', d), 'supplier_inbox_files', 'inbox_id', x.id).catch(() => {});
+    if (x.party_id && ['new', 'approved'].includes(x.status)) phInbox($('#siph', d), x.party_id, x.amount).catch(() => {});   // 0395
     if (x.receipt_key) db.rpc('receipt_seen', { p_company: S.cid, p_key: x.receipt_key }).then(n => { if (n > 1) $('#sifb', d).insertAdjacentHTML('beforebegin', `<div class="note">⚠️ ${esc(tr('هذه الفاتورة مقدّمة من قبل في المنشأة. تأكد أنها ليست مكررة.'))}</div>`); }).catch(() => {});
     const go = async (ok) => { try { await db.rpc('supplier_inbox_review', { p_id: x.id, p_ok: ok, p_note: d.querySelector('[name=rn]').value }); d.close(); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
     if ($('#siok', d)) $('#siok', d).onclick = () => go(true);
@@ -32,7 +33,7 @@ VIEWS['#/supinbox'] = async page => {
   $('#sinew', page).onclick = () => { let rz = null; const d = modal(tr('فاتورة مورد واردة'), `<div class="fg">${field('المورد', `<select name="p"><option value="">${esc(tr('مورد غير مسجّل'))}</option>${sup.map(p => opt(p.id, uN(p.name))).join('')}</select>`)}
       ${field('اسم المورد (إن لم يكن مسجّلا)', inp('pn', '', 'maxlength="120"'))}${field('رقم فاتورة المورد', inp('ref', '', 'maxlength="60"'))}${field('تاريخ الفاتورة', `<input type="date" name="d" value="${today()}">`)}
       ${field('المبلغ شامل الضريبة', inp('a', '', 'type="number" min="0" step="0.01"'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}
-      <div class="wide"><label>${esc(tr('ملف الفاتورة (PDF أو صورة)'))}</label><input type="file" name="files" id="sif" accept="application/pdf,image/*"></div></div>`, {
+      <div class="wide"><label>${esc(tr('ملف الفاتورة (PDF أو صورة)'))}</label><input type="file" name="files" id="sif" accept="application/pdf,image/*"></div><div class="wide" id="siph" aria-live="polite"></div></div>`, {
     onOk: async f => { if (!f.p && !(f.pn || '').trim()) throw new Error(tr('اختر المورد أو اكتب اسمه'));
       await saveWithFiles('inbox', Object.assign({ company_id: S.cid, party_id: f.p || null, supplier_name: f.p ? null : f.pn.trim(), supplier_ref: blank(f.ref), inv_date: f.d || null, amount: f.a === '' ? null : +f.a, note: blank(f.n) },
         rz ? { receipt_key: rz.key, vat_no: /^3[0-9]{13}3$/.test(rz.vat_no || '') ? rz.vat_no : null, vat: rz.tax == null ? null : rz.tax } : {}), $('#sif').files);
@@ -40,7 +41,8 @@ VIEWS['#/supinbox'] = async page => {
     // a photographed invoice picks the supplier by its VAT number (or writes its name), the date and the total (0160)
     if (typeof receiptReader === 'function') receiptReader($('#sif', d), z => { rz = z; const sp = sup.find(p => p.vat_no && p.vat_no === z.vat_no);
       if (sp) d.querySelector('[name=p]').value = sp.id; else { d.querySelector('[name=p]').value = ''; d.querySelector('[name=pn]').value = z.seller || ''; }
-      if (z.date) d.querySelector('[name=d]').value = z.date; if (z.total != null) d.querySelector('[name=a]').value = z.total; if (z.ref) d.querySelector('[name=ref]').value = z.ref; }); };
+      if (z.date) d.querySelector('[name=d]').value = z.date; if (z.total != null) d.querySelector('[name=a]').value = z.total; if (z.ref) d.querySelector('[name=ref]').value = z.ref; hint(); });
+    const hint = () => { phInbox($('#siph', d), d.querySelector('[name=p]').value, d.querySelector('[name=a]').value).catch(() => {}); }; ['[name=p]', '[name=a]'].forEach(s => d.querySelector(s).addEventListener('change', hint)); };
 };
 
 /* ---------- «لوحة الإنفاق»: where the money goes ---------- */

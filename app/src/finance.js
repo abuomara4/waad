@@ -329,6 +329,7 @@ async function docForm(page, key) {
   if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
   draw(); syncParty();
   docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
+  if (key === 'purchases') phBill(page, { lines, draw, calc, accs: expAcc, party: partyNow, total: () => sarTot }).catch(() => {});   // 0395: what this supplier's earlier bills suggest
   $('#df', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     if (credit && credit.credit_limit != null) {
