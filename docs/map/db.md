@@ -215,6 +215,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0392_site_requests.sql**: site_requests
 - **0393_admin_console.sql**: platform_log
 - **0395_bill_hint_pay_helper.sql**: pay_help_marks
+- **0400_site_funnel.sql**: site_funnel
 
 ## Functions
 
@@ -265,7 +266,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0057_marketing.sql**: campaign_guard, crm_lead_campaign_guard
 - **0058_projects.sql**: project_child_guard, project_guard, project_summary, require_proj
 - **0059_demo_data.sql**: demo_clear, demo_seed
-- **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content, site_hit
+- **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content
 - **0063_admin_team.sql**: admin_email
 - **0068_approval_and_duration.sql**: company_sub_init
 - **0069_admin_billing.sql**: platform_delete_note, platform_guard, platform_plans_list
@@ -558,3 +559,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0395_bill_hint_pay_helper.sql**: bill_hint, pay_help, pay_help_key, pay_help_mark, pay_help_rows, pay_help_sig
 - **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free
 - **0397_vat_settlement.sql**: vat_settlements
+- **0400_site_funnel.sql**: platform_site_funnel, site_funnel_hit, site_hit, site_page_ok

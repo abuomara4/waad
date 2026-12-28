@@ -333,6 +333,20 @@ with sync_playwright() as pw:
         g.fill('#rq [name=name]', 'سعد التجربة'); g.click('#rq [name=phone]'); g.keyboard.type('٠٥٠١١١٢٣٩٢'); g.fill('#rq [name=email]', 'a@b.example'); g.fill('#rq [name=company]', 'شركة'); g.select_option('#rq [name=size]', '151-500'); g.check('#rq [value=hr]'); g.click('#rqs')
         until(g, "() => !document.getElementById('rqd').hidden", ms=5000)
         ok(sent[-1]['phone'] == '0501112392' and sent[-1]['kind'] == 'trial' and sent[-1]['needs'] == ['hr'] and word in g.inner_text('#rqd') and g.is_visible('#rqt'), 'request form (%s): sent once with the mobile as 05XXXXXXXX, then the thank-you' % (lc or 'ar'))
+    # its steps are counted once a visit, with the page it was opened from, and nothing of what was typed goes with them (0400)
+    fc = b.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900}); steps = []
+    def fq(r):
+        u = r.request.url
+        if u.startswith('https://site.test/'):
+            f = os.path.join(SITE, u.split('site.test/')[1].split('?')[0].split('#')[0] or 'index.html'); return r.fulfill(path=f) if os.path.isfile(f) else r.fulfill(status=404, body='')
+        if 'rpc/site_' not in u: return r.abort()
+        if r.request.method == 'POST' and 'site_funnel_hit' in u: steps.append(json.loads(r.request.post_data))
+        r.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'})
+    fc.route(re.compile(r'^https?://'), fq); g4 = fc.new_page(); g4.goto('https://site.test/pricing.html'); n0 = len(steps); g4.locator('main a[href="request.html?t=trial"]:visible').first.click(); g4.wait_for_url('**/request.html?t=trial'); until(g4, "() => !!window.WAAD_STEP")
+    g4.fill('#rq [name=name]', 'سعد التجربة'); g4.fill('#rq [name=phone]', '0501112392'); g4.fill('#rq [name=email]', 'a@b.example'); g4.fill('#rq [name=company]', 'شركة'); g4.select_option('#rq [name=size]', '151-500')
+    g4.reload(); until(g4, "() => !!window.WAAD_STEP"); g4.fill('#rq [name=name]', 'سعد التجربة'); g4.fill('#rq [name=phone]', '0501112392'); g4.fill('#rq [name=email]', 'a@b.example'); g4.fill('#rq [name=company]', 'شركة'); g4.select_option('#rq [name=size]', '151-500'); g4.click('#rqs')
+    until(g4, "() => !document.getElementById('rqd').hidden", ms=5000); g4.wait_for_timeout(200)
+    ok(n0 == 0 and steps == [{'p_step': k, 'p_page': 'pricing', 'p_source': 'direct'} for k in ('opened', 'started', 'sent')], 'request form: opened, begun and sent are counted once a visit with the page they came from, and nothing typed goes along %s' % steps[:4])
     g.goto('file://' + os.path.join(SITE, 'tools.html')); g.fill('#teos input[name=wage]', ''); g.click('#teos input[name=wage]'); g.keyboard.type('٥٢٠٠'); ok(g.input_value('#teos input[name=wage]') == '5200', 'website: Arabic digits typed in a calculator are written once')
     # the greeting (0392): Rasheed's chat opens by itself, he writes the welcome, never over the headline; a question goes to him; closed, it stays away
     gc = b.new_context(locale='ar-SA', viewport={'width': 1440, 'height': 800}); gc.route(re.compile(r'^https?://'), lambda r: r.abort()); g = gc.new_page()

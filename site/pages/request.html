@@ -71,7 +71,7 @@
   var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
   var np=function(v){var t=DG(v).replace(/[^0-9]/g,'').replace(/^(00)?966/,'').replace(/^0+/,'');return /^5[0-9]{8}$/.test(t)?'0'+t:DG(v)};
   f.phone.addEventListener('change',function(){f.phone.value=np(f.phone.value)});
-  f.addEventListener('input',function(e){e.target.removeAttribute('aria-invalid')});
+  f.addEventListener('input',function(e){e.target.removeAttribute('aria-invalid');if(window.WAAD_STEP)WAAD_STEP('started')});
   f.addEventListener('submit',function(e){
     e.preventDefault();if(f.hp.value)return;
     if(f.name.value.trim().length<3)return err(T('اكتب اسمك الكامل.','Write your full name.'),f.name);
@@ -84,7 +84,7 @@
       needs:[].slice.call(f.querySelectorAll('[name=needs]:checked')).map(function(x){return x.value})};
     fetch('__SB_URL__/rest/v1/rpc/site_request',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p:p})})
     .then(function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(SM[j.message]?SM[j.message]():'')})})
-    .then(function(){f.hidden=true;var d=document.getElementById('rqd');d.hidden=false;document.getElementById('rqt').hidden=kd!=='trial';d.focus();d.scrollIntoView({block:'center'});try{localStorage.setItem('waad.greet','done')}catch(x){}})
+    .then(function(){if(window.WAAD_STEP){WAAD_STEP('started');WAAD_STEP('sent')}f.hidden=true;var d=document.getElementById('rqd');d.hidden=false;document.getElementById('rqt').hidden=kd!=='trial';d.focus();d.scrollIntoView({block:'center'});try{localStorage.setItem('waad.greet','done')}catch(x){}})
     .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
     .then(function(){b.disabled=false});
   });
