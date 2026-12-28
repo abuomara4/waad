@@ -30526,6 +30526,51 @@ select t.ok(not exists(select 1 from public.export_starts where company_id = :'x
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0390 END =====
 
+-- ================= THE ADMIN SITE: THE TEAM'S LOG, THE SALES PATH, ONE CLIENT PAGE (0393) =================
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select username as adm393 from public.platform_team() where is_me \gset
+\set sv 'select public.platform_site_request_save(''' :r392 ''', '
+select t.err(:'sv' || $$'{"status":"demo"}')$$, 'موعد العرض', 'sales path (0393): a demo needs its appointment');
+select t.err(:'sv' || $$'{"status":"quoted"}')$$, 'قيمة عرض', 'sales path (0393): a quote needs its amount');
+select t.err(:'sv' || $$'{"status":"lost"}')$$, 'سبب', 'sales path (0393): a lost request needs its reason');
+select t.err(:'sv' || $$'{"status":"contacted","assigned":"nobody393"}')$$, 'فريق وعد', 'sales path (0393): only a member of the team follows a request');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'demo', 'demo_at', '2027-01-04T10:30', 'assigned', :'adm393', 'next_step', 'إرسال عرض السعر', 'next_on', '2027-01-05'));
+select t.ok((select status = 'demo' and demo_at = '2027-01-04 07:30+00' and assigned = :'adm393' and next_on = '2027-01-05' and next_step = 'إرسال عرض السعر' from public.platform_site_requests(null) where id = :'r392'),
+  'sales path (0393): the appointment is kept in Riyadh time with who follows it and the next step');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'quoted', 'quote_amount', '48000', 'assigned', :'adm393', 'next_on', '2027-01-09'));
+select t.ok((select quote_amount = 48000 and quote_on = public.riyadh_today() from public.platform_site_requests('quoted') where id = :'r392'), 'sales path (0393): the quote is dated the day it was sent');
+select public.platform_site_request_save(:'r392', jsonb_build_object('status', 'won', 'quote_amount', '48000', 'became', :'cid', 'next_on', '2027-01-09'));
+select t.ok((select became_company = :'cid' and became_name is not null and next_on is null from public.platform_site_requests('won') where id = :'r392'), 'sales path (0393): an agreed request points to its company and has nothing left to follow');
+select t.ok((select jsonb_array_length(x) = 4 and x->0->'ch'->'status' = '["quoted", "won"]' and x->0->>'by' = :'adm393' from (select public.platform_site_request_steps(:'r392') x) z), 'sales path (0393): every step is kept with who made it, newest first');
+select t.ok((select x->'request'->>'id' = :'r392' and (x->'request'->>'linked')::boolean and jsonb_typeof(x->'health') = 'object' and jsonb_typeof(x->'tickets') = 'array' and jsonb_typeof(x->'touches') = 'array' and jsonb_typeof(x->'log') = 'array'
+  from (select public.platform_client(:'cid') x) z), 'client page (0393): where the client came from, its health, requests, calls and the team''s actions in one answer');
+select max((x->>'id')::bigint) as l393 from jsonb_array_elements(public.platform_log_list()) x \gset
+select public.platform_storage_extra_set(:'cid', 50);
+select t.ok((select count(*) = 1 and bool_and(x->>'area' = 'company_subscriptions' and x->>'act' = 'edit' and x->>'co' = :'cid' and x->>'by_name' = :'adm393' and x->'ch'->'extra_storage_gb'->>1 = '50' and not x ? 'by_user') from jsonb_array_elements(public.platform_log_list()) x where (x->>'id')::bigint > :l393),
+  'team log (0393): extra space given to a company is one line with who, which company and what changed');
+select t.ok(jsonb_array_length(public.platform_log_list(jsonb_build_object('area', 'company_subscriptions', 'q', :'adm393', 'from', public.riyadh_today()))) >= 1
+  and jsonb_array_length(public.platform_log_list('{"by":"nobody393"}')) = 0 and jsonb_array_length(public.platform_log_list('{"to":"2020-01-01"}')) = 0, 'team log (0393): found by person, place, words and day');
+select public.platform_storage_extra_set(:'cid', 0);
+reset role;
+select t.err($$update public.platform_log set by_name = 'x' where id = $$ || :l393, 'لا يُعدَّل', 'team log (0393): nobody edits a line, the database owner included');
+select t.err($$delete from public.platform_log where id = $$ || :l393, 'لا يُعدَّل', 'team log (0393): nor deletes one');
+select t.ok(not exists(select 1 from public.platform_log, jsonb_object_keys(ch) k where k ~ '(password|secret|token|_pk)'), 'team log (0393): no key or password is ever written');
+select count(*) as n393 from public.platform_log \gset
+update public.platform_settings set tr_company_pct = tr_company_pct where true;
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false);
+update public.company_subscriptions set note = coalesce(note, '') || ' ' where company_id = :'cid';
+select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393): the jobs, and a save that changes nothing, write no line');
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.support_open(:'cid', 'question', 'سؤال 393', 'نص السؤال هنا', null);
+select t.err($$select public.platform_log_list()$$, '42501|الصلاحية', 'team log (0393): a customer''s owner cannot read it');
+select t.err($$select public.platform_client('$$ || :'cid' || $$')$$, '42501|غير مصرح', 'client page (0393): nor open a client page');
+select t.err(:'sv' || $$'{"status":"won"}')$$, '42501|الصلاحية', 'sales path (0393): nor move a request');
+select t.err($$select * from public.platform_log$$, 'permission denied', 'team log (0393): the table is closed');
+reset role;
+select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393): a customer''s own action is not the team''s');
+select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)', 'execute') and not has_function_privilege('anon', 'public.platform_client(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_request_save(uuid,jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.platform_site_request_steps(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_requests(text)', 'execute'), 'admin site (0393): no anonymous access');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
