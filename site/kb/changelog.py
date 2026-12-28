@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
+  ('السرعة في المنشآت الكبيرة (0398، 0399): التقارير السنوية وسجل التغييرات وفتح النظام وترحيل الإجازات والأثر الرجعي واستيراد البصمات ودوران المخزون أسرع بكثير، والأرقام نفسها',
+   'Speed in big companies (0398, 0399): the year reports, the change log, opening the system, leave carried over, retroactive pay, punch import and stock turnover are much faster, with the same figures'),
+  ('إصلاحات من تجربة عشر شركات (0399): مقارنة الفروع تعرض المبيعات والمرتجعات والصافي كلها قبل الضريبة، وشاشة الدفعات المستحقة تعمل مهما كثرت الفواتير، ونتائج الاستبيانات تفتح لمدير القسم',
+   'Fixes from a trial of ten companies (0399): the branch comparison shows sales, returns and net all before VAT, payments due opens however many bills there are, and survey results open for a department manager'),
+  ('رشيد يجيب عن 53 موضوعا إضافيا في نظام العمل وشاشات النظام، ومنها صرف الغرامات وصلاحيات المفتش وعقد التدريب وبيع المنشأة، بنص المادة ورقمها',
+   'Rasheed answers 53 more topics of the Labor Law and the system\'s screens, among them where fines go, the inspector\'s powers, training contracts and the sale of a company, with the article and its number'),
   ('رقم «ضريبة القيمة المضافة المستحقة» في لوحة التحكم (0397): قيد سداد ضريبة الربع السابق لا يُنقص ضريبة الربع الجاري، فيطابق الرقم إقرار الضريبة. الإقرار نفسه كان صحيحا',
    'The VAT due on the dashboard (0397): the entry that pays the last quarter\'s VAT no longer lowers the running quarter, so the figure matches the VAT return. The return itself was always right'),
   ('«المبيعات حسب الفرع» في لوحة التحكم بدون ضريبة، فمجموع الفروع يساوي الإيرادات المكتوبة فوقه',

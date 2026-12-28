@@ -445,7 +445,7 @@ video{-webkit-touch-callout:none}
   var DG=function(v){return window.NUMX?NUMX.digits(v):String(v||'')};
   var np=function(v){var t=DG(v).replace(/[^0-9]/g,'').replace(/^(00)?966/,'').replace(/^0+/,'');return /^5[0-9]{8}$/.test(t)?'0'+t:DG(v)};
   f.phone.addEventListener('change',function(){f.phone.value=np(f.phone.value)});
-  f.addEventListener('input',function(e){e.target.removeAttribute('aria-invalid')});
+  f.addEventListener('input',function(e){e.target.removeAttribute('aria-invalid');if(window.WAAD_STEP)WAAD_STEP('started')});
   f.addEventListener('submit',function(e){
     e.preventDefault();if(f.hp.value)return;
     if(f.name.value.trim().length<3)return err(T('اكتب اسمك الكامل.','Write your full name.'),f.name);
@@ -458,7 +458,7 @@ video{-webkit-touch-callout:none}
       needs:[].slice.call(f.querySelectorAll('[name=needs]:checked')).map(function(x){return x.value})};
     fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/site_request',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p})})
     .then(function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(SM[j.message]?SM[j.message]():'')})})
-    .then(function(){f.hidden=true;var d=document.getElementById('rqd');d.hidden=false;document.getElementById('rqt').hidden=kd!=='trial';d.focus();d.scrollIntoView({block:'center'});try{localStorage.setItem('waad.greet','done')}catch(x){}})
+    .then(function(){if(window.WAAD_STEP){WAAD_STEP('started');WAAD_STEP('sent')}f.hidden=true;var d=document.getElementById('rqd');d.hidden=false;document.getElementById('rqt').hidden=kd!=='trial';d.focus();d.scrollIntoView({block:'center'});try{localStorage.setItem('waad.greet','done')}catch(x){}})
     .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
     .then(function(){b.disabled=false});
   });
@@ -549,9 +549,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(first)ss('waad.vsrc',src);
     var w=Math.min(screen.width,screen.height),coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
     var dev=coarse&&w<600?'mobile':coarse?'tablet':'desktop';
-    var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.lang==='en'?'en':'ar',p_kind:k},ka).catch(function(){})};
+    var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.getAttribute('data-xl')||(d.lang==='en'?'en':'ar'),p_kind:k},ka).catch(function(){})};
     hit(first?'visit':'view');
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="request.html"],a[href*="start=signup"]');if(a)hit('cta',true)});
+    // the request form: opened, begun, sent, each once a visit, with the page of ours it was opened from (daily totals, as above)
+    if(page==='request'){
+      var fp='other';try{var ru=new URL(document.referrer);if(ru.host===location.host){fp=ru.pathname.split('/').pop().replace(/\.html$/,'')||'home';fp=fp==='index'?'home':/^blog-/.test(fp)?'knowledge':/^industry-/.test(fp)?'industry':fp}}catch(e){}
+      if(ss('waad.rqp'))fp=ss('waad.rqp');else ss('waad.rqp',fp);
+      window.WAAD_STEP=function(s){if(ss('waad.rq.'+s))return;ss('waad.rq.'+s,'1');rpc('site_funnel_hit',{p_step:s,p_page:fp,p_source:src},true).catch(function(){})};
+      window.WAAD_STEP('opened');
+    }
   }
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};
