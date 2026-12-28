@@ -196,6 +196,7 @@ create or replace trigger zz_internal_move after update of status on public.requ
 create or replace function public.internal_move(p_cand uuid, p_from date, p_payload jsonb) returns uuid language plpgsql security definer set search_path = public as $$
 declare c public.candidates; rid uuid;
 begin
+  perform public.rec_scope_need('candidates', p_cand);   -- as the other functions of a candidate (0372)
   select * into c from public.candidates where id = p_cand for update;
   if c.id is null or not coalesce(public.has_role(c.company_id, array['owner','admin','hr']), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if c.internal_emp is null then raise exception 'هذا المرشح ليس موظفا حاليا'; end if;
