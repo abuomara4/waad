@@ -133,6 +133,7 @@ jobs:
           node app/tests/rasheed_test.js
           node app/tests/words_test.js
           node app/tests/acctpure_test.js
+          node app/tests/dbparts_test.js   # a long list of ids is asked for in parts
           node app/tests/deptwork_test.js
           node app/tests/num_test.js
           node app/tests/doc_test.js
