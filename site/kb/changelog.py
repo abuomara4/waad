@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('27 ديسمبر 2026', '27 December 2026', [
+  ('الصفحة الرئيسية للموقع بصور حقيقية من النظام: تبويب لكل مسؤول، وقسم للحوكمة وحدود الاعتماد وسجل التغييرات',
+   'The home page now shows real screens of the system: a tab for each leader, and governance with approval limits and the change log'),
   ('باقة «مؤسسات» صارت بعرض سعر حسب عدد الموظفين والشركات وما تحتاجه، والرد خلال يوم عمل',
    'The Enterprise plan is now by quote, for your headcount, companies and needs, answered within one business day'),
   ('زر واحد في كل الموقع لطلب العرض: «اطلب عرضا توضيحيا»',

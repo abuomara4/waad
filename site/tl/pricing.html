@@ -267,6 +267,14 @@ a.card.mini{display:block;padding:24px;background:var(--card);border:1px solid v
 .fcard .fic{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f6efe1;color:var(--gold);margin-bottom:14px}
 .grid .card:hover{border-color:var(--gold2);box-shadow:0 10px 28px rgba(20,32,57,.10);transform:translateY(-2px)}
 @media(max-width:900px){.steps{grid-template-columns:1fr}}
+/* the home page: tabs by who reads, and wide pictures of the system beside one line (28 Dec 2026) */
+.mtabs.rl{grid-template-columns:1fr;gap:20px}.rl .mtl{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;overflow:visible}.rl .mt{width:auto;padding:11px 22px;border-radius:999px;border-color:var(--line);background:#fff}.rl .mt[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.rl .mps{padding:0;background:none;color:inherit;min-height:0}.rl .mp{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:40px;align-items:center}.rl .mp[hidden]{display:none}
+.sysp{background:linear-gradient(140deg,#e9edf5,#dfe5f0);border-radius:22px;padding:22px 22px 0;overflow:hidden}.sysp img{display:block;width:100%;height:auto;border-radius:12px 12px 0 0;box-shadow:0 18px 50px -18px rgba(20,32,57,.45)}
+.sysn{color:var(--muted);font-size:13.5px;margin:26px 0 0}.mx h3{font-size:30px;line-height:1.35;margin:0 0 10px;color:var(--ink)}.mx p{color:var(--muted);font-size:18px;margin:0}.mx ul,.rl .mp ul{list-style:none;margin:22px 0 0;padding:0;display:block}.rl .mp li{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 0;color:var(--ink);font-size:16.5px}
+.rw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:56px}.rw:first-of-type{margin-top:0}.rw:nth-of-type(odd) .sysp{order:2}.rw:nth-of-type(odd){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.rw.ph .sysp{height:460px;padding-top:34px}.rw.ph .sysp img{width:min(300px,80%);margin:auto;border-radius:30px 30px 0 0;border:8px solid #142039;border-bottom:0}
+@media(max-width:900px){.rl .mp,.rw,.rw:nth-of-type(odd){grid-template-columns:1fr;gap:22px}.rw{margin-top:44px}.rw:nth-of-type(odd) .sysp{order:0}.rl .mtl{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.rl .mt{padding:10px 16px;flex:none}.sysp{padding:14px 14px 0;border-radius:16px}.mx h3{font-size:24px}.mx p{font-size:17px}.rw.ph .sysp{height:400px}}
 @media(prefers-reduced-motion:reduce){.grid .card:hover{transform:none}}
 .step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;position:relative}
 .step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;margin-bottom:12px}
@@ -419,7 +427,7 @@ video{-webkit-touch-callout:none}
           <li><b><span class="ar">مسارات اعتماد متقدمة: حسب الفرع والمبلغ، مع التصعيد والمدير المباشر</span><span class="en" lang="tl">Advanced na approval route: ayon sa branch at halaga, may escalation at direktang manager</span></b></li>
           <li><b><span class="ar">مجلس الإدارة ولجانه: الأعضاء والاجتماعات والمحاضر والقرارات والتصويت الإلكتروني</span><span class="en" lang="tl">Ang board at mga komite nito: mga miyembro, pulong, katitikan, resolusyon at e-voting</span></b></li>
           <li><b><span class="ar">الفروع، وتقارير الإدارة بالإيميل، والتقرير التفاعلي والتنبؤات</span><span class="en" lang="tl">Mga branch, management report sa email, interactive na report at forecast</span></b></li>
-          <li><b><span class="ar">الربط البرمجي (API) والإشعارات الآلية</span><span class="en" lang="tl">API at awtomatikong notification (webhook)</span></b></li>
+          <li><b><span class="ar">الربط البرمجي (API) والإشعارات الآلية</span><span class="en" lang="tl">API at mga webhook</span></b></li>
           <li><span class="ar">مساحة ملفات 200 جيجابايت</span><span class="en" lang="tl">200 GB na espasyo para sa file</span></li>
         </ul>
         <a class="btn gold" href="request.html?t=trial"><span class="ar">اطلب تجربة</span><span class="en" lang="tl">Humiling ng trial</span></a>
