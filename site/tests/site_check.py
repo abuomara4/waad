@@ -344,7 +344,7 @@ with sync_playwright() as pw:
     g.evaluate("localStorage.removeItem('waad.greet')"); g.reload(); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
     g.evaluate("localStorage.setItem('waad.greet', Date.now() - 31 * 6e4)"); g.reload(); g.wait_for_timeout(900); ok(g.is_visible('#greet'), 'greeting: back on the next visit, half an hour later')
     g.evaluate("localStorage.setItem('waad.greet', 'done')"); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: never again after a request')
-    ok(all('اطلب عرضا<' not in open(os.path.join(SITE, f), encoding='utf8').read() for f in ('index.html', 'modules.html', 'about.html', 'one-system.html')) and g.locator('.hph a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 1 and g.locator('header a[href="request.html"], .band').count() == 0, 'website: one wording for the demo button')
+    ok(all('اطلب عرضا<' not in open(os.path.join(SITE, f), encoding='utf8').read() for f in ('index.html', 'modules.html', 'about.html', 'one-system.html')) and g.locator('.hph a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 1 and g.locator('header a[href="request.html"]:visible').count() == 1 and g.locator('header a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 2 and g.locator('.band').count() == 0, 'website: one wording for the demo button, in the top bar too')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
