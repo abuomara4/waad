@@ -251,9 +251,9 @@ async function anView(page) {
    with its numbers and charts for a chosen period — the detailed tables stay in «التحليلات» ----- */
 const DASH_P = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['l12', 'آخر 12 شهرا']];
 async function dashExec(s, d, from, to) {
-  const br = S.nBranches > 1 ? (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => n0(r.sales) > 0) : [];
+  const br = S.nBranches > 1 ? (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => n0(r.revenue) > 0) : [];   // the books' revenue without VAT, so the ring adds up to the figure above it
   const cu = ((d.sales || {}).customers || []).filter(c => n0(c.total) > 0), ex = ((d.finance || {}).expense_accounts || []).filter(a => n0(a.amount) > 0);
-  if (br.length > 1) s.charts.push({ t: 'المبيعات حسب الفرع', h: br.map(r => ({ label: r.branch_id ? anNm(r) : tr('بلا فرع'), v: r.sales })), f: 'money', donut: 1 });
+  if (br.length > 1) s.charts.push({ t: 'المبيعات حسب الفرع', h: br.map(r => ({ label: r.branch_id ? anNm(r) : tr('بلا فرع'), v: r.revenue })), f: 'money', donut: 1 });
   else if (cu.length > 1) s.charts.push({ t: 'أكبر العملاء', h: cu.slice(0, 5).map(c => ({ label: anNm(c), v: c.total, href: '#/sales?' + anQ(d, { party: c.id }) })), f: 'money' });
   if (ex.length > 1) s.charts.push({ t: 'أكبر المصروفات', h: ex.slice(0, 6).map(a => ({ label: anNm(a), v: a.amount, href: '#/reports?' + anQ(d, { r: 'ledger', code: a.code }) })), f: 'money' });
 }
@@ -335,7 +335,7 @@ async function dashBranches(box, title) {
         { t: 'المحصّل', r: 1, h: r => money(r.collected) }, { t: 'المشتريات', r: 1, h: r => money(r.purchases) }, { t: 'الرواتب', r: 1, h: r => money(r.payroll) }, { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.headcount}</span>` },
         { t: 'الإيرادات', r: 1, h: r => money(r.revenue) }, { t: 'المصروفات', r: 1, h: r => money(r.expense) }, { t: 'صافي الربح', r: 1, h: r => `<b class="${n0(r.profit) < 0 ? 'bad' : ''}">${money(r.profit)}</b>` }], rows, {})}
         ${old.length ? `<p class="note small" data-bold>${esc(tr('فواتير سابقة خرجت بضاعتها من مستودع فرع وسُجلت بلا فرع، فهي في سطر «بلا فرع»'))}: ${old.map(x => { const b = rows.find(r => r.branch_id === x.branch_id); return `<span data-nt>${esc(b ? nm(b) : '')}</span> <span class="num">${x.n}</span> · ${money(x.total)}`; }).join('، ')}</p>` : ''}
-        <p class="muted small">${esc(tr('الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع؛ المبيعات والمشتريات والرواتب من مستندات الفرع وموظفيه.'))}</p></div>`
+        <p class="muted small">${esc(tr('الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع؛ المبيعات والمشتريات من مستندات الفرع شاملة الضريبة؛ الرواتب من مسيرات موظفيه.'))}</p></div>`
       : `<div class="note">${esc(tr('لا توجد فروع بعد.'))} <a href="#/branches">${esc(tr('إدارة الفروع'))}</a></div>`}`;
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashBranches(box, title).catch(() => {}); };
 }

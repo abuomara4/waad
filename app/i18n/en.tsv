@@ -6484,7 +6484,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الإيرادات والمصروفات شهريا	Monthly revenue and expenses
 الإيرادات والمصروفات شهرياً	Monthly revenue and expenses
 الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع	Revenue, expenses and profit come from entries charged to the branch's cost centre
-الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع؛ المبيعات والمشتريات والرواتب من مستندات الفرع وموظفيه.	Revenue, expenses and profit come from entries charged to the branch's cost centre; sales, purchases and payroll from the branch's documents and staff.
+الإيرادات والمصروفات والربح من القيود المحمّلة على مركز تكلفة الفرع؛ المبيعات والمشتريات من مستندات الفرع شاملة الضريبة؛ الرواتب من مسيرات موظفيه.	Revenue, expenses and profit come from entries charged to the branch's cost centre; sales and purchases from the branch's documents, VAT included, and payroll from its staff's payroll runs.
 الإيصال أو الفاتورة	Receipt or invoice
 الإيضاحات	Notes
 الإيميل المجدول يحمل رابط التقرير فقط	The scheduled e-mail carries only a link to the report
@@ -8550,6 +8550,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الرواتب من الإيرادات	Payroll to revenue
 الرواتب من الإيرادات وغيرها	payroll to revenue and others
 الرواتب من المسيرات المعتمدة في الفترة	Pay comes from the payroll runs approved in the period
+الرواتب من مسيرات موظفيه	payroll comes from its staff's payroll runs
 الرواتب والأجور	Salaries and wages
 الرواتب والبدلات	Pay and allowances
 الرواتب والبدلات لا تُعدَّل من هنا	Wages and allowances are not changed here
@@ -10369,6 +10370,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المبيعات والربح حسب الفرع	Sales and profit by branch
 المبيعات والطلب	Sales and demand
 المبيعات والعملاء	Sales and customers
+المبيعات والمشتريات من مستندات الفرع شاملة الضريبة	sales and purchases come from the branch's documents, VAT included
 المبيعات والمشتريات والرواتب من مستندات الفرع وموظفيه	sales, purchases and payroll from the branch's documents and staff
 المبيعات وعدد الفواتير ومتوسطها والمرتجعات لكل فرع	Sales, number of invoices, their average and returns per branch
 المبيّنة في الجدول	listed in the table

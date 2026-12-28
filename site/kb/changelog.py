@@ -5,8 +5,10 @@ RELEASES = [
  ('28 ديسمبر 2026', '28 December 2026', [
   ('رقم «ضريبة القيمة المضافة المستحقة» في لوحة التحكم (0397): قيد سداد ضريبة الربع السابق لا يُنقص ضريبة الربع الجاري، فيطابق الرقم إقرار الضريبة. الإقرار نفسه كان صحيحا',
    'The VAT due on the dashboard (0397): the entry that pays the last quarter\'s VAT no longer lowers the running quarter, so the figure matches the VAT return. The return itself was always right'),
-  ('النسخة التجريبية صارت سنة كاملة: 52 موظفا في أربعة فروع، ومبيعات ومشتريات ورواتب وحضور 12 شهرا، وكل الأسماء والأرقام مخترعة',
-   'The demo now holds a whole year: 52 people in four branches, with twelve months of sales, purchases, payroll and attendance. Every name and figure is invented'),
+  ('«المبيعات حسب الفرع» في لوحة التحكم بدون ضريبة، فمجموع الفروع يساوي الإيرادات المكتوبة فوقه',
+   '“Sales by branch” on the dashboard is without VAT, so the branches add up to the revenue shown above it'),
+  ('النسخة التجريبية صارت سنة كاملة: 260 موظفا في ستة فروع، ومبيعات ومشتريات ورواتب وحضور 12 شهرا، وكل الأسماء والأرقام مخترعة',
+   'The demo now holds a whole year: 260 people in six branches, with twelve months of sales, purchases, payroll and attendance. Every name and figure is invented'),
   ('مساعد التوظيف (0396): يقرأ السير على جهازك ويفرز المتقدمين حسب متطلبات الوظيفة، ويبيّن عند كل متقدم المذكور والناقص. لا يرفض أحدا، والقرار لك',
    'Recruitment helper (0396): it reads the CVs on your device, groups applicants by the requirements of the job and shows what is met and what is missing for each. It rejects nobody: the decision is yours'),
   ('ترتيب المقابلات (0396): يقترح أوقاتا تناسب كل المقابِلين حسب دوامهم وإجازاتهم واجتماعاتهم ويحجز القاعة، وتعتمدها بضغطة، ومعها رسالة جاهزة لكل مرشح ترسلها بنفسك',

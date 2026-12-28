@@ -2605,19 +2605,29 @@ with sync_playwright() as pw:
         if (!clip) bad.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')); }
       return document.scrollingElement.scrollWidth > W + 2 || bad.length ? 'scroll ' + document.scrollingElement.scrollWidth + '/' + W + ' ' + bad.slice(0, 3).join(',') : ''; }"""
     fit_routes = sorted(set(o.evaluate("Object.keys(VIEWS)")) - {'#/letter', '#/statement', '#/welcome'}) + ['#/sales/new', '#/quotes/new', '#/docs/' + eid, '#/statement/' + cust_id]
-    wide, n_err = {}, len(o.errors)
-    for vw, vh in [(360, 740), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
-        o.set_viewport_size({'width': vw, 'height': vh})
-        for h in fit_routes:
-            go(o, h); o.wait_for_timeout(350)
-            why = o.evaluate(FIT)
+    # ---------- SWEEP START: a job of its own (e2e_part.py 3): the five widths are five tabs of one browser, moved from screen to screen together ----------
+    wide, sizes, tabs = {}, [(360, 740), (390, 844), (768, 1024), (1024, 768), (1440, 900)], []
+    for vw, vh in sizes:
+        t = o.context.new_page(); t.errors = []; t.on('pageerror', lambda e, t=t: t.errors.append(str(e)))
+        t.on('console', lambda m, t=t: m.type == 'error' and 'net::ERR_FAILED' not in m.text and 'Failed to load resource' not in m.text and t.errors.append(m.text))
+        t.set_viewport_size({'width': vw, 'height': vh}); t.goto(BASE + '/waad-app.html'); t.wait_for_selector('#nav', state='attached', timeout=25000); tabs.append((vw, t))
+    seen = {vw: 0 for vw, _ in tabs}
+    for h in fit_routes:
+        for _, t in tabs: t.evaluate(f"location.hash='{h}'")
+        o.wait_for_timeout(750)
+        for vw, t in tabs:
+            assert t.viewport_size['width'] == vw and t.evaluate('innerWidth') == vw, 'the sweep lost its width'
+            why = t.evaluate(FIT); seen[vw] += 1
             if why: wide.setdefault(vw, {})[h] = why
-        go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open]')
-        why = o.evaluate(FIT); o.click('#mx')
+    for vw, t in tabs:
+        go(t, '#/employees'); t.click('#ne'); t.wait_for_selector('#dlg[open]')
+        why = t.evaluate(FIT); t.click('#mx')
         if why: wide.setdefault(vw, {})['new-employee dialog'] = why
-    o.set_viewport_size({'width': 1280, 'height': 900})
-    ok(len(fit_routes) > 60 and not wide, 'all %d screens fit 360/390/768/1024/1440px with no sideways scroll: ' % len(fit_routes) + json.dumps(wide, ensure_ascii=False)[:400])
-    ok(len(o.errors) == n_err, 'no script errors while opening every screen at every size: ' + '; '.join(o.errors[n_err:])[:300])
+    errs = [x for _, t in tabs for x in t.errors]
+    ok(len(fit_routes) > 60 and set(seen.values()) == {len(fit_routes)} and len(seen) == 5 and not wide, 'all %d screens fit 360/390/768/1024/1440px with no sideways scroll: ' % len(fit_routes) + json.dumps(wide, ensure_ascii=False)[:400])
+    ok(not errs, 'no script errors while opening every screen at every size: ' + '; '.join(errs)[:300])
+    for _, t in tabs: t.close()
+    # ---------- SWEEP END ----------
 
     # ---------- forms library: a numbered form filled from the employee record ----------
     go(o, '#/forms'); o.wait_for_selector('.fcard'); ok(o.locator('.fcard').count() >= 10, 'forms: the HR library is listed')
