@@ -118,6 +118,32 @@ try { await db.rpc('platform_group_cover', { p_company: b.dataset.pgc }); toast(
 $$('[data-pgu]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('فصل باشتراك مستقل'), nm(b.dataset.pgu) + ': ' + tr('تبقى تعمل بالباقة والتاريخ نفسهما باشتراك مستقل ومساحة خاصة بها، ثم تعدّله أنت.'), tr('فصل')))) return;
 try { await db.rpc('platform_group_uncover', { p_company: b.dataset.pgu }); toast(tr('تم الحفظ')); platformView(); } catch (e) { toast(e.message); } });
 }
+async function srForm(r) {
+const [team, cos] = await Promise.all([db.rpc('platform_team').catch(() => []), db.rpc('platform_companies').catch(() => [])]), dt = (n, v, t) => `<input type="${t}" name="${n}" value="${esc(v || '')}">`;
+const mine = cos.filter(c => !c.sandbox_of), same = r.became_company || (mine.find(c => (c.owner_email || '').toLowerCase() === r.email) || {}).company_id || '';
+const d = modal(uT(r.company), `<p class="small muted" style="margin-top:0"><span data-nt>${esc(r.name)}${r.job ? ' · ' + esc(r.job) : ''}</span> · <span class="num" dir="ltr">${esc(r.phone)}</span> · <span dir="ltr">${esc(r.email)}</span></p>
+    <p>${esc(tr(SR_KIND[r.kind]))} · <span class="num" dir="ltr">${esc(r.size)}</span> ${esc(tr('موظف'))}${(r.needs || []).length ? '<br>' + esc(tr('يحتاج')) + ': ' + r.needs.map(k => esc(tr(SR_NEED[k] || k))).join('، ') : ''}</p>
+    ${r.note ? `<div class="card" style="padding:10px 12px" data-nt>${esc(r.note)}</div>` : ''}
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">${phoneBtns(r.phone)} ${mailBtns(r.email, 'وعد: ' + tr(SR_KIND[r.kind]))}</div>
+    <div class="fg">${field('الحالة', `<select name="status">${Object.entries(SR_ST).map(([k, v]) => opt(k, tr(v[0]), r.status)).join('')}</select>`)}
+      ${field('المسؤول', `<select name="assigned"><option value="">—</option>${team.filter(m => m.username).map(m => opt(m.username, m.username, r.assigned)).join('')}</select>`)}
+      <div data-on="demo quoted won">${field('موعد العرض', dt('demo_at', r.demo_at ? saT(r.demo_at).slice(0, 16).replace(' ', 'T') : '', 'datetime-local'))}</div>
+      <div data-on="quoted won">${field('قيمة العرض في السنة، شاملة الضريبة', `<input type="number" name="quote_amount" min="1" step="0.01" value="${esc(r.quote_amount || '')}">`)}</div>
+      <div data-on="quoted won">${field('تاريخ إرسال العرض', dt('quote_on', r.quote_on, 'date'))}</div>
+      <div data-on="lost">${field('سبب عدم الاتفاق', `<select name="lost_why"><option value="">${esc(tr('اختر…'))}</option>${Object.entries(SR_LOST).map(([k, t]) => opt(k, tr(t), r.lost_why)).join('')}</select>`)}</div>
+      <div data-on="won">${field('منشأته في وعد', `<select name="became"><option value="">${esc(tr('لم يسجّل بعد'))}</option>${mine.map(c => opt(c.company_id, uN(c.name), same)).join('')}</select>`)}</div>
+      <div data-on="new contacted demo quoted">${field('الخطوة القادمة', inp('next_step', r.next_step, 'maxlength="300"'))}</div>
+      <div data-on="new contacted demo quoted">${field('موعدها', dt('next_on', r.next_on, 'date'))}</div>
+      ${field('ملاحظة للفريق', `<textarea name="note" rows="3" maxlength="1000">${esc(r.staff_note || '')}</textarea>`, 'wide')}</div><div id="srsteps"></div>`, {
+wide: true, ok: 'حفظ', onOk: async f => {
+await db.rpc('platform_site_request_save', { p_id: r.id, p: { status: f.status, assigned: f.assigned || null, demo_at: f.demo_at || null, quote_amount: f.quote_amount || null, quote_on: f.quote_on || null, next_step: f.next_step || null, next_on: f.next_on || null,
+lost_why: f.lost_why || null, became: f.became || null, note: f.note || null } }); toast(tr('تم الحفظ')); platformView(); } });
+bindCopy(d);
+const sel = d.querySelector('[name=status]'), on = () => d.querySelectorAll('[data-on]').forEach(x => { x.hidden = !x.dataset.on.split(' ').includes(sel.value); });
+sel.onchange = on; on();
+db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.querySelector('#srsteps'); if (el && v.length) el.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('خطوات الطلب'))}</h3>`
++ v.map(x => `<div class="pnote"><div class="small muted"><span class="num">${esc(saT(x.at))}</span> · <span dir="ltr">${esc(x.by || '')}</span></div><div>${plChanges({ area: 'site_requests', act: 'edit', ch: x.ch })}</div></div>`).join(''); }).catch(() => {});
+}
 const SRV_JOB_N = { notify: 'الإشعارات والبريد (كل 10 دقائق)', backup: 'النسخ الاحتياطي (كل 6 ساعات)' }, SRV_SRC_N = { rpc: 'دالة', edge: 'دالة طرفية', cron: 'المؤقت', job: 'مهمة' };
 async function srvErrBox(page, n) {
 const x = await db.rpc('platform_server_errors', { p_days: n }), el = document.createElement('div'), ago = t => t ? Math.round((Date.now() - new Date(t)) / 60000) : null;

@@ -213,6 +213,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0387_statutory_dates.sql**: stat_dates
 - **0390_export_in_parts.sql**: export_places, export_starts
 - **0392_site_requests.sql**: site_requests
+- **0393_admin_console.sql**: platform_log
 
 ## Functions
 
@@ -550,4 +551,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0389_search_everywhere.sql**: list_find, quick_find, quick_find_docs
 - **0390_export_in_parts.sql**: audit_fact, audit_key, audit_marks, company_export_data, company_export_part, company_export_start, export_begin, export_legal_hidden, export_plan, export_row_sql, export_secret_col, platform_export_start, zz_p390
 - **0391_trial_small_fixes.sql**: gosi_base_for
-- **0392_site_requests.sql**: platform_site_request_set, platform_site_requests, site_request, site_request_sent, site_requests_due
+- **0392_site_requests.sql**: platform_site_request_set, site_request, site_request_sent, site_requests_due
+- **0393_admin_console.sql**: platform_act, platform_client, platform_log_cut, platform_log_keep, platform_log_list, platform_site_request_save, platform_site_request_steps, platform_site_requests
