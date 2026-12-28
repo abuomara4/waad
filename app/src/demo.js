@@ -36,7 +36,7 @@ async function demoStart() {
     let rows; try { rows = JSON.parse(txt); } catch (e) { continue; }
     if (!Array.isArray(rows)) continue;
     const have = DM.rows.get(t[2]) || new Map();
-    rows.forEach(r => { const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
+    rows.forEach(r => { if (r) { learnName(r.name, r.name_en); learnName(r.full_name, r.full_name_en); } const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
     DM.rows.set(t[2], have);
   }
   S.session = { access_token: 'demo', refresh_token: 'demo', expires_at: Date.now() + 365 * 864e5, user: d.user }; S.cid = d.cid;

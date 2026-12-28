@@ -557,3 +557,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0394_internal_jobs_career.sql**: candidate_internal_guard, career_lines, career_mine, career_need, career_ready, career_ready_list, career_save, career_scope, comp_learning, internal_apply, internal_jobs, internal_jobs_count, internal_me, internal_move, internal_move_done, internal_move_trg, internal_state, internal_withdraw, job_since, opening_internal, opening_public
 - **0395_bill_hint_pay_helper.sql**: bill_hint, pay_help, pay_help_key, pay_help_mark, pay_help_rows, pay_help_sig
 - **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free
+- **0397_vat_settlement.sql**: vat_settlements

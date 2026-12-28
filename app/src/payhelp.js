@@ -5,7 +5,7 @@
    phBill, phInbox  what a supplier's earlier bills suggest for the next one (bill_hint), in the bill form and in «فواتير الموردين الواردة».
    Words and sums: payhelppure.js. The functions other files call are async: build.py keeps a stand-in for each until this part arrives ===== */
 const phVal = (k, v) => k === 'm' ? `<span class="num">${money(v)}</span>` : k === '+' ? `<span class="num" dir="ltr">${n0(v) > 0 ? '+' : ''}${moneyN(v)}</span>` : k === 'd' ? `<span class="num">${fdate(v)}</span>` : k === 'p' ? `<span class="num" dir="ltr">${n0(v) > 0 ? '+' : ''}${n0(v)}%</span>`
-  : k === 'w' ? esc((v || []).map(w => tr(HS81.WHY[w] || w)).join('، ')) : k === 'x' ? `<span data-nt>${esc(v)}</span>` : `<span class="num">${esc(String(v))}</span>`;
+  : k === 'w' ? esc((v || []).map(w => tr(HS81.WHY[w] || w)).join('، ')) : k === 'x' ? `<span data-nt>${esc(String(v).split(' · ').map(uT).join(' · '))}</span>` : `<span class="num">${esc(String(v))}</span>`;
 const phFigs = r => PH95.figs(r).map(([t, k, v]) => `<span style="white-space:normal">${esc(tr(t))}: <b>${phVal(k, v)}</b></span>`).join(' · ');
 const phLv = l => `<span class="badge ${PH95.LV[l][1]}">${esc(tr(PH95.LV[l][0]))}</span>`;
 // «أخطاء: 3 · للتأكد: 5»

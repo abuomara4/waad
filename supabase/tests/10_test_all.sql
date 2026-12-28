@@ -31038,6 +31038,27 @@ select t.ok(not has_function_privilege('anon', 'public.pay_help(uuid, numeric)',
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0395 END =====
 
+-- ===== 0397 START: paying the VAT of a quarter does not lower the VAT of the next one (own company) =====
+reset role;
+insert into auth.users(id, email) values (md5('v97')::uuid, 'v97@test');
+select set_config('request.jwt.claim.sub', md5('v97')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة سداد 397', '300000000039773', '1010039771') as c397 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c397';
+insert into public.parties(company_id, kind, name, vat_no) values (:'c397', 'customer', 'عميل 397', '300000000039783') returning id as p397 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c397', 'S97', 'خدمة 397', 'service', 1000) returning id as i397 \gset
+select period_start as q397 from public.vat_period_of(public.riyadh_today(), false) \gset
+select public.post_sales_invoice(:'c397', jsonb_build_object('party', :'p397', 'date', :'q397'::date - 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'i397', 'qty', 1, 'price', 10000)))) \g /dev/null
+select public.post_sales_invoice(:'c397', jsonb_build_object('party', :'p397', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i397', 'qty', 1, 'price', 2000)))) \g /dev/null
+select public.post_manual_journal(:'c397', public.riyadh_today(), 'سداد الضريبة', '[{"a":"2200","d":1500},{"a":"1120","c":1500}]') as j397 \gset
+select public.company_analytics(:'c397', date_trunc('year', public.riyadh_today())::date, public.riyadh_today()) as a397 \gset
+select t.eq((:'a397'::jsonb->'exec'->'vat_cur'->>'net')::numeric, 300::numeric, 'VAT paid (0397): the running quarter keeps its own VAT whatever was paid for the one before');
+select t.eq((:'a397'::jsonb->'exec'->'vat_due'->>'net')::numeric, 1500::numeric, 'VAT paid (0397): and the quarter before shows what its return says');
+select t.eq((public.vat_return(:'c397', :'q397'::date, public.riyadh_today())->>'net')::numeric, 300::numeric, 'VAT paid (0397): the same as the VAT return');
+select public.post_manual_journal(:'c397', public.riyadh_today(), 'بيع نقدي بقيد', '[{"a":"1120","d":1150},{"a":"4100","c":1000},{"a":"2200","c":150}]') \g /dev/null
+select t.eq((public.company_analytics(:'c397', :'q397'::date, public.riyadh_today())->'exec'->'vat_cur'->>'net')::numeric, 450::numeric, 'VAT paid (0397): a sale written by hand still counts');
+select t.ok(not has_function_privilege('authenticated', 'public.vat_settlements(uuid)', 'execute') and not has_function_privilege('anon', 'public.vat_settlements(uuid)', 'execute'), 'VAT paid (0397): the inner function is closed');
+-- ===== 0397 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

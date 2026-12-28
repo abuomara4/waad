@@ -225,6 +225,7 @@ def demo_new_screens(o, mx, cid):
     k['work'] = o.evaluate("""async () => { const c = S.cid, t = await db.rpc('deptwork_tasks', { p_company: c, p: { state: 'all' } }), l = await db.rpc('deptwork_people', { p_company: c, p: { q: '110' } }), r = await db.rpc('chat_dept_rooms', { p_company: c });
       return { tasks: t.rows.map(x => x.id), people: l.rows.map(x => x.id), rooms: r.map(x => x.channel).filter(Boolean) }; }""")
     if len(k['work']['tasks']) < 4 or len(k['work']['people']) < 7 or not k['work']['rooms']: sys.exit('demo: the department work is not all there: %s' % k['work'])
+    import demo_year; mx(demo_year.people(cid))
     # 0394 to 0396: job descriptions with a next step, an opening offered to the employees, and applicants whose CVs are read by the page's own rules
     # (all invented). What a supplier's earlier bills say is asked once for each supplier, so the bill form has its answer.
     mx("""insert into public.job_grades(company_id, code, name, min_basic, max_basic) select '%(c)s', v.* from (values ('D1', 'أخصائي', 5000, 9000), ('D2', 'مشرف', 9000, 15000)) v(a, b, x, y) where not exists(select 1 from public.job_grades g where g.company_id = '%(c)s' and g.code = v.a);
@@ -253,12 +254,17 @@ with sync_playwright() as p:
     o.fill('input[name=email]', 'owner@demo.test'); o.fill('input[name=password]', PW); o.fill('input[name=password2]', PW); o.check('input[name=agree]'); o.click('#ab')
     o.wait_for_selector('#cf'); o.fill('#cf input[name=name]', 'مؤسسة الريادة للتجارة'); o.fill('#cf input[name=owner_phone]', '0500000000'); o.fill('#cf input[name=city]', 'الرياض'); o.select_option('#cf select[name=size_band]', '11-50'); o.select_option('#cf select[name=industry]', 'trade'); o.check('#cf input[name=xfer]');  o.fill('#cf input[name=vat]', '300000000000003'); o.click('#cb')
     o.wait_for_selector('#ccok'); o.check('#ccok'); o.click('#mok'); o.wait_for_selector('#dlg', state='hidden')
-    res = o.evaluate("""async () => {
+    import urllib.request, urllib.error
+    def mx(q):
+        try: urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
+        except urllib.error.HTTPError as e: sys.exit('sql: ' + e.read().decode()[:1500])
+    o.evaluate("db.rpc('demo_seed', { p_company: S.cid })")
+    if DEMO_OUT: sys.path.insert(0, SITE); import demo_year; mx(demo_year.books(o.evaluate('S.cid'))); o.reload(); o.wait_for_selector('#nav')
+    res = o.evaluate("""async year => {   // year: the demo's twelve months are already there (demo_year.py)
       const c = S.cid, out = {};
-      await db.rpc('demo_seed', { p_company: c });
       const items = await db.get('items', { company_id: 'eq.' + c, type: 'eq.stock' });
       const today = new Date().toISOString().slice(0, 10);
-      for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
+      if (!year) for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' });
       const all = await db.get('items', { company_id: 'eq.' + c });
       const by = Object.fromEntries(all.map(i => [i.code, i]));
@@ -271,15 +277,13 @@ with sync_playwright() as p:
       for (const [ref, lines] of [['S-2041', [['PRD-01', 15, 1300], ['PRD-02', 20, 390]]], ['S-2057', [['PRD-02', 12, 385]]]]) { try { out.bills.push(await db.rpc('post_purchase_bill', { p_company: c, p_doc: { party: sup[0].id, ref, lines: lines.map(([code, qty, price]) => ({ item: by[code].id, qty, price })) } })); } catch (e) { out.bills.push('ERR ' + e.message); } }
       // last month's payroll prepared, signed by HR and finance, approved and paid (payslips and the wage protection file ready); this month's left as a draft
       const d = new Date(), pm = d.getMonth() === 0 ? 12 : d.getMonth(), py = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
-      try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
+      if (!year) try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
         await db.rpc('payroll_approve', { p_run: pr }); await db.rpc('payroll_mark_paid', { p_run: pr, p_account: '1120' }); out.paid = pr; } catch (e) { out.paid = 'ERR ' + e.message; }
-      try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
+      if (!year) try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
       out.projects = (await db.get('projects', { company_id: 'eq.' + c })).map(p => p.id);
-      return out; }""")
+      return out; }""", bool(DEMO_OUT))
     print(json.dumps(res, ensure_ascii=False)[:600])
     # e-invoicing: link the sample company to Fatoora on the local mock only, post one invoice and mark it cleared (no ZATCA call)
-    import urllib.request
-    def mx(q): urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
     cid = o.evaluate('S.cid')
     mx(f"insert into zatca_settings(company_id, enabled, env, onboarded_at) values ('{cid}', true, 'simulation', now()) on conflict (company_id) do update set enabled = true")
     mx(f"update parties set vat_no = '310000000000003' where id = (select id from parties where company_id = '{cid}' and kind = 'customer' order by name limit 1)")

@@ -3345,8 +3345,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إلغاء الاعتماد المستندي	Cancel the letter of credit
 إلغاء التأشيرات	Cancelling visas
 إلغاء التأشيرة	Cancel visa
-إلغاء التحديد	Clear selection
 إلغاء التأكيد	Remove the confirmation
+إلغاء التحديد	Clear selection
 إلغاء التذكرة	Cancel ticket
 إلغاء التسليم أو المرتجع يعكسه	Cancelling the delivery, or a return, reverses it
 إلغاء التسوية	Cancel reconciliation
@@ -3731,8 +3731,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ابحث عن قسم أو مديره	Search for a department or its manager
 ابحث عن مرشح	Search for a candidate
 ابحث عن موظف	Search for an employee
-ابحث عن وظيفة أو قسم	Search for a job or department
 ابحث عن موظف بالاسم أو الرقم	Search for an employee by name or number
+ابحث عن وظيفة أو قسم	Search for a job or department
 ابحث في الآراء والمذكرات والأحكام	Search opinions, memos and judgments
 ابحث في السجل	Search the log
 ابحث في السجلات	Search the logs
@@ -17160,8 +17160,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حدد نظام التأمينات للموظف السعودي	Set the GOSI system for the Saudi employee
 حدد نوع المستند ودور المعتمد في الصفوف أولا	Set the document type and approver role in the rows first
 حدد هل السبب عقد الزواج أو الوضع	Say whether the reason is the marriage or the birth
-حدد وقت كل موعد	Set the time of each interview
 حدد ورديته ثم أعد الاحتساب	Set the shift, then recalculate
+حدد وقت كل موعد	Set the time of each interview
 حدد يوم الصرف في منشأتك ليصلك تنبيه إذا مضى ولم يُسجّل صرف المسير	Set your company's pay day to be alerted if it passes and the payroll is not marked paid
 حدد يوم العمل الإضافي	Choose the overtime day
 حدد يوما مضى	Choose a past day
@@ -26934,8 +26934,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم تُغط هذه السنة	Not covered this year
 لم تُفحص	Not checked
 لم تُفوتر بعد	Not yet invoiced
-لم تُقيّم بعد	Not assessed yet
 لم تُقرأ سيرته بعد	CV not read yet
+لم تُقيّم بعد	Not assessed yet
 لم تُكتب نسبة بعد	No percentage written yet
 لم تُكلف بأي منشأة بعد	You have not been given a client yet
 لم تُلتقط صورة	No photo was taken
@@ -34190,6 +34190,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يبدأ التغيير من أول شهر لم يُرحّل	The change starts from the first month not yet posted
 يبدأ التغيير من أول فترة سداد	The change starts at the beginning of a payment period
 يبدأ التغيير من اليوم ولا يمس القيود السابقة	The change starts today and does not touch earlier entries
+يبدأ الدوام الساعة العاشرة صباحا ولمدة ست ساعات طوال شهر رمضان.	Working hours start at 10 am, for six hours a day, all through Ramadan.
 يبدأ العداد مع سريان النظام أو تطبيقه مبكرا من الإعدادات	The countdown starts when the law does, or early from the settings
 يبدأ العمل بتصريح معتمد فقط	Work starts only on an approved permit
 يبدأ العمل بعد إكمال قائمة الاحتياطات وخلال مدة الصلاحية	Work starts once the precautions checklist is complete and within the validity period
