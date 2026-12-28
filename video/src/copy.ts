@@ -25,8 +25,8 @@ export const COPY: Record<Lang, {
       {shot: 'offices', kicker: 'المكاتب المهنية', title: 'مكاتب المحاماة والمحاسبة داخل وعد', gold: ['داخل', 'وعد'], points: ['أنت توافق على ما يراه المكتب', 'مستندات وقيود مقترحة ورسائل', 'سجل بكل ما فتحه المكتب']},
     ],
     numbers: [{to: 370, label: 'نموذجا جاهزا بالعربي والإنجليزي'}, {to: 9, label: 'إدارات في نظام واحد'}, {to: 7, label: 'لغات يقرأ بها كل موظف'}, {to: 14, label: 'يوما تجربة مجانية'}],
-    start: 'ابدأ تجربتك الآن',
-    cta: 'جرّب وعد مجانًا', ctaGold: ['مجانًا'], ctaSub: 'وادفع بعد اعتماد أول مسير رواتب صحيح · حلول دقيقة.. لوعد موثوق',
+    start: 'اطلب عرضا توضيحيا',
+    cta: 'حلول دقيقة .. لوعد موثوق', ctaGold: ['لوعد', 'موثوق'], ctaSub: 'نظام واحد يدير منشأتك كاملة',
   },
   en: {
     hook1: 'Your whole company,', hook2: 'in one system', hookGold: ['one', 'system'],
@@ -44,8 +44,8 @@ export const COPY: Record<Lang, {
       {shot: 'offices', kicker: 'Professional offices', title: 'Law and accounting offices, inside Waad', gold: ['inside', 'Waad'], points: ['You approve what the office sees', 'Documents, proposed entries and messages', 'A record of everything it opened']},
     ],
     numbers: [{to: 370, label: 'ready forms in Arabic and English'}, {to: 9, label: 'departments in one system'}, {to: 7, label: 'languages for every employee'}, {to: 14, label: 'days free trial'}],
-    start: 'Start your free trial',
-    cta: 'Try Waad free', ctaGold: ['free'], ctaSub: 'and pay after your first correct payroll is approved · Precise solutions, a promise you can trust',
+    start: 'Request a demo',
+    cta: 'Precise solutions, a promise you can trust', ctaGold: ['promise', 'trust'], ctaSub: 'One system that runs your whole company',
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ...(XL as any),
