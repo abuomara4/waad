@@ -6722,6 +6722,89 @@ end $$;""")
     fresh94(m94, '#/myteam'); m94.wait_for_selector('#mtrows a[href^="#/mypath/"]', timeout=30000); m94.locator('#mtrows tr', has_text='هند الجديدة').locator('a[href^="#/mypath/"]').click(); m94.wait_for_selector('[data-crstep]', timeout=20000); ok('هند الجديدة' in m94.inner_text('#page .head') and 'ناقص' in m94.inner_text('[data-crstep]'), 'career (0394): the manager opens the path of his report from his team page'); shot94(m94, 'team_path_390'); fits94(m94, 'the report''s path')
     for p94, w94 in ((o94, 'HR'), (e94, 'the employee'), (m94, 'the manager')): ok(not p94.errors, f'career (0394): no page errors for {w94} ' + '; '.join(p94.errors)[:400]); p94.context.close()
     # ---------- 0394 END ----------
+    # ---------- 0396 START: the recruitment helper, and Rasheed prepares a request from one sentence (own company) ----------
+    import io as io36, zipfile as zf36, base64 as b36, uuid as u36
+    def ins36(t, cols, vals): i = str(u36.uuid4()); sqlx(f"insert into {t}(id, {cols}) values ('{i}', {vals})"); return i
+    def docx36(text):
+        bb = io36.BytesIO(); z = zf36.ZipFile(bb, 'w', zf36.ZIP_DEFLATED); z.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ''.join(f'<w:p><w:r><w:t>{l}</w:t></w:r></w:p>' for l in text.split('\n')) + '</w:body></w:document>'); z.close(); return b36.b64encode(bb.getvalue()).decode()
+    def shot36(p, n):
+        if os.environ.get('SHOTS36'):
+            p.screenshot(path=os.path.join(os.environ['SHOTS36'], n + '-1280.png'), full_page=True); p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(300); p.screenshot(path=os.path.join(os.environ['SHOTS36'], n + '-390.png'), full_page=True); p.set_viewport_size({'width': 1280, 'height': 900})
+    o36 = new_page(b); signup(o36, 'o396@test.sa'); o36.wait_for_selector('#cf', timeout=45000)
+    c36 = o36.evaluate("db.rpc('create_company', { p_name: 'منشأة المساعد 396', p_vat: '300000000039653', p_cr: '1010039651' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c36}'")
+    sqlx(f"delete from holidays where company_id='{c36}'; delete from shifts where company_id='{c36}'; insert into shifts(company_id, name, start_time, end_time, is_default) values ('{c36}', 'صباحية', '08:00', '16:00', true)")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, housing) select '{c36}', 'E' || i, case i when 1 then 'نورة المقابلة' when 2 then 'سعد المقابل' else 'موظف رقم ' || i end, '2022-01-01', 9000, 2000 from generate_series(1, 30) i")
+    m36 = sql(f"select id from employees where company_id='{c36}' and emp_no='E1'"); n36 = sql(f"select id from employees where company_id='{c36}' and emp_no='E2'"); j36 = ins36('job_openings', 'company_id, title', f"'{c36}', 'محاسب 396'")
+    sqlx(f"insert into expense_policies(company_id, category) values ('{c36}', 'بنزين')")
+    sqlx(f"update members set employee_id='{m36}' where company_id='{c36}'")
+    CV36 = {'مرشح كامل': 'محاسب خبرة 5 سنوات\nإعداد إقرارات ضريبة القيمة المضافة وفق IFRS', 'مرشحة ينقصها واحد': 'تاريخ الميلاد: 1990\nأنثى\nمحاسبة خبرة 6 سنوات\nضريبة القيمة المضافة وإعداد التقارير الشهرية', 'مرشح بعيد': 'مندوب مبيعات خبرة سنة\nرخصة قيادة وتواصل مع العملاء كل يوم'}
+    for i36, (nm36, tx36) in enumerate(CV36.items()):
+        k36 = ins36('candidates', 'company_id, opening_id, full_name, phone, email', f"'{c36}', '{j36}', '{nm36}', '055000396{i36}', 'c{i36}@396.test'")
+        sqlx(f"insert into candidate_files(company_id, candidate_id, file_name, mime, size, data) values ('{c36}', '{k36}', 'cv.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 900, '{docx36(tx36)}')")
+    sqlx(f"insert into candidates(company_id, opening_id, full_name) values ('{c36}', '{j36}', 'مرشح بلا سيرة')")
+    o36.reload(); o36.wait_for_selector('#nav', state='attached', timeout=40000); o36.evaluate("waadReady()")
+    # sorting: the requirements first, then three groups with what is met and what is missing
+    go(o36, '#/recruit/' + j36); o36.click('#hhlp'); o36.wait_for_selector('#hhpreq'); ok(o36.locator('#hhprun').count() == 0, 'hire helper (0396): no sorting before the job says what it asks for')
+    o36.click('#hhpreq'); o36.wait_for_selector('#dlg[open] textarea[name=must]'); o36.fill('#dlg textarea[name=must]', 'VAT\nIFRS'); o36.fill('#dlg input[name=years]', '3'); modal_ok(o36)
+    o36.wait_for_function("/اكتمل الفرز/.test((document.querySelector('#hhpp') || {}).textContent || '')", timeout=60000)
+    g36 = {k: o36.inner_text(f'[data-hhpk={k}]') for k in ('fit', 'look', 'not')}
+    ok('مرشح كامل' in g36['fit'] and 'مرشحة ينقصها واحد' in g36['look'] and 'مرشح بلا سيرة' in g36['look'] and 'مرشح بعيد' in g36['not'], 'hire helper (0396): the CVs are read on the device and put in three groups')
+    ok('✗ IFRS' in g36['look'] and '✓ VAT' in g36['look'] and 'لا توجد سيرة مرفقة' in g36['look'] and '1990' not in o36.inner_text('#hhpg') and 'أنثى' not in o36.inner_text('#hhpg'), 'hire helper (0396): each line says what is there and what is missing; age and gender are not shown')
+    ok(sql(f"select count(*) from candidates where opening_id='{j36}' and stage='applied'") == '4', 'hire helper (0396): nobody was moved or refused by the sorting')
+    shot36(o36, 'sort'); o36.fill('#hhpq', 'ifrs'); ok(o36.locator('.hhpr').count() == 3, 'hire helper (0396): the search finds a skill too'); o36.fill('#hhpq', '')
+    o36.click('[data-hhpk=fit] [data-hhpa]'); o36.click('[data-hhpk=look] .hhpr:has-text("ينقصها") [data-hhpc]'); o36.click('[data-hhps=screening]'); modal_ok(o36); seen(o36, "/نُقل/.test(document.querySelector('#toast').textContent)")
+    ok(sql(f"select string_agg(stage, ',' order by full_name) from candidates where opening_id='{j36}'").count('screening') == 2, 'hire helper (0396): the two ticked moved together after one confirmation')
+    # arranging: a leave, another meeting, the proposal, an edit by hand, one approval
+    d36 = [str(ksa_today() + datetime.timedelta(days=x)) for x in range(0, 9)]; w36 = [x for x in d36[1:8] if datetime.date.fromisoformat(x).weekday() not in (4, 5)]
+    sqlx(f"insert into requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values ('{c36}', '{n36}', 'leave', 'annual', '{w36[0]}', '{w36[0]}', 1, 'approved', array['hr'])")
+    go(o36, f'#/hirehelp?o={j36}&do=meet'); o36.wait_for_selector('#hhme'); ok(o36.inner_text('#hhmc') == '2', 'interviews (0396): the ticked candidates come along')
+    for nm36 in ('نورة', 'سعد'): o36.fill('#hhme', nm36); o36.click('[data-hhma]')
+    o36.fill('#hhmf input[name=place]', 'المكتب الرئيسي'); o36.click('#hhmf [type=submit]'); o36.wait_for_selector('#hhmok')
+    r36 = o36.evaluate("[...document.querySelectorAll('[data-hhd]')].map((x, i) => [x.value, document.querySelectorAll('[data-hht]')[i].value])")
+    ok(len(r36) == 5 and all(x[0] != w36[0] for x in r36) and r36[0] == [w36[1], '09:00'] and r36[1] == [w36[1], '10:00'] and 'في إجازة: 1' in o36.inner_text('#hhmo'), f'interviews (0396): free times for both, the day of the leave left out and said {r36[:2]}')
+    shot36(o36, 'meet'); o36.fill('[data-hht="0"]', '19:00'); o36.dispatch_event('[data-hht="0"]', 'change'); o36.wait_for_selector('#hhmt .badge'); ok('خارج دوام' in o36.inner_text('#hhmt'), 'interviews (0396): a time written by hand says it is outside working hours')
+    while o36.locator('[data-hhx]').count() > 2: o36.click('[data-hhx] >> nth=2')
+    o36.click('#hhmok'); modal_ok(o36); o36.wait_for_selector('#hhdl')
+    ok(sql(f"select count(*) || ':' || count(candidate_id) from interview_slots where company_id='{c36}'") == '2:0' and o36.locator('[data-hhu]').count() == 2, 'interviews (0396): the times are made and each candidate has his link, nothing booked for them')
+    shot36(o36, 'done'); o36.click('[data-hhs="0"]'); o36.wait_for_selector('#dlg[open] #ivm'); t36 = o36.input_value('#ivm'); l36 = re.search(r'#/hl/[0-9a-f]{64}', t36)
+    ok(bool(l36) and 'اختر الموعد المناسب' in t36 and 'wa.me/9665' in o36.get_attribute('#cww', 'href') and 'لم يُحدد موعد' not in o36.inner_text('#cmn'), 'interviews (0396): the message is ready with the link, for HR to send himself')
+    o36.click('#dlg #mx'); a36 = new_page(b); a36.goto(BASE + '/waad-app.html' + l36.group(0)); a36.reload(); a36.wait_for_selector('.portal .card'); ok('محاسب 396' in a36.inner_text('.portal'), 'interviews (0396): the candidate opens the link without an account'); a36.context.close()
+    o36.click('#hhnew'); o36.wait_for_selector('#dlg[open] #mok'); modal_ok(o36); o36.wait_for_selector('#hhme')
+    # HR gives each candidate a time
+    if o36.locator('[data-hhmk]:checked').count() == 0: o36.click('[data-hhmk] >> nth=0')
+    k36 = o36.locator('[data-hhmk]:checked').count(); ok(o36.locator('[data-hhmx]').count() == 2, 'interviews (0396): the interviewers are kept for the next round'); o36.select_option('#hhmf [name=how]', 'each'); o36.click('#hhmf [type=submit]'); o36.wait_for_selector('#hhmok'); o36.click('#hhmok'); modal_ok(o36); o36.wait_for_selector('#hhdl')
+    ok(sql(f"select count(*) from interview_slots s join candidates c on c.id=s.candidate_id and c.stage='interview' and c.interview_at=s.starts_at where s.company_id='{c36}'") == str(k36), 'interviews (0396): or HR gives each his time and he moves to the interview stage')
+    # 600 applicants
+    j37 = ins36('job_openings', 'company_id, title, cv_reqs', f"'{c36}', 'مندوب مبيعات', '{{\"must\":[\"CRM\"]}}'"); sqlx(f"insert into candidates(company_id, opening_id, full_name) select '{c36}', '{j37}', 'متقدم رقم ' || i from generate_series(1, 600) i")
+    t36 = time.time(); go(o36, '#/hirehelp?o=' + j37); o36.wait_for_selector('[data-hhpk=look] .hhpr'); t36 = time.time() - t36; ok(t36 < 6 and o36.locator('.hhpr').count() == 50 and '600' in o36.inner_text('[data-hhpk=look] h2'), f'hire helper (0396): 600 applicants open in {t36:.1f} s, fifty drawn at a time')
+    # Rasheed: what he understood, then the form filled; what is not clear is asked; a question opens nothing
+    def ask36(t):
+        n = o36.evaluate("AS.log.length"); o36.fill('#asq', t); o36.click('#ass'); o36.wait_for_function(f"AS.log.length >= {n + 2} || AS.log.length === 40", timeout=20000); o36.wait_for_function("(AS.log[AS.log.length - 1].a || {}).text !== '…'", timeout=30000); o36.wait_for_timeout(150); return o36.locator('#aslog > *').last.inner_text()
+    def rash36():
+        go(o36, '#/home'); o36.evaluate("assistantOpen()"); o36.wait_for_selector('#dlg[open] #asq'); o36.evaluate("needChunk('akb').then(() => 1)")
+    val36 = lambda n: o36.input_value(f'#dlg [name={n}]')
+    rash36(); x36 = ask36('أبي إذن ساعتين بكرة الصبح بسبب موعد المستشفى'); ok(d36[1] in x36 and 'عدد الساعات: 2' in x36 and 'موعد المستشفى' in x36, 'Rasheed (0396): says what he understood before anything opens ' + x36[:200].replace('\n', ' · ')); shot36(o36, 'card')
+    o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('kind') == 'permit' and val36('from') == d36[1] and val36('hours') == '2' and 'موعد المستشفى' in val36('note') and 'الصبح' in val36('note'), 'Rasheed (0396): the permission form opens filled'); shot36(o36, 'form')
+    ok(sql(f"select count(*) from requests where company_id='{c36}' and kind='permit'") == '0', 'Rasheed (0396): and he sends nothing himself')
+    o36.click('#mok'); seen(o36, "!document.querySelector('#dlg[open]')"); ok(sql(f"select payload->>'hours' || ':' || from_date from requests where company_id='{c36}' and kind='permit'") == '2:' + d36[1], 'Rasheed (0396): the person sends it')
+    rash36(); x36 = ask36('سلفة 3000'); ok('عدد الأقساط' in x36 and 'ينقص' in x36, 'Rasheed (0396): what is missing is named'); x36 = ask36('على 3 أشهر'); ok('عدد الأقساط: 3' in x36, 'Rasheed (0396): and may be answered in the talk')
+    o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('amount') == '3000' and val36('inst') == '3' and o36.locator('#dlg [name=amount]').is_visible(), 'Rasheed (0396): the advance form is filled'); o36.keyboard.press('Escape')
+    rash36(); x36 = ask36('مصروف 250 بنزين'); o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('amount') == '250' and val36('ecat') == 'بنزين' and val36('note') == 'بنزين', 'Rasheed (0396): the expense with its category'); o36.keyboard.press('Escape')
+    rash36(); x36 = ask36('أبي إجازة سنوية من ' + d36[3]); o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('sub') == 'annual' and val36('from') == d36[3] and val36('to') == '', 'Rasheed (0396): an end he was not told stays empty'); o36.click('#mok'); o36.wait_for_function("/تاريخ البداية والنهاية/.test(document.querySelector('#merr').innerText)"); ok(True, 'Rasheed (0396): and the form asks for it'); o36.keyboard.press('Escape')
+    rash36(); wd36 = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][ksa_today().weekday()]; x36 = ask36('أبي إجازة ' + wd36); ok('أيهما تقصد' in x36 and o36.locator('#aslog > *').last.locator('.chip').count() == 2 and o36.locator('#aslog > *').last.locator('[data-act]').count() == 0, 'Rasheed (0396): two possible days are asked, not guessed')
+    o36.locator('#aslog > *').last.locator('.chip').nth(1).click(); seen(o36, f"document.querySelector('#aslog').lastElementChild.innerText.includes('{d36[7]}')"); ok(d36[7] in o36.locator('#aslog > *').last.inner_text(), 'Rasheed (0396): one tap answers')
+    ok('مضى' in ask36('أبي إجازة أمس'), 'Rasheed (0396): a day gone by is asked about')
+    for q36 in ('كم يوم إجازة الزواج', 'كيف أطلب إجازة'): ask36(q36); ok(o36.locator('#aslog > *').last.locator('[data-act^=prep]').count() == 0 and o36.locator('#dlg[open] #rk').count() == 0, 'Rasheed (0396): a question stays a question: ' + q36)
+    x36 = ask36('افرز المتقدمين على وظيفة المحاسب'); o36.wait_for_function(f"location.hash === '#/hirehelp?o={j36}&do=sort'", timeout=15000); ok(True, 'Rasheed (0396): «افرز المتقدمين» opens the helper on that job')
+    rash36(); x36 = ask36('رتب المقابلات'); ok('على أي وظيفة' in x36 and o36.locator('#aslog > *').last.locator('a.chip').count() == 2, 'Rasheed (0396): two open jobs: he asks which'); x36 = ask36('راجع مسير هذا الشهر'); o36.wait_for_function("/^#\\/pay(help|roll)/.test(location.hash)", timeout=15000); ok(True, 'Rasheed (0396): the payroll review opens')
+    # English, and a phone without sideways scrolling
+    o36.evaluate("localStorage.setItem('waad.lang', JSON.stringify('en'))"); o36.reload(); o36.wait_for_selector('#nav', state='attached', timeout=40000); o36.evaluate("waadReady()"); rash36(); x36 = ask36('I want leave from Sunday to Tuesday because of a family matter'); ok('This is what I understood' in x36 and 'a family matter' in x36 and 'Days: 3' in x36, 'Rasheed (0396): in English ' + x36[:160].replace('\n', ' · ')); o36.keyboard.press('Escape')
+    go(o36, '#/hirehelp?o=' + j36); o36.wait_for_selector('.hhpr'); ar36 = re.findall('[\u0621-\u064a][\u0621-\u064a ]+', re.sub('مرشح[^\\n]*|محاسب 396|[«»].*', '', o36.inner_text('#page'))); ok(not ar36, 'hire helper (0396): the screen in English ' + str(ar36[:5])); shot36(o36, 'sort-en')
+    o36.evaluate("localStorage.setItem('waad.lang', JSON.stringify('ar'))"); o36.set_viewport_size({'width': 360, 'height': 780}); o36.reload(); o36.wait_for_selector('.hhpr', timeout=40000)
+    for h36 in ('', '&do=meet'): go(o36, f'#/hirehelp?o={j36}{h36}'); o36.wait_for_timeout(700); ok(o36.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'hire helper (0396): 360 px wide, no sideways scroll ' + h36)
+    ok(not o36.errors, 'hire helper (0396): no page errors ' + '; '.join(o36.errors)[:400]); o36.context.close()
+    # ---------- 0396 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

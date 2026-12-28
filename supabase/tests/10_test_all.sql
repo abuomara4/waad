@@ -30571,7 +30571,6 @@ select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393)
 select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)', 'execute') and not has_function_privilege('anon', 'public.platform_client(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_request_save(uuid,jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.platform_site_request_steps(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_requests(text)', 'execute'), 'admin site (0393): no anonymous access');
 
--- ================= INTERNAL VACANCIES AND THE CAREER PATH (0394) =================
 reset role; select set_config('request.jwt.claims', '{}', false);
 insert into auth.users(id, email) select md5('c94' || x)::uuid, x || '@c94.test' from unnest(array['own','hr','mg','e1','e2','bh','ou','rc']) x;
 select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
@@ -30738,6 +30737,131 @@ select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, 'permission 
 select t.err($$select public.career_mine('$$ || :'c94' || $$')$$, 'permission denied', 'career path (0394): closed without sign-in');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+=======
+-- ===== 0396 START: the recruitment helper: sorting, moving, free times, the interview plan (own companies) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000396' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@396.test' from generate_series(1, 6) g on conflict do nothing;
+create function pg_temp.as96h(k int) returns void language sql as $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000396' || lpad(k::text, 2, '0'), false), set_config('request.jwt.claims', '{}', false) $$;
+-- 1 owner, 2 plain employee, 3 owner of another company, 4 HR of one branch, 5 holds the recruitment permission only
+select pg_temp.as96h(3) \g /dev/null
+set role authenticated; select public.create_company('غريبة 396', null, '1010039699') as x96 \gset
+select pg_temp.as96h(1) \g /dev/null
+select public.create_company('منشأة التوظيف 396', null, '1010039601') as c96 \gset
+reset role; select public.riyadh_today() as td \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', max_employees = 500, sub_ends = :'td'::date + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c96', :'x96');
+select (:'td'::date + 14 - extract(dow from :'td'::date)::int) as sun96 \gset
+insert into public.branches(company_id, code, name) values (:'c96', 'R96', 'الرياض 396') returning id as b1_96 \gset
+insert into public.branches(company_id, code, name) values (:'c96', 'J96', 'جدة 396') returning id as b2_96 \gset
+delete from public.shifts where company_id = :'c96';
+delete from public.holidays where company_id = :'c96';
+insert into public.shifts(company_id, name, start_time, end_time, is_default) values (:'c96', 'صباحية 396', '08:00', '16:00', true);
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, branch_id) select :'c96', 'H' || g, 'مقابل رقم ' || g, '2024-01-01', 9000, case when g = 4 then :'b2_96'::uuid else :'b1_96'::uuid end from generate_series(1, 5) g;
+select id as e1_96 from public.employees where company_id = :'c96' and emp_no = 'H1' \gset
+select id as e2_96 from public.employees where company_id = :'c96' and emp_no = 'H2' \gset
+select id as e4_96 from public.employees where company_id = :'c96' and emp_no = 'H4' \gset
+select id as e5_96 from public.employees where company_id = :'c96' and emp_no = 'H5' \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c96', '00000000-0000-0000-0000-000000039602', 'employee', :'e2_96'), (:'c96', '00000000-0000-0000-0000-000000039604', 'hr', :'e4_96'), (:'c96', '00000000-0000-0000-0000-000000039605', 'employee', :'e5_96');
+update public.members set branches = array[:'b2_96'::uuid], branch_strict = true where company_id = :'c96' and user_id = '00000000-0000-0000-0000-000000039604';
+insert into public.member_perms(company_id, user_id, perm) values (:'c96', '00000000-0000-0000-0000-000000039605', 'hr_recruit');
+insert into public.job_openings(company_id, title, cv_reqs) values (:'c96', 'محاسب 396', '{"must":["الرواتب","excel"],"nice":[],"years":2,"edu":null,"langs":[],"certs":[]}') returning id as o96 \gset
+insert into public.job_openings(company_id, title) values (:'c96', 'سائق 396') returning id as o2_96 \gset
+insert into public.job_openings(company_id, title) values (:'x96', 'وظيفة الغريبة') returning id as ox96 \gset
+insert into public.candidates(company_id, opening_id, full_name, stage, phone) select :'c96', :'o96', 'مرشح رقم ' || g, case g when 5 then 'rejected' when 6 then 'screening' when 7 then 'offer' else 'applied' end, '05000003960' from generate_series(1, 7) g;
+create temp table k96 as select substr(full_name, 10)::int k, id from public.candidates where opening_id = :'o96'; grant select on k96 to authenticated;
+create function pg_temp.k96(k int) returns uuid language sql stable as $$ select id from k96 where k96.k = $1 $$;
+insert into public.candidates(company_id, opening_id, full_name) values (:'c96', :'o2_96', 'مرشح السائق') returning id as kd96 \gset
+insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data, created_at) values (:'c96', pg_temp.k96(1), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now() - interval '2 days'), (:'c96', pg_temp.k96(2), 'cv.pdf', 'application/pdf', 9, 'JVBERi0xLjQK', now());
+update public.candidates c set cv_score = 90, cv_at = now() - interval '1 day', cv_match = jsonb_build_object('matched', '[{"term":"الرواتب","evidence":"مسيرات الرواتب"}]'::jsonb, 'missing', '[]'::jsonb, 'years', 3, 'personal', '["age","gender"]'::jsonb, 'req', o.cv_reqs)
+  from public.job_openings o where o.id = c.opening_id and c.id in (pg_temp.k96(1), pg_temp.k96(2));
+select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
+
+-- ---------- the sheet ----------
+select public.hire_sheet(:'o96') as s96 \gset
+select t.ok(jsonb_array_length(:'s96'::jsonb->'rows') = 6 and not exists(select 1 from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(5)::text), 'hire helper (0396): every candidate still in the race in one request, the refused one left out');
+select t.ok((select (r->>'fresh')::boolean and (r->>'cv')::boolean and r->'m'->'matched'->0->>'evidence' = 'مسيرات الرواتب' from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(1)::text)
+  and (select not (r->>'fresh')::boolean from jsonb_array_elements(:'s96'::jsonb->'rows') r where r->>'id' = pg_temp.k96(2)::text), 'hire helper (0396): a CV newer than its analysis is to be read again');
+select t.ok(:'s96' !~ '(is_saudi|gender|national_id|personal|birth|expected_salary)', 'hire helper (0396): nationality, gender, ID, personal details and the asked pay are not in the answer');
+update public.job_openings set cv_reqs = jsonb_set(cv_reqs, '{years}', '5') where id = :'o96';
+select t.ok((select not bool_or((r->>'fresh')::boolean) from jsonb_array_elements(public.hire_sheet(:'o96')->'rows') r), 'hire helper (0396): other requirements make every analysis old');
+
+-- ---------- moving the ticked ones ----------
+select public.hire_stage_set(:'o96', array[pg_temp.k96(1), pg_temp.k96(2), pg_temp.k96(5), pg_temp.k96(6), pg_temp.k96(7), :'kd96'::uuid], 'screening') as mv96 \gset
+select t.ok(:mv96 = 2 and (select string_agg(stage, ',' order by full_name) from public.candidates where opening_id = :'o96') = 'screening,screening,applied,applied,rejected,screening,offer', 'hire helper (0396): the ticked ones move together; the refused, the offered and another opening''s candidate do not');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', array['$$ || pg_temp.k96(3) || $$']::uuid[], 'rejected')$$, 'اختر الفرز', 'hire helper (0396): it never refuses anybody');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', array['$$ || pg_temp.k96(3) || $$']::uuid[], 'hired')$$, 'اختر الفرز', 'hire helper (0396): nor hires');
+select t.err($$select public.hire_stage_set('$$ || :'o96' || $$', '{}', 'interview')$$, 'اختر المرشحين', 'hire helper (0396): nobody ticked, nothing moves');
+
+-- ---------- free times ----------
+reset role;
+insert into public.holidays(company_id, day, name) values (:'c96', :'sun96'::date + 1, 'عطلة 396');
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 2, :'sun96'::date + 2, 1, 'approved', '{hr}'), (:'c96', :'e2_96', 'leave', 'annual', :'sun96'::date + 3, :'sun96'::date + 3, 1, 'pending', '{hr}');
+insert into public.rooms(company_id, name, capacity) values (:'c96', 'قاعة 396', 6) returning id as r96 \gset
+insert into public.room_bookings(company_id, room_id, title, starts_at, ends_at, employee_id, people) values (:'c96', :'r96', 'اجتماع سري جدا', :'sun96'::date + time '09:00', :'sun96'::date + time '10:00', :'e4_96', array[:'e1_96'::uuid]);
+insert into public.gov_bodies(company_id, name, kind) values (:'c96', 'لجنة 396', 'committee') returning id as g96 \gset
+insert into public.gov_members(company_id, body_id, name, employee_id) values (:'c96', :'g96', 'عضو 396', :'e1_96');
+insert into public.gov_meetings(company_id, body_id, no, at) values (:'c96', :'g96', 'G396', ((:'sun96'::date + time '13:00') at time zone 'Asia/Riyadh'));
+set role authenticated;
+select public.interview_busy(:'o96', array[:'e1_96', :'e2_96']::uuid[], :'sun96'::date, :'sun96'::date + 5, :'r96') as b96 \gset
+create function pg_temp.d96(b jsonb, i int, e text) returns jsonb language sql immutable as $$ select x from jsonb_array_elements(b->i->'emps') x where x->>'id' = e $$;
+select t.ok(pg_temp.d96(:'b96', 0, :'e1_96')->'busy' = '[[540, 600, "meeting"], [780, 900, "meeting"]]' and pg_temp.d96(:'b96', 0, :'e1_96')->>'f' = '480' and pg_temp.d96(:'b96', 0, :'e1_96')->>'t' = '960', 'interview times (0396): inside the shift, with the room he was invited to and his committee''s meeting taken out', pg_temp.d96(:'b96', 0, :'e1_96')::text);
+select t.ok(:'b96' !~ 'سري', 'interview times (0396): the subject of a meeting is not told');
+select t.ok(:'b96'::jsonb->0->'room' = '[[540, 600, "room"]]', 'interview times (0396): the room''s own bookings come with it');
+select t.ok(pg_temp.d96(:'b96', 1, :'e1_96')->>'off' = 'holiday' and pg_temp.d96(:'b96', 2, :'e2_96')->>'off' = 'leave' and pg_temp.d96(:'b96', 2, :'e1_96')->>'off' is null and pg_temp.d96(:'b96', 3, :'e2_96')->>'off' is null and pg_temp.d96(:'b96', 5, :'e1_96')->>'off' = 'rest',
+  'interview times (0396): a holiday, an approved leave and the weekly rest close the day; a leave still waiting does not');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', '{}', '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل', 'interview times (0396): somebody must interview');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || (:'sun96'::date + 40) || $$')$$, '31', 'interview times (0396): a month at the most');
+
+-- ---------- the plan ----------
+create function pg_temp.p96(h text, slots jsonb, cands uuid[] default null, room uuid default null, extra jsonb default '{}') returns jsonb language sql as $$ select jsonb_strip_nulls(jsonb_build_object('mode', 'onsite', 'place', 'المكتب', 'minutes', 45, 'how', h, 'slots', slots, 'cands', to_jsonb(cands), 'room', room)) || extra $$;
+create function pg_temp.at96(d date, tm time) returns text language sql immutable as $$ select to_char((d + tm) at time zone 'Asia/Riyadh' at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') $$;
+\set ppl96 '{"people":["' :e1_96 '"]}'
+select public.interview_plan(:'o96', pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96', '10:00'), 'cand', pg_temp.k96(1)), jsonb_build_object('at', pg_temp.at96(:'sun96', '11:00'), 'cand', pg_temp.k96(2))), null, :'r96', :'ppl96'::jsonb)) as pl96 \gset
+select t.ok((:'pl96'::jsonb->>'slots')::int = 2 and (select count(*) = 2 and bool_and(place = 'قاعة 396' and room_booking_id is not null and candidate_id is not null) from public.interview_slots where opening_id = :'o96')
+  and (select stage = 'interview' and interview_at = pg_temp.at96(:'sun96', '10:00')::timestamptz from public.candidates where id = pg_temp.k96(1)), 'interview plan (0396): one press makes the slots, gives each candidate his own and books the room');
+select t.ok(pg_temp.d96(public.interview_busy(:'o96', array[:'e1_96']::uuid[], :'sun96', :'sun96'), 0, :'e1_96')->'busy' @> '[[600, 645, "interview"], [660, 705, "interview"]]', 'interview times (0396): the new interviews are busy time for the next plan');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'), 'cand', pg_temp.k96(3)), jsonb_build_object('at', pg_temp.at96(:'sun96', '13:30'), 'cand', pg_temp.k96(4))), null, null, :'ppl96'::jsonb) || $$')$$,
+  'لم يعد متاحا', 'interview plan (0396): a time that is no longer free stops the plan');
+select t.ok((select count(*) = 2 from public.interview_slots where opening_id = :'o96') and (select stage = 'applied' from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): and nothing of it stays');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96', '10:15'), 'own', true, 'cand', pg_temp.k96(3))), null, null, :'ppl96'::jsonb) || $$')$$, 'موعد آخر', 'interview plan (0396): two interviews at once are refused even when HR wrote the time');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'), 'cand', :'kd96')), null, null, :'ppl96'::jsonb) || $$')$$, 'مرشح غير موجود', 'interview plan (0396): a candidate of another opening is refused');
+select t.err($$select public.interview_plan('$$ || :'o96' || $$', '$$ || pg_temp.p96('each', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00'))), null, null, :'ppl96'::jsonb) || $$')$$, 'اختر المرشحين', 'interview plan (0396): each time needs its candidate when HR gives them out');
+select public.interview_plan(:'o96', pg_temp.p96('link', jsonb_build_array(jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '10:00')), jsonb_build_object('at', pg_temp.at96(:'sun96'::date + 3, '17:00'), 'own', true)), array[pg_temp.k96(3), pg_temp.k96(4)], null, :'ppl96'::jsonb)) as pk96 \gset
+select t.ok(jsonb_array_length(:'pk96'::jsonb->'links') = 2 and (select bool_and(x->>'token' ~ '^[0-9a-f]{64}$') from jsonb_array_elements(:'pk96'::jsonb->'links') x) and (select stage = 'applied' from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): or each candidate gets his private link, and nothing is booked before he chooses; a time HR wrote outside the shift is kept');
+select (select x->>'token' from jsonb_array_elements(:'pk96'::jsonb->'links') x where x->>'c' = pg_temp.k96(3)::text) as tk96 \gset
+reset role; set role anon;
+select t.ok(jsonb_array_length(public.hr_link_view(:'tk96')->'slots') = 2, 'interview plan (0396): the candidate sees the free times without signing in');
+select public.hr_link_act(:'tk96', 'book', jsonb_build_object('slot', public.hr_link_view(:'tk96')->'slots'->0->>'id')) \g /dev/null
+reset role; set role authenticated;
+select t.ok((select stage = 'interview' and interview_at = pg_temp.at96(:'sun96'::date + 3, '10:00')::timestamptz from public.candidates where id = pg_temp.k96(3)), 'interview plan (0396): and his choice books it');
+select public.slot_cancel(id) from public.interview_slots where candidate_id = pg_temp.k96(1) \g /dev/null
+select t.ok((select count(*) filter (where b.status = 'cancelled') = 1 and count(*) filter (where b.status = 'booked') = 1 from public.room_bookings b join public.interview_slots s on s.room_booking_id = b.id where s.opening_id = :'o96'), 'interview plan (0396): a cancelled interview frees its room, the other keeps it');
+
+-- ---------- who may ----------
+select t.err($$select public.hire_sheet('$$ || :'ox96' || $$')$$, '42501|غير مصرح', 'hire helper (0396): another company''s opening is closed');
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array[(select id from public.employees where company_id <> '$$ || :'c96' || $$' limit 1), gen_random_uuid()], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل', 'interview times (0396): nor can somebody outside the company be looked up');
+create function pg_temp.no96(k int, n text) returns void language plpgsql as $$ declare o text := current_setting('t96.o'); e text := current_setting('t96.e'); begin perform pg_temp.as96h(k);
+  perform t.err(format('select public.hire_sheet(%L)', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the sheet'); perform t.err(format('select public.hire_stage_set(%L, array[%L]::uuid[], ''interview'')', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': moving');
+  perform t.err(format('select public.interview_busy(%L, array[%L]::uuid[], current_date + 1, current_date + 2)', o, e), '42501|غير مصرح', 'hire helper (0396): ' || n || ': times'); perform t.err(format('select public.interview_plan(%L, ''{}'')', o), '42501|غير مصرح', 'hire helper (0396): ' || n || ': the plan'); end $$;
+select set_config('t96.o', :'o96', false), set_config('t96.e', :'e1_96', false) \g /dev/null
+select pg_temp.no96(2, 'a plain employee is refused'); select pg_temp.no96(3, 'another company''s owner is refused');
+select pg_temp.as96h(5) \g /dev/null
+select t.ok(jsonb_array_length(public.hire_sheet(:'o96')->'rows') = 6, 'hire helper (0396): the recruitment permission is enough');
+select pg_temp.as96h(4) \g /dev/null
+select t.err($$select public.interview_busy('$$ || :'o96' || $$', array['$$ || :'e1_96' || $$']::uuid[], '$$ || :'sun96' || $$', '$$ || :'sun96' || $$')$$, 'مقابِل|فروعك', 'interview times (0396): HR of one branch does not read the day of another branch''s employee');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.interview_day(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'public.hire_need(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.interview_people_need(uuid,uuid[],uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.hire_sheet(uuid)', 'execute') and not has_function_privilege('anon', 'public.interview_plan(uuid,jsonb)', 'execute'), 'hire helper (0396): the inner functions are closed, and nothing is open without signing in');
+-- 600 candidates and 4 interviewers over a month: one call each
+insert into public.candidates(company_id, opening_id, full_name) select :'c96', :'o2_96', 'مرشح كثير ' || g from generate_series(1, 600) g;
+select pg_temp.as96h(1) \g /dev/null
+set role authenticated;
+select clock_timestamp() as t0_96 \gset
+select t.ok(jsonb_array_length(public.hire_sheet(:'o2_96')->'rows') = 601, 'hire helper (0396): 600 candidates in one call');
+select t.ok(jsonb_array_length(public.interview_busy(:'o2_96', array[:'e1_96', :'e2_96', :'e4_96', :'e5_96']::uuid[], :'sun96', :'sun96'::date + 30)) = 31, 'interview times (0396): four people over a month in one call');
+select t.ok(clock_timestamp() - :'t0_96'::timestamptz < interval '4 seconds', 'hire helper (0396): both within four seconds', (clock_timestamp() - :'t0_96'::timestamptz)::text);
+reset role;
+-- ===== 0396 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

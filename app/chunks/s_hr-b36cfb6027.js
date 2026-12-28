@@ -100,6 +100,9 @@ modal('طلب جديد', `<div class="fg">${field('نوع الطلب', `<select 
     ${field('ملاحظات', `<textarea name="note" rows="2"></textarea>`, 'wide')}</div>`, {
 ok: 'إرسال', onOk: async f => {
 const k = f.kind, a = { p_company: S.cid, p_kind: k, p_note: blank(f.note), p_payload: {} }, abroad = k === 'leave' && f.sub === 'annual_out';
+const days = { leave: [f.from, f.to], permit: [f.from], punch: [f.pday], trip: [f.trfrom, f.trto], overtime: [f.otday], remote: [f.rmfrom, f.rmto], visa: [f.tfrom, f.tto] }[k] || [];   
+if (days.some(d => !d)) throw new Error(tr(days.length > 1 ? 'حدد تاريخ البداية والنهاية' : 'حدد التاريخ'));
+if ((k === 'permit' && !(+f.hours > 0)) || (k === 'overtime' && !(+f.othours > 0))) throw new Error(tr('حدد عدد الساعات'));
 if (abroad) { f.sub = 'annual'; if ((f.dest || '').trim().length < 2) throw new Error(tr('اكتب بلد الوجهة')); }
 if (k === 'leave') { Object.assign(a, { p_sub: f.sub, p_from: f.from, p_to: f.to }); if (EVENT_LEAVES[f.sub] || f.sub === 'maternity') a.p_payload = { event_date: f.event }; if (f.sub === 'exam') a.p_payload = { exam_mode: f.exam_mode };
 const ltx = lt.find(l => l.code === f.sub), fl = [...($('#rqf').files || [])];
