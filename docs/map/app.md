@@ -302,6 +302,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/paybudget` | payx.js |
 | `#/payequity` | extras3.js |
 | `#/paygroups` | hrnew_f1.js |
+| `#/payhelp` | payhelp.js |
 | `#/paymarket` | mkt55.js |
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
@@ -630,6 +631,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **ops57w.js**: cartLabels, labelRow, ops57Notifs, pluClean, sancCan, scaleHit, scaleLoad, webCan
 - **org.js**: orgInitials
 - **pay.js**: cardPayOpen, cardReturn, mpfLoad
+- **payhelp.js**: phAcc, phBill, phCard, phCounts, phFigs, phInbox, phLink, phLv, phOf, phOkBtn, phSay, phSign, phVal
+- **payhelppure.js**: PH95
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
 - **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM, s88Look
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew

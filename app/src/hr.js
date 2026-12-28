@@ -739,7 +739,7 @@ async function payrollRun(page, id) {
       lines, { onRow: true, sticky: true, foot: `<td>الإجمالي</td>${['gross', ...(hasArr ? ['arrears'] : []), 'overtime', 'bonus', 'gosi', 'absence', 'att', 'sick_deduction', 'fines', 'damages', 'advance', ...(hasLv ? ['leave_paid'] : []), ...(hasHa ? ['housing_paid'] : []), ...(hasCy ? ['carry_in'] : []), 'net'].map(k => `<td class="r num">${money(k === 'att' ? sum('att_absence') + sum('late_deduction') : k === 'fines' ? sum('deductions') + sum('penalty_fine') : sum(k))}</td>`).join('')}` })}
     <p class="muted small">المرضية: أول 30 يوما بأجر كامل، ثم 60 يوما بثلاثة أرباع الأجر، ثم 30 يوما بدون أجر خلال سنة الإجازة المرضية (م117). قسط السلفة لا يتجاوز 10% من الأجر (م92)، ومجموع الحسميات لا يتجاوز نصف الأجر (م93).</p>
     <p class="muted small">حصة المنشأة في التأمينات: <span class="num">${money(sum('employer_gosi'))}</span></p>`;
-  bindRows(page, lines, l => {
+  const openLine = l => {
     if (!(draft && payPrep())) return payslip(Object.assign({ _r: run }, l), em[l.employee_id]);
     const cap5 = r2(n0(l.gross) / 30 * 5);
     const md = modal('تعديل بند: ' + uT((em[l.employee_id] || {}).full_name), `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', l.overtime_hours, 'type="number" step="0.5" min="0"'))}${field('مكافأة', inp('b', l.bonus, 'type="number" step="0.01" min="0"'))}${field('غرامات جزائية (حد ' + money(cap5) + ')', inp('d', l.deductions, 'type="number" step="0.01" min="0"'))}${field('اقتطاع تلفيات (حد ' + money(cap5) + ')', inp('dm', l.damages, 'type="number" step="0.01" min="0"'))}</div>
@@ -749,11 +749,13 @@ async function payrollRun(page, id) {
     // 0267: the amount carried from an earlier payroll can be waived (Dr 5200 / Cr 1500)
     if (md && $('#cyw', md)) $('#cyw', md).onclick = () => modal(tr('إعفاء الموظف منه'), field('سبب الإعفاء', '<textarea name="n" rows="2" required></textarea>'),
       { ok: 'إعفاء', onOk: async g => { await db.rpc('payroll_carry_waive', { p_emp: l.employee_id, p_note: g.n || '' }); toast(tr('تم الحفظ')); route(); } });
-  });
+  };
+  bindRows(page, lines, openLine);
   s81Ready(page, run, em);
+  phCard(page, run, e => { const l = lines.find(x => x.employee_id === e); if (l) openLine(l); }).catch(() => {});   // 0395: the helper's review
   if ($('#otf', page)) $('#otf', page).onclick = () => busy($('#otf', page), async () => { try { const n = await db.rpc('payroll_ot_fill', { p_run: run.id }); toast(n ? tr('أُضيفت ساعات الإضافي لـ') + ' ' + n + ' ' + tr('موظف') : tr('لا توجد ساعات إضافي معتمدة مسبقا لم تُضف')); route(); } catch (e) { toast(e.message); } });
   if ($('#re', page)) $('#re', page).onclick = () => busy($('#re', page), async () => { await db.rpc('payroll_prepare', { p_company: S.cid, p_year: run.year, p_month: run.month, p_pay_date: run.pay_date, p_group: run.group_id || null }); route(); });
-  if ($('#sg', page)) $('#sg', page).onclick = () => busy($('#sg', page), async () => { try { await db.rpc('payroll_sign', { p_run: id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
+  if ($('#sg', page)) $('#sg', page).onclick = () => busy($('#sg', page), async () => { try { if (!await phSign(run)) return; await db.rpc('payroll_sign', { p_run: id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
   if ($('#rt', page)) $('#rt', page).onclick = () => modal(tr('إرجاع المسير للتعديل'), field('سبب الإرجاع', '<textarea name="n" rows="3"></textarea>') + `<p class="muted small">${esc(tr('تُلغى الاعتمادات السابقة ويعود المسير لمدير الموارد البشرية.'))}</p>`,
     { ok: 'إرجاع', onOk: async f => { await db.rpc('payroll_return', { p_run: id, p_note: f.n || '' }); toast(tr('أُعيد المسير')); route(); } });
   $('#prn', page).onclick = () => payrollPrint(run, lines, em);

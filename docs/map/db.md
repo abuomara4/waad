@@ -214,6 +214,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0390_export_in_parts.sql**: export_places, export_starts
 - **0392_site_requests.sql**: site_requests
 - **0393_admin_console.sql**: platform_log
+- **0395_bill_hint_pay_helper.sql**: pay_help_marks
 
 ## Functions
 
@@ -554,4 +555,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0392_site_requests.sql**: platform_site_request_set, site_request, site_request_sent, site_requests_due
 - **0393_admin_console.sql**: platform_act, platform_client, platform_log_cut, platform_log_keep, platform_log_list, platform_site_request_save, platform_site_request_steps, platform_site_requests
 - **0394_internal_jobs_career.sql**: candidate_internal_guard, career_lines, career_mine, career_need, career_ready, career_ready_list, career_save, career_scope, comp_learning, internal_apply, internal_jobs, internal_jobs_count, internal_me, internal_move, internal_move_done, internal_move_trg, internal_state, internal_withdraw, job_since, opening_internal, opening_public
+- **0395_bill_hint_pay_helper.sql**: bill_hint, pay_help, pay_help_key, pay_help_mark, pay_help_rows, pay_help_sig
 - **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free
