@@ -9,7 +9,7 @@ fresh() { bash "$T/gate.sh" down; bash "$T/snap.sh" restore "$SN" >/dev/null && 
 BIG=${BIG:-c802,c060,c008}; TENC=${TENC:-c802,c400,c309,c293,c210,c150,c100,c060,c025,c008}
 case "${1:?part}" in
  build) bash "$T/base.sh" && SAVE=ten bash "$T/again.sh";;
- money) bash "$T/snap.sh" restore "$SN" >/dev/null; python3 "$T/probe_money.py";;
+ money) bash "$T/snap.sh" restore "$SN" >/dev/null; python3 "$T/probe_money.py" && python3 "$T/probe_cross.py";;
  iso) [ -d "$S10/snap/$SN-iso" ] && [ "$S10/snap/$SN/world.json" -nt "$S10/snap/$SN-iso/world.json" ] && rm -r "$S10/snap/$SN-iso"; bash "$T/iso.sh" "$SN" --par "${PAR:-3}" ${ISO:-};;
  diff) bash "$T/diff.sh" "${CO:-c060}";;
  record) fresh; python3 "$T/crawl.py" --co "$TENC" --routes main --record --out record;;

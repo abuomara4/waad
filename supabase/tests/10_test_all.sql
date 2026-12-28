@@ -31059,6 +31059,27 @@ select t.eq((public.company_analytics(:'c397', :'q397'::date, public.riyadh_toda
 select t.ok(not has_function_privilege('authenticated', 'public.vat_settlements(uuid)', 'execute') and not has_function_privilege('anon', 'public.vat_settlements(uuid)', 'execute'), 'VAT paid (0397): the inner function is closed');
 -- ===== 0397 END =====
 
+-- ===== 0399 START: the trial of ten companies: branches compared (own company) =====
+reset role;
+insert into auth.users(id, email) values (md5('t99')::uuid, 't99@test');
+select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة تجربة 399', '300000000039973', '1010039971') as c399 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c399';
+insert into public.parties(company_id, kind, name, vat_no) values (:'c399', 'customer', 'عميل 399', '300000000039983') returning id as p399 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c399', 'S99', 'خدمة 399', 'service', 1000) returning id as i399 \gset
+insert into public.branches(company_id, code, name) values (:'c399', 'A99', 'فرع أ 399') returning id as ba399 \gset
+insert into public.branches(company_id, code, name) values (:'c399', 'B99', 'فرع ب 399') returning id as bb399 \gset
+select public.post_sales_invoice(:'c399', jsonb_build_object('party', :'p399', 'branch', :'ba399', 'date', public.riyadh_today() - 60, 'lines', jsonb_build_array(jsonb_build_object('item', :'i399', 'qty', 2, 'price', 1000)))) as o399 \gset
+select public.post_sales_invoice(:'c399', jsonb_build_object('party', :'p399', 'branch', :'bb399', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i399', 'qty', 3, 'price', 1000)))) as n399 \gset
+select public.post_credit_note(:'c399', jsonb_build_object('kind', 'sales', 'doc', :'o399', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'o399'))) \g /dev/null
+select public.post_credit_note(:'c399', jsonb_build_object('kind', 'sales', 'doc', :'n399', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'n399'))) \g /dev/null
+select public.branch_sales_compare(:'c399', public.riyadh_today() - 10, public.riyadh_today())->'branches' as r399 \gset
+select t.ok((select (x->>'net')::numeric = 3000 and (x->>'returns_net')::numeric = 1000 and (x->>'net_after')::numeric = 2000 and (x->>'total')::numeric = 3450 and (x->>'returns')::numeric = 1150 from jsonb_array_elements(:'r399'::jsonb) x where x->>'branch_id' = :'bb399'),
+  'branches (0399): sales, returns and what is left are all without VAT', :'r399');
+select t.ok((select (x->>'n')::int = 0 and (x->>'net_after')::numeric = -1000 from jsonb_array_elements(:'r399'::jsonb) x where x->>'branch_id' = :'ba399'), 'branches (0399): a branch with returns only is listed', :'r399');
+select t.ok(not has_function_privilege('anon', 'public.branch_sales_compare(uuid, date, date)', 'execute'), 'branches (0399): closed to visitors');
+-- ===== 0399 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

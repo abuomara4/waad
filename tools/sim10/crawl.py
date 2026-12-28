@@ -41,7 +41,7 @@ def look(p, who, route, others):
     t = d['t']; closed = bool(re.search(r'غير مصرح|لا تملك صلاحية|ليست ضمن صلاحي|غير متاح(ة)? لدورك|ليس لديك صلاحية|في باقة «|غير مشمول', t[:600])); eng = sorted({w for w in re.findall(r'[A-Za-z][A-Za-z]{2,}', re.sub(r'\S+@\S+|https?://\S+|\b[A-Z]{2,4}-?\d+\S*|Staff c\d+ \d+|[A-Za-z]+\d\S*', ' ', t)) if not OKEN.match(w)})[:12] if A.lang == 'ar' else []
     base = lambda h: h.split('?')[0].split('/')[1] if '/' in h else h
     r = dict(who=who, route=route, at=d['h'], moved=base(d['h']) != base(route), secs=round(secs, 2), late=late, n=d['n'], closed=closed, empty=d['n'] < 25, wide=d['wide'] if A.phone and d['wide'] > 2 else 0, nums=bad_number(t), eng=eng, other=[o for o in others if o in t], errs=list(p.errs)[:4], bad=[b for b in p.bad][:4], calls=len(p.reqs), raw=d['raw'])
-    if A.shots and (r['errs'] or r['empty'] or r['nums'] or r['other'] or r['late']): os.makedirs(S10 + '/shots', exist_ok=True); p.screenshot(path=f"{S10}/shots/{A.out}-{who.replace(':', '-')}-{route[2:].replace('/', '_')}.png")
+    if os.environ.get('SHOT') or A.shots and (r['errs'] or r['empty'] or r['nums'] or r['other'] or r['late']): os.makedirs(S10 + '/shots', exist_ok=True); p.screenshot(path=f"{S10}/shots/{A.out}-{who.replace(':', '-')}-{route[2:].replace('/', '_')}.png")
     return r, list(p.reqs)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH')); t0 = time.time()
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
             co = W[k]; others = [c['brand'] for c in W.values() if c['k'] != k]; rl = roles(co['n'])
             for role in (A.roles.split(',') if A.roles else rl):
                 if role not in rl: continue
-                uid = sql(f"select u.id from auth.users u join members m on m.user_id = u.id where u.id = s10.u('{k}', {rl[role]})"); email = sql(f"select email from auth.users where id = s10.u('{k}', {rl[role]})")
+                uid = sql(f"select u.id from auth.users u join members m on m.user_id = u.id where u.id = s10.u('{k}', {rl[role]}) limit 1"); email = sql(f"select email from auth.users where id = s10.u('{k}', {rl[role]})")
                 if not uid: continue
                 ok = [o for o in others if not (k in ('c802', 'c309') and o == W['g' + k[1:]]['brand'])]; c, p = newpage(b, uid, email, co['id'], A.phone); who = k + ':' + role; UID[who] = uid; res['logins'].append([who, round(p.boot, 2)])
                 if A.record: calls[who] = {'boot': [list(x) for x in p.reqs]}
