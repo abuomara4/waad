@@ -30703,8 +30703,8 @@ select t.ok(jsonb_array_length(public.pay_help(:'r95')->'rows') > 15, 'payroll h
 select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501|غير مصرح', 'payroll helper: and does not mark in HR''s place');
 select pg_temp.as395('br') \g /dev/null
 select t.ok(x->>'limited' = 'true' and x->>'lines' = '1' and jsonb_array_length(x->'rows') = 0, 'payroll helper: HR of one branch sees its people only', x::text) from (select public.pay_help(:'r95') x) z;
-select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), 'تغيرت الأرقام', 'payroll helper: and marks nobody else''s');
-select t.ok(public.pay_help_mark(:'r95', :'i95a', null, true) = 0, 'payroll helper: nor takes a mark off them');
+select t.err(format('select public.pay_help_mark(%L, %L, %L)', :'r95', :'i95a', 'تأكدت منها'), '42501', 'payroll helper: and marks nobody else''s');
+select t.err(format('select public.pay_help_mark(%L, %L, null, true)', :'r95', :'i95a'), '42501', 'payroll helper: nor takes a mark off them');
 reset role; insert into public.members(company_id, user_id, role, employee_id) values (:'c95', md5('h95emp')::uuid, 'employee', pg_temp.id95('H05')); set role authenticated;
 select pg_temp.as395('emp') \g /dev/null
 select t.err(format('select public.pay_help(%L)', :'r95'), '42501', 'payroll helper: an employee is refused');

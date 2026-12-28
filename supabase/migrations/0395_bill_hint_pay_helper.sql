@@ -205,13 +205,15 @@ begin
   select * into r from public.payroll_runs where id = p_run;
   if not found or not coalesce(public.pay_prep_ok(r.company_id), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   perform public.fp_need(r.company_id, array['pay']);
+  lim := not (r.company_id in (select public.unscoped_cos()));
+  if lim and not exists(select 1 from public.payroll_lines l join public.scoped_emps() s_ on s_.company_id = r.company_id and s_.employee_id = l.employee_id where l.run_id = p_run) then raise exception 'لا أحد من فروعك في هذا المسير' using errcode = '42501'; end if;
   if r.status <> 'draft' then raise exception 'المسير معتمد ولا يمكن تعديله'; end if;
   if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'اختيار غير صحيح'; end if;
   n := jsonb_array_length(p_items); if n not between 1 and 5000 then raise exception 'اختيار غير صحيح'; end if;
   if not coalesce(p_undo, false) and length(btrim(coalesce(p_note, ''))) not between 3 and 500 then raise exception 'اكتب ما تأكدت منه (3 أحرف على الأقل)'; end if;
+  perform public.emps_scope_need(array(select distinct (z->>'emp')::uuid from jsonb_array_elements(p_items) z));   -- nobody of another branch
   for i in select distinct (z->>'emp')::uuid e from jsonb_array_elements(p_items) z loop perform public.not_own_pay(r.company_id, i.e); end loop;
   if not coalesce(p_undo, false) and exists(select 1 from jsonb_array_elements(p_items) z where z->>'code' in ('stale', 'loan_over')) then raise exception 'ما حُسب مرتين لا يكفي تأكيده: أعد احتساب المسير، أو اكتب سبب اعتماد البند من صفحة المسير'; end if;
-  lim := not (r.company_id in (select public.unscoped_cos()));
   if coalesce(p_undo, false) then
     delete from public.pay_help_marks m using jsonb_array_elements(p_items) z where m.run_id = p_run and m.employee_id = (z->>'emp')::uuid and m.code = z->>'code' and m.ref = coalesce(z->>'ref', '')
        and (not lim or (r.company_id, m.employee_id) in (select s_.company_id, s_.employee_id from public.scoped_emps() s_));
