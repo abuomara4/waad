@@ -126,7 +126,8 @@ begin
    where e.company_id = cid and e.hire_date < m0 - 200 and (e.end_date is null or v.z < e.end_date) and v.z < t;
   perform set_config('session_replication_role', 'replica', false);   -- raw punches in bulk: no audit line for each
   insert into public.attendance(company_id, employee_id, day, shift_id, check_in, check_out, in_lat, in_lng, in_acc, sched_start, sched_end, late_min, early_min, worked_min, extra_min, ot_min, source)
-  select cid, z.id, z.d, z.sid, z.ss + make_interval(mins => z.li), z.se + make_interval(mins => z.lo), z.lat, z.lng, 12, z.ss, z.se, case when z.li > 15 then z.li else 0 end, case when z.lo < 0 then -z.lo else 0 end,
+  select cid, z.id, z.d, z.sid, z.ss + make_interval(mins => z.li), z.se + make_interval(mins => z.lo), z.lat + round((s10.h(z.id || 'g' || z.d)::numeric - 0.5) * 0.0005, 6), z.lng + round((s10.h(z.id || 'j' || z.d)::numeric - 0.5) * 0.0005, 6), 12,   -- a real phone never gives the same point twice
+         z.ss, z.se, case when z.li > 15 then z.li else 0 end, case when z.lo < 0 then -z.lo else 0 end,
          case when w > 300 then w - z.br else w end, greatest(z.lo, 0), case when z.lo >= 60 then (z.lo / 30) * 30 else 0 end, 'self'
     from (select y.*, (extract(epoch from y.se - y.ss) / 60)::int + y.lo - y.li w from (
       select e.id, d::date d, s.id sid, s.break_min br, public.riyadh_ts(d::date, s.start_time) ss, public.riyadh_ts(d::date + case when s.end_time <= s.start_time then 1 else 0 end, s.end_time) se, w.lat, w.lng,

@@ -31211,6 +31211,28 @@ select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public':
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0402 END =====
 
+-- ===== 0403 START: the trial of ten companies, second round (company of 0399) =====
+insert into public.projects(company_id, no, name, billing, status) values (:'c399', 'P-403', 'مشروع 403', 'internal', 'active') returning id as p403 \gset
+insert into auth.users(id, email) values (md5('u403')::uuid, 'u403@test');
+insert into public.members(company_id, user_id, role, branches) values (:'c399', md5('u403')::uuid, 'accountant', array[:'bb399'::uuid]);
+insert into public.member_perms(company_id, user_id, perm) values (:'c399', md5('u403')::uuid, 'proj');
+update public.employees set branch_id = :'ba399' where id = :'e399';
+insert into public.timesheets(company_id, project_id, employee_id, work_date, hours, status) values (:'c399', :'p403', :'e399', public.riyadh_today(), 4, 'submitted');
+select t.ok(jsonb_array_length(public.timesheets_pending(:'c399')) = 1, 'hours waiting (0403): the owner sees every branch');
+select set_config('request.jwt.claim.sub', md5('u403')::uuid::text, false) \g /dev/null
+select t.ok(public.proj_can(:'c399') and jsonb_array_length(public.timesheets_pending(:'c399')) = 0, 'hours waiting (0403): an accountant of one branch does not see another');
+reset role; update public.employees set branch_id = :'bb399' where id = :'e399';
+select t.ok(jsonb_array_length(public.timesheets_pending(:'c399')) = 1, 'hours waiting (0403): and sees his own');
+insert into auth.users(id, email) values (md5('w403')::uuid, 'w403@test');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c399', md5('w403')::uuid, 'employee', :'e399');
+select set_config('request.jwt.claim.sub', md5('w403')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 0 from public.staff_logins(:'c399')), 'who signs in (0403): an employee gets nothing');
+select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 1 from public.staff_logins(:'c399') where employee_id = :'e399' and not by_number), 'who signs in (0403): the owner sees him, by e-mail');
+reset role; update auth.users set email = public.staff_email(:'c399', :'e399') where id = md5('w403')::uuid;
+select t.ok((select by_number from public.staff_logins(:'c399') where employee_id = :'e399'), 'who signs in (0403): and by his number');
+-- ===== 0403 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
