@@ -3,7 +3,7 @@
    system, and grades the answer: right / partly / wrong / unanswered. Everything must be right. The date is fixed, so the figures that
    change by date (GOSI, Nitaqat) stay comparable. */
 const LAB = require('./rasheed_lab.js'), path = require('path');
-const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js', './rasheed_bank10.js', './rasheed_bank11.js', './rasheed_bank12.js', './rasheed_review.js', './rasheed_blind98.js', './rasheed_para.js', './rasheed_figs.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
+const V = process.argv.includes('-v'), file = process.argv.slice(2).find(x => !x.startsWith('-')), BANKS = file ? [path.resolve(file)] : ['./rasheed_bank.js', './rasheed_bank2.js', './rasheed_bank3.js', './rasheed_bank4.js', './rasheed_bank5.js', './rasheed_bank6.js', './rasheed_bank7.js', './rasheed_bank8.js', './rasheed_bank9.js', './rasheed_bank10.js', './rasheed_bank11.js', './rasheed_bank12.js', './rasheed_review.js', './rasheed_blind98.js', './rasheed_para.js', './rasheed_figs.js', './rasheed_blind28a.js', './rasheed_blind28b.js'].filter(f => { try { require.resolve(f); return true; } catch (e) { return false; } });
 const arr = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const rxs = x => arr(x).map(v => (typeof v === 'string' ? new RegExp(v) : v));
 const NORM = LAB.site('ar').AE.norm;

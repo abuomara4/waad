@@ -9632,3 +9632,345 @@ fact:vat-import	اشترينا برنامج من شركه امريكيه نحس�
 fact:vat-import	reverse charge vat on foreign services
 fact:gosi-gcc	موظف كويتي كم تاميناته
 fact:gosi-gcc	gosi for gcc nationals
+fact:fines-use	فلوس الغرامات حق الموظفين وين تروح
+fact:fines-use	الغرامات اللي نخصمها ينفع ندخلها ايراد للشركة
+fact:fines-use	كيف نصرف غرامات العمال
+fact:fines-use	هل غرامات الموظفين من حق الشركة
+fact:fines-use	where do employee fines go
+fact:eos-commission	العمولات تدخل في نهاية الخدمة
+fact:eos-commission	راتبي اغلبه عمولات كيف مكافأتي
+fact:eos-commission	هل عمولة المبيعات تنحسب بالمكافأة
+fact:eos-commission	does commission count in end of service
+fact:piece-avg	اشتغل بالقطعة كيف تنحسب حقوقي
+fact:piece-avg	عامل بالانتاج كيف متوسط اجره
+fact:piece-avg	راتبي كله عموله وش متوسط الاجر اليومي
+fact:eos-last-wage	نهاية الخدمة على اخر راتب ولا المتوسط
+fact:eos-last-wage	يحسبون لي النهايه على راتبي القديم صح؟
+fact:eos-last-wage	مكافأة نهاية الخدمة على اول راتب ولا اخر راتب
+fact:eos-last-wage	is gratuity based on the last salary or the average
+fact:complaint-secret	اذا اشتكيت لمكتب العمل يعرف المدير انه انا
+fact:complaint-secret	هل الشكوى للوزاره سريه
+fact:complaint-secret	خايف المفتش يقول لصاحب العمل اني بلغت
+fact:complaint-secret	will the inspector tell my employer I complained
+fact:inspect-visit	مفتش مكتب العمل يقدر يدخل بدون موعد
+fact:inspect-visit	وش صلاحيات مفتش العمل
+fact:inspect-visit	المفتش طلب السجلات لازم نعطيه
+fact:inspect-visit	can a labor inspector visit without notice
+fact:case-retaliate	رفعت قضية عليهم ونقصوا راتبي
+fact:case-retaliate	بعد ما اشتكيت غيروا دوامي
+fact:case-retaliate	الشركة تعاقبني عشان الدعوى
+fact:case-retaliate	employer changed my shift after I filed a case
+fact:ppe	مين يدفع قيمة خوذة السلامه
+fact:ppe	الشركة تخصم علينا جزمة السلامة
+fact:ppe	لازم نوفر ادوات السيفتي للعمال
+fact:ppe	who pays for safety shoes
+fact:first-aid	لازم صيدلية اسعافات في المكتب
+fact:first-aid	شنطة اسعافات اولية الزامية
+fact:first-aid	do we need a first aid kit
+fact:visitor-injury	زبون طاح بالمحل مين المسؤول
+fact:visitor-injury	عميل انصاب عندنا في المستودع
+fact:visitor-injury	زاير تعور بالمصنع نعوضه
+fact:visitor-injury	a customer got hurt in our shop are we liable
+fact:injury-exempt	العامل تعمد يصيب نفسه نعوضه
+fact:injury-exempt	رفض العلاج بعد الاصابه وش علينا
+fact:injury-exempt	متى ما يلزم صاحب العمل بتعويض الاصابه
+fact:injury-relapse	رجعت لي الاصابة القديمة حقت الشغل
+fact:injury-relapse	انتكس العامل بعد ما تعالج من اصابة عمل
+fact:injury-relapse	مضاعفات اصابة العمل على مين
+fact:medical-exam	لازم فحص طبي للعمال كل سنة
+fact:medical-exam	يحق للشركة تطلب مني كشف طبي
+fact:medical-exam	فحص دوري للي يتعاملون مع مواد كيماويه
+fact:medical-exam	annual medical exam for workers
+fact:site-housing	شغلنا بالبر بعيد لازم نوفر سكن واكل
+fact:site-housing	مخيم العمال على مين
+fact:site-housing	موقع بعيد عن العمران وش يلزمنا للعمال
+fact:site-housing	housing and food at a remote site
+fact:work-transport	ملزوم اوفر باص للعمال
+fact:work-transport	الشركه لازم توصلنا للدوام
+fact:work-transport	هل صاحب العمل يوفر المواصلات
+fact:work-transport	must the employer provide transport to work
+fact:health-care	هل الشركة ملزمه بعلاج الموظف
+fact:health-care	رعاية الحامل الطبية على مين
+fact:health-care	العناية الصحية للعمال
+fact:health-care	medical care for pregnant employee
+fact:women-seats	الموظفات واقفات طول اليوم لازم نوفر كراسي
+fact:women-seats	مقاعد للنساء في المحل
+fact:women-seats	do female cashiers have the right to a seat
+fact:minors-docs	وش الاوراق المطلوبه لتوظيف ولد عمره 16
+fact:minors-docs	موافقة ولي الامر لتشغيل الحدث
+fact:minors-docs	وش نبلغ مكتب العمل عن الحدث
+fact:minors-docs	documents to hire a 16 year old
+fact:ownership	شريت محل بعماله وش يصير بعقودهم
+fact:ownership	الشركة انباعت لمالك جديد خدمتي تنقطع
+fact:ownership	اندمجت الشركتين وش وضع الموظفين
+fact:ownership	company was sold what happens to my contract
+fact:hr-exec	المدير العام له اوفرتايم
+fact:hr-exec	ساعات العمل تنطبق على الادارة العليا
+fact:hr-exec	هل المدير التنفيذي محدود ب 8 ساعات
+fact:hr-exec	do working hours apply to executives
+fact:worker-duties	وش واجبات العامل بالنظام
+fact:worker-duties	موظف سرب اسرار الشركة
+fact:worker-duties	افشاء اسرار العمل
+fact:worker-duties	duties of the employee under the labor law
+fact:trainee	عقد المتدرب كيف يكون
+fact:trainee	نقدر ننهي عقد التدريب
+fact:trainee	المتدرب له اجازة سنويه
+fact:trainee	هل المتدرب ياخذ مكافأة
+fact:trainee	can we end a trainee contract
+fact:subcontract	عمال المقاول من الباطن لهم نفس حقوقنا
+fact:subcontract	شركة التشغيل تعطي عمالها نفس المزايا
+fact:subcontract	subcontractor workers same benefits
+fact:recruit-licence	ابي افتح مكتب توظيف لازم ترخيص
+fact:recruit-licence	غرامة الاستقدام بدون ترخيص
+fact:recruit-licence	تأجير عمالة بدون ترخيص
+fact:recruit-licence	fine for recruiting without a licence
+fact:wage-unwritten	العقد ما فيه الراتب كيف يتحدد
+fact:wage-unwritten	ما اتفقنا على الاجر كتابة كم استحق
+fact:wage-unwritten	wage not written in the contract
+fact:shift-avg	نظام الشفتات نقدر نزيد فوق 8 ساعات
+fact:shift-avg	المناوبه 12 ساعة نظاميه بموافقة الوزارة
+fact:shift-avg	متوسط ساعات المناوبات ثلاث اسابيع
+fact:renew-service	جددت عقدي خدمتي تبدا من الصفر
+fact:renew-service	تجديد العقد يقطع مدة الخدمة
+fact:renew-service	سنواتي تنحسب بعد تجديد العقد
+fact:renew-service	does service restart when the contract renews
+fact:post-schedule	لازم نعلق جدول الدوام بالمحل
+fact:post-schedule	مواعيد العمل تنحط في مكان ظاهر
+fact:post-schedule	must we post working hours
+fact:lapsed-notice	عقد السعودي خلص وما جددنا ونبي نطلعه بدون اشعار
+fact:lapsed-notice	خلصت مدة العقد وهو لسا يداوم نقدر ننهيه بدون انذار
+fact:lapsed-notice	عقدي منتهي من زمان ولا زلت اداوم يفصلوني بدون اشعار
+fact:workplace-clean	الشركه لازم توفر ماء شرب للعمال
+fact:workplace-clean	طفايات الحريق الزاميه بالمصنع
+fact:workplace-clean	دورات مياه للموظفين ملزم
+fact:workplace-clean	fire exits required at work
+fact:sea-mine	كم ساعات عمل البحار على السفينه
+fact:sea-mine	كم ساعة يشتغل العامل تحت الارض بالمنجم
+fact:sea-mine	سن العمل بالمحجر
+fact:sea-mine	working hours for seafarers
+fact:savings-fund	الشركه تقدر تسوي صندوق ادخار للموظفين
+fact:savings-fund	صندوق التوفير اجباري
+fact:savings-fund	employee savings fund rules
+fact:my-late	كم تأخرت هالشهر
+fact:my-late	وين اشوف تأخيراتي
+fact:my-late	ابي اعرف كم مره غبت
+fact:my-late	how many times was I late this month
+fact:my-late	see my lateness
+fact:jobs-inside	وين اقدم على وظيفة داخليه
+fact:jobs-inside	الوظايف الداخليه وين
+fact:jobs-inside	في شواغر داخل الشركه اقدم عليها
+fact:jobs-inside	where can I see internal jobs
+fact:jobs-open-in	ابي اعلن وظيفه لموظفينا بس
+fact:jobs-open-in	كيف اخلي الوظيفة متاحه للموظفين
+fact:jobs-open-in	post a vacancy for our employees only
+fact:my-path	كيف اترقى للوظيفة اللي بعدها
+fact:my-path	وش ينقصني للترقيه
+fact:my-path	وين اشوف مساري الوظيفي
+fact:my-path	what do I need for promotion
+fact:my-path	my career path
+fact:career-steps	كيف احدد مسارات وظيفيه للموظفين
+fact:career-steps	سلم وظيفي للقسم
+fact:career-steps	مين جاهز للترقيه
+fact:career-steps	set up career paths
+fact:payroll-check	مين يراجع لي مسير الرواتب قبل الاعتماد
+fact:payroll-check	ابي اعرف اخطاء المسير
+fact:payroll-check	يدقق الرواتب ويقول وين الغلط
+fact:payroll-check	check the payroll for mistakes
+fact:hire-sort	ابي افرز المتقدمين بسرعه
+fact:hire-sort	عندي سير ذاتيه كثيره كيف اصفيها
+fact:hire-sort	رتب لي مقابلات المرشحين
+fact:hire-sort	sort the applicants
+fact:hire-sort	shortlist cvs
+fact:report-to	ابي تقرير يوصل مديري كل اسبوع
+fact:report-to	ارسال التقارير تلقائي بالايميل
+fact:report-to	كيف اخلي التقرير الشهري يروح للمدير
+fact:report-to	send reports by email every month
+fact:shift-swap	ابي ابدل ورديتي مع زميلي
+fact:shift-swap	تبديل شفت مع واحد ثاني
+fact:shift-swap	كيف اتبادل الدوام مع زميل
+fact:shift-swap	swap my shift with a colleague
+fact:notes-diff	وش الفرق بين اشعار دائن واشعار مدين
+fact:notes-diff	متى استخدم اشعار مدين بدل دائن
+fact:notes-diff	difference between credit and debit note
+fact:w-demo-ask	ابي احد يشرح لي النظام
+fact:w-demo-ask	ابي احجز موعد عرض
+fact:w-demo-ask	تجون تعرضون علينا البرنامج
+fact:w-demo-ask	ابي اشوف النظام مع احد منكم
+fact:w-demo-ask	book a demo with your team
+fact:w-accountants	انا محاسب قانوني ابي اشتغل معكم
+fact:w-accountants	مكتبنا محاسبه كيف نشترك معكم
+fact:w-accountants	join as an accounting firm
+fact:w-my-data	كم رصيد اجازتي
+fact:w-my-data	ابي اشوف قسيمة راتبي
+fact:w-my-data	وين وصل طلبي
+fact:w-lang	يدعم الاوردو والهندي للعمال
+fact:w-lang	النظام فيه لغة العماله
+fact:contract-convert	عقد جددناه ثلاث مرات وش يصير
+fact:hr-season	كم ساعة نشغل الموظفين وقت الجرد السنوي
+fact:contract-lang	العقد عربي وانجليزي واختلفوا اي نص يمشي
+fact:waiver	وقعت على تنازل عن نهاية الخدمة وانا على راس العمل
+fact:lv-unpaid	ابي اقعد شهرين بدون راتب وش يصير بعقدي
+route:#/migrate	بيانات من نظام قديم كيف ادخلها
+route:#/deptwork	مهام القسم وين
+law:3	الاعلان مكتوب فيه رجال فقط يجوز
+law:3	رفضوا توظيفي عشان عمري
+law:3	التمييز بين الرجل والمراه في التوظيف
+law:3	can we advertise a job for men only
+law:5	انا دوام جزئي هل نظام العمل يشملني
+law:5	موظف بارت تايم انصاب في الشغل يغطيه النظام
+law:5	من يسري عليهم نظام العمل
+law:5	does the labor law cover part time workers
+law:10	المدد بالنظام هجري ولا ميلادي
+law:10	السنة في نظام العمل هجريه
+law:10	تحسب المده بالتقويم الهجري
+law:10	hijri or gregorian in the labor law
+law:15	فتحت منشاه جديده وش ابلغ مكتب العمل
+law:15	اول ما نبدا النشاط وش البيانات المطلوبه لمكتب العمل
+law:15	what must a new business tell the labor office
+law:16	غيرنا المدير المسؤول كم المهله لابلاغ مكتب العمل
+law:16	مين يمثل صاحب العمل لو ما كان موجود
+law:16	المدير الجديد نبلغ عنه
+law:19	الشركه افلست وين رواتبنا
+law:19	لو صفت الشركه حقوقنا قبل البنك
+law:19	مستحقات العمال ديون ممتازه
+law:19	الشركه عليها ديون مين ياخذ حقه اول
+law:19	do workers get paid first if the company goes bankrupt
+law:25	لازم نبلغ مكتب العمل عن الوظائف الشاغره
+law:25	خلال كم نبلغ عن وظيفه جديده
+law:25	كشف باسماء العمال لمكتب العمل
+law:25	must we report vacancies
+law:29	العامل بعد الاصابه ما يقدر يرجع لشغله القديم
+law:29	نقص قدراته بسبب اصابة عمل ننقله لوظيفه ثانيه
+law:29	suitable work after a work injury
+law:31	جيت عن طريق مكتب استقدام مين صاحب عملي
+law:31	العامل اللي جابه المكتب علاقته مع مين
+law:31	who is my employer the agency or the company
+law:33	اجنبي يشتغل قبل ما تطلع رخصة العمل
+law:33	شروط رخصة العمل
+law:33	يداوم وهو ما عنده رخصه عمل
+law:33	can a foreigner work before the permit is issued
+law:35	الوزاره ما تجدد رخصة العمل لان الشركه بالاحمر
+law:35	رفضوا تجديد رخصه عملي بسبب السعوده
+law:36	وش المهن الممنوعه على الاجانب
+law:36	وظايف مقصوره على السعوديين بالنظام
+law:36	jobs closed to foreigners
+law:43	الشركه دفعت دراستي وتبي ترجعها
+law:43	دربوني على حسابهم وابي اطلع يسترجعون التكاليف
+law:43	يلزموني اشتغل عندهم بعد التدريب
+law:43	company wants training costs back
+law:47	طلاب التدريب التعاوني ملزومين نقبلهم
+law:47	الوزير يلزم الشركات بتدريب خريجين
+law:47	كوب للطلاب نقبلهم اجباري
+law:47	must we accept university interns
+law:57	جبنا عامل لمشروع معين متى ينتهي عقده
+law:57	عقد لانجاز عمل محدد
+law:57	contract for a specific task ends when
+law:61	المدير يصارخ ويهين الموظفين وش يقول النظام
+law:61	احترام العامل وكرامته
+law:61	واجبات صاحب العمل
+law:61	يشغلوني سخره
+law:61	my boss insults me what does the law say
+law:63	لقينا مخدرات مع عامل بالموقع
+law:63	موظف جايب خمر للدوام
+law:63	مواد ممنوعه في مكان العمل
+law:63	alcohol at the workplace
+law:70	يعاقبوني على شي صار برا الدوام
+law:70	تهاوشت خارج الشغل والشركه جازتني
+law:70	جزاءين على نفس المخالفه
+law:70	punished for something outside work
+law:70	two penalties for one offence
+law:74	الشركه قفلت نهائي وش يصير بعقدي
+law:74	اغلاق المنشاه ينهي العقد
+law:74	النشاط اللي اشتغل فيه الغوه
+law:80	شهادته مزوره نفصله
+law:80	موظف ضرب المدير نفصله بدون مكافاه
+law:80	افشى اسرار الشغل نفصله
+law:80	وش الحالات اللي افصل فيها بدون مكافاه ولا انذار
+law:80	employee forged his degree can we fire him
+law:102	وقت البريك يمنعوني اطلع
+law:102	اقدر اطلع من الشركه وقت الراحه
+law:102	وقت الغدا يحسب من الدوام
+law:102	can I leave the office during my break
+law:103	شغلنا ما يوقف كيف نعطي راحه
+law:103	عمل مستمر بدون فتره راحه لاسباب فنيه
+law:134	المرض من الشغل يعتبر اصابة عمل
+law:134	حادث في الطريق للدوام يعتبر اصابة عمل
+law:134	متى تعتبر الاصابه اصابة عمل
+law:134	is an occupational disease a work injury
+law:138	مات بحادث شغل كم تعويض اهله
+law:138	عجز كلي من اصابة عمل كم التعويض
+law:138	فقد يده بالمصنع كم يعوضونه
+law:138	compensation for death at work
+law:140	مرض مهني من كذا شركه مين يعوض
+law:140	اشتغل عند اكثر من صاحب عمل وطلع فيه مرض مهني
+law:201	المفتش طلب نعدل المكاين
+law:201	المفتش وقف الشغل عشان خطر
+law:201	مفتش العمل اعطانا مهله نصلح السلامه
+law:230	جتنا غرامة من الوزاره وين نتظلم
+law:230	اعتراض على مخالفة وزارة الموارد
+law:230	appeal a labor ministry fine
+law:233	فيه مكافاه للي يبلغ عن مخالفه
+law:233	نسبة المبلغ عن مخالفات نظام العمل
+law:233	reward for reporting labor violations
+fact:other-work	انا محاسب وخلوني انظف
+fact:other-work	يكلفوني بشغل غير وظيفتي
+fact:other-work	كلفوني بعمل مختلف عن عقدي
+fact:idle-day	رجعونا البيت لان الكهرباء مقطوعه ينخصم
+fact:idle-day	ما اشتغلنا اليوم بسبب عطل بالمصنع والراتب
+fact:idle-day	جينا وما فيه شغل يخصمون
+fact:investigate	خصموا علي بدون تحقيق
+fact:investigate	جزاء بدون ما يسمعون مني
+fact:investigate	deduction without asking me first
+fact:settlement-time	فصلوني من اسبوعين وما عطوني فلوسي
+fact:settlement-time	كم يوم ويعطوني حقوقي بعد ما اطلع
+fact:settlement-time	متى لازم يسلموني مستحقاتي
+fact:pay-when	عمال اليوميه متى يستلمون
+fact:pay-when	العامل باليوميه كل كم ندفع له
+fact:lv-sick-other	موظف باجازه مرضيه ويشتغل بمكان ثاني
+fact:work-for-other	ابي عاملي يشتغل عند اخوي كم يوم
+fact:work-for-other	عاملي يساعد جاري بمحله
+fact:probation	يبون يحطوني تحت الاختبار سنه
+fact:probation	فترة الاختبار كم اقصاها
+fact:contract-what	وش لازم يكون في عقد الموظف
+fact:contract-what	بيانات العقد الاساسيه
+fact:contract-written	ما وقعت عقد كيف اثبت حقي
+fact:contract-written	اشتغلت بدون عقد وابي حقوقي
+fact:minors-hours	ولد 16 سنه يشتغل بالليل
+fact:minors-hours	كم ساعة يشتغل اللي عمره 17
+fact:minors-hours	night work for a 16 year old
+fact:nursery	عندنا موظفات كثير وعيالهن صغار لازم حضانه
+fact:lv-pregnant	بيفصلوني وانا حامل
+fact:lv-pregnant	fired while pregnant
+fact:lv-maternity-ext	جاني طفل معاق واحتاج اجازه زياده بعد الولاده
+fact:leave-81	كذبوا علي بالمقابله اقدر اترك الشغل بدون مهله
+fact:leave-81	غشوني بشروط العقد ابي اطلع
+fact:excluded	سواق البيت ينطبق عليه نظام العمل
+fact:excluded	العامله المنزليه لها نهاية خدمه بنظام العمل
+fact:saudi-75	كم نسبة السعوديين بنص نظام العمل
+route:#/mywork	وين اكتب اللي انجزته اليوم
+route:#/mywork	مهامي وين اشوفها
+route:#/mywork	سجل عملي اليومي
+route:#/mywork	نسبة انجازي كم
+route:#/mywork	وش المهام اللي علي
+route:#/mywork	where do I log my work today
+route:#/deptwork	ابي اعطي مهمه لموظف
+route:#/deptwork	وش انجز فريقي اليوم
+route:#/deptwork	نسبة انجاز كل قسم
+route:#/deptwork	متابعة مهام الموظفين
+route:#/deptwork	assign a task to an employee
+route:#/dash/exec	لوحة المدير العام
+route:#/dash/exec	ابي اشوف وضع الشركه كله بصفحه وحده
+route:#/dash/exec	executive dashboard
+route:#/dash/hr	لوحة الموارد البشرية
+route:#/dash/hr	مؤشرات الموظفين والدوران بلوحه
+route:#/dash/finance	لوحة المالية
+route:#/dash/sales	لوحة المبيعات
+route:#/dash/supply	لوحة المخزون والمشتريات
+fact:my-edit	كيف اغير رقم الايبان حقي
+fact:my-edit	ابي احدث رقم جوالي
+fact:my-edit	change my bank account number
+fact:w-small	النظام يناسب مؤسسه فيها 4 موظفين
+fact:w-small	ينفع لمحل صغير
+price:all	فيه خصم للجمعيات
+price:all	عندكم خصومات
+fact:sub-multi	do you support several branches and companies
