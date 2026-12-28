@@ -18159,6 +18159,7 @@ insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, val
 -- 0. settings: owner, admin or finance
 select set_config('request.jwt.claim.sub', :'s29', false); set role authenticated;
 select t.err(format('select public.salesx_set(%L, %L)', :'c29', '{"food_cost_target": 30}'), '42501|للمالك', 'sales settings (0329): a salesperson does not set the food-cost target');
+select t.ok(public.salesx_get(:'c29') ? 'cd_message', 'sales settings (0404): a salesperson reads them');
 reset role; select set_config('request.jwt.claim.sub', :'o29', false); set role authenticated;
 select public.salesx_set(:'c29', '{"food_cost_target": 35, "cd_message": "أهلا بكم"}');
 select t.err(format('select public.salesx_set(%L, %L)', :'c29', '{"food_cost_target": 120}'), 'قيمة غير صحيحة', 'sales settings (0329): the target is a percentage');
@@ -31268,6 +31269,20 @@ select t.ok((select count(*) = 1 from public.staff_logins(:'c399') where employe
 reset role; update auth.users set email = public.staff_email(:'c399', :'e399') where id = md5('w403')::uuid;
 select t.ok((select by_number from public.staff_logins(:'c399') where employee_id = :'e399'), 'who signs in (0403): and by his number');
 -- ===== 0403 END =====
+
+-- ===== 0404 START: the sales settings are for those with the sales permission (company of 0399) =====
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+insert into public.salesx_settings(company_id, food_cost_target) values (:'c399', 31) on conflict (company_id) do update set food_cost_target = 31;
+set role authenticated;
+select t.ok((public.salesx_get(:'c399')->>'food_cost_target')::numeric = 31 and (select count(*) = 1 from public.salesx_settings where company_id = :'c399'), 'sales settings (0404): the owner reads them');
+select set_config('request.jwt.claim.sub', md5('w403')::uuid::text, false) \g /dev/null
+select t.ok(public.is_member(:'c399') and (select count(*) = 0 from public.salesx_settings), 'sales settings (0404): an employee sees no row');
+select t.err(format('select public.salesx_get(%L)', :'c399'), '42501', 'sales settings (0404): nor through the function');
+select set_config('request.jwt.claim.sub', md5('u403')::uuid::text, false) \g /dev/null
+select t.ok(public.is_member(:'c399') and not public.fin_can(:'c399', 'sales') and (select count(*) = 0 from public.salesx_settings), 'sales settings (0404): an accountant with projects only sees no row');
+select t.err(format('select public.salesx_get(%L)', :'c399'), '42501', 'sales settings (0404): nor through the function, whoever has no sales permission');
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
+-- ===== 0404 END =====
 
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy

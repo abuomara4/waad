@@ -500,7 +500,21 @@ jobs:
       url: ${{ steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.deploy.outputs.sha || github.sha }}" }
+        with: { fetch-depth: 0 }
+      # exactly what this run tested: its own commit plus the built files the deploy job committed. The head of main may already hold a
+      # later push whose tests have not finished (its website pages went live early on 2026-12-28)
+      - name: Add the built files of this release
+        if: needs.deploy.outputs.sha != ''
+        env:
+          D: ${{ needs.deploy.outputs.sha }}
+        run: |
+          git fetch -q origin main
+          if [ "$D" != "$GITHUB_SHA" ]; then
+            git diff -z --name-only --no-renames --diff-filter=d "$D^" "$D" > ../built; git diff -z --name-only --no-renames --diff-filter=D "$D^" "$D" > ../gone
+            [ ! -s ../built ] || git checkout -q "$D" --pathspec-from-file=../built --pathspec-file-nul
+            [ ! -s ../gone ] || xargs -0 rm -f -- < ../gone
+            echo "built files: $(tr -cd '\0' < ../built | wc -c), removed: $(tr -cd '\0' < ../gone | wc -c)"
+          fi
       # config/site.json pages_root: «repo» = the redirect page + site/ (today, …/waad/site/); «site» = site/ as the root of the own domain,
       # with redirect pages at the former /site/… addresses (.github/scripts/pages_dir.py). The domain itself: Settings → Pages → Custom domain.
       - name: The published folder (the site; the sources stay out)
