@@ -33,6 +33,9 @@ import datetime, zipfile
 st = open(os.path.join(SITE, '.well-known', 'security.txt'), encoding='utf-8').read()
 exp = datetime.date.fromisoformat(re.search(r'^Expires: (\d{4}-\d\d-\d\d)', st, re.M).group(1))
 ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailto:' in st and 'disclosure.html' in st, 'security.txt: contact, policy, and at least 60 days before it expires (%s)' % exp)
+for _c in ('ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'):
+    _h = open(os.path.join(SITE, '' if _c == 'ar' else _c, 'index.html'), encoding='utf-8').read(); _w = set(re.findall(r'img/hero-(\w\w)-(\d+)\.webp', _h))
+    ok(_w == {(_c, '1400'), (_c, '2800')} and all(os.path.exists(os.path.join(SITE, 'img', 'hero-%s-%s.webp' % x)) for x in _w) and 'href="request.html"' in _h and 'demo/' not in _h, 'home (%s): the picture shows the system in the page\'s language, and the demo opens in it' % _c)
 xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
 ok(xl.count('<sheet ') == 6 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA, PDPL and providers sheets')
 
@@ -81,7 +84,8 @@ with sync_playwright() as pw:
             if g.locator('#pq input[name=%s]' % x).count(): g.set_checked('#pq input[name=%s]' % x, x == box)
         g.fill('#pq input[name=n]', str(n)); g.wait_for_timeout(60); return g.inner_text('#pq .tout')
     ad = {n: advice(n, 'stock') for n in (399, 400, 401, 450, 500)}
-    ok('«ريادة»' in ad[399].split('\n')[0] and '«مؤسسات»' in ad[400].split('\n')[0] and 'أقل سعرا' not in ad[400] and all('«مؤسسات»' in ad[n].split('\n')[0] and '49,990' in ad[n] and 'أقل سعرا' in ad[n] for n in (401, 450, 500)), 'pricing: 399 employees with projects = Riyada, 400 the same price and so the plan that holds more, 401 to 500 = Enterprise at 49,990, which costs less')
+    ok(all('«ريادة»' in ad[n].split('\n')[0] and 'بعرض سعر' in ad[n] for n in ad) and 'قد تناسبك «مؤسسات»' not in ad[400] and all('قد تناسبك «مؤسسات»' in ad[n] for n in (401, 450, 500)), 'pricing: up to 500 employees with projects = Riyada; above 400 he is told of Enterprise, by quote')
+    ok('«مؤسسات»' in advice(900).split('\n')[0] and g.locator('#pq .tout a[href="request.html?t=quote"]').count() == 1 and not [f for f in ('index', 'pricing', 'one-system', 'enterprise') if re.search('4,?999|49,?990', open(os.path.join(SITE, f + '.html'), encoding='utf8').read())], 'pricing: above 500 employees = a quote, and no page shows a price for Enterprise')
     a3 = advice(30, 'ent'); ok('«مؤسسات»' in a3.split('\n')[0] and 'لا تكلفك' not in a3 and 'تحصل على «ريادة»' not in a3, 'pricing: a group of companies is advised Enterprise, and not Riyada, which has no groups')
     ok('«أساس»' in advice(30).split('\n')[0] and 'تحصل على «ريادة»' in advice(30), 'pricing: a small company still sees what more would buy')
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
@@ -89,7 +93,8 @@ with sync_playwright() as pw:
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
     r = sa('عندي 40 موظف كم ادفع'); ok('1,299' in r and 'أساس: \u2066\u20c1 9,990' in r and '\u2066\u20c1 999\u2069 شهريا لمدة 12 شهرا' in r, 'website assistant: works out the yearly price from the headcount (40 = Asas 699 + 20 × 15 = 999 a month for 12 months, or 9,990 once; Numow 1,299)')
     ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
-    sa('ابي اجرب'); ok('start=signup' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
+    sa('النسخة التجريبية'); ok('request.html' in g.locator('#aspanel .asm.bot').last.inner_html() and 'demo/' not in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: the demo is asked for, not opened')
+    sa('ابي اجرب'); ok('request.html?t=trial' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     # the Labor Law itself (site/kb/labor_law.json, official text from the Bureau of Experts)
     r = sa('المادة 53'); ok('مائة وثمانين' in r and 'م/44' in r, 'website assistant: an article by number shows the text in force after M/44 (probation 180 days)')
     ok('السابعة والسبعون' in sa('المادة السابعة والسبعين'), 'website assistant: an article by its name in words')
@@ -272,6 +277,13 @@ with sync_playwright() as pw:
     g2.set_viewport_size({'width': 1280, 'height': 800}); g2.goto('https://site.test/tl/index.html', wait_until='load')
     if g2.locator('#mn').is_visible(): g2.click('#mn')
     ok(g2.locator('#nl a[data-page=pricing]').is_visible() and g2.evaluate("document.querySelector('#nl a[data-page=pricing]').getBoundingClientRect().right <= innerWidth"), 'website: the menu of the Filipino page opens on a laptop')
+    # an application form has no print button (the owner, 27 Dec 2026), its two buttons stand apart, and a mobile the browser filled in without its zero is taken
+    for p in ('partners.html', 'accountants.html'):
+        g2.goto('https://site.test/' + p, wait_until='load'); pr = g2.locator('[data-pr-open]').count()
+        r = g2.evaluate("""() => { document.querySelectorAll('#lfap [data-step]').forEach(x => { x.hidden = x.dataset.step !== '2'; }); lfback.hidden = false; const a = lfback.getBoundingClientRect(), b = lfnext.getBoundingClientRect(), f = lfap.elements.phone;
+          return [Math.max(a.left - b.right, b.left - a.right) >= 8, ...['551234567', '+966 55 123 4567', '00966551234567', '٠٥٥١٢٣٤٥٦٧', '0551234567', '12345'].map(v => { f.value = v; f.dispatchEvent(new Event('change')); return f.value; })]; }""")
+        ok(pr == 0 and r == [True] + ['0551234567'] * 5 + ['12345'], 'website %s: no print button in the application, its buttons stand apart, a mobile is taken however it is filled in %s' % (p, r))
+    g2.goto('https://site.test/tools.html', wait_until='load'); ok(g2.locator('form.tool [data-pr-open]').count() > 30, 'website tools: every calculator still prints')
     vis = lambda: [i for i in ('lfback', 'lfnext', 'lfsend') if g2.locator('#' + i).is_visible()]
     arab = []
     for l in LANGS:
@@ -307,6 +319,32 @@ with sync_playwright() as pw:
     g3.goto('https://site.test/tools.html#teos', wait_until='load'); g3.fill('#teos [name=wage]', '12345'); r = printed('tool', '#teos [data-pr-open]')
     g3.click('#teos [data-pr-open]'); g3.click('[data-pr=both]'); g3.wait_for_url('**/blog-end-of-service.html'); until(g3, 'window.__n === 1')
     ok(r[1] and not r[2] and g3.input_value('#teos [name=wage]') == '12345', 'print: a calculator prints alone, or with its guide and the same figures')
+    # the request form (0392): required fields, Arabic digits typed once, what is sent, and the thank-you; nothing leaves this machine
+    import json
+    rc = b.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900}); sent = []
+    def rq(r):
+        h = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+        if 'rpc/site_request' not in r.request.url: return r.abort()
+        if r.request.method == 'POST': sent.append(json.loads(r.request.post_data)['p'])
+        r.fulfill(status=204, headers=h)
+    rc.route(re.compile(r'^https?://'), rq); g = rc.new_page()
+    for lc, word in (('', 'وصلنا طلبك'), ('en/', 'We received your request')):
+        g.goto('file://' + os.path.join(SITE, lc, 'request.html') + '?t=trial'); g.click('#rqs'); g.wait_for_timeout(100); ok(g.inner_text('#rqm') != '' and len(sent) == (1 if lc else 0), 'request form (%s): an empty form is not sent' % (lc or 'ar'))
+        g.fill('#rq [name=name]', 'سعد التجربة'); g.click('#rq [name=phone]'); g.keyboard.type('٠٥٠١١١٢٣٩٢'); g.fill('#rq [name=email]', 'a@b.example'); g.fill('#rq [name=company]', 'شركة'); g.select_option('#rq [name=size]', '151-500'); g.check('#rq [value=hr]'); g.click('#rqs')
+        until(g, "() => !document.getElementById('rqd').hidden", ms=5000)
+        ok(sent[-1]['phone'] == '0501112392' and sent[-1]['kind'] == 'trial' and sent[-1]['needs'] == ['hr'] and word in g.inner_text('#rqd') and g.is_visible('#rqt'), 'request form (%s): sent once with the mobile as 05XXXXXXXX, then the thank-you' % (lc or 'ar'))
+    g.goto('file://' + os.path.join(SITE, 'tools.html')); g.fill('#teos input[name=wage]', ''); g.click('#teos input[name=wage]'); g.keyboard.type('٥٢٠٠'); ok(g.input_value('#teos input[name=wage]') == '5200', 'website: Arabic digits typed in a calculator are written once')
+    # the greeting (0392): Rasheed's chat opens by itself, he writes the welcome, never over the headline; a question goes to him; closed, it stays away
+    gc = b.new_context(locale='ar-SA', viewport={'width': 1440, 'height': 800}); gc.route(re.compile(r'^https?://'), lambda r: r.abort()); g = gc.new_page()
+    g.goto('file://' + os.path.join(SITE, 'index.html') + '?greet=1'); until(g, "() => document.getElementById('greet').classList.contains('told')", ms=9000)
+    ok(g.evaluate("() => { const a = document.getElementById('greet').getBoundingClientRect(), h = document.querySelector('.hph h1').getBoundingClientRect(), r = document.getElementById('asbtn').getBoundingClientRect(); return a.top >= h.bottom && a.bottom <= r.top && Math.abs(a.right - r.right) < 2; }") and 'أهلا بك في وعد' in g.inner_text('#greet'), 'greeting: Rasheed opens above his button, writes the welcome, and leaves the headline in view')
+    ok(g.is_visible('#greet a[href="request.html"]') and not g.evaluate('!!window.waadAssistant'), 'greeting: it offers the demo itself, and his files are not loaded yet')
+    g.fill('#grq', 'كم السعر؟'); g.press('#grq', 'Enter'); until(g, "() => document.querySelectorAll('#aspanel.on .asm').length >= 3", ms=15000)
+    ok(not g.is_visible('#greet') and g.locator('#aspanel .asm.me').inner_text() == 'كم السعر؟', 'greeting: a question written there is answered by Rasheed')
+    g.evaluate("localStorage.removeItem('waad.greet')"); g.reload(); until(g, "() => !document.getElementById('greet').hidden", ms=5000); g.click('#grx'); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: closed, it stays away')
+    g.evaluate("localStorage.setItem('waad.greet', Date.now() - 31 * 6e4)"); g.reload(); g.wait_for_timeout(900); ok(g.is_visible('#greet'), 'greeting: back on the next visit, half an hour later')
+    g.evaluate("localStorage.setItem('waad.greet', 'done')"); g.reload(); g.wait_for_timeout(900); ok(not g.is_visible('#greet'), 'greeting: never again after a request')
+    ok(all('اطلب عرضا<' not in open(os.path.join(SITE, f), encoding='utf8').read() for f in ('index.html', 'modules.html', 'about.html', 'one-system.html')) and g.locator('.hph a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 1 and g.locator('header a[href="request.html"]:visible').count() == 1 and g.locator('header a[href="request.html"]:has-text("اطلب عرضا توضيحيا")').count() == 2 and g.locator('.band').count() == 0, 'website: one wording for the demo button, in the top bar too')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)

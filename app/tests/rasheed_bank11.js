@@ -130,7 +130,7 @@ module.exports = {
     ['L', 'موظفينكم يقدرون يشوفون رواتب موظفيني؟', { t: [/اشتراك|لا |ما |موافق/] }],
     ['L', 'فيه تحقق بخطوتين', { t: [/نعم|متاح|تقدر|تطبيق (ال)?مصادقه|يدعم|فيه/, /خطوتين|مصادقه/] }],
     ['L', 'كم سعر المساحه الزياده', { t: [/49/] }],
-    ['L', 'Is there a yearly plan for a company with 600 employees, and what does it start at?', { t: [/49,?990|4,?999|5,?799|57,?990/] }],
+    ['L', 'Is there a yearly plan for a company with 600 employees, and what does it start at?', { t: [/by quote/], n: [/4,?999|49,?990/] }],
     ['L', 'How do I pay, do you accept monthly installments?', { t: [/month|12|شهري/i] }],
     ['L', 'تقدرون تقسطونها لي على الشهور ولا لازم تابي', { t: [/شهري|12/] }],
     ['L', 'واقدر اطلع بياناتي كلها اذا بغيت امشي؟', { t: [/excel|اكسل|json|نسخه|تصدير|يصدر/i] }],

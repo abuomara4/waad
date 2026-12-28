@@ -109,6 +109,9 @@ function newRequest(lt) {
     ${field('ملاحظات', `<textarea name="note" rows="2"></textarea>`, 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => {
       const k = f.kind, a = { p_company: S.cid, p_kind: k, p_note: blank(f.note), p_payload: {} }, abroad = k === 'leave' && f.sub === 'annual_out';
+      const days = { leave: [f.from, f.to], permit: [f.from], punch: [f.pday], trip: [f.trfrom, f.trto], overtime: [f.otday], remote: [f.rmfrom, f.rmto], visa: [f.tfrom, f.tto] }[k] || [];   // 0396: Rasheed leaves empty what was not said
+      if (days.some(d => !d)) throw new Error(tr(days.length > 1 ? 'حدد تاريخ البداية والنهاية' : 'حدد التاريخ'));
+      if ((k === 'permit' && !(+f.hours > 0)) || (k === 'overtime' && !(+f.othours > 0))) throw new Error(tr('حدد عدد الساعات'));
       if (abroad) { f.sub = 'annual'; if ((f.dest || '').trim().length < 2) throw new Error(tr('اكتب بلد الوجهة')); }
       if (k === 'leave') { Object.assign(a, { p_sub: f.sub, p_from: f.from, p_to: f.to }); if (EVENT_LEAVES[f.sub] || f.sub === 'maternity') a.p_payload = { event_date: f.event }; if (f.sub === 'exam') a.p_payload = { exam_mode: f.exam_mode };
         const ltx = lt.find(l => l.code === f.sub), fl = [...($('#rqf').files || [])];
@@ -736,7 +739,7 @@ async function payrollRun(page, id) {
       lines, { onRow: true, sticky: true, foot: `<td>الإجمالي</td>${['gross', ...(hasArr ? ['arrears'] : []), 'overtime', 'bonus', 'gosi', 'absence', 'att', 'sick_deduction', 'fines', 'damages', 'advance', ...(hasLv ? ['leave_paid'] : []), ...(hasHa ? ['housing_paid'] : []), ...(hasCy ? ['carry_in'] : []), 'net'].map(k => `<td class="r num">${money(k === 'att' ? sum('att_absence') + sum('late_deduction') : k === 'fines' ? sum('deductions') + sum('penalty_fine') : sum(k))}</td>`).join('')}` })}
     <p class="muted small">المرضية: أول 30 يوما بأجر كامل، ثم 60 يوما بثلاثة أرباع الأجر، ثم 30 يوما بدون أجر خلال سنة الإجازة المرضية (م117). قسط السلفة لا يتجاوز 10% من الأجر (م92)، ومجموع الحسميات لا يتجاوز نصف الأجر (م93).</p>
     <p class="muted small">حصة المنشأة في التأمينات: <span class="num">${money(sum('employer_gosi'))}</span></p>`;
-  bindRows(page, lines, l => {
+  const openLine = l => {
     if (!(draft && payPrep())) return payslip(Object.assign({ _r: run }, l), em[l.employee_id]);
     const cap5 = r2(n0(l.gross) / 30 * 5);
     const md = modal('تعديل بند: ' + uT((em[l.employee_id] || {}).full_name), `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', l.overtime_hours, 'type="number" step="0.5" min="0"'))}${field('مكافأة', inp('b', l.bonus, 'type="number" step="0.01" min="0"'))}${field('غرامات جزائية (حد ' + money(cap5) + ')', inp('d', l.deductions, 'type="number" step="0.01" min="0"'))}${field('اقتطاع تلفيات (حد ' + money(cap5) + ')', inp('dm', l.damages, 'type="number" step="0.01" min="0"'))}</div>
@@ -746,11 +749,13 @@ async function payrollRun(page, id) {
     // 0267: the amount carried from an earlier payroll can be waived (Dr 5200 / Cr 1500)
     if (md && $('#cyw', md)) $('#cyw', md).onclick = () => modal(tr('إعفاء الموظف منه'), field('سبب الإعفاء', '<textarea name="n" rows="2" required></textarea>'),
       { ok: 'إعفاء', onOk: async g => { await db.rpc('payroll_carry_waive', { p_emp: l.employee_id, p_note: g.n || '' }); toast(tr('تم الحفظ')); route(); } });
-  });
+  };
+  bindRows(page, lines, openLine);
   s81Ready(page, run, em);
+  phCard(page, run, e => { const l = lines.find(x => x.employee_id === e); if (l) openLine(l); }).catch(() => {});   // 0395: the helper's review
   if ($('#otf', page)) $('#otf', page).onclick = () => busy($('#otf', page), async () => { try { const n = await db.rpc('payroll_ot_fill', { p_run: run.id }); toast(n ? tr('أُضيفت ساعات الإضافي لـ') + ' ' + n + ' ' + tr('موظف') : tr('لا توجد ساعات إضافي معتمدة مسبقا لم تُضف')); route(); } catch (e) { toast(e.message); } });
   if ($('#re', page)) $('#re', page).onclick = () => busy($('#re', page), async () => { await db.rpc('payroll_prepare', { p_company: S.cid, p_year: run.year, p_month: run.month, p_pay_date: run.pay_date, p_group: run.group_id || null }); route(); });
-  if ($('#sg', page)) $('#sg', page).onclick = () => busy($('#sg', page), async () => { try { await db.rpc('payroll_sign', { p_run: id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
+  if ($('#sg', page)) $('#sg', page).onclick = () => busy($('#sg', page), async () => { try { if (!await phSign(run)) return; await db.rpc('payroll_sign', { p_run: id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
   if ($('#rt', page)) $('#rt', page).onclick = () => modal(tr('إرجاع المسير للتعديل'), field('سبب الإرجاع', '<textarea name="n" rows="3"></textarea>') + `<p class="muted small">${esc(tr('تُلغى الاعتمادات السابقة ويعود المسير لمدير الموارد البشرية.'))}</p>`,
     { ok: 'إرجاع', onOk: async f => { await db.rpc('payroll_return', { p_run: id, p_note: f.n || '' }); toast(tr('أُعيد المسير')); route(); } });
   $('#prn', page).onclick = () => payrollPrint(run, lines, em);
@@ -1388,7 +1393,7 @@ VIEWS['#/emp'] = async (page, id, q) => {
   page.innerHTML = `<div class="head"><div>${c.hr ? `<a href="#/employees" class="small back">${esc(tr('الموظفون'))}</a>` : ''}<h1 data-nt>${esc((LANG === 'en' && p.name_en) || p.name)} <span class="muted num" style="font-size:.6em">${esc(p.emp_no)}</span>${p.end_date ? ` <span class="badge">${esc(tr('انتهت خدمته'))}</span>` : ''}</h1>
       <div class="muted">${[(LANG === 'en' && p.job_en) || uN(p.job), p.department, p.branch].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (${+p.years >= 1 ? `<span class="num">${p.years}</span> ${esc(tr('سنة'))}` : esc(tr('أقل من سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${!p.end_date && (c.hr || c.self || (p.manager && p.manager.id === S.emp)) ? `<a class="btn" href="#/mypath${c.self ? '' : '/' + esc(p.id)}">${esc(tr('المسار الوظيفي'))}</a>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
     ${etabs}${jobs ? '<div id="ejobs"></div>' : ''}${jobs ? '' : `${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
     <div class="grid" style="margin-bottom:14px">${pay ? kpi('إجمالي الراتب الشهري', money(gross), '', `${esc(tr('الأساسي'))} ${money(pay.basic)}`) : ''}
       ${kpi('رصيد الإجازة السنوية', r.leave_balance == null ? '—' : String(+n0(r.leave_balance).toFixed(1)), '', esc(tr('يوم')))}
@@ -1449,28 +1454,31 @@ async function empChanges(box, id, rows = []) {
 }
 /* ----- transfer / promotion (0151): raised about an employee by his direct manager or HR, applied on the final approval ----- */
 const MOVE_T = { transfer: 'نقل', promotion: 'ترقية', title: 'تغيير المسمى', raise: 'زيادة في الأجر' };
-async function moveRequest(p) {
+// pre: an internal application (0394): { cand, title, title_en, dept, jd }: the new job is filled in and the request is tied to it
+async function moveRequest(p, pre) {
   let o; try { o = await db.rpc('move_options', { p_company: S.cid, p_emp: p.id }); } catch (e) { toast(e.message); return; }
-  const cur = o.current, sel = (name, list, v, none) => `<select name="${name}"><option value="">${esc(tr(none))}</option>${list.map(x => opt(x.id, uN(x.name) + (x.no ? ' · ' + x.no : ''), '')).join('')}</select>`;
+  const cur = o.current, sel = (name, list, v, none) => `<select name="${name}"><option value="">${esc(tr(none))}</option>${list.map(x => opt(x.id, uN(x.name) + (x.no ? ' · ' + x.no : ''), v || '')).join('')}</select>`;
+  const [pj] = pre && pre.jd ? await db.get('job_descriptions', { id: 'eq.' + pre.jd, select: 'grade_id' }).catch(() => []) : [], pdep = pre && pre.dept !== cur.department_id ? pre.dept : '', pgr = pj && pj.grade_id !== cur.grade_id ? pj.grade_id : '';
   const nm = (list, id) => (list.find(x => x.id === id) || {}).name || '—';
   modal(tr('طلب نقل أو ترقية') + ' · ' + uN(cur.name), `<div class="fg">${field('نوع الطلب', `<select name="type">${Object.entries(MOVE_T).map(([k, t]) => opt(k, tr(t), 'promotion')).join('')}</select>`)}
     ${field('تاريخ السريان', `<input type="date" name="eff" value="${today()}">`)}
-    ${field('الإدارة الجديدة', sel('dept', o.departments, '', 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالية'))}: ${esc(nm(o.departments, cur.department_id))}</div>`)}
-    ${field('المسمى الوظيفي الجديد', inp('job', '', `maxlength="120" placeholder="${esc(uN(cur.job_title) || '')}"`))}
-    ${field('المسمى بالإنجليزية', inp('job_en', '', `maxlength="120" dir="ltr" placeholder="${esc(cur.job_title_en || '')}"`))}
+    ${field('الإدارة الجديدة', sel('dept', o.departments, pdep, 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالية'))}: ${esc(nm(o.departments, cur.department_id))}</div>`)}
+    ${field('المسمى الوظيفي الجديد', inp('job', pre ? pre.title : '', `maxlength="120" placeholder="${esc(uN(cur.job_title) || '')}"`))}
+    ${field('المسمى بالإنجليزية', inp('job_en', (pre && pre.title_en) || '', `maxlength="120" dir="ltr" placeholder="${esc(cur.job_title_en || '')}"`))}
     ${field('المدير المباشر الجديد', sel('mgr', o.managers, '', 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالي'))}: ${esc(nm(o.managers, cur.manager_id))}</div>`)}
     ${o.branches.length ? field('الفرع الجديد', sel('br', o.branches, '', 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالي'))}: ${esc(nm(o.branches, cur.branch_id))}</div>`) : ''}
-    ${o.grades.length ? field('الدرجة الجديدة', sel('gr', o.grades, '', 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالية'))}: ${esc(nm(o.grades, cur.grade_id))}</div>`) : ''}
+    ${o.grades.length ? field('الدرجة الجديدة', sel('gr', o.grades, pgr, 'بدون تغيير') + `<div class="muted small">${esc(tr('الحالية'))}: ${esc(nm(o.grades, cur.grade_id))}</div>`) : ''}
     ${field('الراتب الأساسي الجديد', `<input name="basic" type="number" step="0.01" min="${n0(cur.basic)}" placeholder="${moneyN(cur.basic)}">`)}
     ${field('بدل السكن الجديد', `<input name="housing" type="number" step="0.01" min="${n0(cur.housing)}" placeholder="${moneyN(cur.housing)}">`)}
     ${field('بدل النقل الجديد', `<input name="transport" type="number" step="0.01" min="${n0(cur.transport)}" placeholder="${moneyN(cur.transport)}">`)}
-    ${field('سبب الطلب', `<textarea name="why" rows="2" maxlength="500"></textarea>`, 'wide')}
+    ${field('سبب الطلب', `<textarea name="why" rows="2" maxlength="500">${pre ? esc(tr('تقدّم للوظيفة الداخلية') + ' «' + pre.title + '»') : ''}</textarea>`, 'wide')}
     <p class="muted small wide" style="margin:0">${esc(tr('اترك الحقل فارغا إذا لم يتغير. الطلب لا يخفض الأجر، ويمر على الموارد البشرية ثم الاعتماد حسب مسار المنشأة، ويُطبَّق على ملف الموظف عند الاعتماد النهائي.'))}</p></div>`,
     { ok: 'إرسال', onOk: async f => {
       if (!(f.why || '').trim()) throw new Error(tr('اكتب سبب الطلب'));
       const num = v => v === '' || v == null ? null : +v;
-      await db.rpc('request_file', { p_company: S.cid, p_emp: p.id, p_kind: 'move', p_from: f.eff, p_note: null, p_payload: { type: f.type, department_id: blank(f.dept), job_title: blank(f.job), job_title_en: blank(f.job_en), manager_id: blank(f.mgr),
-        branch_id: blank(f.br), grade_id: blank(f.gr), basic: num(f.basic), housing: num(f.housing), transport: num(f.transport), reason: f.why.trim() } });
+      const file = (from, payload) => pre ? db.rpc('internal_move', { p_cand: pre.cand, p_from: from, p_payload: payload }) : db.rpc('request_file', { p_company: S.cid, p_emp: p.id, p_kind: 'move', p_from: from, p_note: null, p_payload: payload });
+      await file(f.eff, { type: f.type, department_id: blank(f.dept), job_title: blank(f.job), job_title_en: blank(f.job_en), manager_id: blank(f.mgr),
+        branch_id: blank(f.br), grade_id: blank(f.gr), basic: num(f.basic), housing: num(f.housing), transport: num(f.transport), reason: f.why.trim() });
       toast(tr('أُرسل الطلب')); route(); } });
 }
 // the request detail: before → after

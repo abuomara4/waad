@@ -6,7 +6,7 @@
   var en = function () { return EQ || document.documentElement.lang !== 'ar'; };   // the five more languages have no texts here: English, not Arabic
   // the page may sit one folder down (/en/, /ur/ …): the system and the knowledge articles (Arabic + English only) are not beside it
   var ROOT = window.WAAD_ROOT || '', APP = window.WAAD_APP || 'app/', XL = !/^(ar|en)$/.test(document.documentElement.lang);
-  var url = function (u) { return /^https?:/.test(u) ? u : u.indexOf('app/') === 0 ? APP + u.slice(4) : XL && /^[a-z0-9-]+\.html/.test(u) && !/^(index|contact|pricing)\.html/.test(u) ? ROOT + 'en/' + u : /^[a-z]+\//.test(u) ? ROOT + u : u; };
+  var url = function (u) { return /^https?:/.test(u) ? u : u.indexOf('app/') === 0 ? APP + u.slice(4) : XL && /^[a-z0-9-]+\.html/.test(u) && !/^(index|contact|pricing|request)\.html/.test(u) ? ROOT + 'en/' + u : /^[a-z]+\//.test(u) ? ROOT + u : u; };
   var W = function (ar, e) { return en() ? e : ar; };
   var T = function (p) { return Array.isArray(p) ? (en() ? p[1] || p[0] : p[0] || p[1]) : (p || ''); };
   // the official Saudi riyal sign left of the number, as on the pricing page
@@ -24,7 +24,7 @@
   // a button shows the topic's real title: the heading, with its guide's name when the heading alone says little
   function title(id) { var d = TOPIC[id]; if (!d) return id === 'price:all' ? W('أسعار وعد وباقاته', 'Waad\'s prices and plans') : (M.q[id] || ''); var t = T(d.tt).split(' · '); return t.length < 2 ? t[0] : t[0].split(':')[0] + ': ' + t[1]; }
   function byTopic(id) { var d = TOPIC[id]; if (d) { C = { q: title(id), n: AE.norm(title(id)), fam: AE.norm(d.f || ''), id: d.i, slots: {} }; return done(AE.factCard(docs, d, E)); } return M.q[id] ? answer1(M.q[id]) : null; }
-  function done(b) { if (b.link === 'app/?start=signup') b.linkLabel = W('اطلب تجربة', 'Request a trial'); return b; }
+  function done(b) { if (b.link === 'app/?start=signup') { b.link = 'request.html?t=trial'; b.linkLabel = W('اطلب تجربة', 'Request a trial'); } return b; }
   function out(near) { var o = AE.outCard(E, near); o.link = 'contact.html#contact'; o.linkLabel = W('تواصل معنا', 'Contact us'); return o; }
   // the patterns answer; the second reader agrees, doubts (then the person chooses) or finds the topic the patterns missed
   // a law answer, a figure or a price says what he understood, and offers the next nearest topics (engine `frame`)
@@ -77,9 +77,16 @@
   }
   // one answer that cannot be drawn never takes the talk down with it
   function msg(m) { EQ = !!(m.a && m.a.en); try { return msg1(m); } catch (e) { return '<div class="asrow"><div class="asm bot"><p>' + esc(W('تعذر عرض هذا الجواب. اكتب سؤالك مرة أخرى.', 'This answer could not be shown. Please ask again.')) + '</p></div></div>'; } finally { EQ = false; } }
+  // no open demo on the website (the owner, 28 Dec 2026): who asks for it is shown the request form
+  function shown(a) {
+    if (a.link !== 'demo/') return a;
+    var o = {}; for (var k in a) o[k] = a[k]; o.link = 'request.html'; o.linkLabel = W('اطلب عرضا توضيحيا', 'Request a demo');
+    if (/دون تسجيل|no sign-up/.test(a.text || '')) { o.title = o.linkLabel; o.text = W('يعرض لك فريق وعد النظام مباشرة على ما تحتاجه منشأتك. أرسل طلبك من النموذج، ونتواصل معك خلال يوم عمل.', 'The Waad team shows you the system live for what your company needs. Send the form and we contact you within one business day.'); }
+    return o;
+  }
   function msg1(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
-    var a = m.a;
+    var a = shown(m.a);
     return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot"' + (a.en ? ' dir="ltr"' : '') + '>' + (a.und ? AE.headHtml(a, E, esc) : a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
       (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +

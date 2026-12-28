@@ -2,7 +2,7 @@
 /* ===== 0358 pure rules (node test: app/tests/priv58_test.js): which screens need a kind the owner hid, and the geometry of the layout of
    the body of invoices and letters (same rules as SQL doc_layout_clean) ===== */
 // screens whose figures would be wrong or empty with that kind hidden: they say so instead. «reveal» counts as hidden: it shows one person at a time
-const FP_ROUTES = { payroll: ['pay'], payslipmail: ['pay'], offcycle: ['pay'], retro: ['pay'], payvar: ['pay'], eos: ['pay'], eosprov: ['pay'], eosliab: ['pay'], leaveprov: ['pay'], leaveadv: ['pay'], housingadv: ['pay'], inkind: ['pay'],
+const FP_ROUTES = { payroll: ['pay'], payslipmail: ['pay'], offcycle: ['pay'], retro: ['pay'], payhelp: ['pay'], payvar: ['pay'], eos: ['pay'], eosprov: ['pay'], eosliab: ['pay'], leaveprov: ['pay'], leaveadv: ['pay'], housingadv: ['pay'], inkind: ['pay'],
   dailypay: ['pay'], salaryreview: ['pay'], merit: ['pay'], paybudget: ['pay'], payequity: ['pay'], paymarket: ['pay'], profwage: ['pay'], empcost: ['pay'], abroad: ['pay'], offers: ['pay'], nitaqat: ['pay'], gosirecon: ['id', 'pay'] };
 const fpRouteKinds = (key, fp) => !fp ? [] : (FP_ROUTES[String(key || '').replace(/^#\//, '')] || []).filter(k => fp[k]);
 // screens that stay useful without pay: totals, forecasts and project costs leave it out

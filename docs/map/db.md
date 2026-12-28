@@ -211,7 +211,10 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0385_department_work.sql**: work_asks, work_files, work_logs, work_task_people, work_tasks
 - **0386_reports_to_and_room_members.sql**: chat_room_rules
 - **0387_statutory_dates.sql**: stat_dates
-- **0390_export_in_parts.sql**: export_starts
+- **0390_export_in_parts.sql**: export_places, export_starts
+- **0392_site_requests.sql**: site_requests
+- **0393_admin_console.sql**: platform_log
+- **0395_bill_hint_pay_helper.sql**: pay_help_marks
 
 ## Functions
 
@@ -547,5 +550,11 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0386_reports_to_and_room_members.sql**: act_maybe, chat_added, chat_dept_open, chat_dept_places, chat_dept_rooms, chat_new_info, chat_pick, chat_post_shown, chat_room_boss, chat_room_leave, chat_room_members, chat_room_seen, chat_room_set, chat_room_state, chat_rooms_from, chat_rules_back, chat_rules_gone, chat_rules_head, chat_rules_moved, chat_search, chat_top, co_uname, report_recipients_norm, report_sec_kinds, report_secs_on, report_to_list, report_to_mail, report_to_person, report_to_pick, report_to_save, report_to_stop, report_to_try, report_usual, zz_p386
 - **0387_statutory_dates.sql**: stat_dates_core, stat_push_due, stat_stage, statutory_dates
 - **0389_search_everywhere.sql**: list_find, quick_find, quick_find_docs
-- **0390_export_in_parts.sql**: audit_conf, audit_fact, audit_open, audit_seen, company_export_data, company_export_part, company_export_start, export_begin, export_plan, export_row_sql, export_secret_col, platform_export_start, zz_p390
+- **0390_export_in_parts.sql**: audit_fact, audit_key, audit_marks, company_export_data, company_export_part, company_export_start, export_begin, export_legal_hidden, export_plan, export_row_sql, export_secret_col, platform_export_start, zz_p390
 - **0391_trial_small_fixes.sql**: gosi_base_for
+- **0392_site_requests.sql**: platform_site_request_set, site_request, site_request_sent, site_requests_due
+- **0393_admin_console.sql**: platform_act, platform_client, platform_log_cut, platform_log_keep, platform_log_list, platform_site_request_save, platform_site_request_steps, platform_site_requests
+- **0394_internal_jobs_career.sql**: candidate_internal_guard, career_lines, career_mine, career_need, career_ready, career_ready_list, career_save, career_scope, comp_learning, internal_apply, internal_jobs, internal_jobs_count, internal_me, internal_move, internal_move_done, internal_move_trg, internal_state, internal_withdraw, job_since, opening_internal, opening_public
+- **0395_bill_hint_pay_helper.sql**: bill_hint, pay_help, pay_help_key, pay_help_mark, pay_help_rows, pay_help_sig
+- **0396_hire_helper.sql**: hire_need, hire_sheet, hire_stage_set, interview_busy, interview_day, interview_people_need, interview_plan, interview_room_free
+- **0397_vat_settlement.sql**: vat_settlements

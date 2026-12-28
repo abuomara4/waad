@@ -2605,19 +2605,29 @@ with sync_playwright() as pw:
         if (!clip) bad.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')); }
       return document.scrollingElement.scrollWidth > W + 2 || bad.length ? 'scroll ' + document.scrollingElement.scrollWidth + '/' + W + ' ' + bad.slice(0, 3).join(',') : ''; }"""
     fit_routes = sorted(set(o.evaluate("Object.keys(VIEWS)")) - {'#/letter', '#/statement', '#/welcome'}) + ['#/sales/new', '#/quotes/new', '#/docs/' + eid, '#/statement/' + cust_id]
-    wide, n_err = {}, len(o.errors)
-    for vw, vh in [(360, 740), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
-        o.set_viewport_size({'width': vw, 'height': vh})
-        for h in fit_routes:
-            go(o, h); o.wait_for_timeout(350)
-            why = o.evaluate(FIT)
+    # ---------- SWEEP START: a job of its own (e2e_part.py 3): the five widths are five tabs of one browser, moved from screen to screen together ----------
+    wide, sizes, tabs = {}, [(360, 740), (390, 844), (768, 1024), (1024, 768), (1440, 900)], []
+    for vw, vh in sizes:
+        t = o.context.new_page(); t.errors = []; t.on('pageerror', lambda e, t=t: t.errors.append(str(e)))
+        t.on('console', lambda m, t=t: m.type == 'error' and 'net::ERR_FAILED' not in m.text and 'Failed to load resource' not in m.text and t.errors.append(m.text))
+        t.set_viewport_size({'width': vw, 'height': vh}); t.goto(BASE + '/waad-app.html'); t.wait_for_selector('#nav', state='attached', timeout=25000); tabs.append((vw, t))
+    seen = {vw: 0 for vw, _ in tabs}
+    for h in fit_routes:
+        for _, t in tabs: t.evaluate(f"location.hash='{h}'")
+        o.wait_for_timeout(750)
+        for vw, t in tabs:
+            assert t.viewport_size['width'] == vw and t.evaluate('innerWidth') == vw, 'the sweep lost its width'
+            why = t.evaluate(FIT); seen[vw] += 1
             if why: wide.setdefault(vw, {})[h] = why
-        go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open]')
-        why = o.evaluate(FIT); o.click('#mx')
+    for vw, t in tabs:
+        go(t, '#/employees'); t.click('#ne'); t.wait_for_selector('#dlg[open]')
+        why = t.evaluate(FIT); t.click('#mx')
         if why: wide.setdefault(vw, {})['new-employee dialog'] = why
-    o.set_viewport_size({'width': 1280, 'height': 900})
-    ok(len(fit_routes) > 60 and not wide, 'all %d screens fit 360/390/768/1024/1440px with no sideways scroll: ' % len(fit_routes) + json.dumps(wide, ensure_ascii=False)[:400])
-    ok(len(o.errors) == n_err, 'no script errors while opening every screen at every size: ' + '; '.join(o.errors[n_err:])[:300])
+    errs = [x for _, t in tabs for x in t.errors]
+    ok(len(fit_routes) > 60 and set(seen.values()) == {len(fit_routes)} and len(seen) == 5 and not wide, 'all %d screens fit 360/390/768/1024/1440px with no sideways scroll: ' % len(fit_routes) + json.dumps(wide, ensure_ascii=False)[:400])
+    ok(not errs, 'no script errors while opening every screen at every size: ' + '; '.join(errs)[:300])
+    for _, t in tabs: t.close()
+    # ---------- SWEEP END ----------
 
     # ---------- forms library: a numbered form filled from the employee record ----------
     go(o, '#/forms'); o.wait_for_selector('.fcard'); ok(o.locator('.fcard').count() >= 10, 'forms: the HR library is listed')
@@ -3229,7 +3239,7 @@ with sync_playwright() as pw:
     gp.evaluate("async () => { const id = await db.rpc('create_company', { p_name: 'القابضة' }); await db.rpc('group_create', { p_company: id, p_name: 'مجموعة القابضة' }); }")
     sqlx("update platform_settings set require_approval = true"); gl = sql("select id from companies where name = 'القابضة'")
     sqlx(f"update company_subscriptions set status = 'active', plan = 'مؤسسات', plan_id = (select id from platform_plans where tier = 'enterprise' and active and not legacy limit 1), sub_ends = current_date + 200 where company_id = '{gl}'")
-    go(pp, '#/company/' + gl); pp.wait_for_selector('#pgf'); pp.fill('#pgf input[name=max]', '2'); pp.click('#pgb')
+    go(pp, '#/company/' + gl + '/money'); pp.wait_for_selector('#pgf'); pp.fill('#pgf input[name=max]', '2'); pp.click('#pgb')
     pp.wait_for_function("/2/.test((document.querySelector('#pgf input[name=max]') || {}).value || '') && /مشمول الآن/.test(document.querySelector('#pgrp').innerText)", timeout=15000)
     ok(sql("select max_companies || '|' || (lead_company is not null) from company_groups where name = 'مجموعة القابضة'") == '2|true', 'group plan (0350): the team writes the agreed number on the paying company')
     def add_sub(name, room):
@@ -3242,7 +3252,7 @@ with sync_playwright() as pw:
     go(gp, '#/settings?tab=sub'); gp.wait_for_function("/مساحة واحدة مشتركة/.test((document.querySelector('#mystore') || {}).innerText || '')", timeout=15000); ok(True, 'group plan (0350): the subsidiary sees that the file space is shared')
     n2 = add_sub('فرعية زائدة', False)
     ok('موافقة فريق وعد' in n2 and sql("select s.status from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'فرعية زائدة'") == 'pending', 'group plan (0350): the one beyond the number waits, and the owner is told before creating it')
-    go(pp, '#/home'); go(pp, '#/company/' + gl); pp.wait_for_function("/فرعية زائدة/.test((document.querySelector('#pgrp') || {}).innerText || '')", timeout=15000)
+    go(pp, '#/home'); go(pp, '#/company/' + gl + '/money'); pp.wait_for_function("/فرعية زائدة/.test((document.querySelector('#pgrp') || {}).innerText || '')", timeout=15000)
     ok(pp.locator('#pgrp [data-pgu]').count() == 1 and pp.locator('#pgrp [data-pgc]').count() == 0, 'group plan (0350): with the number full there is no button to add more')
     pp.fill('#pgf input[name=max]', '3'); pp.click('#pgb'); pp.wait_for_selector('#pgrp [data-pgc]'); pp.click('#pgrp [data-pgc]'); pp.wait_for_selector('#dlg[open] #mok'); pp.click('#mok')
     pp.wait_for_function("document.querySelectorAll('#pgrp [data-pgu]').length === 2", timeout=15000)
@@ -3251,17 +3261,17 @@ with sync_playwright() as pw:
     sqlx("update platform_plans set included_employees = 1 where tier = 'enterprise' and active and not legacy")
     for i, nm in enumerate(('القابضة', 'فرعية القابضة', 'فرعية زائدة')): sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) select id, 'G{i}', 'موظف {i}', current_date, 5000 from companies where name = '{nm}'")
     ent = sql("select id || '|' || price || '|' || extra_price from platform_plans where tier = 'enterprise' and active and not legacy limit 1").split('|')
-    go(pp, '#/home'); go(pp, '#/company/' + gl); pp.wait_for_selector('#pgbill'); pp.click('#cpay'); pp.wait_for_selector('#dlg[open] select[name=plan]'); pp.wait_for_timeout(600)
+    go(pp, '#/home'); go(pp, '#/company/' + gl + '/money'); pp.wait_for_selector('#pgbill'); pp.click('#cpay'); pp.wait_for_selector('#dlg[open] select[name=plan]'); pp.wait_for_timeout(600)
     pp.select_option('#dlg select[name=plan]', ent[0]); pp.select_option('#dlg select[name=bill]', 'm')
     ok(abs(float(pp.input_value('#dlg input[name=amount]')) - (float(ent[1]) + 2 * float(ent[2]))) < 0.01, 'group plan (0350): the suggested payment counts the employees of every covered company')
     pp.keyboard.press('Escape'); pp.wait_for_timeout(300); sqlx("update platform_plans set included_employees = 500 where tier = 'enterprise' and active and not legacy")
-    gc = sql("select id from companies where name = 'فرعية زائدة'"); go(pp, '#/company/' + gc); pp.wait_for_function("/تدفع عنها/.test((document.querySelector('#pgrp') || {}).innerText || '')", timeout=15000)
+    gc = sql("select id from companies where name = 'فرعية زائدة'"); go(pp, '#/company/' + gc + '/money'); pp.wait_for_function("/تدفع عنها/.test((document.querySelector('#pgrp') || {}).innerText || '')", timeout=15000)
     ok(pp.locator('#csub').is_hidden() and pp.locator('#cpay').is_hidden(), 'group plan (0350): a covered company is changed from the paying company only')
     ok(not gp.errors, 'group plan (0350): no errors on the customer side ' + str(gp.errors)[:300]); gp.context.close()
     # ---------- the seller's side (0351): payment form, change of plan, growth, grace ----------
     sqlx("insert into companies(name) values ('عميل الأقساط')"); sc = sql("select id from companies where name = 'عميل الأقساط'"); pas = sql("select id from platform_plans where tier = 'asas' and active and not legacy limit 1"); pnu = sql("select id from platform_plans where tier = 'numow' and active and not legacy limit 1")
     go(pp, '#/home'); pp.evaluate("([c, p]) => db.rpc('platform_approve', { p_company: c, p_status: 'active', p_days: 30, p_plan: p })", [sc, pas])
-    go(pp, '#/company/' + sc); pp.wait_for_selector('#cplan'); pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=plan]') || {}).value === '%s'" % pas, timeout=10000)
+    go(pp, '#/company/' + sc + '/money'); pp.wait_for_selector('#cplan'); pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=plan]') || {}).value === '%s'" % pas, timeout=10000)
     ok(pp.input_value('#dlg input[name=amount]') == '6990.00' and 'أول دفعة' in pp.inner_text('#pfrom'), 'seller (0351): the payment form opens on the company\'s plan and says where the first period starts')
     pp.select_option('#dlg select[name=bill]', 'm'); modal_ok(pp); pp.wait_for_selector('#pinst table')
     pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=bill]') || {}).value === 'm'", timeout=10000); pp.fill('#dlg input[name=amount]', '100'); pp.click('#mok'); pp.wait_for_selector('#merr:not(:empty)')
@@ -3273,7 +3283,7 @@ with sync_playwright() as pw:
     ok(sql(f"select count(*) from sub_instalments where company_id = '{sc}' and amount = 1299") == '11' and sql(f"select plan from company_subscriptions where company_id = '{sc}'") == 'نمو', 'seller (0351): changing the plan reprices the eleven unpaid instalments')
     sqlx(f"update company_subscriptions set bill_mode = null, contract_start = null, sub_ends = current_date - 3 where company_id = '{sc}'"); go(pp, '#/companies'); go(pp, '#/home')
     pp.wait_for_function("/في فترة السماح/.test(document.querySelector('#ppage').innerText)", timeout=10000); ok(True, 'seller (0351): a company three days late shows as in its grace period')
-    go(pp, '#/company/' + sc); pp.wait_for_selector('[data-rf]'); pp.click('[data-rf]'); pp.wait_for_selector('#dlg[open] input[name=reason]'); pp.fill('#dlg input[name=amount]', '200'); pp.fill('#dlg input[name=reason]', 'رد تجربة'); modal_ok(pp); pp.wait_for_selector('#prefs [data-cn]')
+    go(pp, '#/company/' + sc + '/money'); pp.wait_for_selector('[data-rf]'); pp.click('[data-rf]'); pp.wait_for_selector('#dlg[open] input[name=reason]'); pp.fill('#dlg input[name=amount]', '200'); pp.fill('#dlg input[name=reason]', 'رد تجربة'); modal_ok(pp); pp.wait_for_selector('#prefs [data-cn]')
     ok('CN-' in pp.inner_text('#prefs') and sql("select amount from platform_refunds where reason = 'رد تجربة'") in ('200', '200.00'), 'refund (0353): the team records money given back, with its own credit note'); go(pp, '#/home'); pp.wait_for_timeout(500)
     ok(pp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'seller (0351): the home page fits'); sqlx(f"update company_subscriptions set status = 'suspended' where company_id = '{sc}'")
     sqlx("update platform_settings set require_approval = false"); go(pp, '#/companies'); pp.wait_for_selector('.plat tbody tr')
@@ -3302,7 +3312,7 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from support_tickets where kind = 'sales' and notified_at is null") == '1', 'sales (0302): the sales request is saved and queued for the team e-mail')
     pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=m_sales]'); pp.check('#dlg input[name=m_sales]'); modal_ok(pp); pp.wait_for_timeout(500)
     o.reload(); o.wait_for_selector('#nav'); ok(o.locator('#nav a[href="#/sales"], #nav a[href="#/quotes"]').count() == 1, 'reopened module is back with its data')
-    pp.wait_for_selector('#pcadd'); pp.click('#pcadd'); pp.wait_for_selector('#dlg input[name=contract_no]'); pp.fill('#dlg input[name=contract_no]', 'W-E2E-1'); pp.fill('#dlg input[name=months]', '12'); modal_ok(pp)
+    pp.click('#ctabs [data-ct=money]'); pp.wait_for_selector('#pcadd'); pp.click('#pcadd'); pp.wait_for_selector('#dlg input[name=contract_no]'); pp.fill('#dlg input[name=contract_no]', 'W-E2E-1'); pp.fill('#dlg input[name=months]', '12'); modal_ok(pp)
     pp.wait_for_selector('#pcbox >> text=W-E2E-1'); ok(sql("select count(*) from platform_contracts where contract_no = 'W-E2E-1'") == '1', 'paper contracts (0300): the team records a company\'s paper contract from its page')
     pp.wait_for_selector('#f3dpa #f3dt'); ok(pp.locator('#f3dpa').count() == 1 and pp.locator('#f3dpa #f3dp').count() == 1, 'admin site: the contract card has the data-processing annex, its print and its signed mark')
     go(o, '#/settings'); o.reload(); o.wait_for_selector('#nav'); o.wait_for_selector('#mycontract >> text=W-E2E-1'); ok(True, 'paper contracts (0300): the owner sees his contract number in settings, read-only')
@@ -3330,7 +3340,7 @@ with sync_playwright() as pw:
     ok(pp.locator('#ppurge').count() == 0, 'admin site: a live company has no delete button')
     # export (0210): the team asks, the company owner approves inside Waad, then one export; the reason is required, the file is a ZIP,
     # the export is logged for the owner's e-mail
-    pp.click('#pexp'); pp.wait_for_selector('#dlg[open] textarea[name=reason]'); pp.click('#mok'); pp.wait_for_timeout(300)
+    pp.click('#ctabs [data-ct=data]'); pp.click('#pexp'); pp.wait_for_selector('#dlg[open] textarea[name=reason]'); pp.click('#mok'); pp.wait_for_timeout(300)
     ok(pp.locator('#dlg[open]').count() == 1, 'admin export: refused without the reason')
     pp.fill('#dlg textarea[name=reason]', 'اتصال من المالك يطلب نسخة كاملة'); pp.click('#mok'); pp.wait_for_timeout(800)
     ok(sql("select count(*) from export_requests where reason = 'اتصال من المالك يطلب نسخة كاملة' and status = 'pending'") == '1', 'export consent: the team sends the request to the owner, nothing is exported')
@@ -3422,7 +3432,7 @@ with sync_playwright() as pw:
     sp.goto('file://' + kdir + '/policy-leave.html'); sp.wait_for_selector('.kn-policy')
     ok(all(h in sp.inner_text('.kn-policy') for h in ('الغرض', 'النطاق', 'الأحكام', 'الإجراءات', 'المسؤوليات')), 'website policies: each policy has purpose, scope, provisions, procedures and responsibilities')
     sp.goto('file://' + kdir + '/glossary.html'); sp.wait_for_selector('[data-kn-search]'); sp.fill('[data-kn-search]', 'ساند'); sp.wait_for_timeout(200)
-    ok(sp.locator('.kn-g:not([hidden])').count() >= 1 and sp.locator('.kn-g:not([hidden])').count() < 5, 'website glossary: search filters the terms')
+    ok(sp.locator('.kn-g:visible').count() >= 1 and sp.locator('.kn-g:visible').count() < 5, 'website glossary: search filters the terms')
     sp.goto('file://' + kdir + '/news.html'); sp.wait_for_selector('.kn-rel'); srcs = sp.eval_on_selector_all('.kn-rel', "els => els.map(e => [...e.querySelectorAll('a[target=_blank]')].map(a => new URL(a.href).hostname).join())")
     ok(len(srcs) >= 11 and all(h.endswith(('.gov.sa',)) for h in srcs), 'website news: every regulation item links to its official government source')
     sp.goto('file://' + kdir + '/updates.html'); sp.wait_for_selector('.kn-rel'); ok(sp.locator('.kn-rel').count() >= 6, 'website: what\'s new lists every release since launch')
@@ -3439,6 +3449,17 @@ with sync_playwright() as pw:
     go(o, '#/support'); o.wait_for_selector('#supf'); o.select_option('#supf select[name=kind]', 'problem')
     o.fill('#supf input[name=subject]', 'المسير ما يطلع'); o.fill('#supf textarea[name=body]', 'لما أضغط اعتماد المسير يطلع خطأ'); o.click('#supb'); o.wait_for_timeout(800)
     ok('المسير ما يطلع' in o.inner_text('#page') and 'بانتظار الرد' in o.inner_text('#page'), 'system: a manager sends a support request and sees it waiting')
+    pp.evaluate("() => db.rpc('site_request', { p: { kind: 'demo', name: 'سعد الطالب', job: 'مدير الموارد البشرية', phone: '+966501112392', email: 'saad@rq392.example', company: 'شركة 392 القابضة', size: '501-1000', needs: ['hr', 'group'], lang: 'ar' } })")
+    go(pp, '#/requests'); pp.wait_for_selector('#ppage tbody tr'); ok('شركة 392 القابضة' in pp.inner_text('#ppage tbody') and pp.locator('#ppage tbody a[href*="wa.me"]').count() >= 1, 'admin site (0392): a request from the website is listed with its contact buttons')
+    pp.locator('#ppage tbody tr', has_text='شركة 392 القابضة').locator('td').first.click(); pp.wait_for_selector('#dlg select[name=status]'); ok('0501112392' in pp.inner_text('#dlg') and 'مجموعة شركات' in pp.inner_text('#dlg'), 'admin site (0392): it opens with the mobile and what they need')
+    ok(not pp.is_visible('#dlg input[name=demo_at]') and not pp.is_visible('#dlg input[name=quote_amount]'), 'sales path (0393): only the fields of the state are asked')
+    pp.select_option('#dlg select[name=status]', 'demo'); pp.fill('#dlg input[name=demo_at]', '2030-01-06T10:30'); pp.fill('#dlg input[name=next_step]', 'تجهيز العرض'); pp.fill('#dlg input[name=next_on]', '2020-01-01'); modal_ok(pp)
+    pp.wait_for_function("/2030-01-06 10:30/.test(document.querySelector('#ppage tbody').innerText)", timeout=10000); ok('موعد عرض' in pp.inner_text('#ppage tbody') and 'تجهيز العرض' in pp.inner_text('#ppage tbody'), 'sales path (0393): the appointment and the next step show in the list, in Riyadh time')
+    go(pp, '#/home'); pp.wait_for_selector('#psrd tbody tr'); ok('شركة 392 القابضة' in pp.inner_text('#psrd'), 'sales path (0393): a step whose day came is first on the home page')
+    pp.locator('#psrd tbody tr', has_text='شركة 392 القابضة').locator('td').first.click(); pp.wait_for_selector('#dlg #srsteps .pnote'); ok('تجهيز العرض' in pp.inner_text('#srsteps') and pp.input_value('#dlg input[name=demo_at]') == '2030-01-06T10:30', 'sales path (0393): it opens with its steps so far')
+    pp.select_option('#dlg select[name=status]', 'quoted'); pp.fill('#dlg input[name=quote_amount]', '48000'); modal_ok(pp); pp.wait_for_timeout(500); go(pp, '#/requests'); pp.wait_for_function("/48,000/.test(document.querySelector('#ppage .grid').innerText)", timeout=10000); ok(True, 'sales path (0393): the price sent is counted while it waits for an answer')
+    go(pp, '#/log'); pp.wait_for_selector('#plb tbody tr'); lg = pp.inner_text('#plb'); ok('شركة 392 القابضة' in lg and '48,000' in lg and 'أُرسل عرض السعر' in lg and pp.locator('#ptabs a').count() == 6 and pp.locator('#psub a[aria-current]').inner_text() == 'سجل الفريق', 'team log (0393): it says who moved the request and how, under the fifth group of the menu')
+    pp.fill('#plf input[name=q]', 'لا يوجد كهذا'); pp.click('#plf button'); pp.wait_for_function("/لا توجد إجراءات/.test((document.querySelector('#plb') || {}).innerText || '')", timeout=10000); ok(True, 'team log (0393): searched'); pp.evaluate("S.plf = null")
     go(pp, '#/support'); pp.wait_for_selector('#ppage tbody tr'); ok('مبيعات' in pp.inner_text('#ppage tbody tr:first-child') and pp.locator('#ppage [data-tks]').count() == 1, 'admin site (0302): open sales requests come first with a «مبيعات» badge and a filter')
     go(pp, '#/support'); pp.wait_for_selector('#ppage tbody tr'); pp.locator('#ppage tbody tr', has_text='المسير ما يطلع').click(); pp.wait_for_selector('#dlg textarea[name=reply]')
     pp.locator('#dlg [data-cn]', has_text='تم الإصلاح').click(); ok('تم إصلاح المشكلة' in pp.input_value('#dlg textarea[name=reply]'), 'admin site: a ready reply is inserted into the answer')
@@ -3491,11 +3512,11 @@ with sync_playwright() as pw:
     pp.fill('#dlg input[name=price]', '299'); pp.uncheck('#dlg input[name=m_proj]'); modal_ok(pp); pp.wait_for_timeout(500)
     ok(sql("select price::int || '|' || ('proj' = any(modules))::text from platform_plans where name='الأساسية'") == '299|false', 'admin site: a plan opens for editing (price, modules) from its row')
     go(pp, '#/companies'); pp.wait_for_selector('[data-f=active]'); pp.click('[data-f=all]'); pp.wait_for_timeout(500)
-    pp.locator('#ppage tbody tr', has_text='منشأة تنتظر القبول').click(); pp.wait_for_selector('#cpay')
+    pp.locator('#ppage tbody tr', has_text='منشأة تنتظر القبول').click(); pp.wait_for_selector('#cpay'); ok(pp.locator('#ctabs [data-ct]').count() == 5 and pp.is_visible('[data-cs=sum]') and not pp.is_visible('#nform'), 'client page (0393): one page in parts, the summary first'); pp.click('#ctabs [data-ct=care]')
     pp.select_option('#nform select[name=channel]', 'whatsapp'); pp.fill('#nform textarea', 'اتصلت بالمالك'); pp.click('#nform button'); pp.wait_for_timeout(700)
     pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); modal_ok(pp); pp.wait_for_timeout(700)   # a monthly instalment of the yearly contract
-    t = pp.inner_text('#ppage'); ok('اتصلت بالمالك' in t and 'واتساب' in t and '299' in t and 'الأساسية' in t, 'company page: a contact (WhatsApp) and a payment on a plan are recorded')
-    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('[data-rc]')
+    ok(pp.is_visible('#nform') and pp.evaluate('location.hash').endswith('/care'), 'client page (0393): saving keeps the open part'); t = pp.evaluate("document.querySelector('#ppage').textContent"); ok('اتصلت بالمالك' in t and 'واتساب' in t and '299' in t and 'الأساسية' in t, 'company page: a contact (WhatsApp) and a payment on a plan are recorded')
+    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('#ctabs [data-ct=money]'); pp.click('[data-rc]')
     ok(pp.evaluate("document.getElementById('printarea').innerText.includes('إيصال استلام دفعة') && document.getElementById('printarea').innerText.includes('299') && document.getElementById('printarea').innerText.includes('ليس فاتورة ضريبية')"), 'company page: a payment receipt prints with the amount')
     pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
     ok('0511111111' in t and 'الرياض' in t and 'تجارة' in t and pp.locator('#ppage a[href^="https://wa.me/966511111111"]').count() == 1, 'company page: sign-up profile with a WhatsApp button')
@@ -6021,7 +6042,7 @@ with sync_playwright() as pw:
     sqlx("insert into law_firm_applications(kind, offers, license_scope, name, license_no, contact_name, email, phone, firm_type, applicant_role, city, status, consents) values ('acct', '{books,audit}', 'مراجعة الحسابات ومسك الدفاتر', 'مكتب الميزان 380', 'ACC-380', 'سالم المراجع', 'office380@test.sa', '0551238011', 'individual', 'owner', 'الرياض', 'new', '{\"at\":\"2026-12-26\"}')")
     a80 = sql("select id from law_firm_applications where license_no='ACC-380'"); sqlx("insert into law_firms(kind, offers, license_scope, name, license_no, email, city, code) values ('acct', '{audit}', 'مراجعة الحسابات', 'مكتب الدقة 380', 'ACC-381', 'second380@test.sa', 'جدة', 'AE2E381')")
     t80 = new_page(b); signup(t80, 'team380@test.sa'); t80.wait_for_selector('#cf', timeout=45000); sqlx("update platform_settings set require_admin_mfa=false where true"); sqlx("insert into platform_admins(user_id, username, perms) select id, 'team380', array['subs'] from auth.users where email='team380@test.sa' on conflict do nothing")
-    t80.goto(BASE + '/waad-admin.html#/acctoffices'); t80.wait_for_selector('[data-lfv]', timeout=30000); shot80(t80, 'admin'); ok('مكاتب المحاسبة والمراجعة' in t80.inner_text('#ptabs') and 'مكتب الميزان 380' in t80.inner_text('#ppage'), 'offices (0380): the admin site has their applications on a page of their own'); t80.locator('tr', has_text='مكتب الميزان 380').locator('[data-lfv]').click(); t80.wait_for_selector('#dlg[open] #lfok')
+    t80.goto(BASE + '/waad-admin.html#/acctoffices'); t80.wait_for_selector('[data-lfv]', timeout=30000); shot80(t80, 'admin'); ok('مكاتب المحاسبة والمراجعة' in t80.inner_text('#psub') and 'مكتب الميزان 380' in t80.inner_text('#ppage'), 'offices (0380): the admin site has their applications on a page of their own'); t80.locator('tr', has_text='مكتب الميزان 380').locator('[data-lfv]').click(); t80.wait_for_selector('#dlg[open] #lfok')
     ok(t80.is_disabled('#lfok') and t80.locator('#dlg [data-ck]').count() == 3 and 'مراجعة الحسابات ومسك الدفاتر' in t80.inner_text('#dlg') and 'المحام' not in t80.inner_text('#dlg'), 'offices (0380): the licence and what it covers, checked by a person'); shot80(t80, 'admin_check')
     for k80 in ('firm_license', 'scope', 'call'): t80.check(f'#dlg [data-ck={k80}]')
     t80.click('#lfcs'); t80.wait_for_function("!document.querySelector('#dlg[open]')", timeout=15000); t80.wait_for_timeout(600); t80.locator('tr', has_text='مكتب الميزان 380').locator('[data-lfv]').click(); t80.click('#lfok'); t80.wait_for_selector('#dlg[open] input[name=of_books]'); ok(t80.is_checked('#dlg input[name=of_books]') and t80.is_checked('#dlg input[name=of_audit]'), 'offices (0380): what it offers comes from its application'); modal_ok(t80); t80.wait_for_selector('[data-lfi]')
@@ -6627,7 +6648,7 @@ end $$;""")
     go(o97, '#/settings'); o97.wait_for_selector('#exx'); calls97 = []; bad97 = {'n': 0, 'left': 0}
     def part97(r):   # the server fails for a while: a part is asked again, then the export stops and goes on
         calls97.append(r.request.post_data_json); q = r.request.post_data_json
-        if q['p_at'] > 1 and bad97['left'] > 0: bad97['left'] -= 1; bad97['n'] += 1; r.fulfill(status=503, content_type='application/json', body='{"message":"upstream timeout"}')
+        if q['p_n'] > 1 and bad97['left'] > 0: bad97['left'] -= 1; bad97['n'] += 1; r.fulfill(status=503, content_type='application/json', body='{"message":"upstream timeout"}')
         else: r.continue_()
     o97.route('**/rpc/company_export_part', part97); o97.route('**/rpc/company_export_start', lambda r: (calls97.append('start'), r.continue_()))
     bad97['left'] = 2
@@ -6648,7 +6669,7 @@ end $$;""")
     ok(set(j97['left_out']) == {'ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'}, 'export (0390): in the JSON in every language of the system')
     # the platform's own screen: asked, approved by the owner, read in parts, used once
     t97 = new_page(b); signup(t97, 'team390@test.sa'); t97.wait_for_selector('#cf', timeout=45000); sqlx("update platform_settings set require_admin_mfa=false where true"); sqlx("insert into platform_admins(user_id, username, perms) select id, 'team390', array['export'] from auth.users where email='team390@test.sa' on conflict do nothing")
-    t97.goto(BASE + '/waad-admin.html#/company/' + c97); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); t97.fill('#dlg textarea[name=reason]', 'طلب المالك نسخته 390'); modal_ok(t97)
+    t97.goto(BASE + '/waad-admin.html#/company/' + c97 + '/data'); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); t97.fill('#dlg textarea[name=reason]', 'طلب المالك نسخته 390'); modal_ok(t97)
     q97 = sql(f"select id from export_requests where company_id='{c97}' and status='pending'"); o97.evaluate(f"db.rpc('export_request_decide', {{ p_id: '{q97}', p_ok: true }})")
     t97.reload(); t97.wait_for_selector('#pexp', timeout=40000); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] select[name=fmt]'); l97 = []; t97.route('**/rpc/*export*', lambda r: (l97.append(r.request.url.split('/')[-1]), r.continue_()))
     if os.environ.get('SHOTS97'): t97.screenshot(path=os.path.join(os.environ['SHOTS97'], 'platform.png'))
@@ -6657,6 +6678,201 @@ end $$;""")
     t97.wait_for_timeout(500); t97.click('#pexp'); t97.wait_for_selector('#dlg[open] textarea[name=reason]'); ok(sql(f"select count(*) from company_exports_log where company_ref='{c97}'") == '1' and not t97.errors, 'export (0390): the approval served once, written in the log ' + '; '.join(t97.errors)[:300])
     t97.context.close(); o97.context.close()
     # ---------- 0390 END ----------
+    # ---------- 0394 START: internal vacancies and the career path (own company) ----------
+    shots94 = os.environ.get('SHOTS94')
+    def shot94(p, n):
+        if shots94: p.wait_for_timeout(400); p.screenshot(path=os.path.join(shots94, n + '.png'), full_page=True)
+    def fresh94(p, h='#/home'): p.evaluate(f"location.hash='{h}'"); p.reload(); p.wait_for_selector('#nav', state='attached', timeout=40000); p.evaluate("waadReady()")
+    def fits94(p, n): ok(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f'career (0394): {n} fits {p.viewport_size["width"]} px')
+    o94 = new_page(b); signup(o94, 'o394@test.sa'); o94.wait_for_selector('#cf', timeout=45000)
+    c94 = o94.evaluate("db.rpc('create_company', { p_name: 'منشأة المسارات 394', p_vat: '300000000039453', p_cr: '1010039451' })"); sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c94}'")
+    sqlx(f"insert into departments(company_id, name, name_en) values ('{c94}', 'المبيعات الداخلية', 'Inside sales')"); d94 = sql(f"select id from departments where company_id='{c94}' and name='المبيعات الداخلية'")
+    sqlx(f"insert into job_grades(company_id, code, name, min_basic, max_basic) values ('{c94}', 'G1', 'الأولى', 4000, 7000), ('{c94}', 'G2', 'الثانية', 8000, 12000)")
+    sqlx(f"insert into job_descriptions(company_id, title, title_en, department_id, grade_id, reports_to) select '{c94}', t, en, '{d94}', (select id from job_grades where company_id='{c94}' and code=g), r from (values ('بائع', 'Salesperson', 'G1', null), ('مشرف مبيعات', 'Sales supervisor', 'G2', 'مدير المبيعات العام'), ('مدير المبيعات العام', 'Sales manager', null, null)) x(t, en, g, r)")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, full_name_en, hire_date, basic, is_saudi, gender, job_title, department_id, phone, jd_id) select '{c94}', n, f, fe, h::date, 5000, true, 'm', j, '{d94}', p, (select id from job_descriptions where company_id='{c94}' and title=j) from (values ('M1', 'مدير الفريق سعد', 'Saad', '2019-01-01', 'مدير المبيعات العام', '0509400011'), ('E1', 'نواف البائع', 'Nawaf', '2021-01-01', 'بائع', '0509400012'), ('E2', 'هند الجديدة', 'Hind', to_char(current_date - 40, 'YYYY-MM-DD'), 'بائع', '0509400013')) x(n, f, fe, h, j, p)")
+    sqlx(f"update employees set manager_id = (select id from employees where company_id='{c94}' and emp_no='M1') where company_id='{c94}' and emp_no in ('E1', 'E2')")
+    m94 = new_page(b, mobile=True); signup(m94, 'm394@test.sa'); m94.wait_for_selector('#cf', timeout=45000); e94 = new_page(b, mobile=True); signup(e94, 'e394@test.sa'); e94.wait_for_selector('#cf', timeout=45000)
+    for u94, n94 in (('m394', 'M1'), ('e394', 'E1')): sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c94}', u.id, 'employee', e.id from auth.users u, employees e where u.email='{u94}@test.sa' and e.company_id='{c94}' and e.emp_no='{n94}'")
+    # HR: the assistant's draft of the steps, reviewed and saved
+    fresh94(o94, '#/careerpaths'); o94.wait_for_selector('#cpd', timeout=30000); o94.click('#cpd'); o94.wait_for_selector('#crd [data-cro]', timeout=20000)
+    ok(o94.locator('#crd [data-cro]').count() == 2 and 'الوصف الوظيفي يقول' in o94.inner_text('#crd') and 'الدرجة التالية' in o94.inner_text('#crd') and sql(f"select count(*) from career_paths where company_id='{c94}'") == '0', 'career (0394): the assistant drafts the steps with the reason of each, and saves nothing'); shot94(o94, 'draft_1280')
+    o94.locator('#crd tr', has_text='الدرجة التالية').locator('[data-crm]').fill('6'); o94.locator('#crd tr', has_text='يقول إنها').locator('[data-cre]').click(); o94.wait_for_selector('#dlg[open] textarea[name=r]'); o94.fill('#dlg textarea[name=r]', 'اجتياز دورة القيادة'); modal_ok(o94)
+    seen(o94, "/عدّلتها أنت/.test(document.querySelector('#crd').innerText)"); ok('عدّلتها أنت' in o94.inner_text('#crd') and o94.locator('#crd tr', has_text='الدرجة التالية').locator('[data-crm]').input_value() == '6', 'career (0394): HR edits a line of the draft; the others keep what was typed')
+    o94.click('#crs'); o94.wait_for_selector('#cprows', timeout=20000); ok(sql(f"select string_agg(min_months::text, ',' order by min_months) from career_paths where company_id='{c94}'") == '6,24' and 'اجتياز دورة القيادة' in o94.inner_text('#cprows'), 'career (0394): the draft is saved with one press')
+    # what the next job asks: a competency he does not have yet, with a course that raises it
+    sqlx(f"insert into competencies(company_id, name) values ('{c94}', 'التفاوض')"); sqlx(f"insert into courses(company_id, title, lesson) values ('{c94}', 'مهارات التفاوض', 'درس')")
+    sqlx(f"insert into jd_competencies(jd_id, competency_id, company_id, level) select j.id, q.id, '{c94}', 3 from job_descriptions j, competencies q where j.company_id='{c94}' and q.company_id='{c94}' and j.title='مشرف مبيعات'")
+    # HR: an opening for the employees first
+    go(o94, '#/recruit'); o94.wait_for_selector('#no', timeout=20000); o94.click('#no'); o94.wait_for_selector('#dlg[open] [name=internal]'); o94.fill('#dlg [name=title]', 'مشرف مبيعات'); o94.fill('#dlg [name=req]', 'خبرة سنتين في البيع')
+    ok(o94.locator('#opin').is_hidden(), 'internal jobs (0394): the days show only when the opening is offered to the employees'); o94.check('#dlg [name=internal]'); o94.fill('#dlg [name=only]', str(ksa_today() + datetime.timedelta(days=5))); o94.click('#mok'); o94.wait_for_selector('#merr .err'); ok('صفحة الوظائف العامة' in o94.inner_text('#merr'), 'internal jobs (0394): days before the public need the public page')
+    o94.check('#dlg [name=pub]'); o94.fill('#dlg [name=until]', str(ksa_today() + datetime.timedelta(days=9))); shot94(o94, 'opening_form_1280'); modal_ok(o94); o94.wait_for_function("/^#\\/recruit\\/./.test(location.hash)", timeout=15000); o94.wait_for_selector('#eo', timeout=20000)
+    ok('للموظفين فقط حتى' in o94.inner_text('#page .head'), 'internal jobs (0394): the opening says until when it is for the employees only'); op94 = o94.evaluate("location.hash.split('/')[2]")
+    sqlx(f"update job_openings set jd_id=(select id from job_descriptions where company_id='{c94}' and title='مشرف مبيعات'), department_id='{d94}' where id='{op94}'")
+    # the employee, on a phone
+    fresh94(e94); e94.evaluate("BELL_AT = 0; loadNotifs().then(() => 1)"); seen(e94, "Object.keys(NAV_TABS).includes('#/jobsin') || !!document.querySelector('#nav a[href=\"#/jobsin\"]')"); ok(inmenu(e94, '#/jobsin') and inmenu(e94, '#/mypath'), 'internal jobs (0394): the menu has the vacancies while one is open')
+    go(e94, '#/mypath'); e94.wait_for_selector('[data-crstep]', timeout=20000); t94 = e94.inner_text('#page'); ok(all(x in t94 for x in ('مشرف مبيعات', 'التفاوض', 'مهارات التفاوض', 'لم تُقيّم بعد', 'ليس وعدا بالترقية', 'مفتوحة الآن للموظفين', 'مدير المبيعات العام')), 'career (0394): he sees the next job, what is met, what is missing, the course and the open vacancy'); shot94(e94, 'mypath_390'); fits94(e94, 'the path')
+    e94.click('[data-crstep] a[href^="#/jobsin/"]'); e94.wait_for_selector('[data-cra]', timeout=20000); ok('خبرة سنتين في البيع' in e94.inner_text('#crjobs'), 'internal jobs (0394): the vacancy with its requirements'); shot94(e94, 'jobsin_390'); fits94(e94, 'the vacancies')
+    e94.click('[data-cra]'); e94.wait_for_selector('#dlg[open] textarea[name=n]'); e94.fill('#dlg textarea[name=n]', 'أدير فريقا صغيرا منذ سنة'); e94.set_input_files('#crf', {'name': 'سيرتي.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}); ok('سيرتي.pdf' in e94.inner_text('#crfn'), 'internal jobs (0394): the chosen file is named'); shot94(e94, 'apply_390'); modal_ok(e94)
+    seen(e94, "/وصل طلبك/.test(document.querySelector('#crmine').innerText)"); ok('وصل طلبك للموارد البشرية' in e94.inner_text('#crmine') and e94.locator('[data-cra]').count() == 0, 'internal jobs (0394): his application and its state')
+    e94.click('[data-crw]'); e94.click('[data-crw]'); seen(e94, "/سحبت طلبك/.test(document.querySelector('#crmine').innerText)"); ok('سحبت طلبك' in e94.inner_text('#crmine') and e94.locator('[data-cra]').count() == 1, 'internal jobs (0394): he withdraws it and may apply again')
+    e94.click('[data-cra]'); e94.wait_for_selector('#dlg[open] textarea[name=n]'); modal_ok(e94); seen(e94, "/وصل طلبك/.test(document.querySelector('#crmine').innerText)"); shot94(e94, 'mine_390')
+    # HR: the same list, a badge, no hiring: the transfer request filled in
+    go(o94, '#/recruit'); go(o94, '#/recruit/' + op94); o94.wait_for_selector('#page tr[data-row]', timeout=20000); ok('موظف حالي' in o94.inner_text('#page tr[data-row]'), 'internal jobs (0394): HR finds him among the candidates with a badge'); shot94(o94, 'opening_1280')
+    o94.click('#page tr[data-row]'); o94.wait_for_selector('#dlg[open] #cin'); ok(o94.locator('#dlg #hire').count() == 0 and 'لا يُبلَّغ تلقائيا' in o94.inner_text('#cin') and 'سيرتي.pdf' in (seen(o94, "/سيرتي/.test(document.querySelector('#cvl').innerText)") or o94.inner_text('#cvl')), 'internal jobs (0394): his card has no hiring, says his manager was not told, and holds his file'); shot94(o94, 'card_1280')
+    o94.click('#cmove'); o94.wait_for_selector('#dlg[open] input[name=job]', timeout=20000); ok(o94.input_value('#dlg input[name=job]') == 'مشرف مبيعات' and 'مشرف مبيعات' in o94.input_value('#dlg textarea[name=why]') and o94.evaluate("document.querySelector('#dlg select[name=gr]').selectedOptions[0].text").startswith('G2'), 'internal jobs (0394): the transfer request opens with the new job filled in'); shot94(o94, 'move_1280')
+    o94.fill('#dlg input[name=basic]', '8500'); modal_ok(o94); r94 = sql(f"select internal_request from candidates where opening_id='{op94}' and internal_emp is not null"); ok(sql(f"select kind from requests where id='{r94}'") == 'move', 'internal jobs (0394): the request is raised and tied to the application')
+    if sql(f"select status from requests where id='{r94}'") == 'pending':
+        m94.evaluate("location.hash='#/home'"); fresh94(m94); m94.evaluate(f"db.rpc('decide_request', {{ p_id: '{r94}', p_approve: true, p_comment: null }}).catch(() => 0)")
+        for _ in range(4): o94.evaluate(f"db.rpc('decide_request', {{ p_id: '{r94}', p_approve: true, p_comment: null }}).catch(() => 0)")
+    ok(sql(f"select e.job_title || '/' || o.status || '/' || c.stage from candidates c join employees e on e.id=c.internal_emp join job_openings o on o.id=c.opening_id where c.internal_request='{r94}'") == 'مشرف مبيعات/closed/hired', 'internal jobs (0394): the approval moves him, accepts the application and closes the opening')
+    go(e94, '#/home'); go(e94, '#/jobsin'); seen(e94, "/قُبل طلبك/.test((document.querySelector('#crmine') || {}).innerText)"); ok('قُبل طلبك' in e94.inner_text('#crmine'), 'internal jobs (0394): he reads that he was accepted')
+    # who is ready, and the manager's view of his report
+    go(o94, '#/careerpaths'); o94.wait_for_selector('#cprows tr[data-row]', timeout=20000); shot94(o94, 'paths_1280'); o94.set_viewport_size({'width': 390, 'height': 844}); shot94(o94, 'paths_390'); fits94(o94, 'the steps'); o94.set_viewport_size({'width': 1280, 'height': 900})
+    o94.click('#cprows a[href^="#/careerpaths/"]'); o94.wait_for_selector('#crr', timeout=20000); shot94(o94, 'ready_1280')
+    fresh94(m94, '#/myteam'); m94.wait_for_selector('#mtrows a[href^="#/mypath/"]', timeout=30000); m94.locator('#mtrows tr', has_text='هند الجديدة').locator('a[href^="#/mypath/"]').click(); m94.wait_for_selector('[data-crstep]', timeout=20000); ok('هند الجديدة' in m94.inner_text('#page .head') and 'ناقص' in m94.inner_text('[data-crstep]'), 'career (0394): the manager opens the path of his report from his team page'); shot94(m94, 'team_path_390'); fits94(m94, 'the report''s path')
+    for p94, w94 in ((o94, 'HR'), (e94, 'the employee'), (m94, 'the manager')): ok(not p94.errors, f'career (0394): no page errors for {w94} ' + '; '.join(p94.errors)[:400]); p94.context.close()
+    # ---------- 0394 END ----------
+    # ---------- 0396 START: the recruitment helper, and Rasheed prepares a request from one sentence (own company) ----------
+    import io as io36, zipfile as zf36, base64 as b36, uuid as u36
+    def ins36(t, cols, vals): i = str(u36.uuid4()); sqlx(f"insert into {t}(id, {cols}) values ('{i}', {vals})"); return i
+    def docx36(text):
+        bb = io36.BytesIO(); z = zf36.ZipFile(bb, 'w', zf36.ZIP_DEFLATED); z.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ''.join(f'<w:p><w:r><w:t>{l}</w:t></w:r></w:p>' for l in text.split('\n')) + '</w:body></w:document>'); z.close(); return b36.b64encode(bb.getvalue()).decode()
+    def shot36(p, n):
+        if os.environ.get('SHOTS36'):
+            p.screenshot(path=os.path.join(os.environ['SHOTS36'], n + '-1280.png'), full_page=True); p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(300); p.screenshot(path=os.path.join(os.environ['SHOTS36'], n + '-390.png'), full_page=True); p.set_viewport_size({'width': 1280, 'height': 900})
+    o36 = new_page(b); signup(o36, 'o396@test.sa'); o36.wait_for_selector('#cf', timeout=45000)
+    c36 = o36.evaluate("db.rpc('create_company', { p_name: 'منشأة المساعد 396', p_vat: '300000000039653', p_cr: '1010039651' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=5000, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c36}'")
+    sqlx(f"delete from holidays where company_id='{c36}'; delete from shifts where company_id='{c36}'; insert into shifts(company_id, name, start_time, end_time, is_default) values ('{c36}', 'صباحية', '08:00', '16:00', true)")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, housing) select '{c36}', 'E' || i, case i when 1 then 'نورة المقابلة' when 2 then 'سعد المقابل' else 'موظف رقم ' || i end, '2022-01-01', 9000, 2000 from generate_series(1, 30) i")
+    m36 = sql(f"select id from employees where company_id='{c36}' and emp_no='E1'"); n36 = sql(f"select id from employees where company_id='{c36}' and emp_no='E2'"); j36 = ins36('job_openings', 'company_id, title', f"'{c36}', 'محاسب 396'")
+    sqlx(f"insert into expense_policies(company_id, category) values ('{c36}', 'بنزين')")
+    sqlx(f"update members set employee_id='{m36}' where company_id='{c36}'")
+    CV36 = {'مرشح كامل': 'محاسب خبرة 5 سنوات\nإعداد إقرارات ضريبة القيمة المضافة وفق IFRS', 'مرشحة ينقصها واحد': 'تاريخ الميلاد: 1990\nأنثى\nمحاسبة خبرة 6 سنوات\nضريبة القيمة المضافة وإعداد التقارير الشهرية', 'مرشح بعيد': 'مندوب مبيعات خبرة سنة\nرخصة قيادة وتواصل مع العملاء كل يوم'}
+    for i36, (nm36, tx36) in enumerate(CV36.items()):
+        k36 = ins36('candidates', 'company_id, opening_id, full_name, phone, email', f"'{c36}', '{j36}', '{nm36}', '055000396{i36}', 'c{i36}@396.test'")
+        sqlx(f"insert into candidate_files(company_id, candidate_id, file_name, mime, size, data) values ('{c36}', '{k36}', 'cv.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 900, '{docx36(tx36)}')")
+    sqlx(f"insert into candidates(company_id, opening_id, full_name) values ('{c36}', '{j36}', 'مرشح بلا سيرة')")
+    o36.reload(); o36.wait_for_selector('#nav', state='attached', timeout=40000); o36.evaluate("waadReady()")
+    # sorting: the requirements first, then three groups with what is met and what is missing
+    go(o36, '#/recruit/' + j36); o36.click('#hhlp'); o36.wait_for_selector('#hhpreq'); ok(o36.locator('#hhprun').count() == 0, 'hire helper (0396): no sorting before the job says what it asks for')
+    o36.click('#hhpreq'); o36.wait_for_selector('#dlg[open] textarea[name=must]'); o36.fill('#dlg textarea[name=must]', 'VAT\nIFRS'); o36.fill('#dlg input[name=years]', '3'); modal_ok(o36)
+    o36.wait_for_function("/اكتمل الفرز/.test((document.querySelector('#hhpp') || {}).textContent || '')", timeout=60000)
+    g36 = {k: o36.inner_text(f'[data-hhpk={k}]') for k in ('fit', 'look', 'not')}
+    ok('مرشح كامل' in g36['fit'] and 'مرشحة ينقصها واحد' in g36['look'] and 'مرشح بلا سيرة' in g36['look'] and 'مرشح بعيد' in g36['not'], 'hire helper (0396): the CVs are read on the device and put in three groups')
+    ok('✗ IFRS' in g36['look'] and '✓ VAT' in g36['look'] and 'لا توجد سيرة مرفقة' in g36['look'] and '1990' not in o36.inner_text('#hhpg') and 'أنثى' not in o36.inner_text('#hhpg'), 'hire helper (0396): each line says what is there and what is missing; age and gender are not shown')
+    ok(sql(f"select count(*) from candidates where opening_id='{j36}' and stage='applied'") == '4', 'hire helper (0396): nobody was moved or refused by the sorting')
+    shot36(o36, 'sort'); o36.fill('#hhpq', 'ifrs'); ok(o36.locator('.hhpr').count() == 3, 'hire helper (0396): the search finds a skill too'); o36.fill('#hhpq', '')
+    o36.click('[data-hhpk=fit] [data-hhpa]'); o36.click('[data-hhpk=look] .hhpr:has-text("ينقصها") [data-hhpc]'); o36.click('[data-hhps=screening]'); modal_ok(o36); seen(o36, "/نُقل/.test(document.querySelector('#toast').textContent)")
+    ok(sql(f"select string_agg(stage, ',' order by full_name) from candidates where opening_id='{j36}'").count('screening') == 2, 'hire helper (0396): the two ticked moved together after one confirmation')
+    # arranging: a leave, another meeting, the proposal, an edit by hand, one approval
+    d36 = [str(ksa_today() + datetime.timedelta(days=x)) for x in range(0, 9)]; w36 = [x for x in d36[1:8] if datetime.date.fromisoformat(x).weekday() not in (4, 5)]
+    sqlx(f"insert into requests(company_id, employee_id, kind, sub, from_date, to_date, days, status, route) values ('{c36}', '{n36}', 'leave', 'annual', '{w36[0]}', '{w36[0]}', 1, 'approved', array['hr'])")
+    go(o36, f'#/hirehelp?o={j36}&do=meet'); o36.wait_for_selector('#hhme'); ok(o36.inner_text('#hhmc') == '2', 'interviews (0396): the ticked candidates come along')
+    for nm36 in ('نورة', 'سعد'): o36.fill('#hhme', nm36); o36.click('[data-hhma]')
+    o36.fill('#hhmf input[name=place]', 'المكتب الرئيسي'); o36.click('#hhmf [type=submit]'); o36.wait_for_selector('#hhmok')
+    r36 = o36.evaluate("[...document.querySelectorAll('[data-hhd]')].map((x, i) => [x.value, document.querySelectorAll('[data-hht]')[i].value])")
+    ok(len(r36) == 5 and all(x[0] != w36[0] for x in r36) and r36[0] == [w36[1], '09:00'] and r36[1] == [w36[1], '10:00'] and 'في إجازة: 1' in o36.inner_text('#hhmo'), f'interviews (0396): free times for both, the day of the leave left out and said {r36[:2]}')
+    shot36(o36, 'meet'); o36.fill('[data-hht="0"]', '19:00'); o36.dispatch_event('[data-hht="0"]', 'change'); o36.wait_for_selector('#hhmt .badge'); ok('خارج دوام' in o36.inner_text('#hhmt'), 'interviews (0396): a time written by hand says it is outside working hours')
+    while o36.locator('[data-hhx]').count() > 2: o36.click('[data-hhx] >> nth=2')
+    o36.click('#hhmok'); modal_ok(o36); o36.wait_for_selector('#hhdl')
+    ok(sql(f"select count(*) || ':' || count(candidate_id) from interview_slots where company_id='{c36}'") == '2:0' and o36.locator('[data-hhu]').count() == 2, 'interviews (0396): the times are made and each candidate has his link, nothing booked for them')
+    shot36(o36, 'done'); o36.click('[data-hhs="0"]'); o36.wait_for_selector('#dlg[open] #ivm'); t36 = o36.input_value('#ivm'); l36 = re.search(r'#/hl/[0-9a-f]{64}', t36)
+    ok(bool(l36) and 'اختر الموعد المناسب' in t36 and 'wa.me/9665' in o36.get_attribute('#cww', 'href') and 'لم يُحدد موعد' not in o36.inner_text('#cmn'), 'interviews (0396): the message is ready with the link, for HR to send himself')
+    o36.click('#dlg #mx'); a36 = new_page(b); a36.goto(BASE + '/waad-app.html' + l36.group(0)); a36.reload(); a36.wait_for_selector('.portal .card'); ok('محاسب 396' in a36.inner_text('.portal'), 'interviews (0396): the candidate opens the link without an account'); a36.context.close()
+    o36.click('#hhnew'); o36.wait_for_selector('#dlg[open] #mok'); modal_ok(o36); o36.wait_for_selector('#hhme')
+    # HR gives each candidate a time
+    if o36.locator('[data-hhmk]:checked').count() == 0: o36.click('[data-hhmk] >> nth=0')
+    k36 = o36.locator('[data-hhmk]:checked').count(); ok(o36.locator('[data-hhmx]').count() == 2, 'interviews (0396): the interviewers are kept for the next round'); o36.select_option('#hhmf [name=how]', 'each'); o36.click('#hhmf [type=submit]'); o36.wait_for_selector('#hhmok'); o36.click('#hhmok'); modal_ok(o36); o36.wait_for_selector('#hhdl')
+    ok(sql(f"select count(*) from interview_slots s join candidates c on c.id=s.candidate_id and c.stage='interview' and c.interview_at=s.starts_at where s.company_id='{c36}'") == str(k36), 'interviews (0396): or HR gives each his time and he moves to the interview stage')
+    # 600 applicants
+    j37 = ins36('job_openings', 'company_id, title, cv_reqs', f"'{c36}', 'مندوب مبيعات', '{{\"must\":[\"CRM\"]}}'"); sqlx(f"insert into candidates(company_id, opening_id, full_name) select '{c36}', '{j37}', 'متقدم رقم ' || i from generate_series(1, 600) i")
+    t36 = time.time(); go(o36, '#/hirehelp?o=' + j37); o36.wait_for_selector('[data-hhpk=look] .hhpr'); t36 = time.time() - t36; ok(t36 < 6 and o36.locator('.hhpr').count() == 50 and '600' in o36.inner_text('[data-hhpk=look] h2'), f'hire helper (0396): 600 applicants open in {t36:.1f} s, fifty drawn at a time')
+    # Rasheed: what he understood, then the form filled; what is not clear is asked; a question opens nothing
+    def ask36(t):
+        n = o36.evaluate("AS.log.length"); o36.fill('#asq', t); o36.click('#ass'); o36.wait_for_function(f"AS.log.length >= {n + 2} || AS.log.length === 40", timeout=20000); o36.wait_for_function("(AS.log[AS.log.length - 1].a || {}).text !== '…'", timeout=30000); o36.wait_for_timeout(150); return o36.locator('#aslog > *').last.inner_text()
+    def rash36():
+        go(o36, '#/home'); o36.evaluate("assistantOpen()"); o36.wait_for_selector('#dlg[open] #asq'); o36.evaluate("needChunk('akb').then(() => 1)")
+    val36 = lambda n: o36.input_value(f'#dlg [name={n}]')
+    rash36(); x36 = ask36('أبي إذن ساعتين بكرة الصبح بسبب موعد المستشفى'); ok(d36[1] in x36 and 'عدد الساعات: 2' in x36 and 'موعد المستشفى' in x36, 'Rasheed (0396): says what he understood before anything opens ' + x36[:200].replace('\n', ' · ')); shot36(o36, 'card')
+    o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('kind') == 'permit' and val36('from') == d36[1] and val36('hours') == '2' and 'موعد المستشفى' in val36('note') and 'الصبح' in val36('note'), 'Rasheed (0396): the permission form opens filled'); shot36(o36, 'form')
+    ok(sql(f"select count(*) from requests where company_id='{c36}' and kind='permit'") == '0', 'Rasheed (0396): and he sends nothing himself')
+    o36.click('#mok'); seen(o36, "!document.querySelector('#dlg[open]')"); ok(sql(f"select payload->>'hours' || ':' || from_date from requests where company_id='{c36}' and kind='permit'") == '2:' + d36[1], 'Rasheed (0396): the person sends it')
+    rash36(); x36 = ask36('سلفة 3000'); ok('عدد الأقساط' in x36 and 'ينقص' in x36, 'Rasheed (0396): what is missing is named'); x36 = ask36('على 3 أشهر'); ok('عدد الأقساط: 3' in x36, 'Rasheed (0396): and may be answered in the talk')
+    o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('amount') == '3000' and val36('inst') == '3' and o36.locator('#dlg [name=amount]').is_visible(), 'Rasheed (0396): the advance form is filled'); o36.keyboard.press('Escape')
+    rash36(); x36 = ask36('مصروف 250 بنزين'); o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('amount') == '250' and val36('ecat') == 'بنزين' and val36('note') == 'بنزين', 'Rasheed (0396): the expense with its category'); o36.keyboard.press('Escape')
+    rash36(); x36 = ask36('أبي إجازة سنوية من ' + d36[3]); o36.click('#aslog [data-act^=prep] >> nth=-1'); o36.wait_for_selector('#dlg[open] #asfill'); ok(val36('sub') == 'annual' and val36('from') == d36[3] and val36('to') == '', 'Rasheed (0396): an end he was not told stays empty'); o36.click('#mok'); o36.wait_for_function("/تاريخ البداية والنهاية/.test(document.querySelector('#merr').innerText)"); ok(True, 'Rasheed (0396): and the form asks for it'); o36.keyboard.press('Escape')
+    rash36(); wd36 = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][ksa_today().weekday()]; x36 = ask36('أبي إجازة ' + wd36); ok('أيهما تقصد' in x36 and o36.locator('#aslog > *').last.locator('.chip').count() == 2 and o36.locator('#aslog > *').last.locator('[data-act]').count() == 0, 'Rasheed (0396): two possible days are asked, not guessed')
+    o36.locator('#aslog > *').last.locator('.chip').nth(1).click(); seen(o36, f"document.querySelector('#aslog').lastElementChild.innerText.includes('{d36[7]}')"); ok(d36[7] in o36.locator('#aslog > *').last.inner_text(), 'Rasheed (0396): one tap answers')
+    ok('مضى' in ask36('أبي إجازة أمس'), 'Rasheed (0396): a day gone by is asked about')
+    for q36 in ('كم يوم إجازة الزواج', 'كيف أطلب إجازة'): ask36(q36); ok(o36.locator('#aslog > *').last.locator('[data-act^=prep]').count() == 0 and o36.locator('#dlg[open] #rk').count() == 0, 'Rasheed (0396): a question stays a question: ' + q36)
+    x36 = ask36('افرز المتقدمين على وظيفة المحاسب'); o36.wait_for_function(f"location.hash === '#/hirehelp?o={j36}&do=sort'", timeout=15000); ok(True, 'Rasheed (0396): «افرز المتقدمين» opens the helper on that job')
+    rash36(); x36 = ask36('رتب المقابلات'); ok('على أي وظيفة' in x36 and o36.locator('#aslog > *').last.locator('a.chip').count() == 2, 'Rasheed (0396): two open jobs: he asks which'); x36 = ask36('راجع مسير هذا الشهر'); o36.wait_for_function("/^#\\/pay(help|roll)/.test(location.hash)", timeout=15000); ok(True, 'Rasheed (0396): the payroll review opens')
+    # English, and a phone without sideways scrolling
+    o36.evaluate("localStorage.setItem('waad.lang', JSON.stringify('en'))"); o36.reload(); o36.wait_for_selector('#nav', state='attached', timeout=40000); o36.evaluate("waadReady()"); rash36(); x36 = ask36('I want leave from Sunday to Tuesday because of a family matter'); ok('This is what I understood' in x36 and 'a family matter' in x36 and 'Days: 3' in x36, 'Rasheed (0396): in English ' + x36[:160].replace('\n', ' · ')); o36.keyboard.press('Escape')
+    go(o36, '#/hirehelp?o=' + j36); o36.wait_for_selector('.hhpr'); ar36 = re.findall('[\u0621-\u064a][\u0621-\u064a ]+', re.sub('مرشح[^\\n]*|محاسب 396|[«»].*', '', o36.inner_text('#page'))); ok(not ar36, 'hire helper (0396): the screen in English ' + str(ar36[:5])); shot36(o36, 'sort-en')
+    o36.evaluate("localStorage.setItem('waad.lang', JSON.stringify('ar'))"); o36.set_viewport_size({'width': 360, 'height': 780}); o36.reload(); o36.wait_for_selector('.hhpr', timeout=40000)
+    for h36 in ('', '&do=meet'): go(o36, f'#/hirehelp?o={j36}{h36}'); o36.wait_for_timeout(700); ok(o36.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'hire helper (0396): 360 px wide, no sideways scroll ' + h36)
+    ok(not o36.errors, 'hire helper (0396): no page errors ' + '; '.join(o36.errors)[:400]); o36.context.close()
+    # ---------- 0396 END ----------
+    # ---------- 0395 START: the helper: a supplier's next bill, and a payroll before its approval (own company) ----------
+    shots95 = os.environ.get('SHOTS95')
+    def shot95(p, n):
+        if shots95: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots95, n + '.png'), full_page=True)
+    o95 = new_page(b); signup(o95, 'o395@test.sa'); o95.wait_for_selector('#cf', timeout=45000)
+    c95 = o95.evaluate("db.rpc('create_company', { p_name: 'شركة المساعد 395', p_vat: '300000000039553', p_cr: '1010039551' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=500, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c95}'")
+    sqlx(f"insert into parties(company_id, kind, name, vat_no) values ('{c95}', 'supplier', 'عقارات الشمال 395', '300000000039593'), ('{c95}', 'supplier', 'مورد أول مرة 395', '300000000039603')")
+    p95 = sql(f"select id from parties where company_id='{c95}' and name like 'عقارات%'"); n95 = sql(f"select id from parties where company_id='{c95}' and name like 'مورد أول%'")
+    sqlx(f"insert into cost_centers(company_id, code, name) values ('{c95}', 'CC95', 'معرض العليا')"); cc95 = sql(f"select id from cost_centers where company_id='{c95}'")
+    sqlx(f"insert into items(company_id, code, name, type, purchase_price) values ('{c95}', 'I95', 'حبر طابعة', 'stock', 100)"); i95 = sql(f"select id from items where company_id='{c95}'")
+    ac95 = sql(f"select code from accounts where company_id='{c95}' and type='exp' and not is_header and name ~ 'إيجار' order by code limit 1") or sql(f"select code from accounts where company_id='{c95}' and type='exp' and not is_header order by code limit 1")
+    o95.reload(); o95.wait_for_selector('#nav', state='attached', timeout=40000); o95.evaluate("waadReady()")
+    for g in range(1, 6): o95.evaluate("a => db.rpc('post_purchase_bill_wh', { p_company: S.cid, p_doc: a })", {'party': p95, 'date': str(ksa_today() - datetime.timedelta(days=30 * g)), 'due': str(ksa_today() - datetime.timedelta(days=30 * g - 15)), 'ref': f'R{g}', 'cost_center': cc95, 'lines': [{'account': ac95, 'qty': 1, 'price': 2000, 'vat': 15}] + ([{'item': i95, 'qty': 1, 'price': 100, 'vat': 15}] if g == 1 else [])})
+    go(o95, '#/purchases/new'); o95.wait_for_selector('#dpt', state='attached'); o95.select_option('#dpt', p95); o95.wait_for_selector('#lb [data-ph]'); t95 = o95.inner_text('#lb tr')
+    ok('مقترح' in t95 and ac95 in t95 and '5' in t95 and 'من آخر' in t95, 'bill hint (0395): a line without an account gets the usual one with how often'); t95 = o95.inner_text('#phb')
+    ok('معرض العليا' in t95 and '15 يوما' in t95 and 'قبول الكل' in t95 and o95.evaluate("$('#lb [data-f=what]').value") == '', 'bill hint (0395): the usual cost centre and days to pay, nothing written by itself'); shot95(o95, 'bill-1280')
+    o95.click('#al'); o95.locator('#lb tr').nth(1).locator('[data-f=what]').select_option('i:' + i95); o95.locator('#lb tr').nth(1).locator('[data-f=price]').fill('130'); o95.wait_for_selector('#lb tr:nth-child(2) [data-ph]')
+    ok('30%' in o95.inner_text('#lb tr:nth-child(2)') and 'أعلى من آخر سعر' in o95.inner_text('#lb tr:nth-child(2)'), 'bill hint (0395): a unit price 30% above the last one is said'); o95.locator('#lb tr').nth(1).locator('[data-f=price]').fill('110'); o95.wait_for_timeout(200)
+    ok(o95.locator('#lb tr:nth-child(2) [data-ph]').count() == 0, 'bill hint (0395): 10% is not'); o95.click('#phb [data-phk=all]'); o95.wait_for_timeout(300)
+    ok(o95.evaluate("[...document.querySelectorAll('#lb [data-f=what]')].map(x => x.value)") == ['a:' + ac95, 'i:' + i95] and o95.input_value('[name=cost_center]') == cc95 and o95.input_value('#ddu') == str(ksa_today() + datetime.timedelta(days=15)), 'bill hint (0395): «accept all» fills what is empty and leaves what was chosen')
+    o95.locator('#lb tr').nth(0).locator('[data-f=price]').fill('9000'); o95.wait_for_selector('[data-phfar]'); ok('بعيد عن المعتاد' in o95.inner_text('[data-phfar]'), 'bill hint (0395): an amount more than twice the usual is said'); shot95(o95, 'bill-far-1280')
+    o95.click('#ds'); o95.wait_for_function("/#\\/purchases\\/[0-9a-f-]{36}/.test(location.hash)", timeout=20000); ok(sql(f"select count(*) from purchase_bills where company_id='{c95}'") == '6', 'bill hint (0395): and the bill is posted all the same')
+    go(o95, '#/purchases/new'); o95.wait_for_selector('#dpt', state='attached'); o95.select_option('#dpt', n95); o95.wait_for_timeout(700); ok(o95.locator('[data-ph]').count() == 0 and o95.inner_text('#phb').strip() == '', 'bill hint (0395): a new supplier gets no suggestion')
+    sqlx(f"insert into supplier_inbox(company_id, party_id, supplier_ref, inv_date, amount, vat, status) values ('{c95}', '{p95}', 'IN-95', '{ksa_today() - datetime.timedelta(days=2)}', 11500, 1500, 'approved')"); go(o95, '#/supinbox'); o95.wait_for_selector('#page tbody tr'); o95.click('#page tbody tr'); o95.wait_for_selector('#siph [data-phacc]')
+    ok(ac95 in o95.inner_text('#siph') and 'بعيد عن المعتاد' in o95.inner_text('#siph'), 'supplier inbox (0395): the usual account, and an amount far from the usual'); shot95(o95, 'inbox-1280')
+    o95.click('#dlg a[href*="inbox="]'); o95.wait_for_selector('#phin'); o95.wait_for_selector('#lb [data-ph]'); ok(o95.input_value('[name=ref]') == 'IN-95' and o95.input_value('#dpt') == p95 and o95.input_value('#lb [data-f=price]') == '10000', 'supplier inbox (0395): the bill opens with its supplier, number and amount')
+    # ---- the payroll: this company has an employee paid to another's account, one without an account, and one whose bonus is unusual
+    m95 = ksa_today().replace(day=1); a95 = (m95 - datetime.timedelta(days=1)).replace(day=1); z95 = (a95 - datetime.timedelta(days=1)).replace(day=1)
+    sqlx(f"""insert into employees(company_id, emp_no, full_name, gender, is_saudi, national_id, hire_date, basic, housing, transport, iban) select '{c95}', v.no, v.nm, 'm', true, v.id, '2023-01-01', 6000, 1500, 500, v.ib
+      from (values ('E1', 'سالم المكرر', '1000009514', 'SA0380000000608010167519'), ('E2', 'فهد المكرر', '1000009522', 'SA0380000000608010167519'), ('E3', 'ناصر بلا حساب', '1000009530', null), ('E4', 'ماجد المكافأة', '1000009548', 'SA4420000001234567891234')) v(no, nm, id, ib)""")
+    e95 = {n: sql(f"select id from employees where company_id='{c95}' and emp_no='{n}'") for n in ('E1', 'E2', 'E3', 'E4')}
+    pay95 = lambda d: o95.evaluate(f"db.rpc('payroll_prepare', {{ p_company: S.cid, p_year: {d.year}, p_month: {d.month}, p_pay_date: null }})")
+    rz95 = pay95(z95); sqlx(f"update payroll_runs set hr_ok_at=now(), fin_ok_at=now() where id='{rz95}'"); o95.evaluate(f"db.rpc('payroll_approve', {{ p_run: '{rz95}' }})"); sqlx(f"update salary_history set created_at = now() - interval '3 years' where company_id='{c95}'")
+    r95 = pay95(a95); o95.evaluate(f"db.rpc('payroll_set_line', {{ p_run: '{r95}', p_emp: '{e95['E4']}', p_ot_hours: 0, p_bonus: 4000, p_fines: 0, p_damages: 0 }})")
+    go(o95, '#/payroll/' + r95); o95.wait_for_selector('#phcard a.btn'); t95 = o95.inner_text('#phcard'); ok('راجع المساعد المسير' in t95 and re.search(r'أخطاء: *2', t95) and re.search(r'للتأكد: *\d', t95), 'payroll helper (0395): the card on a draft says what it found · ' + ' '.join(t95.split())); shot95(o95, 'run-1280')
+    o95.click('#phcard a.btn'); o95.wait_for_selector('#phl tbody tr'); t95 = o95.inner_text('#phl'); ok('الآيبان نفسه مسجل لموظف آخر' in t95 and 'فهد المكرر · E2' in t95 and '7519' in t95 and '0608010167519' not in t95 and 'لا آيبان في ملفه' in t95 and 'تغيّر صافيه كثيرا' in t95, 'payroll helper (0395): each finding with its figures, the account by its last digits only'); shot95(o95, 'helper-1280')
+    ok(o95.evaluate("document.querySelectorAll('#page details li').length") == o95.evaluate("Object.keys(PH95.C).length"), 'payroll helper (0395): and the list of what it checks')
+    o95.fill('#phq', 'ماجد'); o95.wait_for_function("document.querySelectorAll('#phl tbody tr').length < 4 && /ماجد/.test($('#phl').innerText) && !/سالم/.test($('#phl').innerText.replace(/الموظف الآخر.*/g, ''))"); o95.fill('#phq', ''); o95.wait_for_timeout(350)
+    o95.select_option('#phcd', 'jump'); o95.wait_for_selector('#phl [data-phm]'); o95.click('#phl [data-phm]'); o95.wait_for_selector('#dlg[open] textarea[name=w]'); o95.click('#mok'); o95.wait_for_selector('#merr .err'); o95.fill('#dlg textarea[name=w]', 'مكافأة إغلاق المشروع بقرار المدير'); modal_ok(o95); o95.wait_for_timeout(900); o95.wait_for_selector('#phlv')
+    ok(sql(f"select note || '|' || code from pay_help_marks where company_id='{c95}'") == 'مكافأة إغلاق المشروع بقرار المدير|jump', 'payroll helper (0395): «I checked it» needs a note and keeps it'); o95.select_option('#phlv', 'done'); o95.wait_for_timeout(200); ok('مكافأة إغلاق المشروع' in o95.inner_text('#phl') and 'تأكد منه' in o95.inner_text('#phl'), 'payroll helper (0395): shown with who and when')
+    # the figures change: it comes back
+    o95.evaluate(f"db.rpc('payroll_set_line', {{ p_run: '{r95}', p_emp: '{e95['E4']}', p_ot_hours: 0, p_bonus: 4500, p_fines: 0, p_damages: 0 }})"); go(o95, '#/home'); go(o95, '#/payhelp?run=' + r95); o95.wait_for_selector('#phl tbody tr'); ok('تغيرت الأرقام بعد تأكيده' in o95.inner_text('#phl'), 'payroll helper (0395): other figures bring it back, the old note beside it')
+    # signing with an open error asks first; the approver reads the line
+    go(o95, '#/payroll/' + r95); o95.wait_for_selector('#phcard a.btn'); o95.click('#sg'); o95.wait_for_selector('#dlg[open] [data-phsum]'); t95 = o95.inner_text('#dlg'); ok('سالم المكرر' in t95 and 'فهد المكرر' in t95 and 'اعتماد رغم ذلك' in t95, 'payroll helper (0395): signing with open errors asks, and names them'); shot95(o95, 'sign-1280')
+    o95.click('#mc'); o95.wait_for_timeout(400); ok(sql(f"select coalesce(hr_ok_at::text, 'no') from payroll_runs where id='{r95}'") == 'no', 'payroll helper (0395): «cancel» signs nothing'); o95.wait_for_function("!$('#sg').disabled")
+    o95.click('#sg'); o95.wait_for_selector('#dlg[open] [data-phsum]'); o95.click('#mok'); o95.wait_for_selector('.pstep.done'); sqlx(f"update employees set iban = 'SA7880000000000000000095' where id='{e95['E2']}'"); ib95 = sql(f"select count(*) from pay_help_rows('{r95}', false, 20) where lvl='error'")
+    ok(ib95 == '0', 'payroll helper (0395): repaired in the file, the errors are gone · ' + ib95); go(o95, '#/home'); go(o95, '#/payroll/' + r95); o95.wait_for_selector('#phcard a.btn'); o95.click('#sg'); o95.wait_for_function("document.querySelectorAll('.pstep.done').length === 2", timeout=15000)
+    ok(o95.locator('#dlg[open]').count() == 0, 'payroll helper (0395): with no open error nobody is asked'); o95.wait_for_selector('#ap'); o95.click('#ap'); o95.wait_for_selector('#dlg[open] [data-phsum]'); t95 = o95.inner_text('#dlg [data-phsum]'); ok('راجع المساعد المسير' in t95 and 'للتأكد' in t95, 'payroll helper (0395): the approver reads one line of it'); shot95(o95, 'approve-1280')
+    o95.click('#mok'); o95.wait_for_function("/معتمد/.test(($('h1') || {}).innerText)", timeout=15000); ok(o95.locator('#phcard').count() == 0, 'payroll helper (0395): approved as always, and no card on an approved payroll')
+    # the phone, and the line opened from the helper
+    rp95 = pay95(m95); sqlx(f"update payroll_lines set damages = 4000 where run_id='{rp95}' and employee_id='{e95['E1']}'"); o95.set_viewport_size({'width': 360, 'height': 780}); go(o95, '#/payhelp?run=' + rp95); o95.wait_for_selector('#phl tbody tr'); w95 = o95.evaluate("document.documentElement.scrollWidth"); ok(w95 <= 361, f'payroll helper (0395): fits 360 px ({w95})'); shot95(o95, 'helper-360')
+    o95.select_option('#phcd', 'half'); o95.wait_for_timeout(200); o95.click('#phl a.btn[href*="?e="]'); o95.wait_for_selector('#dlg[open] input[name=dm]'); ok(o95.input_value('#dlg input[name=dm]') == '4000' and 'سالم المكرر' in o95.inner_text('#dlg .dh'), 'payroll helper (0395): «open his line» opens it on the payroll'); o95.click('#mx')
+    ok(o95.evaluate("document.documentElement.scrollWidth") <= 361, 'payroll helper (0395): the payroll page with its card fits 360 px'); shot95(o95, 'run-360'); go(o95, '#/purchases/new'); o95.wait_for_selector('#dpt', state='attached'); o95.select_option('#dpt', p95); o95.wait_for_selector('#lb [data-ph]'); ok(o95.evaluate("document.documentElement.scrollWidth") <= 361, 'bill hint (0395): fits 360 px'); shot95(o95, 'bill-360')
+    o95.set_viewport_size({'width': 390, 'height': 844}); go(o95, '#/payhelp?run=' + rp95); o95.wait_for_selector('#phl tbody tr'); shot95(o95, 'helper-390'); o95.evaluate("localStorage.setItem('waad.lang', JSON.stringify('en'))"); o95.set_viewport_size({'width': 1280, 'height': 900}); o95.reload(); o95.wait_for_selector('#phl tbody tr', timeout=40000); t95 = re.sub(r'\s+', ' ', o95.evaluate("[...document.querySelectorAll('#page *')].filter(n => !n.closest('[data-nt]')).flatMap(n => [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent)).join(' ')"))
+    ok(not re.search('[\u0621-\u064a]', t95), 'payroll helper (0395): in English no Arabic word is left · ' + ' '.join(re.findall('[\u0621-\u064a]+', t95)[:8])); shot95(o95, 'helper-en')
+    ok(not o95.errors, 'helper (0395): no page errors ' + '; '.join(o95.errors)[:300]); o95.context.close()
+    # ---------- 0395 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

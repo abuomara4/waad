@@ -26,6 +26,22 @@ try:
             try: pg.wait_for_selector('#page ' + want, timeout=8000); shown = True
             except Exception: shown = False
             ok(shown and pg.locator('#page .err').count() == 0, 'demo: «%s» shows the sample data' % h)
+        # the dashboards: four figures, then the charts, then the other figures; large amounts in short, the ring's total inside its hole
+        pg.evaluate("location.hash = '#/dash/exec'"); pg.wait_for_selector('#dsec .dc svg.chart', timeout=8000)
+        ok(pg.evaluate("(() => { const s = document.querySelector('#dsec .ansec'), k = [...s.children].map(x => x.className); return s.querySelectorAll('.dk .kpi').length === 4 && k.indexOf('dc') === k.indexOf('grid dk') + 1 && k.lastIndexOf('grid') > k.indexOf('dc'); })()"), 'dashboard: four figures, the charts, then the other figures')
+        ok(pg.evaluate("(() => { const c = s => s.replace(/[\\u2066-\\u2069\\u00a0\\u20c1 ]/g, ''); return [c(moneyS(12378000)), c(moneyS(729000)), c(moneyS(999900)), c(moneyS(-152100)), moneyS(99999.5) === money(99999.5), moneyS(null)].join('|'); })()") == '12.4مليون|729ألف|1.0مليون|-152ألف|true|—', 'dashboard: large amounts in short, below 100,000 in full')
+        ok(pg.evaluate("""(() => { const was = document.body.style.fontFamily, bad = [];
+          for (const f of [was, 'Verdana, "DejaVu Sans"', 'monospace']) for (const v of [4126e5, 126e5, 9e4, 4126e8]) { document.body.style.fontFamily = f;
+            const d = document.createElement('div'); d.innerHTML = donut([{ label: 'أ', v }, { label: 'ب', v: v / 4 }], x => money(x)); document.body.append(d);
+            const w = d.querySelector('svg text').getBBox().width; d.remove(); if (w > 90) bad.push([f, v, Math.round(w)]); }
+          document.body.style.fontFamily = was; return bad; })()""") == [], 'dashboard: the ring\'s total stays inside the ring, also in wide fonts')
+        lctx = b.new_context(viewport={'width': 1280, 'height': 860}); lctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())
+        for lc, want in (('en', 'Home'), ('ur', 'ہوم'), ('zh', '首页')):
+            lp = lctx.new_page(); lp.goto('http://localhost:%d/?lang=%s' % (PORT, lc)); lp.wait_for_selector('#nav', timeout=20000)
+            try: lp.wait_for_function("w => document.querySelector('#nav').innerText.includes(w)", arg=want, timeout=8000); shown = True
+            except Exception: shown = False
+            ok(shown, 'demo: ?lang=%s opens it in that language' % lc); lp.close()
+        lctx.close()
         # the recorded company's trial has a date (10 Dec 2026 + 14 days locked the whole demo on 25 Dec): a year on it must still open
         fctx = b.new_context(viewport={'width': 1280, 'height': 860}); fctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())   # its own context: the clock is the context's
         fut = fctx.new_page(); fut.clock.set_fixed_time(time.time() * 1000 + 400 * 864e5); fut.goto('http://localhost:%d/' % PORT); fut.wait_for_selector('#nav', timeout=20000); fut.evaluate("location.hash = '#/employees'")

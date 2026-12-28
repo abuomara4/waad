@@ -178,7 +178,7 @@ VIEWS['#/retention'] = async page => {
 
 /* ----- 23. field-level change history (from the audit log) ----- */
 const CHG_E = { employees: 'الموظفون', parties: 'العملاء والموردون', items: 'الأصناف', accounts: 'دليل الحسابات', members: 'المستخدمون', companies: 'إعدادات المنشأة', payments: 'السندات', sales_invoices: 'فواتير المبيعات', purchase_bills: 'فواتير المشتريات',
-  requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', payroll_line_words: 'بنود رواتب اعتُمدت كما هي بسبب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
+  requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', payroll_line_words: 'بنود رواتب اعتُمدت كما هي بسبب', pay_help_marks: 'ملاحظات المساعد على المسير', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
 // every other audited table, shown by its Arabic name in the log (the 2026-12-14 trial: «إضافة work_sites»); not offered in the filter
 const CHG_E2 = { work_tasks: 'مهام الأقسام', agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
   candidates: 'المرشحون', cheques: 'الشيكات', clearance: 'إخلاء الطرف', comp_credits: 'أرصدة التعويض', company_subscriptions: 'الاشتراك', contracts: 'العقود', cost_centers: 'مراكز التكلفة',
@@ -212,7 +212,7 @@ const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتم�
   cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',
   sent: 'مرسل', returned: 'مرتجع', expired: 'منتهي', received: 'مستلم', delivered: 'مسلّم', prepared: 'مُعدّ', reviewed: 'تمت مراجعته', withdrawn: 'مسحوب', true: 'نعم', false: 'لا' };
 const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'] };
+const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'], export: ['تصدير', 'wait'], export_part: ['قراءة جزء من التصدير', 'wait'] };
 VIEWS['#/changes'] = async (page, arg, q) => {
   if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }   // 0306: the finance manager reads the finance records only (the server decides)
   const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';

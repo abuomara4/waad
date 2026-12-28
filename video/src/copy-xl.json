@@ -168,12 +168,12 @@
     "label": "دن کا مفت ٹرائل"
    }
   ],
-  "cta": "Waad مفت آزمائیں",
+  "cta": "درست حل، قابلِ بھروسہ وعدہ",
   "ctaGold": [
-   "مفت"
+   "وعدہ"
   ],
-  "ctaSub": "اور پہلا درست پے رول منظور ہونے کے بعد ادائیگی کریں · درست حل، قابلِ بھروسہ وعدہ",
-  "start": "ابھی اپنا مفت ٹرائل شروع کریں"
+  "ctaSub": "ایک سسٹم جو آپ کی پوری کمپنی چلائے",
+  "start": "ڈیمو کی درخواست کریں"
  },
  "hi": {
   "hook1": "आपकी पूरी कंपनी,",
@@ -342,12 +342,13 @@
     "label": "दिन का मुफ़्त ट्रायल"
    }
   ],
-  "cta": "Waad मुफ़्त आज़माएँ",
+  "cta": "सटीक समाधान, भरोसेमंद वादा",
   "ctaGold": [
-   "मुफ़्त"
+   "भरोसेमंद",
+   "वादा"
   ],
-  "ctaSub": "और पहला सही पेरोल मंज़ूर होने के बाद भुगतान करें · सटीक समाधान, भरोसेमंद वादा",
-  "start": "अभी अपना मुफ़्त ट्रायल शुरू करें"
+  "ctaSub": "एक सिस्टम जो आपकी पूरी कंपनी चलाए",
+  "start": "डेमो का अनुरोध करें"
  },
  "tl": {
   "hook1": "Ang buong kumpanya mo,",
@@ -515,12 +516,13 @@
     "label": "araw na libreng trial"
    }
   ],
-  "cta": "Subukan ang Waad nang libre",
+  "cta": "Tumpak na solusyon, pangakong maaasahan",
   "ctaGold": [
-   "libre"
+   "pangakong",
+   "maaasahan"
   ],
-  "ctaSub": "at magbayad pagkatapos maaprubahan ang unang tamang payroll · Tumpak na solusyon, pangakong maaasahan",
-  "start": "Simulan ang libreng trial ngayon"
+  "ctaSub": "Isang sistema para sa buong kumpanya mo",
+  "start": "Humiling ng demo"
  },
  "bn": {
   "hook1": "আপনার পুরো প্রতিষ্ঠান,",
@@ -687,12 +689,13 @@
     "label": "দিনের ফ্রি ট্রায়াল"
    }
   ],
-  "cta": "Waad বিনামূল্যে চালিয়ে দেখুন",
+  "cta": "নির্ভুল সমাধান, ভরসার প্রতিশ্রুতি",
   "ctaGold": [
-   "বিনামূল্যে"
+   "ভরসার",
+   "প্রতিশ্রুতি"
   ],
-  "ctaSub": "আর প্রথম সঠিক বেতন তালিকা অনুমোদনের পর টাকা দিন · নির্ভুল সমাধান, ভরসার প্রতিশ্রুতি",
-  "start": "এখনই ফ্রি ট্রায়াল শুরু করুন"
+  "ctaSub": "একটি সিস্টেমেই আপনার পুরো প্রতিষ্ঠান",
+  "start": "ডেমোর অনুরোধ করুন"
  },
  "zh": {
   "hook1": "您的整个企业，",
@@ -851,11 +854,11 @@
     "label": "天免费试用"
    }
   ],
-  "cta": "免费试用Waad",
+  "cta": "精准方案，值得信赖的承诺",
   "ctaGold": [
-   "免费"
+   "值得信赖的承诺"
   ],
-  "ctaSub": "首份正确工资单审批通过后再付款 · 精准方案，值得信赖的承诺",
-  "start": "立即开始免费试用"
+  "ctaSub": "一个系统，管理整个企业",
+  "start": "预约演示"
  }
 }

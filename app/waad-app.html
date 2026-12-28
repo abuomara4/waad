@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="b3656a3591f5">
+<meta name="waad-build" content="a7f4878bfe3b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-hivlC7Msdpp/yE1Evz6R5qJweN60tpr2hZn2c+wu7YQ=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-uac9Dr+3b3W9hRpsDBEsSGaRovkWvNHWyeKBEmW0bXg=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-DDuTgdGG+m4vLh0H/fDlDmrPxtP8bZJG5Ut76Qm9yAU=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-P/U0YawMHaauFkBflHQyodDWV+hC0dwMRg0j9oi0SRg=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -352,7 +352,7 @@ tr.hl td{background:var(--waitbg)}
 .kcard{display:block;padding:8px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;background:var(--bg)}
 .kcard:hover{border-color:var(--accent)}
 .steps{display:flex;gap:6px;flex-wrap:wrap}
-.plat .top{position:sticky;top:0;z-index:5}
+.plat .top{position:sticky;top:0;z-index:5}.plat .top .brand{margin:0}
 .plat .page{max-width:1200px;margin:0 auto}
 @media (max-width:600px){.kcol{flex-basis:78vw}}
 /* admin site: section tabs, daily bars, two-column cards, FAQ editor */
@@ -372,6 +372,7 @@ tr.hl td{background:var(--waitbg)}
 .ann{display:flex;align-items:center;gap:10px;margin:12px 16px 0;padding:9px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:14px}
 .ann span{flex:1}.ann.warn{border-color:var(--bad)}
 .ann .x{border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}
+.ptabs.psub{padding:4px 16px;background:var(--bg)}.ptabs.psub[hidden]{display:none}.ptabs.psub a{padding:5px 12px;font-size:.92em}
 .ptabs.pfil{border:0;background:none;padding:0 0 10px}
 .pdl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}.pdl dt{color:var(--muted);font-size:13px}.pdl dd{margin:0}
 .pnote{border-top:1px solid var(--line);padding:8px 0}.pnote:first-of-type{border-top:0}
@@ -899,6 +900,10 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 .sfs{inset:auto 0 0;top:auto;width:100%;max-width:none;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.sfs .sfl{max-height:min(52vh,420px)}.sfs .sfi{padding:12px 10px}
 @media print{.lfb,.sfp{display:none!important}}
 #exprog{margin-top:10px}#exprog progress{width:100%;height:10px;accent-color:var(--prim)}
+/* the dashboards: four figures, then the charts beside each other, then the other figures */
+.grid.dk{margin-bottom:14px}.grid.dk:has(> .card.kpi) > *{flex:1 1 200px;margin:0}.dk .kpi{position:relative;padding-bottom:14px}.dk .dsp{position:absolute;inset-inline-end:16px;top:14px}.dk .dsp .spark{width:58px;height:18px}.dkh{margin:20px 0 8px}
+.dc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}.dc>.card{margin:0;min-width:0}.dc>.card:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:900px){.dc{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grid.dk:has(> .card.kpi) > *{flex-basis:140px}.dk .kpi .v{font-size:20px}.dk .dsp{position:static;margin-top:6px}}
 
 </style>
 </head>
@@ -910,7 +915,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-d43a019384.js", "akb": "chunks/akb-fc5ba371ac.js", "en": "chunks/en-884ed25001.js", "tools": "chunks/tools-3d5ec20e76.js", "xl_ur": "chunks/xl_ur-f772753820.js", "xl_hi": "chunks/xl_hi-058b6b5b09.js", "xl_tl": "chunks/xl_tl-e233a262b6.js", "xl_bn": "chunks/xl_bn-ab1b349da0.js", "xl_zh": "chunks/xl_zh-79a8fe3592.js", "akx_ur": "chunks/akx_ur-1ab973c27a.js", "akx_hi": "chunks/akx_hi-ed34b01ea9.js", "akx_tl": "chunks/akx_tl-2aec2defd4.js", "akx_bn": "chunks/akx_bn-13679d7dcb.js", "akx_zh": "chunks/akx_zh-401089e717.js", "v_fingaps": "chunks/v_fingaps-9a4727417c.js", "v_report": "chunks/v_report-b9359f2499.js", "v_office": "chunks/v_office-f3bd512d53.js", "v_adm24": "chunks/v_adm24-2de811dc66.js", "v_restaurant": "chunks/v_restaurant-26589647d8.js", "v_payx": "chunks/v_payx-3566ee923c.js", "v_hrx": "chunks/v_hrx-b6dbe13f79.js", "v_hrgap2": "chunks/v_hrgap2-c2e50ef19a.js", "v_hrnew_a": "chunks/v_hrnew_a-acb235d8ff.js", "v_hrnew_b": "chunks/v_hrnew_b-1959dd3f7f.js", "v_hrnew_c": "chunks/v_hrnew_c-65445a6ce6.js", "v_hrnew_f1": "chunks/v_hrnew_f1-2015988d9b.js", "v_supplyv": "chunks/v_supplyv-5c2c4a6656.js", "v_salesv": "chunks/v_salesv-f6503a4621.js", "v_supplynv": "chunks/v_supplynv-68866b8f30.js", "v_salesnv": "chunks/v_salesnv-1a9c53d601.js", "v_rptnv": "chunks/v_rptnv-13927ad631.js", "v_rptval": "chunks/v_rptval-ab9f464ff2.js", "v_supplync": "chunks/v_supplync-d98a2f877e.js", "v_salesbv": "chunks/v_salesbv-4f76e36d0d.js", "v_mfgnv": "chunks/v_mfgnv-901b71f998.js", "v_mkt55": "chunks/v_mkt55-dc996f51be.js", "v_priv58": "chunks/v_priv58-f673ccced4.js", "v_field56": "chunks/v_field56-3677f7db45.js", "v_ops57": "chunks/v_ops57-d3ca22eb4e.js", "v_consumer60": "chunks/v_consumer60-0a99c90889.js", "v_stores61": "chunks/v_stores61-ad1d93659f.js", "v_face62": "chunks/v_face62-d48aebe73a.js", "v_acctdel": "chunks/v_acctdel-e1ac1a622a.js", "v_acctfirm": "chunks/v_acctfirm-a529f52553.js", "v_aireg": "chunks/v_aireg-088de02d05.js", "v_law82v": "chunks/v_law82v-9b0d27d7e3.js", "v_deptwork": "chunks/v_deptwork-4291152937.js", "s_export_lib": "chunks/s_export_lib-59cfffafab.js", "s_docgen": "chunks/s_docgen-6b9d5b5929.js", "s_hr": "chunks/s_hr-b301a08a4b.js", "s_talent": "chunks/s_talent-0a0c68d065.js", "s_cvats": "chunks/s_cvats-ccffe62beb.js", "s_attendance": "chunks/s_attendance-ba25308c38.js", "s_penalties": "chunks/s_penalties-bb2ae7290a.js", "s_docs": "chunks/s_docs-5bd6c48c03.js", "s_org": "chunks/s_org-198a20d129.js", "s_hrplus": "chunks/s_hrplus-4ed80e026b.js", "s_analytics": "chunks/s_analytics-4862c4bded.js", "s_flow": "chunks/s_flow-0c0f4c07c0.js", "s_finance": "chunks/s_finance-aca8222b32.js", "s_sales": "chunks/s_sales-7150a15b74.js", "s_purchase": "chunks/s_purchase-3248c904fd.js", "s_inventory": "chunks/s_inventory-51473a081a.js", "s_financeplus": "chunks/s_financeplus-284611b67c.js", "s_financemore": "chunks/s_financemore-d55fb680cc.js", "s_platform": "chunks/s_platform-a262efc609.js", "s_modules": "chunks/s_modules-a31a6169e1.js", "s_marketing": "chunks/s_marketing-a473d54b9c.js", "s_projects": "chunks/s_projects-db3ca3dbee.js", "s_projects2": "chunks/s_projects2-d63a47a001.js", "s_forms": "chunks/s_forms-51ee5fb1fd.js", "s_guide": "chunks/s_guide-0eda2b9935.js", "s_welcome": "chunks/s_welcome-0cf0596930.js", "s_settings2": "chunks/s_settings2-6849d7711f.js", "s_assistant": "chunks/s_assistant-43cff0d42f.js", "s_recarchive": "chunks/s_recarchive-ce875badb1.js", "s_portal": "chunks/s_portal-139d8037b6.js", "s_agreements": "chunks/s_agreements-763f330d5e.js", "s_branches": "chunks/s_branches-ae247a91ac.js", "s_compliance": "chunks/s_compliance-0664de9b60.js", "s_onboarding": "chunks/s_onboarding-8df612cf7f.js", "s_engage": "chunks/s_engage-9c7be9cce4.js", "s_permissions": "chunks/s_permissions-5f7a9de063.js", "s_spend": "chunks/s_spend-beefd18c45.js", "s_okr": "chunks/s_okr-e76f77c525.js", "s_extras": "chunks/s_extras-0006a38914.js", "s_extras2": "chunks/s_extras2-2c9196c8fe.js", "s_extras3": "chunks/s_extras3-2a4d844b12.js", "s_hr3": "chunks/s_hr3-656178196d.js", "s_paylaw": "chunks/s_paylaw-a4276ea38e.js", "s_salesplus": "chunks/s_salesplus-875f3a2686.js", "s_proj8": "chunks/s_proj8-c2f7991745.js", "s_contracting": "chunks/s_contracting-85df86418a.js", "s_sitework": "chunks/s_sitework-a6ed68d145.js", "s_pmo": "chunks/s_pmo-1aa31d082e.js", "s_calendar": "chunks/s_calendar-70e0f15d67.js", "s_extras4": "chunks/s_extras4-035f513a11.js", "s_extras5": "chunks/s_extras5-8b51dd0bb6.js", "s_extras6": "chunks/s_extras6-7860765be2.js", "s_extras7": "chunks/s_extras7-dfd14266d1.js", "s_it": "chunks/s_it-300de0a810.js", "s_cs": "chunks/s_cs-baa815b8a3.js", "s_it_more": "chunks/s_it_more-9141714c0c.js", "s_legalx": "chunks/s_legalx-36894a8115.js", "s_lawfirm": "chunks/s_lawfirm-a1a1510dc7.js", "s_legal2": "chunks/s_legal2-960de201a6.js", "s_renewal": "chunks/s_renewal-e4f56aa963.js", "s_gov": "chunks/s_gov-3922519112.js", "s_grc": "chunks/s_grc-673845b47c.js", "s_gov7": "chunks/s_gov7-db15e093d5.js", "s_supply8": "chunks/s_supply8-b9ad5343f3.js", "s_supplynw": "chunks/s_supplynw-32c1009a8d.js", "s_sales9": "chunks/s_sales9-4c2eb0b50b.js", "s_salesnw": "chunks/s_salesnw-2797f2c6bb.js", "s_fin74": "chunks/s_fin74-23cf6fc85f.js", "s_salesfix": "chunks/s_salesfix-3e9b3a7c0f.js", "s_grc7": "chunks/s_grc7-7169934963.js", "s_gov27": "chunks/s_gov27-0a4081429f.js", "s_pl22": "chunks/s_pl22-6deaf0984a.js", "s_grc8": "chunks/s_grc8-c509a380a3.js", "s_approvals": "chunks/s_approvals-2c33e91103.js", "s_fit": "chunks/s_fit-6b0b2b771f.js", "s_extras8": "chunks/s_extras8-a02fd879bc.js", "s_finance4": "chunks/s_finance4-9a56004ea6.js", "s_finsales": "chunks/s_finsales-2ba835ae9f.js", "s_ops": "chunks/s_ops-79f5832e5b.js", "s_admin8": "chunks/s_admin8-ab115e1e94.js", "s_admin30": "chunks/s_admin30-a5e3a80a7f.js", "s_predict": "chunks/s_predict-2506801150.js", "s_expats": "chunks/s_expats-eb47eefde8.js", "s_periodic": "chunks/s_periodic-6bfef55fc4.js", "s_comms96": "chunks/s_comms96-dd362a2cd9.js", "s_finance2": "chunks/s_finance2-f0631f9e3a.js", "s_finance3": "chunks/s_finance3-d4df50632c.js", "s_fingap2": "chunks/s_fingap2-6096b089bd.js", "s_finnew": "chunks/s_finnew-6779007f1d.js", "s_gview": "chunks/s_gview-38cabb7e21.js", "s_tax": "chunks/s_tax-dba2b68fa1.js", "s_purchx": "chunks/s_purchx-50108cd07c.js", "s_hrt75": "chunks/s_hrt75-795b847be8.js", "s_hrs81": "chunks/s_hrs81-0129fc7594.js", "s_plat_a": "chunks/s_plat_a-b142c00eca.js", "s_admrpt": "chunks/s_admrpt-68268f86f1.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-d43a019384.js", "akb": "chunks/akb-77748db0c6.js", "en": "chunks/en-d4ad978a9d.js", "tools": "chunks/tools-3d5ec20e76.js", "xl_ur": "chunks/xl_ur-97ba8e5b8f.js", "xl_hi": "chunks/xl_hi-11129aaa17.js", "xl_tl": "chunks/xl_tl-5a4348f190.js", "xl_bn": "chunks/xl_bn-c513f68cec.js", "xl_zh": "chunks/xl_zh-9bf5a64cd2.js", "akx_ur": "chunks/akx_ur-712c53dcf1.js", "akx_hi": "chunks/akx_hi-0d8d861830.js", "akx_tl": "chunks/akx_tl-9cde282785.js", "akx_bn": "chunks/akx_bn-9d6ae4eee1.js", "akx_zh": "chunks/akx_zh-be8ac1e789.js", "v_fingaps": "chunks/v_fingaps-9a4727417c.js", "v_report": "chunks/v_report-b9359f2499.js", "v_office": "chunks/v_office-d8815982d8.js", "v_adm24": "chunks/v_adm24-2de811dc66.js", "v_restaurant": "chunks/v_restaurant-26589647d8.js", "v_payx": "chunks/v_payx-3566ee923c.js", "v_hrx": "chunks/v_hrx-c68bfdb959.js", "v_hrgap2": "chunks/v_hrgap2-c2e50ef19a.js", "v_hrnew_a": "chunks/v_hrnew_a-acb235d8ff.js", "v_hrnew_b": "chunks/v_hrnew_b-1959dd3f7f.js", "v_hrnew_c": "chunks/v_hrnew_c-a9477552ae.js", "v_hrnew_f1": "chunks/v_hrnew_f1-2015988d9b.js", "v_supplyv": "chunks/v_supplyv-5c2c4a6656.js", "v_salesv": "chunks/v_salesv-f6503a4621.js", "v_supplynv": "chunks/v_supplynv-68866b8f30.js", "v_salesnv": "chunks/v_salesnv-1a9c53d601.js", "v_rptnv": "chunks/v_rptnv-13927ad631.js", "v_rptval": "chunks/v_rptval-ab9f464ff2.js", "v_supplync": "chunks/v_supplync-d98a2f877e.js", "v_salesbv": "chunks/v_salesbv-4f76e36d0d.js", "v_mfgnv": "chunks/v_mfgnv-901b71f998.js", "v_mkt55": "chunks/v_mkt55-dc996f51be.js", "v_priv58": "chunks/v_priv58-f673ccced4.js", "v_field56": "chunks/v_field56-3677f7db45.js", "v_ops57": "chunks/v_ops57-d3ca22eb4e.js", "v_consumer60": "chunks/v_consumer60-0a99c90889.js", "v_stores61": "chunks/v_stores61-ad1d93659f.js", "v_face62": "chunks/v_face62-d48aebe73a.js", "v_acctdel": "chunks/v_acctdel-e1ac1a622a.js", "v_acctfirm": "chunks/v_acctfirm-a529f52553.js", "v_aireg": "chunks/v_aireg-088de02d05.js", "v_law82v": "chunks/v_law82v-9b0d27d7e3.js", "v_deptwork": "chunks/v_deptwork-4291152937.js", "v_career": "chunks/v_career-9ea68c313c.js", "v_hirehelp": "chunks/v_hirehelp-ba86f48361.js", "s_export_lib": "chunks/s_export_lib-a8b772ca2a.js", "s_docgen": "chunks/s_docgen-6b9d5b5929.js", "s_hr": "chunks/s_hr-b3e69b31b7.js", "s_talent": "chunks/s_talent-6ed9175c5f.js", "s_cvats": "chunks/s_cvats-ccffe62beb.js", "s_attendance": "chunks/s_attendance-ba25308c38.js", "s_penalties": "chunks/s_penalties-bb2ae7290a.js", "s_docs": "chunks/s_docs-5bd6c48c03.js", "s_org": "chunks/s_org-198a20d129.js", "s_hrplus": "chunks/s_hrplus-4ed80e026b.js", "s_analytics": "chunks/s_analytics-dd2c680a26.js", "s_flow": "chunks/s_flow-0c0f4c07c0.js", "s_finance": "chunks/s_finance-aca8222b32.js", "s_sales": "chunks/s_sales-7150a15b74.js", "s_purchase": "chunks/s_purchase-3248c904fd.js", "s_inventory": "chunks/s_inventory-51473a081a.js", "s_financeplus": "chunks/s_financeplus-284611b67c.js", "s_financemore": "chunks/s_financemore-d55fb680cc.js", "s_platform": "chunks/s_platform-05f549e09c.js", "s_modules": "chunks/s_modules-a31a6169e1.js", "s_marketing": "chunks/s_marketing-a473d54b9c.js", "s_projects": "chunks/s_projects-db3ca3dbee.js", "s_projects2": "chunks/s_projects2-d63a47a001.js", "s_forms": "chunks/s_forms-51ee5fb1fd.js", "s_guide": "chunks/s_guide-0eda2b9935.js", "s_welcome": "chunks/s_welcome-0cf0596930.js", "s_settings2": "chunks/s_settings2-6849d7711f.js", "s_assistant": "chunks/s_assistant-b6b889c793.js", "s_recarchive": "chunks/s_recarchive-ce875badb1.js", "s_portal": "chunks/s_portal-139d8037b6.js", "s_agreements": "chunks/s_agreements-763f330d5e.js", "s_branches": "chunks/s_branches-ae247a91ac.js", "s_compliance": "chunks/s_compliance-0664de9b60.js", "s_onboarding": "chunks/s_onboarding-8df612cf7f.js", "s_engage": "chunks/s_engage-9c7be9cce4.js", "s_permissions": "chunks/s_permissions-5f7a9de063.js", "s_spend": "chunks/s_spend-6bef82feb5.js", "s_okr": "chunks/s_okr-e76f77c525.js", "s_extras": "chunks/s_extras-0006a38914.js", "s_extras2": "chunks/s_extras2-2c9196c8fe.js", "s_extras3": "chunks/s_extras3-2a4d844b12.js", "s_hr3": "chunks/s_hr3-b435a70a2a.js", "s_paylaw": "chunks/s_paylaw-a4276ea38e.js", "s_salesplus": "chunks/s_salesplus-875f3a2686.js", "s_proj8": "chunks/s_proj8-c2f7991745.js", "s_contracting": "chunks/s_contracting-85df86418a.js", "s_sitework": "chunks/s_sitework-a6ed68d145.js", "s_pmo": "chunks/s_pmo-1aa31d082e.js", "s_calendar": "chunks/s_calendar-70e0f15d67.js", "s_extras4": "chunks/s_extras4-035f513a11.js", "s_extras5": "chunks/s_extras5-8b51dd0bb6.js", "s_extras6": "chunks/s_extras6-7860765be2.js", "s_extras7": "chunks/s_extras7-dfd14266d1.js", "s_it": "chunks/s_it-300de0a810.js", "s_cs": "chunks/s_cs-baa815b8a3.js", "s_it_more": "chunks/s_it_more-9141714c0c.js", "s_legalx": "chunks/s_legalx-36894a8115.js", "s_lawfirm": "chunks/s_lawfirm-a1a1510dc7.js", "s_legal2": "chunks/s_legal2-960de201a6.js", "s_renewal": "chunks/s_renewal-e4f56aa963.js", "s_gov": "chunks/s_gov-3922519112.js", "s_grc": "chunks/s_grc-673845b47c.js", "s_gov7": "chunks/s_gov7-db15e093d5.js", "s_supply8": "chunks/s_supply8-b9ad5343f3.js", "s_supplynw": "chunks/s_supplynw-32c1009a8d.js", "s_sales9": "chunks/s_sales9-4c2eb0b50b.js", "s_salesnw": "chunks/s_salesnw-2797f2c6bb.js", "s_fin74": "chunks/s_fin74-23cf6fc85f.js", "s_salesfix": "chunks/s_salesfix-3e9b3a7c0f.js", "s_grc7": "chunks/s_grc7-7169934963.js", "s_gov27": "chunks/s_gov27-0a4081429f.js", "s_pl22": "chunks/s_pl22-6deaf0984a.js", "s_grc8": "chunks/s_grc8-c509a380a3.js", "s_approvals": "chunks/s_approvals-2c33e91103.js", "s_fit": "chunks/s_fit-6b0b2b771f.js", "s_extras8": "chunks/s_extras8-a02fd879bc.js", "s_finance4": "chunks/s_finance4-9a56004ea6.js", "s_finsales": "chunks/s_finsales-2ba835ae9f.js", "s_ops": "chunks/s_ops-79f5832e5b.js", "s_admin8": "chunks/s_admin8-ab115e1e94.js", "s_admin30": "chunks/s_admin30-a5e3a80a7f.js", "s_predict": "chunks/s_predict-2506801150.js", "s_expats": "chunks/s_expats-eb47eefde8.js", "s_periodic": "chunks/s_periodic-6bfef55fc4.js", "s_comms96": "chunks/s_comms96-dd362a2cd9.js", "s_finance2": "chunks/s_finance2-f0631f9e3a.js", "s_finance3": "chunks/s_finance3-d4df50632c.js", "s_fingap2": "chunks/s_fingap2-6096b089bd.js", "s_finnew": "chunks/s_finnew-6779007f1d.js", "s_gview": "chunks/s_gview-38cabb7e21.js", "s_tax": "chunks/s_tax-dba2b68fa1.js", "s_purchx": "chunks/s_purchx-50108cd07c.js", "s_hrt75": "chunks/s_hrt75-795b847be8.js", "s_hrs81": "chunks/s_hrs81-54e14dbabf.js", "s_payhelp": "chunks/s_payhelp-6af4aa454e.js", "s_plat_a": "chunks/s_plat_a-b142c00eca.js", "s_admrpt": "chunks/s_admrpt-68268f86f1.js"};
 
 
 
@@ -961,7 +966,7 @@ var noCaret = function (t) { return /^(number|email|date|time|datetime-local|mon
 var fire = function (t) { t.dispatchEvent(new Event('input', { bubbles: true })); };
 doc.addEventListener('beforeinput', function (e) {
 var t = e.target, d = e.data; if (d && comma.has(t) && /[.\u066B]/.test(d)) comma.delete(t);   
-if (!d || !e.cancelable || !isIn(t) || !special(d, box(t))) return;
+if (!d || !e.cancelable || e.defaultPrevented || !isIn(t) || !special(d, box(t))) return;
 var p = box(t) ? typed(d, rate(t)) : { put: digits(d), comma: false };
 if (box(t) && d.length > 1 && !p.put) return;                      
 e.preventDefault(); if (!p.put) return;
@@ -971,8 +976,10 @@ if (p.comma) comma.set(t, { i: t.value });
 if (noCaret(t)) { var ok = false; try { ok = doc.execCommand('insertText', false, p.put); } catch (er) {   } if (!ok) { t.value = (t.value || '') + p.put; fire(t); } }
 else { t.setRangeText(p.put, t.selectionStart, t.selectionEnd, 'end'); fire(t); }
 }, true);
+
+doc.addEventListener('compositionend', function (e) { var t = e.target; if (isIn(t)) setTimeout(function () { if (t.value) fire(t); }, 0); }, true);
 doc.addEventListener('input', function (e) {
-var t = e.target; if (!isIn(t) || !t.value) return;
+var t = e.target; if (!isIn(t) || !t.value || e.isComposing) return;
 if (comma.has(t)) { var r = follow(comma.get(t), t.value, rate(t)); if (r.st) comma.set(t, r.st); else comma.delete(t); if (r.set) { t.value = r.set; return; } }
 if (!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value)) return;         
 if (noCaret(t)) { t.value = digits(t.value); return; }
@@ -1332,6 +1339,7 @@ const SYS_TEXTS = [
 ["ثمن أصل ", ""],
 ["شيك رقم ", ""],
 ["فريق وعد", ""],
+["مقابلة: ", ""],
 ["السبب: ", "\\n\\n"],
 ["الطرف: ", ""],
 ["المدة: ", ""],
@@ -1795,6 +1803,10 @@ const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.com
 
 const sarWords = s => { const t = String(s == null ? '' : s), w = /[\u0621-\u064a]/.test(t) ? 'ريال' : tr('ريال');   
 return t.replace(/\u2066?\u20C1[\u00A0 ]?(-?[\d,.]*\d)\u2069?/g, (m, n) => n + ' ' + w).replace(/\u20C1/g, w); };
+
+const moneyS = v => { const a = Math.abs(+v || 0); if (v == null || v === '' || a < 1e5) return money(v);
+const m = a >= 999500, x = m ? (v / 1e6).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : String(Math.round(v / 1e3));
+return LANG === 'ar' ? '\u2067\u2066' + x + '\u2069 ' + (m ? 'مليون' : 'ألف') + '\u00A0' + curSign().trim() + '\u2069' : '\u2066' + curSign() + x + (m ? 'M' : 'K') + '\u2069'; };
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
 
@@ -2733,7 +2745,7 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
 'city' in f ? { city: (f.city || '').trim() || null } : {});
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
-hr: ['mywork', 'deptwork', 'jobshare', 'paymarket', 'safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'traindisc', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
+hr: ['mywork', 'jobsin', 'mypath', 'deptwork', 'jobshare', 'hirehelp', 'paymarket', 'safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'traindisc', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
 sales: ['fieldreps', 'techboard', 'trips', 'myvisits', 'mytrips', 'rebates', 'territories', 'recipes', 'channels', 'storelinks', 'audience', 'mailings', 'pr', 'content', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
 purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
 stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'sitereqs', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
@@ -2801,7 +2813,7 @@ if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.my
 
 it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/payslips', t: 'قسائم الراتب' }, { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []));
 moreAt = it.length;
-it.push({ h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
+it.push({ h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/mypath', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
 if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
 if (typeof cardNavEmp === 'function') cardNavEmp(it);   
 if (NAVC.wmnt && !can('stock') && !can('je') && !can('reports')) it.push({ h: '#/maintenance', t: 'الصيانة الوقائية', pill: NAVC.wmnt }); if (NAVC.wreg && !can('sales')) it.push({ h: '#/complaints', t: 'الشكاوى عبر الجهات', pill: NAVC.wreg });   
@@ -3105,7 +3117,7 @@ shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z', plane: 'M21 4L3 11l7 3 3 
 cart: 'M3 4h2l2 12h11l2-8H6M9 20h.01M18 20h.01', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
 gear: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', grad: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
 search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5', truck: 'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', swap: 'M4 8h14l-3-3M20 16H6l3 3' };
-const NAV_IC = { mywork: 'check', deptwork: 'users', reportto: 'users', consumer: 'shield', fieldreps: 'users', techboard: 'cal', trips: 'truck', myvisits: 'check', mytrips: 'truck', traincal: 'cal', lti: 'star', profwage: 'money', wagehold: 'money', govaffairs: 'building', govviol: 'shield', mygov: 'check', govreq: 'doc', housingtix: 'tool', housinginsp: 'check', camptrans: 'truck', myhousing: 'home', mylti: 'star', hse: 'shield', fleet: 'truck', vehicles: 'truck', iaudit: 'check', premises: 'building', myservices: 'building', corrrep: 'chart', safetyinsp: 'shield', teamtoday: 'users', myteam: 'users', teamroster: 'cal', teamdev: 'doc', teammsg: 'doc', hrstart: 'check', subcon: 'truck', mfgsched: 'cal', mfgcost: 'money', batchcerts: 'check', drivers: 'truck', scmkpi: 'chart', seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', acctfirm: 'users', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', strategy: 'flow', boardpay: 'money', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
+const NAV_IC = { mywork: 'check', deptwork: 'users', reportto: 'users', consumer: 'shield', fieldreps: 'users', techboard: 'cal', trips: 'truck', myvisits: 'check', mytrips: 'truck', traincal: 'cal', lti: 'star', profwage: 'money', wagehold: 'money', govaffairs: 'building', govviol: 'shield', mygov: 'check', govreq: 'doc', housingtix: 'tool', housinginsp: 'check', camptrans: 'truck', myhousing: 'home', mylti: 'star', hse: 'shield', fleet: 'truck', vehicles: 'truck', iaudit: 'check', premises: 'building', myservices: 'building', corrrep: 'chart', safetyinsp: 'shield', teamtoday: 'users', myteam: 'users', teamroster: 'cal', teamdev: 'doc', teammsg: 'doc', hrstart: 'check', subcon: 'truck', mfgsched: 'cal', mfgcost: 'money', batchcerts: 'check', drivers: 'truck', scmkpi: 'chart', seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', acctfirm: 'users', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', strategy: 'flow', boardpay: 'money', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', mypath: 'flow', jobsin: 'users', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
 hrdash: 'chart', compliance: 'shield', roles: 'users', secaudit: 'shield', permissions: 'shield', onboarding: 'users', announcements: 'doc', surveys: 'chart', workforce: 'users', expensepolicy: 'money', employees: 'users', docs: 'doc', roster: 'cal', leavecal: 'cal', dues: 'clock', loans: 'money', estabs: 'building', govfees: 'money', workreg: 'book', safetykpi: 'chart', grouphr: 'org', attreview: 'search', insfile: 'doc', penalties: 'shield', payroll: 'money', eos: 'money', nitaqat: 'chart', travel: 'plane', workflows: 'flow', recruit: 'search', training: 'grad',
 hrreports: 'chart', forms: 'doc', crm: 'users', rfq: 'doc', serials: 'check', grades: 'chart', insurance: 'shield', trainplan: 'cal', platform: 'gear', sales: 'cart', quotes: 'doc', orders: 'cart', deliveries: 'truck', purchreq: 'doc', porders: 'box', receipts: 'truck', warehouses: 'box', transfers: 'swap', counts: 'check', expiry: 'cal', reorder: 'cart', parties: 'users', purchases: 'box', payments: 'swap', items: 'box', journal: 'book', reports: 'chart', coa: 'book', bankrec: 'check', cheques: 'doc', petty: 'money', mypetty: 'money', currencies: 'swap', opening: 'book', assets: 'box', costcenters: 'org', budgets: 'chart', periods: 'shield', users: 'users', settings: 'gear' };
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
@@ -3113,7 +3125,7 @@ const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><pa
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/backorders', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
 
 ['الحضور والانصراف', ['#/att', '#/attreport', '#/attreview', '#/attfaces', '#/facecfg', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavebal', '#/leavepol', '#/leaveplan']],
-['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/wagehold', '#/estabs', '#/inkind', '#/paygroups']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
+['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payhelp', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/wagehold', '#/estabs', '#/inkind', '#/paygroups']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
 
 ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/onbprogress', '#/probation']], ['تقييم الأداء', ['#/perfcycle', '#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit', '#/lti']],
 ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi', '#/hse', '#/safetyinsp']], ['فريقي اليوم', ['#/teamtoday', '#/myteam', '#/teamroster', '#/teamdev']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
@@ -3306,6 +3318,7 @@ if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S
 if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 });
 const sh = await safe(db.get('store_orders', { company_id: 'eq.' + S.cid, or: '(status.eq.held,attention.not.is.null)', select: 'id' })); if (sh && sh.length) add(sh.length + ' ' + tr('طلبات من المتجر المربوط تنتظر المراجعة'), '#/storelinks?t=orders', { hot: 1 }); }   
 if (can('je')) { const sb = await safe(db.rpc('store_books_count', { p_company: S.cid })), n = typeof sb === 'number' ? sb : null; if (n !== (NAVC.stb == null ? null : NAVC.stb)) { if ((n == null) !== (NAVC.stb == null)) NAVC.redraw = 1; NAVC.stb = n; } if (n) add(n + ' ' + tr('طلبات متاجر سُلّمت ولم يُسجل إيرادها'), '#/storebooks'); }   
+if (typeof jobsInNotifs === 'function') await jobsInNotifs(add, safe);   
 if (typeof prNotifs === 'function') await prNotifs(add, safe);   
 if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
 if (has('owner', 'admin')) { const ad = await safe(db.rpc('account_delete_list', { p_company: S.cid })), k = (ad || []).filter(r => r.status === 'open' && r.may).length; if (k) add(k + ' ' + tr('طلبات حذف حسابات بانتظارك'), '#/deleteaccount', { hot: 1 }); }   
@@ -5174,6 +5187,7 @@ async function bankFile(...a) { await needChunk('s_hr'); return bankFile(...a); 
 async function budgetBox(...a) { await needChunk('s_hr'); return budgetBox(...a); }
 async function employeeForm(...a) { await needChunk('s_hr'); return employeeForm(...a); }
 async function exportCompany(...a) { await needChunk('s_hr'); return exportCompany(...a); }
+async function moveRequest(...a) { await needChunk('s_hr'); return moveRequest(...a); }
 async function sickBox(...a) { await needChunk('s_hr'); return sickBox(...a); }
 async function wpsFile(...a) { await needChunk('s_hr'); return wpsFile(...a); }
 async function zatcaCard(...a) { await needChunk('s_hr'); return zatcaCard(...a); }
@@ -5185,27 +5199,37 @@ const STAGE_CLS = { applied: '', screening: 'info', interview: 'info', offer: 'w
 const OPEN_ST = { open: ['مفتوحة', 'ok'], onhold: ['معلّقة', 'wait'], closed: ['مغلقة', ''] };
 const stBadge = s => `<span class="badge ${STAGE_CLS[s]}">${esc(STAGES[s])}</span>`;
 let JDS = [], CV_SORT = false;
+const inBadge = o => !o.internal || o.status !== 'open' ? '' : CRP.only(o, today()) ? ` <span class="badge info">${esc(tr('للموظفين فقط حتى'))} ${fdate(o.internal_only_until)}</span>` : CRP.forStaff(o, today()) ? ` <span class="badge info">${esc(tr('متاحة للموظفين'))}</span>` : '';
 function openingForm(o, deps) {
 const v = o || { positions: 1, status: 'open' };
-modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
+const od = modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
     ${(JDS || []).length ? field('الوصف الوظيفي', `<select name="jd"><option value="">—</option>${JDS.map(j => opt(j.id, uT(j.title), v.jd_id || '')).join('')}</select>`) : ''}${field('عدد الشواغر', inp('pos', v.positions, 'type="number" min="1" max="100"'))}${field('الحالة', `<select name="st">${Object.entries(OPEN_ST).map(([k, [t]]) => opt(k, t, v.status)).join('')}</select>`)}
     ${field('الوصف', `<textarea name="desc" rows="4">${esc(v.description || '')}</textarea>`, 'wide')}${field('المتطلبات', `<textarea name="req" rows="3" maxlength="3000">${esc(v.requirements || '')}</textarea>`, 'wide')}
-    <label class="row wide" style="gap:8px"><input type="checkbox" name="pub"${v.public ? ' checked' : ''}> ${esc(tr('تظهر في صفحة الوظائف العامة ويمكن التقديم عليها'))}</label></div>`, {
+    <label class="row wide" style="gap:8px"><input type="checkbox" name="pub"${v.public ? ' checked' : ''}> ${esc(tr('تظهر في صفحة الوظائف العامة ويمكن التقديم عليها'))}</label>
+    <label class="row wide" style="gap:8px"><input type="checkbox" name="internal"${v.internal ? ' checked' : ''}> ${esc(tr('متاحة للموظفين: يتقدمون لها من «الوظائف الداخلية»'))}</label>
+    <div class="fg wide" id="opin"${v.internal ? '' : ' hidden'}>${field('آخر يوم لتقديم الموظفين (اختياري)', `<input type="date" name="until" value="${esc(v.internal_until || '')}">`)}${field('للموظفين فقط حتى (اختياري)', `<input type="date" name="only" value="${esc(v.internal_only_until || '')}">`)}
+      <p class="muted small wide" style="margin:0">${esc(tr('لا تظهر الوظيفة للعموم حتى يمضي هذا اليوم، ثم تظهر وحدها.'))}</p></div></div>`, {
 onOk: async f => { if (f.title.length < 2) throw new Error('أدخل المسمى الوظيفي');
-const row = { title: f.title, title_en: blank((f.title_en || '').trim()), department_id: blank(f.dep), positions: +f.pos || 1, status: f.st, description: blank(f.desc), requirements: blank(f.req), public: !!f.pub }; if ('jd' in f) row.jd_id = blank(f.jd);
+const row = { title: f.title, title_en: blank((f.title_en || '').trim()), department_id: blank(f.dep), positions: +f.pos || 1, status: f.st, description: blank(f.desc), requirements: blank(f.req), public: !!f.pub, internal: !!f.internal, internal_until: f.internal ? blank(f.until) : null, internal_only_until: f.internal ? blank(f.only) : null };
+const bad = CRP.daysBad({ internal: f.internal, pub: f.pub, only: f.only, until: f.until }); if (bad) throw new Error(tr(bad === 'only_no_pub' ? '«للموظفين فقط حتى» يحتاج إلى تفعيل الظهور في صفحة الوظائف العامة' : 'آخر يوم لتقديم الموظفين قبل نهاية الأيام المخصصة لهم'));
+if ('jd' in f) row.jd_id = blank(f.jd);
 if (o) await db.upd('job_openings', { id: 'eq.' + o.id }, row); else { const [x] = await db.ins('job_openings', Object.assign(row, { company_id: S.cid })); location.hash = '#/recruit/' + x.id; return; }
 route(); } });
+$('[name=internal]', od).onchange = ev => { $('#opin', od).hidden = !ev.target.checked; };
 }
+const inCand = c => !c.internal_emp ? '' : ` <span class="badge info">${esc(tr('موظف حالي'))}</span>` + (c.internal_withdrawn_at ? ` <span class="badge">${esc(tr('سحب طلبه'))}</span>` : '');
+const inCandBox = c => !c || !c.internal_emp ? '' : `<div class="wide note" id="cin"><b>${esc(tr('موظف حالي'))}</b> · <a href="#/emp/${esc(c.internal_emp)}">${esc(tr('ملف الموظف'))}</a> · <a href="#/mypath/${esc(c.internal_emp)}">${esc(tr('المسار الوظيفي'))}</a>
+  <div class="small">${esc(tr('مديره لا يُبلَّغ تلقائيا. القرار لك متى تخبره.'))}</div><div id="cinr" class="small"></div>${c.internal_withdrawn_at ? `<div class="small">${esc(tr('سحب الموظف طلبه.'))}</div>` : ['hired', 'rejected'].includes(c.stage) ? '' : has('owner', 'admin', 'hr') ? `<button type="button" class="btn pri sm" id="cmove" style="margin-top:6px">${esc(tr('طلب نقل أو ترقية'))}</button>` : `<div class="small">${esc(tr('طلب النقل أو الترقية ترفعه الموارد البشرية.'))}</div>`}</div>`;
 async function opening(page, id) {
 const [[o], cands, deps] = await Promise.all([db.get('job_openings', { id: 'eq.' + id }), db.get('candidates', { opening_id: 'eq.' + id, order: 'created_at' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' })]);
 if (!o) throw new Error('الوظيفة غير موجودة');
 if (CV_SORT) cands.sort((a, b) => (b.cv_score == null ? -1 : b.cv_score) - (a.cv_score == null ? -1 : a.cv_score));   
 const by = s => cands.filter(c => c.stage === s).length;
-page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(uT(o.title))} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span></h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
-    <div class="row"><button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
+page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(uT(o.title))} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>${inBadge(o)}</h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
+    <div class="row">${cands.length ? `<a class="btn pri" id="hhlp" href="#/hirehelp?o=${o.id}">${esc(tr('مساعد التوظيف'))}</a>` : ''}<button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
     ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(uT(o.description))}</div>` : ''}
     <div class="grid" style="margin-bottom:16px">${Object.keys(STAGES).map(s => `<div class="card kpi"><div class="muted small">${esc(STAGES[s])}</div><div class="v num">${by(s)}</div></div>`).join('')}</div>
-    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
+    ${tbl([{ t: 'المرشح', h: c => esc(uN(c.full_name)) + inCand(c) }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
 bindRows(page, cands, c => candidateForm(c, o, deps));
 $('#nc', page).onclick = () => candidateForm(null, o, deps);
 JDS = await db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title', select: 'id,title' }).catch(() => []);
@@ -5222,7 +5246,7 @@ const v = c || { stage: 'applied' };
 const locked = v.stage === 'hired';
 const stages = Object.entries(STAGES).filter(([k]) => k !== 'hired' || locked);
 const local = v.interview_at ? new Date(new Date(v.interview_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' + uT(o.title), `<div class="fg">
+const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' + uT(o.title), `<div class="fg">${inCandBox(c)}
     ${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${enF('full_name_en', v.full_name_en)}${field('الجوال', inp('phone', v.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', v.email, 'dir="ltr" type="email"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
     ${field('الجنسية', `<select name="is_saudi">${opt('', tr('لم تُحدد'), v.is_saudi == null ? '' : '-')}${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
@@ -5238,8 +5262,8 @@ const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' +
       <label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" id="cvf" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div id="cverr"></div></div>` : ''}
     ${c ? `<div class="wide row" style="gap:6px;align-items:center"><button type="button" class="btn" id="cvan">${esc(tr('تحليل السيرة'))}</button>${c.cv_score != null ? `<a href="#" id="cvlast" class="small">${esc(tr('آخر تحليل'))}: <b class="num">${c.cv_score}</b>/100</a>` : ''}<span id="cverr2"></span></div>` : ''}
     ${c ? `<div class="wide row" style="gap:6px"><button type="button" class="btn" id="cscore">${esc(tr('بطاقة التقييم'))}</button>${o.jd_id ? `<button type="button" class="btn" id="cjd">${esc(tr('طباعة الوصف الوظيفي مع العرض'))}</button>` : ''}</div>` : ''}
-    ${c && !['hired', 'rejected'].includes(c.stage) ? '<div class="wide"><button type="button" class="btn pri" id="hire">تعيين وإنشاء سجل موظف</button></div>' : ''}
-    ${locked ? '<div class="wide note">عُيّن هذا المرشح وأُنشئ سجله في «الموظفون».</div>' : ''}</div>`, {
+    ${c && !c.internal_emp && !['hired', 'rejected'].includes(c.stage) ? '<div class="wide"><button type="button" class="btn pri" id="hire">تعيين وإنشاء سجل موظف</button></div>' : ''}
+    ${locked && !(c && c.internal_emp) ? '<div class="wide note">عُيّن هذا المرشح وأُنشئ سجله في «الموظفون».</div>' : ''}</div>`, {
 wide: true, onOk: async f => { await save(f); toast('تم الحفظ'); route(); } });
 
 const save = async f => {
@@ -5252,6 +5276,7 @@ if (!locked) row.stage = f.stage;
 if (c) { await db.upd('candidates', { id: 'eq.' + c.id }, row); return Object.assign({}, c, row); }
 const [n] = await db.ins('candidates', Object.assign(row, { company_id: S.cid, opening_id: o.id })); return n;
 };
+if (c && c.internal_emp) inCandBind(c, o, d);
 if ($('#hire', d)) $('#hire', d).onclick = () => hireForm(c, o, deps);
 if ($('#cvan', d)) $('#cvan', d).onclick = e => busy(e.currentTarget, async () => { try { cvShow(c, await cvAnalyse(c, o)); $('#dlg').addEventListener('close', () => route(), { once: true }); } catch (er) { showErr($('#cverr2', d), er); } });
 if ($('#cvlast', d)) $('#cvlast', d).onclick = ev => { ev.preventDefault(); cvShow(c, c.cv_match); };
@@ -5520,6 +5545,7 @@ async function hireForm(...a) { await needChunk('s_talent'); return hireForm(...
 async function impLists(...a) { await needChunk('s_talent'); return impLists(...a); }
 async function impServer(...a) { await needChunk('s_talent'); return impServer(...a); }
 async function importEmployees(...a) { await needChunk('s_talent'); return importEmployees(...a); }
+async function inCandBind(...a) { await needChunk('s_talent'); return inCandBind(...a); }
 async function mySafetyTalks(...a) { await needChunk('s_talent'); return mySafetyTalks(...a); }
 async function myTrainingHtml(...a) { await needChunk('s_talent'); return myTrainingHtml(...a); }
 async function readXlsx(...a) { await needChunk('s_talent'); return readXlsx(...a); }
@@ -6759,9 +6785,9 @@ return `<svg viewBox="0 0 ${W} ${h}" class="chart" role="img" style="width:100%;
     <div class="row small" style="gap:12px">${series.map(s => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.color}"></span> ${esc(tr(s.name))}</span>`).join('')}</div>`;
 }
 const hbars = (rows, fmt = v => String(v)) => { const max = Math.max(1, ...rows.map(r => n0(r.v)));
-return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="min-width:120px">${r.href ? `<a href="${esc(r.href)}">${esc(uN(r.label))}</a>` : esc(uN(r.label))}</span>
+return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="flex:0 0 clamp(96px,34%,200px);min-width:0;overflow-wrap:anywhere">${r.href ? `<a href="${esc(r.href)}">${esc(uN(r.label))}</a>` : esc(uN(r.label))}</span>
     <span style="flex:1;background:var(--soft);border-radius:4px;height:12px;position:relative"><span style="position:absolute;inset:0;inset-inline-end:auto;width:${(n0(r.v) / max * 100).toFixed(1)}%;background:var(--accent);border-radius:4px"></span></span>
-    <b class="num" style="min-width:40px;text-align:end">${esc(fmt(r.v))}</b></div>`).join(''); };
+    <b class="num" style="min-width:76px;text-align:end">${esc(fmt(r.v))}</b></div>`).join(''); };
 const sparkline = (vals, color = 'var(--accent)') => { const v = (vals || []).map(n0); if (v.length < 2) return '';
 const W = 76, H = 22, p = 2, mn = Math.min(...v), mx = Math.max(...v), rng = mx - mn || 1;
 const xs = i => p + i * (W - 2 * p) / (v.length - 1), ys = x => H - p - (x - mn) / rng * (H - 2 * p);
@@ -6776,6 +6802,10 @@ return `<div style="position:relative;height:14px;background:var(--soft);border-
     <div style="position:absolute;top:-3px;height:20px;width:2px;background:var(--ink);inset-inline-start:${pt.toFixed(1)}%"></div></div>`;
 }
 const DONUT_C = ['#217FE1', '#C9B27B', '#ef4444', '#3fc392', '#8b5cf6'];
+function fitFont(t, w, max, min) {
+try { const c = fitFont.c || (fitFont.c = document.createElement('canvas').getContext('2d')); c.font = '700 100px ' + getComputedStyle(document.body).fontFamily;
+return Math.max(min, Math.min(max, Math.floor(1000 * w / c.measureText(t).width) / 10)); } catch (e) { return Math.max(min, Math.min(max, w / (t.length * .76))); }
+}
 function donut(rows, fmt = v => String(v)) {
 const all = (rows || []).map(r => ({ label: r.label, v: Math.max(0, n0(r.v)) })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
 const total = all.reduce((a, r) => a + r.v, 0);
@@ -6785,8 +6815,9 @@ const R = 54, sw = 20, C = 2 * Math.PI * R, cx = 70, cy = 70; let off = 0;
 const gap = segs.length > 1 ? 2 : 0;   
 const arcs = segs.map((s, i) => { const col = DONUT_C[i] || '#94a3b8', len = s.v / total * C, dash = Math.max(0.5, len - gap), o = off; off += len;
 return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(uN(s.label))}: ${esc(fmt(s.v))} (${r2(s.v / total * 100)}%)</title></circle>`; }).join('');
+const mid = total >= 1e5 && fmt(total) === money(total) ? moneyS(total) : fmt(total), mf = fitFont(mid, 74, 22, 7);
 const legend = segs.map((s, i) => `<div class="row small" style="gap:6px;margin:2px 0;align-items:center"><span style="flex:none;width:10px;height:10px;border-radius:2px;background:${DONUT_C[i] || '#94a3b8'}"></span><span style="flex:1">${esc(uN(s.label))}</span><b class="num">${esc(fmt(s.v))}</b><span class="muted num" style="min-width:42px;text-align:end">${r2(s.v / total * 100)}%</span></div>`).join('');
-return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">${esc(fmt(total))}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
+return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140" style="flex:none;direction:ltr" role="img">${arcs}<text x="70" y="66" text-anchor="middle" font-size="${mf}" font-weight="700" fill="var(--ink)">${esc(mid)}</text><text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(tr('الإجمالي'))}</text></svg><div style="flex:1;min-width:150px">${legend}</div></div>`;
 }
 const addDaysU = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 async function pendingPolicies() {
@@ -7114,6 +7145,7 @@ $('#dpt', page).onchange = () => { $('#derr', page).innerHTML = ''; syncParty();
 if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
 draw(); syncParty();
 docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
+if (key === 'purchases') phBill(page, { lines, draw, calc, accs: expAcc, party: partyNow, total: () => sarTot }).catch(() => {});   
 $('#df', page).onsubmit = async e => {
 e.preventDefault(); const f = formData(e.target);
 if (credit && credit.credit_limit != null) {
@@ -7631,7 +7663,16 @@ const subState = c => c.phase === 'grace' ? ['في فترة السماح', 'wait
 : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.live_until || c.trial_ends : c.status === 'active' ? c.renew_on || c.sub_ends : null;   
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['requests', 'طلبات العروض'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد'], ['log', 'سجل الفريق']];
+const PGRP = [['clients', 'العملاء', ['companies', 'activity', 'renewals', 'voice', 'references']], ['sales', 'المبيعات', ['requests', 'lawfirms', 'acctoffices']], ['money', 'المالية', ['billing']],
+['ops', 'الدعم والنظام', ['support', 'system', 'errors', 'status']], ['team', 'الموقع والفريق', ['site', 'content', 'news', 'team', 'log']]];
+function pNav(nav) {
+const a = ([k, t], on) => `<a href="#/${k}"${on ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`, name = k => PTABS.find(t => t[0] === k);
+const known = PGRP.flatMap(g => g[2]).concat('home'), groups = PGRP.map(([id, t, ks], i) => [id, t, ks.concat(i === PGRP.length - 1 ? PTABS.map(x => x[0]).filter(k => !known.includes(k)) : []).filter(name)]);
+const g = groups.find(x => x[2].includes(nav));
+$('#ptabs').innerHTML = a(name('home'), nav === 'home') + groups.map(x => `<a href="#/${x[2][0]}" data-pg="${x[0]}"${x === g ? ' aria-current="true"' : ''}>${esc(tr(x[1]))}</a>`).join('');
+const sub = $('#psub'); sub.hidden = !g || g[2].length < 2; sub.innerHTML = sub.hidden ? '' : g[2].map(k => a(name(k), k === nav)).join('');
+}
 const PV = {};   
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -7673,14 +7714,14 @@ try { await navigator.clipboard.writeText(b.dataset.copymail); toast(tr('تم ا
 }
 async function platformView() {
 LS.set('waad.nocount', true);   
-const m = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?/) || [], tab = m[1], arg = m[2], cur = PV[tab] ? tab : 'home', nav = cur === 'company' ? 'companies' : cur;
+const m = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?/) || [], tab = m[1], arg = m[2], cur = PV[tab] ? tab : 'home', nav = cur === 'company' ? 'companies' : cur;
 const app = $('#app');
 if (!$('#ppage')) {
 app.innerHTML = `<a class="skip" href="#" data-skip="ppage">${esc(tr('تخطَّ إلى المحتوى'))}</a><div class="plat"><header class="top"><div class="brand">${brand()}</div><div class="cname"><b>${esc(tr('لوحة إدارة وعد'))}</b></div><div class="sp"></div>
         <a class="btn sm" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a>
         <button class="btn sm" id="pth" data-theme-btn="icon"></button>${langBtn('btn sm')}
         <div class="hmore"><button type="button" class="btn sm hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('حسابي'))} ▾</button><div class="hmore-i"><a class="btn sm pmob" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm pmob" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button><button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></div></div></header>
-      <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav>
+      <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav><nav class="ptabs psub" id="psub" aria-label="${esc(tr('صفحات القسم'))}" hidden></nav>
       <main class="page" id="ppage"></main></div>`;
 $('#plo').onclick = async () => { await authApi.signOut(); S.platform = false; authView(); };
 $('#pmfa').onclick = () => mfaSetup();
@@ -7688,11 +7729,11 @@ $('#ppw').onclick = () => changePasswordView(false);
 $('#pth').onclick = toggleTheme; applyTheme(curTheme());
 $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
 }
-$('#ptabs').innerHTML = PTABS.map(([k, t]) => `<a href="#/${k}"${k === nav ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('');
-{ const cur = $('#ptabs a[aria-current]'); if (cur && innerWidth <= 700) cur.scrollIntoView({ block: 'nearest', inline: 'center' }); }   
+pNav(nav);
+if (innerWidth <= 700) $$('#psub a[aria-current],#ptabs a[aria-current]').forEach(cur => cur.scrollIntoView({ block: 'nearest', inline: 'center' }));   
 
 const old = $('#ppage'), page = old.cloneNode(false); old.replaceWith(page); page.innerHTML = `<div class="muted">${esc(tr('جارٍ التحميل…'))}</div>`;
-try { await PV[cur](page, arg); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+try { await PV[cur](page, arg, m[3]); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 function adminAuthView(msg = '') {
 capWarm();
@@ -8200,10 +8241,10 @@ modal(tr('سجل المنشآت المحذوفة'), `<p class="muted small" styl
 { t: 'السبب', h: r => esc(tr(r.reason || '—')) }, { t: 'حسابات الدخول', r: 1, h: r => r.users_removed }], rows, { empty: 'لم تُحذف أي منشأة' })}`, { wide: true });
 }
 PV.home = async page => {
-const [cosAll, st, visits, pays, tks, pq, opw, pk, ka] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
+const [cosAll, st, visits, pays, tks, pq, opw, pk, ka, sra] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
 db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
-db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => []), db.rpc('platform_contracts_archived').catch(() => [])]);   
-const rows = cosAll.filter(c => !c.sandbox_of);
+db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => []), db.rpc('platform_contracts_archived').catch(() => []), db.rpc('platform_site_requests', { p_status: null }).catch(() => [])]);   
+const rows = cosAll.filter(c => !c.sandbox_of), srq = sra.filter(r => r.status === 'new'), srd = srDue(sra);
 const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, cosAll.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
 const t0 = today(), pending = rows.filter(c => c.status === 'pending');
 const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
@@ -8218,7 +8259,7 @@ const nameCol = { t: 'المنشأة', h: c => esc(uN(c.name)) + `<div class="sm
 const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
     ${opwCard(opw)}
-    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
+    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات العروض الجديدة', srq.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/requests" style="color:inherit;text-decoration:none${srq.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
       ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
@@ -8240,12 +8281,15 @@ return `<span class="num">${esc(q.purge_on)}</span><div class="small ${n <= 7 ? 
 { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
 { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : '—' }], ka)}</div>` : ''}</div>`;
 const all = [...pending, ...trialEnd, ...subEnd7, ...inGrace, ...ended];
-$$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
+$$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id + (purgeDue.includes(c) ? '/data' : ''); }));
 bindQuick(page, all, st);
 bindOwnerPw(page, opw);
 $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   
 try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
 if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
+if (srd.length) { const el = document.createElement('div'); el.className = 'card'; el.id = 'psrd';   
+el.innerHTML = `<h2>${esc(tr('متابعات المبيعات اليوم'))} <span class="badge info num">${srd.length}</span></h2>` + tbl([0, 3, 6].map(k => srCols()[k]), srd, { onRow: true, search: false });
+bindRows(el, srd, r => srForm(r).catch(e => toast(e.message))); $('.g2p', page).prepend(el); }
 $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));
 { const a = $('[data-tksales]', page); if (a) a.onclick = () => { LS.set('waad.tkf', 'open'); LS.set('waad.tks', 'sales'); }; }   
 };
@@ -8278,13 +8322,16 @@ setTimeout(() => modal(tr('كلمة مؤقتة للمالك'), `<div class="tw">
 };
 });
 }
-PV.company = async (page, id) => {
-const [d, st, plans, pq, canX] = await Promise.all([db.rpc('platform_company', { p_company: id }), db.rpc('platform_get_settings'), db.rpc('platform_plans_list'), db.rpc('platform_purge_queue').catch(() => []),
-db.rpc('platform_can_export').catch(() => false)]);
+const CTABS = [['sum', 'نظرة عامة'], ['money', 'المالية والعقود'], ['care', 'الدعم والتواصل'], ['log', 'السجل'], ['data', 'البيانات والحذف']];
+PV.company = async (page, id, at) => {
+const [d, st, plans, pq, canX, x] = await Promise.all([db.rpc('platform_company', { p_company: id }), db.rpc('platform_get_settings'), db.rpc('platform_plans_list'), db.rpc('platform_purge_queue').catch(() => []),
+db.rpc('platform_can_export').catch(() => false), db.rpc('platform_client', { p_company: id }).catch(() => ({}))]);
 const c = d.company; if (!c) { page.innerHTML = `<div class="err">${esc(tr('المنشأة غير موجودة'))}</div>`; return; }
 const [stt, stk] = subState(c), e = subEnd(c), n = daysLeft(e), paid = d.payments.reduce((a, p) => a + (+p.amount || 0), 0);
 const plan = plans.find(p => p.id === d.plan_id), more = c.status === 'trial' && c.trial_ends && c.live_until && c.live_until > c.trial_ends;   
 const histTxt = h => [h.status && tr((SUB_ST[h.status] || [h.status])[0]), h.plan && h.plan !== 'trial' ? h.plan : '', h.trial_ends && tr('التجربة حتى') + ' ' + h.trial_ends, h.sub_ends && tr('الاشتراك حتى') + ' ' + h.sub_ends].filter(Boolean).join(' · ');
+const open = (x.tickets || []).filter(t => t.status === 'open').length, nx = (x.touches || []).filter(t => t.next_step || t.next_on)[0], purge = purgeCard(c, pq.find(q => q.company_id === id));
+const ct = CTABS.filter(([k]) => k !== 'data' || canX || purge.trim()), cur = ct.some(([k]) => k === at) ? at : 'sum', hid = k => k === cur ? '' : ' hidden';
 page.innerHTML = `<div class="head"><div><a href="#/companies" class="small back">${esc(tr('المنشآت'))}</a><h1>${esc(uN(c.name))} <span class="badge ${stk}">${esc(tr(stt))}</span></h1>
       <div class="muted small" dir="ltr">${esc(c.owner_email || '')}</div></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">
@@ -8292,6 +8339,12 @@ page.innerHTML = `<div class="head"><div><a href="#/companies" class="small back
       ${pcan('billing') ? `<button class="btn pri" id="cpay">${esc(tr('تسجيل دفعة'))}</button>` : ''}${pcan('subs') && c.status === 'active' ? `<button class="btn" id="cplan">${esc(tr('تغيير الباقة'))}</button>` : ''}${pcan('subs') ? `<button class="btn" id="csub">${esc(tr('تعديل الاشتراك'))}</button>` : ''}
       ${(c.status === 'trial' || c.status === 'active') && pcan('subs') ? `<button class="btn" data-q="extend" data-d="7" data-c="${esc(id)}">${esc(tr('+7 أيام'))}</button><button class="btn" data-q="extend" data-d="30" data-c="${esc(id)}">${esc(tr('+30 يوم'))}</button>` : ''}
       ${!pcan('subs') ? '' : c.status === 'suspended' ? `<button class="btn" data-q="resume" data-c="${esc(id)}">${esc(tr('إعادة تفعيل'))}</button>` : c.status !== 'pending' ? `<button class="btn" data-q="suspend" data-c="${esc(id)}">${esc(tr('إيقاف'))}</button>` : ''}</div>
+    <div class="ptabs pfil" id="ctabs" role="tablist" aria-label="${esc(tr('صفحة العميل'))}">${ct.map(([k, t]) => `<a href="#/company/${esc(id)}/${k}" role="tab" data-ct="${k}" aria-selected="${k === cur}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}${k === 'care' && open ? ` <span class="badge wait num">${open}</span>` : ''}</a>`).join('')}</div>
+    <section data-cs="sum"${hid('sum')}>
+    <div class="grid" style="margin-bottom:14px">${[pkpi('ينتهي', e ? esc(e) : '—', '').replace('</div></div>', `</div>${e ? `<div class="small ${n < 15 ? 'bad' : 'muted'}">${n >= 0 ? esc(tr('باقي')) + ` <span class="num">${n}</span> ` + esc(tr('يوم')) : esc(tr('انتهى'))}</div>` : ''}</div>`),
+x.health && typeof raScore === 'function' ? `<div class="card kpi"><div class="muted small">${esc(tr('صحة العميل'))}</div><div class="v">${raScore(x.health.score)}</div>${x.health.drop ? `<div class="small bad">${esc(tr('هبوط'))} <span class="num" dir="ltr">${x.health.prev_score} → ${x.health.score}</span></div>` : ''}</div>` : '',
+x.health ? pkpi('نشطون خلال 7 أيام', `${x.health.active7} / ${x.health.users}`) : '', pcan('billing') ? pkpi('مجموع المدفوع', money0(paid)) : '', x.tickets ? pkpi('طلبات دعم مفتوحة', open) : '',
+nx ? `<div class="card kpi"><div class="muted small">${esc(tr('الخطوة القادمة'))}</div><div data-nt style="font-weight:600;margin-top:4px">${esc(nx.next_step || '—')}</div>${nx.next_on ? `<div class="small ${nx.next_on < today() ? 'bad' : 'muted'} num">${esc(nx.next_on)}</div>` : ''}</div>` : ''].join('')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('الاشتراك'))}</h2><dl class="pdl">
         <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
@@ -8302,16 +8355,18 @@ page.innerHTML = `<div class="head"><div><a href="#/companies" class="small back
         <dt>${esc(tr('التسجيل'))}</dt><dd class="num">${esc(saT(c.created_at).slice(0, 10))}</dd>
         ${pcan('billing') ? `<dt>${esc(tr('مجموع المدفوع'))}</dt><dd><span class="num">${money0(paid)}</span></dd>` : ''}
         ${n0(c.extra_storage_gb) ? `<dt>${esc(tr('مساحة إضافية'))}</dt><dd><span class="num">+${c.extra_storage_gb}</span> ${esc(tr('جيجابايت'))}</dd>` : ''}</dl>
-        <h2 style="margin-top:18px">${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
+        </div><div class="card"><h2>${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
         <dt>${esc(tr('جوال المالك'))}</dt><dd>${c.owner_phone ? `<span class="num" dir="ltr">${esc(c.owner_phone)}</span>` : '—'}</dd>
         <dt>${esc(tr('المدينة'))}</dt><dd>${esc(c.city || '—')}</dd>
         <dt>${esc(tr('عدد الموظفين'))}</dt><dd>${esc(c.size_band ? tr(SIZE_B[c.size_band] || c.size_band) : '—')}</dd>
         <dt>${esc(tr('النشاط'))}</dt><dd>${esc(c.industry ? tr(INDUSTRY[c.industry] || c.industry) : '—')}</dd>
-        <dt>${esc(tr('عرف عن وعد من'))}</dt><dd>${esc(c.heard_from ? tr(HEARD[c.heard_from] || c.heard_from) : '—')}</dd></dl>
+        <dt>${esc(tr('عرف عن وعد من'))}</dt><dd>${esc(c.heard_from ? tr(HEARD[c.heard_from] || c.heard_from) : '—')}</dd>
+        ${x.request ? `<dt>${esc(tr('بدأ بطلب من الموقع'))}</dt><dd>${esc(tr(SR_KIND[x.request.kind]))} · <span class="num">${esc(saT(x.request.at).slice(0, 10))}</span> · <span data-nt>${esc(x.request.name)}</span>${x.request.quote ? ' · ' + money0(x.request.quote) : ''}${x.request.linked ? '' : ` <span class="small muted">${esc(tr('(بنفس إيميل المالك)'))}</span>`}</dd>` : ''}</dl>
         <h2 style="margin-top:18px">${esc(tr('الاستخدام'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('أعداد وتواريخ فقط، بدون أي بيانات من داخل المنشأة.'))}</p><dl class="pdl">
         <dt>${esc(tr('الموظفون المسجّلون'))}</dt><dd><span class="num">${(c.usage || {}).employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span>${c.included_employees ? ` · ${esc(tr('المشمول في الباقة'))} <span class="num">${c.included_employees}</span>` : ''}</dd>
         <dt>${esc(tr('أقسام فيها بيانات'))}</dt><dd>${((c.usage || {}).modules || []).map(m => `<span class="badge ok">${esc(tr(MODULES[m] || m))}</span>`).join(' ') || '—'}</dd>
-        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(saT(c.usage.last_activity)) : '—'}</dd></dl></div>
+        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(saT(c.usage.last_activity)) : '—'}</dd></dl></div></div></section>
+    <section data-cs="care"${hid('care')}><div class="g2p">
       <div class="card"><h2>${esc(tr('التواصل مع المالك'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div>
         <h2 style="margin-top:18px">${esc(tr('سجل التواصل'))}</h2>
         <form id="nform"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -8321,22 +8376,32 @@ page.innerHTML = `<div class="head"><div><a href="#/companies" class="small back
         <div id="nerr"></div>
         ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || saT(x.at).slice(0, 10))}</span></div>
           <div data-nt style="margin-top:4px">${esc(x.body)}</div><div class="small muted"><span dir="ltr">${esc(x.by || '')}</span> · <a href="#" data-dn="${esc(x.id)}">${esc(tr('حذف'))}</a></div></div>`; }).join('')
-: `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div></div>
-    ${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
+: `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div>
+      <div>${x.tickets ? `<div class="card" id="ctk" style="margin-bottom:14px"><h2>${esc(tr('طلبات الدعم'))}</h2>${tbl([{ t: 'الطلب', h: t => `<b data-nt>${esc(t.subject)}</b><div class="small muted">${esc(tr(TK_KIND[t.kind] || t.kind))}</div>` },
+{ t: 'الحالة', h: t => `<span class="badge ${TK_ST[t.status][1]}">${esc(tr(TK_ST[t.status][0]))}</span>` }, { t: 'التاريخ', h: t => `<span class="num">${esc(saT(t.created_at).slice(0, 10))}</span>` }], x.tickets, { empty: 'لا توجد طلبات من هذه المنشأة', onRow: true })}</div>` : ''}
+        <div class="card" id="ccalls"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(tr('مكالمات المتابعة'))}</h2>${pcan('subs') && typeof raTouch === 'function' ? `<button type="button" class="btn sm" id="ctouch">${esc(tr('سجّل مكالمة'))}</button>` : ''}</div>
+          ${tbl([{ t: 'التاريخ', h: t => `<span class="num">${esc(t.done_on)}</span><div class="small muted" dir="ltr">${esc(uT(t.who) || '')}</div>` }, { t: 'النوع', h: t => esc(tr((typeof RA_TOUCH === 'object' && RA_TOUCH[t.kind]) || t.kind)) }, { t: 'ملاحظات المكالمة', h: t => `<div data-nt style="white-space:pre-line">${esc(t.note || '—')}</div>${t.next_step ? `<div class="small muted">${esc(tr('الخطوة القادمة'))}: <span data-nt>${esc(t.next_step)}</span>${t.next_on ? ` <span class="num">${esc(t.next_on)}</span>` : ''}</div>` : ''}` }], x.touches || [], { empty: 'لا توجد مكالمات مسجلة', search: false })}</div></div></div></section>
+    <section data-cs="money"${hid('money')}>${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) },
 { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>` },
 { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
       <div id="prefs" style="margin-top:10px" hidden></div>
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
     <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
-    <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
+    <div class="card" id="pgrp" style="margin-bottom:14px" hidden></div>
+    <div class="card" id="pcbox"></div></section>
+    <section data-cs="log"${hid('log')}><div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
       ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(saT(h.at))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
-    ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
+      ${x.log ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('ما فعله فريق وعد في هذه المنشأة'))}</h2>${tbl(plCols(true), x.log, { empty: 'لا توجد إجراءات بعد' })}</div>` : ''}</section>
+    <section data-cs="data"${hid('data')}>${canX ? `<div class="card"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
       <p class="muted small" style="margin-top:0">${esc(tr('نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.'))}</p>
       <button class="btn" id="pexp">${esc(tr('تصدير بيانات المنشأة…'))}</button></div>` : ''}
-    <div class="card" id="pgrp" style="margin-top:14px" hidden></div>
-    <div class="card" id="pcbox" style="margin-top:14px"></div>
-    ${purgeCard(c, pq.find(x => x.company_id === id))}`;
+    ${purge}</section>`;
+$$('#ctabs [data-ct]', page).forEach(a => a.onclick = ev => { ev.preventDefault(); const k = a.dataset.ct;   
+$$('#ctabs [data-ct]', page).forEach(b => { b.setAttribute('aria-selected', b === a); b === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+$$('[data-cs]', page).forEach(q => { q.hidden = q.dataset.cs !== k; }); history.replaceState(null, '', '#/company/' + id + '/' + k); });
+if ($('#ctk', page)) bindRows($('#ctk', page), x.tickets, async t => { const f = (await db.rpc('platform_tickets', { p_status: null })).find(k => k.id === t.id); if (f) ticketForm(f); else { LS.set('waad.tkf', 'all'); location.hash = '#/support'; } });
+if ($('#ctouch', page)) $('#ctouch', page).onclick = () => raTouch(x.health || { id, name: c.name, used: [], modules: [] }, 'other');
 bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
 if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
 contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
@@ -8449,7 +8514,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإيرادات وال
 $('#padd', page).onclick = () => planForm({});
 const cards = $$('.card', page);
 bindRows($('#cplans', page), plans, planForm);
-bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id; });
+bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id + '/money'; });
 db.rpc('platform_referrals').catch(() => []).then(rs => { const el = $('#crefs', page); if (!el || !rs.length) return; el.hidden = false;
 el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
 tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },
@@ -8510,6 +8575,75 @@ printWith(w, `@page{size:A5 portrait;margin:12mm}
 }
 const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   
 const TK_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
+const SR_KIND = { demo: 'عرض توضيحي', trial: 'تجربة', quote: 'عرض سعر' },
+SR_ST = { new: ['جديد', 'wait'], contacted: ['تم التواصل', 'info'], demo: ['موعد عرض', 'info'], quoted: ['أُرسل عرض السعر', 'info'], won: ['صار عميلا', 'ok'], lost: ['لم يكتمل', ''] },
+SR_NEED = { hr: 'الموارد البشرية والرواتب', finance: 'المالية والمحاسبة', sales: 'المبيعات', stock: 'المشتريات والمخزون', projects: 'المشاريع', governance: 'الحوكمة ومجلس الإدارة', group: 'مجموعة شركات' },
+SR_LOST = { price: 'السعر', missing: 'تنقصه ميزة يحتاجها', competitor: 'اختار نظاما آخر', timing: 'الوقت غير مناسب', no_reply: 'لم يرد', not_fit: 'لا يناسب نشاطه', other: 'سبب آخر' };
+const srOpen = r => !['won', 'lost'].includes(r.status), srDay = r => r.demo_at ? saT(r.demo_at).slice(0, 10) : '';
+const srDue = rows => rows.filter(r => srOpen(r) && (r.status === 'new' || (r.next_on && r.next_on <= today()) || srDay(r) === today()));
+const srNext = r => [r.demo_at && srDay(r) >= today() ? `${esc(tr('العرض'))} <span class="num">${esc(saT(r.demo_at))}</span>` : '',
+r.next_step || r.next_on ? `<span data-nt>${esc(r.next_step || '')}</span>${r.next_on ? ` <span class="num ${r.next_on < today() ? 'bad' : 'muted'}">${esc(r.next_on)}</span>` : ''}` : ''].filter(Boolean).join('<br>') || '—';
+const srCols = () => [{ t: 'المنشأة', h: r => `<b data-nt>${esc(r.company)}</b><div class="small muted"><span class="num" dir="ltr">${esc(r.size)}</span> ${esc(tr('موظف'))}${r.city ? ' · <span data-nt>' + esc(r.city) + '</span>' : ''}</div>` },
+{ t: 'الاسم', h: r => `<span data-nt>${esc(r.name)}</span>${r.job ? `<div class="small muted" data-nt>${esc(r.job)}</div>` : ''}` },
+{ t: 'الطلب', h: r => `${esc(tr(SR_KIND[r.kind]))}<div class="small muted num">${esc(saT(r.created_at).slice(0, 10))}</div>` },
+{ t: 'الحالة', h: r => `<span class="badge ${SR_ST[r.status][1]}">${esc(tr(SR_ST[r.status][0]))}</span>${r.lost_why ? `<div class="small muted">${esc(tr(SR_LOST[r.lost_why]))}</div>` : ''}${r.became_name ? `<div class="small"><a href="#/company/${esc(r.became_company)}" data-nt>${esc(r.became_name)}</a></div>` : ''}` },
+{ t: 'قيمة العرض', r: 1, h: r => r.quote_amount ? money0(r.quote_amount) : '—' }, { t: 'المسؤول', h: r => r.assigned ? `<span dir="ltr">${esc(r.assigned)}</span>` : '—' }, { t: 'القادم', h: srNext },
+{ t: 'التواصل', h: r => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(r.phone)}</div>` }];
+PV.requests = async page => {
+const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', all = await db.rpc('platform_site_requests', { p_status: null }), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
+const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
+page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div></div></div>
+    <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
+    <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+$$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
+bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
+};
+const PL_AREA = { company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
+platform_sla: 'أرقام مستوى الخدمة', platform_announcements: 'الإعلانات', platform_status_notes: 'الحوادث والصيانة', site_content: 'محتوى الموقع', law_firms: 'المكاتب المهنية', law_firm_applications: 'طلبات المكاتب المهنية', company_deletions: 'حذف المنشآت',
+company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض' };
+const PL_ACT = { add: ['إضافة', 'ok'], edit: ['تعديل', 'info'], delete: ['حذف', 'bad'] };
+const PL_F = { status: 'الحالة', plan: 'الباقة', plan_id: 'الباقة', modules: 'الأقسام', max_users: 'حد المستخدمين', max_employees: 'حد الموظفين', trial_ends: 'التجربة حتى', sub_ends: 'الاشتراك حتى', note: 'ملاحظة', extra_storage_gb: 'مساحة إضافية', max_file_mb: 'حد حجم الملف',
+billed_employees: 'الموظفون المسعّرون', bill_mode: 'طريقة الدفع', contract_start: 'بداية العقد', contract_end: 'نهاية العقد', monthly_amount: 'القسط الشهري', purge_hold_until: 'مهلة قرار الحذف', unpaid_from: 'غير مدفوع من', amount: 'المبلغ', paid_on: 'تاريخ الدفع', method: 'الطريقة',
+days: 'المدة بالأيام', inv_no: 'رقم الفاتورة', note_no: 'رقم الإشعار', reason: 'السبب', name: 'الاسم', price: 'السعر', period_days: 'المدة بالأيام', active: 'مفعّل', included_employees: 'المشمول في الباقة', extra_price: 'سعر الموظف الإضافي', storage_gb: 'المساحة', tier: 'الفئة',
+contract_no: 'رقم العقد', kind: 'النوع', signed_on: 'تاريخ التوقيع', starts_on: 'البداية', ends_on: 'النهاية', starts_at: 'البداية', ends_at: 'النهاية', resolved_at: 'وقت الحل', username: 'اسم المستخدم', perms: 'الصلاحيات', is_super: 'مالك المنصة', can_export: 'صلاحية التصدير',
+default_trial_days: 'مدة التجربة', default_modules: 'أقسام التجربة', require_approval: 'قبول المنشآت قبل البدء', require_admin_mfa: 'التحقق بخطوتين للفريق', grace_days: 'أيام السماح', renew_days: 'أيام التذكير بالتجديد', body_ar: 'النص', title_ar: 'العنوان', value: 'النص', key: 'الموضع',
+company_name: 'المنشأة', reply: 'الرد', assigned_to: 'المسؤول', demo_at: 'موعد العرض', quote_amount: 'قيمة العرض', quote_on: 'تاريخ إرسال العرض', next_step: 'الخطوة القادمة', next_on: 'موعد الخطوة', lost_why: 'سبب عدم الاتفاق', staff_note: 'ملاحظة للفريق', became_company: 'منشأته في وعد',
+checks: 'خطوات التحقق', with_files: 'مع الملفات', by_email: 'من صدّرها', deleted_by_email: 'من حذفها', users_removed: 'حسابات حُذفت' };
+const PL_UID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+function plVal(area, k, v) {
+if (v == null || v === '') return esc(tr('فارغ'));
+if (typeof v === 'boolean') return esc(tr(v ? 'نعم' : 'لا'));
+if (Array.isArray(v)) return v.map(m => esc(tr(k === 'perms' ? (PPERMS.find(p => p[0] === m) || [m, m])[1] : MODULES[m] || String(m)))).join('، ') || esc(tr('فارغ'));
+if (typeof v === 'object') return '…';
+const st = { company_subscriptions: SUB_ST, site_requests: SR_ST, support_tickets: TK_ST }[area];
+if (k === 'status' && st && st[v]) return esc(tr(st[v][0]));
+if (k === 'kind' && (SR_KIND[v] || v === 'subscription')) return esc(tr(SR_KIND[v] || 'اشتراك'));
+if (k === 'lost_why') return esc(tr(SR_LOST[v] || v)); if (k === 'method') return esc(tr(PAY_M[v] || v));
+if (/amount|price$/.test(k)) return money0(v);
+if (/^\d{4}-\d\d-\d\dT/.test(v)) return `<span class="num">${esc(saT(v))}</span>`;
+return typeof v === 'number' || /^[\d\s.:-]+$/.test(v) ? `<span class="num">${esc(v)}</span>` : `<span data-nt>${esc(String(v).slice(0, 160))}</span>`;
+}
+const plChanges = l => Object.entries(l.ch || {}).filter(([k]) => PL_F[k] && !(k === 'plan_id' && l.ch.plan)).map(([k, v]) => { const n = `<span class="muted">${esc(tr(PL_F[k]))}:</span> `, id = x => typeof x === 'string' && PL_UID.test(x);
+if (l.act === 'edit' && Array.isArray(v)) return `<div class="small">${n}${id(v[0]) || id(v[1]) || (v[0] && typeof v[0] === 'object' && !Array.isArray(v[0])) ? esc(tr('تغيّر')) : `${plVal(l.area, k, v[0])} ← <b>${plVal(l.area, k, v[1])}</b>`}</div>`;
+return id(v) ? '' : v === true && k === 'reply' ? `<div class="small">${esc(tr('كُتب الرد أو تغيّر'))}</div>` : `<div class="small">${n}${plVal(l.area, k, v)}</div>`; }).join('') || `<span class="small muted">${esc(tr('إعداد داخلي'))}</span>`;
+const plCols = one => [{ t: 'الوقت', h: l => `<span class="num">${esc(saT(l.at))}</span>` }, { t: 'من', h: l => `<span dir="ltr">${esc(uT(l.by_name) || '—')}</span>` },
+{ t: 'أين', h: l => `${esc(tr(PL_AREA[l.area] || l.area))} <span class="badge ${PL_ACT[l.act][1]}">${esc(tr(PL_ACT[l.act][0]))}</span>${!one && l.co_name ? `<div class="small">${l.co && l.area !== 'company_deletions' ? `<a href="#/company/${esc(l.co)}" data-nt>${esc(l.co_name)}</a>` : `<span data-nt>${esc(l.co_name)}</span>`}</div>` : ''}` },
+{ t: 'ما تغيّر', h: plChanges }];
+PV.log = async page => {
+if (!pcan('team')) { page.innerHTML = `<h1>${esc(tr('سجل الفريق'))}</h1><div class="note">${esc(tr('هذه الصفحة لمن له صلاحية إدارة الفريق.'))}</div>`; return; }
+const f = Object.assign({ from: dayAgo(30), to: today(), by: '', area: '', q: '' }, S.plf || {}), ask = b => db.rpc('platform_log_list', { p: Object.assign({}, f, b ? { before: b } : {}) });
+const [team, first] = await Promise.all([db.rpc('platform_team').catch(() => []), ask()]); let rows = first, more = first.length === 200;
+page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل الفريق'))}</h1><div class="muted">${esc(tr('كل ما غيّره فريق وعد من هذه اللوحة: من، ومتى، وماذا كان قبله. يُكتب وحده، ولا يستطيع أحد تعديله أو حذفه.'))}</div></div></div>
+    <form id="plf" class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><input type="search" name="q" value="${esc(f.q)}" placeholder="${esc(tr('ابحث في السجل'))}" aria-label="${esc(tr('ابحث في السجل'))}" style="width:auto;flex:1;min-width:180px">
+      <select name="by" aria-label="${esc(tr('من'))}" style="width:auto"><option value="">${esc(tr('كل الفريق'))}</option>${team.filter(m => m.username).map(m => opt(m.username, m.username, f.by)).join('')}</select>
+      <select name="area" aria-label="${esc(tr('أين'))}" style="width:auto"><option value="">${esc(tr('كل الأماكن'))}</option>${Object.entries(PL_AREA).map(([k, t]) => opt(k, tr(t), f.area)).join('')}</select>
+      <input type="date" name="from" value="${esc(f.from)}" aria-label="${esc(tr('من تاريخ'))}" style="width:auto"><input type="date" name="to" value="${esc(f.to)}" aria-label="${esc(tr('إلى تاريخ'))}" style="width:auto"><button class="btn pri">${esc(tr('عرض'))}</button></form><div id="plb"></div>`;
+const draw = () => { const b = $('#plb', page); b.innerHTML = tbl(plCols(), rows, { empty: 'لا توجد إجراءات في هذه المدة', search: false }) + (more ? `<button type="button" class="btn" id="plm" style="margin-top:10px">${esc(tr('عرض الأقدم'))}</button>` : '');
+if ($('#plm', b)) $('#plm', b).onclick = ev => busy(ev.target, async () => { const v = await ask(rows[rows.length - 1].id); rows = rows.concat(v); more = v.length === 200; draw(); }); };
+draw();
+$('#plf', page).onsubmit = ev => { ev.preventDefault(); S.plf = formData(ev.target); platformView(); };
+};
 PV.support = async page => {
 const fk = ['open', 'answered', 'closed', 'all'].includes(LS.get('waad.tkf')) ? LS.get('waad.tkf') : 'open';
 const sk = LS.get('waad.tks') === 'sales', all = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk }), rows = sk ? all.filter(r => r.kind === 'sales') : all;   
@@ -8570,6 +8704,7 @@ async function pcSave(...a) { await needChunk('s_platform'); return pcSave(...a)
 async function platGroupCard(...a) { await needChunk('s_platform'); return platGroupCard(...a); }
 async function quickAct(...a) { await needChunk('s_platform'); return quickAct(...a); }
 async function siteDefaults(...a) { await needChunk('s_platform'); return siteDefaults(...a); }
+async function srForm(...a) { await needChunk('s_platform'); return srForm(...a); }
 async function srvErrBox(...a) { await needChunk('s_platform'); return srvErrBox(...a); }
 
 'use strict';
@@ -10486,7 +10621,7 @@ return null;
 const PLANS = [{ k: /(^| )و?(ال)?اساس( |$)|asas/, n: ['أساس', 'Asas'], p: 699, inc: 20, x: 15, max: 50, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة، ومكاتب المحاماة الشريكة', 'HR and payroll, finance and accounting, partner law firms'] },
 { k: /(^| )و?نمو( |$)|numow/, n: ['نمو', 'Numow'], p: 1299, inc: 50, x: 12, max: 150, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون، وتقنية المعلومات', 'Asas + sales, e-invoicing and POS, purchasing, inventory and IT'] },
 { k: /(^| )و?رياده( |$)|riyada/, n: ['ريادة', 'Riyada'], p: 2499, inc: 150, x: 10, max: 500, m: ['نمو + المشاريع والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة، مع التقارير والتوقعات والفروع', 'Numow + projects, legal affairs, advanced approvals and the board, with reports, forecasts and branches'] },
-{ k: /(^| )و?(ال)?موسسات( |$)|enterprise/, n: ['مؤسسات', 'Enterprise'], p: 4999, inc: 500, x: 8, max: 1e9, m: ['ريادة + جدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات واتفاقية مستوى خدمة', 'Riyada + the authority matrix, the strategic plan, board remuneration, groups of companies and an SLA'] }];
+{ k: /(^| )و?(ال)?موسسات( |$)|enterprise/, n: ['مؤسسات', 'Enterprise'], q: 1, max: 1e9, m: ['ريادة + جدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات واتفاقية مستوى خدمة', 'Riyada + the authority matrix, the strategic plan, board remuneration, groups of companies and an SLA'] }];
 
 const MODP = [[3, /(جدول (ال)?صلاحيات|استراتيج|مكافات المجلس|مجموعه (ال)?(شركات|منشات)|القوايم الموحده|authority matrix|strategic plan)/], [2, /(مشاريع|مشروع|مقاولات|مستخلص|قانوني|قضايا|مجلس (ال)?اداره|فروع|سوات|تنبوي|project|contracting|legal|board|branches)/], [1, /(مبيعات|فوتره|فاتوره|فواتير|نقاط (ال)?بيع|نقطه (ال)?بيع|كاشير|مخزون|مستودع|مشتريات|تقنيه|عملاء|sales|invoic|pos|stock|inventory|purchas)/], [0, /(رواتب|موارد|حضور|محاسبه|ماليه|اجازات|payroll|hr|accounting|attendance)/]];
 const Q_PRICE = /(ارخص|اغلي|سعر|اسعار|السعر|الاسعار|بكم|تكلف|يكلف|كم الاشتراك|قيمه الاشتراك|كم السنويه|كم الشهريه|price|pricing|cost|how much)/;
@@ -10497,18 +10632,21 @@ function price(q, E, site) {
 const n = norm(q), { W, T, SAR } = E, named = PLANS.filter(p => p.k.test(n)), s = slots(q);
 const page = { link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') }, num = s.people || (/^\D*\d+\D*$/.test(n) && site && Q_PRICE.test(n) && onlyPrice(n) && s.rest[0]) || 0;
 const term = W('الأسعار شاملة الضريبة. كل اشتراك سنوي: تدفعه مرة واحدة بسعر 10 أشهر (وفّر شهرين) أو شهريا لمدة 12 شهرا، وكل الباقات تبدأ بتجربة مجانية 14 يوما لا تنتهي قبل أول مسير رواتب معتمد (حتى 21 يوما إضافية)، ثم 7 أيام لتقرر. وإذا رُفض ملف حماية الأجور بسبب خطأ من وعد فالشهر التالي مجاني.', 'Prices include VAT. Every subscription is yearly: pay once at the price of 10 months (save 2 months) or monthly for 12 months, and every plan starts with a free 14-day trial that does not end before your first approved payroll (up to 21 more days), then 7 days to decide. If a wage protection file is rejected because of an error by Waad, the next month is free.');
+const quote = p => T(p.n) + ': ' + W('بعرض سعر حسب عدد الموظفين والشركات وما تحتاجه، بلا حد للموظفين', 'by quote for your headcount, companies and needs, with no limit on employees');
+const ask = site ? { link: 'request.html?t=quote', linkLabel: W('اطلب عرض سعر', 'Ask for a quote') } : page;
 if (s.saudis != null || s.wage) return null;
 if (/(باقه|باقات|الباقه|plan)/.test(n) && !num && !/(كيف|زاد|تجاوز|الغي|تاخر)/.test(n)) { const m = MODP.find(x => x[1].test(n.replace(/(^| )(ال)?باق[^ ]*/g, ' '))); if (m && !(named.length && /(فرق|difference)/.test(n))) { const p = PLANS[m[0]];
-return Object.assign({ price: 1, title: W('الباقة المناسبة', 'The plan you need'), text: W('ما ذكرته يبدأ من باقة «' + T(p.n) + '» وما فوقها.', 'What you named starts with the ' + T(p.n) + ' plan.') + (named.length && !named.includes(p) && PLANS.indexOf(named[0]) < m[0] ? ' ' + W('وليس في «' + T(named[0].n) + '».', 'It is not in ' + T(named[0].n) + '.') : ''), list: [T(p.n) + ': ' + SAR(p.p) + W(' شهريا لمدة 12 شهرا أو ', ' a month for 12 months or ') + SAR(p.p * 10) + W(' مرة واحدة للسنة، تشمل ', ' once for the year, includes ') + p.inc + W(' موظفا. ', ' employees. ') + T(p.m)] }, page); } }
+return Object.assign({ price: 1, title: W('الباقة المناسبة', 'The plan you need'), text: W('ما ذكرته يبدأ من باقة «' + T(p.n) + '» وما فوقها.', 'What you named starts with the ' + T(p.n) + ' plan.') + (named.length && !named.includes(p) && PLANS.indexOf(named[0]) < m[0] ? ' ' + W('وليس في «' + T(named[0].n) + '».', 'It is not in ' + T(named[0].n) + '.') : ''), list: [p.q ? quote(p) + '. ' + T(p.m) : T(p.n) + ': ' + SAR(p.p) + W(' شهريا لمدة 12 شهرا أو ', ' a month for 12 months or ') + SAR(p.p * 10) + W(' مرة واحدة للسنة، تشمل ', ' once for the year, includes ') + p.inc + W(' موظفا. ', ' employees. ') + T(p.m)] }, p.q ? ask : page); } }
 if (num && (Q_PRICE.test(n) || /(ادفع|ندفع|اشتراك|باقه|يطلع|بالشهر|بالسنه|pay|plan)/.test(n) || (site && onlyPrice(n)))) {
 const fit = PLANS.filter(p => num <= p.max), nm = fit.filter(p => named.includes(p)), ok = nm.length ? nm : fit, small = named.filter(p => num > p.max);   
+if (ok.every(p => p.q)) return Object.assign({ price: 1, title: W('باقة «مؤسسات» لـ ' + num + ' موظفا', 'The Enterprise plan for ' + num + ' employees'), text: small.map(p => W('باقة «' + T(p.n) + '» حتى ' + p.max + ' موظفا، فلا تكفي ' + num + '. ', 'The ' + T(p.n) + ' plan goes up to ' + p.max + ' employees, so it does not fit ' + num + '. ')).join('') + W('نجهز لك عرض سعر حسب احتياجك، ونتواصل معك خلال يوم عمل. وكل اشتراك سنوي، تدفعه مرة واحدة أو شهريا.', 'We prepare a quote for your needs and contact you within one business day. Every subscription is yearly, paid once or monthly.'), list: ok.map(p => quote(p) + ' (' + T(p.m) + ')') }, ask);
 return Object.assign({ price: 1, title: W('سعر الاشتراك السنوي لـ ' + num + ' موظفا', 'Yearly subscription price for ' + num + ' employees'), text: small.map(p => W('باقة «' + T(p.n) + '» حتى ' + p.max + ' موظفا، فلا تكفي ' + num + '. ', 'The ' + T(p.n) + ' plan goes up to ' + p.max + ' employees, so it does not fit ' + num + '. ')).join('') + term,
-list: ok.map(p => { const m = p.p + Math.max(0, num - p.inc) * p.x; return T(p.n) + ': ' + SAR(m * 10) + W(' مرة واحدة للسنة، أو ', ' once for the year, or ') + SAR(m) + W(' شهريا لمدة 12 شهرا', ' a month for 12 months') + ' (' + T(p.m) + ')'; }) }, page); }
-const row = p => T(p.n) + ': ' + SAR(p.p) + W(' شهريا لمدة 12 شهرا', ' a month for 12 months') + W('، أو ', ', or ') + SAR(p.p * 10) + W(' مرة واحدة للسنة، تشمل ', ' once for the year, includes ') + p.inc + W(' موظفا، وكل موظف إضافي ', ' employees, each extra one ') + SAR(p.x) + W(' شهريا', ' a month') + ' (' + (p.max >= 1e9 ? W('بلا حد', 'no limit') : W('حتى ', 'up to ') + p.max) + ')';
+list: ok.map(p => { if (p.q) return quote(p) + ' (' + T(p.m) + ')'; const m = p.p + Math.max(0, num - p.inc) * p.x; return T(p.n) + ': ' + SAR(m * 10) + W(' مرة واحدة للسنة، أو ', ' once for the year, or ') + SAR(m) + W(' شهريا لمدة 12 شهرا', ' a month for 12 months') + ' (' + T(p.m) + ')'; }) }, page); }
+const row = p => p.q ? quote(p) : T(p.n) + ': ' + SAR(p.p) + W(' شهريا لمدة 12 شهرا', ' a month for 12 months') + W('، أو ', ', or ') + SAR(p.p * 10) + W(' مرة واحدة للسنة، تشمل ', ' once for the year, includes ') + p.inc + W(' موظفا، وكل موظف إضافي ', ' employees, each extra one ') + SAR(p.x) + W(' شهريا', ' a month') + ' (' + (p.max >= 1e9 ? W('بلا حد', 'no limit') : W('حتى ', 'up to ') + p.max) + ')';
 if (named.length && (Q_PRICE.test(n) || /(باقه|باقات|الباقه|plan|الفرق|فرق|مميزات|وش في|فيها|تشمل|difference)/.test(n) || onlyPrice(n)))
-return Object.assign({ price: 1, title: named.length === 1 ? W('باقة «' + T(named[0].n) + '»', 'The ' + T(named[0].n) + ' plan') : W('الفرق بين الباقات', 'The plans compared'), list: named.map(p => row(p) + '. ' + W('فيها: ', 'It has: ') + T(p.m)), text: W('الأسعار شاملة الضريبة.', 'Prices include VAT.') }, page);
+return Object.assign({ price: 1, title: named.length === 1 ? W('باقة «' + T(named[0].n) + '»', 'The ' + T(named[0].n) + ' plan') : W('الفرق بين الباقات', 'The plans compared'), list: named.map(p => row(p) + '. ' + W('فيها: ', 'It has: ') + T(p.m)), text: named.every(p => p.q) ? '' : W('الأسعار شاملة الضريبة.', 'Prices include VAT.') }, named.every(p => p.q) ? ask : page);
 if (Q_PRICE.test(n) && onlyPrice(n) || /^(ال)?(باقات|باقاتكم|الباقات|اسعار|اسعاركم|plans|pricing|price)$/.test(n))
-return Object.assign({ price: 1, title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(row).concat([W('من ' + (PLANS[2].inc + Math.floor((PLANS[3].p - PLANS[2].p) / PLANS[2].x) + 1) + ' موظفا «مؤسسات» أقل سعرا من «ريادة» وفيها إدارات أكثر', 'From ' + (PLANS[2].inc + Math.floor((PLANS[3].p - PLANS[2].p) / PLANS[2].x) + 1) + ' employees Enterprise costs less than Riyada and has more departments')]),
+return Object.assign({ price: 1, title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(row),
 text: W('شاملة الضريبة. كل اشتراك سنوي: ادفعه مرة واحدة بسعر 10 أشهر (وفّر شهرين) أو شهريا لمدة 12 شهرا. اكتب عدد موظفيك (مثل: 40 موظف) وأحسب لك السعر.', 'VAT included. Every subscription is yearly: pay once at the price of 10 months (save 2 months) or monthly for 12 months. Type your headcount (e.g. 40 employees) and I will work out the price.') }, page);
 return null;
 }
@@ -10702,6 +10840,331 @@ return { norm, tokens, stem, index, search, has, expand, docText, lawFind, lawCa
 })();
 
 'use strict';
+
+
+const DOP = (() => {
+const DAY = 864e5, iso = t => new Date(t).toISOString().slice(0, 10), at = d => Date.parse(d + 'T00:00:00Z');
+const add = (d, n) => iso(at(d) + n * DAY), dow = d => new Date(at(d)).getUTCDay(), diff = (a, b) => Math.round((at(b) - at(a)) / DAY);
+const real = (y, m, d) => { const t = Date.UTC(y, m - 1, d), x = new Date(t); return m >= 1 && m <= 12 && x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? iso(t) : ''; };
+
+function norm(s) {
+s = String(s == null ? '' : s); let t = '', map = [];
+for (let i = 0; i < s.length; i++) {
+let c = s[i].toLowerCase(); if (/[\u064B-\u065F\u0670\u0640\u200e\u200f]/.test(c)) continue;
+if (/[إأآٱ]/.test(c)) c = 'ا'; else if (/[ىئ]/.test(c)) c = 'ي'; else if (c === 'ة') c = 'ه'; else if (c === 'ؤ') c = 'و';
+else if (/[٠-٩]/.test(c)) c = String(c.charCodeAt(0) - 0x660); else if (/[۰-۹]/.test(c)) c = String(c.charCodeAt(0) - 0x6F0);
+else if (c === '٫') c = '.'; else if ((c === ',' || c === '٬') && /\d$/.test(t) && /^[\d٠-٩]{3}(?![\d٠-٩])/.test(s.slice(i + 1))) continue;
+else if (/[–—]/.test(c)) c = '-';
+if (!/[\p{L}\p{N}/:.\-٪%]/u.test(c) || (c === '.' && !/^[\d٠-٩]/.test(s.slice(i + 1)))) c = ' ';
+if (c === ' ' && (t === '' || t.endsWith(' '))) continue;
+t += c; map.push(i);
+}
+return { t: t.replace(/ $/, ''), map, s };
+}
+
+const typed = (N, a, b) => (b > a ? N.s.slice(N.map[a], (N.map[b - 1] || 0) + 1).trim() : '');
+
+const NUM = { واحد: 1, واحده: 1, one: 1, a: 1, an: 1, اثنين: 2, ثنتين: 2, اثنان: 2, two: 2, ثلاث: 3, ثلاثه: 3, three: 3, اربع: 4, اربعه: 4, four: 4, خمس: 5, خمسه: 5, five: 5, ست: 6, سته: 6, six: 6, سبع: 7, سبعه: 7, seven: 7, ثمان: 8, ثمانيه: 8, ثماني: 8, eight: 8, تسع: 9, تسعه: 9, nine: 9, عشر: 10, عشره: 10, ten: 10,
+'اثنا عشر': 12, 'اثني عشر': 12, twelve: 12, 'خمسه عشر': 15, 'خمسطعش': 15, fifteen: 15, عشرين: 20, twenty: 20, ثلاثين: 30, thirty: 30 };
+const NW = Object.keys(NUM).sort((a, b) => b.length - a.length).join('|'), num = s => (/^\d/.test(s) ? +s : NUM[s]);
+const N1 = '(\\d+(?:\\.\\d+)?|' + NW + ')', B = '(?:(?<![\\p{L}\\p{N}/:.-])|(?<=(?:^| )و))', E = '(?![\\p{L}\\p{N}/:-])';
+const rx = (s, f = 'u') => new RegExp(B + '(?:' + s + ')' + E, f);
+
+const WD = [['الاحد', 'sunday|sun'], ['الاثنين|الاتنين|الثنين|الاثنيين', 'monday|mon'], ['الثلاثاء|الثلاثا|الثلوث|التلات', 'tuesday|tue|tues'], ['الاربعاء|الاربعا|الربوع|الاربع', 'wednesday|wed'], ['الخميس', 'thursday|thu|thurs'], ['الجمعه', 'friday|fri'], ['السبت', 'saturday|sat']];
+const WDX = WD.map(([a, e]) => a + '|' + e).join('|'), wdOf = w => WD.findIndex(([a, e]) => (a + '|' + e).split('|').includes(w));
+const MON = ['يناير|كانون الثاني|january|jan', 'فبراير|شباط|february|feb', 'مارس|اذار|march|mar', 'ابريل|نيسان|april|apr', 'مايو|ايار|may', 'يونيو|يونيه|حزيران|june|jun', 'يوليو|يوليه|تموز|july|jul', 'اغسطس|اب|august|aug', 'سبتمبر|ايلول|september|sept|sep', 'اكتوبر|تشرين الاول|october|oct', 'نوفمبر|تشرين الثاني|november|nov', 'ديسمبر|كانون الاول|december|dec'];
+const HMON = ['محرم', 'صفر', 'ربيع الاول', 'ربيع الثاني|ربيع الاخر', 'جمادي الاولي|جمادي الاول', 'جمادي الاخره|جمادي الثانيه|جمادي الثاني', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعده|ذي القعده|القعده', 'ذو الحجه|ذي الحجه|الحجه'];
+const longest = l => l.join('|').split('|').sort((a, b) => b.length - a.length).join('|'), MONX = longest(MON), HMONX = longest(HMON), moOf = (l, w) => l.findIndex(x => x.split('|').includes(w)) + 1;
+const NEXT = '(?: (?:القادم|القادمه|الجاي|الجايه|المقبل|المقبله|اللي جاي|اللي جايه|اللي يجي))', AFTER = '(?: (?:بعد القادم|بعد الجاي|اللي بعده|اللي بعدها|بعد المقبل))', LAST = '(?: (?:الماضي|الماضيه|اللي فات|اللي فاتت|اللي راح|الفايت))';
+
+function days(t, o) {
+const T = o.today, out = [], hit = (m, x) => { const i = m.index, e = i + m[0].length; if (!out.some(y => i < y.e && e > y.i)) out.push(Object.assign({ i, e, w: m[0] }, x)); };
+const all = (s, f) => { for (const m of t.matchAll(rx(s, 'gu'))) { const x = f(m); if (x) hit(m, x); } };
+
+const yr = (mo, d) => { const y = +T.slice(0, 4), a = real(y, mo, d) || real(y + 1, mo, d); if (!a) return { bad: 1 }; return { d: a < T && diff(a, T) > 60 ? real(y + 1, mo, d) || a : a }; };
+const hyr = (mo, d, y) => { if (!o.hijri) return { bad: 1 }; const y0 = y || hijriYear(T), a = o.hijri(y0, mo, d); if (!a) return { bad: 1 }; return { d: !y && a < T && diff(a, T) > 60 ? o.hijri(y0 + 1, mo, d) || a : a }; };
+const DM = '(\\d{1,2})', Y = '(?: (?:عام |سنه )?(\\d{4})(?: ?(?:م|هـ|ه))?)?';
+all('(\\d{4})[/-](\\d{1,2})[/-](\\d{1,2})', m => { const y = +m[1]; if (y >= 1400 && y < 1500) return hyr(+m[2], +m[3], y); const d = real(y, +m[2], +m[3]); return d ? { d } : { bad: 1 }; });
+
+all('(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{4}|\\d{2}))?', m => { const a = +m[1], b = +m[2], y = m[3] ? +m[3] + (m[3].length === 2 ? 2000 : 0) : 0; if (y >= 1400 && y < 1500) return hyr(b, a, y);
+const f = (d, mo) => (mo > 12 ? null : y ? { d: real(y, mo, d) } : yr(mo, d)), p = f(a, b), q = f(b, a), en = !/[ء-ي]/.test(t);
+if (!p || !p.d) return q && q.d ? q : { bad: 1 }; return en && a !== b && q && q.d ? { d: p.d, alt: q.d } : p; });
+all(DM + ' (?:من )?(?:شهر )?(' + MONX + ')' + Y, m => (m[3] ? (real(+m[3], moOf(MON, m[2]), +m[1]) ? { d: real(+m[3], moOf(MON, m[2]), +m[1]), mo: 1 } : { bad: 1 }) : Object.assign({ mo: 1 }, yr(moOf(MON, m[2]), +m[1]))));
+all('(' + MONX + ') ' + DM + '(?:st|nd|rd|th)?', m => yr(moOf(MON, m[1]), +m[2]));
+all(DM + '(?:st|nd|rd|th) (?:of )?(' + MONX + ')', m => yr(moOf(MON, m[2]), +m[1]));
+all(DM + ' (?:من )?(?:شهر )?(' + HMONX + ')' + Y, m => hyr(moOf(HMON, m[2]), +m[1], m[3] ? +m[3] : 0));
+all('(?<!عن )بعد (?:بكره|بكرا|باكر|غد)|day after tomorrow', () => ({ d: add(T, 2) }));
+all('(?:يوم )?(?:بكره|بكرا|باكر|غدا|الغد|غد|tomorrow)', () => ({ d: add(T, 1) }));
+all('اول (?:امس|البارح|البارحه)|day before yesterday', () => ({ d: add(T, -2) }));
+all('(?:يوم )?(?:امس|البارح|البارحه|yesterday)', () => ({ d: add(T, -1) }));
+all('اليوم|هاليوم|today', () => ({ d: T }));
+all('(?:last (' + WDX + '))|(?:يوم )?(' + WDX + ')' + LAST, m => { const k = (dow(T) - wdOf(m[1] || m[2]) + 7) % 7 || 7; return { d: add(T, -k) }; });
+all('(?:يوم )?(' + WDX + ')' + AFTER, m => ({ d: add(T, ((wdOf(m[1]) - dow(T) + 7) % 7 || 7) + 7), wd: 1 }));
+all('(?:next |this |on )?(?:يوم )?(' + WDX + ')(' + NEXT + ')?', m => { if (/^(sun|mon|sat|wed|may|mar)$/.test(m[0]) && /[ء-ي]/.test(t)) return null; const k = (wdOf(m[1]) - dow(T) + 7) % 7;
+return k ? { d: add(T, k), wd: 1 } : m[2] || /^next /.test(m[0]) ? { d: add(T, 7), wd: 1 } : { d: T, alt: add(T, 7), wd: 1 }; });   
+all('يوم ' + DM + '(?: (?:ب|في )?(?:الشهر|شهر الجاي|الشهر الجاي|الشهر القادم))?', m => dom(+m[1], T, /الجاي|القادم/.test(m[0])));
+return out.sort((a, b) => a.i - b.i);
+}
+
+const dom = (n, T, nx) => { if (n < 1 || n > 31) return null; let y = +T.slice(0, 4), m = +T.slice(5, 7); if (nx || n < +T.slice(8)) { m++; if (m > 12) { m = 1; y++; } } const d = real(y, m, n); return d ? { d } : { bad: 1 }; };
+function hijriYear(T) { try { return parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', timeZone: 'UTC' }).format(new Date(at(T))).replace(/\D+/g, ' ').trim(), 10); } catch (e) { return 0; } }
+
+function lasting(t) {
+const f = [['يومين|يومان|two days', 2], ['اسبوعين|two weeks|a fortnight', 14], ['يوم واحد|one day|a day|يوم كامل', 1]];
+for (const [s, n] of f) { const m = rx('(?:لمده |مدتها |مده |for )?(?:' + s + ')').exec(t); if (m) return { n, i: m.index, e: m.index + m[0].length }; }
+let m = rx('(?:لمده |مدتها |مده |for )?' + N1 + ' (?:يوم|يوما|ايام|days?)').exec(t); if (m && num(m[1]) >= 1 && num(m[1]) % 1 === 0) return { n: num(m[1]), i: m.index, e: m.index + m[0].length };
+m = rx('(?:لمده |مدتها |مده |for )?(?:' + N1 + ' )?(?:اسابيع|weeks?|اسبوع)(?! *(?:الجاي|القادم|المقبل|هذا))').exec(t); if (m && !rx('(?:next|this) week').test(t)) return { n: (m[1] ? num(m[1]) : 1) * 7, i: m.index, e: m.index + m[0].length };
+m = rx('(?:لمده |مدتها |مده |for )(?:شهر|a month|one month)').exec(t); if (m) return { month: 1, i: m.index, e: m.index + m[0].length };
+return null;
+}
+const plusMonth = d => { let y = +d.slice(0, 4), m = +d.slice(5, 7) + 1; if (m > 12) { m = 1; y++; } return add(real(y, m, +d.slice(8)) || iso(Date.UTC(y, m, 1)), -1); };
+
+const AMX = 'ص|صباحا|الصبح|الصباح|am|a\\.m|in the morning', PMX = 'م|مساء|العصر|الظهر|المغرب|العشاء|الليل|بالليل|pm|p\\.m|in the (?:afternoon|evening)';
+const clock = (h, mi, ap) => { h = +h; mi = +(mi || 0); if (h > 24 || mi > 59 || (ap && h > 12)) return null; if (ap && new RegExp('^(' + PMX + ')$').test(ap) && h < 12) h += 12; if (ap && new RegExp('^(' + AMX + ')$').test(ap) && h === 12) h = 0; return h * 60 + mi; };
+const hm = v => String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+function hours(t) {
+
+const S = '(?<!بعد )(?<!in )(?:لمده |for |ب)?', fix = [['نص ساعه|نصف ساعه|half an hour', 0.5], ['ربع ساعه', 0.5], ['ساعه (?:ونص|ونصف|و نص)|an hour and a half', 1.5], ['ساعتين (?:ونص|ونصف|و نص)', 2.5], ['ساعتين|two hours', 2]];
+for (const [s, n] of fix) { const m = rx(S + '(?:' + s + ')').exec(t); if (m) return { n, i: m.index, e: m.index + m[0].length }; }
+let m = rx(S + N1 + ' (?:ساعات|ساعه|hours?|hrs?)( ونص| ونصف)?').exec(t); if (m) return { n: num(m[1]) + (m[2] ? 0.5 : 0), i: m.index, e: m.index + m[0].length };
+m = rx(S + '(?:ساعه|an hour)(?: واحده)?(?! *\\d)').exec(t); return m ? { n: 1, i: m.index, e: m.index + m[0].length } : null;
+}
+
+function span(t) {
+const C = '(?:الساعه |at )?(\\d{1,2})(?::(\\d{2}))?(?: ?(' + AMX + '|' + PMX + '))?', m = rx('(?:من |from |بين |between )' + C + '(?: ?(?:الي|لين|حتي|ل|و|to|till|until|and|-) ?)' + C).exec(t); if (!m) return null;
+let a = clock(m[1], m[2], m[3] || (+m[1] <= +m[4] || !m[6] ? m[3] : '')), b = clock(m[4], m[5], m[6]); if (a == null || b == null) return null;
+if (m[6] && !m[3] && clock(m[1], m[2], m[6]) < b) a = clock(m[1], m[2], m[6]);   
+if (b <= a && b + 720 > a && !m[6]) b += 720;
+
+if (!m[3] && !m[6] && a < 420 && b < 720) { a += 720; b += 720; }
+return b > a ? { a, b, i: m.index, e: m.index + m[0].length } : null;
+}
+function one(t) { const m = rx('(?:الساعه|at) (\\d{1,2})(?::(\\d{2}))?(?: ?(' + AMX + '|' + PMX + '))?').exec(t) || rx('(\\d{1,2}):(\\d{2})(?: ?(' + AMX + '|' + PMX + '))?').exec(t) || rx('(\\d{1,2})() (' + AMX.replace('ص|', '') + '|' + PMX.replace('م|', '') + ')').exec(t);
+if (!m) return null; const v = clock(m[1], m[2], m[3]); return v == null ? null : { v, sure: !!m[3] || +m[1] > 12, i: m.index, e: m.index + m[0].length }; }
+
+const HOME = 'الرياض|جده|مكه|مكه المكرمه|المدينه|المدينه المنوره|الدمام|الخبر|الظهران|الاحساء|القطيف|الجبيل|الطايف|تبوك|بريده|القصيم|عنيزه|حايل|ابها|خميس مشيط|جازان|جيزان|نجران|الباحه|سكاكا|الجوف|عرعر|ينبع|حفر الباطن|نيوم|العلا|riyadh|jeddah|makkah|mecca|madinah|medina|dammam|khobar|al khobar|dhahran|jubail|taif|tabuk|abha|jazan|najran|yanbu|hail|neom|alula';
+const FAR = 'دبي|ابوظبي|ابو ظبي|الشارقه|الامارات|البحرين|المنامه|قطر|الدوحه|الكويت|عمان|مسقط|مصر|القاهره|الاردن|لبنان|بيروت|تركيا|اسطنبول|لندن|بريطانيا|باريس|فرنسا|المانيا|ايطاليا|اسبانيا|امريكا|الهند|باكستان|بنغلاديش|بنقلاديش|الفلبين|اندونيسيا|ماليزيا|الصين|المغرب|تونس|اليمن|السودان|سوريا|العراق|نيبال|سريلانكا|dubai|abu dhabi|uae|bahrain|qatar|doha|kuwait|oman|muscat|egypt|cairo|jordan|amman|turkey|istanbul|london|uk|paris|france|germany|usa|india|pakistan|bangladesh|philippines|manila|china|nepal|sri lanka';
+const FARS = new Set(FAR.split('|')), bare = w => w.replace(/^ال/, '');
+function place(N) {
+const t = N.t, cut = (i, e, k) => ({ v: k || typed(N, i, e), i, e }), P = HOME + '|' + FAR, L = P.split('|').sort((a, b) => b.length - a.length);
+
+for (const w of L) { const isAr = /[ء-ي]/.test(w), al = /^ال/.test(w); const m = isAr && (rx(al ? 'لل' + w.slice(2) : 'ل' + w).exec(t) || rx('(?:الي |في |ل |مدينه |زياره )' + w).exec(t)) || (!isAr && rx('(?:to |in |visit )' + w).exec(t)) || rx(w).exec(t);
+if (m && !(w === 'المغرب' && /(?:الساعه|\d|بعد|قبل|صلاه) ?المغرب/.test(t))) { const e = m.index + m[0].length, i0 = e - (al && m[0].startsWith('لل') ? w.length - 2 : w.length); return Object.assign(cut(i0, e, al && m[0].startsWith('لل') ? 'ال' + typed(N, i0, e) : ''), { i: m.index, far: FARS.has(w) }); } }
+
+const m = /(?:^| )(?:الي(?: مدينه| فرع)?|to(?: the)?) ((?!(?:يوم|بكره|بعد|نهايه|اخر|the end|do|take|request|get)(?: |$))[\p{L}]{3,}(?: (?!(?:من|الي|يوم|بكره|بعد|على|علي|عشان|علشان|بسبب|لمده|في|from|on|for|because|next|tomorrow)(?: |$))[\p{L}]{3,})?)/u.exec(t);
+if (m && !new RegExp('^(?:' + WDX + '|' + MONX + '|اليوم)(?: |$)').test(m[1])) { const i = m.index + m[0].length - m[1].length; return Object.assign(cut(i, i + m[1].length), { i: m.index }); }
+return null;
+}
+
+function money(t, used) {
+const out = [], K = '(?: ?(الاف|الف|k|thousand))?(?: ?(?:ريال|ريالات|رس|ر س|sar|sr|riyals?))?';
+for (const m of t.matchAll(rx('(?:ب)?' + N1 + K + '(?! ?(?:%|٪))', 'gu'))) { if (used.some(u => m.index < u.e && m.index + m[0].length > u.i)) continue; const n = num(m[1]), said = /(ريال|رس|ر س|sar|sr|riyal)/.test(m[0]) || !!m[2]; if (!(n > 0) || (!/^\d/.test(m[1]) && !said)) continue; out.push({ v: n * (m[2] ? 1000 : 1), said, i: m.index, e: m.index + m[0].length }); }
+for (const [s, v] of [['الفين', 2000], ['ميتين|مييتين', 200], ['الف', 1000], ['ميه|مييه', 100], ['خمسمايه|خمسميه', 500]]) { const m = rx('(?:ب)?(?:' + s + ')(?: ?ريال)?').exec(t); if (m && !out.some(x => m.index < x.e && m.index + m[0].length > x.i) && !used.some(u => m.index < u.e && m.index + m[0].length > u.i)) out.push({ v, said: true, i: m.index, e: m.index + m[0].length }); }
+const s = out.filter(x => x.said || (out.some(y => y.said) && x.v >= 10)), z = (s.length ? s : out).sort((a, b) => a.i - b.i); z.all = out.length; return z;
+}
+function parts(t) {
+let m = rx('(?:علي |ب |في |over |in )?(?:' + N1 + ' )(?:اقساط|قسط|دفعات|دفعه|اشهر|شهور|شهر|months?|installments?|instalments?)').exec(t); if (m) return { n: num(m[1]), i: m.index, e: m.index + m[0].length };
+for (const [s, n] of [['شهرين|قسطين|دفعتين', 2], ['سنه|a year', 12], ['نص سنه|سته شهور', 6], ['شهر|شهر واحد|قسط واحد|دفعه وحده|دفعه واحده|مره وحده', 1]]) { m = rx('(?:علي |over |ب|in )' + (s.startsWith('شهر|') ? '' : '?') + '(?:' + s + ')').exec(t); if (m) return { n, i: m.index, e: m.index + m[0].length }; }
+return null;
+}
+
+const KINDS = [['punch', 'نسيت (?:ال)?(?:بصمه|ابصم|بصمتي)|نسيت (?:اسجل|تسجيل) (?:ال)?(?:حضور|انصراف|دخول|خروج|حضوري|انصرافي)|نسيان (?:ال)?بصمه|بصمه منسيه|forgot to (?:clock|punch)(?: in| out)?|(?:missed|forgotten) punch'],
+['overtime', '(?:عمل|شغل|دوام|ساعات) (?:ال)?اضافي(?:ه)?|اوفر ?تايم|overtime'], ['remote', '(?:عمل|دوام|اعمل|اداوم|اشتغل|شغل) (?:عن بعد|عن بعيد|من البيت|من المنزل)|عن بعد|work(?:ing)? from home|remote(?:ly)?(?: work)?|wfh'],
+['trip', 'انتداب|رحله عمل|مهمه عمل|سفره عمل|مهمه رسميه|business trip|work trip'], ['visa', '(?:ال)?تاشيره (?:ال)?(?:خروج|سفر)(?: و(?:ال)?عوده)?|خروج و(?:ال)?عوده|تاشيره|exit (?:and )?re ?-?entry(?: visa)?|exit visa'],
+['advance', 'سلفه|سلفيه|سلفتين|salary advance|advance|loan'], ['expense', 'مصروف|مصاريف|مطالبه مصروفات|مطالبه|من جيبي|من حسابي|expenses?(?: claim)?|reimburse(?:ment)?|out of (?:my )?pocket'],
+['permit', 'استيذان|استاذان|استاذن|اذن|(?:اطلع|اخرج|امشي) (?:بدري|مبكر|قبل|بكير)|(?:اتاخر|بتاخر)|permission|leave early|come (?:in )?late'], ['leave', 'اجازه|اجازتي|leave|vacation|day off|days off|time off']];
+const SUBS = [['annual', 'سنويه|السنويه|annual'], ['sick', 'مرضيه|مرضي|مريض|مريضه|تعبان|sick'], ['marriage', '(?:اجاز(?:ه|تي) (?:ال)?)زواج|زواجي|عرسي|marriage|my wedding'], ['birth', 'مولود|مولودي|زوجتي ولدت|paternity'], ['maternity', 'وضع|الوضع|امومه|ولاده|maternity'], ['hajj', 'حج|الحج|hajj'], ['exam', 'اختبار|اختبارات|امتحان|امتحانات|exams?'],
+['unpaid', 'بدون راتب|بلا راتب|من غير راتب|بدون اجر|unpaid'], ['comp', 'تعويضيه|compensatory'], ['death2', 'وفاه (?:اخوي|اخي|اختي|اخو|اخت)'], ['death', 'وفاه|عزاء|bereavement']];
+const WANT = '(?:ابي|ابغي|ابغا|ابا|بغيت|ودي|بدي|عايز|عاوز|محتاج|احتاج|نفسي|اريد|ارغب|اطلب|نطلب|قدم|اقدم|ارفع|ارفعلي|جهز|جهزلي|سو|سوي|سولي|اسوي|عطني|اعطني|ممكن|طلب|تكفي|i want|i need|i would like|i d like|please|request|apply for|book me|submit|can i (?:have|get|take)|could i (?:have|get|take)|i forgot|give me)';
+
+const NOT = 'كم|كيف|كيفيه|طريقه|وش|ايش|شو|شنو|ماذا|ما هي|ما هو|متي|هل|ليش|ليه|لماذا|مين|منو|من اللي|وين|اين|فين|منين|شروط|شرط|نظام|بالنظام|نظاما|ماده|الماده|قانون|يحق|يجوز|استحق|مسموح|سياسه|احسب|حساب|تنحسب|تحسب|ينخصم|يخصم|يخصمون|اعرف|افهم|اشرح|الفرق|رصيد|رصيدي|باقي|لو|اذا|حد|اقصي|اكثر|اقل|انواع|نوع'
++ '|الغي|الغاء|الغ|احذف|اعدل|عدل|تعديل|اشوف|اعرض|ورني|اطبع|اعتمد|اعتماد|اوافق|ارفض|رفض|رفضو|رفضوا|رفضت|وافق|وافقو|وافقوا|انرفض|انرفضت|اراجع|تاخر طلب|وصل|وصلت|صرفو|صرفوا|نزلت|اسجل قيد|قيد|سجلت|طلبت|قدمت|رفعت|اخذت|خذيت|كنت|راحت|موظف|الموظف|موظفه|موظفين|الموظفين|موظفيني|عامل|العامل|عمال|زميلي|زميل|فريقي|القسم|يبي|يبغي|يبغا|تبي|طلب مني|له|لهم|تقويم|رسميه|العيد|اليوم الوطني|اضيف|اضافه|انشي|اسوي نوع|اعداد|اعدادات'
++ '|اجر|اجره|الاداره|الفروع|يتوزع|توزيع|وزع|اغير|غير|تغيير|عندنا'
++ '|how|what|when|why|who|whose|which|where|does|do i|is|are|am i|if|policy|rules?|entitled|law|article|balance|left|cancel|delete|edit|approve|reject|employee|employees|staff|his|her|their|calculate|remaining|allowed|max|maximum|calendar|status|refused|rejected|approved';
+const isQ = t => /^من (?:في|عنده|عندها|اللي|هو|هي|غايب|مجاز)(?: |$)/.test(t) || rx(NOT).test(t.replace(/(?:^| )(?:رسميه|(?:بدون|من غير|بلا) اجر)(?= |$)/g, ' '));
+const WHY = /(?:^| )(بسبب|لظروف|لظرف|عشان|علشان|عشاني|لان|لاني|لأجل|لاجل|والسبب|السبب|لغرض|بغرض|لحضور|لزياره|because of|because|due to|reason)(?: |:)/;
+
+const FILL = new RegExp('^(?:' + SUBS.map(x => x[1]).join('|') + '|من|الي|حتي|لين|يوم|يومي|في|علي|لمده|مده|و|عن|بعد|ل|ب|خارج|المملكه|داخل|السعوديه|خارجيه|عمل|اضافيه?|لي|واحد|واحده|كامل|كامله|ابتداء|بدايه|بدايتها|تبدا|تبدي|بتاريخ|تاريخ|شهر|قادم|القادم|الجاي|الشهر|الساعه|ونص|ريال|رس|بمبلغ|مبلغ|قيمته|قيمه|بقيمه|مبكر|بدري|مفرده|متعدده|for|on|from|to|until|till|of|starting|in|over|the|and|at|next|this|sar|riyals?|visa|work|claim)$');
+function kindOf(t) { for (const [k, s] of KINDS) { const m = rx('(?:ال)?(?:' + s + ')').exec(t); if (m) return { k, i: m.index, e: m.index + m[0].length }; } return null; }
+
+function pick(N, k, o) {
+const r = { ask: [] }, wm = WHY.exec(N.t); let t = N.t, used = [];
+if (wm) { const s = /^ل(?:حضور|زياره)$/.test(wm[1]) ? wm.index + wm[0].indexOf(wm[1]) + 1 : wm.index + wm[0].length, stop = rx(WANT + ' .*').exec(N.t.slice(s)), e = stop ? s + stop.index : N.t.length;
+r.why = typed(N, s, e).replace(/^[\s:،,]+|[\s.،,؟?]+$/g, ''); t = N.t.slice(0, wm.index) + ' '.repeat(e - wm.index) + N.t.slice(e); }
+
+const DD = k !== 'permit' && k !== 'punch' && k !== 'overtime', dated = s => days(s, o).filter(x => !used.some(u => x.i < u.e && x.e > u.i));
+let rng = null; const J = '(?: ?(?:الي|لين|حتي|ل|و|to|till|until|and|-) ?)';
+if (DD) { const m = rx('(?:من |from |يومي |يوم |بين )?(\\d{1,2})' + J + '(\\d{1,2}) (?:من )?(?:شهر )?(' + MONX + '|' + HMONX + ')').exec(t);
+if (m) { const h = !moOf(MON, m[3]), a = days(m[1] + ' ' + m[3], o)[0], b = days(m[2] + ' ' + m[3], o)[0]; if (a && b) rng = { a, b, i: m.index, e: m.index + m[0].length, h }; }
+else if (k !== 'advance' && k !== 'expense') { const x = rx('(?:من |from |يومي )(?:يوم )?(\\d{1,2})' + J + '(?:يوم )?(\\d{1,2})(?: ?(?:الشهر|شهر الجاي|الشهر الجاي|الشهر القادم))?(?! ?(?:ساع|ايام|يوم|م |ص |:))').exec(t); if (x) { const nx = /الجاي|القادم/.test(x[0]), a = dom(+x[1], o.today, nx); let b = a && a.d ? dom(+x[2], +x[2] >= +x[1] ? a.d : o.today, false) : null; if (a && b) rng = { a, b, i: x.index, e: x.index + x[0].length }; } } }
+let ds = dated(t); if (rng) { ds = ds.filter(x => x.e <= rng.i || x.i >= rng.e); }
+if (ds.some(x => x.bad) || (rng && (rng.a.bad || rng.b.bad))) r.ask.push({ c: 'bad' });
+ds = ds.filter(x => x.d);
+
+for (let i = 0; i + 1 < ds.length; i++) { const a = ds[i], b = ds[i + 1]; if (a.wd && !b.wd && /^(?:الموافق|بتاريخ|يوم|the)?$/.test(t.slice(a.e, b.i).trim())) { if (dow(a.d) !== dow(b.d)) r.ask.push({ c: 'which', a: a.d, b: b.d }); ds.splice(i, 2, Object.assign({}, b, { i: a.i })); } }
+if (k === 'leave' && rx('(?:نص|نصف) يوم|half (?:a )?day').test(t)) r.ask.push({ c: 'half' });
+
+const link = (a, b) => rx('(?:الي|لين|حتي|ل|و|to|till|until|and|-)(?: يوم| نهايه| اخر)?').test(t.slice(a.e, b.i).trim()) && t.slice(a.e, b.i).trim().split(' ').length <= 2;
+const upto = (a, b) => /^(?:الي|لين|حتي|ل|to|till|until|-)/.test(t.slice(a.e, b.i).trim());
+let from = '', to = '', open = false;
+if (rng) { from = rng.a.d; to = rng.b.d; used.push(rng); }
+else if (ds.length) {
+const a = ds[0]; let b = ds[1]; used.push(...ds);
+if (b && b.wd && a.d && b.d < a.d) b = Object.assign({}, b, { d: add(b.d, 7), alt: null });
+if (b && b.wd && a.alt && link(a, b)) b = Object.assign({}, b, { alt: null });
+if (a.alt) r.ask.push({ c: 'two', a: a.d, b: a.alt, w: a.w, i: a.i, e: a.e }); if (b && b.alt) r.ask.push({ c: 'two', a: b.d, b: b.alt, w: b.w, i: b.i, e: b.e });
+if (b && !link(a, b) && b.d !== a.d) r.ask.push({ c: 'which', a: a.d, b: b.d });
+else if (b && ds.length > 2) r.ask.push({ c: 'which', a: a.d, b: b.d });
+else if (b && !upto(a, b) && Math.abs(diff(a.d, b.d)) !== 1) r.ask.push({ c: 'apart', a: a.d, b: b.d });   
+r.wd = !!a.wd; from = a.d; to = b ? b.d : ''; open = !b && rx('(?:من|ابتداء من|بدايه من|بدايتها|تبدا|from|starting(?: from)?|starting on)(?: يوم| تاريخ)?$').test(t.slice(0, a.i).trim());
+if (!b && /(?:^| )(?:الي|لين|حتي|until|till)(?: يوم)?$/.test(t.slice(0, a.i).trim())) { to = a.d; from = ''; }
+}
+if (rx('(?:ال)?اسبوع (?:الجاي|القادم|المقبل)|(?:ال)?شهر (?:الجاي|القادم|المقبل)|next (?:week|month)').test(t) && !from) r.ask.push({ c: 'week' });
+const du = DD && k !== 'expense' && k !== 'advance' ? lasting(blank(t, used)) : null;
+if (du) { used.push(du); if (from && !to) { to = du.month ? plusMonth(from) : add(from, du.n - 1); open = false; } else if (from && to) { if (!du.month && diff(from, to) + 1 !== du.n) r.ask.push({ c: 'count', n: du.n, m: diff(from, to) + 1 }); } else if (to) from = add(to, 1 - (du.n || 30)); else r.n = du.month ? 30 : du.n; }
+Object.assign(r, { from, to, open });
+const past = k === 'punch' ? '' : k === 'expense' || k === 'advance' ? '' : k === 'overtime' ? add(o.today, -7) : o.today;
+if (past && ((from && from < past) || (to && to < past))) r.ask.push({ c: 'past', a: from && from < past ? from : to });
+if (k === 'punch' && from > o.today) r.ask.push({ c: 'future', a: from });
+if (from && to && to < from) r.ask.push({ c: 'order', a: from, b: to });
+if (['permit', 'overtime', 'punch'].includes(k)) {
+const u = blank(t, used), sp = span(u), h = hours(sp ? blank(u, [sp]) : u); if (sp) { used.push(sp); r.t1 = hm(sp.a); r.t2 = hm(sp.b); r.h = (sp.b - sp.a) / 60; }
+if (h) { used.push(h); if (r.h && r.h !== h.n) r.ask.push({ c: 'hours', n: h.n, m: r.h }); r.h = h.n; }
+const p = sp ? null : one(blank(t, used)); if (p) { used.push(p); r.at = hm(p.v); r.sure = p.sure; r.v = p.v; }
+const pt = rx('(' + ['الصبح', 'الصباح', 'صباحا', 'الظهر', 'العصر', 'المغرب', 'العشاء', 'الليل', 'مساء', 'اول الدوام', 'اخر الدوام', 'نهايه الدوام', 'بدايه الدوام', 'in the morning', 'in the afternoon', 'morning', 'afternoon'].join('|') + ')').exec(blank(t, sp || p ? used : used)); if (pt) { r.part = typed(N, pt.index, pt.index + pt[0].length); used.push({ i: pt.index, e: pt.index + pt[0].length }); }
+}
+if (k === 'advance') { const mm = rx('(?:' + N1 + ' ?(?:ريال )?(?:كل شهر|شهريا|بالشهر|a month|per month|monthly)|(?:كل شهر|شهريا) ' + N1 + ')').exec(t); if (mm) { r.each = num(mm[1] || mm[2]); used.push({ i: mm.index, e: mm.index + mm[0].length }); }
+const q = parts(blank(t, used)); if (q) { r.inst = q.n; used.push(q); } }
+if (k === 'advance' || k === 'expense') { const ms = money(blank(t, used), used); if (ms.length) { r.amount = ms[0].v; used.push(ms[0]); r.sums = ms.all; if (ms.length > 1) r.ask.push({ c: 'sum', a: ms[0].v, b: ms[1].v }); } if (r.each && r.amount && !r.inst) r.inst = Math.ceil(r.amount / r.each); }
+if (k === 'trip' || k === 'leave') { const N2 = Object.assign({}, N, { t: blank(t, used) }), p = place(N2); if (p && (k === 'trip' || p.far)) { r.dest = p.v; r.far = !!p.far; used.push(p); } if (rx('خارج (?:المملكه|السعوديه|البلد)|خارجيه|abroad|outside (?:the kingdom|saudi)').test(t)) r.far = true; }
+r.rest = { t, used }; return r;
+}
+const blank = (t, us) => us.reduce((x, u) => x.slice(0, u.i) + '|'.repeat(u.e - u.i) + x.slice(u.e), t);
+
+function leftOver(N, r, k) {
+let s = blank(r.rest.t, r.rest.used.concat([k])); for (const m of s.matchAll(rx(WANT + '|دفعت|صرفت|سجل|سجلي|ارفع|علي|عن|حق|قيمه|بقيمه|بمبلغ|مبلغ|من|في|لي|for|paid|of|spent|i|my|an?|the|ريال|طلب|مطالبه|مصاريف|مصروف|من جيبي|من حسابي|out of pocket', 'gu'))) s = s.slice(0, m.index) + '|'.repeat(m[0].length) + s.slice(m.index + m[0].length);
+const w = [...s.matchAll(/[\p{L}][\p{L}\p{N}]*(?: [\p{L}][\p{L}\p{N}]*)*/gu)].map(m => typed(N, m.index, m.index + m[0].length)).filter(x => x.length > 1); return w.join(' ').slice(0, 120);
+}
+
+function read(text, o, prev) {
+const N = norm(text), t = N.t; if (!t || t.length > 300) return null;
+if (prev) return answer(N, o, prev);
+const wm = WHY.exec(t), head = wm ? t.slice(0, wm.index) + ' ' + (rx(WANT + ' .*').exec(t.slice(wm.index)) || [''])[0] : t;   
+const K = kindOf(head); if (!K || isQ(head)) return null;
+const K0 = kindOf(t), want = rx(WANT).test(head) || /^نسيت|^i forgot/.test(head) || (K.k === 'expense' && rx('دفعت|صرفت|paid|spent').test(head));
+const r = pick(N, K.k, o), has = r.from || r.to || r.h || r.amount || r.at || r.n || r.dest || r.ask.length;
+if (!want) {   
+if (t.slice(0, K.i).trim().split(' ').some(w => w && !FILL.test(w)) || !(K.k === 'leave' || K.k === 'trip' || K.k === 'remote' ? r.from || r.to || r.ask.length : K.k === 'permit' || K.k === 'overtime' ? r.h || r.from : r.amount || r.from)) return null;
+const rest = blank(r.rest.t, r.rest.used.concat([K0])).replace(/[|\-]+/g, ' ').trim().split(/ +/).filter(Boolean);
+if (K.k !== 'expense' && rest.some(w => !FILL.test(w))) return null;
+}
+if (r.sums > 2) return null;   
+return done(N, K.k, r, K0, o, !!has);
+}
+
+function answer(N, o, prev) {
+if (N.t.split(' ').length > 8 || isQ(N.t) || kindOf(N.t)) return null;
+const r = pick(N, prev.k, o), p = prev.r;
+if (prev.k === 'advance' && r.amount && p.amount && !r.inst && r.amount <= 24 && !p.inst) { r.inst = r.amount; r.amount = p.amount; }
+if (r.wd && !r.to && p.from && !p.to && p.open) while (r.from < p.from) r.from = add(r.from, 7);
+if (r.from && !r.to && p.from && !p.to && p.open && r.from >= p.from) { r.to = r.from; r.from = p.from; }
+if (!(r.from || r.to || r.h || r.amount || r.inst || r.at || r.n || r.dest || r.why)) return null;
+const m = {}; for (const x of ['from', 'to', 'n', 'h', 't1', 't2', 'at', 'v', 'sure', 'part', 'amount', 'inst', 'dest', 'far', 'why']) m[x] = r[x] || p[x];
+if (r.from && !r.to) m.to = p.n || (p.from && p.to) ? add(r.from, (p.n || diff(p.from, p.to) + 1) - 1) : '';
+if (!r.from && r.n && p.from) m.to = add(p.from, r.n - 1);
+m.ask = r.ask.slice(); if (m.from && m.to && m.to < m.from && !m.ask.some(x => x.c === 'order')) m.ask.push({ c: 'order', a: m.from, b: m.to });
+m.open = !!(m.from && !m.to && (r.from ? r.open : p.open)); m.rest = { t: '', used: [] };
+return done(N, prev.k, m, null, o, true, prev);
+}
+function done(N, k, r, K, o, has, prev) {
+const t = N.t, f = {}, got = [], miss = [], put = (n, v) => { if (v !== '' && v != null) f[n] = v; }, see = (c, v) => got.push([c, v]);
+let sub = prev ? prev.sub : '';
+const span2 = (a, b, solo) => { if (r.from) { put(a, r.from); see('from', r.from); } else miss.push('from'); const to = r.to || (r.from && !r.open && solo ? r.from : ''); if (to) { put(b, to); if (to !== r.from) see('to', to); if (r.from && to >= r.from) see('days', diff(r.from, to) + 1); } else { if (r.from) miss.push('to'); if (r.n) see('days', r.n); } };
+if (k === 'leave') {
+if (!prev) { const s = SUBS.find(([, x]) => rx(x).test(t)); sub = s ? s[0] : ''; }
+if (r.far && (!sub || sub === 'annual')) sub = 'annual_out'; if (sub) { put('sub', sub); see('sub', sub); } else miss.push('sub');
+span2('from', 'to', true); if (sub === 'annual_out') { if (r.dest) { put('dest', r.dest); see('dest', r.dest); } else miss.push('dest'); } if (r.why) { put('note', r.why); see('why', r.why); }
+} else if (k === 'permit') {
+const d = r.from; if (d) { put('from', d); see('day', d); } else miss.push('day');
+if (r.h) { if (r.h > 4 || r.h < 0.5) r.ask.push({ c: 'permit', n: r.h }); else { put('hours', r.h); see('hours', r.h); } } else miss.push('hours');
+const tm = r.t1 ? [r.t1, r.t2] : r.at ? [r.at] : null; if (tm) see('time', tm); else if (r.part) see('part', r.part);
+f.when = tm || (r.part ? [r.part] : null); if (r.why) { put('note', r.why); see('why', r.why); }
+} else if (k === 'punch') {
+const d = r.from; if (d) { put('pday', d); see('day', d); } else miss.push('day');
+const out = rx('(?:ال)?(?:انصراف|انصرافي|خروج|خروجي|طلعه)|out').test(t) || (prev && prev.out), inn = rx('(?:ال)?(?:دخول|حضور|حضوري|دخولي)|in').test(t); r.out = !!out;
+if (r.at && (r.sure || (!out && r.v >= 300 && r.v < 720))) { put(out ? 'pout' : 'pin', r.at); see(out ? 'pout' : 'pin', r.at); } else miss.push(out && !inn ? 'pout' : inn && !out ? 'pin' : 'ptime'); if (r.why) { put('note', r.why); see('why', r.why); }
+} else if (k === 'advance') {
+if (r.amount) { put('amount', r.amount); see('amount', r.amount); } else miss.push('amount');
+if (r.inst) { if (r.inst > 24 || r.inst < 1 || r.inst % 1) r.ask.push({ c: 'inst', n: r.inst }); else { put('inst', r.inst); see('inst', r.inst); } } else miss.push('inst'); if (r.why) { put('note', r.why); see('why', r.why); }
+} else if (k === 'expense') {
+if (r.amount) { put('amount', r.amount); see('amount', r.amount); } else miss.push('amount'); const lo = K ? leftOver(N, r, K) : (prev && prev.f.note) || '', y = /^(?:تنصرف|ترجع|تصرف|يرجع|تتعوض)/.test(norm(r.why).t) ? '' : r.why, w = lo && (lo.split(' ').length <= 5 || !y) ? lo.split(' ').slice(0, 8).join(' ') : y || ''; if (w) { put('note', w); see('what', w); f.cat = w; } else miss.push('what');
+} else if (k === 'trip') {
+if (r.dest) { put('tdest', r.dest); see('dest', r.dest); } else miss.push('dest'); if (r.far) f.tabroad = true; span2('trfrom', 'trto', true); if (r.why) { put('tpurp', r.why); see('aim', r.why); } else miss.push('aim');
+} else if (k === 'overtime') {
+if (r.from) { put('otday', r.from); see('day', r.from); } else miss.push('day'); if (r.h) { if (r.h > 12) r.ask.push({ c: 'ot', n: r.h }); else { put('othours', r.h); see('hours', r.h); } } else miss.push('hours'); if (r.why) { put('otwhy', r.why); see('why', r.why); } else miss.push('why');
+} else if (k === 'remote') {
+span2('rmfrom', 'rmto', true); if (rx('من (?:البيت|المنزل)|from home').test(t)) f.home = true; if (r.why) { put('rmwhy', r.why); see('why', r.why); } else miss.push('why');
+} else if (k === 'visa') {
+if (r.from) { put('tfrom', r.from); see('from', r.from); } else miss.push('from'); if (r.to) { put('tto', r.to); see('to', r.to); } else miss.push('to'); if (rx('متعدده|multiple').test(t)) put('vtype', 'multiple');
+}
+
+r.ask.forEach(x => { if (x.c === 'two' && x.i != null && !prev) x.opts = [x.a, x.b].map(d => [d, (N.s.slice(0, N.map[x.i]) + ' ' + d + ' ' + N.s.slice((N.map[x.e - 1] || 0) + 1)).replace(/\s+/g, ' ').trim()]); });
+return { k, sub, f, got, miss, ask: r.ask, has, r, out: r.out };
+}
+
+function cmd(text) {
+const N = norm(text), t = N.t; if (!t || t.length > 200) return null; const p = '(?:(?:ابي|ابغي|ابغا|ودي|ممكن|لو سمحت|اريد|please|رشيد|يا رشيد) )*(?:منك |انك |تكفي )?';
+const Q = rx('كم|كيف|كيفيه|طريقه|وش|ايش|شو|متي|هل|ليش|لماذا|مين|وين|اين|how|what|when|why|who|where|does|is|are'); if (Q.test(t)) return null;
+const job = s => { const m = /(?:^| )(?:علي |ل|في |حق |for (?:the )?|of (?:the )?)?(?:ال)?(?:وظيفه|وظيفتنا|شاغر|منصب|لوظيفه|للوظيفه|opening|position|job)(?: (?:ال)?(?:شاغره))? ?(.*)$/.exec(s); let i, e = s.length;
+if (m && m[1]) i = m.index + m[0].length - m[1].length; else { const x = /(?:^| )(?:for|علي) (?:the |an? )?(.+?)(?: (?:job|position|opening))?$/.exec(s); if (!x || /^(?:ال|هذه ال)?(?:وظيفه|وظيفتنا|شاغر|منصب|job|position|opening)$/.test(x[1])) return ''; i = x.index + x[0].indexOf(x[1]); e = i + x[1].length; }
+return typed(N, i, e).replace(/[\s؟?.،,]+$/, ''); };
+if (new RegExp('^' + p + '(?:ا?فرز|افرزلي|فرزلي|صنف|رتب|حلل|sort|screen|rank|triage)(?: لي)? (?:the )?(?:كل )?(?:ال)?(?:متقدمين|مرشحين|سير|السير الذاتيه|applicants|candidates|cvs|resumes)(?: |$)').test(t)) return { c: 'sort', job: job(t) };
+if (new RegExp('^' + p + '(?:رتب|رتبلي|جدول|جدوللي|نسق|حدد|جهز|schedule|arrange|plan|set up|organi[sz]e)(?: لي)? (?:the )?(?:مواعيد |جدول )?(?:ال)?(?:مقابلات|مقابله|interviews?)(?: |$)').test(t)) return { c: 'meet', job: job(t) };
+if (new RegExp('^' + p + '(?:راجع|راجعلي|دقق|افحص|شيك|شيك علي|review|check|audit)(?: لي)? (?:علي )?(?:the |this month s |this month )?(?:مسير(?: الرواتب| رواتب)?|(?:ال)?رواتب|المسير|payroll)(?: (?:هذا الشهر|هالشهر|الشهر|هذا|لهذا الشهر|this month|for this month|حق هالشهر))?$').test(t)) return { c: 'pay' };
+return null;
+}
+
+const RANK = { secondary: 1, diploma: 2, bachelor: 3, master: 4, phd: 5 };
+const mustOf = q => { q = q || {}; return (q.must || []).filter(Boolean).length + (+q.years > 0 ? 1 : 0) + (q.edu ? 1 : 0) + (q.langs || []).length + (q.certs || []).length; };
+
+function group(c, q) {
+const m = c.m; if (c.err || !c.cv) return { g: 'look', ok: [], no: [], why: c.cv ? 'unread' : 'nocv' }; if (!m || c.fresh === false) return { g: 'todo', ok: [], no: [] };
+const ok = (m.matched || []).map(x => ({ k: 'must', t: x.term, ev: x.evidence })), no = (m.missing || []).map(x => ({ k: 'must', t: x }));
+if (+q.years > 0) (+m.years >= +q.years ? ok : no).push({ k: 'years', has: +m.years || 0, need: +q.years });
+if (q.edu) ((RANK[m.edu] || 0) >= RANK[q.edu] ? ok : no).push({ k: 'edu', has: m.edu || '', need: q.edu });
+(q.langs || []).forEach(l => ((m.langs || []).includes(l) ? ok : no).push({ k: 'lang', t: l })); (q.certs || []).forEach(l => ((m.certs || []).includes(l) ? ok : no).push({ k: 'cert', t: l }));
+return { g: !no.length ? 'fit' : no.length === 1 ? 'look' : 'not', ok, no, nice: (m.nice_matched || []).map(x => x.term) };
+}
+
+
+
+function slots(ds, o) {
+const out = [], why = {}, no = (k, d) => { (why[k] = why[k] || []).push(d); }, step = 5;
+for (const x of ds || []) {
+if (out.length >= o.n) break; if (!o.wd.includes(x.dow)) { no('day', x.d); continue; }
+const off = x.emps.find(e => e.off); if (off) { no(off.off, x.d); continue; }
+let a = o.from, z = o.to; x.emps.forEach(e => { if (e.f != null) { a = Math.max(a, e.f); z = Math.min(z, e.t); } });
+if (o.now && o.now.d === x.d) a = Math.max(a, o.now.m + 120);   
+a = Math.ceil(a / step) * step; const bz = x.emps.flatMap(e => (e.busy || []).map(b => [b[0], b[1], b[2] === 'interview' ? o.gap : 0])).concat((x.room || []).map(b => [b[0], b[1], 0])); let got = 0;
+for (let t = a; t + o.mins <= z && out.length < o.n;) {
+const hit = bz.filter(b => t < b[1] + b[2] && t + o.mins + b[2] > b[0]); if (hit.length) { t = Math.ceil(Math.max(...hit.map(b => b[1] + b[2])) / step) * step; continue; }
+out.push({ d: x.d, m: t }); got++; t += o.mins + o.gap;
+}
+if (!got) no('busy', x.d);
+}
+return { slots: out, why };
+}
+
+function clash(ds, d, m, mins) {
+const x = (ds || []).find(y => y.d === d); if (!x) return 'range'; const off = x.emps.find(e => e.off); if (off) return off.off;
+if (x.emps.some(e => e.f != null && (m < e.f || m + mins > e.t))) return 'shift';
+const b = x.emps.flatMap(e => e.busy || []).concat(x.room || []).find(y => y[0] < m + mins && y[1] > m); return b ? b[2] : '';
+}
+return { read, cmd, group, mustOf, slots, clash, hm, norm, days };
+})();
+if (typeof module !== 'undefined') module.exports = DOP;
+
+'use strict';
 const asXL = xlS;
 let AS_EN = false;   
 const aEn = () => AS_EN || LANG === 'en';
@@ -10714,11 +11177,18 @@ const aW = (ar, en) => (aEn() ? asXL(ar) || en : ar);
 const aT = p => (Array.isArray(p) ? (aEn() ? asXL(p[0]) || p[1] || p[0] : p[0] || p[1]) : (p || ''));
 let AS = { ix: null, key: '', log: [], ctx: null };   
 const asCard = (o) => o;   
+function asFill(D, r) {
+const f = Object.assign({}, r.f), note = [f.note, f.when && aW('الوقت', 'Time') + ': ' + f.when.join(' - ')].filter(Boolean).join(aEn() ? '. ' : '، '), v = n => D.querySelector(`[name="${n}"]`); delete f.when; delete f.sub; delete f.note; if (note) f.note = note;
+if (r.k === 'expense' && f.cat) { const k = DOP.norm(f.cat).t.split(' '), o = [...v('ecat').options].find(x => x.value && DOP.norm(x.value).t.split(' ').some(w => w.length > 2 && k.includes(w))); if (o) f.ecat = o.value; } delete f.cat; if (f.home) f.rmplace = aW('المنزل', 'Home'); delete f.home;
+const E = { leave: { from: 'from', to: 'to' }, permit: { day: 'from', hours: 'hours' }, punch: { day: 'pday' }, trip: { from: 'trfrom', to: 'trto' }, remote: { from: 'rmfrom', to: 'rmto' }, overtime: { day: 'otday', hours: 'othours' }, visa: { from: 'tfrom', to: 'tto' } }[r.k] || {}; r.miss.forEach(c => { if (E[c] && !(E[c] in f)) f[E[c]] = ''; });
+Object.entries(f).forEach(([n, x]) => { const el = v(n); if (!el) return; if (el.type === 'checkbox') el.checked = !!x; else if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(x))) return; else el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+const b = D.querySelector('.db'); if (b) b.insertAdjacentHTML('afterbegin', `<div class="note small" id="asfill" data-nt role="status">${esc(aW('عبّأ رشيد النموذج مما كتبته. راجعه ثم اضغط إرسال.', 'Rasheed filled in the form from what you wrote. Review it, then press Send.'))}</div>`);
+}
 let AS_HRD = null;   
 const asE = () => ({ app: true, W: aW, T: aT, F: aF, M: v => moneyN(v), SAR: v => '\u2066\u20C1 ' + Number(v).toLocaleString('en') + '\u2069', day: today() });
 function asSuggestions() {
 const s = [], nav = h => navItems().some(i => i.h && i.h.split('?')[0] === h);
-if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('كم صافي راتبي؟', 'What is my net pay?'), aW('أبي أطلب إجازة', 'I want to request leave'), aW('وين وصل طلبي؟', 'Where is my request?'));
+if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('كم صافي راتبي؟', 'What is my net pay?'), aW('أبي أطلب إجازة', 'I want to request leave'), ...(XL ? [] : [aW('أبي استئذان ساعتين بكرة', 'I need permission for 2 hours tomorrow')]), aW('وين وصل طلبي؟', 'Where is my request?'));
 if (nav('#/approvals') && (has('manager') || S.hasTeam || NAVC.approvals)) s.push(aW('الطلبات بانتظار اعتمادي', 'Requests waiting for my approval'));
 if (isHR()) s.push(aW('مين غايب اليوم؟', 'Who is absent today?'), aW('وش الإقامات والعقود اللي تنتهي؟', 'Which iqamas and contracts are ending?'), aW('كم نسبة التوطين؟', 'What is our Saudization?'), aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'));
 if (can('je')) s.push(aW('اسوي قيد يومية', 'Make a journal entry'), aW('كيف أقفل الشهر', 'How do I close the month?'));
@@ -10737,16 +11207,18 @@ const a = m.a;
 return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot"${a.en ? ' dir="ltr"' : ''}>${a.und ? AE.headHtml(a, asE(), esc) : a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
     ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
+    ${a.tail ? `<p class="small">${esc(a.tail)}</p>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
     ${AE.lawHtml(a.lawx, asE(), esc)}
     ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
-    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => `<button type="button" class="chip" data-q="${esc(r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
+    ${a.opts && a.opts.length ? `<div class="asr">${a.opts.map(r => r.href ? `<a class="chip" href="${esc(r.href)}" data-go>${esc(r.t)}</a>` : `<button type="button" class="chip" data-q="${esc(r.say || r.t || r)}"${r.id ? ` data-t="${esc(r.id)}"` : ''}>${esc(r.t || r)}</button>`).join('')}</div>` : ''}
     ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}${AE.tailHtml(a, asE(), esc)}</div></div>`;
 }
 async function asDo(act, d) {
-const [kind, a, b, c] = act.split(':');
+let [kind, a, b, c] = act.split(':'); const pr = kind === 'prep' ? (AS.forms || [])[+a] : null;
 d.close();
+if (pr) { kind = 'req'; a = pr.k; b = pr.sub; AS.prep = null; }
 if (kind === 'req') {
 if (location.hash !== '#/requests') location.hash = '#/requests';
 for (let i = 0; i < 40 && !$('#page #nr'); i++) await new Promise(r => setTimeout(r, 100));
@@ -10755,6 +11227,7 @@ for (let i = 0; i < 30 && !$('#dlg[open] #rk'); i++) await new Promise(r => setT
 const rk = $('#dlg[open] #rk'); if (!rk) return;
 if ([...rk.options].some(o => o.value === a)) { rk.value = a; rk.dispatchEvent(new Event('change', { bubbles: true })); }
 const sub = $('#dlg[open] select[name=sub]'); if (b && sub && [...sub.options].some(o => o.value === b)) { sub.value = b; sub.dispatchEvent(new Event('change', { bubbles: true })); }
+if (pr) asFill($('#dlg'), pr);
 } else if (kind === 'go') { location.hash = a;
 } else if (kind === 'click') {
 const route = a, sel = b;
@@ -11201,12 +11674,13 @@ const T = s => lang === 'en' ? trTo(s) : s, en = lang === 'en', name = (en && c.
 const hi = `${T('السلام عليكم')} ${name}${en ? ',' : '،'}\n`, bye = `\n\n${T('مع التحية')}\n${T('الموارد البشرية')} · ${co}`, day = v => new Date(v).toLocaleDateString(loc, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 if (k === 'interview') {
 const ty = c.interview_type, label = T({ onsite: 'مقابلة شخصية', remote: 'مقابلة عن بعد', phone: 'مقابلة هاتفية' }[ty] || 'مقابلة'), dt = c.interview_at ? new Date(c.interview_at) : null, L = [];
-L.push(dt ? `${T('الموعد')}: ${day(dt)} ${T('الساعة')} ${dt.toLocaleTimeString(en ? 'en-GB' : 'ar-SA', { hour: '2-digit', minute: '2-digit' })}` : T('سنؤكد لك موعد المقابلة قريبا.'));
+if (!dt && x && x.link) L.push(`${T('اختر الموعد المناسب لك من هذا الرابط')}:\n${x.link}`);   
+else L.push(dt ? `${T('الموعد')}: ${day(dt)} ${T('الساعة')} ${dt.toLocaleTimeString(en ? 'en-GB' : 'ar-SA', { hour: '2-digit', minute: '2-digit' })}` : T('سنؤكد لك موعد المقابلة قريبا.'));
 if (ty === 'onsite') { L.push(c.interview_place ? `${T('المكان')}: ${c.interview_place}` : T('سنرسل لك عنوان المقابلة.'), T('نرجو إحضار الهوية ونسخة من السيرة الذاتية.')); }
 else if (ty === 'remote') { L.push(c.interview_link ? `${T('رابط المقابلة')}: ${c.interview_link}` : T('سنرسل لك رابط المقابلة.'), T('نرجو الدخول قبل الموعد بخمس دقائق والتأكد من الكاميرا والصوت.')); }
 else if (ty === 'phone') { L.push(`${T('سنتصل بك على الرقم')}: ${c.phone || ''}`, T('نرجو أن تكون في مكان هادئ وقت المكالمة.')); }
 else { if (c.interview_link) L.push(`${T('رابط المقابلة')}: ${c.interview_link}`); if (c.interview_place) L.push(`${T('المكان')}: ${c.interview_place}`); }
-return { s: `${T('دعوة')} ${label} · ${job} · ${co}`, b: `${hi}${T('يسرّنا دعوتك إلى')} ${label} ${T('لوظيفة')} «${job}» ${T('في')} ${co}.\n${L.join('\n')}\n${T('نرجو تأكيد حضورك بالرد على هذه الرسالة.')}${bye}` };
+return { s: `${T('دعوة')} ${label} · ${job} · ${co}`, b: `${hi}${T('يسرّنا دعوتك إلى')} ${label} ${T('لوظيفة')} «${job}» ${T('في')} ${co}.\n${L.join('\n')}\n${!dt && x && x.link ? T('الرابط خاص بك، فلا ترسله إلى غيرك.') : T('نرجو تأكيد حضورك بالرد على هذه الرسالة.')}${bye}` };
 }
 if (k === 'offer') { const L = [x.salary ? `${T('الراتب الشهري')}: ${money(x.salary)}` : '', x.start ? `${T('تاريخ المباشرة')}: ${day(x.start)}` : '', x.until ? `${T('نرجو الرد قبل')}: ${day(x.until)}` : ''].filter(Boolean);
 return { s: `${T('عرض وظيفي')} · ${job} · ${co}`, b: `${hi}${T('يسرّنا أن نقدم لك عرضا وظيفيا لوظيفة')} «${job}» ${T('في')} ${co}.${L.length ? '\n' + L.join('\n') : ''}\n${T('يخضع العرض لاستكمال المتطلبات وتوقيع العقد. نرجو إبلاغنا بقرارك بالرد على هذه الرسالة.')}${bye}` }; }
@@ -11214,8 +11688,8 @@ if (k === 'docs') return { s: `${T('طلب مستندات')} · ${job} · ${co}`
 if (k === 'regret') return { s: `${T('بشأن طلبك لوظيفة')} ${job} · ${co}`, b: `${hi}${T('نشكرك على اهتمامك بوظيفة')} «${job}» ${T('في')} ${co}. ${T('بعد دراسة الطلبات قررنا عدم المضي في طلبك حاليا، ونتمنى لك التوفيق.')}${bye}` };
 return { s: `${job} · ${co}`, b: `${hi}\n${bye}` };
 }
-function candidateMessage(c, o) {
-const def = c.stage === 'offer' ? 'offer' : c.stage === 'rejected' ? 'regret' : c.stage === 'interview' || c.interview_at ? 'interview' : c.stage === 'screening' ? 'docs' : 'general', wa = waPhone(c.phone);
+function candidateMessage(c, o, x) {
+const link = (x && x.link) || '', def = link ? 'interview' : c.stage === 'offer' ? 'offer' : c.stage === 'rejected' ? 'regret' : c.stage === 'interview' || c.interview_at ? 'interview' : c.stage === 'screening' ? 'docs' : 'general', wa = waPhone(c.phone);
 const m = modal(tr('مراسلة المرشح') + ' · ' + uT(c.full_name), `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
     <div class="fg">${field('نوع الرسالة', `<select id="cmk">${Object.keys(CAND_MSG).map(k => opt(k, tr(CAND_MSG[k]), def)).join('')}</select>`)}${field('لغة الرسالة', `<select id="cml">${opt('ar', 'العربية', LANG)}${opt('en', 'English', LANG)}</select>`)}
       <div class="wide fg" id="cmo" style="margin:0">${field('الراتب المعروض', '<input id="cms" type="number" min="0" step="0.01">')}${field('تاريخ المباشرة', '<input id="cmd" type="date">')}${field('آخر موعد للرد', '<input id="cmu" type="date">')}</div>
@@ -11225,8 +11699,8 @@ const links = () => { const s = $('#cmt', m).value, b = $('#ivm', m).value, q = 
 $('#cww', m).href = 'https://wa.me/' + wa + '?text=' + q(b); $('#cww', m).hidden = !wa;
 $('#cmg', m).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(s)}&body=${q(b)}`; $('#cmo365', m).href = `https://outlook.office.com/mail/deeplink/compose?to=${q(to)}&subject=${q(s)}&body=${q(b)}`; $('#cma', m).href = `mailto:${q(to)}?subject=${q(s)}&body=${q(b)}`;
 ['#cmg', '#cmo365', '#cma'].forEach(x => $(x, m).hidden = !to); };
-const fill = () => { const k = $('#cmk', m).value, t = candidateText(c, o, k, $('#cml', m).value, { salary: +$('#cms', m).value || 0, start: $('#cmd', m).value, until: $('#cmu', m).value }); $('#cmo', m).hidden = k !== 'offer'; $('#cmt', m).value = t.s; $('#ivm', m).value = t.b;
-const miss = []; if (!wa) miss.push(tr('لا يوجد رقم جوال صالح للمرشح')); if (!c.email) miss.push(tr('لا يوجد بريد للمرشح')); if (k === 'interview' && !c.interview_at) miss.push(tr('لم يُحدد موعد المقابلة')); if (k === 'interview' && !c.interview_type) miss.push(tr('لم يُحدد نوع المقابلة')); if (k === 'interview' && c.interview_type === 'remote' && !c.interview_link) miss.push(tr('لا يوجد رابط للمقابلة')); if (k === 'interview' && c.interview_type === 'onsite' && !c.interview_place) miss.push(tr('لا يوجد مكان للمقابلة'));
+const fill = () => { const k = $('#cmk', m).value, t = candidateText(c, o, k, $('#cml', m).value, { salary: +$('#cms', m).value || 0, start: $('#cmd', m).value, until: $('#cmu', m).value, link }); $('#cmo', m).hidden = k !== 'offer'; $('#cmt', m).value = t.s; $('#ivm', m).value = t.b;
+const miss = []; if (!wa) miss.push(tr('لا يوجد رقم جوال صالح للمرشح')); if (!c.email) miss.push(tr('لا يوجد بريد للمرشح')); if (k === 'interview' && !c.interview_at && !link) miss.push(tr('لم يُحدد موعد المقابلة')); if (k === 'interview' && !c.interview_type) miss.push(tr('لم يُحدد نوع المقابلة')); if (k === 'interview' && c.interview_type === 'remote' && !c.interview_link) miss.push(tr('لا يوجد رابط للمقابلة')); if (k === 'interview' && c.interview_type === 'onsite' && !c.interview_place) miss.push(tr('لا يوجد مكان للمقابلة'));
 $('#cmn', m).innerHTML = miss.length ? `<div class="note warn small">${miss.map(esc).join(' · ')}</div>` : ''; links(); };
 ['#cmk', '#cml', '#cms', '#cmd', '#cmu'].forEach(x => $(x, m).addEventListener('change', fill)); $('#cmt', m).oninput = links; $('#ivm', m).oninput = links; fill();
 $('#ivc', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#ivm', m).value); toast(tr('نُسخ')); };
@@ -11463,7 +11937,6 @@ $$('[data-tod]', box).forEach(b => b.onclick = async () => { try { await db.rpc(
 }
 VIEWS['#/salaryreview'] = lazyView('s_hr3', '#/salaryreview');
 VIEWS['#/ninebox'] = lazyView('s_hr3', '#/ninebox');
-VIEWS['#/careerpaths'] = lazyView('s_hr3', '#/careerpaths');
 VIEWS['#/courses'] = lazyView('s_hr3', '#/courses');
 VIEWS['#/leaveprov'] = lazyView('s_hr3', '#/leaveprov');
 VIEWS['#/otbudget'] = lazyView('s_hr3', '#/otbudget');
@@ -11951,6 +12424,9 @@ if (n >= top) { top = n; best = txt; } }
 return best;
 }
 async function demoStart() {
+
+const ql = new URLSearchParams(location.search).get('lang');
+if (ql && (ql === 'ar' || ql === 'en' || XLS[ql]) && ql !== (XL || LANG)) { XL = XLS[ql] ? ql : ''; LANG = ql === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); }
 const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
 bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('اطلب تجربة'))}</a>`;
 document.body.prepend(bar);
@@ -11967,7 +12443,7 @@ if (m !== 'GET' || !t[2]) continue;
 let rows; try { rows = JSON.parse(txt); } catch (e) { continue; }
 if (!Array.isArray(rows)) continue;
 const have = DM.rows.get(t[2]) || new Map();
-rows.forEach(r => { const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
+rows.forEach(r => { if (r) { learnName(r.name, r.name_en); learnName(r.full_name, r.full_name_en); } const k = r && r.id != null ? String(r.id) : JSON.stringify(r); have.set(k, Object.assign(have.get(k) || {}, r)); });
 DM.rows.set(t[2], have);
 }
 S.session = { access_token: 'demo', refresh_token: 'demo', expires_at: Date.now() + 365 * 864e5, user: d.user }; S.cid = d.cid;
@@ -15790,7 +16266,7 @@ VIEWS['#/content'] = lazyView('v_mkt55', '#/content');
 
 
 
-const FP_ROUTES = { payroll: ['pay'], payslipmail: ['pay'], offcycle: ['pay'], retro: ['pay'], payvar: ['pay'], eos: ['pay'], eosprov: ['pay'], eosliab: ['pay'], leaveprov: ['pay'], leaveadv: ['pay'], housingadv: ['pay'], inkind: ['pay'],
+const FP_ROUTES = { payroll: ['pay'], payslipmail: ['pay'], offcycle: ['pay'], retro: ['pay'], payhelp: ['pay'], payvar: ['pay'], eos: ['pay'], eosprov: ['pay'], eosliab: ['pay'], leaveprov: ['pay'], leaveadv: ['pay'], housingadv: ['pay'], inkind: ['pay'],
 dailypay: ['pay'], salaryreview: ['pay'], merit: ['pay'], paybudget: ['pay'], payequity: ['pay'], paymarket: ['pay'], profwage: ['pay'], empcost: ['pay'], abroad: ['pay'], offers: ['pay'], nitaqat: ['pay'], gosirecon: ['id', 'pay'] };
 const fpRouteKinds = (key, fp) => !fp ? [] : (FP_ROUTES[String(key || '').replace(/^#\//, '')] || []).filter(k => fp[k]);
 
@@ -16770,6 +17246,54 @@ const grid = $('.grid', page); if (grid) grid.insertAdjacentElement('afterend', 
 
 VIEWS['#/mywork'] = lazyView('v_deptwork', '#/mywork');
 VIEWS['#/deptwork'] = lazyView('v_deptwork', '#/deptwork');
+
+'use strict';
+
+
+const CRP = (() => {
+
+const ranks = grades => { const g = (grades || []).slice().sort((a, b) => (+a.min_basic || 0) - (+b.min_basic || 0) || String(a.code).localeCompare(String(b.code))), out = {}; let r = -1, last = null;
+for (const x of g) { const m = +x.min_basic || 0; if (last === null || m !== last) { r++; last = m; } out[x.id] = r; } return out; };
+const pair = (a, b) => a + '>' + b;
+function propose(jds, grades, paths, key, months) {
+const rk = ranks(grades), by = {}, have = new Set((paths || []).map(p => pair(p.from_jd, p.to_jd))), out = [], rank = j => j.grade_id != null && rk[j.grade_id] != null ? rk[j.grade_id] : null;
+for (const j of jds) { const k = key(j.title).trim(); by[k] = by[k] === undefined ? j : null; }   
+const add = (a, b, why) => { if (a.id === b.id || have.has(pair(a.id, b.id)) || have.has(pair(b.id, a.id))) return; have.add(pair(a.id, b.id)); out.push({ from_jd: a.id, to_jd: b.id, min_months: months, note: '', why }); };
+const depts = {}; for (const j of jds) if (j.department_id && rank(j) !== null) (depts[j.department_id] = depts[j.department_id] || []).push(j);
+for (const j of jds) {
+const up = j.reports_to ? by[key(j.reports_to).trim()] : null, a = rank(j);
+if (up && up.id !== j.id && !(a !== null && rank(up) !== null && rank(up) < a)) { add(j, up, 'reports'); continue; }
+if (a === null || !j.department_id) continue;
+const above = depts[j.department_id].filter(x => rank(x) > a), next = Math.min(...above.map(rank));
+above.filter(x => rank(x) === next).slice(0, 3).forEach(x => add(j, x, 'grade'));
+}
+return out;
+}
+
+function checks(s) {
+const out = [{ k: 'months', ok: s.months >= s.need, have: s.months, need: s.need }];
+(s.comps || []).forEach(c => out.push({ k: 'comp', ok: (c.level || 0) >= c.need, have: c.level || 0, need: c.need, name: c.name, courses: c.courses || [], trainings: c.trainings || [] }));
+if (s.lic) out.push({ k: 'lic', ok: !!s.lic_ok, name: s.lic });
+return out;
+}
+const left = s => checks(s).filter(c => !c.ok).length;
+
+const only = (o, today) => !!(o.internal && o.internal_only_until && o.internal_only_until >= today);
+const forStaff = (o, today) => !!(o.internal && o.status === 'open' && (!o.internal_until || o.internal_until >= today));
+
+function daysBad(f) {
+if (!f.internal) return null;
+if (f.only && !f.pub) return 'only_no_pub';
+if (f.only && f.until && f.until < f.only) return 'until_first';
+return null;
+}
+return { ranks, propose, checks, left, only, forStaff, daysBad };
+})();
+if (typeof module !== 'undefined') module.exports = CRP;
+
+VIEWS['#/jobsin'] = lazyView('v_career', '#/jobsin');
+VIEWS['#/careerpaths'] = lazyView('v_career', '#/careerpaths');
+VIEWS['#/mypath'] = lazyView('v_career', '#/mypath');
 
 'use strict';
 
@@ -18719,7 +19243,7 @@ function payxNav(it, who) {
 const push = (...xs) => xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });
 const pr = has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay');
 if (who === 'emp') { push({ h: '#/myleave', t: 'خطتي ورصيدي' }); return; }   
-if (pr || payPrep()) push({ h: '#/offcycle', t: 'مسيرات خارج الدورة' }, { h: '#/retro', t: 'الأثر الرجعي للرواتب' }, { h: '#/payvar', t: 'فروقات المسير' });
+if (pr || payPrep()) push({ h: '#/offcycle', t: 'مسيرات خارج الدورة' }, { h: '#/retro', t: 'الأثر الرجعي للرواتب' }, { h: '#/payhelp', t: 'مساعد المسير' }, { h: '#/payvar', t: 'فروقات المسير' });
 if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/eosliab', t: 'التزام نهاية الخدمة' }, { h: '#/dues', t: 'مستحقات نهاية الخدمة' }, { h: '#/loans', t: 'السلف والقروض' }, { h: '#/estabs', t: 'منشآت مدد' });
 if (pr) push({ h: '#/paybudget', t: 'ميزانية الرواتب' }, { h: '#/paymarket', t: 'الأجور مقارنة بالسوق' }, { h: '#/gosirecon', t: 'مطابقة فاتورة التأمينات' }, { h: '#/housingadv', t: 'بدل السكن المقدم' });
 if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/costsplit', t: 'توزيع تكلفة الموظفين' }, ...(navNiche('#/abroad') ? [{ h: '#/abroad', t: 'رواتب خارج المملكة' }] : []));
@@ -18925,7 +19449,8 @@ if (typeof module !== 'undefined') module.exports = HNA;
 function hrnaNav(it, who) {
 const push = (...xs) => xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });
 const p = k => !!(S.perms && S.perms.has(k));
-if (who === 'emp') { if (S.emp && (((S.company || {}).referral_cfg) || {}).on) push({ h: '#/refer', t: 'رشّح معارفك' }); return; }
+if (who === 'emp') { if (S.emp && NAVC.jin) push({ h: '#/jobsin', t: 'الوظائف الداخلية', pill: NAVC.jnew });   
+if (S.emp && (((S.company || {}).referral_cfg) || {}).on) push({ h: '#/refer', t: 'رشّح معارفك' }); return; }
 if (who === 'del') {
 if (p('hr_att')) push({ h: '#/attreport', t: 'تقرير الحضور الشهري' }, { h: '#/leavebal', t: 'أرصدة الإجازات في تاريخ' });
 if (p('hr_pay')) push({ h: '#/wpsindex', t: 'مؤشر حماية الأجور' }, { h: '#/inkind', t: 'السكن العيني والتأمينات' });
@@ -18938,6 +19463,13 @@ if (!isHR()) { if (has('finance')) push({ h: '#/wpsindex', t: 'مؤشر حماي
 push({ h: '#/orgplan', t: 'نسخ الهيكل وإعادة الهيكلة' }, { h: '#/attreport', t: 'تقرير الحضور الشهري' }, { h: '#/leavebal', t: 'أرصدة الإجازات في تاريخ' },
 { h: '#/wpsindex', t: 'مؤشر حماية الأجور' }, { h: '#/inkind', t: 'السكن العيني والتأمينات' }, { h: '#/referrals', t: 'ترشيحات الموظفين' },
 { h: '#/onbprogress', t: 'تقدم التهيئة' }, { h: '#/perfcycle', t: 'دورة الأداء خطوة بخطوة' });
+}
+
+async function jobsInNotifs(add, safe) {
+if (!S.emp) return;
+const n = await safe(db.rpc('internal_jobs_count', { p_company: S.cid })), on = !!(n && (+n.open || +n.mine)), fresh = n ? +n.fresh || 0 : 0;
+if (on !== !!NAVC.jin || fresh !== (NAVC.jnew || 0)) { NAVC.jin = on; NAVC.jnew = fresh; NAVC.redraw = 1; }
+if (fresh) add(fresh + ' ' + tr('وظائف داخلية يمكنك التقدم لها'), '#/jobsin');
 }
 
 async function attDevFlags(pos, photo) {
@@ -19024,7 +19556,7 @@ const SUBS = [
 ['اللوحة والامتثال', ['hrdash', 'compliance', 'hrstart', 'grouphr', 'wpsindex', 'hrreports', 'hranalytics']],
 ['الموظفون والهيكل', ['employees', 'docs', 'org', 'orgplan', 'positions', 'grades', 'jobdesc', 'jobhistory', 'workforce', 'paybudget', 'permissions', 'roles', 'delegate', 'reqforms', 'workflows', 'policies', 'forms']],
 ['الحضور والورديات والإجازات', ['att', 'kiosks', 'attreport', 'attreview', 'attfaces', 'facecfg', 'attdevices', 'roster', 'autoroster', 'flexshifts', 'leavecal', 'leavebal', 'leavepol', 'leaveplan', 'absence', 'otbudget']],
-['الرواتب والتأمينات', ['payroll', 'paygroups', 'offcycle', 'retro', 'payvar', 'gosirecon', 'housingadv', 'costsplit', 'leaveadv', 'dailypay', 'abroad', 'loans', 'estabs', 'inkind', 'commissions', 'payslipmail', 'insurance', 'insfile', 'empcost']],
+['الرواتب والتأمينات', ['payroll', 'paygroups', 'offcycle', 'retro', 'payhelp', 'payvar', 'gosirecon', 'housingadv', 'costsplit', 'leaveadv', 'dailypay', 'abroad', 'loans', 'estabs', 'inkind', 'commissions', 'payslipmail', 'insurance', 'insfile', 'empcost']],
 ['نهاية الخدمة', ['eos', 'dues', 'clearance', 'eosliab', 'exitresults']],
 ['التوظيف والتهيئة', ['recruit', 'candhub', 'offers', 'interviews', 'talentpool', 'referrals', 'recruitabroad', 'formeremps', 'onboarding', 'onboardplus', 'onbprogress', 'probation']],
 ['الأداء والتدريب والمواهب', ['perfcycle', 'reviews', 'myperf', 'perfsetup', 'pip', 'okrs', 'deptwork', 'salaryreview', 'merit', 'lti', 'competencies', 'succession', 'ninebox', 'careerpaths', 'payequity', 'training', 'traincal', 'trainplan', 'traindisc', 'idp', 'courses', 'hadaf']],
@@ -19111,6 +19643,8 @@ if (MS_BACK) setTimeout(msMailFinish, 300);
 
 VIEWS['#/paygroups'] = lazyView('v_hrnew_f1', '#/paygroups');
 VIEWS['#/attfaces'] = lazyView('v_hrnew_f1', '#/attfaces');
+
+VIEWS['#/hirehelp'] = lazyView('v_hirehelp', '#/hirehelp');
 
 'use strict';
  
@@ -19298,6 +19832,7 @@ $$('[data-lt]', b).forEach(k => k.onclick = () => busy(k, async () => { try { aw
 }
 const S88_CHK = 'قد تكون هذه الأيام صُرفت يدويا، ولا يعرف وعد ذلك. راجع أولا ما بجانب كل اسم من مسيرات خارج الدورة والمخالصات، ولا تصرف شيئا قبل التأكد.';
 const s88Seen = l => `<div class="muted" data-seen>${(l || []).length ? `${esc(tr('قد تكون صُرفت في'))}: ${l.map(p => `<a href="${p.k === 'fs' ? '#/dues' : '#/offcycle/' + esc(p.id)}" data-ia="dlgx">${esc(tr(p.k === 'fs' ? 'مخالصة' : 'مسير خارج الدورة'))}</a> <span class="num" style="white-space:nowrap">${fdate(p.on)}</span> · <span class="num">${money(p.amount)}</span> · ${esc(tr((STATUS[p.status] || [p.status])[0]))}`).join('، ')}` : esc(tr('لا مسير خارج الدورة ولا مخالصة له منذ ذلك الشهر في وعد'))}</div>`;
+const s88Earlier = ea => `${esc(tr('مسير شهر سابق ما زال مسودة'))}: <b class="num">${ea.map(esc).join('، ')}</b>. ${esc(tr('الأفضل اعتماده أولا. وإن اعتمدت هذا قبله حُسب كل يوم مرة واحدة، ودخلت أيام الحضور المتأخرة في هذا المسير.'))}`;
 const s81Typ = (y, ded = 'حسميات') => [n0(y.bonus) ? `${esc(tr('مكافأة'))} <span class="num">${money(y.bonus)}</span>` : '', n0(y.ot) ? `${esc(tr('ساعات العمل الإضافي'))} <span class="num">${n0(y.ot)}</span>` : '', n0(y.ded) ? `${esc(tr(ded))} <span class="num">${money(y.ded)}</span>` : ''].filter(Boolean).join(' · ');
 function s81Hour() { const cur = (S.company || {}).hour_basis || 'day8';
 modal(tr('أجر الساعة'), `${field('كيف يُحسب أجر الساعة من الأجر الشهري؟', `<select name="m">${opt('day8', tr('أجر اليوم ÷ 8 ساعات لكل الموظفين'), cur)}${opt('shift', tr('أجر اليوم ÷ ساعات وردية الموظف (8 على الأكثر)'), cur)}</select>`, 'wide')}
@@ -19310,6 +19845,167 @@ async function s81FineBack(...a) { await needChunk('s_hrs81'); return s81FineBac
 async function s81Post(...a) { await needChunk('s_hrs81'); return s81Post(...a); }
 async function s81Ready(...a) { await needChunk('s_hrs81'); return s81Ready(...a); }
 async function s81Stale(...a) { await needChunk('s_hrs81'); return s81Stale(...a); }
+async function s88Recalc(...a) { await needChunk('s_hrs81'); return s88Recalc(...a); }
+
+'use strict';
+ 
+const PH95 = (() => {
+const n = v => +(v || 0), r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+
+
+const C = {
+missing: ['غير موجود في المسير', 'على رأس العمل وليس في المسير', 'لن يُصرف له أجر هذا الشهر إن اعتُمد المسير كما هو.', 'all'],
+after_end: ['مغادر في المسير', 'في المسير بعد آخر يوم عمل له', 'سيُصرف له أجر شهر لم يعمل فيه.', 'calc'],
+part_full: ['جزء من الشهر', 'باشر أو غادر خلال الشهر وأيامه المدفوعة أكثر من أيام عمله', 'سيُصرف له أجر أيام لم يعمل فيها.', 'calc'],
+changed: ['بيانات تغيّرت', 'تغيّرت بياناته بعد إعداد المسير', 'بنده محسوب على البيانات القديمة.', 'calc'],
+stale: ['حُسب مرتين', 'في بنده ما دخل في مسير معتمد آخر', 'لا يُعتمد المسير قبل إعادة الاحتساب أو كتابة سبب اعتماد البند.', 'calc'],
+loan_over: ['سلفة سُددت', 'قسط سلفة يزيد على ما بقي منها', 'سيُحسم منه ما سبق سداده.', 'calc'],
+kept: ['مبالغ لم تدخل', 'مبالغ أو ساعات كُتبت له ولم تدخل بنده', 'قرر إضافتها أو تركها من صفحة المسير.', '#/payroll/RUN'],
+basis: ['تحول إلى اليومي', 'تحوّل إلى الأجر اليومي وأيام قبل التحول ليست في أي مسير', 'راجع أولا هل صُرفت له بطريقة أخرى.', '#/offcycle'],
+settle: ['مخالصة تنتظر المسير', 'مخالصته تعتمد على هذا المسير وهو ليس فيه', 'أجر الشهر السابق لن يصله من المخالصة ولا من المسير.', '#/eos?e=EMP'],
+gap: ['شهر سابق بلا مسير', 'لم يدخل مسير الشهر السابق وهو على رأس العمل', 'راجع أولا هل صُرف له بطريقة أخرى.', '#/retro'],
+wage: ['تغيّر الأجر', 'تغيّر أجره بلا سبب مكتوب', 'من عدّل الأجر لم يكتب السبب. تأكد من القرار قبل الصرف.', '#/emp/EMP'],
+iban_dup: ['آيبان مكرر', 'الآيبان نفسه مسجل لموظف آخر', 'يذهب راتبان إلى حساب واحد.', 'emp'],
+iban_none: ['بلا آيبان', 'لا آيبان في ملفه', 'لن يدخل ملف البنك ولا ملف حماية الأجور.', 'emp'],
+iban_bad: ['آيبان غير صحيح', 'رقم التحقق في الآيبان لا يطابق', 'قد يرفض البنك التحويل.', 'emp'],
+id_dup: ['هوية مكررة', 'رقم الهوية نفسه مسجل لموظف آخر', 'قد يكون شخص واحد مسجلا مرتين.', 'emp'],
+net: ['صافي صفر أو سالب', 'لا يبقى له صافي يُصرف', 'استغرقت الحسميات والغياب أجره كله. راجع البنود قبل الاعتماد.', 'line'],
+half: ['حسميات فوق النصف', 'الحسميات تزيد على نصف أجره', 'لا تزيد المبالغ المحسومة على نصف الأجر المستحق (المادة 93).', 'line'],
+ot_typed: ['إضافي بلا طلب', 'ساعات إضافي مكتوبة باليد بلا طلب معتمد', 'لا يوجد في وعد ما يثبت هذه الساعات.', 'line'],
+ot_high: ['إضافي غير معتاد', 'ساعاته الإضافية أعلى كثيرا من المعتاد', 'قارنها بالحضور والطلبات قبل الصرف.', 'line'],
+no_att: ['شهر بلا بصمة', 'لا بصمة له طوال الفترة وأجره كامل', 'زملاؤه يبصمون، ولا إجازة معتمدة تفسر غيابه.', 'emp'],
+paper: ['وثيقة منتهية', 'وثيقة منتهية لموظف يُصرف له', 'جدّدها أو سجّل تجديدها في ملفه.', '#/docs/EMP'],
+gosi: ['فرق في التأمينات', 'حصة التأمينات لا تطابق أجره', 'المحسوم منه غير ما يعطيه أجره الخاضع للاشتراك.', 'calc'],
+allow: ['بدل مكرر', 'بدل مسجل له مرتين', 'سيُصرف البدل مرتين كل شهر.', '#/docs/EMP'],
+loan: ['قسط سلفة ناقص', 'قسط سلفة مستحق لم يُحسم كاملا', 'اعتُمدت السلفة ولم يدخل قسطها في المسير.', 'all'],
+retro: ['أثر رجعي لم يُحسب', 'له زيادة أو بدل بتاريخ سابق ولم تُحسب فروقاته', 'قد يبقى له مبلغ عن أشهر مضت.', '#/retro'],
+jump: ['تغيّر الصافي', 'تغيّر صافيه كثيرا عن الشهر السابق', 'لا يفسره غياب ولا إضافي ولا سلفة ولا زيادة مكتوبة السبب.', '#/payvar?run=RUN'],
+};
+const PAPER = { iqama: 'إقامته منتهية', work_permit: 'رخصة عمله منتهية', contract: 'عقده المسجل منتهٍ' };
+
+const say = r => { const f = r.facts || {}, x = C[r.code] || [r.code, r.code, '', 'emp'], o = { t: x[1], why: x[2], fix: x[3] };
+if (r.code === 'wage' && r.ref === 'nolog') Object.assign(o, { t: 'أجره في المسير غير أجر الشهر السابق', why: 'لا يوجد في سجل الأجور تعديل يفسر الفرق.' });
+if (r.code === 'paper' && PAPER[f.doc]) o.t = PAPER[f.doc];
+if (r.code === 'net' && r.level === 'info') Object.assign(o, { t: 'لا صافي له هذا الشهر', why: 'أجره صُرف مقدما، أو كان في إجازة بدون أجر.' });
+if (r.code === 'allow' && f.twin !== 'allow') o.t = f.twin === 'housing' ? 'بدل سكن إضافي وفي ملفه بدل سكن' : 'بدل نقل إضافي وفي ملفه بدل نقل';
+if (r.code === 'loan' && r.level === 'info') Object.assign(o, { t: 'حُسم جزء من قسط السلفة فقط', why: 'القسط حتى 10% من الأجر ما لم يوافق على أكثر (المادة 92)، وكل الحسميات حتى نصفه (المادة 93). والباقي للشهر القادم.', fix: '#/loans' });
+if (r.code === 'no_att' && f.shift === false) o.why = 'لا وردية له، فلا يحسب وعد غيابه. حدد ورديته ثم أعد الاحتساب.';
+return o; };
+
+const JUMP = [['wage', 'الأجر'], ['bonus', 'مكافأة'], ['gosi', 'التأمينات'], ['ded', 'حسميات مكتوبة باليد']];
+const figs = r => { const f = r.facts || {}, o = [], add = (t, k, v) => { if (v !== null && v !== undefined && v !== '' && !(k === 'm' && !n(v)) && !(k === 'n' && !n(v))) o.push([t, k, v]); };
+switch (r.code) {
+case 'missing': add('تاريخ المباشرة', 'd', f.hire); add('أجره الشهري', 'm', r.amount); break;
+case 'after_end': add('آخر يوم عمل', 'd', f.end); add('الصافي', 'm', r.amount); break;
+case 'part_full': add('أيام مدفوعة', 'n', f.paid); o.push(['أيام عمله', 'n', n(f.days)]); add('تاريخ المباشرة', 'd', f.hire); add('آخر يوم عمل', 'd', f.end); break;
+case 'changed': add('ما تغيّر', 'w', f.why); break;
+case 'stale': case 'loan_over': add('البند', 'w', [f.why]); add('المبلغ', 'm', r.amount); add('في مسير', 't', f.month); break;
+case 'kept': add('مكافأة', 'm', f.bonus); add('ساعات العمل الإضافي', 'n', f.ot); add('حسميات', 'm', f.ded); break;
+case 'basis': add('من', 'd', f.from); add('إلى', 'd', f.to); add('الأيام', 'n', f.days); add('المبلغ', 'm', r.amount); break;
+case 'wage': add('كان', 'm', f.from); add('صار', 'm', f.to); add('من تاريخ', 'd', f.on); break;
+case 'iban_dup': case 'id_dup': add('آخر أربعة أرقام', 't', f.last); (f.with || []).slice(0, 3).forEach(w => add('الموظف الآخر', 'x', w.name + ' · ' + w.no)); if (!(f.with || []).length) add('موظفون في فرع آخر', 'n', f.n); break;
+case 'iban_none': add('الصافي', 'm', r.amount); break;
+case 'iban_bad': add('آخر أربعة أرقام', 't', f.last); add('الصافي', 'm', r.amount); break;
+case 'net': add('المستحق', 'm', f.due); add('مجموع الحسميات', 'm', f.ded); add('غياب وتأخير ومرضية', 'm', f.off); add('صُرف مقدما', 'm', f.pre); add('يُرحّل إلى الشهر القادم', 'm', f.carry); break;
+case 'half': add('مجموع الحسميات', 'm', f.ded); add('نصف الأجر', 'm', f.half); break;
+case 'ot_typed': add('ساعات مكتوبة', 'n', f.typed); o.push(['ساعات بطلب معتمد', 'n', n(f.approved)]); add('ساعات من الحضور', 'n', f.att); break;
+case 'ot_high': add('ساعات هذا الشهر', 'n', f.hours); o.push(['معدله في الأشهر السابقة', 'n', n(f.usual)]); break;
+case 'no_att': add('من', 'd', f.from); add('إلى', 'd', f.to); add('الصافي', 'm', r.amount); break;
+case 'paper': add('تاريخ الانتهاء', 'd', f.due); break;
+case 'gosi': o.push(['في المسير', 'm', n(f.line)], ['المحسوب من أجره', 'm', n(f.calc)]); if (Math.abs(n(f.er_line) - n(f.er_calc)) > 0.05) o.push(['حصة المنشأة في المسير', 'm', n(f.er_line)], ['والمحسوب', 'm', n(f.er_calc)]); break;
+case 'allow': add('البدل', 'x', f.name); add('المبلغ', 'm', f.amount); break;
+case 'loan': add('القسط', 'm', f.want); o.push(['المحسوم', 'm', n(f.here)]); add('الباقي من السلفة', 'm', f.rest); break;
+case 'jump': { add('كان', 'm', f.was); add('صار', 'm', f.now); add('نسبة التغير', 'p', f.pct);
+const big = JUMP.map(([k, t]) => [t, n(f[k])]).filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2); big.forEach(([t, v]) => o.push([t, '+', v])); break; }
+}
+return o; };
+const LV = { error: ['خطأ', 'bad'], check: ['للتأكد', 'wait'], info: ['معلومة', 'info'] };
+const key = r => [r.emp, r.code, r.ref || ''].join('|');
+
+const count = rows => (rows || []).reduce((a, r) => { a[r.mark ? 'done' : r.level]++; return a; }, { error: 0, check: 0, info: 0, done: 0 });
+
+const SAID = ['changed', 'stale', 'loan_over', 'missing', 'after_end'];
+const open = (rows, skip = []) => (rows || []).filter(r => r.level === 'error' && !r.mark && !skip.includes(r.code));
+
+const group = rows => { const m = {}; (rows || []).forEach(r => (m[r.code] = m[r.code] || []).push(r)); return Object.keys(m).map(c => ({ code: c, name: (C[c] || [c])[0], rows: m[c] })).sort((a, b) => b.rows.length - a.rows.length || (a.code < b.code ? -1 : 1)); };
+const pick = (rows, { lv = 'open', code = '' } = {}) => (rows || []).filter(r => (!code || r.code === code) && (lv === 'done' ? !!r.mark : lv === 'all' ? true : !r.mark && (lv === 'open' ? true : r.level === lv)));
+const canMark = r => !['stale', 'loan_over'].includes(r.code);
+const href = (r, run) => { const x = say(r).fix; return x === 'emp' ? '#/emp/' + r.emp : x === 'line' ? '#/payroll/' + run + '?e=' + r.emp : x[0] === '#' ? x.replace('RUN', run).replace('EMP', r.emp) : ''; };
+ 
+
+const account = (h, codes) => h && h.account && codes.includes(h.account.code) ? h.account : null;
+
+const far = (total, u) => !!u && n(u.of) >= 4 && n(u.median) > 0 && n(total) > n(u.median) * 2 ? r2(n(total) / n(u.median)) : 0;
+
+const dearer = (price, last, cur, rate) => { if (!last || !(n(price) > 0)) return 0; const same = cur && last.cur === cur && n(last.fx) > 0, was = same ? n(last.fx) : n(last.price), now = same ? n(price) : n(price) * (cur ? n(rate) : 1);
+return was > 0 && now > was * 1.2 + 1e-9 ? Math.round((now / was - 1) * 100) : 0; };
+return { C, LV, SAID, say, figs, key, count, open, group, pick, canMark, href, account, far, dearer };
+})();
+if (typeof module !== 'undefined') module.exports = PH95;
+
+'use strict';
+const phVal = (k, v) => k === 'm' ? `<span class="num">${money(v)}</span>` : k === '+' ? `<span class="num" dir="ltr">${n0(v) > 0 ? '+' : ''}${moneyN(v)}</span>` : k === 'd' ? `<span class="num">${fdate(v)}</span>` : k === 'p' ? `<span class="num" dir="ltr">${n0(v) > 0 ? '+' : ''}${n0(v)}%</span>`
+: k === 'w' ? esc((v || []).map(w => tr(HS81.WHY[w] || w)).join('، ')) : k === 'x' ? `<span data-nt>${esc(String(v).split(' · ').map(uT).join(' · '))}</span>` : `<span class="num">${esc(String(v))}</span>`;
+const phFigs = r => PH95.figs(r).map(([t, k, v]) => `<span style="white-space:normal">${esc(tr(t))}: <b>${phVal(k, v)}</b></span>`).join(' · ');
+const phLv = l => `<span class="badge ${PH95.LV[l][1]}">${esc(tr(PH95.LV[l][0]))}</span>`;
+const PH_AT = { docs: 'مستنداته وبدلاته', emp: 'ملف الموظف', payvar: 'فروقات المسير', retro: 'الأثر الرجعي للرواتب', loans: 'السلف والقروض', offcycle: 'مسيرات خارج الدورة', eos: 'المخالصة' };
+VIEWS['#/payhelp'] = async (page, arg, q) => {
+if (!(has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay') || payPrep())) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للموارد البشرية والمالية.'))}</div>`; return; }
+const head = b => `<div class="head"><div><h1>${esc(tr('مساعد المسير'))}</h1><div class="muted">${esc(tr('يراجع المسير كله قبل الاعتماد ويقول لك ما وجد ولماذا. لا يغيّر رقما ولا يعتمد شيئا.'))}</div></div>${b || ''}</div>`;
+const runs = await db.get('payroll_runs', { company_id: 'eq.' + S.cid, order: 'year.desc,month.desc', select: 'id,year,month,status,pay_date,group_id', limit: 60 });
+if (!runs.length) { page.innerHTML = head() + `<div class="note">${esc(tr('لا توجد مسيرات بعد'))} <a href="#/payroll">${esc(tr('مسير الرواتب'))}</a></div>`; return; }
+const run = runs.find(r => r.id === (q && q.get('run'))) || runs.find(r => r.status === 'draft') || runs[0], pct = Math.min(500, Math.max(1, +((q && q.get('pct')) || 20) || 20));
+const x = await db.rpc('pay_help', { p_run: run.id, p_pct: pct }), rows = x.rows, draft = x.run.status === 'draft', ed = draft && payPrep(), whole = ed && !x.limited, st = { lv: draft ? 'open' : 'done', code: '' };
+const c = PH95.count(rows), openN = c.error + c.check + c.info, calc = rows.filter(r => !r.mark && ['calc', 'all'].includes(PH95.say(r).fix));
+const kpi = (t, v, cl) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cl || ''}">${v}</div></div>`;
+const place = r => { const s = PH95.say(r), to = PH95.href(r, run.id), a = (t, h) => mayOpen(h) ? `<a class="btn sm" href="${esc(h)}">${esc(tr(t))}</a>` : '';
+if (s.fix === 'calc' || s.fix === 'all') return whole ? `<button type="button" class="btn sm" data-phc="${rows.indexOf(r)}">${esc(tr(s.fix === 'all' ? 'إعادة احتساب المسير' : 'إعادة احتسابه'))}</button>` : a('فتح المسير', '#/payroll/' + run.id);
+if (s.fix === 'emp') return isHR() ? `<button type="button" class="btn sm" data-phe="${esc(r.emp)}">${esc(tr('تعديل بياناته'))}</button>` : a('ملف الموظف', to);
+return a(s.fix === 'line' ? 'فتح بنده' : PH_AT[to.split(/[/?]/)[1]] || 'فتح المسير', to); };
+const seen = m => `<div class="small muted">${esc(tr('تأكد منه'))} <span data-nt>${esc(m.by || '')}</span> <span class="num">${esc(saT(m.at))}</span>: <span data-nt>${esc(m.note)}</span></div>`;
+const cols = [...(ed ? [{ t: '', h: r => PH95.canMark(r) && !r.mark ? `<input type="checkbox" data-phx="${rows.indexOf(r)}" style="width:auto" aria-label="${esc(tr('تحديد'))} ${esc(r.no)}">` : '' }] : []),
+{ t: 'الموظف', h: r => `<div><span data-nt>${esc(uT(r.name))}</span> <span class="muted small num">${esc(r.no)}</span></div>` },
+{ t: 'ما وجده المساعد', h: r => { const s = PH95.say(r); return `<div style="min-width:min(260px,50vw);white-space:normal">${phLv(r.level)} <b>${esc(tr(s.t))}</b><div class="small">${phFigs(r)}</div><div class="small muted">${esc(tr(s.why))}</div>${r.mark ? seen(r.mark) : ''}${r.was ? `<div class="small wait">${esc(tr('تغيرت الأرقام بعد تأكيده'))}</div>${seen(r.was)}` : ''}</div>`; } },
+...(draft ? [{ t: 'الإجراء', h: r => `<div class="row" style="gap:6px;flex-wrap:wrap">${place(r)}${ed ? r.mark ? `<button type="button" class="btn sm" data-phu="${rows.indexOf(r)}">${esc(tr('إلغاء التأكيد'))}</button>` : PH95.canMark(r) ? `<button type="button" class="btn sm" data-phm="${rows.indexOf(r)}">${esc(tr('تأكدت منه'))}</button>` : '' : ''}</div>` }] : [])];
+page.innerHTML = head(`<div class="row"><a class="btn" href="#/payroll/${esc(run.id)}">${esc(tr('فتح المسير'))}</a>${whole && calc.length ? `<button type="button" class="btn pri" id="phall">${esc(tr('إعادة احتساب المسير'))}</button>` : ''}</div>`) +
+`<form class="row" id="phf" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">${field('المسير', `<select name="run">${runs.map(r => opt(r.id, r.month + '/' + r.year + ' · ' + tr(STATUS[r.status][0]), run.id)).join('')}</select>`)}
+      ${field('نبهني إذا تغيّر الصافي أكثر من %', inp('pct', pct, 'type="number" min="1" max="500" style="width:90px"'))}<button class="btn">${esc(tr('مراجعة'))}</button></form>
+    ${x.limited ? `<div class="note">${esc(tr('ترى موظفي فروعك فقط'))}</div>` : ''}${x.earlier.length ? `<div class="note">${s88Earlier(x.earlier)}</div>` : ''}
+    ${draft ? `<div class="grid" style="margin-bottom:12px">${kpi('أخطاء', c.error, c.error ? 'bad' : '')}${kpi('للتأكد', c.check)}${kpi('تأكدتم منها', c.done)}${kpi('موظفون في المسير', x.lines)}</div>` : `<div class="note">${esc(tr('المسير معتمد. هنا ما أكدته الموارد البشرية قبل اعتماده.'))}</div>`}
+    ${draft && !openN ? `<div class="note" id="phok">✓ ${esc(tr(c.done ? 'لا شيء ينتظر المراجعة.' : 'لم يجد المساعد ما يحتاج مراجعة.'))}</div>` : ''}
+    ${rows.length ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:flex-end">${draft ? field('الحالة', `<select id="phlv">${[['open', 'ما ينتظر المراجعة'], ['error', 'أخطاء'], ['check', 'للتأكد'], ['info', 'معلومات'], ['done', 'تأكدتم منها'], ['all', 'الكل']].map(([k, t]) => opt(k, tr(t), st.lv)).join('')}</select>`) : ''}
+      ${field('النوع', `<select id="phcd"></select>`)}<input type="search" id="phq" placeholder="${esc(tr('بحث بالاسم أو الرقم'))}" aria-label="${esc(tr('بحث بالاسم أو الرقم'))}" autocomplete="off" style="max-width:260px">${ed ? `<button type="button" class="btn" id="phms">${esc(tr('تأكيد المحدد'))}</button><button type="button" class="btn" id="phma" hidden></button>` : ''}</div><div id="phl"></div>` : ''}
+    <details class="card" style="margin-top:12px"><summary>${esc(tr('ماذا يفحص المساعد؟'))}</summary><ul class="small" style="columns:2 260px;margin:8px 0 0;padding-inline-start:18px">${Object.keys(PH95.C).map(k => { const n = rows.filter(r => r.code === k && !r.mark).length; return `<li>${esc(tr(PH95.C[k][1]))}${draft ? n ? ` <b class="num">${n}</b>` : ' <span class="ok">✓</span>' : ''}</li>`; }).join('')}</ul>
+      <p class="small muted">${esc(tr('قواعد وحسابات داخل وعد على بيانات منشأتك فقط. ما لا يُسجل في وعد لا يراه.'))}</p></details>`;
+let list = [];
+const draw = () => { if (!rows.length) return; const base = PH95.pick(rows, { lv: st.lv }), gs = PH95.group(base); if (st.code && !gs.some(g => g.code === st.code)) st.code = '';
+$('#phcd', page).innerHTML = opt('', tr('كل الأنواع') + ' (' + base.length + ')', st.code) + gs.map(g => opt(g.code, tr(g.name) + ' (' + g.rows.length + ')', st.code)).join('');
+const ws = arWords($('#phq', page).value); list = PH95.pick(rows, st).filter(r => !ws.length || arHas(arKey(r.name + ' ' + r.no), ws));
+$('#phl', page).innerHTML = tbl(cols, list, { cards: true, search: false, empty: tr('لا شيء هنا') });
+const b = $('#phma', page), can = list.filter(r => !r.mark && PH95.canMark(r)); if (b) { b.hidden = !st.code || can.length < 2; b.textContent = tr('تأكيد كل المعروض') + ' (' + can.length + ')'; } };
+draw();
+$('#phf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target), h = '#/payhelp?run=' + f.run + (+f.pct && +f.pct !== 20 ? '&pct=' + f.pct : ''); if (location.hash === h) route(); else location.hash = h; };
+if ($('#phlv', page)) $('#phlv', page).onchange = e => { st.lv = e.target.value; draw(); };
+if (rows.length) { $('#phcd', page).onchange = e => { st.code = e.target.value; draw(); }; let t; $('#phq', page).oninput = () => { clearTimeout(t); t = setTimeout(draw, 200); }; }
+const items = l => l.map(r => ({ emp: r.emp, code: r.code, ref: r.ref, sig: r.sig }));
+const mark = l => modal(tr('تأكدت منه'), `${l.length === 1 ? `<p><b data-nt>${esc(uT(l[0].name))}</b>: ${esc(tr(PH95.say(l[0]).t))}</p>` : `<p>${esc(tr('عدد الملاحظات'))}: <b class="num">${l.length}</b></p>`}${field('ماذا وجدت؟', '<textarea name="w" rows="3" maxlength="500" required></textarea>')}
+      <p class="small muted">${esc(tr('تُحفظ ملاحظتك باسمك والوقت، ويراها من يعتمد المسير. وإن تغيرت الأرقام بعدها ترجع للمراجعة.'))}</p>`,
+{ ok: 'حفظ التأكيد', onOk: async f => { await db.rpc('pay_help_mark', { p_run: run.id, p_items: items(l), p_note: (f.w || '').trim(), p_undo: false, p_pct: pct }); toast(tr('تم الحفظ')); setTimeout(route, 0); } });
+const again = async (b, l) => busy(b, async () => { try { await s88Recalc(run, l.map(r => ({ emp: r.emp, why: [PH95.say(r).fix === 'all' ? 'new' : 'wage'] })), await employeesMap(true)); } catch (e) { toast(e.message); } });
+if ($('#phall', page)) $('#phall', page).onclick = e => again(e.currentTarget, calc.map(r => ({ ...r, code: 'missing' })));
+if ($('#phms', page)) $('#phms', page).onclick = () => { const l = $$('[data-phx]:checked', page).map(b => rows[+b.dataset.phx]); if (!l.length) return toast(tr('حدد ملاحظة واحدة على الأقل')); mark(l); };
+if ($('#phma', page)) $('#phma', page).onclick = () => mark(list.filter(r => !r.mark && PH95.canMark(r)));
+if ($('#phl', page)) $('#phl', page).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+if (d.phm) return mark([rows[+d.phm]]);
+if (d.phu) return busy(b, async () => { try { await db.rpc('pay_help_mark', { p_run: run.id, p_items: items([rows[+d.phu]]), p_note: null, p_undo: true, p_pct: pct }); toast(tr('تم')); route(); } catch (e) { toast(e.message); } });
+if (d.phc) return again(b, [rows[+d.phc]]);
+if (d.phe) return busy(b, async () => { const e = (await employeesMap(true))[d.phe]; if (e) await employeeForm(e); }); });
+};
+async function phBill(...a) { await needChunk('s_payhelp'); return phBill(...a); }
+async function phCard(...a) { await needChunk('s_payhelp'); return phCard(...a); }
+async function phInbox(...a) { await needChunk('s_payhelp'); return phInbox(...a); }
+async function phSay(...a) { await needChunk('s_payhelp'); return phSay(...a); }
+async function phSign(...a) { await needChunk('s_payhelp'); return phSign(...a); }
 
 'use strict';
 

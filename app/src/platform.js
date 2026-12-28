@@ -8,7 +8,17 @@ const subState = c => c.phase === 'grace' ? ['في فترة السماح', 'wait
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.live_until || c.trial_ends : c.status === 'active' ? c.renew_on || c.sub_ends : null;   // a yearly contract paid monthly ends with its contract
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['requests', 'طلبات العروض'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد'], ['log', 'سجل الفريق']];
+// 0393: the menu in five groups, as large vendors order theirs; a tab in no group (a new file's own) shows in the last one
+const PGRP = [['clients', 'العملاء', ['companies', 'activity', 'renewals', 'voice', 'references']], ['sales', 'المبيعات', ['requests', 'lawfirms', 'acctoffices']], ['money', 'المالية', ['billing']],
+  ['ops', 'الدعم والنظام', ['support', 'system', 'errors', 'status']], ['team', 'الموقع والفريق', ['site', 'content', 'news', 'team', 'log']]];
+function pNav(nav) {
+  const a = ([k, t], on) => `<a href="#/${k}"${on ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`, name = k => PTABS.find(t => t[0] === k);
+  const known = PGRP.flatMap(g => g[2]).concat('home'), groups = PGRP.map(([id, t, ks], i) => [id, t, ks.concat(i === PGRP.length - 1 ? PTABS.map(x => x[0]).filter(k => !known.includes(k)) : []).filter(name)]);
+  const g = groups.find(x => x[2].includes(nav));
+  $('#ptabs').innerHTML = a(name('home'), nav === 'home') + groups.map(x => `<a href="#/${x[2][0]}" data-pg="${x[0]}"${x === g ? ' aria-current="true"' : ''}>${esc(tr(x[1]))}</a>`).join('');
+  const sub = $('#psub'); sub.hidden = !g || g[2].length < 2; sub.innerHTML = sub.hidden ? '' : g[2].map(k => a(name(k), k === nav)).join('');
+}
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -61,14 +71,14 @@ function bindCopy(root) {
 }
 async function platformView() {
   LS.set('waad.nocount', true);   // the team's own visits to the website are not counted (same browser, same site)
-  const m = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?/) || [], tab = m[1], arg = m[2], cur = PV[tab] ? tab : 'home', nav = cur === 'company' ? 'companies' : cur;
+  const m = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?(?:\/(\w+))?/) || [], tab = m[1], arg = m[2], cur = PV[tab] ? tab : 'home', nav = cur === 'company' ? 'companies' : cur;
   const app = $('#app');
   if (!$('#ppage')) {
     app.innerHTML = `<a class="skip" href="#" data-skip="ppage">${esc(tr('تخطَّ إلى المحتوى'))}</a><div class="plat"><header class="top"><div class="brand">${brand()}</div><div class="cname"><b>${esc(tr('لوحة إدارة وعد'))}</b></div><div class="sp"></div>
         <a class="btn sm" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a>
         <button class="btn sm" id="pth" data-theme-btn="icon"></button>${langBtn('btn sm')}
         <div class="hmore"><button type="button" class="btn sm hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('حسابي'))} ▾</button><div class="hmore-i"><a class="btn sm pmob" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm pmob" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button><button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></div></div></header>
-      <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav>
+      <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav><nav class="ptabs psub" id="psub" aria-label="${esc(tr('صفحات القسم'))}" hidden></nav>
       <main class="page" id="ppage"></main></div>`;
     $('#plo').onclick = async () => { await authApi.signOut(); S.platform = false; authView(); };
     $('#pmfa').onclick = () => mfaSetup();
@@ -76,11 +86,11 @@ async function platformView() {
     $('#pth').onclick = toggleTheme; applyTheme(curTheme());
     $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
   }
-  $('#ptabs').innerHTML = PTABS.map(([k, t]) => `<a href="#/${k}"${k === nav ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('');
-  { const cur = $('#ptabs a[aria-current]'); if (cur && innerWidth <= 700) cur.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // the open tab is in view on phones
+  pNav(nav);
+  if (innerWidth <= 700) $$('#psub a[aria-current],#ptabs a[aria-current]').forEach(cur => cur.scrollIntoView({ block: 'nearest', inline: 'center' }));   // the open tab is in view on phones
   // a fresh page element per visit: a slow screen that finishes after the user moved on writes into the detached old one, never over the new screen
   const old = $('#ppage'), page = old.cloneNode(false); old.replaceWith(page); page.innerHTML = `<div class="muted">${esc(tr('جارٍ التحميل…'))}</div>`;
-  try { await PV[cur](page, arg); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  try { await PV[cur](page, arg, m[3]); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 // sign-in for the Waad team: a username and a password (internal address <username>@admin.waad.app, never mailed).
 // ?setup creates the very first account; it becomes an admin only once it is activated.
@@ -717,10 +727,10 @@ async function deletionsLog() {
 
 /* ---------- home: what needs the team today ---------- */
 PV.home = async page => {
-  const [cosAll, st, visits, pays, tks, pq, opw, pk, ka] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
+  const [cosAll, st, visits, pays, tks, pq, opw, pk, ka, sra] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
     db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
-    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => []), db.rpc('platform_contracts_archived').catch(() => [])]);   // 0218, 0300, 0301: owners who forgot their password (support permission)
-  const rows = cosAll.filter(c => !c.sandbox_of);
+    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => []), db.rpc('platform_contracts_archived').catch(() => []), db.rpc('platform_site_requests', { p_status: null }).catch(() => [])]);   // 0218, 0300, 0301: owners who forgot their password (support permission)
+  const rows = cosAll.filter(c => !c.sandbox_of), srq = sra.filter(r => r.status === 'new'), srd = srDue(sra);
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, cosAll.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
@@ -735,7 +745,7 @@ PV.home = async page => {
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
     ${opwCard(opw)}
-    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
+    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات العروض الجديدة', srq.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/requests" style="color:inherit;text-decoration:none${srq.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
       ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
@@ -757,12 +767,15 @@ PV.home = async page => {
           { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
           { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : '—' }], ka)}</div>` : ''}</div>`;
   const all = [...pending, ...trialEnd, ...subEnd7, ...inGrace, ...ended];
-  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
+  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id + (purgeDue.includes(c) ? '/data' : ''); }));
   bindQuick(page, all, st);
   bindOwnerPw(page, opw);
   $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
     try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
       if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
+  if (srd.length) { const el = document.createElement('div'); el.className = 'card'; el.id = 'psrd';   // 0393: today's sales follow-ups, first on the page
+    el.innerHTML = `<h2>${esc(tr('متابعات المبيعات اليوم'))} <span class="badge info num">${srd.length}</span></h2>` + tbl([0, 3, 6].map(k => srCols()[k]), srd, { onRow: true, search: false });
+    bindRows(el, srd, r => srForm(r).catch(e => toast(e.message))); $('.g2p', page).prepend(el); }
   $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));
   { const a = $('[data-tksales]', page); if (a) a.onclick = () => { LS.set('waad.tkf', 'open'); LS.set('waad.tks', 'sales'); }; }   // 0302: the sales-requests card opens the support list filtered   // contact links do not open the company
 };
@@ -828,13 +841,17 @@ async function platGroupCard(box, page, c) {
   $$('[data-pgu]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('فصل باشتراك مستقل'), nm(b.dataset.pgu) + ': ' + tr('تبقى تعمل بالباقة والتاريخ نفسهما باشتراك مستقل ومساحة خاصة بها، ثم تعدّله أنت.'), tr('فصل')))) return;
     try { await db.rpc('platform_group_uncover', { p_company: b.dataset.pgu }); toast(tr('تم الحفظ')); platformView(); } catch (e) { toast(e.message); } });
 }
-PV.company = async (page, id) => {
-  const [d, st, plans, pq, canX] = await Promise.all([db.rpc('platform_company', { p_company: id }), db.rpc('platform_get_settings'), db.rpc('platform_plans_list'), db.rpc('platform_purge_queue').catch(() => []),
-    db.rpc('platform_can_export').catch(() => false)]);
+// 0393: one page for a client: the summary, the money and contracts, support and calls, the log, and its data (#/company/<id>/<tab>)
+const CTABS = [['sum', 'نظرة عامة'], ['money', 'المالية والعقود'], ['care', 'الدعم والتواصل'], ['log', 'السجل'], ['data', 'البيانات والحذف']];
+PV.company = async (page, id, at) => {
+  const [d, st, plans, pq, canX, x] = await Promise.all([db.rpc('platform_company', { p_company: id }), db.rpc('platform_get_settings'), db.rpc('platform_plans_list'), db.rpc('platform_purge_queue').catch(() => []),
+    db.rpc('platform_can_export').catch(() => false), db.rpc('platform_client', { p_company: id }).catch(() => ({}))]);
   const c = d.company; if (!c) { page.innerHTML = `<div class="err">${esc(tr('المنشأة غير موجودة'))}</div>`; return; }
   const [stt, stk] = subState(c), e = subEnd(c), n = daysLeft(e), paid = d.payments.reduce((a, p) => a + (+p.amount || 0), 0);
   const plan = plans.find(p => p.id === d.plan_id), more = c.status === 'trial' && c.trial_ends && c.live_until && c.live_until > c.trial_ends;   // 0376: the trial's own end, and the day it stays open to while no payroll was approved (0212)
   const histTxt = h => [h.status && tr((SUB_ST[h.status] || [h.status])[0]), h.plan && h.plan !== 'trial' ? h.plan : '', h.trial_ends && tr('التجربة حتى') + ' ' + h.trial_ends, h.sub_ends && tr('الاشتراك حتى') + ' ' + h.sub_ends].filter(Boolean).join(' · ');
+  const open = (x.tickets || []).filter(t => t.status === 'open').length, nx = (x.touches || []).filter(t => t.next_step || t.next_on)[0], purge = purgeCard(c, pq.find(q => q.company_id === id));
+  const ct = CTABS.filter(([k]) => k !== 'data' || canX || purge.trim()), cur = ct.some(([k]) => k === at) ? at : 'sum', hid = k => k === cur ? '' : ' hidden';
   page.innerHTML = `<div class="head"><div><a href="#/companies" class="small back">${esc(tr('المنشآت'))}</a><h1>${esc(uN(c.name))} <span class="badge ${stk}">${esc(tr(stt))}</span></h1>
       <div class="muted small" dir="ltr">${esc(c.owner_email || '')}</div></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">
@@ -842,6 +859,12 @@ PV.company = async (page, id) => {
       ${pcan('billing') ? `<button class="btn pri" id="cpay">${esc(tr('تسجيل دفعة'))}</button>` : ''}${pcan('subs') && c.status === 'active' ? `<button class="btn" id="cplan">${esc(tr('تغيير الباقة'))}</button>` : ''}${pcan('subs') ? `<button class="btn" id="csub">${esc(tr('تعديل الاشتراك'))}</button>` : ''}
       ${(c.status === 'trial' || c.status === 'active') && pcan('subs') ? `<button class="btn" data-q="extend" data-d="7" data-c="${esc(id)}">${esc(tr('+7 أيام'))}</button><button class="btn" data-q="extend" data-d="30" data-c="${esc(id)}">${esc(tr('+30 يوم'))}</button>` : ''}
       ${!pcan('subs') ? '' : c.status === 'suspended' ? `<button class="btn" data-q="resume" data-c="${esc(id)}">${esc(tr('إعادة تفعيل'))}</button>` : c.status !== 'pending' ? `<button class="btn" data-q="suspend" data-c="${esc(id)}">${esc(tr('إيقاف'))}</button>` : ''}</div>
+    <div class="ptabs pfil" id="ctabs" role="tablist" aria-label="${esc(tr('صفحة العميل'))}">${ct.map(([k, t]) => `<a href="#/company/${esc(id)}/${k}" role="tab" data-ct="${k}" aria-selected="${k === cur}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}${k === 'care' && open ? ` <span class="badge wait num">${open}</span>` : ''}</a>`).join('')}</div>
+    <section data-cs="sum"${hid('sum')}>
+    <div class="grid" style="margin-bottom:14px">${[pkpi('ينتهي', e ? esc(e) : '—', '').replace('</div></div>', `</div>${e ? `<div class="small ${n < 15 ? 'bad' : 'muted'}">${n >= 0 ? esc(tr('باقي')) + ` <span class="num">${n}</span> ` + esc(tr('يوم')) : esc(tr('انتهى'))}</div>` : ''}</div>`),
+      x.health && typeof raScore === 'function' ? `<div class="card kpi"><div class="muted small">${esc(tr('صحة العميل'))}</div><div class="v">${raScore(x.health.score)}</div>${x.health.drop ? `<div class="small bad">${esc(tr('هبوط'))} <span class="num" dir="ltr">${x.health.prev_score} → ${x.health.score}</span></div>` : ''}</div>` : '',
+      x.health ? pkpi('نشطون خلال 7 أيام', `${x.health.active7} / ${x.health.users}`) : '', pcan('billing') ? pkpi('مجموع المدفوع', money0(paid)) : '', x.tickets ? pkpi('طلبات دعم مفتوحة', open) : '',
+      nx ? `<div class="card kpi"><div class="muted small">${esc(tr('الخطوة القادمة'))}</div><div data-nt style="font-weight:600;margin-top:4px">${esc(nx.next_step || '—')}</div>${nx.next_on ? `<div class="small ${nx.next_on < today() ? 'bad' : 'muted'} num">${esc(nx.next_on)}</div>` : ''}</div>` : ''].join('')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('الاشتراك'))}</h2><dl class="pdl">
         <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
@@ -852,16 +875,18 @@ PV.company = async (page, id) => {
         <dt>${esc(tr('التسجيل'))}</dt><dd class="num">${esc(saT(c.created_at).slice(0, 10))}</dd>
         ${pcan('billing') ? `<dt>${esc(tr('مجموع المدفوع'))}</dt><dd><span class="num">${money0(paid)}</span></dd>` : ''}
         ${n0(c.extra_storage_gb) ? `<dt>${esc(tr('مساحة إضافية'))}</dt><dd><span class="num">+${c.extra_storage_gb}</span> ${esc(tr('جيجابايت'))}</dd>` : ''}</dl>
-        <h2 style="margin-top:18px">${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
+        </div><div class="card"><h2>${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
         <dt>${esc(tr('جوال المالك'))}</dt><dd>${c.owner_phone ? `<span class="num" dir="ltr">${esc(c.owner_phone)}</span>` : '—'}</dd>
         <dt>${esc(tr('المدينة'))}</dt><dd>${esc(c.city || '—')}</dd>
         <dt>${esc(tr('عدد الموظفين'))}</dt><dd>${esc(c.size_band ? tr(SIZE_B[c.size_band] || c.size_band) : '—')}</dd>
         <dt>${esc(tr('النشاط'))}</dt><dd>${esc(c.industry ? tr(INDUSTRY[c.industry] || c.industry) : '—')}</dd>
-        <dt>${esc(tr('عرف عن وعد من'))}</dt><dd>${esc(c.heard_from ? tr(HEARD[c.heard_from] || c.heard_from) : '—')}</dd></dl>
+        <dt>${esc(tr('عرف عن وعد من'))}</dt><dd>${esc(c.heard_from ? tr(HEARD[c.heard_from] || c.heard_from) : '—')}</dd>
+        ${x.request ? `<dt>${esc(tr('بدأ بطلب من الموقع'))}</dt><dd>${esc(tr(SR_KIND[x.request.kind]))} · <span class="num">${esc(saT(x.request.at).slice(0, 10))}</span> · <span data-nt>${esc(x.request.name)}</span>${x.request.quote ? ' · ' + money0(x.request.quote) : ''}${x.request.linked ? '' : ` <span class="small muted">${esc(tr('(بنفس إيميل المالك)'))}</span>`}</dd>` : ''}</dl>
         <h2 style="margin-top:18px">${esc(tr('الاستخدام'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('أعداد وتواريخ فقط، بدون أي بيانات من داخل المنشأة.'))}</p><dl class="pdl">
         <dt>${esc(tr('الموظفون المسجّلون'))}</dt><dd><span class="num">${(c.usage || {}).employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span>${c.included_employees ? ` · ${esc(tr('المشمول في الباقة'))} <span class="num">${c.included_employees}</span>` : ''}</dd>
         <dt>${esc(tr('أقسام فيها بيانات'))}</dt><dd>${((c.usage || {}).modules || []).map(m => `<span class="badge ok">${esc(tr(MODULES[m] || m))}</span>`).join(' ') || '—'}</dd>
-        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(saT(c.usage.last_activity)) : '—'}</dd></dl></div>
+        <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(saT(c.usage.last_activity)) : '—'}</dd></dl></div></div></section>
+    <section data-cs="care"${hid('care')}><div class="g2p">
       <div class="card"><h2>${esc(tr('التواصل مع المالك'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div>
         <h2 style="margin-top:18px">${esc(tr('سجل التواصل'))}</h2>
         <form id="nform"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -871,22 +896,32 @@ PV.company = async (page, id) => {
         <div id="nerr"></div>
         ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || saT(x.at).slice(0, 10))}</span></div>
           <div data-nt style="margin-top:4px">${esc(x.body)}</div><div class="small muted"><span dir="ltr">${esc(x.by || '')}</span> · <a href="#" data-dn="${esc(x.id)}">${esc(tr('حذف'))}</a></div></div>`; }).join('')
-          : `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div></div>
-    ${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
+          : `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div>
+      <div>${x.tickets ? `<div class="card" id="ctk" style="margin-bottom:14px"><h2>${esc(tr('طلبات الدعم'))}</h2>${tbl([{ t: 'الطلب', h: t => `<b data-nt>${esc(t.subject)}</b><div class="small muted">${esc(tr(TK_KIND[t.kind] || t.kind))}</div>` },
+          { t: 'الحالة', h: t => `<span class="badge ${TK_ST[t.status][1]}">${esc(tr(TK_ST[t.status][0]))}</span>` }, { t: 'التاريخ', h: t => `<span class="num">${esc(saT(t.created_at).slice(0, 10))}</span>` }], x.tickets, { empty: 'لا توجد طلبات من هذه المنشأة', onRow: true })}</div>` : ''}
+        <div class="card" id="ccalls"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${esc(tr('مكالمات المتابعة'))}</h2>${pcan('subs') && typeof raTouch === 'function' ? `<button type="button" class="btn sm" id="ctouch">${esc(tr('سجّل مكالمة'))}</button>` : ''}</div>
+          ${tbl([{ t: 'التاريخ', h: t => `<span class="num">${esc(t.done_on)}</span><div class="small muted" dir="ltr">${esc(uT(t.who) || '')}</div>` }, { t: 'النوع', h: t => esc(tr((typeof RA_TOUCH === 'object' && RA_TOUCH[t.kind]) || t.kind)) }, { t: 'ملاحظات المكالمة', h: t => `<div data-nt style="white-space:pre-line">${esc(t.note || '—')}</div>${t.next_step ? `<div class="small muted">${esc(tr('الخطوة القادمة'))}: <span data-nt>${esc(t.next_step)}</span>${t.next_on ? ` <span class="num">${esc(t.next_on)}</span>` : ''}</div>` : ''}` }], x.touches || [], { empty: 'لا توجد مكالمات مسجلة', search: false })}</div></div></div></section>
+    <section data-cs="money"${hid('money')}>${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) },
         { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>` },
         { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
       <div id="prefs" style="margin-top:10px" hidden></div>
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
     <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
-    <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
+    <div class="card" id="pgrp" style="margin-bottom:14px" hidden></div>
+    <div class="card" id="pcbox"></div></section>
+    <section data-cs="log"${hid('log')}><div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
       ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(saT(h.at))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
-    ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
+      ${x.log ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('ما فعله فريق وعد في هذه المنشأة'))}</h2>${tbl(plCols(true), x.log, { empty: 'لا توجد إجراءات بعد' })}</div>` : ''}</section>
+    <section data-cs="data"${hid('data')}>${canX ? `<div class="card"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
       <p class="muted small" style="margin-top:0">${esc(tr('نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.'))}</p>
       <button class="btn" id="pexp">${esc(tr('تصدير بيانات المنشأة…'))}</button></div>` : ''}
-    <div class="card" id="pgrp" style="margin-top:14px" hidden></div>
-    <div class="card" id="pcbox" style="margin-top:14px"></div>
-    ${purgeCard(c, pq.find(x => x.company_id === id))}`;
+    ${purge}</section>`;
+  $$('#ctabs [data-ct]', page).forEach(a => a.onclick = ev => { ev.preventDefault(); const k = a.dataset.ct;   // shown at once, nothing is loaded again; the address keeps the tab
+    $$('#ctabs [data-ct]', page).forEach(b => { b.setAttribute('aria-selected', b === a); b === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+    $$('[data-cs]', page).forEach(q => { q.hidden = q.dataset.cs !== k; }); history.replaceState(null, '', '#/company/' + id + '/' + k); });
+  if ($('#ctk', page)) bindRows($('#ctk', page), x.tickets, async t => { const f = (await db.rpc('platform_tickets', { p_status: null })).find(k => k.id === t.id); if (f) ticketForm(f); else { LS.set('waad.tkf', 'all'); location.hash = '#/support'; } });
+  if ($('#ctouch', page)) $('#ctouch', page).onclick = () => raTouch(x.health || { id, name: c.name, used: [], modules: [] }, 'other');
   bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
   if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
   contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
@@ -1004,7 +1039,7 @@ PV.billing = async page => {
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
-  bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id; });
+  bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id + '/money'; });
   db.rpc('platform_referrals').catch(() => []).then(rs => { const el = $('#crefs', page); if (!el || !rs.length) return; el.hidden = false;
     el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
       tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },
@@ -1069,6 +1104,107 @@ function printReceipt(c, p, plan) {
 /* ---------- support requests from customers ---------- */
 const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   // sales (0302): change of plan or a new section → a paper contract
 const TK_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
+// 0392: who asked for a demo, a trial or a quote on the website (request.html): call them, then mark how it went.
+// 0393: the whole path to a client: called, demo appointment, price sent, agreed or not, with who follows it and the next step
+const SR_KIND = { demo: 'عرض توضيحي', trial: 'تجربة', quote: 'عرض سعر' },
+  SR_ST = { new: ['جديد', 'wait'], contacted: ['تم التواصل', 'info'], demo: ['موعد عرض', 'info'], quoted: ['أُرسل عرض السعر', 'info'], won: ['صار عميلا', 'ok'], lost: ['لم يكتمل', ''] },
+  SR_NEED = { hr: 'الموارد البشرية والرواتب', finance: 'المالية والمحاسبة', sales: 'المبيعات', stock: 'المشتريات والمخزون', projects: 'المشاريع', governance: 'الحوكمة ومجلس الإدارة', group: 'مجموعة شركات' },
+  SR_LOST = { price: 'السعر', missing: 'تنقصه ميزة يحتاجها', competitor: 'اختار نظاما آخر', timing: 'الوقت غير مناسب', no_reply: 'لم يرد', not_fit: 'لا يناسب نشاطه', other: 'سبب آخر' };
+const srOpen = r => !['won', 'lost'].includes(r.status), srDay = r => r.demo_at ? saT(r.demo_at).slice(0, 10) : '';
+// what waits for the team today: a new request, a step whose day came, an appointment today
+const srDue = rows => rows.filter(r => srOpen(r) && (r.status === 'new' || (r.next_on && r.next_on <= today()) || srDay(r) === today()));
+const srNext = r => [r.demo_at && srDay(r) >= today() ? `${esc(tr('العرض'))} <span class="num">${esc(saT(r.demo_at))}</span>` : '',
+  r.next_step || r.next_on ? `<span data-nt>${esc(r.next_step || '')}</span>${r.next_on ? ` <span class="num ${r.next_on < today() ? 'bad' : 'muted'}">${esc(r.next_on)}</span>` : ''}` : ''].filter(Boolean).join('<br>') || '—';
+const srCols = () => [{ t: 'المنشأة', h: r => `<b data-nt>${esc(r.company)}</b><div class="small muted"><span class="num" dir="ltr">${esc(r.size)}</span> ${esc(tr('موظف'))}${r.city ? ' · <span data-nt>' + esc(r.city) + '</span>' : ''}</div>` },
+  { t: 'الاسم', h: r => `<span data-nt>${esc(r.name)}</span>${r.job ? `<div class="small muted" data-nt>${esc(r.job)}</div>` : ''}` },
+  { t: 'الطلب', h: r => `${esc(tr(SR_KIND[r.kind]))}<div class="small muted num">${esc(saT(r.created_at).slice(0, 10))}</div>` },
+  { t: 'الحالة', h: r => `<span class="badge ${SR_ST[r.status][1]}">${esc(tr(SR_ST[r.status][0]))}</span>${r.lost_why ? `<div class="small muted">${esc(tr(SR_LOST[r.lost_why]))}</div>` : ''}${r.became_name ? `<div class="small"><a href="#/company/${esc(r.became_company)}" data-nt>${esc(r.became_name)}</a></div>` : ''}` },
+  { t: 'قيمة العرض', r: 1, h: r => r.quote_amount ? money0(r.quote_amount) : '—' }, { t: 'المسؤول', h: r => r.assigned ? `<span dir="ltr">${esc(r.assigned)}</span>` : '—' }, { t: 'القادم', h: srNext },
+  { t: 'التواصل', h: r => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(r.phone)}</div>` }];
+async function srForm(r) {
+  const [team, cos] = await Promise.all([db.rpc('platform_team').catch(() => []), db.rpc('platform_companies').catch(() => [])]), dt = (n, v, t) => `<input type="${t}" name="${n}" value="${esc(v || '')}">`;
+  const mine = cos.filter(c => !c.sandbox_of), same = r.became_company || (mine.find(c => (c.owner_email || '').toLowerCase() === r.email) || {}).company_id || '';
+  const d = modal(uT(r.company), `<p class="small muted" style="margin-top:0"><span data-nt>${esc(r.name)}${r.job ? ' · ' + esc(r.job) : ''}</span> · <span class="num" dir="ltr">${esc(r.phone)}</span> · <span dir="ltr">${esc(r.email)}</span></p>
+    <p>${esc(tr(SR_KIND[r.kind]))} · <span class="num" dir="ltr">${esc(r.size)}</span> ${esc(tr('موظف'))}${(r.needs || []).length ? '<br>' + esc(tr('يحتاج')) + ': ' + r.needs.map(k => esc(tr(SR_NEED[k] || k))).join('، ') : ''}</p>
+    ${r.note ? `<div class="card" style="padding:10px 12px" data-nt>${esc(r.note)}</div>` : ''}
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">${phoneBtns(r.phone)} ${mailBtns(r.email, 'وعد: ' + tr(SR_KIND[r.kind]))}</div>
+    <div class="fg">${field('الحالة', `<select name="status">${Object.entries(SR_ST).map(([k, v]) => opt(k, tr(v[0]), r.status)).join('')}</select>`)}
+      ${field('المسؤول', `<select name="assigned"><option value="">—</option>${team.filter(m => m.username).map(m => opt(m.username, m.username, r.assigned)).join('')}</select>`)}
+      <div data-on="demo quoted won">${field('موعد العرض', dt('demo_at', r.demo_at ? saT(r.demo_at).slice(0, 16).replace(' ', 'T') : '', 'datetime-local'))}</div>
+      <div data-on="quoted won">${field('قيمة العرض في السنة، شاملة الضريبة', `<input type="number" name="quote_amount" min="1" step="0.01" value="${esc(r.quote_amount || '')}">`)}</div>
+      <div data-on="quoted won">${field('تاريخ إرسال العرض', dt('quote_on', r.quote_on, 'date'))}</div>
+      <div data-on="lost">${field('سبب عدم الاتفاق', `<select name="lost_why"><option value="">${esc(tr('اختر…'))}</option>${Object.entries(SR_LOST).map(([k, t]) => opt(k, tr(t), r.lost_why)).join('')}</select>`)}</div>
+      <div data-on="won">${field('منشأته في وعد', `<select name="became"><option value="">${esc(tr('لم يسجّل بعد'))}</option>${mine.map(c => opt(c.company_id, uN(c.name), same)).join('')}</select>`)}</div>
+      <div data-on="new contacted demo quoted">${field('الخطوة القادمة', inp('next_step', r.next_step, 'maxlength="300"'))}</div>
+      <div data-on="new contacted demo quoted">${field('موعدها', dt('next_on', r.next_on, 'date'))}</div>
+      ${field('ملاحظة للفريق', `<textarea name="note" rows="3" maxlength="1000">${esc(r.staff_note || '')}</textarea>`, 'wide')}</div><div id="srsteps"></div>`, {
+    wide: true, ok: 'حفظ', onOk: async f => {
+      await db.rpc('platform_site_request_save', { p_id: r.id, p: { status: f.status, assigned: f.assigned || null, demo_at: f.demo_at || null, quote_amount: f.quote_amount || null, quote_on: f.quote_on || null, next_step: f.next_step || null, next_on: f.next_on || null,
+        lost_why: f.lost_why || null, became: f.became || null, note: f.note || null } }); toast(tr('تم الحفظ')); platformView(); } });
+  bindCopy(d);
+  const sel = d.querySelector('[name=status]'), on = () => d.querySelectorAll('[data-on]').forEach(x => { x.hidden = !x.dataset.on.split(' ').includes(sel.value); });
+  sel.onchange = on; on();
+  db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.querySelector('#srsteps'); if (el && v.length) el.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('خطوات الطلب'))}</h3>`
+    + v.map(x => `<div class="pnote"><div class="small muted"><span class="num">${esc(saT(x.at))}</span> · <span dir="ltr">${esc(x.by || '')}</span></div><div>${plChanges({ area: 'site_requests', act: 'edit', ch: x.ch })}</div></div>`).join(''); }).catch(() => {});
+}
+PV.requests = async page => {
+  const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', all = await db.rpc('platform_site_requests', { p_status: null }), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
+  const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div></div></div>
+    <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
+    <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+  $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
+  bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
+};
+
+/* ---------- 0393: what the Waad team did: who, when, where and what changed. Written by the database itself; nobody edits it ---------- */
+const PL_AREA = { company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
+  platform_sla: 'أرقام مستوى الخدمة', platform_announcements: 'الإعلانات', platform_status_notes: 'الحوادث والصيانة', site_content: 'محتوى الموقع', law_firms: 'المكاتب المهنية', law_firm_applications: 'طلبات المكاتب المهنية', company_deletions: 'حذف المنشآت',
+  company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض' };
+const PL_ACT = { add: ['إضافة', 'ok'], edit: ['تعديل', 'info'], delete: ['حذف', 'bad'] };
+const PL_F = { status: 'الحالة', plan: 'الباقة', plan_id: 'الباقة', modules: 'الأقسام', max_users: 'حد المستخدمين', max_employees: 'حد الموظفين', trial_ends: 'التجربة حتى', sub_ends: 'الاشتراك حتى', note: 'ملاحظة', extra_storage_gb: 'مساحة إضافية', max_file_mb: 'حد حجم الملف',
+  billed_employees: 'الموظفون المسعّرون', bill_mode: 'طريقة الدفع', contract_start: 'بداية العقد', contract_end: 'نهاية العقد', monthly_amount: 'القسط الشهري', purge_hold_until: 'مهلة قرار الحذف', unpaid_from: 'غير مدفوع من', amount: 'المبلغ', paid_on: 'تاريخ الدفع', method: 'الطريقة',
+  days: 'المدة بالأيام', inv_no: 'رقم الفاتورة', note_no: 'رقم الإشعار', reason: 'السبب', name: 'الاسم', price: 'السعر', period_days: 'المدة بالأيام', active: 'مفعّل', included_employees: 'المشمول في الباقة', extra_price: 'سعر الموظف الإضافي', storage_gb: 'المساحة', tier: 'الفئة',
+  contract_no: 'رقم العقد', kind: 'النوع', signed_on: 'تاريخ التوقيع', starts_on: 'البداية', ends_on: 'النهاية', starts_at: 'البداية', ends_at: 'النهاية', resolved_at: 'وقت الحل', username: 'اسم المستخدم', perms: 'الصلاحيات', is_super: 'مالك المنصة', can_export: 'صلاحية التصدير',
+  default_trial_days: 'مدة التجربة', default_modules: 'أقسام التجربة', require_approval: 'قبول المنشآت قبل البدء', require_admin_mfa: 'التحقق بخطوتين للفريق', grace_days: 'أيام السماح', renew_days: 'أيام التذكير بالتجديد', body_ar: 'النص', title_ar: 'العنوان', value: 'النص', key: 'الموضع',
+  company_name: 'المنشأة', reply: 'الرد', assigned_to: 'المسؤول', demo_at: 'موعد العرض', quote_amount: 'قيمة العرض', quote_on: 'تاريخ إرسال العرض', next_step: 'الخطوة القادمة', next_on: 'موعد الخطوة', lost_why: 'سبب عدم الاتفاق', staff_note: 'ملاحظة للفريق', became_company: 'منشأته في وعد',
+  checks: 'خطوات التحقق', with_files: 'مع الملفات', by_email: 'من صدّرها', deleted_by_email: 'من حذفها', users_removed: 'حسابات حُذفت' };
+const PL_UID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+function plVal(area, k, v) {
+  if (v == null || v === '') return esc(tr('فارغ'));
+  if (typeof v === 'boolean') return esc(tr(v ? 'نعم' : 'لا'));
+  if (Array.isArray(v)) return v.map(m => esc(tr(k === 'perms' ? (PPERMS.find(p => p[0] === m) || [m, m])[1] : MODULES[m] || String(m)))).join('، ') || esc(tr('فارغ'));
+  if (typeof v === 'object') return '…';
+  const st = { company_subscriptions: SUB_ST, site_requests: SR_ST, support_tickets: TK_ST }[area];
+  if (k === 'status' && st && st[v]) return esc(tr(st[v][0]));
+  if (k === 'kind' && (SR_KIND[v] || v === 'subscription')) return esc(tr(SR_KIND[v] || 'اشتراك'));
+  if (k === 'lost_why') return esc(tr(SR_LOST[v] || v)); if (k === 'method') return esc(tr(PAY_M[v] || v));
+  if (/amount|price$/.test(k)) return money0(v);
+  if (/^\d{4}-\d\d-\d\dT/.test(v)) return `<span class="num">${esc(saT(v))}</span>`;
+  return typeof v === 'number' || /^[\d\s.:-]+$/.test(v) ? `<span class="num">${esc(v)}</span>` : `<span data-nt>${esc(String(v).slice(0, 160))}</span>`;
+}
+// one line per field: before ← after. An internal reference (a plan's or a person's number) says only that it changed
+const plChanges = l => Object.entries(l.ch || {}).filter(([k]) => PL_F[k] && !(k === 'plan_id' && l.ch.plan)).map(([k, v]) => { const n = `<span class="muted">${esc(tr(PL_F[k]))}:</span> `, id = x => typeof x === 'string' && PL_UID.test(x);
+  if (l.act === 'edit' && Array.isArray(v)) return `<div class="small">${n}${id(v[0]) || id(v[1]) || (v[0] && typeof v[0] === 'object' && !Array.isArray(v[0])) ? esc(tr('تغيّر')) : `${plVal(l.area, k, v[0])} ← <b>${plVal(l.area, k, v[1])}</b>`}</div>`;
+  return id(v) ? '' : v === true && k === 'reply' ? `<div class="small">${esc(tr('كُتب الرد أو تغيّر'))}</div>` : `<div class="small">${n}${plVal(l.area, k, v)}</div>`; }).join('') || `<span class="small muted">${esc(tr('إعداد داخلي'))}</span>`;
+const plCols = one => [{ t: 'الوقت', h: l => `<span class="num">${esc(saT(l.at))}</span>` }, { t: 'من', h: l => `<span dir="ltr">${esc(uT(l.by_name) || '—')}</span>` },
+  { t: 'أين', h: l => `${esc(tr(PL_AREA[l.area] || l.area))} <span class="badge ${PL_ACT[l.act][1]}">${esc(tr(PL_ACT[l.act][0]))}</span>${!one && l.co_name ? `<div class="small">${l.co && l.area !== 'company_deletions' ? `<a href="#/company/${esc(l.co)}" data-nt>${esc(l.co_name)}</a>` : `<span data-nt>${esc(l.co_name)}</span>`}</div>` : ''}` },
+  { t: 'ما تغيّر', h: plChanges }];
+PV.log = async page => {
+  if (!pcan('team')) { page.innerHTML = `<h1>${esc(tr('سجل الفريق'))}</h1><div class="note">${esc(tr('هذه الصفحة لمن له صلاحية إدارة الفريق.'))}</div>`; return; }
+  const f = Object.assign({ from: dayAgo(30), to: today(), by: '', area: '', q: '' }, S.plf || {}), ask = b => db.rpc('platform_log_list', { p: Object.assign({}, f, b ? { before: b } : {}) });
+  const [team, first] = await Promise.all([db.rpc('platform_team').catch(() => []), ask()]); let rows = first, more = first.length === 200;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل الفريق'))}</h1><div class="muted">${esc(tr('كل ما غيّره فريق وعد من هذه اللوحة: من، ومتى، وماذا كان قبله. يُكتب وحده، ولا يستطيع أحد تعديله أو حذفه.'))}</div></div></div>
+    <form id="plf" class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><input type="search" name="q" value="${esc(f.q)}" placeholder="${esc(tr('ابحث في السجل'))}" aria-label="${esc(tr('ابحث في السجل'))}" style="width:auto;flex:1;min-width:180px">
+      <select name="by" aria-label="${esc(tr('من'))}" style="width:auto"><option value="">${esc(tr('كل الفريق'))}</option>${team.filter(m => m.username).map(m => opt(m.username, m.username, f.by)).join('')}</select>
+      <select name="area" aria-label="${esc(tr('أين'))}" style="width:auto"><option value="">${esc(tr('كل الأماكن'))}</option>${Object.entries(PL_AREA).map(([k, t]) => opt(k, tr(t), f.area)).join('')}</select>
+      <input type="date" name="from" value="${esc(f.from)}" aria-label="${esc(tr('من تاريخ'))}" style="width:auto"><input type="date" name="to" value="${esc(f.to)}" aria-label="${esc(tr('إلى تاريخ'))}" style="width:auto"><button class="btn pri">${esc(tr('عرض'))}</button></form><div id="plb"></div>`;
+  const draw = () => { const b = $('#plb', page); b.innerHTML = tbl(plCols(), rows, { empty: 'لا توجد إجراءات في هذه المدة', search: false }) + (more ? `<button type="button" class="btn" id="plm" style="margin-top:10px">${esc(tr('عرض الأقدم'))}</button>` : '');
+    if ($('#plm', b)) $('#plm', b).onclick = ev => busy(ev.target, async () => { const v = await ask(rows[rows.length - 1].id); rows = rows.concat(v); more = v.length === 200; draw(); }); };
+  draw();
+  $('#plf', page).onsubmit = ev => { ev.preventDefault(); S.plf = formData(ev.target); platformView(); };
+};
 PV.support = async page => {
   const fk = ['open', 'answered', 'closed', 'all'].includes(LS.get('waad.tkf')) ? LS.get('waad.tkf') : 'open';
   const sk = LS.get('waad.tks') === 'sales', all = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk }), rows = sk ? all.filter(r => r.kind === 'sales') : all;   // the server lists sales requests first

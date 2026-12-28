@@ -10,7 +10,7 @@
      allowed in a meta tag (browsers ignore it), so it is left out. A new external host must be added here. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>整个公司，尽在一个系统 | Waad</title>
+<title>整个公司的管理，尽在一个系统 | Waad</title>
 <meta name="description" content="Precise solutions, a promise you can trust">
 <meta name="theme-color" content="#142039">
 <meta property="og:title" content="Waad: Saudi HR, payroll, accounting and ERP system">
@@ -72,7 +72,15 @@ html[dir=ltr] .aspanel .asm.me{align-self:flex-end}html[dir=ltr] .aspanel .asm.b
 .asav{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#142039;color:#C9B27B;border:2px solid #C9B27B;font-weight:700;font-size:14px;line-height:1;vertical-align:middle}
 .aspanel .asrow{display:flex;gap:8px;align-items:flex-start;align-self:flex-end;max-width:94%}html[dir=ltr] .aspanel .asrow{align-self:flex-start}.aspanel .asrow .asm.bot{max-width:none;align-self:auto}
 @media(max-width:600px){.asbtn span{display:none}.asbtn{padding:13px;transition:transform .2s}.asbtn.away{transform:translateY(140px)}.aspanel{inset-inline-start:8px;width:calc(100vw - 16px);bottom:calc(72px + env(safe-area-inset-bottom))}}
-@media print{.asbtn,.aspanel{display:none!important}}
+.greet.aspanel{display:flex;gap:10px;animation:grin .3s cubic-bezier(.22,1,.36,1);transform-origin:bottom right}[dir=ltr] .greet.aspanel{transform-origin:bottom left}.greet.aspanel[hidden]{display:none}@keyframes grin{from{opacity:0;transform:translateY(18px) scale(.85)}to{opacity:1;transform:none}}
+.greet .ash b{display:flex;align-items:center;gap:8px}.greet .asm.bot p{margin:0;font-size:15px}.greet .gdots+p{font-weight:700;font-size:16px}
+.greet .gw{opacity:0}.greet .gw.on{opacity:1;transition:opacity .15s}.greet .ga{display:grid;grid-template-columns:1fr 1fr;gap:6px;visibility:hidden;opacity:0;transition:opacity .25s}.greet.told .ga{visibility:visible;opacity:1}
+.greet .ga a{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #b9c3d4;border-radius:8px;background:#fff;color:#142039;padding:8px;min-height:44px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none}.greet .ga a:hover{border-color:#142039;background:#f3f5f9}.greet .ga a:first-child{grid-column:1/-1;background:var(--gold2);border-color:var(--gold2)}
+.greet .gdots{position:absolute;inset-inline-start:14px;top:14px;display:flex;gap:4px}.greet .gdots i{width:7px;height:7px;border-radius:50%;background:#8a94a8;animation:gdot 1s infinite}.greet .gdots i:nth-child(2){animation-delay:.15s}.greet .gdots i:nth-child(3){animation-delay:.3s}@keyframes gdot{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}.greet .asm.bot{position:relative}.greet.typing .gdots,.greet.told .gdots{display:none}
+.greet .asin label{position:relative;flex:1;min-width:0;display:flex}.greet .asin label>span{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:#5b6475;font-size:15px;pointer-events:none}.greet .asin input:not(:placeholder-shown)~span{display:none!important}.greet .asin button{min-height:44px}
+@media(max-height:860px){.greet.aspanel{gap:6px;padding:8px 12px 10px}.greet .ash button{min-height:34px}.greet .asm.bot{padding:7px 12px;line-height:1.55}.greet .asm.bot p{font-size:14px}.greet .gdots+p{font-size:15px}.greet .ga a{min-height:40px;padding:6px 8px}.greet .asin input,.greet .asin button{padding-block:7px;min-height:42px}}
+@media(prefers-reduced-motion:reduce){.greet.aspanel,.greet .gdots i{animation:none}}
+@media print{.asbtn,.aspanel,.greet{display:none!important}}
 a{color:inherit}
 .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
 /* header */
@@ -251,14 +259,22 @@ h2{font-size:clamp(26px,3.6vw,38px);line-height:1.3;margin:8px 0 12px}
 .steps li{counter-increment:s;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;font-size:16px;color:var(--muted);position:relative}
 .steps li b{font-size:19px;color:var(--ink)}
 .steps li:before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--gold2);font-weight:700;font-size:17px;margin-bottom:8px}
-.fstrip{background:#fff;border-bottom:1px solid var(--line)}.fstrip ul{list-style:none;margin:0;padding:18px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
-.fstrip li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--navy)}.fstrip svg{color:var(--ok);flex:none}
+.fstrip{background:#fff;border-bottom:1px solid var(--line)}.fstrip ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.fstrip li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:24px 14px;border-inline-start:1px solid var(--line)}.fstrip li:first-child{border:0}.fstrip b{font-size:17px;color:var(--navy)}.fstrip small{font-size:14.5px;color:#5b6b84}
 @media(max-width:700px){.phero .cta{display:flex;flex-direction:column;align-items:stretch;gap:10px}.phero .cta .btn{width:100%;justify-content:center;margin:0}}
-@media(max-width:700px){.fstrip ul{justify-content:flex-start;gap:10px 18px}.fstrip li{font-size:14px}}
+@media(max-width:900px){.fstrip ul{grid-template-columns:1fr 1fr}.fstrip li{padding:16px 10px}.fstrip li:nth-child(odd){border-inline-start:0}.fstrip li:nth-child(n+3){border-top:1px solid var(--line)}.fstrip b{font-size:15.5px}.fstrip small{font-size:13.5px}}
 a.card.mini{display:block;padding:24px;background:var(--card);border:1px solid var(--line);color:var(--ink)}a.card.mini h3{margin:0 0 8px}a.card.mini p{margin:0}
 .fcard .fic{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f6efe1;color:var(--gold);margin-bottom:14px}
 .grid .card:hover{border-color:var(--gold2);box-shadow:0 10px 28px rgba(20,32,57,.10);transform:translateY(-2px)}
 @media(max-width:900px){.steps{grid-template-columns:1fr}}
+/* the home page: tabs by who reads, and wide pictures of the system beside one line (28 Dec 2026) */
+.mtabs.rl{grid-template-columns:1fr;gap:20px}.rl .mtl{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;overflow:visible}.rl .mt{width:auto;padding:11px 22px;border-radius:999px;border-color:var(--line);background:#fff}.rl .mt[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.rl .mps{padding:0;background:none;color:inherit;min-height:0}.rl .mp{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:40px;align-items:center}.rl .mp[hidden]{display:none}
+.sysp{background:linear-gradient(140deg,#e9edf5,#dfe5f0);border-radius:22px;padding:22px 22px 0;overflow:hidden}.sysp img{display:block;width:100%;height:auto;border-radius:12px 12px 0 0;box-shadow:0 18px 50px -18px rgba(20,32,57,.45)}
+.sysn{color:var(--muted);font-size:13.5px;margin:26px 0 0}.mx h3{font-size:30px;line-height:1.35;margin:0 0 10px;color:var(--ink)}.mx p{color:var(--muted);font-size:18px;margin:0}.mx ul,.rl .mp ul{list-style:none;margin:22px 0 0;padding:0;display:block}.rl .mp li{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 0;color:var(--ink);font-size:16.5px}
+.rw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:56px}.rw:first-of-type{margin-top:0}.rw:nth-of-type(odd) .sysp{order:2}.rw:nth-of-type(odd){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.rw.ph .sysp{height:460px;padding-top:34px}.rw.ph .sysp img{width:min(300px,80%);margin:auto;border-radius:30px 30px 0 0;border:8px solid #142039;border-bottom:0}
+@media(max-width:900px){.rl .mp,.rw,.rw:nth-of-type(odd){grid-template-columns:1fr;gap:22px}.rw{margin-top:44px}.rw:nth-of-type(odd) .sysp{order:0}.rl .mtl{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.rl .mt{padding:10px 16px;flex:none}.sysp{padding:14px 14px 0;border-radius:16px}.mx h3{font-size:24px}.mx p{font-size:17px}.rw.ph .sysp{height:400px}}
 @media(prefers-reduced-motion:reduce){.grid .card:hover{transform:none}}
 .step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;position:relative}
 .step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;margin-bottom:12px}
@@ -296,11 +312,20 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .tourv{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#142039;box-shadow:0 18px 40px -18px rgba(20,32,57,.45);display:block}
 .tourch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.tourch button{font:inherit;font-size:14px;border:1px solid rgba(20,32,57,.18);background:#fff;color:#142039;border-radius:999px;padding:6px 14px;cursor:pointer}.tourch button.on{background:#142039;color:#fff;border-color:#142039}.tourch button:hover,.tourch button:focus-visible{border-color:#8a641f;color:#8a641f}
+#lfap [data-step]:not([hidden]){display:flex;flex-direction:column;gap:14px}
 .pquiz{max-width:640px;margin:0 auto}.pquiz label.row{flex-direction:row;align-items:center;gap:10px;font-weight:500;cursor:pointer}.pquiz label.row input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--blue)}.pquiz .tout p{margin:4px 0}
 /* Waad brand guidelines (2026) */
 h1,h2,h3,.kicker{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
 .btn{transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
 .card{border-radius:12px;box-shadow:0 4px 16px rgba(20,32,57,.08)}
+/* the home page's picture: the photo (Unsplash, Campaign Creators) with Waad's own dashboard on the screen */
+.hph{padding:0;min-height:640px;display:flex;align-items:center}.hph .bg{position:absolute;inset-block:0;left:0;width:67%}.hph .bg img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
+.hph .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,var(--navy) 0%,rgba(20,31,56,.8) 8%,rgba(20,31,56,0) 20%)}
+.hph .hero-g{width:100%;grid-template-columns:minmax(0,1fr);padding-top:48px;padding-bottom:48px}.hph .hero-g>div{max-width:430px;width:100%}html[dir=ltr] .hph .hero-g>div{margin-left:auto}
+.hph .kicker{color:var(--gold2);font-size:19px;margin-bottom:14px}html .hph h1{font-size:48px;line-height:1.28}.hph .lead{font-size:20px}
+@media(max-width:1100px) and (min-width:901px){html .hph h1{font-size:40px}.hph .bg{width:62%}.hph .hero-g>div{max-width:360px}}
+@media(max-width:900px){.hph{flex-direction:column;align-items:stretch;min-height:0}.hph .bg{position:relative;order:2;width:100%;height:300px;left:auto}.hph .bg img{object-position:4% 30%}.hph .bg::after{background:linear-gradient(var(--navy) 0%,rgba(20,31,56,0) 13%)}.hph .hero-g{padding-top:44px;padding-bottom:30px}.hph .hero-g>div{max-width:none}html .hph h1{font-size:clamp(28px,9.4vw,40px)}.hph .lead{font-size:18px}html[dir=ltr] .hph .hero-g>div{margin:0}}
+@media(min-width:1001px){header .bar .lang{appearance:none;-webkit-appearance:none;background:none;border:0;color:#c9d2e3;font-weight:600;padding:8px;width:auto}header .bar .fline.hide-m{border:0;border-inline-start:1px solid rgba(255,255,255,.18);border-radius:0;color:#fff}header nav.links{gap:28px}}
 :focus-visible{outline:2px solid #217FE1;outline-offset:2px}
 main{animation:wfade .25s cubic-bezier(.22,1,.36,1)}@keyframes wfade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){main{animation:none}.btn,.asbtn{transition:none!important}}
@@ -322,13 +347,13 @@ video{-webkit-touch-callout:none}
       <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="zh">安全</span></a>
       <a href="knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="zh">知识</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="zh">联系我们</span></a>
-      <a class="btn gold mlogin" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="zh">申请试用</span></a>
+      <a class="btn gold mlogin" href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="zh">预约演示</span></a>
       <a class="btn fline mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="zh">登录系统</span></a>
     </nav>
     <div class="sp"></div>
     <select class="lang" id="lg" aria-label="اللغة · Language"><option value="https://abuomara4.github.io/waad/site/" data-l="ar">العربية</option><option value="https://abuomara4.github.io/waad/site/en/" data-l="en">English</option><option value="https://abuomara4.github.io/waad/site/ur/" data-l="ur">اردو</option><option value="https://abuomara4.github.io/waad/site/hi/" data-l="hi">हिन्दी</option><option value="https://abuomara4.github.io/waad/site/tl/" data-l="tl">Filipino</option><option value="https://abuomara4.github.io/waad/site/bn/" data-l="bn">বাংলা</option><option value="https://abuomara4.github.io/waad/site/zh/" data-l="zh" selected>中文</option></select>
     <a class="btn fline hide-m" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="zh">登录系统</span></a>
-    <a class="btn gold hide-m" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="zh">申请试用</span></a>
+    <a class="btn gold hide-m" href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="zh">预约演示</span></a>
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
 </header>
@@ -345,179 +370,51 @@ video{-webkit-touch-callout:none}
   <button type="button" class="btn" data-pr=""><span class="ar">إلغاء</span><span class="en" lang="zh">取消</span></button></dialog>
 <template id="prt"><div class="kn-tools"><button class="btn line" type="button" data-pr-open><span class="ar">طباعة أو حفظ PDF</span><span class="en" lang="zh">打印或另存为 PDF</span></button></div></template>
 <main id="top">
-<div class="hero">
+<div class="hero hph">
+  <div class="bg"><img src="../img/hero-zh-1400.webp" srcset="../img/hero-zh-1400.webp 1400w, ../img/hero-zh-2800.webp 2800w" sizes="(max-width:900px) 460px, 67vw" width="2800" height="1866" alt="笔记本电脑上的 Waad 仪表板（示例数据）" fetchpriority="high"></div>
   <div class="wrap hero-g">
     <div>
-      <p class="kicker"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en" lang="zh">精准方案，值得信赖的承诺</span></p>
-      <h1><span class="ar">منشأتك كاملة، <span class="nw">في <em>نظام واحد</em></span></span><span class="en" lang="zh">整个公司，<span class="nw">尽在<em>一个系统</em></span></span></span></h1>
-      <p class="lead"><span class="ar">نظام سعودي يجمع كل تفاصيل عملك من التوظيف إلى الحسابات، بسبع لغات.</span><span class="en" lang="zh">一套沙特本土系统，把从招聘到账务的每个业务环节汇于一处，支持七种语言。</span></p>
-      <div class="cta">
-        <a class="btn gold" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="zh">申请试用</span></a>
-        <a class="btn ghost" href="../demo/"><span class="ar">جرّب النظام بدون تسجيل</span><span class="en" lang="zh">无需注册即可试用</span></a>
-      </div>
-      <p class="note7"><span class="ar">دون الحاجة لبطاقة ائتمانية</span><span class="en" lang="zh">无需信用卡</span><span class="sep"> · </span><span class="nb"><span class="ar">مجانا حتى أول مسير رواتب صحيح</span><span class="en" lang="zh">免费，直到首份工资单准确无误</span></span><span class="sep"> · </span><span class="nb"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="zh">我们会审核您的申请，并在一个工作日内与您联系</span></span></p>
-    </div>
-    <div class="shot" id="shot" aria-hidden="true">
-      <div class="tb"><button type="button" tabindex="-1" class="on" aria-label="الشاشة 1 · Screen 1"></button><button type="button" tabindex="-1" aria-label="الشاشة 2 · Screen 2"></button><button type="button" tabindex="-1" aria-label="الشاشة 3 · Screen 3"></button><button type="button" tabindex="-1" aria-label="الشاشة 4 · Screen 4"></button><button type="button" tabindex="-1" aria-label="الشاشة 5 · Screen 5"></button><button type="button" tabindex="-1" aria-label="الشاشة 6 · Screen 6"></button><button type="button" tabindex="-1" aria-label="الشاشة 7 · Screen 7"></button></div>
-      <div class="slides">
-      <div class="slide on" data-i="0">
-        <div class="st"><span class="ar">الموارد البشرية</span><span class="en" lang="zh">人力资源</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">الموظفون النشطون</span><span class="en" lang="zh">在职员工</span></small><b>48</b></div>
-        <div class="k"><small><span class="ar">نسبة التوطين</span><span class="en" lang="zh">沙特化比例</span></small><b>36%</b></div>
-        <div class="k"><small><span class="ar">مسير الشهر</span><span class="en" lang="zh">本月工资单</span></small><b>⁦⃁ 412,500⁩</b></div>
-        <div class="k"><small><span class="ar">في إجازة اليوم</span><span class="en" lang="zh">今日休假</span></small><b>3</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الطلبات</span><span class="en" lang="zh">最近的申请</span><span></span></div>
-        <div><span><span class="ar">إجازة سنوية، 5 أيام</span><span class="en" lang="zh">年假，5天</span></span><span class="tag w"><span class="ar">بانتظار الاعتماد</span><span class="en" lang="zh">待审批</span></span></div>
-        <div><span><span class="ar">تجديد إقامة بعد 12 يوما</span><span class="en" lang="zh">居留证12天后续期</span></span><span class="tag w"><span class="ar">تنبيه</span><span class="en" lang="zh">提醒</span></span></div>
-        <div><span><span class="ar">عقد موظف جديد – المبيعات</span><span class="en" lang="zh">新员工合同 – 销售部</span></span><span class="tag ok"><span class="ar">موقع</span><span class="en" lang="zh">已签署</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="1">
-        <div class="st"><span class="ar">المالية والمبيعات</span><span class="en" lang="zh">财务与销售</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">مبيعات الشهر</span><span class="en" lang="zh">本月销售额</span></small><b>⁦⃁ 1.2M⁩</b></div>
-        <div class="k"><small><span class="ar">ضريبة القيمة المضافة المستحقة</span><span class="en" lang="zh">应缴增值税</span></small><b>⁦⃁ 156,300⁩</b></div>
-        <div class="k"><small><span class="ar">ذمم العملاء</span><span class="en" lang="zh">客户应收款</span></small><b>⁦⃁ 284,900⁩</b></div>
-        <div class="k"><small><span class="ar">النقد والبنوك</span><span class="en" lang="zh">现金和银行</span></small><b>⁦⃁ 2.4M⁩</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">فاتورة ضريبية INV-1043</span><span class="en" lang="zh">税务发票 INV-1043</span></span><span class="tag ok"><span class="ar">مرحلة</span><span class="en" lang="zh">已过账</span></span></div>
-        <div><span><span class="ar">سند قبض RC-208</span><span class="en" lang="zh">收款凭证 RC-208</span></span><span class="tag ok"><span class="ar">محصل</span><span class="en" lang="zh">已收款</span></span></div>
-        <div><span><span class="ar">فاتورة INV-1037 (شركة الأفق)</span><span class="en" lang="zh">发票 INV-1037（Al Ofoq 公司）</span></span><span class="tag w"><span class="ar">مستحقة</span><span class="en" lang="zh">待收</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="2">
-        <div class="st"><span class="ar">المخزون والمشتريات</span><span class="en" lang="zh">库存与采购</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">أصناف في المخزون</span><span class="en" lang="zh">在库物品</span></small><b>1,284</b></div>
-        <div class="k"><small><span class="ar">قيمة المخزون</span><span class="en" lang="zh">库存价值</span></small><b>⁦⃁ 865,200⁩</b></div>
-        <div class="k"><small><span class="ar">تحت حد الطلب</span><span class="en" lang="zh">低于再订货点</span></small><b>7</b></div>
-        <div class="k"><small><span class="ar">أوامر شراء مفتوحة</span><span class="en" lang="zh">未完成的采购订单</span></small><b>5</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">أمر شراء PO-312</span><span class="en" lang="zh">采购订单 PO-312</span></span><span class="tag ok"><span class="ar">معتمد</span><span class="en" lang="zh">已批准</span></span></div>
-        <div><span><span class="ar">استلام بضاعة GRN-77</span><span class="en" lang="zh">收货单 GRN-77</span></span><span class="tag ok"><span class="ar">مستلم</span><span class="en" lang="zh">已收货</span></span></div>
-        <div><span><span class="ar">جرد المستودع الرئيسي</span><span class="en" lang="zh">主仓库盘点</span></span><span class="tag w"><span class="ar">قيد التنفيذ</span><span class="en" lang="zh">进行中</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="3">
-        <div class="st"><span class="ar">المشاريع</span><span class="en" lang="zh">项目</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">مشاريع جارية</span><span class="en" lang="zh">进行中的项目</span></small><b>6</b></div>
-        <div class="k"><small><span class="ar">نسبة الإنجاز</span><span class="en" lang="zh">完成进度</span></small><b>64%</b></div>
-        <div class="k"><small><span class="ar">التكلفة الفعلية</span><span class="en" lang="zh">实际成本</span></small><b>⁦⃁ 1.1M⁩</b></div>
-        <div class="k"><small><span class="ar">ساعات العمل هذا الشهر</span><span class="en" lang="zh">本月工时</span></small><b>1,320</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">مرحلة التصميم – مشروع البرج</span><span class="en" lang="zh">设计阶段 – 大厦项目</span></span><span class="tag ok"><span class="ar">مكتملة</span><span class="en" lang="zh">已完成</span></span></div>
-        <div><span><span class="ar">مستخلص رقم 4</span><span class="en" lang="zh">第4期进度款</span></span><span class="tag w"><span class="ar">بانتظار الاعتماد</span><span class="en" lang="zh">待审批</span></span></div>
-        <div><span><span class="ar">تجاوز ميزانية بند الكهرباء</span><span class="en" lang="zh">电气预算超支</span></span><span class="tag w"><span class="ar">تنبيه</span><span class="en" lang="zh">提醒</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="4">
-        <div class="st"><span class="ar">الشؤون القانونية</span><span class="en" lang="zh">法务</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">قضايا قائمة</span><span class="en" lang="zh">未结案件</span></small><b>4</b></div>
-        <div class="k"><small><span class="ar">جلسات هذا الشهر</span><span class="en" lang="zh">本月庭审</span></small><b>3</b></div>
-        <div class="k"><small><span class="ar">عقود تنتهي خلال 60 يوما</span><span class="en" lang="zh">60天内到期的合同</span></small><b>9</b></div>
-        <div class="k"><small><span class="ar">أتعاب المحامين</span><span class="en" lang="zh">律师费</span></small><b>⁦⃁ 86,000⁩</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">جلسة قضية عمالية</span><span class="en" lang="zh">劳动案件庭审</span></span><span class="tag w"><span class="ar">بعد 5 أيام</span><span class="en" lang="zh">5天后</span></span></div>
-        <div><span><span class="ar">تجديد عقد إيجار المستودع</span><span class="en" lang="zh">仓库租约续签</span></span><span class="tag w"><span class="ar">تنبيه</span><span class="en" lang="zh">提醒</span></span></div>
-        <div><span><span class="ar">وكالة المحامي</span><span class="en" lang="zh">律师授权书</span></span><span class="tag ok"><span class="ar">سارية</span><span class="en" lang="zh">有效</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="5">
-        <div class="st"><span class="ar">الحوكمة وتقنية المعلومات</span><span class="en" lang="zh">治理与IT</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">قرارات مجلس الإدارة</span><span class="en" lang="zh">董事会决议</span></small><b>12</b></div>
-        <div class="k"><small><span class="ar">مخاطر مفتوحة</span><span class="en" lang="zh">未结风险</span></small><b>5</b></div>
-        <div class="k"><small><span class="ar">أجهزة مسجلة</span><span class="en" lang="zh">已登记设备</span></small><b>74</b></div>
-        <div class="k"><small><span class="ar">تذاكر تقنية مفتوحة</span><span class="en" lang="zh">未结IT工单</span></small><b>3</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">اجتماع مجلس الإدارة الربعي</span><span class="en" lang="zh">季度董事会会议</span></span><span class="tag ok"><span class="ar">محضر معتمد</span><span class="en" lang="zh">纪要已批准</span></span></div>
-        <div><span><span class="ar">مراجعة صلاحيات المستخدمين</span><span class="en" lang="zh">用户权限审查</span></span><span class="tag w"><span class="ar">قيد التنفيذ</span><span class="en" lang="zh">进行中</span></span></div>
-        <div><span><span class="ar">تجديد رخص البرامج</span><span class="en" lang="zh">软件许可证续期</span></span><span class="tag w"><span class="ar">تنبيه</span><span class="en" lang="zh">提醒</span></span></div>
-      </div>
-      </div>
-      <div class="slide" data-i="6">
-        <div class="st"><span class="ar">خدمة العملاء</span><span class="en" lang="zh">客户服务</span></div>
-      <div class="kp">
-        <div class="k"><small><span class="ar">تذاكر مفتوحة</span><span class="en" lang="zh">未结工单</span></small><b>14</b></div>
-        <div class="k"><small><span class="ar">محادثات اليوم</span><span class="en" lang="zh">今日对话</span></small><b>27</b></div>
-        <div class="k"><small><span class="ar">رضا العملاء</span><span class="en" lang="zh">客户满意度</span></small><b>92%</b></div>
-        <div class="k"><small><span class="ar">تذاكر مغلقة هذا الأسبوع</span><span class="en" lang="zh">本周已结工单</span></small><b>61</b></div>
-      </div>
-      <div class="rows">
-        <div><span class="ar">آخر الحركات</span><span class="en" lang="zh">最新动态</span><span></span></div>
-        <div><span><span class="ar">تذكرة: تأخر شحنة</span><span class="en" lang="zh">工单：货物延误</span></span><span class="tag w"><span class="ar">قيد المعالجة</span><span class="en" lang="zh">处理中</span></span></div>
-        <div><span><span class="ar">محادثة من موقع الشركة</span><span class="en" lang="zh">来自公司网站的对话</span></span><span class="tag ok"><span class="ar">تم الرد</span><span class="en" lang="zh">已回复</span></span></div>
-        <div><span><span class="ar">شكوى عميل – استبدال منتج</span><span class="en" lang="zh">客户投诉 – 换货</span></span><span class="tag ok"><span class="ar">محلولة</span><span class="en" lang="zh">已解决</span></span></div>
-      </div>
-      </div>
-      </div>
+      <p class="kicker"><span class="ar">حلول دقيقة .. لوعد موثوق</span><span class="en" lang="zh">精准方案，值得信赖的承诺</span></p>
+      <h1><span class="ar">إدارة المنشأة كاملة <span class="nw">في نظام واحد</span></span><span class="en" lang="zh">整个公司的管理，<span class="nw">尽在一个系统</span></span></span></h1>
+      <p class="lead"><span class="ar">للشركات والمجموعات متعددة الفروع</span><span class="en" lang="zh">面向拥有多家分支机构的公司和集团</span></p>
+      <div class="cta"><a class="btn gold" href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="zh">预约演示</span></a></div>
     </div>
   </div>
 </div>
-<div class="fstrip"><div class="wrap"><ul><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ar">مبني على نظام العمل السعودي بمواده</span><span class="en" lang="zh">逐条依据沙特劳动法构建</span></li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ar">الفوترة الإلكترونية مع «فاتورة»</span><span class="en" lang="zh">对接«Fatoora»电子发票</span></li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ar">عربي وإنجليزي</span><span class="en" lang="zh">阿拉伯语和英语</span></li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ar">على الجوال والكمبيوتر</span><span class="en" lang="zh">手机和电脑通用</span></li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ar">بياناتك تصدّرها متى شئت</span><span class="en" lang="zh">数据随时可导出</span></li></ul></div></div>
+<div class="fstrip"><div class="wrap"><ul><li><b><span class="ar">نظام العمل السعودي</span><span class="en" lang="zh">沙特劳动法</span></b><small><span class="ar">الأحكام بموادها داخل النظام</span><span class="en" lang="zh">条款逐条内置于系统</span></small></li><li><b><span class="ar">الفوترة الإلكترونية</span><span class="en" lang="zh">电子发票</span></b><small><span class="ar">مع منصة «فاتورة»</span><span class="en" lang="zh">对接 Fatoora 平台</span></small></li><li><b><span class="ar">سبع لغات</span><span class="en" lang="zh">七种语言</span></b><small><span class="ar">كل موظف يستخدم لغته</span><span class="en" lang="zh">每位员工使用自己的语言</span></small></li><li><b><span class="ar">بياناتك لك</span><span class="en" lang="zh">您的数据归您所有</span></b><small><span class="ar">تصدّرها متى شئت</span><span class="en" lang="zh">随时可导出</span></small></li></ul></div></div>
 
 <section id="overview">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">كل إداراتك تعمل كإدارة واحدة</span><span class="en" lang="zh">所有部门协同如一</span></h2>
-      <p><span class="ar">ستة أقسام أساسية ومعها إدارات الشركات الكبرى، باشتراك واحد، يغذي كل منها الآخر تلقائيا: يُرحَّل قيد الرواتب إلى الحسابات بمجرد اعتماد المسير، ويتحدث المخزون مع كل عملية بيع. ولكل موظف خدمته الذاتية من جواله: طلباته وحضوره وقسيمة راتبه. فعّل ما تحتاجه منشأتك فقط، ومعه 377 نموذجا جاهزا تُعبَّأ من بياناتك.</span><span class="en" lang="zh">六大核心模块，外加大型企业所需的各个部门，一个订阅全部涵盖，彼此自动联动：工资单一经审批，工资分录即过账到账务；每笔销售都会同步更新库存。每位员工都能用手机自助办理：提交申请、查看考勤和工资条。只启用公司需要的部分，另附377份可由您的数据自动填写的现成表单。</span></p></div>
-    <div class="mtabs">
-      <div class="mtl" role="tablist" aria-label="الأقسام">
-        <button type="button" class="mt" role="tab" id="mt0" aria-controls="mp0" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="ar">الموارد البشرية والرواتب</span><span class="en" lang="zh">人力资源与薪酬</span></button>
-        <button type="button" class="mt" role="tab" id="mt1" aria-controls="mp1" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span class="ar">المالية والمحاسبة</span><span class="en" lang="zh">财务与会计</span></button>
-        <button type="button" class="mt" role="tab" id="mt2" aria-controls="mp2" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span class="ar">المبيعات والتسويق</span><span class="en" lang="zh">销售与市场营销</span></button>
-        <button type="button" class="mt" role="tab" id="mt3" aria-controls="mp3" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg><span class="ar">المشتريات</span><span class="en" lang="zh">采购</span></button>
-        <button type="button" class="mt" role="tab" id="mt4" aria-controls="mp4" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg><span class="ar">المخزون</span><span class="en" lang="zh">库存</span></button>
-        <button type="button" class="mt" role="tab" id="mt5" aria-controls="mp5" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="ar">المشاريع</span><span class="en" lang="zh">项目</span></button>
-        <button type="button" class="mt" role="tab" id="mt6" aria-controls="mp6" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></svg><span class="ar">للشركات الكبرى</span><span class="en" lang="zh">面向大型企业</span></button>
+    <div class="sh"><h2><span class="ar">نظام واحد، ولكل مسؤول ما يخصه</span><span class="en" lang="zh">一个系统，每位负责人各见所需</span></h2></div>
+    <div class="mtabs rl">
+      <div class="mtl" role="tablist" aria-label="الإدارات · Departments">
+        <button type="button" class="mt" role="tab" id="mt0" aria-controls="mp0" aria-selected="true"><span class="ar">الإدارة العليا</span><span class="en" lang="zh">管理层</span></button>
+        <button type="button" class="mt" role="tab" id="mt1" aria-controls="mp1" aria-selected="false" tabindex="-1"><span class="ar">المالية</span><span class="en" lang="zh">财务</span></button>
+        <button type="button" class="mt" role="tab" id="mt2" aria-controls="mp2" aria-selected="false" tabindex="-1"><span class="ar">الموارد البشرية</span><span class="en" lang="zh">人力资源</span></button>
+        <button type="button" class="mt" role="tab" id="mt3" aria-controls="mp3" aria-selected="false" tabindex="-1"><span class="ar">المبيعات والعمليات</span><span class="en" lang="zh">销售与运营</span></button>
+        <button type="button" class="mt" role="tab" id="mt4" aria-controls="mp4" aria-selected="false" tabindex="-1"><span class="ar">تقنية المعلومات</span><span class="en" lang="zh">信息技术</span></button>
       </div>
       <div class="mps">
-      <div class="mp" role="tabpanel" id="mp0" aria-labelledby="mt0"><h3><span class="ar">الموارد البشرية والرواتب</span><span class="en" lang="zh">人力资源与薪酬</span></h3><p><span class="ar">من تعيين الموظف حتى إخلاء طرفه، ومعها مسير الرواتب.</span><span class="en" lang="zh">从员工入职到离职清算，并包含工资单。</span></p><ul><li><span class="ar">ملف الموظف وعقده ومستنداته الرسمية</span><span class="en" lang="zh">员工档案、合同及官方证件</span></li><li><span class="ar">الحضور والورديات والإجازات</span><span class="en" lang="zh">考勤、班次与休假</span></li><li><span class="ar">التوظيف والتدريب وتقييم الأداء</span><span class="en" lang="zh">招聘、培训与绩效考核</span></li><li><span class="ar">مسير الرواتب بالبدلات والخصومات والساعات الإضافية، يعتمده الموارد البشرية ثم المالية ثم المدير العام</span><span class="en" lang="zh">工资单涵盖补贴、扣款和加班，依次由人力资源、财务和总经理审批</span></li><li><span class="ar">التأمينات الاجتماعية وملف حماية الأجور المتوافق مع منصة «مدد»</span><span class="en" lang="zh">GOSI 社保，以及符合«Mudad»平台要求的工资保护文件</span></li><li><span class="ar">قسائم الراتب وحساب مكافأة نهاية الخدمة</span><span class="en" lang="zh">工资条及服务终止补偿金计算</span></li><li><span class="ar">كشك حضور عند المدخل، ومنشئ لطلبات منشأتك الخاصة، ومحادثة داخلية للفريق</span><span class="en" lang="zh">入口处的考勤终端、自定义公司申请的构建器，以及团队内部聊天</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp1" aria-labelledby="mt1" hidden><h3><span class="ar">المالية والمحاسبة</span><span class="en" lang="zh">财务与会计</span></h3><p><span class="ar">محاسبة بالقيد المزدوج، وقوائمها المالية جاهزة في أي وقت.</span><span class="en" lang="zh">复式记账，财务报表随时可出。</span></p><ul><li><span class="ar">دليل الحسابات والقيود اليومية</span><span class="en" lang="zh">会计科目表与日记账分录</span></li><li><span class="ar">ميزان المراجعة والقوائم المالية وتقارير التدفقات النقدية</span><span class="en" lang="zh">试算平衡表、财务报表及现金流量报告</span></li><li><span class="ar">التسوية البنكية وإدارة الشيكات والعهد</span><span class="en" lang="zh">银行对账、支票管理及备用金</span></li><li><span class="ar">الأصول الثابتة والإهلاك ومراكز التكلفة والموازنات</span><span class="en" lang="zh">固定资产与折旧、成本中心及预算</span></li><li><span class="ar">لوحاتك الخاصة بالمقاييس التي تختارها، والإضافة عبر الربط البرمجي</span><span class="en" lang="zh">按您选择的指标定制专属仪表板，并可通过 API 接口添加记录</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp2" aria-labelledby="mt2" hidden><h3><span class="ar">المبيعات والتسويق</span><span class="en" lang="zh">销售与市场营销</span></h3><p><span class="ar">من الحملة التسويقية وأول تواصل مع العميل إلى الفاتورة والتحصيل.</span><span class="en" lang="zh">从营销活动、首次联系客户，到开票和收款。</span></p><ul><li><span class="ar">الحملات التسويقية: متابعة الميزانية والعملاء المحتملين والعائد على الإنفاق</span><span class="en" lang="zh">营销活动：跟踪预算、潜在客户及投入回报</span></li><li><span class="ar">إدارة الفرص البيعية والمتابعات عبر لوحة مراحل واضحة</span><span class="en" lang="zh">通过清晰的阶段看板管理销售机会与跟进</span></li><li><span class="ar">عروض الأسعار وأوامر البيع وسندات التسليم</span><span class="en" lang="zh">报价单、销售订单与送货单</span></li><li><span class="ar">فواتير ضريبية تتضمن رمز QR، مع كشوف الحساب وتقارير أعمار الديون</span><span class="en" lang="zh">带二维码的税务发票，以及对账单和账龄分析报告</span></li><li><span class="ar">جاهز للربط مع منصة «فاتورة» (المرحلة الثانية)</span><span class="en" lang="zh">可对接«Fatoora»平台（第二阶段）</span></li><li><span class="ar">بريد الدعم يحوّل رسائل العملاء إلى تذاكر، وزر محادثة لموقعك، ومتجر إلكتروني بسيط</span><span class="en" lang="zh">支持邮箱将客户来信转为工单，网站聊天按钮，以及简易网店</span></li><li><span class="ar">تأجير المعدات والخدمة الميدانية بتوقيع العميل من الجوال</span><span class="en" lang="zh">设备租赁，以及客户在手机上签字确认的现场服务</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp3" aria-labelledby="mt3" hidden><h3><span class="ar">المشتريات</span><span class="en" lang="zh">采购</span></h3><p><span class="ar">تطلب، وتقارن عروض الموردين، وتعتمد، ثم تستلم البضاعة.</span><span class="en" lang="zh">提出申请，比较供应商报价，审批，然后收货。</span></p><ul><li><span class="ar">طلبات الشراء ومسارات الاعتماد المخصصة</span><span class="en" lang="zh">采购申请与自定义审批流程</span></li><li><span class="ar">طلب عروض أسعار من عدة موردين ومقارنتها</span><span class="en" lang="zh">向多家供应商询价并进行比较</span></li><li><span class="ar">أوامر الشراء وتوثيق استلام البضاعة</span><span class="en" lang="zh">采购订单与收货记录</span></li><li><span class="ar">تقييم الموردين ومتابعة التزامهم بمواعيد التسليم</span><span class="en" lang="zh">供应商评估及交货准时情况跟踪</span></li><li><span class="ar">اتفاقيات شراء إطارية بأسعار متفق عليها تُعبأ في أوامر الشراء</span><span class="en" lang="zh">采购框架协议，约定价格自动填入采购订单</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp4" aria-labelledby="mt4" hidden><h3><span class="ar">المخزون</span><span class="en" lang="zh">库存</span></h3><p><span class="ar">رؤية لحظية لرصيد كل صنف، وموقعه في أي مستودع.</span><span class="en" lang="zh">实时掌握每种物品的库存余额及其所在仓库。</span></p><ul><li><span class="ar">عدة مستودعات والتحويل بينها</span><span class="en" lang="zh">多仓库及仓库间调拨</span></li><li><span class="ar">الجرد السريع بمسح الباركود عبر كاميرا الجوال</span><span class="en" lang="zh">用手机摄像头扫描条码快速盘点</span></li><li><span class="ar">دعم الوحدات المتعددة والأرقام التسلسلية</span><span class="en" lang="zh">支持多计量单位和序列号</span></li><li><span class="ar">متابعة تواريخ الصلاحية وتنبيهات حد إعادة الطلب</span><span class="en" lang="zh">跟踪有效期并提示再订货点</span></li><li><span class="ar">مواقع التخزين وقوائم التجهيز والتغليف، والمنتجات المجمّعة ومراكز العمل في التصنيع</span><span class="en" lang="zh">库位、拣货和包装清单、组合产品，以及生产制造中的工作中心</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp5" aria-labelledby="mt5" hidden><h3><span class="ar">المشاريع</span><span class="en" lang="zh">项目</span></h3><p><span class="ar">اعرف أين يقضي فريقك ساعات عمله، وما التكلفة الفعلية لكل مشروع.</span><span class="en" lang="zh">了解团队的工时花在哪里，以及每个项目的实际成本。</span></p><ul><li><span class="ar">إدارة المشاريع والمهام وإسنادها للموظفين</span><span class="en" lang="zh">管理项目与任务并分派给员工</span></li><li><span class="ar">تسجيل ساعات العمل الفعلية على كل مهمة</span><span class="en" lang="zh">按任务记录实际工时</span></li><li><span class="ar">حساب التكلفة التقديرية تلقائيا بناء على أجر الموظف</span><span class="en" lang="zh">根据员工工资自动计算预估成本</span></li><li><span class="ar">متابعة الإيرادات والهامش التقديري لكل مشروع</span><span class="en" lang="zh">跟踪每个项目的收入和预估利润率</span></li><li><span class="ar">بوابة للعميل يتابع منها تقدم مشروعه دون التكاليف</span><span class="en" lang="zh">客户门户：客户可查看项目进度，但看不到成本</span></li></ul></div>
-      <div class="mp" role="tabpanel" id="mp6" aria-labelledby="mt6" hidden><h3><span class="ar">للشركات الكبرى ومجموعات الشركات</span><span class="en" lang="zh">面向大型企业和企业集团</span></h3><p><span class="ar">الإدارات التي تحتاجها الشركة الكبيرة، داخل نفس النظام.</span><span class="en" lang="zh">大型公司所需的各个部门，都在同一个系统内。</span></p><ul><li><span class="ar">الشؤون القانونية: القضايا والجلسات والوكالات، والعقود بتوقيع إلكتروني، ومكاتب محاماة شريكة</span><span class="en" lang="zh">法务：案件、庭审和授权委托书，电子签名合同，以及合作律师事务所</span></li><li><a href="enterprise.html#acctoffices"><span class="ar">مكاتب المحاسبة والمراجعة: مكتب يمسك دفاترك أو مراجع مرخص يراجعها من داخل وعد، بموافقتك</span><span class="en" lang="zh">会计和审计事务所：经您同意，为您记账的事务所或审计账目的持牌审计师在Waad里工作</span></a></li><li><span class="ar">الحوكمة ومجلس الإدارة: الاجتماعات والقرارات والتصويت الإلكتروني وجدول الصلاحيات</span><span class="en" lang="zh">治理与董事会：会议、决议、电子投票和授权矩阵</span></li><li><span class="ar">تقنية المعلومات: طلبات الدعم بمستوى خدمة، والأجهزة والبرامج والصلاحيات</span><span class="en" lang="zh">IT：带服务级别的支持工单，以及设备、软件和访问权限</span></li><li><span class="ar">مسارات اعتماد حسب المبلغ والفرع، مع التصعيد والتفويض</span><span class="en" lang="zh">按金额和分支机构设置审批流程，支持升级和授权代理</span></li><li><span class="ar">مجموعات الشركات: قوائم موحدة وترجمة العملات والشركات الزميلة</span><span class="en" lang="zh">企业集团：合并报表、外币折算及联营公司</span></li></ul><p><a href="enterprise.html"><span class="ar">التفاصيل للشركات الكبرى ←</span><span class="en" lang="zh">大型企业详情 →</span></a> · <a href="partners.html"><span class="ar">مكتب محاماة؟ سجّل مكتبك معنا ←</span><span class="en" lang="zh">律师事务所？在此注册您的事务所 →</span></a> · <a href="accountants.html"><span class="ar">مكتب محاسبة أو مراجعة؟ انضم إلى وعد ←</span><span class="en" lang="zh">会计或审计事务所？加入Waad →</span></a></p></div>
+      <div class="mp" role="tabpanel" id="mp0" aria-labelledby="mt0"><div class="sysp"><img src="../img/scr-zh-exec-1400.webp" srcset="../img/scr-zh-exec-760.webp 760w, ../img/scr-zh-exec-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">قرارك على أرقام اليوم</span><span class="en" lang="zh">用今天的数据做决定</span></h3><p><span class="ar">الإيرادات والمصروفات والربح لكل فرع وشركة، مقابل أهدافك.</span><span class="en" lang="zh">每个分支和公司的收入、支出与利润，对照您的目标。</span></p><ul><li><span class="ar">قوائم مالية موحدة لمجموعة الشركات</span><span class="en" lang="zh">集团合并报表</span></li><li><span class="ar">توقع السيولة لثلاثة عشر أسبوعا</span><span class="en" lang="zh">13周现金预测</span></li><li><span class="ar">تقرير دوري بالإيميل لكل مدير بقسمه</span><span class="en" lang="zh">按部门定期向每位经理发送邮件报告</span></li></ul></div></div>
+      <div class="mp" role="tabpanel" id="mp1" aria-labelledby="mt1" hidden><div class="sysp"><img src="../img/scr-zh-finance-1400.webp" srcset="../img/scr-zh-finance-760.webp 760w, ../img/scr-zh-finance-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">حسابات جاهزة للمراجعة</span><span class="en" lang="zh">随时可审计的账目</span></h3><p><span class="ar">كل راتب وفاتورة وحركة مخزون تُرحَّل إلى الحسابات تلقائيا.</span><span class="en" lang="zh">每笔工资、发票和库存变动都自动入账。</span></p><ul><li><span class="ar">القوائم المالية والموازنات ومراكز التكلفة</span><span class="en" lang="zh">财务报表、预算与成本中心</span></li><li><span class="ar">الفوترة الإلكترونية مع «فاتورة» وضريبة القيمة المضافة والزكاة</span><span class="en" lang="zh">对接 Fatoora 的电子发票、增值税与天课</span></li><li><span class="ar">التسوية البنكية والأصول الثابتة</span><span class="en" lang="zh">银行对账与固定资产</span></li></ul></div></div>
+      <div class="mp" role="tabpanel" id="mp2" aria-labelledby="mt2" hidden><div class="sysp"><img src="../img/scr-zh-hr-1400.webp" srcset="../img/scr-zh-hr-760.webp 760w, ../img/scr-zh-hr-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">من التعيين إلى نهاية الخدمة</span><span class="en" lang="zh">从入职到离职</span></h3><p><span class="ar">الرواتب والحضور والإجازات محسوبة بمواد نظام العمل.</span><span class="en" lang="zh">薪资、考勤和休假均按劳动法条款计算。</span></p><ul><li><span class="ar">مسير رواتب وملف حماية أجور جاهز للرفع</span><span class="en" lang="zh">薪资单及可直接上传的工资保护文件</span></li><li><span class="ar">التأمينات ونطاقات ومواعيدها القادمة</span><span class="en" lang="zh">社会保险、Nitaqat 及其临近日期</span></li><li><span class="ar">التوظيف والتدريب وتقييم الأداء</span><span class="en" lang="zh">招聘、培训与绩效评估</span></li></ul></div></div>
+      <div class="mp" role="tabpanel" id="mp3" aria-labelledby="mt3" hidden><div class="sysp"><img src="../img/scr-zh-ops-1400.webp" srcset="../img/scr-zh-ops-760.webp 760w, ../img/scr-zh-ops-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">من عرض السعر إلى التسليم</span><span class="en" lang="zh">从报价到交付</span></h3><p><span class="ar">المبيعات والمشتريات والمخزون والمشاريع في دورة واحدة.</span><span class="en" lang="zh">销售、采购、库存与项目，一个闭环。</span></p><ul><li><span class="ar">عروض الأسعار والفواتير ونقاط البيع</span><span class="en" lang="zh">报价、发票与收银</span></li><li><span class="ar">المشتريات ومقارنة عروض الموردين</span><span class="en" lang="zh">采购与供应商报价比较</span></li><li><span class="ar">المستودعات والتصنيع وتكلفة كل مشروع</span><span class="en" lang="zh">仓库、生产与每个项目的成本</span></li></ul></div></div>
+      <div class="mp" role="tabpanel" id="mp4" aria-labelledby="mt4" hidden><div class="sysp"><img src="../img/scr-zh-it-1400.webp" srcset="../img/scr-zh-it-760.webp 760w, ../img/scr-zh-it-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">صلاحيات واضحة لكل مستخدم</span><span class="en" lang="zh">每位用户权限清晰</span></h3><p><span class="ar">من يرى ماذا في كل قسم وفرع، من صفحة واحدة.</span><span class="en" lang="zh">各部门和分支谁能看到什么，一页管理。</span></p><ul><li><span class="ar">التحقق بخطوتين، وإيقاف دخول من انتهت خدمته تلقائيا</span><span class="en" lang="zh">两步验证，离职后自动停用访问</span></li><li><span class="ar">الربط البرمجي (API) والإشعارات الآلية</span><span class="en" lang="zh">API 与自动通知</span></li><li><span class="ar">مكتب دعم تقني وسجل للأصول والأجهزة</span><span class="en" lang="zh">IT服务台与资产登记</span></li></ul></div></div>
       </div>
     </div>
     <p class="more"><a href="modules.html"><span class="ar">استعرض تفاصيل كل قسم ←</span><span class="en" lang="zh">查看各模块详情 →</span></a></p>
   </div>
 </section>
 
-<section id="tour" style="padding-top:10px">
+<section id="why">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">تعرّف على وعد في دقيقة</span><span class="en" lang="zh">一分钟认识 Waad</span></h2><p><span class="ar">بالصوت والنص بلغتك، من منشأة تجريبية ببيانات وهمية: اضغط أي قسم لتنتقل إليه.</span><span class="en" lang="zh">配音和字幕都是您的语言，内容来自一家使用虚构数据的示例公司：点击任意部分即可跳转。</span></p></div>
-    <video class="tourv" id="iv" controls playsinline preload="none" width="1920" height="1080"></video>
-    <div class="tourch" id="ivch"></div>
+    <div class="sh"><h2><span class="ar">الحوكمة داخل كل عملية</span><span class="en" lang="zh">治理贯穿每个环节</span></h2></div>
+    <div class="rw"><div class="sysp"><img src="../img/scr-zh-doa-1400.webp" srcset="../img/scr-zh-doa-760.webp 760w, ../img/scr-zh-doa-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">كل اعتماد بحدّه</span><span class="en" lang="zh">每项审批都有额度</span></h3><p><span class="ar">تكتب من يعتمد وحتى أي مبلغ، ولا يصدر المستند قبل أن يعتمده كل من في مساره.</span><span class="en" lang="zh">由您设定谁可审批、额度多少；流程上每个人都批准后，单据才会发出。</span></p></div></div>
+    <div class="rw"><div class="sysp"><img src="../img/scr-zh-log-1400.webp" srcset="../img/scr-zh-log-760.webp 760w, ../img/scr-zh-log-1400.webp 1400w" sizes="(max-width:900px) 94vw, 780px" width="1400" height="903" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">كل تغيير مسجل باسم صاحبه</span><span class="en" lang="zh">每次更改都记录姓名</span></h3><p><span class="ar">من غيّر القيمة ومتى، وماذا كانت قبلها. ويصدَّر السجل للمراجع متى طلبه.</span><span class="en" lang="zh">谁在何时改了数值、改前是多少。审计师需要时可导出记录。</span></p></div></div>
+    <div class="rw ph"><div class="sysp"><img src="../img/scr-zh-me-640.webp" width="640" height="1313" alt="" loading="lazy" decoding="async"></div><div class="mx"><h3><span class="ar">كل موظف من جواله وبلغته</span><span class="en" lang="zh">每位员工，用手机，用自己的语言</span></h3><p><span class="ar">طلباته وحضوره وقسيمة راتبه وعمله اليومي، بسبع لغات.</span><span class="en" lang="zh">申请、考勤、工资单和日常工作，支持七种语言。</span></p></div></div>
+    <p class="sysn"><span class="ar">الشاشات من نظام وعد ببيانات توضيحية</span><span class="en" lang="zh">Waad 系统界面，示例数据</span></p>
   </div>
-  <script>(function(){
-    // one video: the narrated introduction in the page's own language (Arabic in the owner's voice; the other six in a neural voice
-    // of that language, video/tts.py), the portrait cut on phones, and its sections as buttons (start second, name in that language;
-    // from the video's timing, video/src/WaadIntroVO.tsx). Pages other than the Arabic one live one folder down.
-    var CH={"ar":[[14.1,"الموارد البشرية"],[22.0,"الرواتب"],[35.8,"الامتثال"],[41.6,"المبيعات"],[47.3,"المالية"],[51.7,"العمليات"],[57.0,"خدمة العملاء"],[60.9,"المكاتب المهنية"]],"en":[[13.5,"Human resources"],[22.1,"Payroll"],[31.2,"Compliance"],[37.9,"Sales"],[43.8,"Finance"],[49.3,"Operations"],[54.2,"Customer service"],[58.3,"Offices"]],"ur":[[13.6,"ایچ آر"],[23.6,"پے رول"],[35.1,"تعمیل"],[41.1,"سیلز"],[47.2,"فنانس"],[52.8,"آپریشنز"],[57.3,"کسٹمر سروس"],[62.2,"دفاتر"]],"hi":[[14.6,"मानव संसाधन"],[25.7,"पेरोल"],[37.7,"अनुपालन"],[45.6,"बिक्री"],[52.7,"वित्त"],[59.4,"संचालन"],[64.4,"ग्राहक सेवा"],[70.3,"कार्यालय"]],"tl":[[14.2,"HR"],[23.1,"Payroll"],[33.0,"Pagsunod sa batas"],[40.2,"Benta"],[46.5,"Finance"],[52.6,"Operasyon"],[57.5,"Customer service"],[61.6,"Mga opisina"]],"bn":[[14.1,"মানবসম্পদ"],[21.8,"বেতন"],[31.6,"কমপ্লায়েন্স"],[38.2,"বিক্রি"],[43.5,"অর্থ বিভাগ"],[49.3,"অপারেশন"],[53.9,"গ্রাহক সেবা"],[58.3,"অফিস"]],"zh":[[13.9,"人力资源"],[21.8,"工资"],[30.9,"合规"],[37.1,"销售"],[43.0,"财务"],[48.0,"运营"],[52.7,"客户服务"],[56.6,"事务所"]]};
-    var h=document.documentElement,P=h.getAttribute('data-pl')==='ar'?'':'../',L=h.getAttribute('data-xl')||(h.lang==='en'?'en':'ar'),v=document.getElementById('iv'),ph=window.matchMedia('(max-width:640px)'),bx=document.getElementById('ivch');
-    (CH[L]||CH.en).forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-tv','iv');b.setAttribute('data-t',c[0]);b.textContent=c[1];bx.appendChild(b);});
-    function pick(){var k=ph.matches?'-m':'',want=P+'img/intro-'+L+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
-    v.src=want;v.poster=P+'img/intro-'+L+k+'.webp';v.width=k?1080:1920;v.height=k?1920:1080;v.classList.toggle('tall',!!k);if(at)v.currentTime=at;if(was)v.play().catch(function(){});}
-    pick();if(ph.addEventListener)ph.addEventListener('change',pick);else if(ph.addListener)ph.addListener(pick);})();</script>
-  <style>.tourv.tall{aspect-ratio:1080/1920;width:auto;height:82vh;max-width:100%;max-height:none;margin-inline:auto;object-fit:contain}</style>
 </section>
-
 
 <section class="dark" id="saudi-short">
   <div class="wrap">
@@ -543,38 +440,23 @@ video{-webkit-touch-callout:none}
   </div>
 </section>
 
-<section id="why">
+<section id="tour">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">لماذا «وعد»؟</span><span class="en" lang="zh">为什么选择«Waad»？</span></h2></div>
-    <div class="grid g2">
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><h3><span class="ar">تقارير الإدارة تصلك بالإيميل</span><span class="en" lang="zh">管理报告直接发送到您的邮箱</span></h3><p><span class="ar">يومي وأسبوعي وشهري وحتى سنوي، بلوحة تحليل لكل قسم، ويرسل المالك لكل مدير تقرير قسمه، مع تقرير تفاعلي داخل النظام</span><span class="en" lang="zh">日报、周报、月报乃至年报，每个部门都有分析仪表板；公司所有者可将各部门报告发给对应经理，系统内还有交互式报告</span></p></div>
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><h3><span class="ar">تنبيه قبل أن تقع المشكلة</span><span class="en" lang="zh">问题发生前就提醒您</span></h3><p><span class="ar">توقعات من بيانات منشأتك: السيولة لثلاثة عشر أسبوعا، والأصناف قبل أن تنفد، ومؤشر ترك العمل، وتصلك التنبيهات على الجوال</span><span class="en" lang="zh">基于公司自身数据的预测：未来13周的现金流、即将断货的物品、员工离职风险指数，提醒直接推送到手机</span></p></div>
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span><h3><span class="ar">بلغة كل موظف</span><span class="en" lang="zh">使用每位员工的母语</span></h3><p><span class="ar">عربي أولا، وبالإنجليزية والأردية والهندية والفلبينية والبنغالية والصينية: الشاشات والمساعد رشيد والتنبيهات، وتصل رسالة المدير إلى العامل بلغته والعكس</span><span class="en" lang="zh">以阿拉伯语为主，同时支持英语、乌尔都语、印地语、菲律宾语、孟加拉语和中文：界面、Rasheed助手和通知；经理的消息以工人的语言送达，工人的回复也以经理的语言送达</span></p></div>
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><h3><span class="ar">بياناتك لك</span><span class="en" lang="zh">您的数据归您所有</span></h3><p><span class="ar">بيانات كل منشأة منفصلة عن غيرها، وتصدّرها كاملة إلى Excel متى شئت، وسجل وصول يبين من فتح ملفات الموظفين والمستندات الحساسة</span><span class="en" lang="zh">每家公司的数据相互隔离，可随时完整导出到 Excel，访问日志清楚记录谁打开过员工档案和敏感文件</span></p></div>
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l7.3-7.3a1 1 0 0 0 0-1.41Z"/><circle cx="7" cy="7" r="1.5"/></svg></span><h3><span class="ar">سعر واضح شامل الضريبة</span><span class="en" lang="zh">价格清晰，含税</span></h3><p><span class="ar">اشتراك سنوي تدفعه مرة واحدة أو شهريا، يشمل الأقسام وحد الموظفين، دون رسوم تطبيق أو تسعير لكل مستخدم</span><span class="en" lang="zh">年度订阅，可一次性或按月支付，含模块和员工上限，无安装费，不按用户计价</span></p></div>
-      <div class="card fcard"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/></svg></span><h3><span class="ar">تبدأ اليوم دون شريك تطبيق</span><span class="en" lang="zh">今天就能开始，无需实施伙伴</span></h3><p><span class="ar">سجّل منشأتك وأضف موظفيك من ملف Excel، ودليل الاستخدام داخل النظام لكل دور</span><span class="en" lang="zh">注册公司，从 Excel 文件导入员工；系统内置的使用指南覆盖每个角色</span></p></div>
-    </div>
+    <div class="sh"><h2><span class="ar">تعرّف على وعد في دقيقة</span><span class="en" lang="zh">一分钟认识 Waad</span></h2><p><span class="ar">بالصوت والنص بلغتك، من منشأة تجريبية ببيانات وهمية: اضغط أي قسم لتنتقل إليه.</span><span class="en" lang="zh">配音和字幕都是您的语言，内容来自一家使用虚构数据的示例公司：点击任意部分即可跳转。</span></p></div>
+    <video class="tourv" id="iv" controls playsinline preload="none" width="1920" height="1080"></video>
+    <div class="tourch" id="ivch"></div>
   </div>
-</section>
-
-<section style="padding-top:0">
-  <div class="wrap">
-    <div class="sh"><h2><span class="ar">كيف تبدأ</span><span class="en" lang="zh">如何开始</span></h2></div>
-    <ol class="steps">
-      <li><b><span class="ar">سجّل منشأتك</span><span class="en" lang="zh">注册您的公司</span></b><span class="ar">سجل ببريدك الإلكتروني، ليصبح أول حساب هو حساب مالك المنشأة</span><span class="en" lang="zh">用电子邮箱注册，第一个账户即为公司所有者账户</span></li>
-      <li><b><span class="ar">أضف فريقك</span><span class="en" lang="zh">添加您的团队</span></b><span class="ar">أضف موظفيك يدويا أو استورد بياناتهم من ملف Excel، وحدد صلاحيات كل شخص بوضوح</span><span class="en" lang="zh">手动添加员工或从 Excel 文件导入，并为每个人设定清晰的权限</span></li>
-      <li><b><span class="ar">ابدأ العمل</span><span class="en" lang="zh">开始使用</span></b><span class="ar">بعد ذلك، يدخل كل موظف لحسابه من جواله مباشرة برمز المنشأة ورقمه الوظيفي</span><span class="en" lang="zh">之后，每位员工可直接用手机，凭公司代码和工号登录自己的账户</span></li>
-    </ol>
-  </div>
-</section>
-
-<section style="padding-top:0">
-  <div class="wrap">
-    <div class="band">
-      <div><h2><span class="ar">جرّب «وعد» مجانا، وادفع بعد أول مسير رواتب صحيح</span><span class="en" lang="zh">免费试用«Waad»，首份工资单准确无误后再付费</span></h2><p><span class="ar">دون بطاقة دفع. ابدأ ببيانات منشأتك الفعلية، وعند الاشتراك تستكمل عملك عليها مباشرة دون إعادة إدخال أي بيانات.</span><span class="en" lang="zh">无需银行卡。直接用公司的真实数据开始，订阅后无缝继续使用，无需重新录入任何数据。</span></p></div>
-      <div class="cta"><a class="btn gold" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="zh">申请试用</span></a><a class="btn ghost" href="../app/"><span class="ar">لدي حساب بالفعل</span><span class="en" lang="zh">我已有账户</span></a><p class="rvnote"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en" lang="zh">我们会审核您的申请，并在一个工作日内与您联系</span></p></div>
-    </div>
-  </div>
+  <script>(function(){
+    // one video: the narrated introduction in the page's own language (Arabic in the owner's voice; the other six in a neural voice
+    // of that language, video/tts.py), the portrait cut on phones, and its sections as buttons (start second, name in that language;
+    // from the video's timing, video/src/WaadIntroVO.tsx). Pages other than the Arabic one live one folder down.
+    var CH={"ar":[[14.1,"الموارد البشرية"],[22.0,"الرواتب"],[35.8,"الامتثال"],[41.6,"المبيعات"],[47.3,"المالية"],[51.7,"العمليات"],[57.0,"خدمة العملاء"],[60.9,"المكاتب المهنية"]],"en":[[13.5,"Human resources"],[22.1,"Payroll"],[31.2,"Compliance"],[37.9,"Sales"],[43.8,"Finance"],[49.3,"Operations"],[54.2,"Customer service"],[58.3,"Offices"]],"ur":[[13.6,"ایچ آر"],[23.6,"پے رول"],[35.1,"تعمیل"],[41.1,"سیلز"],[47.2,"فنانس"],[52.8,"آپریشنز"],[57.3,"کسٹمر سروس"],[62.2,"دفاتر"]],"hi":[[14.6,"मानव संसाधन"],[25.7,"पेरोल"],[37.7,"अनुपालन"],[45.6,"बिक्री"],[52.7,"वित्त"],[59.4,"संचालन"],[64.4,"ग्राहक सेवा"],[70.3,"कार्यालय"]],"tl":[[14.2,"HR"],[23.1,"Payroll"],[33.0,"Pagsunod sa batas"],[40.2,"Benta"],[46.5,"Finance"],[52.6,"Operasyon"],[57.5,"Customer service"],[61.6,"Mga opisina"]],"bn":[[14.1,"মানবসম্পদ"],[21.8,"বেতন"],[31.6,"কমপ্লায়েন্স"],[38.2,"বিক্রি"],[43.5,"অর্থ বিভাগ"],[49.3,"অপারেশন"],[53.9,"গ্রাহক সেবা"],[58.3,"অফিস"]],"zh":[[13.9,"人力资源"],[21.8,"工资"],[30.9,"合规"],[37.1,"销售"],[43.0,"财务"],[48.0,"运营"],[52.7,"客户服务"],[56.6,"事务所"]]};
+    var h=document.documentElement,P=h.getAttribute('data-pl')==='ar'?'':'../',L=h.getAttribute('data-xl')||(h.lang==='en'?'en':'ar'),v=document.getElementById('iv'),ph=window.matchMedia('(max-width:640px)'),bx=document.getElementById('ivch');
+    (CH[L]||CH.en).forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-tv','iv');b.setAttribute('data-t',c[0]);b.textContent=c[1];bx.appendChild(b);});
+    function pick(){var k=ph.matches?'-m':'',want=P+'img/intro-'+L+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
+    v.src=want;v.poster=P+'img/intro-'+L+k+'.webp';v.width=k?1080:1920;v.height=k?1920:1080;v.classList.toggle('tall',!!k);if(at)v.currentTime=at;if(was)v.play().catch(function(){});}
+    pick();if(ph.addEventListener)ph.addEventListener('change',pick);else if(ph.addListener)ph.addListener(pick);})();</script>
+  <style>.tourv.tall{aspect-ratio:1080/1920;width:auto;height:82vh;max-width:100%;max-height:none;margin-inline:auto;object-fit:contain}</style>
 </section>
 
 <script type="application/ld+json">
@@ -582,7 +464,7 @@ video{-webkit-touch-callout:none}
  {"@type":"Organization","@id":"https://abuomara4.github.io/waad/site/#org","name":"وعد · Waad","alternateName":"Waad Information Technology Co.","url":"https://abuomara4.github.io/waad/site/","logo":"https://abuomara4.github.io/waad/site/img/logo-l.webp","areaServed":"SA","email":"waad.erp@gmail.com"},
  {"@type":"SoftwareApplication","name":"وعد · Waad","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS","inLanguage":["ar","en"],"publisher":{"@id":"https://abuomara4.github.io/waad/site/#org"},
   "description":"نظام سعودي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية والمخزون والمشاريع والشؤون القانونية والحوكمة، بسبع لغات.",
-  "offers":{"@type":"AggregateOffer","priceCurrency":"SAR","lowPrice":"699","highPrice":"4999","offerCount":"4","url":"https://abuomara4.github.io/waad/site/pricing.html"}}]}
+  "offers":{"@type":"AggregateOffer","priceCurrency":"SAR","lowPrice":"699","highPrice":"2499","offerCount":"3","url":"https://abuomara4.github.io/waad/site/pricing.html"}}]}
 </script>
 </main>
 
@@ -592,7 +474,7 @@ video{-webkit-touch-callout:none}
       <div class="fbrand">
         <img src="../img/logo-d.webp" alt="وعد Waad" width="97" height="40" loading="lazy">
         <p><span class="ar">نظام سعودي واحد للموارد البشرية والرواتب والمحاسبة والمبيعات والمخزون، مبني على نظام العمل السعودي.</span><span class="en" lang="zh">一套沙特系统，涵盖人力资源、薪酬、会计、销售和库存，基于沙特劳动法构建。</span></p>
-        <div class="fcta"><a class="btn gold" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="zh">登录系统</span></a><a class="btn fline" href="../demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en" lang="zh">试用演示版</span></a></div>
+        <div class="fcta"><a class="btn gold" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="zh">登录系统</span></a><a class="btn fline" href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="zh">预约演示</span></a></div>
       </div>
       <div class="fcol"><h2><span class="ar">المنتج</span><span class="en" lang="zh">产品</span></h2>
         <a href="pricing.html"><span class="ar">الأسعار</span><span class="en" lang="zh">价格</span></a><a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en" lang="zh">一套系统，取代三套</span></a><a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en" lang="zh">面向大型企业</span></a><a href="industries.html"><span class="ar">حسب القطاع</span><span class="en" lang="zh">按行业</span></a><a href="updates.html"><span class="ar">ما الجديد</span><span class="en" lang="zh">更新内容</span></a>
@@ -671,16 +553,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var dev=coarse&&w<600?'mobile':coarse?'tablet':'desktop';
     var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.lang==='en'?'en':'ar',p_kind:k},ka).catch(function(){})};
     hit(first?'visit':'view');
-    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="start=signup"]');if(a)hit('cta',true)});
+    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="request.html"],a[href*="start=signup"]');if(a)hit('cta',true)});
   }
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};
     var one=document.querySelector('.print-me summary');var ct=document.querySelector('form.tool.pr-me h3'),tl=document.body.classList.contains('pr-tool');t.textContent=one?(!en?'وصف وظيفي: ':document.documentElement.getAttribute('data-xl')?'':'Job description: ')+pick(one):tl&&ct?pick(ct):pick(document.querySelector('.phero h1'));});
-  // what to print (owner 2026-12-27): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
+  // what to print (owner 2026-12-27; calculators only, never an application form): a page with a text and a calculator asks: both, the text, or the calculator. On the calculators page
   // the text is the calculator's guide: it opens with the same figures (kept in this browser only) and prints from there.
   // the letterhead is hidden on the screen, so its lazy logo would miss the first print: fetched quietly once the page is there
   window.addEventListener('load',function(){setTimeout(function(){var i=document.getElementById('pblogo');if(i)i.loading='eager'},600)});
-  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
+  (function(){var B=document.body,dl=document.getElementById('prd'),forms=[].slice.call(document.querySelectorAll('form.tool')).filter(function(f){return f.querySelector('.tout')}),art=document.querySelector('article.kn-policy'),G=window.WAAD_GUIDES||{},cur=null;
     if(!art)forms.forEach(function(f){f.appendChild(document.getElementById('prt').content.cloneNode(true))});
     function clear(){B.classList.remove('pr-text','pr-tool','pr-one');forms.forEach(function(f){f.classList.remove('pr-me')})}
     function run(mode){clear();if(cur){cur.classList.add('pr-me');B.classList.add('pr-one')}if(mode==='text'||mode==='tool')B.classList.add('pr-'+mode);window.print()}
@@ -732,9 +614,9 @@ document.querySelectorAll('.tourv').forEach(v => v.addEventListener('timeupdate'
 </script>
 <script>
 // Arabic-Indic digits typed or pasted in any field become 0-9 (the calculators and forms read English digits)
-(function(){var R=/[\u0660-\u0669\u06F0-\u06F9]/g,L=function(v){return String(v).replace(R,function(d){return String((d.charCodeAt(0)&15)%10)})},nc=function(t){return /^(number|email|date|time|month|week|range|color)$/.test(t.type)};
+(function(){if(window.NUMX)return;/* num.js is on this page: two converters wrote each digit twice */var R=/[\u0660-\u0669\u06F0-\u06F9]/g,L=function(v){return String(v).replace(R,function(d){return String((d.charCodeAt(0)&15)%10)})},nc=function(t){return /^(number|email|date|time|month|week|range|color)$/.test(t.type)};
 document.addEventListener('beforeinput',function(e){var t=e.target,d=e.data;if(!d||!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!/[\u0660-\u0669\u06F0-\u06F9]/.test(d))return;e.preventDefault();var c=L(d);if(nc(t))t.value=(t.value||'')+c;else t.setRangeText(c,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}))},true);
-document.addEventListener('input',function(e){var t=e.target;if(!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!t.value||!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value))return;if(nc(t)){t.value=L(t.value);return}var a=t.selectionStart,b=t.selectionEnd;t.value=L(t.value);try{t.setSelectionRange(a,b)}catch(x){}},true);})();
+document.addEventListener('input',function(e){var t=e.target;if(e.isComposing||!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!t.value||!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value))return;if(nc(t)){t.value=L(t.value);return}var a=t.selectionStart,b=t.selectionEnd;t.value=L(t.value);try{t.setSelectionRange(a,b)}catch(x){}},true);document.addEventListener('compositionend',function(e){var t=e.target;setTimeout(function(){if(t&&t.value)t.dispatchEvent(new Event('input',{bubbles:true}))},0)},true);})();
 </script>
 <script>
 /* KN_FIND (0389): one search for every long list: guides, news, updates, policies, jobs, glossary ([data-kn-item]) and questions (.faq, more than 8).
@@ -752,6 +634,11 @@ i.addEventListener('input',run);window.addEventListener('pageshow',function(){if
 document.addEventListener('keydown',function(e){if((e.key!=='/'&&e.code!=='Slash')||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;var i=[].filter.call(document.querySelectorAll('.kn-search'),function(x){return x.offsetParent})[0];if(i){e.preventDefault();i.focus()}})})();
 </script>
 <!-- «مساعد وعد»: a button on every page; its engine and texts (assistant.js, assistant-kb.js) load only when opened -->
+<!-- the greeting: Rasheed's chat opens some seconds after the first page and he writes the welcome; once a visit (half an hour apart), and never again after a request. His files load only when the visitor writes to him -->
+<aside class="greet aspanel" id="greet" role="complementary" aria-label="رشيد · Rasheed" hidden><div class="ash"><b><span class="asav" aria-hidden="true"><span class="ar">ر</span><span class="en" lang="zh">R</span></span> <span><span class="ar">رشيد · مساعد وعد</span><span class="en" lang="zh">Rasheed · Waad 助手</span></span></b><button type="button" id="grx" aria-label="إغلاق · Close">×</button></div>
+<div class="asrow"><div class="asm bot"><span class="gdots" aria-hidden="true"><i></i><i></i><i></i></span><p class="gt"><span class="ar">أهلا بك في وعد</span><span class="en" lang="zh">欢迎来到 Waad</span></p><p class="gt"><span class="ar">أنا رشيد. تبحث عن نظام واحد يدير منشأتك كاملة؟ اختر ما يناسبك، أو اكتب سؤالك هنا.</span><span class="en" lang="zh">我是 Rasheed。想用一个系统管理整个公司？选择适合您的选项，或在此输入您的问题。</span></p></div></div>
+<div class="ga"><a href="request.html"><span class="ar">اطلب عرضا توضيحيا</span><span class="en" lang="zh">预约演示</span></a><a href="pricing.html"><span class="ar">الأسعار</span><span class="en" lang="zh">价格</span></a><a href="contact.html#contact"><span class="ar">تواصل مع الدعم</span><span class="en" lang="zh">联系支持</span></a></div>
+<form class="asin" id="grf"><label><input id="grq" type="text" autocomplete="off" enterkeyhint="send" maxlength="300" placeholder=" "><span class="ar">اكتب سؤالك…</span><span class="en" lang="zh">输入您的问题…</span></label><button type="submit" class="btn gold"><span class="ar">إرسال</span><span class="en" lang="zh">发送</span></button></form></aside>
 <button type="button" id="asbtn" class="asbtn" aria-label="اسأل رشيد · Ask Rasheed" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="ar">اسأل رشيد</span><span class="en" lang="zh">问 Rasheed</span></button>
 <script>
 /* phones: the assistant's button steps aside while reading down and comes back on the way up */
@@ -759,7 +646,25 @@ document.addEventListener('keydown',function(e){if((e.key!=='/'&&e.code!=='Slash
 </script>
 <script>
 (function(){var b=document.getElementById('asbtn'),busy=0;var load=function(s){return new Promise(function(ok,no){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)})};
-b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');window.WAAD_ROOT='../';window.WAAD_APP='../app/';load('../assistant-kb.js').then(function(){return load('../assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
+var get=function(){if(window.waadAssistant)return Promise.resolve();window.WAAD_ROOT='../';window.WAAD_APP='../app/';return get.p||(get.p=load('../assistant-kb.js').then(function(){return load('../assistant.js')}).catch(function(e){get.p=null;throw e}))};
+window.__asGet=get;window.__asOpen=function(q){if(busy)return Promise.resolve();busy=1;b.classList.add('wait');return get().then(function(){b.classList.remove('wait');busy=0;window.waadAssistant();if(q)window.__asAsk(q)},function(){busy=0;b.classList.remove('wait');return 1})};
+b.onclick=function(){window.__asOpen()};})();
+</script>
+<script>
+(function(){var g=document.getElementById('greet'),b=document.getElementById('asbtn'),q=document.getElementById('grq'),W=18e5,v=null,test=/[?&]greet=1/.test(location.search),pg=document.body.getAttribute('data-page');
+if(/^(request|contact|partners|accountants|disclosure)$/.test(pg)||navigator.webdriver&&!test)return;
+try{v=localStorage.getItem('waad.greet')}catch(e){}if(v==='done'||(v&&Date.now()-v<W))return;
+var off=function(){g.hidden=true};
+/* he writes word by word; the room for the whole text is kept from the start, so nothing jumps */
+var write=function(){var ws=[];g.querySelectorAll('.gt>span').forEach(function(s){var on=getComputedStyle(s).display!=='none',w=s.textContent.split(/(\s+)/);if(w.length<4&&!/\s/.test(s.textContent))w=Array.from(s.textContent);s.textContent='';w.forEach(function(x){var e=document.createElement('span');e.className='gw'+(on?'':' on');e.textContent=x;s.appendChild(e);if(on&&x.trim())ws.push(e)})});
+var fin=function(){g.querySelectorAll('.gw').forEach(function(e){e.classList.add('on')});g.classList.add('told')};if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fin();
+setTimeout(function(){g.classList.add('typing');var i=0,n=Math.min(90,2200/ws.length),k=setInterval(function(){if(i<ws.length)ws[i++].classList.add('on');else{clearInterval(k);fin()}},n)},1100)};
+setTimeout(function(){var p=document.getElementById('aspanel');if(p&&p.classList.contains('on')||[].some.call(document.querySelectorAll('video'),function(x){return!x.paused}))return;
+try{localStorage.setItem('waad.greet',Date.now())}catch(e){}g.hidden=false;write()},test?300:innerWidth<=600?15000:7000);
+q.addEventListener('focus',function(){window.__asGet().catch(function(){})},{once:true});
+document.getElementById('grf').onsubmit=function(e){e.preventDefault();var t=q.value.trim();if(!t)return q.focus();window.__asOpen(t).then(function(bad){if(!bad){q.value='';off()}})};
+document.getElementById('grx').onclick=function(){off();b.focus()};b.addEventListener('click',off);
+g.addEventListener('click',function(e){if(e.target.closest('a'))off()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!g.hidden)off()})})();
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>

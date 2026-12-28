@@ -225,6 +225,24 @@ def demo_new_screens(o, mx, cid):
     k['work'] = o.evaluate("""async () => { const c = S.cid, t = await db.rpc('deptwork_tasks', { p_company: c, p: { state: 'all' } }), l = await db.rpc('deptwork_people', { p_company: c, p: { q: '110' } }), r = await db.rpc('chat_dept_rooms', { p_company: c });
       return { tasks: t.rows.map(x => x.id), people: l.rows.map(x => x.id), rooms: r.map(x => x.channel).filter(Boolean) }; }""")
     if len(k['work']['tasks']) < 4 or len(k['work']['people']) < 7 or not k['work']['rooms']: sys.exit('demo: the department work is not all there: %s' % k['work'])
+    import demo_year; mx(demo_year.people(cid))
+    # 0394 to 0396: job descriptions with a next step, an opening offered to the employees, and applicants whose CVs are read by the page's own rules
+    # (all invented). What a supplier's earlier bills say is asked once for each supplier, so the bill form has its answer.
+    mx("""insert into public.job_grades(company_id, code, name, min_basic, max_basic) select '%(c)s', v.* from (values ('D1', 'أخصائي', 5000, 9000), ('D2', 'مشرف', 9000, 15000)) v(a, b, x, y) where not exists(select 1 from public.job_grades g where g.company_id = '%(c)s' and g.code = v.a);
+      insert into public.job_descriptions(company_id, title, title_en, department_id, grade_id) select '%(c)s', v.t, v.e, (select department_id from public.employees where company_id = '%(c)s' and emp_no = v.n), (select id from public.job_grades where company_id = '%(c)s' and code = v.g limit 1)
+        from (values ('أخصائي مبيعات', 'Sales Specialist', '1003', 'D1'), ('مشرف مبيعات', 'Sales Supervisor', '1003', 'D2'), ('محاسب', 'Accountant', '1102', 'D1'), ('رئيس حسابات', 'Chief Accountant', '1102', 'D2')) v(t, e, n, g) where not exists(select 1 from public.job_descriptions j where j.company_id = '%(c)s' and j.title = v.t);
+      update public.employees e set jd_id = j.id from public.job_descriptions j where e.company_id = '%(c)s' and j.company_id = e.company_id and j.title = case when e.emp_no = '1003' then 'أخصائي مبيعات' when e.emp_no in ('1102', '1103', '1104', '1105', '1106') then 'محاسب' end""".replace('%(c)s', cid))
+    k['help'] = run("""const jd = Object.fromEntries((await db.get('job_descriptions', { company_id: eq(c) })).map(j => [j.title, j.id])), e = Object.fromEntries((await db.get('employees', { company_id: eq(c) })).map(x => [x.emp_no, x]));
+      await rpc('career_save', { p_company: c, p_rows: [{ from_jd: jd['أخصائي مبيعات'], to_jd: jd['مشرف مبيعات'], min_months: 24, note: 'اجتياز دورة قيادة الفرق' }, { from_jd: jd['محاسب'], to_jd: jd['رئيس حسابات'], min_months: 24, note: '' }] });
+      await ins('job_openings', { company_id: c, title: 'مشرف مبيعات', title_en: 'Sales Supervisor', positions: 1, department_id: e['1003'].department_id, jd_id: jd['مشرف مبيعات'], description: 'الإشراف على فريق المبيعات في المعرض.', requirements: 'خبرة سنتين في المبيعات.', status: 'open', public: true, internal: true, internal_until: d(20), internal_only_until: d(6) });
+      const must = ['خدمة العملاء', 'Excel'], q = Object.assign(CVM.reqsFrom(''), { must, nice: ['CRM'], years: 1 });
+      await db.upd('job_openings', { id: eq(a.job) }, { cv_reqs: q });
+      for (const [n, en, ph, t] of [['لينا التجريبية', 'Lina Tajribiya', '0550000071', 'أخصائية خدمة العملاء. خبرة 4 سنوات في خدمة العملاء. إجادة Excel و CRM.'], ['مازن النموذجي', 'Mazen Namudhaji', '0550000072', 'موظف استقبال. خبرة سنتان في خدمة العملاء.'], ['وليد الافتراضي', 'Walid Iftiradi', '0550000073', 'سائق. رخصة نقل ثقيل.'], ['نورة المثالية', 'Noura Mithaliya', '0550000074', 'خدمة العملاء 3 سنوات و Excel متقدم.']]) {
+        const x = await ins('candidates', { company_id: c, opening_id: a.job, full_name: n, full_name_en: en, phone: ph, stage: 'applied', source: 'demo' });
+        await ins('candidate_files', { company_id: c, candidate_id: x.id, file_name: 'cv.pdf', mime: 'application/pdf', size: 9, data: 'JVBERi0xLjQK' });
+        const m = CVM.analyse(t, q); await db.upd('candidates', { id: eq(x.id) }, { cv_score: m.score, cv_match: Object.assign(m, { req: q }), cv_at: new Date(Date.now() + 1000).toISOString() }); }
+      const steps = await db.get('career_paths', { company_id: eq(c) }), runs = await db.get('payroll_runs', { company_id: eq(c), status: 'eq.draft' }), sups = await db.get('parties', { company_id: eq(c), kind: 'eq.supplier' });
+      return { steps: steps.map(x => x.id), emps: ['1003', '1102'].map(n => e[n].id), runs: runs.map(x => x.id), sups: sups.map(x => x.id) };""", k)
     return k
 
 with sync_playwright() as p:
@@ -236,12 +254,17 @@ with sync_playwright() as p:
     o.fill('input[name=email]', 'owner@demo.test'); o.fill('input[name=password]', PW); o.fill('input[name=password2]', PW); o.check('input[name=agree]'); o.click('#ab')
     o.wait_for_selector('#cf'); o.fill('#cf input[name=name]', 'مؤسسة الريادة للتجارة'); o.fill('#cf input[name=owner_phone]', '0500000000'); o.fill('#cf input[name=city]', 'الرياض'); o.select_option('#cf select[name=size_band]', '11-50'); o.select_option('#cf select[name=industry]', 'trade'); o.check('#cf input[name=xfer]');  o.fill('#cf input[name=vat]', '300000000000003'); o.click('#cb')
     o.wait_for_selector('#ccok'); o.check('#ccok'); o.click('#mok'); o.wait_for_selector('#dlg', state='hidden')
-    res = o.evaluate("""async () => {
+    import urllib.request, urllib.error
+    def mx(q):
+        try: urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
+        except urllib.error.HTTPError as e: sys.exit('sql: ' + e.read().decode()[:1500])
+    o.evaluate("db.rpc('demo_seed', { p_company: S.cid })")
+    if DEMO_OUT: sys.path.insert(0, SITE); import demo_year; mx(demo_year.books(o.evaluate('S.cid'))); o.reload(); o.wait_for_selector('#nav')
+    res = o.evaluate("""async year => {   // year: the demo's twelve months are already there (demo_year.py)
       const c = S.cid, out = {};
-      await db.rpc('demo_seed', { p_company: c });
       const items = await db.get('items', { company_id: 'eq.' + c, type: 'eq.stock' });
       const today = new Date().toISOString().slice(0, 10);
-      for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
+      if (!year) for (const it of items) await db.rpc('stock_adjust', { p_company: c, p_item: it.id, p_date: today, p_qty: 40, p_unit_cost: Math.round(it.sale_price * 0.6), p_reason: 'رصيد افتتاحي' });
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' });
       const all = await db.get('items', { company_id: 'eq.' + c });
       const by = Object.fromEntries(all.map(i => [i.code, i]));
@@ -254,15 +277,13 @@ with sync_playwright() as p:
       for (const [ref, lines] of [['S-2041', [['PRD-01', 15, 1300], ['PRD-02', 20, 390]]], ['S-2057', [['PRD-02', 12, 385]]]]) { try { out.bills.push(await db.rpc('post_purchase_bill', { p_company: c, p_doc: { party: sup[0].id, ref, lines: lines.map(([code, qty, price]) => ({ item: by[code].id, qty, price })) } })); } catch (e) { out.bills.push('ERR ' + e.message); } }
       // last month's payroll prepared, signed by HR and finance, approved and paid (payslips and the wage protection file ready); this month's left as a draft
       const d = new Date(), pm = d.getMonth() === 0 ? 12 : d.getMonth(), py = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
-      try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
+      if (!year) try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
         await db.rpc('payroll_approve', { p_run: pr }); await db.rpc('payroll_mark_paid', { p_run: pr, p_account: '1120' }); out.paid = pr; } catch (e) { out.paid = 'ERR ' + e.message; }
-      try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
+      if (!year) try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
       out.projects = (await db.get('projects', { company_id: 'eq.' + c })).map(p => p.id);
-      return out; }""")
+      return out; }""", bool(DEMO_OUT))
     print(json.dumps(res, ensure_ascii=False)[:600])
     # e-invoicing: link the sample company to Fatoora on the local mock only, post one invoice and mark it cleared (no ZATCA call)
-    import urllib.request
-    def mx(q): urllib.request.urlopen(urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'}))
     cid = o.evaluate('S.cid')
     mx(f"insert into zatca_settings(company_id, enabled, env, onboarded_at) values ('{cid}', true, 'simulation', now()) on conflict (company_id) do update set enabled = true")
     mx(f"update parties set vat_no = '310000000000003' where id = (select id from parties where company_id = '{cid}' and kind = 'customer' order by name limit 1)")
@@ -379,6 +400,8 @@ with sync_playwright() as p:
         routes += ['#/recruit/' + dk['job'], '#/jobshare/' + dk['job']] + ids2 + ['#/trips/' + t for t in dk['trips']] + ['#/pr/' + dk['pr'][r] for r in ('r1', 'r2', 'r3', 'r4')] + ['#/trips?t=caps', '#/techboard?v=day', '#/content?v=list']
         routes += ['#/pr?t=' + t for t in ('cov', 'con', 'fol')] + ['#/fieldreps?t=' + t for t in ('plans', 'set')] + ['#/fieldreps?t=plans&e=' + e for e in (dk['gm'], dk['rep'])] + ['#/sanctions?t=' + t for t in ('parties', 'lists', 'log', 'hits&s=true', 'hits&s=false', 'hits&s=all', 'hits&s=open')]
         wk = dk['work']; routes += ['#/deptwork?t=in&s=' + x for x in ('all', 'reply')] + ['#/deptwork?t=tasks&s=waiting'] + ['#/deptwork?task=' + x for x in wk['tasks']] + ['#/deptwork/' + x for x in wk['people']] + ['#/mywork?p=' + x for x in ('week', 'quarter', 'year')] + ['#/chat?c=' + x for x in wk['rooms']]
+        hp = dk['help']; routes += ['#/hirehelp?o=' + dk['job'], '#/hirehelp?o=' + dk['job'] + '&do=meet'] + ['#/careerpaths/' + x for x in hp['steps']] + ['#/mypath/' + x for x in hp['emps']] + ['#/payhelp?run=' + x for x in hp['runs']]; new += ['#/jobsin', '#/mypath', '#/careerpaths', '#/payhelp', '#/hirehelp?o=' + dk['job']]
+        o.evaluate("async l => { for (const p of l) await db.rpc('bill_hint', { p_company: S.cid, p_party: p }); }", hp['sups'])
         rec = []
         for h in routes + new + ['#/home']:
             try:

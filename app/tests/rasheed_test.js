@@ -37,7 +37,7 @@ function sums() {
   for (const [w, n] of [[9000, 45], [6000, 100], [5000, 120]]) eq('sick', X.sick(w, n).pay, run('tsick', { wage: w, prev: 0, days: n })[3]);
   for (const [w, y, l] of [[9000, 3, 0], [9000, 6, 0], [7000, 0, 5]]) eq('art. 77', X.unfair(w, y, l), run('tnot', { wage: w, years: y, ct: l ? 'fixed' : 'open', left: l, by: 'er' })[1]);
   for (const [a, m] of [[1000, 'ex'], [1150, 'in']]) eq('vat', X.vat(a, m === 'in').v, run('tvat', { amt: a, mode: m })[1]);
-  const pr = fs.readFileSync(path.join(W, 'site/pages/pricing.html'), 'utf8').replace(/,/g, ''); LAB.site('ar').AE.PLANS.forEach(p => { if (!pr.includes(String(p.p))) bad.push('pricing.html has no ' + p.p); });
+  const pr = fs.readFileSync(path.join(W, 'site/pages/pricing.html'), 'utf8').replace(/,/g, ''); LAB.site('ar').AE.PLANS.filter(p => !p.q).forEach(p => { if (!pr.includes(String(p.p))) bad.push('pricing.html has no ' + p.p); });
   return bad;
 }
 // «which one do you mean?»: right when the answer behind one of the buttons is
