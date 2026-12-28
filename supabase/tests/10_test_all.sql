@@ -31076,6 +31076,67 @@ set role authenticated; select t.err($$select * from public.platform_site_funnel
 select t.ok(not has_function_privilege('anon', 'public.site_page_ok(text)', 'execute'), 'website counter (0400): the inner function is closed');
 -- ===== 0400 END =====
 
+-- ===== 0398 START: the year reports and the change log, same figures by a shorter way (own company) =====
+reset role;
+insert into auth.users(id, email) select md5('w98' || x)::uuid, 'w98' || x || '@test' from unnest(array['own','hr','br','out']) x;
+create function pg_temp.as398(x text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('w98' || x)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); $$;
+select pg_temp.as398('own') \g /dev/null
+select public.create_company('شركة سرعة 398', '300000000039873', '1010039871') as c398 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c398';
+insert into public.branches(company_id, code, name) values (:'c398', 'A8', 'فرع أول 398'), (:'c398', 'B8', 'فرع ثان 398');
+insert into public.departments(company_id, name) values (:'c398', 'قسم ألف 398'), (:'c398', 'قسم باء 398');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id, department_id)
+  select :'c398', 'W' || g, 'موظف سرعة ' || g, g <> 2, 'm', 'فني', date '2021-01-01', 5000 + g, 1000, 500, (select id from public.branches where company_id = :'c398' and code = case when g < 3 then 'A8' else 'B8' end),
+         (select id from public.departments where company_id = :'c398' and name = case when g = 1 then 'قسم ألف 398' else 'قسم باء 398' end) from generate_series(1, 4) g;
+insert into public.members(company_id, user_id, role) values (:'c398', md5('w98hr')::uuid, 'hr');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c398', md5('w98br')::uuid, 'hr', array(select id from public.branches where company_id = :'c398' and code = 'A8'), true);
+select date_trunc('month', public.riyadh_today())::date - 60 as f398, public.riyadh_today() as t398 \gset
+set session_replication_role = replica;
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, late_min, extra_min, ot_min) select :'c398', e.id, :'f398'::date + g, (:'f398'::date + g) + interval '5 hours', (:'f398'::date + g) + interval '13 hours', 7 * right(e.emp_no, 1)::int, 60, 11 + g
+  from public.employees e, generate_series(-1, 9) g where e.company_id = :'c398' and e.emp_no <> 'W4';   -- one day is before the period; the fourth has none
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) select :'c398', e.id, 'leave', 'annual', :'f398'::date - 3, :'f398'::date + 4, 8, case when emp_no = 'W3' then 'rejected' else 'approved' end from public.employees e where e.company_id = :'c398' and e.emp_no in ('W1', 'W2', 'W3');
+insert into public.payroll_runs(company_id, year, month, status) select :'c398', extract(year from d), extract(month from d), 'paid' from unnest(array[:'f398'::date, :'f398'::date - 70]) d;
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net, employer_gosi, att_absent_days, absence_days) select r.id, e.id, e.basic, 1000, 500, e.basic + 1500, e.basic, 100, 1, 0.5 from public.payroll_runs r, public.employees e where r.company_id = :'c398' and e.company_id = :'c398';
+set session_replication_role = origin;
+select public.post_manual_journal(:'c398', :'t398'::date - g * 40, 'إيراد ' || g, jsonb_build_array(jsonb_build_object('a', '1120', 'd', 115 * (g + 1)), jsonb_build_object('a', '4100', 'c', 100 * (g + 1)), jsonb_build_object('a', '2200', 'c', 15 * (g + 1)))) from generate_series(0, 6) g \g /dev/null
+select public.company_analytics(:'c398', :'f398', :'t398') as a398 \gset
+select t.eq((select count(*) from jsonb_array_elements(:'a398'::jsonb->'departments')), 2::bigint, 'faster reports (0398): both departments');
+select t.ok((d->>'headcount')::int = 1 and (d->>'late_hours')::numeric = round(70 / 60.0, 1) and (d->>'ot_hours')::numeric = round(155 / 60.0, 1) and (d->>'leave_days')::numeric = 5 and (d->>'cost')::numeric = 6601 and (d->>'absent_days')::numeric = 1.5,
+  'faster reports (0398): a department of one: his lateness, overtime, leave inside the period, pay and absence', d::text) from jsonb_array_elements(:'a398'::jsonb->'departments') d where d->>'name' = 'قسم ألف 398';
+select t.ok((d->>'headcount')::int = 3 and (d->>'late_hours')::numeric = round(350 / 60.0, 1) and (d->>'leave_days')::numeric = 5 and (d->>'cost')::numeric = 19809 and (d->>'absent_days')::numeric = 4.5,
+  'faster reports (0398): a department of three: a refused leave and a person without a punch add nothing', d::text) from jsonb_array_elements(:'a398'::jsonb->'departments') d where d->>'name' = 'قسم باء 398';
+select t.ok((:'a398'::jsonb->'hr'->>'late_hours')::numeric = (select round(sum(late_min) / 60.0, 1) from public.attendance where company_id = :'c398' and day between :'f398' and :'t398')
+   and (:'a398'::jsonb->'hr'->>'ot_hours')::numeric = (select round(sum(ot_min) / 60.0, 1) from public.attendance where company_id = :'c398' and day between :'f398' and :'t398'), 'faster reports (0398): the totals are the table''s own', :'a398'::jsonb->>'hr');
+select t.ok((x->>'revenue')::numeric = (select sum(credit - debit) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100' and j.date between :'f398' and :'t398')
+   and (x->>'revenue')::numeric = (select sum((m->>'revenue')::numeric) from jsonb_array_elements(x->'months') m) and jsonb_array_length(x->'months') > 1, 'faster reports (0398): the period''s profit is the sum of its months', x::text) from (select :'a398'::jsonb->'exec' x) z;
+select public.pr_year_end(:'c398') as y398 \gset
+select t.ok((:'y398'::jsonb->>'ytd')::numeric = (select coalesce(sum(credit - debit), 0) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100' and j.date between (:'y398'::jsonb->>'fy_from')::date and :'t398')
+   and jsonb_array_length(:'y398'::jsonb->'history') = 12 and (select bool_and(h::numeric = (select coalesce(sum(credit - debit), 0) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100'
+         and date_trunc('month', j.date) = date_trunc('month', :'t398'::date) - make_interval(months => (13 - n)::int))) from jsonb_array_elements_text(:'y398'::jsonb->'history') with ordinality q(h, n)), 'faster reports (0398): year end: the year so far and each of the twelve months', :'y398');
+select t.ok((:'y398'::jsonb->'vat'->>'output')::numeric = (select sum(credit - debit) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '2200' and j.date between (:'y398'::jsonb->'vat'->>'from')::date and :'t398')
+   and (:'y398'::jsonb->'vat'->>'input')::numeric = 0, 'faster reports (0398): year end: the VAT of the running period', :'y398');
+select t.ok((x->>'actions')::bigint = (select count(*) from public.audit_log a where a.company_id = :'c398' and a.actor is not null and a.at >= now() - interval '30 days')
+   and (select sum(v::bigint) from jsonb_each_text(x->'modules') e(k, v)) = (select count(*) from public.audit_log a where a.company_id = :'c398' and a.actor = md5('w98own')::uuid), 'faster reports (0398): use of the system: every action counted once, under one section', x::text) from (select public.waad_usage(:'c398', 30) x) z;
+set role authenticated; select pg_temp.as398('own') \g /dev/null
+select t.ok((select count(*) = 4 and bool_and(entity = 'employees') from public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, null, null, 500)), 'faster reports (0398): the change log of one kind of record');
+select t.ok((with p1 as (select * from public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, null, null, 3)), c as (select at, id from p1 order by at, id limit 1)
+  select count(distinct id) = 4 from (select id from p1 union all select p2.id from c, lateral public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, c.at, c.id, 3) p2) u), 'faster reports (0398): its second page goes on where the first stopped');
+select pg_temp.as398('br') \g /dev/null
+select t.ok((select sum((d->>'headcount')::int) = 2 and sum((d->>'cost')::numeric) = 6601 + 6602 from jsonb_array_elements(x->'departments') d) and (x->'hr'->>'headcount')::int = 2 and (x->'hr'->>'late_hours')::numeric = round(210 / 60.0, 1), 'faster reports (0398): a member limited to a branch sees its staff only', x->>'hr')
+  from (select public.company_analytics(:'c398', :'f398', :'t398') x) z;
+select t.err(format('select * from public.field_changes_page(%L, current_date, current_date, null, null)', :'c398'), 'مصرح|صلاحية|42501', 'faster reports (0398): HR does not read the change log');
+select t.eq((select count(*) from public.audit_log where company_id = :'c398'), 0::bigint, 'faster reports (0398): nor its table');
+select pg_temp.as398('out') \g /dev/null
+select t.err(format(q, :'c398'), 'مصرح|صلاحية|42501', 'faster reports (0398): an outsider is refused: ' || left(q, 40)) from unnest(array['select public.company_analytics(%L, current_date - 30, current_date)', 'select public.pr_year_end(%L)', 'select public.year_review(%L)',
+  'select public.waad_usage(%L, 30)', 'select * from public.field_changes_page(%L, current_date, current_date, null, null)', 'select * from public.field_changes(%L, current_date, current_date, null, null)']) q;
+select t.eq((select count(*) from public.audit_log where company_id = :'c398'), 0::bigint, 'faster reports (0398): and reads no row of the log');
+reset role;
+select t.ok((select count(*) = 3 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('company_analytics', 'field_changes', 'field_changes_page') and 'plan_cache_mode=force_custom_plan' = any(p.proconfig) and p.prosecdef and exists(select 1 from unnest(p.proconfig) c where c like 'search_path=%')),
+  'faster reports (0398): planned for the values asked, the search path kept');
+select t.ok((select count(*) = 1 from pg_indexes where schemaname = 'public' and tablename = 'audit_log' and indexdef like '%(company_id, entity, at DESC)') and (select proconfig is null from pg_proc where oid = 'public.audit_area(text)'::regprocedure), 'faster reports (0398): one index for one kind of record; the area rule folds into the question');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0398 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
