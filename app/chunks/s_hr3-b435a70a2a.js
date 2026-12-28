@@ -102,23 +102,6 @@ modal(tr('تحديد المربع') + ' · ' + uT(e.full_name), `<div class="fg"
       ${hr ? '' : `<p class="muted small">${esc(tr('يصل اقتراحك للموارد البشرية، ولا يدخل المصفوفة حتى تعتمده.'))}</p>`}`,
 { onOk: async f => { await db.rpc('grid_set', { p_company: S.cid, p_emp: e.id, p_period: per, p_perf: +f.p, p_pot: +f.o, p_note: f.n || null }); if (!hr) toast(tr('أُرسل للموارد البشرية للاعتماد')); route(); } }); });
 };
-VIEWS['#/careerpaths'] = async page => {
-const hr = isHR() || has('owner', 'admin');
-const [ps, jds] = await Promise.all([db.get('career_paths', { company_id: 'eq.' + S.cid }), db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title', select: 'id,title' })]);
-const jt = {}; jds.forEach(j => jt[j.id] = j.title); const mine = (S.myEmp || {}).jd_id;
-ps.sort((a, b) => String(jt[a.from_jd] || '').localeCompare(String(jt[b.from_jd] || ''), 'ar'));
-const next = id => ps.filter(p => p.from_jd === id), chain = id => { const out = [], seen = new Set([id]); let cur = next(id); while (cur.length && out.length < 6) { const p = cur[0]; if (seen.has(p.to_jd)) break; seen.add(p.to_jd); out.push(p); cur = next(p.to_jd); } return out; };
-page.innerHTML = `<div class="head"><div><h1>${esc(tr('المسارات الوظيفية'))}</h1><div class="muted">${esc(tr('من كل وظيفة إلى الوظيفة التالية: سنوات الخبرة والمتطلبات. يراها كل موظف ليعرف طريقه في المنشأة.'))}</div></div>${hr ? `<button class="btn pri" id="cpn">+ ${esc(tr('مسار'))}</button>` : ''}</div>
-    ${mine ? `<div class="card"><h2>${esc(tr('مساري'))}</h2>${chain(mine).length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge ok">${esc(jt[mine] || '')}</span>${chain(mine).map(p => `<span>←</span><span class="badge">${esc(jt[p.to_jd] || '')} <span class="numt small">${+p.min_years} ${esc(tr('سنوات'))}</span></span>`).join('')}</div>` : `<p class="muted">${esc(tr('لا يوجد مسار مسجّل لوظيفتك بعد'))}</p>`}</div>` : ''}
-    ${jds.length || !hr ? '' : `<div class="note">${esc(tr('أضف الأوصاف الوظيفية أولا من «مكتبة الوصف الوظيفي»'))}</div>`}
-    ${tbl([{ t: 'من وظيفة', h: p => `<b>${esc(jt[p.from_jd] || '')}</b>` }, { t: 'إلى', h: p => esc(jt[p.to_jd] || '') }, { t: 'سنوات الخبرة', r: 1, h: p => `<span class="num">${+p.min_years}</span>` },
-{ t: 'المتطلبات', h: p => `<span class="small" data-nt>${esc(p.requirements || '')}</span>` }, ...(hr ? [{ t: '', h: p => `<button class="btn sm danger" data-cpd="${p.id}">${esc(tr('حذف'))}</button>` }] : [])], ps, { empty: 'لا توجد مسارات وظيفية' })}`;
-if ($('#cpn', page)) $('#cpn', page).onclick = () => { if (jds.length < 2) return toast(tr('أضف الأوصاف الوظيفية أولا من «مكتبة الوصف الوظيفي»'));
-const js = n => `<select name="${n}" required>${jds.map(j => opt(j.id, uT(j.title))).join('')}</select>`;
-modal(tr('مسار وظيفي'), `<div class="fg">${field('من وظيفة', js('f'))}${field('إلى وظيفة', js('t'))}${field('سنوات الخبرة', inp('y', 2, 'type="number" min="0" max="40" step="0.5"'))}${field('المتطلبات', '<textarea name="r" rows="3" maxlength="1000"></textarea>', 'wide')}</div>`,
-{ onOk: async f => { if (f.f === f.t) throw new Error(tr('اختر وظيفتين مختلفتين')); await db.ins('career_paths', [{ company_id: S.cid, from_jd: f.f, to_jd: f.t, min_years: +f.y || 0, requirements: f.r || null }]); route(); } }); };
-$$('[data-cpd]', page).forEach(b => b.onclick = async () => { if (await confirmBox(tr('حذف'), tr('حذف هذا المسار؟'))) { await db.del('career_paths', { id: 'eq.' + b.dataset.cpd }); route(); } });
-};
 const crsCan = () => isHR() || has('owner', 'admin') || (typeof hrCan === 'function' && hrCan('hr_train'));
 VIEWS['#/courses'] = async (page, arg) => {
 if (!crsCan()) return VIEWS['#/mycourses'](page, arg);

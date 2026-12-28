@@ -126,7 +126,7 @@ VIEWS['#/recruit'] = async (page, arg) => {
   const mb = mbs[0], dm = {}; deps.forEach(d => dm[d.id] = d.name);
   const cnt = (o, f) => cands.filter(c => c.opening_id === o.id && f(c)).length;
   page.innerHTML = `<div class="head"><div><h1>التوظيف</h1><div class="muted">الوظائف الشاغرة والمرشحون حتى التعيين</div></div><div class="row" style="gap:6px"><button class="btn" id="mbx">📧 ${esc(tr('بريد التوظيف'))}</button><button class="btn" id="crl">${esc(tr('صفحة الوظائف'))}</button><button class="btn pri" id="no">وظيفة شاغرة جديدة</button></div></div>
-    ${tbl([{ t: 'الوظيفة', k: 'title' }, { t: 'القسم', h: o => esc(dm[o.department_id] || '—') }, { t: 'العدد', r: 1, h: o => o.positions }, { t: 'المرشحون', r: 1, h: o => cnt(o, () => true) }, { t: 'في المقابلات', r: 1, h: o => cnt(o, c => c.stage === 'interview') }, { t: 'عُيّن', r: 1, h: o => cnt(o, c => c.stage === 'hired') }, { t: 'الحالة', h: o => `<span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>` + (o.status === 'open' && !o.public ? ` <span class="badge">${esc(tr('غير معروضة للعموم'))}</span>` : '') }], ops, { empty: 'لا توجد وظائف شاغرة', onRow: true })}`;
+    ${tbl([{ t: 'الوظيفة', k: 'title' }, { t: 'القسم', h: o => esc(dm[o.department_id] || '—') }, { t: 'العدد', r: 1, h: o => o.positions }, { t: 'المرشحون', r: 1, h: o => cnt(o, () => true) }, { t: 'في المقابلات', r: 1, h: o => cnt(o, c => c.stage === 'interview') }, { t: 'عُيّن', r: 1, h: o => cnt(o, c => c.stage === 'hired') }, { t: 'الحالة', h: o => `<span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>` + (o.status === 'open' && !o.public ? ` <span class="badge">${esc(tr('غير معروضة للعموم'))}</span>` : '') + inBadge(o) }], ops, { empty: 'لا توجد وظائف شاغرة', onRow: true })}`;
   bindRows(page, ops, o => location.hash = '#/recruit/' + o.id);
   // the recruitment mailbox's status and the applications waiting for an opening (0178)
   $('.head', page).insertAdjacentHTML('afterend', mbStatusHtml(mb) + mailInboxHtml(apps, ops)); mailInboxBind(page);
@@ -135,27 +135,47 @@ VIEWS['#/recruit'] = async (page, arg) => {
   $('#crl', page).onclick = () => careersLinkDialog();
 };
 let JDS = [], CV_SORT = false;
+// 0394: an opening offered to the employees, and the days it is kept for them
+const inBadge = o => !o.internal || o.status !== 'open' ? '' : CRP.only(o, today()) ? ` <span class="badge info">${esc(tr('للموظفين فقط حتى'))} ${fdate(o.internal_only_until)}</span>` : CRP.forStaff(o, today()) ? ` <span class="badge info">${esc(tr('متاحة للموظفين'))}</span>` : '';
 function openingForm(o, deps) {
   const v = o || { positions: 1, status: 'open' };
-  modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
+  const od = modal(o ? 'تعديل الوظيفة' : 'وظيفة شاغرة جديدة', `<div class="fg">${field('المسمى الوظيفي', inp('title', v.title, 'required'))}${enF('title_en', v.title_en, 'المسمى الوظيفي بالإنجليزية')}${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
     ${(JDS || []).length ? field('الوصف الوظيفي', `<select name="jd"><option value="">—</option>${JDS.map(j => opt(j.id, uT(j.title), v.jd_id || '')).join('')}</select>`) : ''}${field('عدد الشواغر', inp('pos', v.positions, 'type="number" min="1" max="100"'))}${field('الحالة', `<select name="st">${Object.entries(OPEN_ST).map(([k, [t]]) => opt(k, t, v.status)).join('')}</select>`)}
     ${field('الوصف', `<textarea name="desc" rows="4">${esc(v.description || '')}</textarea>`, 'wide')}${field('المتطلبات', `<textarea name="req" rows="3" maxlength="3000">${esc(v.requirements || '')}</textarea>`, 'wide')}
-    <label class="row wide" style="gap:8px"><input type="checkbox" name="pub"${v.public ? ' checked' : ''}> ${esc(tr('تظهر في صفحة الوظائف العامة ويمكن التقديم عليها'))}</label></div>`, {
+    <label class="row wide" style="gap:8px"><input type="checkbox" name="pub"${v.public ? ' checked' : ''}> ${esc(tr('تظهر في صفحة الوظائف العامة ويمكن التقديم عليها'))}</label>
+    <label class="row wide" style="gap:8px"><input type="checkbox" name="internal"${v.internal ? ' checked' : ''}> ${esc(tr('متاحة للموظفين: يتقدمون لها من «الوظائف الداخلية»'))}</label>
+    <div class="fg wide" id="opin"${v.internal ? '' : ' hidden'}>${field('آخر يوم لتقديم الموظفين (اختياري)', `<input type="date" name="until" value="${esc(v.internal_until || '')}">`)}${field('للموظفين فقط حتى (اختياري)', `<input type="date" name="only" value="${esc(v.internal_only_until || '')}">`)}
+      <p class="muted small wide" style="margin:0">${esc(tr('لا تظهر الوظيفة للعموم حتى يمضي هذا اليوم، ثم تظهر وحدها.'))}</p></div></div>`, {
     onOk: async f => { if (f.title.length < 2) throw new Error('أدخل المسمى الوظيفي');
-      const row = { title: f.title, title_en: blank((f.title_en || '').trim()), department_id: blank(f.dep), positions: +f.pos || 1, status: f.st, description: blank(f.desc), requirements: blank(f.req), public: !!f.pub }; if ('jd' in f) row.jd_id = blank(f.jd);
+      const row = { title: f.title, title_en: blank((f.title_en || '').trim()), department_id: blank(f.dep), positions: +f.pos || 1, status: f.st, description: blank(f.desc), requirements: blank(f.req), public: !!f.pub, internal: !!f.internal, internal_until: f.internal ? blank(f.until) : null, internal_only_until: f.internal ? blank(f.only) : null };
+      const bad = CRP.daysBad({ internal: f.internal, pub: f.pub, only: f.only, until: f.until }); if (bad) throw new Error(tr(bad === 'only_no_pub' ? '«للموظفين فقط حتى» يحتاج إلى تفعيل الظهور في صفحة الوظائف العامة' : 'آخر يوم لتقديم الموظفين قبل نهاية الأيام المخصصة لهم'));
+      if ('jd' in f) row.jd_id = blank(f.jd);
       if (o) await db.upd('job_openings', { id: 'eq.' + o.id }, row); else { const [x] = await db.ins('job_openings', Object.assign(row, { company_id: S.cid })); location.hash = '#/recruit/' + x.id; return; }
       route(); } });
+  $('[name=internal]', od).onchange = ev => { $('#opin', od).hidden = !ev.target.checked; };
+}
+// 0394: a candidate who works here: his file, who tells his manager, and the transfer request in place of hiring
+const inCand = c => !c.internal_emp ? '' : ` <span class="badge info">${esc(tr('موظف حالي'))}</span>` + (c.internal_withdrawn_at ? ` <span class="badge">${esc(tr('سحب طلبه'))}</span>` : '');
+const inCandBox = c => !c || !c.internal_emp ? '' : `<div class="wide note" id="cin"><b>${esc(tr('موظف حالي'))}</b> · <a href="#/emp/${esc(c.internal_emp)}">${esc(tr('ملف الموظف'))}</a> · <a href="#/mypath/${esc(c.internal_emp)}">${esc(tr('المسار الوظيفي'))}</a>
+  <div class="small">${esc(tr('مديره لا يُبلَّغ تلقائيا. القرار لك متى تخبره.'))}</div><div id="cinr" class="small"></div>${c.internal_withdrawn_at ? `<div class="small">${esc(tr('سحب الموظف طلبه.'))}</div>` : ['hired', 'rejected'].includes(c.stage) ? '' : has('owner', 'admin', 'hr') ? `<button type="button" class="btn pri sm" id="cmove" style="margin-top:6px">${esc(tr('طلب نقل أو ترقية'))}</button>` : `<div class="small">${esc(tr('طلب النقل أو الترقية ترفعه الموارد البشرية.'))}</div>`}</div>`;
+async function inCandBind(c, o, d) {
+  $$('#cin a', d).forEach(a => a.onclick = () => d.close());
+  const b = $('#cmove', d), go = () => moveRequest({ id: c.internal_emp }, { cand: c.id, title: o.title, title_en: o.title_en, dept: o.department_id, jd: o.jd_id });
+  if (b) b.onclick = go;
+  if (!c.internal_request) return;
+  const [r] = await db.get('requests', { id: 'eq.' + c.internal_request, select: 'id,status' }).catch(() => []); if (!r || !$('#cinr', d)) return;
+  $('#cinr', d).innerHTML = `${esc(tr('طلب النقل'))}: ${badge(r.status)}`; if (b && r.status === 'pending') b.remove();
 }
 async function opening(page, id) {
   const [[o], cands, deps] = await Promise.all([db.get('job_openings', { id: 'eq.' + id }), db.get('candidates', { opening_id: 'eq.' + id, order: 'created_at' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' })]);
   if (!o) throw new Error('الوظيفة غير موجودة');
   if (CV_SORT) cands.sort((a, b) => (b.cv_score == null ? -1 : b.cv_score) - (a.cv_score == null ? -1 : a.cv_score));   // «رتّب حسب المطابقة»
   const by = s => cands.filter(c => c.stage === s).length;
-  page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(uT(o.title))} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span></h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
+  page.innerHTML = `<div class="head"><div><a href="#/recruit" class="small back">التوظيف</a><h1>${esc(uT(o.title))} <span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>${inBadge(o)}</h1><div class="muted">${o.positions} شاغر · ${by('hired')} عُيّن</div></div>
     <div class="row"><button class="btn" id="cvr">${esc(tr('متطلبات تحليل السير'))}</button>${cands.length ? `<button class="btn" id="cva">${esc(tr('تحليل كل السير'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn" id="cvsh">${esc(tr('ملف المفروزين'))}</button>` : ''}${cands.some(c => c.cv_score != null) ? `<button class="btn${CV_SORT ? ' pri' : ''}" id="cvs">${esc(tr(CV_SORT ? 'الترتيب حسب المطابقة' : 'رتّب حسب المطابقة'))}</button>` : ''}${o.jd_id ? `<button class="btn" id="jdp">${esc(tr('طباعة الوصف الوظيفي'))}</button>` : ''}${cands.length > 1 ? `<button class="btn" id="cmp">${esc(tr('مقارنة المرشحين'))}</button>` : ''}<a class="btn" href="#/jobshare/${o.id}">${esc(tr('مشاركة الوظيفة'))}</a><button class="btn" id="eo">تعديل الوظيفة</button><button class="btn pri" id="nc">إضافة مرشح</button></div></div>
     ${o.description ? `<div class="card" style="white-space:pre-wrap">${esc(uT(o.description))}</div>` : ''}
     <div class="grid" style="margin-bottom:16px">${Object.keys(STAGES).map(s => `<div class="card kpi"><div class="muted small">${esc(STAGES[s])}</div><div class="v num">${by(s)}</div></div>`).join('')}</div>
-    ${tbl([{ t: 'المرشح', k: 'full_name' }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
+    ${tbl([{ t: 'المرشح', h: c => esc(uN(c.full_name)) + inCand(c) }, { t: 'الجوال', h: c => `<span class="num">${esc(c.phone || '—')}</span>` }, { t: 'الجنسية', h: c => c.is_saudi == null ? '<span class="muted">' + esc(tr('لم تُحدد')) + '</span>' : c.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'الراتب المتوقع', r: 1, h: c => money(c.expected_salary) }, { t: 'التقييم', h: c => c.rating ? '★'.repeat(c.rating) : '—' }, { t: 'المقابلة', h: c => c.interview_at ? `<span class="num">${esc(saT(c.interview_at))}</span>` : '—' }, { t: 'مطابقة السيرة', r: 1, h: c => c.cv_score == null ? '—' : `<span class="badge ${(CV_BAND[c.cv_match && c.cv_match.band] || ['', ''])[1]}"><span class="num">${c.cv_score}</span></span>` }, { t: 'المرحلة', h: c => stBadge(c.stage) }], cands, { empty: 'لا يوجد مرشحون بعد', onRow: true })}`;
   bindRows(page, cands, c => candidateForm(c, o, deps));
   $('#nc', page).onclick = () => candidateForm(null, o, deps);
   JDS = await db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title', select: 'id,title' }).catch(() => []);
@@ -172,7 +192,7 @@ function candidateForm(c, o, deps) {
   const locked = v.stage === 'hired';
   const stages = Object.entries(STAGES).filter(([k]) => k !== 'hired' || locked);
   const local = v.interview_at ? new Date(new Date(v.interview_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-  const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' + uT(o.title), `<div class="fg">
+  const d = modal(c ? 'المرشح: ' + uT(c.full_name) : 'مرشح جديد: ' + uT(o.title), `<div class="fg">${inCandBox(c)}
     ${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${enF('full_name_en', v.full_name_en)}${field('الجوال', inp('phone', v.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', v.email, 'dir="ltr" type="email"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
     ${field('الجنسية', `<select name="is_saudi">${opt('', tr('لم تُحدد'), v.is_saudi == null ? '' : '-')}${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
@@ -188,8 +208,8 @@ function candidateForm(c, o, deps) {
       <label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" id="cvf" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div id="cverr"></div></div>` : ''}
     ${c ? `<div class="wide row" style="gap:6px;align-items:center"><button type="button" class="btn" id="cvan">${esc(tr('تحليل السيرة'))}</button>${c.cv_score != null ? `<a href="#" id="cvlast" class="small">${esc(tr('آخر تحليل'))}: <b class="num">${c.cv_score}</b>/100</a>` : ''}<span id="cverr2"></span></div>` : ''}
     ${c ? `<div class="wide row" style="gap:6px"><button type="button" class="btn" id="cscore">${esc(tr('بطاقة التقييم'))}</button>${o.jd_id ? `<button type="button" class="btn" id="cjd">${esc(tr('طباعة الوصف الوظيفي مع العرض'))}</button>` : ''}</div>` : ''}
-    ${c && !['hired', 'rejected'].includes(c.stage) ? '<div class="wide"><button type="button" class="btn pri" id="hire">تعيين وإنشاء سجل موظف</button></div>' : ''}
-    ${locked ? '<div class="wide note">عُيّن هذا المرشح وأُنشئ سجله في «الموظفون».</div>' : ''}</div>`, {
+    ${c && !c.internal_emp && !['hired', 'rejected'].includes(c.stage) ? '<div class="wide"><button type="button" class="btn pri" id="hire">تعيين وإنشاء سجل موظف</button></div>' : ''}
+    ${locked && !(c && c.internal_emp) ? '<div class="wide note">عُيّن هذا المرشح وأُنشئ سجله في «الموظفون».</div>' : ''}</div>`, {
     wide: true, onOk: async f => { await save(f); toast('تم الحفظ'); route(); } });
   // saves what is on the form and returns the candidate as it now stands
   const save = async f => {
@@ -202,6 +222,7 @@ function candidateForm(c, o, deps) {
       if (c) { await db.upd('candidates', { id: 'eq.' + c.id }, row); return Object.assign({}, c, row); }
       const [n] = await db.ins('candidates', Object.assign(row, { company_id: S.cid, opening_id: o.id })); return n;
   };
+  if (c && c.internal_emp) inCandBind(c, o, d);
   if ($('#hire', d)) $('#hire', d).onclick = () => hireForm(c, o, deps);
   if ($('#cvan', d)) $('#cvan', d).onclick = e => busy(e.currentTarget, async () => { try { cvShow(c, await cvAnalyse(c, o)); $('#dlg').addEventListener('close', () => route(), { once: true }); } catch (er) { showErr($('#cverr2', d), er); } });
   if ($('#cvlast', d)) $('#cvlast', d).onclick = ev => { ev.preventDefault(); cvShow(c, c.cv_match); };

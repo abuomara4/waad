@@ -30571,6 +30571,174 @@ select t.ok((select count(*) = :n393 from public.platform_log), 'team log (0393)
 select t.ok(not has_function_privilege('anon', 'public.platform_log_list(jsonb)', 'execute') and not has_function_privilege('anon', 'public.platform_client(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_request_save(uuid,jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.platform_site_request_steps(uuid)', 'execute') and not has_function_privilege('anon', 'public.platform_site_requests(text)', 'execute'), 'admin site (0393): no anonymous access');
 
+-- ================= INTERNAL VACANCIES AND THE CAREER PATH (0394) =================
+reset role; select set_config('request.jwt.claims', '{}', false);
+insert into auth.users(id, email) select md5('c94' || x)::uuid, x || '@c94.test' from unnest(array['own','hr','mg','e1','e2','bh','ou','rc']) x;
+select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select public.create_company('غريبة 394', null, '1010039402') as x94 \gset
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); set role authenticated;
+select public.create_company('المسارات 394', null, '1010039401') as c94 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'c94', 'قسم 394') returning id as d94 \gset
+insert into public.branches(company_id, code, name) values (:'c94', 'B94', 'فرع 394') returning id as b94 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport) values
+ (:'c94', 'O', 'مالك المسارات', true, 'm', 'المدير', '2015-01-01', 20000, 0, 0), (:'c94', 'H', 'موارد المسارات', true, 'f', 'مديرة الموارد', '2016-01-01', 15000, 0, 0),
+ (:'c94', 'M', 'مدير المبيعات', true, 'm', 'مدير مبيعات', '2017-01-01', 12000, 0, 0);
+select id as m94 from public.employees where company_id = :'c94' and emp_no = 'M' \gset
+select id as h94 from public.employees where company_id = :'c94' and emp_no = 'H' \gset
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'c94', 'G1', 'الأولى', 4000, 7000), (:'c94', 'G2', 'الثانية', 8000, 12000);
+insert into public.job_descriptions(company_id, title, department_id) values (:'c94', 'بائع', :'d94') returning id as j1 \gset
+insert into public.job_descriptions(company_id, title, department_id, license_req) values (:'c94', 'مشرف مبيعات', :'d94', 'رخصة مهنية') returning id as j2 \gset
+insert into public.job_descriptions(company_id, title, department_id) values (:'c94', 'مدير مبيعات', :'d94') returning id as j3 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, manager_id, phone, email, jd_id, branch_id) values
+ (:'c94', 'E1', 'بائع أول 394', true, 'm', 'بائع', public.riyadh_today() - 1200, 5000, 1000, 500, :'m94', '0509400001', 'e1@c94.test', :'j1', :'b94'),
+ (:'c94', 'E2', 'بائع ثان 394', true, 'f', 'بائع', public.riyadh_today() - 100, 5000, 1000, 500, :'m94', '0509400002', 'e2@c94.test', :'j1', null);
+select id as e94 from public.employees where company_id = :'c94' and emp_no = 'E1' \gset
+select id as f94 from public.employees where company_id = :'c94' and emp_no = 'E2' \gset
+update public.members set employee_id = (select id from public.employees where company_id = :'c94' and emp_no = 'O') where company_id = :'c94' and role = 'owner';
+insert into public.members(company_id, user_id, role, employee_id) select :'c94', md5('c94hr')::uuid, 'hr', id from public.employees where company_id = :'c94' and emp_no = 'H';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c94', md5('c94mg')::uuid, 'employee', :'m94'), (:'c94', md5('c94e1')::uuid, 'employee', :'e94'), (:'c94', md5('c94e2')::uuid, 'employee', :'f94');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c94', md5('c94bh')::uuid, 'hr', array[:'b94']::uuid[], true);
+-- ---- the opening: inside first, outside after the day passes ----
+select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.careers_link_get(:'c94') as t94 \gset
+insert into public.job_openings(company_id, title, department_id, positions, requirements, public, jd_id, internal, internal_until, internal_only_until)
+ values (:'c94', 'مشرف مبيعات', :'d94', 1, 'خبرة سنتين', true, :'j2', true, public.riyadh_today() + 10, public.riyadh_today() + 5) returning id as o94 \gset
+insert into public.job_openings(company_id, title, positions, public) values (:'c94', 'وظيفة للعموم 394', 1, true) returning id as p94 \gset
+select t.err($$insert into public.job_openings(company_id, title, internal_only_until) values ('$$ || :'c94' || $$', 'خطأ 394', current_date)$$, 'internal_only', 'internal jobs (0394): days for the employees only need the opening offered to them');
+select t.ok((select string_agg(x->>'title', ',') = 'وظيفة للعموم 394' from jsonb_array_elements(public.careers_view(:'t94')->'jobs') x), 'internal jobs (0394): the public page does not show an opening kept for the employees');
+select t.ok(not (public.job_share(:'o94')->>'live')::boolean and (public.job_share(:'p94')->>'live')::boolean, 'internal jobs (0394): the share screen says it is not live yet');
+select t.err($$select public.careers_apply('$$ || :'t94' || $$', '$$ || :'o94' || $$', 'متقدم خارجي', '0555555555', null, null)$$, 'غير متاحة', 'internal jobs (0394): nor can an outsider apply to it by its number');
+update public.job_openings set internal_only_until = public.riyadh_today() - 1 where id = :'o94';
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.careers_view(:'t94')->'jobs')), 'internal jobs (0394): the day passed, the public page shows it by itself');
+update public.job_openings set internal_only_until = public.riyadh_today() where id = :'o94';
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.careers_view(:'t94')->'jobs')), 'internal jobs (0394): the last day still belongs to the employees');
+insert into public.candidates(company_id, opening_id, full_name, phone, notes) values (:'c94', :'o94', 'مرشح خارجي 394', '0509499999', 'سر الموارد') returning id as k94 \gset
+select t.err($$insert into public.candidates(company_id, opening_id, full_name, internal_emp) values ('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'مدسوس 394', '$$ || :'e94' || $$')$$, 'صفحة الموظف|42501', 'internal jobs (0394): nobody writes an employee''s application for him');
+-- ---- the employee ----
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select public.internal_jobs(:'c94') as v94 \gset
+select t.ok(jsonb_array_length((:'v94')::jsonb->'jobs') = 1 and (:'v94')::jsonb->'jobs'->0->>'id' = :'o94' and (:'v94')::jsonb->'jobs'->0->>'requirements' = 'خبرة سنتين' and (:'v94')::jsonb->'jobs'->0->>'dept' = 'قسم 394',
+  'internal jobs (0394): the employee sees the opening offered to him, with its department and requirements');
+select t.ok((public.internal_jobs_count(:'c94')->>'open')::int = 1 and (public.internal_jobs_count(:'c94')->>'fresh')::int = 1, 'internal jobs (0394): the menu counts it');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'p94' || $$', 'أرغب')$$, 'غير متاحة للموظفين', 'internal jobs (0394): an opening not offered to the employees is refused');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'أرغب', 'x.exe', 'application/x-msdownload', 'TVqQ')$$, 'PDF', 'internal jobs (0394): a file of another kind is refused');
+select public.internal_apply(:'c94', :'o94', 'أرغب في الترقي', 'cv.pdf', 'application/pdf', encode('%PDF-1.4 seed', 'base64')) as i94 \gset
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'مرة أخرى')$$, 'سبق أن', 'internal jobs (0394): one application per opening per employee');
+select public.internal_jobs(:'c94') as v94 \gset
+select t.ok((:'v94')::jsonb->'mine'->0->>'state' = 'received' and ((:'v94')::jsonb->'mine'->0->>'files')::int = 1 and ((:'v94')::jsonb->'jobs'->0->>'applied')::boolean and :'v94' !~ 'سر الموارد|مرشح خارجي|score|notes|stage',
+  'internal jobs (0394): he sees the state of his own application, nothing of the others, no score and no note');
+select t.ok((select count(*) = 0 from public.candidates) and (select count(*) = 0 from public.candidate_files) and (select count(*) = 0 from public.job_openings), 'internal jobs (0394): the recruitment tables stay closed to him');
+select t.err($$select public.internal_withdraw('$$ || :'k94' || $$')$$, '42501|غير مصرح', 'internal jobs (0394): he cannot withdraw somebody else''s application');
+select public.internal_withdraw(:'i94');
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'withdrawn' and not (public.internal_jobs(:'c94')->'jobs'->0->>'applied')::boolean, 'internal jobs (0394): he withdraws it');
+select t.err($$select public.internal_withdraw('$$ || :'i94' || $$')$$, 'من قبل', 'internal jobs (0394): once');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err($$update public.candidates set stage = 'screening' where id = '$$ || :'i94' || $$'$$, 'سحب الموظف', 'internal jobs (0394): HR does not bring back what he withdrew');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_apply(:'c94', :'o94', 'عدت') = :'i94', 'internal jobs (0394): he applies again on the same record');
+-- ---- HR ----
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.ok((select internal_emp = :'e94' and employee_id is null and source = 'internal' and stage = 'applied' and full_name = 'بائع أول 394' and phone = '0509400001' and notes ~ 'الترقي' and notes ~ 'عدت' from public.candidates where id = :'i94'),
+  'internal jobs (0394): HR finds him among the candidates as an employee, his note kept');
+select t.ok((select internal_emp = :'e94' from public.candidates_fp where id = :'i94'), 'internal jobs (0394): the masked view carries it too');
+select t.err($$update public.candidates set internal_emp = null where id = '$$ || :'i94' || $$'$$, '42501|يدويا', 'internal jobs (0394): the mark cannot be taken off to hire him as a new employee');
+select t.err($$select public.hire_candidate('$$ || :'i94' || $$', '{"emp_no":"N1","basic":5000,"nationality":"SA","gender":"m"}')$$, 'طلب نقل أو ترقية', 'internal jobs (0394): hiring refuses an employee and points to the transfer request');
+update public.candidates set stage = 'interview', interview_at = now() + interval '2 days', interview_type = 'onsite', interview_place = 'المكتب' where id = :'i94';
+select public.candidate_score_save(:'i94', '{"technical":4}', 'hire', 'ممتاز سري');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'interview' and public.internal_jobs(:'c94')->'mine'->0->'interview'->>'place' = 'المكتب' and public.internal_jobs(:'c94')::text !~ 'سري', 'internal jobs (0394): he sees his interview, not its score');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|غير مصرح', 'internal jobs (0394): he does not raise his own transfer');
+reset role; select set_config('request.jwt.claim.sub', md5('c94mg')::text, false); set role authenticated;
+select t.ok((public.internal_jobs(:'c94')->'mine') = '[]'::jsonb and (select count(*) = 0 from public.candidates), 'internal jobs (0394): his manager is told nothing');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|غير مصرح', 'internal jobs (0394): nor does the manager accept him');
+reset role; select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, '42501|غير مصرح', 'internal jobs (0394): another company reads none');
+select t.err($$select public.internal_apply('$$ || :'c94' || $$', '$$ || :'o94' || $$', 'x')$$, '42501|غير مصرح', 'internal jobs (0394): nor applies');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{}')$$, '42501|غير مصرح', 'internal jobs (0394): nor moves anybody');
+select t.ok(public.internal_jobs_count(:'c94') is null, 'internal jobs (0394): its menu count is empty');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err($$select public.internal_move('$$ || :'k94' || $$', public.riyadh_today(), '{}')$$, 'ليس موظفا', 'internal jobs (0394): an outside candidate has no transfer');
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); update public.employees set branch_id = null where id = :'e94'; select set_config('request.jwt.claim.sub', md5('c94bh')::text, false); set role authenticated;
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"job_title":"مشرف مبيعات","reason":"x"}')$$, '42501|خارج فروعك', 'internal jobs (0394): HR of one branch moves nobody outside it');
+reset role; select set_config('request.jwt.claim.sub', md5('c94own')::text, false); update public.employees set branch_id = :'b94' where id = :'e94'; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.internal_move(:'i94', public.riyadh_today(), '{"type":"promotion","job_title":"مشرف مبيعات","basic":6000,"reason":"نجح في المقابلة"}') as r94 \gset
+select t.ok((select kind = 'move' and status = 'pending' and employee_id = :'e94' from public.requests where id = :'r94') and (select stage = 'offer' and internal_request = :'r94' from public.candidates where id = :'i94'),
+  'internal jobs (0394): the transfer request is raised and tied to the application');
+select t.err($$select public.internal_move('$$ || :'i94' || $$', public.riyadh_today(), '{"job_title":"مشرف مبيعات","reason":"x"}')$$, 'ينتظر الاعتماد', 'internal jobs (0394): once at a time');
+reset role; select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.err($$select public.internal_withdraw('$$ || :'i94' || $$')$$, 'للاعتماد', 'internal jobs (0394): no withdrawing under the approver''s hand');
+reset role;
+select t.ok((select jd_id = :'j1' from public.employees where id = :'e94'), 'internal jobs (0394): nothing changes before the approval');
+
+do $$ declare r uuid := (select internal_request from public.candidates c join public.companies k on k.id = c.company_id where k.name = 'المسارات 394' and c.internal_request is not null); who text; i int := 0;
+begin
+  while (select status from public.requests where id = r) = 'pending' and i < 8 loop i := i + 1;
+    foreach who in array array['mg','hr','own'] loop
+      perform set_config('request.jwt.claim.sub', md5('c94' || who)::text, true);
+      begin perform public.decide_request(r, true); exception when others then null; end;
+      exit when (select status from public.requests where id = r) <> 'pending';
+    end loop;
+  end loop;
+end $$;
+select t.ok((select status = 'approved' from public.requests where id = :'r94'), 'internal jobs (0394): the request passes its usual approvals');
+select t.ok((select job_title = 'مشرف مبيعات' and basic = 6000 and jd_id = :'j2' from public.employees where id = :'e94') and (select stage = 'hired' and employee_id = :'e94' from public.candidates where id = :'i94')
+  and (select status = 'closed' from public.job_openings where id = :'o94') and (select count(*) = 5 from public.employees where company_id = :'c94'), 'internal jobs (0394): the approval changes his file, accepts the application and closes the opening; no second record');
+select set_config('request.jwt.claim.sub', md5('c94e1')::text, false); set role authenticated;
+select t.ok(public.internal_jobs(:'c94')->'mine'->0->>'state' = 'accepted' and public.internal_jobs(:'c94')->'jobs' = '[]'::jsonb, 'internal jobs (0394): he reads that he was accepted');
+reset role; insert into public.courses(company_id, title, lesson) values (:'c94', 'أساسيات القيادة', 'درس');
+set role authenticated;
+-- ---- the career path ----
+select t.err($$select public.career_save('$$ || :'c94' || $$', '[]')$$, '42501|غير مصرح', 'career path (0394): an employee writes no steps');
+select t.err($$select public.career_ready('$$ || :'c94' || $$')$$, '42501|غير مصرح', 'career path (0394): nor sees who is ready');
+reset role; select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j1', 'min_months', 6))), 'مختلفتين', 'career path (0394): a job does not lead to itself');
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j2', 'min_months', '1.5'))), 'عدد صحيح', 'career path (0394): whole months only');
+select t.err(format('select public.career_save(%L, %L)', :'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', gen_random_uuid(), 'min_months', 6))), 'ليس من المنشأة', 'career path (0394): only the company''s own jobs');
+select t.ok(public.career_save(:'c94', jsonb_build_array(jsonb_build_object('from_jd', :'j1', 'to_jd', :'j2', 'min_months', 6, 'note', 'دورة المبيعات'), jsonb_build_object('from_jd', :'j2', 'to_jd', :'j3', 'min_months', 24))) = 2, 'career path (0394): the reviewed draft is saved at once');
+select id as cp94 from public.career_paths where from_jd = :'j1' \gset
+select public.competency_save(:'c94', null, 'التفاوض', 'core', '') \g /dev/null
+select public.competency_save(:'c94', null, 'القيادة', 'leadership', '') \g /dev/null
+select id as q1 from public.competencies where company_id = :'c94' and name = 'التفاوض' \gset
+select id as q2 from public.competencies where company_id = :'c94' and name = 'القيادة' \gset
+select public.jd_competencies_set(:'j2', jsonb_build_object(:'q1', 3, :'q2', 2));
+select public.employee_competencies_set(:'f94', jsonb_build_object(:'q1', 3, :'q2', 1));
+select public.employee_jd_set(:'e94', :'j1');
+select t.ok(public.career_mine(:'c94', :'f94')->>'mine' = 'false', 'career path (0394): HR opens the path of an employee');
+select t.ok(jsonb_array_length(public.idp_suggest(:'f94')->'gaps') >= 1 and public.idp_suggest(:'f94')::text ~ 'أساسيات القيادة', 'career path (0394): the development plan still finds the same courses');
+reset role; insert into public.job_openings(company_id, title, jd_id, internal) values (:'c94', 'مشرف ثان 394', :'j2', true);
+select set_config('request.jwt.claim.sub', md5('c94e2')::text, false); set role authenticated;
+select public.career_mine(:'c94') as v94 \gset
+select t.ok((:'v94')::jsonb->>'mine' = 'true' and jsonb_array_length((:'v94')::jsonb->'steps') = 1 and (select (s->>'months')::int = 3 and (s->>'need')::int = 6 and (s->>'comp_n')::int = 2 and (s->>'comp_ok')::int = 1
+    and not (s->>'lic_ok')::boolean and s->>'lic' = 'رخصة مهنية' and not (s->>'ready')::boolean and s->>'note' = 'دورة المبيعات' and s->'next'->0->>'title' = 'مدير مبيعات' and s->'openings'->0->>'title' = 'مشرف ثان 394'
+    from (select (:'v94')::jsonb->'steps'->0 s) x), 'career path (0394): what she has and what is missing: months, competencies, the licence, the open vacancy, the step after');
+select t.ok((select x->>'name' = 'القيادة' and (x->>'level')::int = 1 and (x->>'need')::int = 2 and x->'courses'->0->>'title' = 'أساسيات القيادة' from (select (:'v94')::jsonb->'steps'->0->'comps'->0 x) z)
+  and not ((:'v94')::jsonb->'steps'->0->'comps'->1 ? 'courses'), 'career path (0394): the missing competency comes first, with the course that raises it');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'e94' || $$')$$, '42501|غير مصرح', 'career path (0394): a colleague''s path is closed');
+reset role; select set_config('request.jwt.claim.sub', md5('c94mg')::text, false); set role authenticated;
+select t.ok(jsonb_array_length(public.career_mine(:'c94', :'f94')->'steps') = 1, 'career path (0394): the direct manager sees the path of his report');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'h94' || $$')$$, '42501|غير مصرح', 'career path (0394): not of somebody else');
+reset role; select set_config('request.jwt.claim.sub', md5('c94ou')::text, false); set role authenticated;
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'f94' || $$')$$, '42501|غير مصرح', 'career path (0394): another company reads none');
+select t.err($$select public.career_ready_list('$$ || :'cp94' || $$')$$, '42501|غير مصرح', 'career path (0394): nor the list of the ready');
+reset role;
+insert into public.employee_documents(company_id, employee_id, doc_type, title, expiry_date) values (:'c94', :'f94', 'professional', 'رخصة', public.riyadh_today() + 100);
+update public.employees set hire_date = public.riyadh_today() - 400 where id = :'f94';
+select set_config('request.jwt.claim.sub', md5('c94hr')::text, false); set role authenticated;
+select public.employee_competencies_set(:'f94', jsonb_build_object(:'q2', 2));
+select t.ok((public.career_ready(:'c94')->'steps'->:'cp94'->>'n')::int = 2 and (public.career_ready(:'c94')->'steps'->:'cp94'->>'ready')::int = 1 and (public.career_ready(:'c94')->>'no_jd')::int = 3 and public.career_ready(:'c94')->'no_comp' = jsonb_build_array(:'j3'),
+  'career path (0394): HR sees how many are ready for the step, who has no job description, and the jobs with no competencies');
+select t.ok((select x->0->>'no' = 'E2' and (x->0->>'ready')::boolean and x->1->>'no' = 'E1' and not (x->1->>'ready')::boolean from (select public.career_ready_list(:'cp94') x) z), 'career path (0394): the ready ones first in the list');
+select t.ok((select (x->>'months')::int = 0 from jsonb_array_elements(public.career_ready_list(:'cp94')) x where x->>'no' = 'E1'), 'career path (0394): the months count from the last change of job, not from the first day');
+reset role; select set_config('request.jwt.claim.sub', md5('c94bh')::text, false); set role authenticated;
+select t.ok((public.career_ready(:'c94')->'steps'->:'cp94'->>'n')::int = 1 and jsonb_array_length(public.career_ready_list(:'cp94')) = 1, 'career path (0394): HR of one branch counts that branch only');
+select t.err($$select public.career_mine('$$ || :'c94' || $$', '$$ || :'f94' || $$')$$, '42501|غير مصرح', 'career path (0394): ... and opens nobody outside it');
+reset role; set role anon;
+select t.err($$select public.internal_jobs('$$ || :'c94' || $$')$$, 'permission denied', 'internal jobs (0394): closed without sign-in');
+select t.err($$select public.career_mine('$$ || :'c94' || $$')$$, 'permission denied', 'career path (0394): closed without sign-in');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

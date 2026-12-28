@@ -117,7 +117,7 @@ db.get('recruit_mailboxes', { company_id: 'eq.' + S.cid }).catch(() => []), db.g
 const mb = mbs[0], dm = {}; deps.forEach(d => dm[d.id] = d.name);
 const cnt = (o, f) => cands.filter(c => c.opening_id === o.id && f(c)).length;
 page.innerHTML = `<div class="head"><div><h1>التوظيف</h1><div class="muted">الوظائف الشاغرة والمرشحون حتى التعيين</div></div><div class="row" style="gap:6px"><button class="btn" id="mbx">📧 ${esc(tr('بريد التوظيف'))}</button><button class="btn" id="crl">${esc(tr('صفحة الوظائف'))}</button><button class="btn pri" id="no">وظيفة شاغرة جديدة</button></div></div>
-    ${tbl([{ t: 'الوظيفة', k: 'title' }, { t: 'القسم', h: o => esc(dm[o.department_id] || '—') }, { t: 'العدد', r: 1, h: o => o.positions }, { t: 'المرشحون', r: 1, h: o => cnt(o, () => true) }, { t: 'في المقابلات', r: 1, h: o => cnt(o, c => c.stage === 'interview') }, { t: 'عُيّن', r: 1, h: o => cnt(o, c => c.stage === 'hired') }, { t: 'الحالة', h: o => `<span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>` + (o.status === 'open' && !o.public ? ` <span class="badge">${esc(tr('غير معروضة للعموم'))}</span>` : '') }], ops, { empty: 'لا توجد وظائف شاغرة', onRow: true })}`;
+    ${tbl([{ t: 'الوظيفة', k: 'title' }, { t: 'القسم', h: o => esc(dm[o.department_id] || '—') }, { t: 'العدد', r: 1, h: o => o.positions }, { t: 'المرشحون', r: 1, h: o => cnt(o, () => true) }, { t: 'في المقابلات', r: 1, h: o => cnt(o, c => c.stage === 'interview') }, { t: 'عُيّن', r: 1, h: o => cnt(o, c => c.stage === 'hired') }, { t: 'الحالة', h: o => `<span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>` + (o.status === 'open' && !o.public ? ` <span class="badge">${esc(tr('غير معروضة للعموم'))}</span>` : '') + inBadge(o) }], ops, { empty: 'لا توجد وظائف شاغرة', onRow: true })}`;
 bindRows(page, ops, o => location.hash = '#/recruit/' + o.id);
 
 $('.head', page).insertAdjacentHTML('afterend', mbStatusHtml(mb) + mailInboxHtml(apps, ops)); mailInboxBind(page);
@@ -125,6 +125,14 @@ $('#mbx', page).onclick = () => mailboxDialog(mb);
 $('#no', page).onclick = () => openingForm(null, deps);
 $('#crl', page).onclick = () => careersLinkDialog();
 };
+async function inCandBind(c, o, d) {
+$$('#cin a', d).forEach(a => a.onclick = () => d.close());
+const b = $('#cmove', d), go = () => moveRequest({ id: c.internal_emp }, { cand: c.id, title: o.title, title_en: o.title_en, dept: o.department_id, jd: o.jd_id });
+if (b) b.onclick = go;
+if (!c.internal_request) return;
+const [r] = await db.get('requests', { id: 'eq.' + c.internal_request, select: 'id,status' }).catch(() => []); if (!r || !$('#cinr', d)) return;
+$('#cinr', d).innerHTML = `${esc(tr('طلب النقل'))}: ${badge(r.status)}`; if (b && r.status === 'pending') b.remove();
+}
 async function candFiles(c, d) {
 const draw = async () => {
 const fs = await db.get('candidate_files', { candidate_id: 'eq.' + c.id, select: 'id,file_name,size,created_at', order: 'created_at' }).catch(() => []);

@@ -55,7 +55,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/camptrans` | hrnew_b.js |
 | `#/candhub` | hrx.js |
 | `#/cards` | finnew.js |
-| `#/careerpaths` | hr3.js |
+| `#/careerpaths` | career.js |
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
 | `#/channels` | salesbv.js |
@@ -198,6 +198,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/jobdesc` | extras2.js |
 | `#/jobhistory` | hrx.js |
 | `#/jobshare` | mkt55.js |
+| `#/jobsin` | career.js |
 | `#/journal` | finance.js |
 | `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
@@ -262,6 +263,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/myleave` | payx.js |
 | `#/mylegal` | legalx.js |
 | `#/mylti` | hrnew_b.js |
+| `#/mypath` | career.js |
 | `#/myperf` | hrx.js |
 | `#/mypetty` | financemore.js |
 | `#/mypmo` | pmo.js |
@@ -502,6 +504,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, brScope, branchesList, empBranchField, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
 - **captcha.js**: capLoad, capOn, capToken, capWarm
+- **career.js**: crDraft, crHead, crKpi, crMon, crNm, crReady
+- **careerpure.js**: CRP
 - **comms96.js**: c96Add, c96Agree, c96Edit, c96Find, c96Go, c96Guest, c96Job, c96Log, c96Members, c96New, c96Nm, c96Outside, c96People, c96Rooms, c96Secs, c96Tags, c96Try, c96Warn
 - **comms96pure.js**: C96
 - **consumer60.js**: cnAll, cnArt, cnChq, cnClaimView, cnDate, cnDel, cnLeft, cnReady, cnRsc, cnRscNew, cnRscView, cnSel, cnSet, cnState, cnTabs, cnTbl, cnTrade
@@ -572,7 +576,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrf1.js**: MS_BACK, hrf1Nav, hrf1Notifs, msMailCfg, msMailFinish, msMailStart, msRedirect
 - **hrf1pure.js**: HF1
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
-- **hrna.js**: attDevFlags, attDevReport, hrnaNav
+- **hrna.js**: attDevFlags, attDevReport, hrnaNav, jobsInNotifs
 - **hrnapure.js**: HNA
 - **hrnb.js**: hrnbNav, hrnbNotifs, profWageWarn
 - **hrnbpure.js**: HNB
@@ -697,7 +701,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **supplypure.js**: SCM
 - **supplyv.js**: recallFile, svCard, svDeny, svTabs, svX, svXBtn
 - **support.js**: supportOk
-- **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireAsk, hireForm, hireSaid, impLists, impNames, impServer, impTwice, importDialog, importEmployees, importRow, mapHeaders, moreCell, moreShow, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, whoBind, whoChecks, whoDeps, zipText
+- **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireAsk, hireForm, hireSaid, impLists, impNames, impServer, impTwice, importDialog, importEmployees, importRow, inBadge, inCand, inCandBind, inCandBox, mapHeaders, moreCell, moreShow, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, whoBind, whoChecks, whoDeps, zipText
 - **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes, vrBox, zkSteps
 - **tours.js**: bindTours, tourChip, tourEl, tourEnd, tourGo, tourKey, tourLink, tourPlace, tourSeen, tourShow, tourStart, tourVis, toursList, toursMine
 - **welcome.js**: W, welcomeCard, welcomeKind, welcomePlay, welcomeReplayKind, wvC, wvCo, wvCoLogo, wvEmpScenes, wvFirst, wvGuideTopics, wvIn, wvInit, wvKey, wvList, wvLogo, wvOwnerScenes, wvSfx, wvT, wvVisits
