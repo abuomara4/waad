@@ -121,7 +121,7 @@ end $$;
 
 -- p: {mode, place, link, minutes, people: [employee], room, days, how: 'link'|'each', slots: [{at, cand, own}], cands: [candidate]}
 -- «own»: a time HR wrote by hand knowing it is outside a shift or over a meeting; another interview at the same time is refused whatever it says
-create or replace function public.interview_plan(p_opening uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+create or replace function public.interview_plan(p_opening uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = public set timezone = 'Asia/Riyadh' as $$
 declare o public.job_openings := public.hire_need(p_opening); ppl uuid[]; rm uuid := nullif(p->>'room', '')::uuid; mins int := coalesce(nullif(p->>'minutes', '')::int, 45); how text := p->>'how'; x jsonb; at_ timestamptz; loc timestamp;
   e uuid; dy jsonb; a int; sid uuid; cd uuid; bk jsonb; n int := 0; pend int := 0; links jsonb := '[]'; plc text := p->>'place'; cands uuid[]; lim boolean := public.branch_scope(o.company_id) is not null;
 begin
