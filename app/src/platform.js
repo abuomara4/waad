@@ -767,7 +767,7 @@ PV.home = async page => {
           { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
           { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : '—' }], ka)}</div>` : ''}</div>`;
   const all = [...pending, ...trialEnd, ...subEnd7, ...inGrace, ...ended];
-  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
+  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id + (purgeDue.includes(c) ? '/data' : ''); }));
   bindQuick(page, all, st);
   bindOwnerPw(page, opw);
   $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
@@ -1039,7 +1039,7 @@ PV.billing = async page => {
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
-  bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id; });
+  bindRows($('#cpays', page), pays, p => { location.hash = '#/company/' + p.company_id + '/money'; });
   db.rpc('platform_referrals').catch(() => []).then(rs => { const el = $('#crefs', page); if (!el || !rs.length) return; el.hidden = false;
     el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
       tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },
