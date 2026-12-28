@@ -54,7 +54,7 @@
     var n0 = AE.norm(q0);
     if (/^(السلام|سلام|مرحب|هلا|اهلا|صباح|مساء|hi|hello|hey)( |$)/.test(n0) && n0.split(' ').length <= 4) return { text: W('أهلا بك. اسألني عن وعد وأسعاره ومزاياه، أو عن نظام العمل، أو اطلب التجربة المجانية.', 'Hello. Ask me about Waad, its prices and features, the Labor Law, or request a trial.') };
     if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n0) && n0.split(' ').length <= 6) return { text: W('العفو، في الخدمة دائما.', 'You are welcome.') };
-    var ld = !AE.sumKind(n0, AE.slots(q0)) && AE.lead(M, n0), lc = ld ? byTopic(ld) : null; if (lc) { lc.turn = true; return lc; }
+    var ld = !AE.sumKind(n0, AE.slots(q0)) && AE.lead(M, n0), lc = ld && AE.say(M.q[ld] || '') !== q0 ? /^ask:/.test(ld) ? { ask: 'which', text: W('تقصد أي واحد؟', 'Which one do you mean?'), opts: ld.slice(4).split(',').filter(title).map(function (i) { return { t: title(i), id: i }; }) } : byTopic(ld) : null; if (lc) { lc.turn = true; return lc; }
     var f = AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q);
     // «how long is the trial» on the website is either of two: one short question, then the answer
     if (/^(كم )?(مده )?(ال)?تجربه( كم( مدتها| يوم)?)?$/.test(n)) return { ask: 'which', text: W('أي تجربة تقصد؟', 'Which one do you mean?'), opts: [W('التجربة المجانية لوعد', 'Waad free trial'), W('فترة تجربة الموظف في نظام العمل', 'Probation period in the Labor Law')] };
