@@ -680,9 +680,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(first)ss('waad.vsrc',src);
     var w=Math.min(screen.width,screen.height),coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
     var dev=coarse&&w<600?'mobile':coarse?'tablet':'desktop';
-    var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.lang==='en'?'en':'ar',p_kind:k},ka).catch(function(){})};
+    var hit=function(k,ka){return rpc('site_hit',{p_page:page,p_source:src,p_device:dev,p_lang:d.getAttribute('data-xl')||(d.lang==='en'?'en':'ar'),p_kind:k},ka).catch(function(){})};
     hit(first?'visit':'view');
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="request.html"],a[href*="start=signup"]');if(a)hit('cta',true)});
+    // the request form: opened, begun, sent, each once a visit, with the page of ours it was opened from (daily totals, as above)
+    if(page==='request'){
+      var fp='other';try{var ru=new URL(document.referrer);if(ru.host===location.host){fp=ru.pathname.split('/').pop().replace(/\.html$/,'')||'home';fp=fp==='index'?'home':/^blog-/.test(fp)?'knowledge':/^industry-/.test(fp)?'industry':fp}}catch(e){}
+      if(ss('waad.rqp'))fp=ss('waad.rqp');else ss('waad.rqp',fp);
+      window.WAAD_STEP=function(s){if(ss('waad.rq.'+s))return;ss('waad.rq.'+s,'1');rpc('site_funnel_hit',{p_step:s,p_page:fp,p_source:src},true).catch(function(){})};
+      window.WAAD_STEP('opened');
+    }
   }
   // printing: the letterhead carries the document's name (a job printed alone: «وصف وظيفي: …»)
   window.addEventListener('beforeprint',function(){var t=document.querySelector('.pbrand .ptitle');if(!t)return;var en=document.documentElement.lang==='en',pick=function(el){if(!el)return'';var x=el.querySelector(en?'.en':'.ar');return(x||el).textContent.trim();};

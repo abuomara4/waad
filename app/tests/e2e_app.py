@@ -3384,8 +3384,10 @@ with sync_playwright() as pw:
         req = urllib.request.Request(BASE + '/rest/v1/rpc/' + fn, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'apikey': 'test-publishable-key'})
         return urllib.request.urlopen(req).read()
     for k in ('visit', 'view', 'cta'): anon_rpc('site_hit', {'p_page': 'home', 'p_source': 'whatsapp', 'p_device': 'mobile', 'p_lang': 'ar', 'p_kind': k})
+    for k in ('opened', 'opened', 'started', 'sent'): anon_rpc('site_funnel_hit', {'p_step': k, 'p_page': 'pricing', 'p_source': 'whatsapp'})
     go(pp, '#/site'); pp.wait_for_selector('#ppage .pbars')
-    t = pp.inner_text('#ppage'); ok('واتساب' in t and 'جوال' in t and '100%' in t, 'admin site: website visits by source and device, with the trial-click rate')
+    t = pp.inner_text('#ppage'); ok('نموذج طلب العرض' in t and 'أرسلوا الطلب' in t and '50%' in t and 'الأسعار' in t, 'admin site (0400): how many opened, began and sent the request form, by the page they came from')
+    ok('واتساب' in t and 'جوال' in t and '100%' in t, 'admin site: website visits by source and device, with the trial-click rate')
     # website texts
     go(pp, '#/content'); pp.wait_for_selector('#fcon')
     pp.fill('#fcon input[name=phone]', '0500000001'); pp.fill('#fcon input[name=email]', 'hello@waad.test'); pp.click('#fcon button.pri'); pp.wait_for_timeout(700)

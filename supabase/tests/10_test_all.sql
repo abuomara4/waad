@@ -2203,7 +2203,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k', 'site_request')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('site_funnel_hit', 'settle_link_view', 'settle_link_sign', 'company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'portal_repairs', 'portal_repair_decide', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k', 'site_request')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -2552,7 +2552,7 @@ select t.err($$select * from public.my_announcements()$$, 'permission denied', '
 reset role;
 select t.ok((select views = 2 and visits = 1 and cta = 1 from public.site_stats where page = 'home' and source = 'whatsapp' and device = 'mobile'), 'a visit, a view and a trial click are counted in one daily row');
 select t.ok((select views = 1 from public.site_stats where page = 'home' and source = 'other' and device = 'desktop' and lang = 'ar'), 'unknown source/device/language fold into safe values');
-select t.ok(not exists(select 1 from public.site_stats where page not in ('home','modules','trust','contact')), 'unknown pages are not counted');
+select t.ok(not exists(select 1 from public.site_stats where page <> 'home'), 'unknown pages are not counted');
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$select * from public.platform_site_stats(30)$$, '42501|غير مصرح', 'a company user cannot open the website stats');
 select t.err($$select public.platform_save_announcement(null, 'x', null, 'info', null, null)$$, '42501|غير مصرح', 'a company user cannot post announcements');
@@ -31094,6 +31094,111 @@ reset role;
 select t.ok(not has_function_privilege('authenticated', 'public.govc_of(uuid)', 'execute') and not has_function_privilege('anon', 'public.govc_alerts(uuid)', 'execute'), 'government contract (0401): the inner functions are closed');
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
 -- ===== 0401 END =====
+-- ===== 0400 START: the website's counter knows every page, and the steps of the request form =====
+reset role; select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+set role anon;
+select public.site_hit('pricing', 'google', 'mobile', 'ur', 'view'), public.site_hit('request', 'google', 'mobile', 'ur', 'view'), public.site_hit('zzz400', 'google', 'mobile', 'ar', 'view'), public.site_hit('pricing', 'google', 'mobile', 'ur', null) \g /dev/null
+select public.site_funnel_hit('opened', 'pricing', 'google'), public.site_funnel_hit('opened', 'pricing', 'google'), public.site_funnel_hit('started', 'pricing', 'google'), public.site_funnel_hit('sent', 'pricing', 'google') \g /dev/null
+select public.site_funnel_hit('opened', '<script>', 'evil.example'), public.site_funnel_hit('opened', null, null), public.site_funnel_hit('dropped', 'pricing', 'google'), public.site_funnel_hit(null, 'pricing', 'google') \g /dev/null
+select t.err($$select * from public.site_funnel$$, 'permission denied', 'request form (0400): a visitor reads no counts');
+select t.err($$select * from public.platform_site_funnel(30)$$, 'permission denied|42501', 'request form (0400): nor opens the report');
+reset role;
+select t.ok((select views = 1 from public.site_stats where page = 'pricing' and lang = 'ur') and (select views = 1 from public.site_stats where page = 'request' and lang = 'ur') and not exists(select 1 from public.site_stats where page like 'zzz%'), 'website counter (0400): prices and the request form are counted, in the visitor''s language, an unknown page is not');
+select t.ok((select opened = 2 and started = 1 and sent = 1 from public.site_funnel where page = 'pricing' and source = 'google'), 'request form (0400): opened, begun and sent are counted by the page they came from');
+select t.ok((select sum(opened) = 2 and sum(sent) = 0 from public.site_funnel where page = 'other') and (select count(*) = 0 from public.site_funnel where page not in ('pricing', 'other')), 'request form (0400): an unknown page or source folds into «other», an unknown step is dropped');
+select set_config('request.jwt.claim.sub', md5('v97')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+set role authenticated; select t.err($$select * from public.platform_site_funnel(30)$$, '42501|غير مصرح', 'request form (0400): a company owner cannot open the report'); reset role;
+select t.ok(not has_function_privilege('anon', 'public.site_page_ok(text)', 'execute'), 'website counter (0400): the inner function is closed');
+-- ===== 0400 END =====
+
+-- ===== 0398 START: the year reports and the change log, same figures by a shorter way (own company) =====
+reset role;
+insert into auth.users(id, email) select md5('w98' || x)::uuid, 'w98' || x || '@test' from unnest(array['own','hr','br','out']) x;
+create function pg_temp.as398(x text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('w98' || x)::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); $$;
+select pg_temp.as398('own') \g /dev/null
+select public.create_company('شركة سرعة 398', '300000000039873', '1010039871') as c398 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c398';
+insert into public.branches(company_id, code, name) values (:'c398', 'A8', 'فرع أول 398'), (:'c398', 'B8', 'فرع ثان 398');
+insert into public.departments(company_id, name) values (:'c398', 'قسم ألف 398'), (:'c398', 'قسم باء 398');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id, department_id)
+  select :'c398', 'W' || g, 'موظف سرعة ' || g, g <> 2, 'm', 'فني', date '2021-01-01', 5000 + g, 1000, 500, (select id from public.branches where company_id = :'c398' and code = case when g < 3 then 'A8' else 'B8' end),
+         (select id from public.departments where company_id = :'c398' and name = case when g = 1 then 'قسم ألف 398' else 'قسم باء 398' end) from generate_series(1, 4) g;
+insert into public.members(company_id, user_id, role) values (:'c398', md5('w98hr')::uuid, 'hr');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c398', md5('w98br')::uuid, 'hr', array(select id from public.branches where company_id = :'c398' and code = 'A8'), true);
+select date_trunc('month', public.riyadh_today())::date - 60 as f398, public.riyadh_today() as t398 \gset
+set session_replication_role = replica;
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, late_min, extra_min, ot_min) select :'c398', e.id, :'f398'::date + g, (:'f398'::date + g) + interval '5 hours', (:'f398'::date + g) + interval '13 hours', 7 * right(e.emp_no, 1)::int, 60, 11 + g
+  from public.employees e, generate_series(-1, 9) g where e.company_id = :'c398' and e.emp_no <> 'W4';   -- one day is before the period; the fourth has none
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) select :'c398', e.id, 'leave', 'annual', :'f398'::date - 3, :'f398'::date + 4, 8, case when emp_no = 'W3' then 'rejected' else 'approved' end from public.employees e where e.company_id = :'c398' and e.emp_no in ('W1', 'W2', 'W3');
+insert into public.payroll_runs(company_id, year, month, status) select :'c398', extract(year from d), extract(month from d), 'paid' from unnest(array[:'f398'::date, :'f398'::date - 70]) d;
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net, employer_gosi, att_absent_days, absence_days) select r.id, e.id, e.basic, 1000, 500, e.basic + 1500, e.basic, 100, 1, 0.5 from public.payroll_runs r, public.employees e where r.company_id = :'c398' and e.company_id = :'c398';
+set session_replication_role = origin;
+select public.post_manual_journal(:'c398', :'t398'::date - g * 40, 'إيراد ' || g, jsonb_build_array(jsonb_build_object('a', '1120', 'd', 115 * (g + 1)), jsonb_build_object('a', '4100', 'c', 100 * (g + 1)), jsonb_build_object('a', '2200', 'c', 15 * (g + 1)))) from generate_series(0, 6) g \g /dev/null
+select public.company_analytics(:'c398', :'f398', :'t398') as a398 \gset
+select t.eq((select count(*) from jsonb_array_elements(:'a398'::jsonb->'departments')), 2::bigint, 'faster reports (0398): both departments');
+select t.ok((d->>'headcount')::int = 1 and (d->>'late_hours')::numeric = round(70 / 60.0, 1) and (d->>'ot_hours')::numeric = round(155 / 60.0, 1) and (d->>'leave_days')::numeric = 5 and (d->>'cost')::numeric = 6601 and (d->>'absent_days')::numeric = 1.5,
+  'faster reports (0398): a department of one: his lateness, overtime, leave inside the period, pay and absence', d::text) from jsonb_array_elements(:'a398'::jsonb->'departments') d where d->>'name' = 'قسم ألف 398';
+select t.ok((d->>'headcount')::int = 3 and (d->>'late_hours')::numeric = round(350 / 60.0, 1) and (d->>'leave_days')::numeric = 5 and (d->>'cost')::numeric = 19809 and (d->>'absent_days')::numeric = 4.5,
+  'faster reports (0398): a department of three: a refused leave and a person without a punch add nothing', d::text) from jsonb_array_elements(:'a398'::jsonb->'departments') d where d->>'name' = 'قسم باء 398';
+select t.ok((:'a398'::jsonb->'hr'->>'late_hours')::numeric = (select round(sum(late_min) / 60.0, 1) from public.attendance where company_id = :'c398' and day between :'f398' and :'t398')
+   and (:'a398'::jsonb->'hr'->>'ot_hours')::numeric = (select round(sum(ot_min) / 60.0, 1) from public.attendance where company_id = :'c398' and day between :'f398' and :'t398'), 'faster reports (0398): the totals are the table''s own', :'a398'::jsonb->>'hr');
+select t.ok((x->>'revenue')::numeric = (select sum(credit - debit) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100' and j.date between :'f398' and :'t398')
+   and (x->>'revenue')::numeric = (select sum((m->>'revenue')::numeric) from jsonb_array_elements(x->'months') m) and jsonb_array_length(x->'months') > 1, 'faster reports (0398): the period''s profit is the sum of its months', x::text) from (select :'a398'::jsonb->'exec' x) z;
+select public.pr_year_end(:'c398') as y398 \gset
+select t.ok((:'y398'::jsonb->>'ytd')::numeric = (select coalesce(sum(credit - debit), 0) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100' and j.date between (:'y398'::jsonb->>'fy_from')::date and :'t398')
+   and jsonb_array_length(:'y398'::jsonb->'history') = 12 and (select bool_and(h::numeric = (select coalesce(sum(credit - debit), 0) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '4100'
+         and date_trunc('month', j.date) = date_trunc('month', :'t398'::date) - make_interval(months => (13 - n)::int))) from jsonb_array_elements_text(:'y398'::jsonb->'history') with ordinality q(h, n)), 'faster reports (0398): year end: the year so far and each of the twelve months', :'y398');
+select t.ok((:'y398'::jsonb->'vat'->>'output')::numeric = (select sum(credit - debit) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where l.company_id = :'c398' and l.account_code = '2200' and j.date between (:'y398'::jsonb->'vat'->>'from')::date and :'t398')
+   and (:'y398'::jsonb->'vat'->>'input')::numeric = 0, 'faster reports (0398): year end: the VAT of the running period', :'y398');
+select t.ok((x->>'actions')::bigint = (select count(*) from public.audit_log a where a.company_id = :'c398' and a.actor is not null and a.at >= now() - interval '30 days')
+   and (select sum(v::bigint) from jsonb_each_text(x->'modules') e(k, v)) = (select count(*) from public.audit_log a where a.company_id = :'c398' and a.actor = md5('w98own')::uuid), 'faster reports (0398): use of the system: every action counted once, under one section', x::text) from (select public.waad_usage(:'c398', 30) x) z;
+set role authenticated; select pg_temp.as398('own') \g /dev/null
+select t.ok((select count(*) = 4 and bool_and(entity = 'employees') from public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, null, null, 500)), 'faster reports (0398): the change log of one kind of record');
+select t.ok((with p1 as (select * from public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, null, null, 3)), c as (select at, id from p1 order by at, id limit 1)
+  select count(distinct id) = 4 from (select id from p1 union all select p2.id from c, lateral public.field_changes_page(:'c398', :'t398', :'t398', 'employees', null, c.at, c.id, 3) p2) u), 'faster reports (0398): its second page goes on where the first stopped');
+select pg_temp.as398('br') \g /dev/null
+select t.ok((select sum((d->>'headcount')::int) = 2 and sum((d->>'cost')::numeric) = 6601 + 6602 from jsonb_array_elements(x->'departments') d) and (x->'hr'->>'headcount')::int = 2 and (x->'hr'->>'late_hours')::numeric = round(210 / 60.0, 1), 'faster reports (0398): a member limited to a branch sees its staff only', x->>'hr')
+  from (select public.company_analytics(:'c398', :'f398', :'t398') x) z;
+select t.err(format('select * from public.field_changes_page(%L, current_date, current_date, null, null)', :'c398'), 'مصرح|صلاحية|42501', 'faster reports (0398): HR does not read the change log');
+select t.eq((select count(*) from public.audit_log where company_id = :'c398'), 0::bigint, 'faster reports (0398): nor its table');
+select pg_temp.as398('out') \g /dev/null
+select t.err(format(q, :'c398'), 'مصرح|صلاحية|42501', 'faster reports (0398): an outsider is refused: ' || left(q, 40)) from unnest(array['select public.company_analytics(%L, current_date - 30, current_date)', 'select public.pr_year_end(%L)', 'select public.year_review(%L)',
+  'select public.waad_usage(%L, 30)', 'select * from public.field_changes_page(%L, current_date, current_date, null, null)', 'select * from public.field_changes(%L, current_date, current_date, null, null)']) q;
+select t.eq((select count(*) from public.audit_log where company_id = :'c398'), 0::bigint, 'faster reports (0398): and reads no row of the log');
+reset role;
+select t.ok((select count(*) = 3 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('company_analytics', 'field_changes', 'field_changes_page') and 'plan_cache_mode=force_custom_plan' = any(p.proconfig) and p.prosecdef and exists(select 1 from unnest(p.proconfig) c where c like 'search_path=%')),
+  'faster reports (0398): planned for the values asked, the search path kept');
+select t.ok((select count(*) = 1 from pg_indexes where schemaname = 'public' and tablename = 'audit_log' and indexdef like '%(company_id, entity, at DESC)') and (select proconfig is null from pg_proc where oid = 'public.audit_area(text)'::regprocedure), 'faster reports (0398): one index for one kind of record; the area rule folds into the question');
+select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '', false) \g /dev/null
+-- ===== 0398 END =====
+
+-- ===== 0399 START: the trial of ten companies: branches compared (own company) =====
+reset role;
+insert into auth.users(id, email) values (md5('t99')::uuid, 't99@test');
+select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة تجربة 399', '300000000039973', '1010039971') as c399 \gset
+update public.company_subscriptions set status = 'active', plan = 'enterprise', sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c399';
+insert into public.parties(company_id, kind, name, vat_no) values (:'c399', 'customer', 'عميل 399', '300000000039983') returning id as p399 \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'c399', 'S99', 'خدمة 399', 'service', 1000) returning id as i399 \gset
+insert into public.branches(company_id, code, name) values (:'c399', 'A99', 'فرع أ 399') returning id as ba399 \gset
+insert into public.branches(company_id, code, name) values (:'c399', 'B99', 'فرع ب 399') returning id as bb399 \gset
+select public.post_sales_invoice(:'c399', jsonb_build_object('party', :'p399', 'date', public.riyadh_today() - 60, 'lines', jsonb_build_array(jsonb_build_object('item', :'i399', 'qty', 2, 'price', 1000)))) as o399 \gset
+select public.post_sales_invoice(:'c399', jsonb_build_object('party', :'p399', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i399', 'qty', 3, 'price', 1000)))) as n399 \gset
+reset role; alter table public.sales_invoices disable trigger user; update public.sales_invoices set branch_id = case when id = :'o399' then :'ba399'::uuid else :'bb399'::uuid end where company_id = :'c399'; alter table public.sales_invoices enable trigger user;
+select public.post_credit_note(:'c399', jsonb_build_object('kind', 'sales', 'doc', :'o399', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'o399'))) \g /dev/null
+select public.post_credit_note(:'c399', jsonb_build_object('kind', 'sales', 'doc', :'n399', 'reason', 'إرجاع', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 1)) from public.sales_invoice_lines where invoice_id = :'n399'))) \g /dev/null
+select public.branch_sales_compare(:'c399', public.riyadh_today() - 10, public.riyadh_today())->'branches' as r399 \gset
+select t.ok((select (x->>'net')::numeric = 3000 and (x->>'returns_net')::numeric = 1000 and (x->>'net_after')::numeric = 2000 and (x->>'total')::numeric = 3450 and (x->>'returns')::numeric = 1150 from jsonb_array_elements(:'r399'::jsonb) x where x->>'branch_id' = :'bb399'),
+  'branches (0399): sales, returns and what is left are all without VAT', :'r399');
+select t.ok((select (x->>'n')::int = 0 and (x->>'net_after')::numeric = -1000 from jsonb_array_elements(:'r399'::jsonb) x where x->>'branch_id' = :'ba399'), 'branches (0399): a branch with returns only is listed', :'r399');
+select t.ok(not has_function_privilege('anon', 'public.branch_sales_compare(uuid, date, date)', 'execute'), 'branches (0399): closed to visitors');
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values (:'c399', '9399', 'موظف 399', public.riyadh_today() - 900, 6000, 1500, 500) returning id as e399 \gset
+select t.ok((select r.balance = round(b.balance, 1) from public.pr_leave_build(:'c399') r, public.annual_leave_balance(:'e399') b where r.employee_id = :'e399'), 'leave forecast (0399): the balance is the employee''s own');
+select t.ok((select jsonb_array_length(x->'years') = 2 and (select sum((y->>'left')::numeric) from jsonb_array_elements(x->'years') y) between 41.9 and 42.1 from jsonb_array_elements(public.leave_carry_report(:'c399')) x where x->>'emp' = :'e399'),
+  'leaves carried over (0399): two full years of 21 days', public.leave_carry_report(:'c399')::text);
+select t.ok(public.retro_scan(:'c399', 12, true, public.riyadh_today()) = 0, 'retro (0399): one month alone');
+select t.ok(not has_function_privilege('anon', 'public.retro_scan(uuid, integer, boolean, date)', 'execute') and not has_function_privilege('anon', 'public.flex_week(uuid, date)', 'execute'), 'speed (0399): closed to visitors');
+-- ===== 0399 END =====
 
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy

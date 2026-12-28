@@ -121,7 +121,7 @@ pxKpi([['فروقات بانتظار القرار', pend.length], ['مبلغها
 rows, { empty: 'لا توجد فروقات. اضغط «البحث عن الفروقات» بعد تعديل راتب أو بدل بتاريخ سابق.' })}</div>
     <p class="muted small">${esc(tr('الفرق بالسالب يعني أن الموظف صُرف له أكثر من المستحق؛ لا يحسمه وعد من الراتب لأن الحسم يحتاج موافقة العامل الكتابية (م92). الحسميات على الأيام (الغياب والإجازة بدون أجر) لا يعاد حسابها على الأجر الجديد لصالح الموظف.'))}</p>`;
 s88Look(page).catch(() => {});
-const scan = all => b => busy(b, async () => { try { const n = await db.rpc('retro_scan', { p_company: S.cid, p_months: 12, p_all: all }); toast(n ? tr('وُجدت فروقات') + ': ' + n : tr('لا توجد فروقات جديدة')); route(); } catch (e) { toast(e.message); } });
+const scan = all => b => busy(b, async () => { try { let n = 0; const t = new Date(today() + 'T00:00:00Z'); for (let i = 12; i >= 0; i--) n += n0(await db.rpc('retro_scan', { p_company: S.cid, p_months: 12, p_all: all, p_on: new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - i, 1)).toISOString().slice(0, 10) })); toast(n ? tr('وُجدت فروقات') + ': ' + n : tr('لا توجد فروقات جديدة')); route(); } catch (e) { toast(e.message); } });
 if ($('#rsc', page)) $('#rsc', page).onclick = e => scan(false)(e.currentTarget);
 if ($('#rsa', page)) $('#rsa', page).onclick = e => scan(true)(e.currentTarget);
 const decide = ok => async () => { const ids = $$('[data-ri]:checked', page).filter(lfSeen).map(x => x.dataset.ri); if (!ids.length) return toast(tr('حدد فرقا واحدا على الأقل'));

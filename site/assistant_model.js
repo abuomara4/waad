@@ -3,13 +3,14 @@
    (site/kb/rasheed_train.tsv: topic, question), the tested bank's questions (site/kb/rasheed_ask.tsv) and the topics' own titles and texts,
    and writes its weights to site/kb/rasheed_model.json. Run it after adding phrasings, topics or screens; then python3 site/build.py.
    A topic: fact:<id of kb/rasheed.py FACTS> · route:<screen> · data:, svc:, price:, calc: (a question of DATA in kb/rasheed.py) · out */
-const fs = require('fs'), path = require('path'), vm = require('vm'), D = __dirname, TOP = 170;
+const fs = require('fs'), path = require('path'), vm = require('vm'), D = __dirname, TOP = 125;
 const read = f => fs.readFileSync(path.join(D, f), 'utf8'), g = {}; vm.createContext(g);
 vm.runInContext(read('../app/src/assistant_engine.js') + '\n;globalThis.AE = AE;', g); const { AE } = g;
 const a = {}; vm.runInNewContext(read('../app/src/assistant_kb.js') + '\n;this.AKB = AKB; this.AKP = AKP;', a); const w = {}; vm.runInNewContext('var window = this;' + read('assistant-kb.js'), w);
 const S = []; for (const f of ['kb/rasheed_train.tsv', 'kb/rasheed_ask.tsv']) read(f).split('\n').forEach(l => { const i = l.indexOf('\t'); if (i > 0) S.push([l.slice(0, i), l.slice(i + 1)]); });
 const facts = new Map(); [...a.AKB, ...w.AKB].forEach(d => { if (d.c === 'k') facts.set(d.i, d); });
 facts.forEach((d, i) => { S.push(['fact:' + i, d.t[0]], ['fact:' + i, d.t[1]], ['fact:' + i, d.t[0] + ' ' + d.x[0].slice(0, 260)]); });
+{ const M = JSON.parse(read('../app/src/assistant_kb.js').match(/\nconst AKM = (.*);\s*$/)[1]); a.AKB.forEach(d => { const id = 'law:' + d.n, t = d.c === 'l' && M.a && M.a[id]; if (t) S.push([id, t[0]], [id, t[1]], [id, t[0] + ' ' + d.tx.slice(0, 260)]); }); }   // an article answered by its own text
 const known = new Set(S.map(x => x[0])); a.AKP.forEach(p => { const id = 'route:' + p.r; if (known.has(id)) S.push([id, p.t[0]], [id, p.t[1]], [id, p.t[0] + ' ' + p.d[0] + ' ' + p.b.map(b => b[1]).join(' ')]); });
 const gone = S.filter(x => /^fact:/.test(x[0]) && !facts.has(x[0].slice(5))); if (gone.length) { console.error('phrasings of topics that do not exist: ' + [...new Set(gone.map(x => x[0]))].join(', ')); process.exit(1); }
 // what is outside is a hundred different things: it is learned as 45 kinds (out, out:1 …), each the questions that share the most words

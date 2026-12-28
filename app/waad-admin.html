@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="09a43c4a5ffb">
+<meta name="waad-build" content="78c3435d2271">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MMMGdtxHBv6g5cYDwx58e91pvtAImCaZ4Zyv2cGTzew=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+QvqPXAQ0UMHyRwB+E3GjMkJGuhVBBiB+X7KlbMUnY4=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -915,7 +915,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-6978aceea2.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-59f4973a85.js"};
 
 
 
@@ -1586,7 +1586,9 @@ const EN_AR = [[/deadlock detected|40P01/i, 'كان غيرك يعمل على ا�
 ];
 
 const DB_EN = /\b(relation|column|constraint|violates|syntax|operator|function|schema|null value|unnest|jsonb?|PGRST\d+|SQLSTATE|cardinality|permission denied|duplicate|record "|cannot|could not|must be|does not exist)\b/i;
-function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; if (m && DB_EN.test(m)) { try { console.warn(m); } catch (e) {   } return 'تعذر إتمام العملية. راجع الحقول ثم أعد المحاولة، وإن تكرر فأبلغ دعم وعد'; } return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
+
+const roleWords = m => m.replace(/ ?\{([a-z]+(?:,[a-z]+)*)\}/g, (w, l) => { const r = l.split(','); return r.every(k => ROLES[k]) ? ': ' + r.map(k => ROLES[k]).join('، ') : w; });
+function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return roleWords(m); for (const [re, ar] of EN_AR) if (re.test(m)) return ar; if (m && DB_EN.test(m)) { try { console.warn(m); } catch (e) {   } return 'تعذر إتمام العملية. راجع الحقول ثم أعد المحاولة، وإن تكرر فأبلغ دعم وعد'; } return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
@@ -1664,8 +1666,19 @@ return r;
 }
 const CAP_N = new Set([50, 60, 100, 150, 200, 300, 400, 500, 600, 1000, 1500, 2000, 3000, 5000]);
 const capRpc = r => { for (const a of Array.isArray(r) ? [r] : r && typeof r === 'object' ? Object.values(r) : []) if (Array.isArray(a) && CAP_N.has(a.length) && a[0] && typeof a[0] === 'object') (S.caps = S.caps || []).push({ t: null, n: a.length }); };
+
+const dbLong = q => q.limit != null || q.offset != null ? null : Object.keys(q).find(k => typeof q[k] === 'string' && q[k].length > 4200 && /^in\.\([0-9a-f,-]+\)$/i.test(q[k]));
+function dbSort(rows, order) {
+const by = String(order || '').split(',').filter(Boolean).map(o => { const [c, ...f] = o.split('.'), d = f.includes('desc') ? -1 : 1; return { c, d, n: f.includes('nullsfirst') ? -1 : f.includes('nullslast') ? 1 : d }; });
+return by.length ? rows.sort((x, y) => { for (const { c, d, n } of by) { const a = x[c], b = y[c]; if (a === b || (a == null && b == null)) continue; if (a == null) return n; if (b == null) return -n; if (a < b) return -d; if (a > b) return d; } return 0; }) : rows;
+}
+async function dbParts(t, q, k) {
+const ids = [...new Set(q[k].slice(4, -1).split(','))], parts = [], out = []; for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+for (let i = 0; i < parts.length; i += 4) (await Promise.all(parts.slice(i, i + 4).map(x => db.get(t, Object.assign({}, q, { [k]: 'in.(' + x.join(',') + ')' }))))).forEach(r => out.push(...r));
+return dbSort(out, q.order);
+}
 const db = {
-get: (t, q = {}) => { const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
+get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
 return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
 .then(r => own ? capSeen(t, q, r) : r).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
 ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
@@ -4914,25 +4927,38 @@ modal(tr('حد ملفات المنشأة') + ' · ' + uN(c.name), field('الح�
 }
  
 const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'قوقل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
-const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل' };
+const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل', pricing: 'الأسعار', enterprise: 'الشركات الكبرى', security: 'الأمان', knowledge: 'المعرفة', industries: 'القطاعات', industry: 'صفحات القطاعات', tools: 'الحاسبات',
+status: 'حالة الخدمة', request: 'نموذج الطلب', procurement: 'ملف المشتريات', partners: 'الشركاء', 'one-system': 'نظام واحد', guide: 'الدليل', founding: 'العملاء المؤسسون', disclosure: 'الإبلاغ عن ثغرة', customers: 'العملاء', accountants: 'مكاتب المحاسبة', about: 'عن وعد',
+updates: 'التحديثات', other: 'مباشرة أو من خارج الموقع' };
 const DEV_N = { mobile: 'جوال', tablet: 'تابلت', desktop: 'كمبيوتر' };
-const LANG_N = { ar: 'العربية', en: 'الإنجليزية' };
+const LANG_N = { ar: 'العربية', en: 'الإنجليزية', ur: 'الأردية', hi: 'الهندية', tl: 'الفلبينية', bn: 'البنغالية', zh: 'الصينية' };
+
+const funSum = rows => ['opened', 'started', 'sent'].map(k => rows.reduce((a, r) => a + (r[k] || 0), 0));
+function funCard(rows) {
+const [o, s, n] = funSum(rows), m = {};
+rows.forEach(r => { const x = m[r.page] = m[r.page] || { opened: 0, started: 0, sent: 0 }; x.opened += r.opened; x.started += r.started; x.sent += r.sent; });
+return `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('نموذج طلب العرض'))}</h2>
+    <div class="grid" style="margin-bottom:10px">${pkpi('فتحوا النموذج', o)}${pkpi('بدؤوا الكتابة', s, pct(s, o))}${pkpi('أرسلوا الطلب', n, pct(n, o))}</div>
+    ${tbl([{ t: 'جاؤوا من صفحة', h: ([k]) => esc(tr(PAGE_N[k] || k)) }, { t: 'فتحوا', r: 1, h: ([, v]) => `<span class="num">${v.opened}</span>` }, { t: 'بدؤوا', r: 1, h: ([, v]) => `<span class="num">${v.started}</span>` }, { t: 'أرسلوا', r: 1, h: ([, v]) => `<b class="num">${v.sent}</b>` },
+{ t: 'نسبة الإرسال', r: 1, h: ([, v]) => `<span class="num">${pct(v.sent, v.opened)}</span>` }], Object.entries(m).sort((a, b) => b[1].sent - a[1].sent || b[1].opened - a[1].opened), { empty: 'لم يفتح أحد النموذج في هذه الفترة' })}</div>`;
+}
 PV.site = async page => {
 const n = [7, 30, 90].includes(LS.get('waad.sitedays')) ? LS.get('waad.sitedays') : 30;
-const rows = await db.rpc('platform_site_stats', { p_days: n });
+const [rows, fun] = await Promise.all([db.rpc('platform_site_stats', { p_days: n }), db.rpc('platform_site_funnel', { p_days: n }).catch(() => [])]);
 const sum = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
 const visits = sum(rows, 'visits'), views = sum(rows, 'views'), cta = sum(rows, 'cta');
 const days = Array.from({ length: n }, (_, i) => dayAgo(n - 1 - i));
 const brk = (title, key, names) => {
 const m = {}; rows.forEach(r => { const x = m[r[key]] = m[r[key]] || { visits: 0, views: 0, cta: 0 }; x.visits += r.visits; x.views += r.views; x.cta += r.cta; });
 const list = Object.entries(m).sort((a, b) => b[1].visits - a[1].visits || b[1].views - a[1].views);
-return `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(tr(names[k] || k)) }, { t: 'زيارات', r: 1, h: ([, v]) => v.visits }, { t: 'صفحات', r: 1, h: ([, v]) => v.views }, { t: 'ضغطات التجربة', r: 1, h: ([, v]) => v.cta }], list, { empty: 'لا توجد زيارات في هذه الفترة' })}</div>`;
+return `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(tr(names[k] || k)) }, { t: 'زيارات', r: 1, h: ([, v]) => v.visits }, { t: 'صفحات', r: 1, h: ([, v]) => v.views }, { t: 'ضغطات الطلب', r: 1, h: ([, v]) => v.cta }], list, { empty: 'لا توجد زيارات في هذه الفترة' })}</div>`;
 };
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('زوار الموقع'))}</h1><div class="muted">${esc(tr('عدّاد الموقع نفسه: أرقام يومية فقط، بدون كوكيز وبدون أي بيانات شخصية. زياراتك من هذا الجهاز ما تنحسب.'))}</div></div>
       <select id="sdays" style="width:auto">${[7, 30, 90].map(d => opt(d, tr('آخر') + ' ' + d + ' ' + tr('يوم'), n)).join('')}</select></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('الزيارات', visits)}${pkpi('الصفحات المفتوحة', views, visits ? (views / visits).toFixed(1) + ' ' + tr('صفحة لكل زيارة') : '')}
-      ${pkpi('ضغطات «جرّبه مجانا»', cta)}${pkpi('نسبة الضغط من الزيارات', pct(cta, visits))}</div>
+      ${pkpi('ضغطات «اطلب عرضا توضيحيا»', cta)}${pkpi('نسبة الضغط من الزيارات', pct(cta, visits))}</div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الزيارات يوميا'))}</h2>${pbars(days.map(k => ({ k, v: rows.filter(r => r.day === k).reduce((a, r) => a + r.visits, 0) })), 'الزيارات يوميا')}</div>
+    ${funCard(fun)}
     <div class="g2p">${brk('من وين جاؤوا', 'source', SRC_N)}${brk('الصفحات', 'page', PAGE_N)}${brk('الأجهزة', 'device', DEV_N)}${brk('اللغة', 'lang', LANG_N)}</div>
     <p class="muted small">${esc(tr('الدول وسرعة الصفحات في'))} <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Cloudflare Web Analytics</a>.</p>`;
 $('#sdays', page).onchange = e => { LS.set('waad.sitedays', +e.target.value); platformView(); };
@@ -5203,7 +5229,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1>
     ${opwCard(opw)}
     <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات العروض الجديدة', srq.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/requests" style="color:inherit;text-decoration:none${srq.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
-      ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
+      ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات طلب العرض (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
       ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(saT(c.created_at).slice(0, 10))}</span>` }, actCol])}
       ${list('تجارب تنتهي خلال 3 أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
@@ -5599,9 +5625,10 @@ db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.q
 + v.map(x => `<div class="pnote"><div class="small muted"><span class="num">${esc(saT(x.at))}</span> · <span dir="ltr">${esc(x.by || '')}</span></div><div>${plChanges({ area: 'site_requests', act: 'edit', ch: x.ch })}</div></div>`).join(''); }).catch(() => {});
 }
 PV.requests = async page => {
-const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', all = await db.rpc('platform_site_requests', { p_status: null }), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
+const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', [all, fun] = await Promise.all([db.rpc('platform_site_requests', { p_status: null }), db.rpc('platform_site_funnel', { p_days: 30 }).catch(() => [])]), [fo, , fs] = funSum(fun), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
 const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
-page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div></div></div>
+page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div>
+      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
     ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;

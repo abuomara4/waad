@@ -634,7 +634,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرسلها لجوال المالك المسجّل فقط	Send it only to the owner's registered phone
 أرسلها للمحامي	Send these to the lawyer
 أرسلها للموظف	Send these to the staff member
+أرسلوا	Sent
 أرسلوا أسعاركم أولا ثم أرفقوا العرض الفني	Send your prices first, then attach the technical offer
+أرسلوا الطلب	Sent the request
 أرشف القديم أولا	Archive old ones first
 أرشفة	Archive
 أرشفة القناة	Archive channel
@@ -5011,6 +5013,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اطلب رابطاً جديداً	request a new link
 اطلب رمز	Request an
 اطلب رمزا جديدا	ask for a new code
+اطلب عرضا توضيحيا	Request a demo
 اطلب عرضه من جديد	Ask for it to be shown again
 اطلب عروضا من أكثر من مورد	Ask several suppliers for offers
 اطلب عروضاً من أكثر من مورد	Ask several suppliers for offers
@@ -6209,6 +6212,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الإبلاغ	Notification
 الإبلاغ بمدة توفير قطع الغيار والصيانة	Say how long spare parts and maintenance are provided
 الإبلاغ عن الرسالة المشبوهة دون فتح رابطها	Report the suspicious message without opening its link
+الإبلاغ عن ثغرة	Report a vulnerability
 الإبلاغ عن حادث أمني	Report a security incident
 الإبلاغ قبل	Notify by
 الإبلاغ لا يلغي حق العميل في الفسخ إذا فات الموعد	Telling the customer does not remove their right to cancel if the date passes
@@ -8922,6 +8926,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الشركاء والمديرون والمفوضون	Partners, managers and signatories
 الشركات	Companies
 الشركات الزميلة	Associates
+الشركات الكبرى	Large companies
 الشركات جنبا إلى جنب	Companies side by side
 الشركات مرتبطة بالفعل	The companies are already linked
 الشركة	Company
@@ -9439,6 +9444,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 العملاء الذين تجاوزت فواتيرهم موعد السداد	Customers whose invoices are past due
 العملاء الرئيسيون	Major customers
 العملاء المؤرشفون	Archived customers
+العملاء المؤسسون	Founding customers
 العملاء المحتملون	Leads
 العملاء المحتملون من هذه الحملة	Leads from this campaign
 العملاء مقارنة بالفترة السابقة	Customers against the previous period
@@ -11283,6 +11289,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المعدود	Counted
 المعدود ناقص هذا الرصيد	counted minus this balance
 المعدّل	revised
+المعرفة	Knowledge
 المعرفة الفنية	Technical knowledge
 المعروض	Showing
 المعقبون	Agents
@@ -12788,6 +12795,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بدأت في	started on
 بدأت قبل الأرصدة الافتتاحية فلا تُرحَّل	Began before the opening balances, so not posted
 بدأت مهام التهيئة لهذا الموظف	Onboarding tasks have started for this employee
+بدؤوا	Started
+بدؤوا الكتابة	Started filling it in
 بدائل	Substitutes
 بدائل للموازنة	Alternatives to the budget
 بدايات الشرائح أرقام متزايدة لا تتكرر	Tier starts are rising numbers that do not repeat
@@ -16574,6 +16583,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم يُلغى دخول الشخص إلى منشأتك ويُفرَّغ حسابه إذا لم تستخدمه جهة أخرى	then the person's access to your company ends, and the account is emptied if nobody else uses it
 ثمن أصل	price of asset
 ثوان	seconds
+جاؤوا من صفحة	Came from page
 جار	Active
 جار إكمال الربط	Finishing the link
 جار الإرسال إلى زاتكا	Sending to ZATCA
@@ -16891,6 +16901,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حالة الأنظمة	System status
 حالة التحقق	Verification
 حالة الجهاز عند الاستلام	Condition of the unit when received
+حالة الخدمة	Service status
 حالة الخطة واعتمادها تتغير من أزرارها فقط	The plan's status and approval change only from their buttons
 حالة الدراسة	Study status
 حالة الدفع	Payment status
@@ -21039,6 +21050,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صفحات	Pages
 صفحات الحجز	Booking pages
 صفحات القسم	Pages of this section
+صفحات القطاعات	Industry pages
 صفحات تخص نشاطا معينا	Pages for one kind of activity
 صفحات حسب النشاط	Pages by activity
 صفحة	page
@@ -21313,6 +21325,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ضغط الموارد القادم	Coming resource overload
 ضغطات	Clicks
 ضغطات التجربة	Trial clicks
+ضغطات الطلب	Request clicks
+ضغطات طلب العرض	Demo request clicks
 ضغطة واحدة تحسب إهلاك كل أصل	One click works out each asset's depreciation
 ضم	Add
 ضم لاشتراك المجموعة	Add to the group subscription
@@ -22404,6 +22418,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عن موقع العميل	from the customer's location
 عن نفس الفترة من الشهر الماضي	vs the same days last month
 عن نفس الفترة من العام الماضي	on the same period last year
+عن وعد	About Waad
 عن يوم	About
 عناصر التهيئة	Configuration items
 عناصر الوعاء	Base items
@@ -22956,7 +22971,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فتح وظيفة شاغرة	Open a job opening
 فتحت رابط استعادة كلمة المرور	You opened a password recovery link
 فتحنا لك الرئيسية	we opened the home page for you
+فتحوا	Opened
 فتحوا الرابط	Opened the link
+فتحوا النموذج	Opened the form
 فتختفي من الفواتير والأوامر الجديدة وتبقى في السجلات القديمة	it disappears from new invoices and orders and stays in the old records
 فتدخل في المسير والعمل الإضافي والغياب ومكافأة نهاية الخدمة	so they count in payroll, overtime, absence and end-of-service
 فترات الحظر	Blackout periods
@@ -27072,6 +27089,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم يغيّر كلمة المرور المؤقتة	Has not changed the temporary password
 لم يغيّر كلمة المرور بعد	Hasn't changed the password yet
 لم يفت موعد التسليم	The delivery date has not passed
+لم يفتح أحد النموذج في هذه الفترة	Nobody opened the form in this period
 لم يفتح المكتب شيئا بعد	The office has opened nothing yet
 لم يفتحها بعد	Not opened yet
 لم يفعّله	Not turned on by
@@ -27710,6 +27728,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مبادرة تحول رقمي	Digital transformation initiative
 مباشر	Direct
 مباشرة أو غير مباشرة	directly or indirectly
+مباشرة أو من خارج الموقع	Directly or from outside the website
 مباشرة إلى مدققنا الخارجي	Directly to our external auditor
 مباشرة دون المدير	Directly, without the manager
 مباع	Sold
@@ -29614,6 +29633,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مقيد بفروعه	Limited to their branches
 مقيم	resident
 مقيّد بـ	Limited to
+مكاتب المحاسبة	Accounting offices
 مكاتب المحاسبة والمراجعة	Accounting and audit offices
 مكاتب المحاماة	Law firms
 مكاتب المحاماة الشريكة	Partner law firms
@@ -29839,6 +29859,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ملف المخزون والأسعار ترفعه لمتجرك	The stock and price file you upload to your store
 ملف المرشح	Candidate file
 ملف المرشحين المفروزين	Shortlisted candidates
+ملف المشتريات	Procurement pack
 ملف المفروزين	Shortlist file
 ملف المكتب	Firm profile
 ملف المندوب لإدارة المبيعات أو المندوب نفسه	The rep's file is for sales management or the rep himself
@@ -30961,6 +30982,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نسبة الأشهر في موعدها	Months on time
 نسبة الإتاحة الشهرية المستهدفة	Monthly uptime target
 نسبة الإجراءات الإلكترونية	Share of processes electronic
+نسبة الإرسال	Sent rate
 نسبة الإقرار	Acknowledgement rate
 نسبة الإكمال	Completion rate
 نسبة الإلغاء	Churn rate
@@ -31262,6 +31284,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نظام ضريبة القيمة المضافة	Value Added Tax Law
 نظام محاسبة	an accounting system
 نظام نقاط بيع لثلاثة فروع	POS system for three branches
+نظام واحد	One system
 نظام وعد	Waad system
 نظام وعد السحابي لإدارة المنشآت	Waad cloud system for managing businesses
 نظام وعد نفسه	The Waad system itself
@@ -31376,6 +31399,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نموذج الإفصاح يُقدَّم مع الإقرار أيا كان المبلغ	The disclosure form is filed with the return whatever the amount
 نموذج التقييم والمعايرة	Appraisal form and calibration
 نموذج التكلفة	Cost model
+نموذج الطلب	Request form
 نموذج الطلب غير متاح	The request form is not available
 نموذج القياس بعد الاعتراف	Measurement model after recognition
 نموذج المنشأة	The company's form
@@ -31385,6 +31409,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نموذج جديد	New form
 نموذج شركة التأمين	Insurer's template
 نموذج طلب	Request form
+نموذج طلب العرض	Demo request form
 نموذج فحص	Inspection template
 نموذج فحص جديد	New inspection template
 نموذج مضبوط	Controlled form

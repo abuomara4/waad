@@ -856,7 +856,7 @@ VIEWS['#/pulse'] = async (page, arg) => {
       { t: 'التكرار', h: v => v.repeat ? esc(tr(v.repeat === 'monthly' ? 'شهري' : 'ربع سنوي')) + ` <span class="muted small num">${fdate(v.next_on)}</span>` : '—' }], svs, { onRow: true, empty: 'لا توجد استبيانات' })}</div></div>` : '') +
     `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('خطط العمل'))}</h2>${hxBtn('pua', 'خطة عمل', 'pri')}</div><div id="put">${tbl([{ t: 'الإجراء', h: a => esc(uN(a.title)) + (a.note ? `<div class="muted small">${esc(uN(a.note))}</div>` : '') },
       { t: 'القسم', h: a => esc(dm[a.department_id] || '—') }, { t: 'المسؤول', h: a => esc(uT((em[a.owner_emp] || {}).full_name) || '—') }, { t: 'الموعد', h: a => fdate(a.due_on) }, { t: 'الحالة', h: a => hxB(HX_SA, a.status) }], list, { onRow: true, empty: 'لا توجد خطط عمل' })}</div></div>`;
-  bindRows($('#pus', page), svs, v => location.hash = '#/pulse/' + v.id);
+  if (can0) bindRows($('#pus', page), svs, v => location.hash = '#/pulse/' + v.id);
   bindRows($('#put', page), list, a => hxActBox(a, a.survey_id, ds, em));
   hxOn(page, 'pua', () => hxActBox(null, null, ds, em));
   hxOn(page, 'pud', b => busy(b, async () => { try { const n = await db.rpc('survey_repeat_due', { p_company: S.cid }); toast(n ? tr('فُتحت نسخ') + ' ' + n : tr('لا توجد نسخ مستحقة')); route(); } catch (e) { toast(e.message); } }));

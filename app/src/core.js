@@ -223,7 +223,9 @@ const EN_AR = [[/deadlock detected|40P01/i, 'كان غيرك يعمل على ا�
 ];
 // 0371: words only a programmer reads never reach the screen, whatever sentence the database makes of them; the console keeps them
 const DB_EN = /\b(relation|column|constraint|violates|syntax|operator|function|schema|null value|unnest|jsonb?|PGRST\d+|SQLSTATE|cardinality|permission denied|duplicate|record "|cannot|could not|must be|does not exist)\b/i;
-function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; if (m && DB_EN.test(m)) { try { console.warn(m); } catch (e) { /* no console */ } return 'تعذر إتمام العملية. راجع الحقول ثم أعد المحاولة، وإن تكرر فأبلغ دعم وعد'; } return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
+// require_role() names the roles by their codes: «{owner,admin}» is read as their names
+const roleWords = m => m.replace(/ ?\{([a-z]+(?:,[a-z]+)*)\}/g, (w, l) => { const r = l.split(','); return r.every(k => ROLES[k]) ? ': ' + r.map(k => ROLES[k]).join('، ') : w; });
+function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return roleWords(m); for (const [re, ar] of EN_AR) if (re.test(m)) return ar; if (m && DB_EN.test(m)) { try { console.warn(m); } catch (e) { /* no console */ } return 'تعذر إتمام العملية. راجع الحقول ثم أعد المحاولة، وإن تكرر فأبلغ دعم وعد'; } return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
@@ -301,8 +303,19 @@ function capSeen(t, q, r) {
 }
 const CAP_N = new Set([50, 60, 100, 150, 200, 300, 400, 500, 600, 1000, 1500, 2000, 3000, 5000]);
 const capRpc = r => { for (const a of Array.isArray(r) ? [r] : r && typeof r === 'object' ? Object.values(r) : []) if (Array.isArray(a) && CAP_N.has(a.length) && a[0] && typeof a[0] === 'object') (S.caps = S.caps || []).push({ t: null, n: a.length }); };
+// a long list of ids does not fit in one address (the server answers 414 or 431): it is asked for 100 at a time, then put back in the order asked for
+const dbLong = q => q.limit != null || q.offset != null ? null : Object.keys(q).find(k => typeof q[k] === 'string' && q[k].length > 4200 && /^in\.\([0-9a-f,-]+\)$/i.test(q[k]));
+function dbSort(rows, order) {
+  const by = String(order || '').split(',').filter(Boolean).map(o => { const [c, ...f] = o.split('.'), d = f.includes('desc') ? -1 : 1; return { c, d, n: f.includes('nullsfirst') ? -1 : f.includes('nullslast') ? 1 : d }; });
+  return by.length ? rows.sort((x, y) => { for (const { c, d, n } of by) { const a = x[c], b = y[c]; if (a === b || (a == null && b == null)) continue; if (a == null) return n; if (b == null) return -n; if (a < b) return -d; if (a > b) return d; } return 0; }) : rows;
+}
+async function dbParts(t, q, k) {
+  const ids = [...new Set(q[k].slice(4, -1).split(','))], parts = [], out = []; for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+  for (let i = 0; i < parts.length; i += 4) (await Promise.all(parts.slice(i, i + 4).map(x => db.get(t, Object.assign({}, q, { [k]: 'in.(' + x.join(',') + ')' }))))).forEach(r => out.push(...r));
+  return dbSort(out, q.order);
+}
 const db = {
-  get: (t, q = {}) => { const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
+  get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
       .then(r => own ? capSeen(t, q, r) : r).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),

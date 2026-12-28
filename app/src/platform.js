@@ -452,25 +452,38 @@ async function pStorage(box) {
 
 /* ---------- website visitors (the site's own counter: daily totals only, no cookies) ---------- */
 const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'قوقل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
-const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل' };
+const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل', pricing: 'الأسعار', enterprise: 'الشركات الكبرى', security: 'الأمان', knowledge: 'المعرفة', industries: 'القطاعات', industry: 'صفحات القطاعات', tools: 'الحاسبات',
+  status: 'حالة الخدمة', request: 'نموذج الطلب', procurement: 'ملف المشتريات', partners: 'الشركاء', 'one-system': 'نظام واحد', guide: 'الدليل', founding: 'العملاء المؤسسون', disclosure: 'الإبلاغ عن ثغرة', customers: 'العملاء', accountants: 'مكاتب المحاسبة', about: 'عن وعد',
+  updates: 'التحديثات', other: 'مباشرة أو من خارج الموقع' };
 const DEV_N = { mobile: 'جوال', tablet: 'تابلت', desktop: 'كمبيوتر' };
-const LANG_N = { ar: 'العربية', en: 'الإنجليزية' };
+const LANG_N = { ar: 'العربية', en: 'الإنجليزية', ur: 'الأردية', hi: 'الهندية', tl: 'الفلبينية', bn: 'البنغالية', zh: 'الصينية' };
+// 0400: the request form, step by step (totals per day): how many opened it, began to fill it, sent it
+const funSum = rows => ['opened', 'started', 'sent'].map(k => rows.reduce((a, r) => a + (r[k] || 0), 0));
+function funCard(rows) {
+  const [o, s, n] = funSum(rows), m = {};
+  rows.forEach(r => { const x = m[r.page] = m[r.page] || { opened: 0, started: 0, sent: 0 }; x.opened += r.opened; x.started += r.started; x.sent += r.sent; });
+  return `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('نموذج طلب العرض'))}</h2>
+    <div class="grid" style="margin-bottom:10px">${pkpi('فتحوا النموذج', o)}${pkpi('بدؤوا الكتابة', s, pct(s, o))}${pkpi('أرسلوا الطلب', n, pct(n, o))}</div>
+    ${tbl([{ t: 'جاؤوا من صفحة', h: ([k]) => esc(tr(PAGE_N[k] || k)) }, { t: 'فتحوا', r: 1, h: ([, v]) => `<span class="num">${v.opened}</span>` }, { t: 'بدؤوا', r: 1, h: ([, v]) => `<span class="num">${v.started}</span>` }, { t: 'أرسلوا', r: 1, h: ([, v]) => `<b class="num">${v.sent}</b>` },
+      { t: 'نسبة الإرسال', r: 1, h: ([, v]) => `<span class="num">${pct(v.sent, v.opened)}</span>` }], Object.entries(m).sort((a, b) => b[1].sent - a[1].sent || b[1].opened - a[1].opened), { empty: 'لم يفتح أحد النموذج في هذه الفترة' })}</div>`;
+}
 PV.site = async page => {
   const n = [7, 30, 90].includes(LS.get('waad.sitedays')) ? LS.get('waad.sitedays') : 30;
-  const rows = await db.rpc('platform_site_stats', { p_days: n });
+  const [rows, fun] = await Promise.all([db.rpc('platform_site_stats', { p_days: n }), db.rpc('platform_site_funnel', { p_days: n }).catch(() => [])]);
   const sum = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
   const visits = sum(rows, 'visits'), views = sum(rows, 'views'), cta = sum(rows, 'cta');
   const days = Array.from({ length: n }, (_, i) => dayAgo(n - 1 - i));
   const brk = (title, key, names) => {
     const m = {}; rows.forEach(r => { const x = m[r[key]] = m[r[key]] || { visits: 0, views: 0, cta: 0 }; x.visits += r.visits; x.views += r.views; x.cta += r.cta; });
     const list = Object.entries(m).sort((a, b) => b[1].visits - a[1].visits || b[1].views - a[1].views);
-    return `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(tr(names[k] || k)) }, { t: 'زيارات', r: 1, h: ([, v]) => v.visits }, { t: 'صفحات', r: 1, h: ([, v]) => v.views }, { t: 'ضغطات التجربة', r: 1, h: ([, v]) => v.cta }], list, { empty: 'لا توجد زيارات في هذه الفترة' })}</div>`;
+    return `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(tr(names[k] || k)) }, { t: 'زيارات', r: 1, h: ([, v]) => v.visits }, { t: 'صفحات', r: 1, h: ([, v]) => v.views }, { t: 'ضغطات الطلب', r: 1, h: ([, v]) => v.cta }], list, { empty: 'لا توجد زيارات في هذه الفترة' })}</div>`;
   };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('زوار الموقع'))}</h1><div class="muted">${esc(tr('عدّاد الموقع نفسه: أرقام يومية فقط، بدون كوكيز وبدون أي بيانات شخصية. زياراتك من هذا الجهاز ما تنحسب.'))}</div></div>
       <select id="sdays" style="width:auto">${[7, 30, 90].map(d => opt(d, tr('آخر') + ' ' + d + ' ' + tr('يوم'), n)).join('')}</select></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('الزيارات', visits)}${pkpi('الصفحات المفتوحة', views, visits ? (views / visits).toFixed(1) + ' ' + tr('صفحة لكل زيارة') : '')}
-      ${pkpi('ضغطات «جرّبه مجانا»', cta)}${pkpi('نسبة الضغط من الزيارات', pct(cta, visits))}</div>
+      ${pkpi('ضغطات «اطلب عرضا توضيحيا»', cta)}${pkpi('نسبة الضغط من الزيارات', pct(cta, visits))}</div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الزيارات يوميا'))}</h2>${pbars(days.map(k => ({ k, v: rows.filter(r => r.day === k).reduce((a, r) => a + r.visits, 0) })), 'الزيارات يوميا')}</div>
+    ${funCard(fun)}
     <div class="g2p">${brk('من وين جاؤوا', 'source', SRC_N)}${brk('الصفحات', 'page', PAGE_N)}${brk('الأجهزة', 'device', DEV_N)}${brk('اللغة', 'lang', LANG_N)}</div>
     <p class="muted small">${esc(tr('الدول وسرعة الصفحات في'))} <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Cloudflare Web Analytics</a>.</p>`;
   $('#sdays', page).onchange = e => { LS.set('waad.sitedays', +e.target.value); platformView(); };
@@ -747,7 +760,7 @@ PV.home = async page => {
     ${opwCard(opw)}
     <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات العروض الجديدة', srq.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/requests" style="color:inherit;text-decoration:none${srq.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
-      ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
+      ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات طلب العرض (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
       ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(saT(c.created_at).slice(0, 10))}</span>` }, actCol])}
       ${list('تجارب تنتهي خلال 3 أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
@@ -1148,9 +1161,10 @@ async function srForm(r) {
     + v.map(x => `<div class="pnote"><div class="small muted"><span class="num">${esc(saT(x.at))}</span> · <span dir="ltr">${esc(x.by || '')}</span></div><div>${plChanges({ area: 'site_requests', act: 'edit', ch: x.ch })}</div></div>`).join(''); }).catch(() => {});
 }
 PV.requests = async page => {
-  const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', all = await db.rpc('platform_site_requests', { p_status: null }), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
+  const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', [all, fun] = await Promise.all([db.rpc('platform_site_requests', { p_status: null }), db.rpc('platform_site_funnel', { p_days: 30 }).catch(() => [])]), [fo, , fs] = funSum(fun), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
   const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div>
+      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
     ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
