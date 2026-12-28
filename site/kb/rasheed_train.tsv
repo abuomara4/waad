@@ -9974,3 +9974,45 @@ fact:w-small	ينفع لمحل صغير
 price:all	فيه خصم للجمعيات
 price:all	عندكم خصومات
 fact:sub-multi	do you support several branches and companies
+fact:pension-calc	كم يطلع معاشي بعد التقاعد وكيف طريقته
+fact:pension-calc	معادلة حساب المعاش التقاعدي
+fact:pension-calc	how is my GOSI pension calculated
+fact:pension-cond	شروط استحقاق معاش التقاعد من التأمينات
+fact:pension-cond	كم سنة اشتراك تكفي للمعاش عند سن التقاعد
+fact:pension-cond	conditions for a GOSI pension
+fact:pension-lump	بلغت سن التقاعد واشتراكي أقل من عشر سنوات هل تضيع اشتراكاتي
+fact:pension-lump	تعويض الدفعة الواحدة من التأمينات
+fact:pension-family	معاش الوالد بعد وفاته لمن يصرف
+fact:pension-family	أرملة المتقاعد كم نصيبها من المعاش
+fact:pension-family	who gets the pension after death
+fact:injury-perm-gosi	عجز كلي مستديم كم تصرف التأمينات
+fact:injury-perm-gosi	عائدة العجز الدائم من التأمينات
+fact:injury-report	مدة إبلاغ التأمينات عن إصابة عمل
+fact:injury-report	متى لازم أبلغ عن الإصابة
+fact:injury-road	حادث وأنا راجع من الشغل للبيت هل هو إصابة عمل
+fact:injury-road	accident on the way to work
+fact:pension-merge	ضم الخدمة العسكرية إلى التأمينات
+fact:pension-merge	نظام تبادل المنافع
+fact:vat-dereg	كيف ألغي تسجيل ضريبة القيمة المضافة
+fact:vat-dereg	شطب الرقم الضريبي بعد إغلاق المؤسسة
+fact:vat-dereg	cancel vat registration
+fact:vat-baddebt	استرداد ضريبة الديون المعدومة
+fact:vat-baddebt	bad debt vat relief
+fact:vat-cash	الضريبة على أساس نقدي عند التحصيل
+fact:vat-cash	cash accounting vat
+fact:vat-group	شروط المجموعة الضريبية
+fact:vat-group	تسجيل شركات المجموعة برقم ضريبي واحد
+fact:vat-catering	خصم ضريبة فواتير المطاعم والفنادق
+fact:vat-catering	ضريبة الإعاشة والضيافة هل تسترد
+fact:vat-margin	ضريبة السيارات المستعملة على هامش الربح
+fact:vat-margin	vat on used cars
+fact:vat-unpaid	خصمنا ضريبة فاتورة مورد وما سددناها أكثر من سنة
+fact:vat-old-input	فاتورة قديمة ما خصمت ضريبتها هل أخصمها الآن
+fact:vat-correct	تصحيح خطأ في إقرار ضريبي سابق
+fact:vat-correct	correct an error in a vat return
+fact:vat-gifts	ضريبة العينات المجانية والهدايا للعملاء
+fact:vat-gifts	vat on free samples
+fact:vat-gcc	البيع لعميل في الإمارات هل عليه ضريبة
+fact:vat-gcc	شحن بضاعة إلى البحرين نسبة الضريبة
+fact:comp-leave	إجازة تعويضية بدل العمل الإضافي
+fact:comp-leave	time off instead of overtime pay

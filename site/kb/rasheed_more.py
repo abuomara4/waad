@@ -215,3 +215,7 @@ LEAD = [
   ([r'(طاح|انصاب|اصيب|المصاب|تعالج|يتعالج|علاج)', r'(عامل|موظف|انا|العامل)', r'(كم|وش|كيف) .*(نعطيه|ياخذ|يستلم|راتبه|اجره)', '!(مرضيه|تامين طبي)'], 'fact:injury'),
   ([r'(ولد|شاب|بنت|طالب|عمره|مراهق|year old)', r'(1[5-7])', r'(ليل|الليل|ليلي|الليلي|ساعات|ساعه|night|hours?)', '!(راتب)'], 'fact:minors-hours'),
 ]
+
+from kb.rasheed_official import ROWS, LEADS   # social insurance, detailed VAT, the Implementing Regulations
+MORE[:0] = ROWS
+LEAD[:0] = LEADS
