@@ -55,7 +55,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/camptrans` | hrnew_b.js |
 | `#/candhub` | hrx.js |
 | `#/cards` | finnew.js |
-| `#/careerpaths` | hr3.js |
+| `#/careerpaths` | career.js |
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
 | `#/channels` | salesbv.js |
@@ -170,6 +170,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/guide` | guide.js |
 | `#/hadaf` | hrx.js |
 | `#/help` | help.js |
+| `#/hirehelp` | hirehelp.js |
 | `#/holds` | supplyv.js |
 | `#/home` | home.js |
 | `#/housing` | contracting.js |
@@ -198,6 +199,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/jobdesc` | extras2.js |
 | `#/jobhistory` | hrx.js |
 | `#/jobshare` | mkt55.js |
+| `#/jobsin` | career.js |
 | `#/journal` | finance.js |
 | `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
@@ -262,6 +264,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/myleave` | payx.js |
 | `#/mylegal` | legalx.js |
 | `#/mylti` | hrnew_b.js |
+| `#/mypath` | career.js |
 | `#/myperf` | hrx.js |
 | `#/mypetty` | financemore.js |
 | `#/mypmo` | pmo.js |
@@ -299,6 +302,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/paybudget` | payx.js |
 | `#/payequity` | extras3.js |
 | `#/paygroups` | hrnew_f1.js |
+| `#/payhelp` | payhelp.js |
 | `#/paymarket` | mkt55.js |
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
@@ -494,7 +498,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
 - **arkey.js**: arHas, arHit, arKey, arWords
-- **assistant.js**: AS_ACC, aEn, aF, aT, aW, asAKP, asActs, asAnswer, asAnswer1, asAnswer2, asAnswer3, asBridge, asCanTopic, asCard, asClosed, asCount, asDT, asData, asDo, asDocs, asE, asFab, asFact, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asMsgHtml1, asNav, asNo, asNums, asOkRoute, asOtherCo, asOwn, asQG, asQN, asRoute, asScreen, asScreenCard, asSearch, asSite, asSuggestions, asSupport, asTitle, asTopic, assistantOpen
+- **assistant.js**: AS_ACC, aEn, aF, aT, aW, asAKP, asActs, asAnswer, asAnswer1, asAnswer2, asAnswer3, asAsk, asBridge, asCanTopic, asCard, asClosed, asCmd, asCount, asDT, asData, asDay, asDo, asDocs, asE, asFab, asFact, asFill, asGotV, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asMsgHtml1, asNav, asNo, asNums, asOkRoute, asOtherCo, asOwn, asPrep, asQG, asQN, asRoute, asScreen, asScreenCard, asSearch, asSite, asSub, asSuggestions, asSupport, asTitle, asTopic, assistantOpen
 - **assistant_engine.js**: AE
 - **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieMax, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
 - **barread.js**: barCam, barLine, barRead, br128, brCheck, brDigit, brDist, brEan, scanBind, scanBox, scanFind
@@ -502,6 +506,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, brScope, branchesList, empBranchField, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
 - **captcha.js**: capLoad, capOn, capToken, capWarm
+- **career.js**: crDraft, crHead, crKpi, crMon, crNm, crReady
+- **careerpure.js**: CRP
 - **comms96.js**: c96Add, c96Agree, c96Edit, c96Find, c96Go, c96Guest, c96Job, c96Log, c96Members, c96New, c96Nm, c96Outside, c96People, c96Rooms, c96Secs, c96Tags, c96Try, c96Warn
 - **comms96pure.js**: C96
 - **consumer60.js**: cnAll, cnArt, cnChq, cnClaimView, cnDate, cnDel, cnLeft, cnReady, cnRsc, cnRscNew, cnRscView, cnSel, cnSet, cnState, cnTabs, cnTbl, cnTrade
@@ -521,6 +527,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **docgen.js**: breakLines, dgHead, dgKpis, dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, lfFileNote, msgTemplate, pdfBlob, pdfBreaks, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docpure.js**: DOCP
 - **docs.js**: activeEmps, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readFile3, readFile5, readSheetFile, salaryFileDialog, saveWithFiles, updateEmployeesDialog, yesNo
+- **dopure.js**: DOP
 - **dpa_text.js**: dpaPrint
 - **engage.js**: annHome, annMailBatches, annMailUrl, annSend, annWaText, candidateMessage, candidateText, careersLinkDialog, careersToken, careersView, expenseInfo, feedbackAsk, feedbackBox, feedbackMine
 - **export_lib.js**: anSave, crc32, expB64, expLeftN, expPick, expSafe, expSay, exportFetch, exportJson, exportZip, fieldTitle, tablesXlsx, tblTitle, xlsxBook, zipStore
@@ -565,6 +572,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **gview.js**: grpDelegatesCard, viewKeep, viewTidy, viewersCard, vwCols, vwDay, vwNew, vwOpens, vwScopes, vwWire
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
+- **hirehelp.js**: addDaysH, hhpDay, hhpDone, hhpList, hhpMeet, hhpName, hhpPut, hhpReq, hhpSort
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeMonthDemo, homeTasks, leaveBalance, ownerPwBanner, rToday
 - **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, empChanges, empJobs, employeeForm, eosEvent, eosOpts, eosReason, estabs, exportCompany, fileTplBlob, fileTplBox, fileTplDownload, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nidOk, nitBand, nitNeed, nitPct, nitPool, nitRule, nitTabs, nitW, payCell, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, gridNotifs, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
@@ -572,7 +580,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrf1.js**: MS_BACK, hrf1Nav, hrf1Notifs, msMailCfg, msMailFinish, msMailStart, msRedirect
 - **hrf1pure.js**: HF1
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
-- **hrna.js**: attDevFlags, attDevReport, hrnaNav
+- **hrna.js**: attDevFlags, attDevReport, hrnaNav, jobsInNotifs
 - **hrnapure.js**: HNA
 - **hrnb.js**: hrnbNav, hrnbNotifs, profWageWarn
 - **hrnbpure.js**: HNB
@@ -623,6 +631,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **ops57w.js**: cartLabels, labelRow, ops57Notifs, pluClean, sancCan, scaleHit, scaleLoad, webCan
 - **org.js**: orgInitials
 - **pay.js**: cardPayOpen, cardReturn, mpfLoad
+- **payhelp.js**: phAcc, phBill, phCard, phCounts, phFigs, phInbox, phLink, phLv, phOf, phOkBtn, phSay, phSign, phVal
+- **payhelppure.js**: PH95
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
 - **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM, s88Look
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
@@ -697,7 +707,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **supplypure.js**: SCM
 - **supplyv.js**: recallFile, svCard, svDeny, svTabs, svX, svXBtn
 - **support.js**: supportOk
-- **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireAsk, hireForm, hireSaid, impLists, impNames, impServer, impTwice, importDialog, importEmployees, importRow, mapHeaders, moreCell, moreShow, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, whoBind, whoChecks, whoDeps, zipText
+- **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireAsk, hireForm, hireSaid, impLists, impNames, impServer, impTwice, importDialog, importEmployees, importRow, inBadge, inCand, inCandBind, inCandBox, mapHeaders, moreCell, moreShow, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, whoBind, whoChecks, whoDeps, zipText
 - **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes, vrBox, zkSteps
 - **tours.js**: bindTours, tourChip, tourEl, tourEnd, tourGo, tourKey, tourLink, tourPlace, tourSeen, tourShow, tourStart, tourVis, toursList, toursMine
 - **welcome.js**: W, welcomeCard, welcomeKind, welcomePlay, welcomeReplayKind, wvC, wvCo, wvCoLogo, wvEmpScenes, wvFirst, wvGuideTopics, wvIn, wvInit, wvKey, wvList, wvLogo, wvOwnerScenes, wvSfx, wvT, wvVisits

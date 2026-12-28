@@ -394,10 +394,10 @@ const HX_REH = { yes: ['يصلح لإعادة التوظيف', 'ok'], conditiona
 VIEWS['#/candhub'] = async (page, arg) => {
 if (!(isHR() || hrCan('hr_recruit'))) return hxNo(page);
 if (!arg) {
-const [cands, ops] = await Promise.all([hxGet('candidates', { stage: 'not.in.(hired,rejected)', order: 'created_at.desc', limit: 500, select: 'id,full_name,opening_id,stage,former_emp_id,pool' }), hxGet('job_openings', { select: 'id,title' })]);
+const [cands, ops] = await Promise.all([hxGet('candidates', { stage: 'not.in.(hired,rejected)', order: 'created_at.desc', limit: 500, select: 'id,full_name,opening_id,stage,former_emp_id,pool,internal_emp' }), hxGet('job_openings', { select: 'id,title' })]);
 const om = Object.fromEntries(ops.map(o => [o.id, o.title]));
 page.innerHTML = hxHead('ملفات المرشحين', 'التحقق من المعرِّفين وجهات العمل والمؤهلات قبل التعيين، والاختبارات عبر رابط، وحجز المقابلة، وتنبيه الموظف السابق.') +
-`<div class="card" id="cht">${tbl([{ t: 'المرشح', h: c => esc(uT(c.full_name)) + (c.former_emp_id ? ` <span class="badge wait">${esc(tr('موظف سابق'))}</span>` : '') + (c.pool ? ` <span class="badge info">${esc(tr('في المخزون'))}</span>` : '') },
+`<div class="card" id="cht">${tbl([{ t: 'المرشح', h: c => esc(uT(c.full_name)) + (c.internal_emp ? ` <span class="badge info">${esc(tr('موظف حالي'))}</span>` : '') + (c.former_emp_id ? ` <span class="badge wait">${esc(tr('موظف سابق'))}</span>` : '') + (c.pool ? ` <span class="badge info">${esc(tr('في المخزون'))}</span>` : '') },
 { t: 'الوظيفة', h: c => esc(om[c.opening_id] || '—') }, { t: 'المرحلة', h: c => esc(tr(STAGES[c.stage] || c.stage)) }], cands, { onRow: true, empty: 'لا يوجد مرشحون' })}</div>`;
 bindRows($('#cht', page), cands, c => location.hash = '#/candhub/' + c.id);
 return;

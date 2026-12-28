@@ -189,6 +189,9 @@ jobs:
           node app/tests/r1pure_test.js
           python3 .github/scripts/health_alerts_test.py
           python3 .github/scripts/mkt_mail_test.py
+          node app/tests/career_test.js
+          node app/tests/dopure_test.js
+          node app/tests/payhelp_test.js
           node app/tests/mkt55_test.js
           python3 mobile/build_test.py   # the phone apps' build scripts and files
           python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies

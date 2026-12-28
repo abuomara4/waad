@@ -131,7 +131,7 @@ page.innerHTML = hncHead('فريقي كله', 'كل من يتبعك مباشرة
 + `<div class="grid">${hncKpi('العدد', rows.length)}${lv.map(l => hncKpi(+l === 1 ? 'المباشرون' : tr('المستوى') + ' ' + l, rows.filter(r => r.lvl === l).length)).join('')}${hncKpi('مدراء في فريقك', rows.filter(r => +r.reports > 0).length)}</div>
     <div class="card" id="mtrows">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.emp_no)}</span>` }, { t: 'الموظف', h: r => `<span data-nt>${hncNm(r)}</span>` }, { t: 'المسمى', h: r => esc((LANG === 'en' && r.job_title_en) || uN(r.job_title) || '') },
 { t: 'القسم', h: r => esc(dn[r.department_id] || '') }, { t: 'المدير المباشر', h: r => `<span data-nt>${esc(r.manager_name || '')}</span>` }, { t: 'المستوى', h: r => hncLvl(r.lvl) },
-{ t: 'يتبعه', r: 1, h: r => `<span class="num">${r.reports}</span>` }], rows, { empty: 'لا يتبعك أحد' })}</div>
+{ t: 'يتبعه', r: 1, h: r => `<span class="num">${r.reports}</span>` }, { t: 'المسار الوظيفي', h: r => +r.lvl === 1 && r.manager_id === S.emp ? `<a href="#/mypath/${esc(r.id)}">${esc(tr('عرض'))}</a>` : '' }], rows, { empty: 'لا يتبعك أحد' })}</div>
     <p class="muted small">${esc(tr('لا تظهر هنا الرواتب ولا أرقام الهويات. نوع الإجازة يظهر للمرؤوس المباشر فقط.'))}</p>`;
 hncPrint(page, 'mtx', '#mtrows', 'فريقي كله');
 };
