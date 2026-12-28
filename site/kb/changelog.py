@@ -2,6 +2,21 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('28 ديسمبر 2026', '28 December 2026', [
+  ('مساعد التوظيف (0396): يقرأ السير على جهازك ويفرز المتقدمين حسب متطلبات الوظيفة، ويبيّن عند كل متقدم المذكور والناقص. لا يرفض أحدا، والقرار لك',
+   'Recruitment helper (0396): it reads the CVs on your device, groups applicants by the requirements of the job and shows what is met and what is missing for each. It rejects nobody: the decision is yours'),
+  ('ترتيب المقابلات (0396): يقترح أوقاتا تناسب كل المقابِلين حسب دوامهم وإجازاتهم واجتماعاتهم ويحجز القاعة، وتعتمدها بضغطة، ومعها رسالة جاهزة لكل مرشح ترسلها بنفسك',
+   'Arranging interviews (0396): it suggests times that suit every interviewer by their shifts, leave and meetings, and books the room. You approve once, with a ready message for each candidate that you send yourself'),
+  ('مساعد المسير (0395): يراجع المسير كاملا قبل الاعتماد، ويعرض كل ملاحظة بأرقامها وسببها ومكان تصحيحها، وتكتب ما تأكدت منه فيراه من يعتمد',
+   'Payroll helper (0395): it reviews the whole payroll before approval and shows each finding with its figures, its reason and where to fix it. You note what you checked, and the approver sees it'),
+  ('فاتورة المورد (0395): يقترح وعد حسابها ومركز التكلفة وتاريخ الاستحقاق من فواتير المورد السابقة، وينبهك إذا زاد المبلغ عن المعتاد أو ارتفع سعر الصنف',
+   'Supplier bill (0395): Waad suggests its account, cost centre and due date from the supplier\'s earlier bills, and alerts you when the amount is above the usual or an item\'s price has risen'),
+  ('الوظائف الداخلية (0394): اعرض الوظيفة على موظفيك أولا، ويتقدم الموظف من صفحته ويتابع طلبه، ثم ينتقل بطلب نقل أو ترقية',
+   'Internal vacancies (0394): offer a job to your employees first. They apply from their own page and follow their application, then move by a transfer or promotion request'),
+  ('المسار الوظيفي (0394): يرى الموظف وظيفته التالية وما اكتمل عنده وما ينقصه، وتقترح الموارد البشرية الخطوات بمساعدة وعد',
+   'Career path (0394): employees see their next job, what they have completed and what they still need, and HR sets the steps with Waad\'s help'),
+  ('رشيد يجهّز طلبك (0396): اكتب جملة واحدة مثل «أبي استئذان ساعتين بكرة»، ويفتح لك النموذج معبأ لتراجعه وترسله بنفسك',
+   'Rasheed prepares your request (0396): write one sentence such as «I need two hours off tomorrow» and he opens the form filled in, for you to review and send yourself')]),
  ('27 ديسمبر 2026', '27 December 2026', [
   ('الصفحة الرئيسية للموقع بصور حقيقية من النظام: تبويب لكل مسؤول، وقسم للحوكمة وحدود الاعتماد وسجل التغييرات',
    'The home page now shows real screens of the system: a tab for each leader, and governance with approval limits and the change log'),
