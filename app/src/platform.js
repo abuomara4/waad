@@ -1142,7 +1142,7 @@ const SR_KIND = { demo: 'عرض توضيحي', trial: 'تجربة', quote: 'عر
   SR_ST = { new: ['جديد', 'wait'], contacted: ['تم التواصل', 'info'], demo: ['موعد عرض', 'info'], quoted: ['أُرسل عرض السعر', 'info'], won: ['صار عميلا', 'ok'], lost: ['لم يكتمل', ''] },
   SR_NEED = { hr: 'الموارد البشرية والرواتب', finance: 'المالية والمحاسبة', sales: 'المبيعات', stock: 'المشتريات والمخزون', projects: 'المشاريع', governance: 'الحوكمة ومجلس الإدارة', group: 'مجموعة شركات' },
   SR_LOST = { price: 'السعر', missing: 'تنقصه ميزة يحتاجها', competitor: 'اختار نظاما آخر', timing: 'الوقت غير مناسب', no_reply: 'لم يرد', not_fit: 'لا يناسب نشاطه', other: 'سبب آخر' };
-const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'], shared: ['سُلّم ملفا', 'ok'] };
+const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'], shared: ['سُلّم ملفا', 'ok'], ready: ['لم يُرسل بعد', 'wait'] };
 const qtCan = () => pcan('support') || pcan('billing');
 // the signature or the stamp from a photo or a scan: made smaller, and the paper behind the ink taken out
 async function signImg(file) {
@@ -1178,9 +1178,9 @@ async function quoteForm(x) {   // x: { request | company, name, company_name, e
       <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="qsx" hidden>${esc(tr('إزالة الختم والتوقيع'))}</button></div>
       <p class="muted small">${esc(tr('ترفعها مرة واحدة وتبقى محفوظة لك. صوّر التوقيع أو الختم على ورقة بيضاء، ويزيل وعد الخلفية.'))}</p></details>
       <label class="row" style="margin-top:10px"><input type="checkbox" name="signed"${signed() ? ' checked' : ''}> <span>${esc(tr('ضع الختم والتوقيع على هذا العرض'))}</span></label>` : ''}
-    <p class="muted small">${esc(tr('«أرسله بالإيميل» يخرج العرض ملف PDF من بريد وعد. ولكل عرض رقم محفوظ لا يتغير بعد إرساله.'))}</p></div>
-    <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'أرسله بالإيميل', onOk: async () => {
-      const no = await send('mail'); toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
+    <p class="muted small">${esc(tr('بعد الحفظ تختار الإيميل أو الواتساب وتعدل نص الرسالة. ولكل عرض رقم محفوظ لا يتغير.'))}</p></div>
+    <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'احفظ واختر طريقة الإرسال', onOk: async () => {
+      const no = await send('ready'); platformView(); setTimeout(() => quoteShare(no).catch(e => toast(e.message)), 0); } });
   const el = k => d.querySelector(`[name=${k}]`), v = k => { const e = el(k); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, TX = ['intro', 'items', 'terms', 'closing'], mods = () => (plans.find(p => p.id === v('plan')) || {}).modules || [];
   const body = () => Object.assign(Object.fromEntries(TX.map(k => [k, v(k)])), v('bill') === 'b' ? { both: true } : {}), bill = () => v('bill') === 'm' ? 'm' : 'y';
   // the wording follows the plan and the language until it is edited by hand
@@ -1201,38 +1201,56 @@ async function quoteForm(x) {   // x: { request | company, name, company_name, e
   const rm = d.querySelector('#qsx'), signUi = () => { if (rm) rm.hidden = !signed(); };
   [['#qsg', 'sign_img'], ['#qst', 'stamp_img']].forEach(([id, k]) => { const f = d.querySelector(id); if (f) f.onchange = async () => { if (!f.files[0]) return; try { const img = await signImg(f.files[0]); await db.rpc('platform_offer_set', { p: { [k]: img } }); sg[k] = img; el('signed').checked = true; signUi(); draw(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } }; });
   if (rm) rm.onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_offer_set', { p: { sign_img: '', stamp_img: '' } }); sg.sign_img = sg.stamp_img = null; el('signed').checked = false; signUi(); draw(); } catch (e) { toast(e.message); } });
-  d.querySelector('#mok').insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="qwa">${esc(tr('جهّزه للواتساب أو التحميل'))}</button>`);
-  d.querySelector('#qwa').onclick = ev => busy(ev.target, async () => { try { needNumber(d); const no = await send('share'); platformView(); await quoteShare(no); } catch (e) { showErr($('#merr', d), e); } });
   words(); signUi(); show();
 }
 // the finished sheet: shared as a file from the phone, or saved and attached to the chat by hand (a WhatsApp link cannot carry a file)
 async function quoteShare(no) {
-  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L, contact: await wdContact() }), en = q.lang === 'en';
-  const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
-  return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), file: (en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no, msg, phone: q.to_phone });
+  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L, contact: await wdContact() });
+  return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), lang: q.lang, kind: 'quote', send: ['quote', no], c: { who: q.company_name, no, until: q.expires_on, to: q.to_name }, email: q.to_email, phone: q.to_phone, done: () => db.rpc('platform_quote_handed', { p_no: no }).then(() => platformView()).catch(() => {}) });
 }
 const WD_LANG = { ar: 'عربي', en: 'إنجليزي', both: 'عربي وإنجليزي' };
-async function paperShare({ title, html, file, msg, phone, land, langs, lang, draw }) {   // langs + draw(lang): the same paper in another language
-  const file0 = file, node = () => { const n = document.createElement('div'); n.innerHTML = html; if (n.firstElementChild.classList.contains('winv')) return n.firstElementChild; n.className = 'pdoc'; if (land) n.dataset.land = '1'; return n; }; file = xClean(file).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
-  const d = modal(title, `<div class="qed"><div>${langs ? field('لغة المستند', `<select id="qlg">${langs.map(k => opt(k, tr(WD_LANG[k]), lang)).join('')}</select>`) : ''}<p id="qst1" role="status">${esc(tr('نجهّز ملف PDF…'))}</p>
-      ${field('الرسالة', `<textarea id="qmsg" rows="6"></textarea>`)}
-      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="qfs" hidden>${esc(tr('شارك الملف'))}</button><button type="button" class="btn" id="qfd" disabled>${esc(tr('حمّل الملف'))}</button><button type="button" class="btn" id="qfp">${esc(tr('طباعة'))}</button><a class="btn wa" id="qfw" target="_blank" rel="noopener">${esc(tr('افتح واتساب'))}</a></div>
-      <p class="muted small" id="qhow"></p></div><div class="qpv"><div id="qsh">${html}</div></div></div>`, { wide: true });
-  const ta = d.querySelector('#qmsg'), wa = d.querySelector('#qfw'), link = () => { wa.href = 'https://wa.me/' + (phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(ta.value); }; ta.value = msg; ta.oninput = link; link();
-  const st = d.querySelector('#qst1'), save = d.querySelector('#qfd'), sh = d.querySelector('#qfs'), how = d.querySelector('#qhow');
-  how.textContent = tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.'); wdFit(d);
-  const print = () => { const n = node(); d.close(); printWith(n, land ? '@page{size:A4 landscape;margin:8mm}' : '@page{size:A4 portrait;margin:12mm}'); }; d.querySelector('#qfp').onclick = print; let turn = 0;
-  const make = async () => { const me = ++turn; save.disabled = true; sh.hidden = true; st.textContent = tr('نجهّز ملف PDF…');
-    try {
-      const b = await pdfBlob(node(), file0), f = typeof File === 'function' ? new File([b], file, { type: 'application/pdf' }) : null; if (me !== turn) return;
-      save.onclick = () => anSave(b, file); save.disabled = false; st.textContent = tr('الملف جاهز.');
-      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { sh.hidden = false; how.textContent = tr('«شارك الملف» يفتح قائمة المشاركة: اختر واتساب ثم العميل. أو حمّل الملف وأرفقه بنفسك.'); sh.onclick = () => navigator.share({ files: [f], text: ta.value }).catch(() => {}); }
+// every paper leaves from here: by e-mail with the file attached, or by WhatsApp; the one who sends chooses, and edits the text and the file's name
+async function paperShare({ title, html, lang, langs, draw, land, kind, send, c = {}, email, phone, done }) {   // langs + draw(lang): the same paper in another language; send: [kind, reference] on the server (none = a sample)
+  const of = send ? await db.rpc('platform_offer_get').catch(() => ({})) : {}, sup = !!(S.pme && S.pme.super), own = {}; let way = LS.get('waad.sendby') === 'wa' ? 'wa' : 'mail', T = null, blob = null, turn = 0;
+  const node = () => { const n = document.createElement('div'); n.innerHTML = html; if (n.firstElementChild.classList.contains('winv')) return n.firstElementChild; n.className = 'pdoc'; if (land) n.dataset.land = '1'; return n; };
+  const d = modal(title, `<div class="qed"><div>${langs ? field('لغة المستند', `<select id="qlg">${langs.map(k => opt(k, tr(WD_LANG[k]), lang)).join('')}</select>`) : ''}
+      ${field('اسم الملف', `<input id="qfn" dir="auto" maxlength="160">`)}
+      ${send ? `<div class="ptabs pfil" style="margin:12px 0 6px" role="group" aria-label="${esc(tr('طريقة الإرسال'))}"><button type="button" class="btn sm" data-way="mail">${esc(tr('إيميل'))}</button> <button type="button" class="btn sm" data-way="wa">${esc(tr('واتساب'))}</button></div>
+      <div data-box="mail">${field('إيميل المستلم', `<input id="qto" type="email" dir="ltr" maxlength="200">`)}${field('عنوان الرسالة', `<input id="qsj" maxlength="200">`)}${field('نص الرسالة', `<textarea id="qbd" rows="10" maxlength="4000"></textarea>`)}
+        <div class="row" style="margin-top:10px"><button type="button" class="btn pri" id="qml">${esc(tr('أرسل بالإيميل والملف مرفق'))}</button></div><p class="muted small">${esc(tr('يخرج من بريد وعد، والرد يصل إليه.'))}</p></div>
+      <div data-box="wa">${field('جوال المستلم', `<input id="qph" type="tel" dir="ltr" maxlength="20">`)}${field('نص الرسالة', `<textarea id="qmsg" rows="10" maxlength="4000"></textarea>`)}
+        <div class="row" style="margin-top:10px"><button type="button" class="btn pri" id="qfs" hidden>${esc(tr('شارك الملف والنص'))}</button><a class="btn wa" id="qfw" target="_blank" rel="noopener">${esc(tr('افتح واتساب بالنص'))}</a></div><p class="muted small" id="qhow">${esc(tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.'))}</p></div>
+      ${sup ? `<button type="button" class="btn sm" id="qkeep">${esc(tr('احفظ النص لهذا النوع من المستندات'))}</button>` : ''}<div id="qlog"></div>` : ''}
+      <p id="qst1" role="status" style="margin-top:12px"></p><div class="row"><button type="button" class="btn" id="qfd" disabled>${esc(tr('حمّل الملف'))}</button><button type="button" class="btn" id="qfp">${esc(tr('طباعة'))}</button></div></div><div class="qpv"><div id="qsh">${html}</div></div></div>`, { wide: true });
+  const q = k => d.querySelector(k), fn = q('#qfn'), file = () => (paperClean(fn.value) || 'Waad') + '.pdf', tl = () => lang === 'en' ? 'en' : 'ar', key = () => 'm_' + kind + '_' + tl(), digits = () => { const p = q('#qph').value.trim(); return p ? telTo(p).replace(/\D/g, '') : ''; };
+  const link = () => { q('#qfw').href = 'https://wa.me/' + digits() + '?text=' + encodeURIComponent(q('#qmsg').value); };
+  // the name and the words follow the kind and the language until they are edited by hand
+  const words = () => { if (!own.fn) fn.value = kind ? paperName(kind, lang, c.who, c.no) : title; if (!send) return; T = paperText(kind, tl(), c, (of.txt || {})[key()]); if (!own.sj) q('#qsj').value = T.subject; if (!own.bd) q('#qbd').value = T.mail; if (!own.ms) q('#qmsg').value = T.wa; ['#qsj', '#qbd', '#qmsg'].forEach(k => { q(k).dir = tl() === 'en' ? 'ltr' : 'rtl'; }); link(); };
+  const show = () => { d.querySelectorAll('[data-box]').forEach(b => b.hidden = b.dataset.box !== way); d.querySelectorAll('[data-way]').forEach(b => { b.classList.toggle('pri', b.dataset.way === way); b.setAttribute('aria-pressed', b.dataset.way === way); }); };
+  const st = q('#qst1'), save = q('#qfd'), gone = () => { if (done) { const f = done; done = null; f(); } };
+  const print = () => { const n = node(); d.close(); printWith(n, land ? '@page{size:A4 landscape;margin:8mm}' : '@page{size:A4 portrait;margin:12mm}'); }; q('#qfp').onclick = print;
+  save.onclick = () => { if (blob) { anSave(blob, file()); gone(); } }; fn.oninput = () => { own.fn = 1; };
+  const make = async () => { const me = ++turn; blob = null; save.disabled = true; if (send) q('#qfs').hidden = true; st.textContent = tr('نجهّز ملف PDF…');
+    try { const b = await pdfBlob(node(), fn.value); if (me !== turn) return; blob = b; save.disabled = false; st.textContent = tr('الملف جاهز.');
+      if (send && typeof File === 'function' && navigator.canShare && navigator.canShare({ files: [new File([b], 'a.pdf', { type: 'application/pdf' })] })) { q('#qfs').hidden = false; q('#qhow').textContent = tr('«شارك الملف والنص» يفتح قائمة المشاركة: اختر واتساب ثم العميل. أو حمّل الملف وأرفقه بنفسك.'); }
     } catch (e) { if (me === turn) st.textContent = tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»'); } };
-  if (langs) d.querySelector('#qlg').onchange = ev => { html = draw(ev.target.value); d.querySelector('#qsh').innerHTML = html; wdFit(d); make(); };
-  await make();
+  if (send) {
+    q('#qto').value = email || ''; q('#qph').value = phone || ''; q('#qph').oninput = link; q('#qsj').oninput = () => { own.sj = 1; }; q('#qbd').oninput = () => { own.bd = 1; }; q('#qmsg').oninput = () => { own.ms = 1; link(); };
+    d.querySelectorAll('[data-way]').forEach(b => b.onclick = () => { way = b.dataset.way; LS.set('waad.sendby', way); show(); }); show();
+    q('#qfw').addEventListener('click', gone); q('#qfs').onclick = () => navigator.share({ files: [new File([blob], file(), { type: 'application/pdf' })], text: q('#qmsg').value }).then(gone).catch(() => {});
+    const log = async () => { const v = await db.rpc('platform_paper_log', { p_kind: send[0], p_ref: send[1] }).catch(() => []), el = q('#qlog'); if (!el) return; el.innerHTML = v.length ? `<h3 style="margin:12px 0 4px">${esc(tr('أُرسل بالإيميل إلى'))}</h3>` + v.map(m => `<div class="small"><span dir="ltr" data-nt>${esc(m.email)}</span> · <span class="num">${esc(saT(m.at).slice(0, 16))}</span> <span class="badge ${QT_ST[m.status][1]}">${esc(tr(QT_ST[m.status][0]))}</span>${m.status === 'failed' ? ` <button type="button" class="btn sm" data-pr="${esc(m.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}</div>`).join('') : '';
+      el.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => busy(b, () => db.rpc('platform_paper_retry', { p_id: b.dataset.pr }).then(log).catch(e => toast(e.message)))); };
+    q('#qml').onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_paper_send', { p: { kind: send[0], ref: send[1], lang, email: q('#qto').value, subject: q('#qsj').value, body: q('#qbd').value, file: fn.value } }); toast(tr('الرسالة في طريقها إلى') + ' ' + q('#qto').value.trim()); await log(); } catch (e) { showErr($('#merr', d), e); } });
+    if (q('#qkeep')) q('#qkeep').onclick = ev => busy(ev.target, async () => { const old = (of.txt || {})[key()] || {}, sj = [['who', c.who], ['no', c.no], ['until', c.until]].reduce((t, [k, v]) => v && String(v).length > 2 ? t.split(v).join('{' + k + '}') : t, q('#qsj').value), keep = Object.assign({}, old, way === 'mail' ? { subject: sj, mail: paperKeep(q('#qbd').value, lang, c) } : { wa: paperKeep(q('#qmsg').value, lang, c) });
+      try { await db.rpc('platform_offer_set', { p: { txt: { [key()]: keep } } }); of.txt = Object.assign({}, of.txt, { [key()]: keep }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+    log();
+  }
+  if (langs) q('#qlg').onchange = ev => { lang = ev.target.value; html = draw(lang); q('#qsh').innerHTML = html; wdFit(d); words(); make(); };
+  words(); wdFit(d); await make();
 }
+const paperClean = s => xClean(String(s || '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/(\.pdf)+$/i, '').replace(/\s+/g, ' ').trim();
 // a paper of a fixed width is made small enough for the room beside the fields
-const wdFit = d => d.querySelectorAll('.qpv .wd,.qpv .winv').forEach(e => { const w = parseFloat(e.style.width) || 704, r = e.closest('.qpv').clientWidth; if (w && r) e.style.zoom = Math.min(1, (r - 2) / w).toFixed(3); });
+const wdFit = d => d.querySelectorAll('#qsh>.wd,#qsh>.wd2,#qsh>.winv').forEach(e => { const w = parseFloat(e.style.width) || 704, r = e.closest('.qpv').clientWidth; if (w && r) e.style.zoom = Math.min(1, (r - 2) / w).toFixed(3); });
 async function quotesBox(box, arg, all) {
   if (!box || !qtCan()) return; const v = await db.rpc('platform_quotes_of', arg).catch(() => []); if (!v.length) return;
   box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, ...(all ? [{ t: 'المنشأة', h: q => `<span data-nt>${esc(uN(q.company))}</span>` }] : []), { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
@@ -1296,7 +1314,7 @@ PV.requests = async page => {
 /* ---------- 0393: what the Waad team did: who, when, where and what changed. Written by the database itself; nobody edits it ---------- */
 const PL_AREA = { company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
   platform_sla: 'أرقام مستوى الخدمة', platform_announcements: 'الإعلانات', platform_status_notes: 'الحوادث والصيانة', site_content: 'محتوى الموقع', law_firms: 'المكاتب المهنية', law_firm_applications: 'طلبات المكاتب المهنية', company_deletions: 'حذف المنشآت',
-  company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض', platform_quotes: 'عروض الأسعار', platform_offer: 'الختم والتوقيع', platform_docs: 'مستندات وعد' };
+  company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض', platform_quotes: 'عروض الأسعار', platform_offer: 'الختم والتوقيع', platform_docs: 'مستندات وعد', platform_paper_mails: 'إرسال المستندات' };
 const PL_ACT = { add: ['إضافة', 'ok'], edit: ['تعديل', 'info'], delete: ['حذف', 'bad'] };
 const PL_F = { why: 'السبب', ref: 'رقم الحوالة', price_per: 'السعر عن', status: 'الحالة', plan: 'الباقة', plan_id: 'الباقة', modules: 'الأقسام', max_users: 'حد المستخدمين', max_employees: 'حد الموظفين', trial_ends: 'التجربة حتى', sub_ends: 'الاشتراك حتى', note: 'ملاحظة', extra_storage_gb: 'مساحة إضافية', max_file_mb: 'حد حجم الملف',
   billed_employees: 'الموظفون المسعّرون', bill_mode: 'طريقة الدفع', contract_start: 'بداية العقد', contract_end: 'نهاية العقد', monthly_amount: 'القسط الشهري', purge_hold_until: 'مهلة قرار الحذف', unpaid_from: 'غير مدفوع من', amount: 'المبلغ', paid_on: 'تاريخ الدفع', method: 'الطريقة',
@@ -1441,8 +1459,8 @@ async function wdForm(kind, x = {}) {   // x: { party, amount, payment, data } f
 }
 async function wdOpen(no) {
   const [v, ct] = await Promise.all([db.rpc('platform_doc_get', { p_no: no }), wdContact()]), t = WD_K[v.kind];
-  const lang = (v.data || {}).lang || 'both', draw = l => waadDoc(Object.assign({}, v, { lang: l }), LOGO_L, ct), en = lang === 'en', e2 = { receipt: 'Receipt voucher', payment: 'Payment voucher', thanks: 'Certificate of appreciation', agreement: 'Agreement cover' }[v.kind];
-  return paperShare({ title: tr(t) + ' ' + no, html: draw(lang), langs: ['ar', 'en', 'both'], lang, draw, file: (en ? e2 : t) + ' ' + v.party + ' ' + no, land: v.kind === 'thanks', phone: (v.data || {}).phone ? telTo(v.data.phone) : '', msg: en ? `Greetings,\nPlease find attached: ${e2} ${no}.\nThank you.` : `السلام عليكم ورحمة الله\nمرفق لكم ${t} رقم ${no}.\nشكرا لكم.` });
+  const lang = (v.data || {}).lang || 'both', draw = l => waadDoc(Object.assign({}, v, { lang: l }), LOGO_L, ct);
+  return paperShare({ title: tr(t) + ' ' + no, html: draw(lang), langs: ['ar', 'en', 'both'], lang, draw, land: v.kind === 'thanks', kind: v.kind, send: v.void ? null : ['doc', no], c: { who: v.party, no }, phone: (v.data || {}).phone || '' });
 }
 PV.docs = async page => {
   if (!pcan('billing')) { page.innerHTML = `<div class="card">${esc(tr('ليست لديك هذه الصلاحية في لوحة الإدارة — اطلبها من مالك المنصة'))}</div>`; return; }
@@ -1462,8 +1480,8 @@ PV.docs = async page => {
 async function wdSample(tax) {
   const [iv, ct] = await Promise.all([db.rpc('platform_invoice_settings'), wdContact()]), i2 = iv || {}, rate = +i2.inv_vat_rate || 15, total = 12990, net = tax ? Math.round(total / (1 + rate / 100) * 100) / 100 : total;
   const v = { tax, rate, no: 'W-0000-0000', date: today(), at: new Date().toISOString(), plan: 'نمو', days: 365, net, vat: total - net, total, method: 'transfer', sample: true, seller: { name: i2.inv_name, name_en: i2.inv_name_en, cr: i2.inv_cr, address: i2.inv_address, vat: tax ? i2.inv_vat || '300000000000003' : null }, buyer: { name: 'شركة نموذجية للتجارة', vat: tax ? '310000000000003' : null, city: 'الرياض' } };
-  return invShare(v, ct, tr('نموذج فاتورة'), 'نموذج فاتورة وعد', '');
+  return invShare(v, ct, tr('نموذج فاتورة'));
 }
 // an invoice is in Arabic, or in Arabic with English beside it
-const invShare = (v, ct, title, file, msg, phone) => { const draw = l => waadInvoiceNode(v, ct, l).outerHTML; return paperShare({ title, html: draw('ar'), langs: ['ar', 'both'], lang: 'ar', draw, file, msg, phone }); };
-async function invOpen(id, credit) { const [v, ct] = await waadInvoiceGet(id, credit), t = credit ? 'إشعار دائن' : 'فاتورة', who = uN((v.buyer || {}).name || ''); return invShare(v, ct, tr(t) + ' ' + v.no, `${t} ${who} ${v.no}`, `السلام عليكم ورحمة الله\nمرفق لكم ${t} رقم ${v.no}.\nشكرا لكم.`); }
+const invShare = (v, ct, title, o = {}) => { const draw = l => waadInvoiceNode(v, ct, l).outerHTML; return paperShare(Object.assign({ title, html: draw('ar'), langs: ['ar', 'both'], lang: 'ar', draw }, o)); };
+async function invOpen(id, credit) { const [v, ct] = await waadInvoiceGet(id, credit), kind = credit ? 'credit' : 'invoice'; return invShare(v, ct, tr(credit ? 'إشعار دائن' : 'فاتورة') + ' ' + v.no, { kind, send: [kind, id], c: { who: uN((v.buyer || {}).name || ''), no: v.no } }); }

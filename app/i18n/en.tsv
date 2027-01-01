@@ -597,6 +597,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرسل العرض المالي أولا ثم العرض الفني	Send the financial offer first, then the technical offer
 أرسل الكميات للأصناف المختارة	Send quantities for the chosen items
 أرسل المواد قبل الاستلام	Send the materials before receiving
+أرسل بالإيميل والملف مرفق	Send by e-mail with the file attached
 أرسل بالواتساب	Send on WhatsApp
 أرسل تقديرا جديدا	Send a new estimate
 أرسل رابطا آمنا ينتهي بعد مدة	Send a secure link that expires after a set time
@@ -1642,6 +1643,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنشئ دورة التقييم من	Create the appraisal cycle from
 أنشئ رابط تقييم الخدمة تلقائيا عند حل التذكرة	Create the service rating link automatically when a ticket is resolved
 أنشئ شريحة أولا	Create a segment first
+أنشئ عرضا جديدا	create a new quotation
 أنشئ فاتورة المورد من فاتورة الشقيقة أولا	Make the supplier bill from the sister's invoice first
 أنشئ فاتورة جديدة وتُرحّل في الحسابات تلقائيا	Create a new invoice and it posts to the books automatically
 أنشئ قائمة من	create a checklist from
@@ -2258,6 +2260,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُرسل المستند	Document sent
 أُرسل المستند المعدّل للمراجعة القانونية	The edited document was sent for legal review
 أُرسل اليوم من الحد اليومي	Sent today of the daily limit
+أُرسل بالإيميل إلى	Sent by e-mail to
 أُرسل بالبريد	E-mailed
 أُرسل تقييمك الذاتي	Your self-assessment was sent
 أُرسل تقييمك الذاتي ولا يُعدّل	Your self-assessment was sent and can't be edited
@@ -2299,6 +2302,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أُرسلت خمسة عروض لهذا البريد اليوم	Five quotations were sent to this address today
 أُرسلت رموز كثيرة خلال ساعة	Too many codes were sent within an hour
 أُرسلت طلبات التقييم	Review requests sent
+أُرسلت عشرة مستندات لهذا البريد اليوم	Ten documents were already sent to this address today
 أُرسلت للاعتماد	Sent for approval
 أُرسلت للمراجعين	Sent to reviewers
 أُرسلت للمورد	Sent to the supplier
@@ -2836,6 +2840,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إرسال الكشف	Send statement
 إرسال الكل من بريد المنشأة	Send all from the company mailbox
 إرسال الكميات والأسعار متوقف لهذا المتجر	Sending quantities and prices is off for this store
+إرسال المستندات	Sending documents
 إرسال بالبريد	Send by e-mail
 إرسال بالبريد من وعد	Send by email from Waad
 إرسال بضاعة	Send goods
@@ -3727,6 +3732,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إيقافها يعيد موظفيها إلى المسير الرئيسي	switching it off returns its employees to the main payroll
 إيميل	E-mail
 إيميل المالك	Owner e-mail
+إيميل المستلم	Recipient's e-mail
 ا	ا
 ا ب ج	A B C
 ابتدائي	Primary
@@ -3978,6 +3984,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 احفظ الملف بترميز	Save the file in the encoding
 احفظ الملف بصيغة	save the file as
 احفظ النص لكل العروض القادمة	Save this text for all future quotations
+احفظ النص لهذا النوع من المستندات	Save this text for this kind of document
 احفظ تقاريره أولا	Save their reports first
 احفظ رمز منشأتك	Save your company code
 احفظ على أي حال	save anyway
@@ -3987,6 +3994,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 احفظ نسخة مؤرخة من الهيكل	Save a dated copy of the structure
 احفظ نوع الدفعة لهذا المورد	Remember the payment type for this supplier
 احفظ هذه الرموز العشرة الآن	Save these ten codes now
+احفظ واختر طريقة الإرسال	Save and choose how to send
 احفظه	Keep it
 احفظه الآن	Save it now
 احفظه بصيغة	save it as
@@ -4885,6 +4893,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اسم المكان أو رقمه	Space name or number
 اسم المكتب	Firm name
 اسم المكرّم	Name of the person thanked
+اسم الملف	File name
 اسم المنتج	product name
 اسم المنشأة	Company name
 اسم المنشأة بالإنجليزية	Company name in English
@@ -5353,6 +5362,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 افتح هذا الرابط على الجهاز اللوحي عند المدخل واتركه مفتوحا	Open this link on the tablet at the entrance and leave it open
 افتح هذه النافذة وأنت داخل مقر العمل واضغط	Open this window while you are at the workplace and press
 افتح واتساب	Open WhatsApp
+افتح واتساب بالنص	Open WhatsApp with the text
 افتح ورديتك أولا	Open your shift first
 افتح ورديتك من نقطة البيع أولا	Open your shift from the POS first
 افتح وعد	Open Waad
@@ -5461,6 +5471,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب اسم المستند الآخر	Enter the name of the other document
 اكتب اسم المكتب	Enter the firm name
 اكتب اسم المكتب أو المكان	Enter the office or space name
+اكتب اسم الملف	Enter the file name
 اكتب اسم المنشأة	Enter the company's name
 اكتب اسم المنشأة كما هو للتأكيد	Type the company name exactly to confirm
 اكتب اسم المنشأة ورقمها	Enter the establishment's name and number
@@ -5741,6 +5752,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب عنوان التغيير	Enter the title of the change
 اكتب عنوان الحجز	Enter the hold's title
 اكتب عنوان الحملة	Enter the campaign title
+اكتب عنوان الرسالة	Enter the subject
 اكتب عنوان السياسة	Enter the policy title
 اكتب عنوان الطلب	Type the request title
 اكتب عنوان العقد	Enter the contract title
@@ -8479,7 +8491,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الرسالة المحذوفة أو المعدلة تبقى محفوظة في سجل المنشأة	A deleted or edited message stays kept in the company's record
 الرسالة تُرسل من جوالك أو بريدك أنت	The message is sent from your own phone or e-mail
 الرسالة غير موجودة	Message not found
+الرسالة غير موجودة أو في طريقها	The message does not exist or is on its way
 الرسالة غير موجودة أو وصلت من قبل	The message does not exist or was already delivered
+الرسالة في طريقها إلى	The message is on its way to
 الرسالة لكل الموظفين	Message to all employees
 الرسالة محذوفة	The message is deleted
 الرسالة من بريد موظف تفتح طلبا باسمه	An email from an employee's address opens a request in their name
@@ -9707,6 +9721,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الفاتورة الناتجة عن أمر شراء معتمد لا تحتاج اعتمادا جديدا ما دامت في حدود قيمته	A bill from an approved purchase order needs no new approval while within its value
 الفاتورة بانتظار الاعتماد	The bill is waiting for approval
 الفاتورة بلا ضريبة	The invoice has no tax
+الفاتورة تصدر بالعربية	An invoice is issued in Arabic
 الفاتورة تصل الشهر القادم	the invoice arrives next month
 الفاتورة غير موجودة	Invoice not found
 الفاتورة غير موجودة أو ملغاة	The invoice does not exist or is void
@@ -12520,6 +12535,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 انتهت مدة هذا الارتباط	This engagement is past its end
 انتهت مدة هذا التصريح	This permit has expired
 انتهت مدة هذا الطلب	This request has expired
+انتهت مدة هذا العرض	This quotation has expired
 انتهت مدته	Expired
 انتهت مدته في	its term ended on
 انتهت مدتها أو تأخر قسطها	Their period ended or an instalment is late
@@ -13198,6 +13214,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بعد التصدير	after exporting
 بعد التقييم الفني وفتح المظاريف المالية	After the technical evaluation and opening the financial envelopes
 بعد الحفظ افتح العقد من القائمة وارفع نسخته الممسوحة	After saving, open the contract from the list and upload its scanned copy
+بعد الحفظ تختار الإيميل أو الواتساب وتعدل نص الرسالة	After saving you choose e-mail or WhatsApp and edit the message
 بعد الحفظ تُفتح نافذة تسجيله كدفعة بلا تمديد	After saving, a window opens to record it as a payment with no extension
 بعد الحفظ حدّث المخالصة المحفوظة ليدخل التعديل فيها	After saving, update the saved settlement so that the change is included
 بعد الحفظ يظهر رمز دعوة	After saving, an invitation code appears
@@ -16928,6 +16945,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جوال العميل	Customer's mobile
 جوال العميل ناقص	The customer's mobile is missing
 جوال المالك	Owner mobile
+جوال المستلم	Recipient's mobile
 جوال الموظف	Employee mobile
 جوال الواتساب والاتصال	Mobile for WhatsApp and calls
 جواله	Their mobile
@@ -20728,6 +20746,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شؤون الموظفين	Personnel
 شؤون عمالية	Employment affairs
 شارك الملف	Share the file
+شارك الملف والنص	Share the file and the text
 شارك ملخص القضية مع المكتب	Share the case summary with the firm
 شاركنا رأيك قبل مغادرتك	Share your view before you leave
 شاشات	screens
@@ -27330,6 +27349,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم يُربط صندوق بعد	No mailbox connected yet
 لم يُرسل	Not sent
 لم يُرسل البيع للاعتماد	The sale was not sent for approval
+لم يُرسل بعد	Not sent yet
 لم يُرسل فيها شيء	nothing was sent in it
 لم يُرسل هذا التقرير لأن بريد منشأتك غير مضبوط	This report was not sent because your company mailbox is not set up
 لم يُرسل وتجاوز المدة	Not sent and past the period
@@ -31390,6 +31410,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نص الدعوة للإرسال	Invitation text to send
 نص الرسالة	Message text
 نص الرسالة المحذوفة أو المعدلة يُحفظ دائما ولا يراه أحد	The text of a deleted or edited message is always kept and no one sees it
+نص الرسالة طويل	The message is too long
 نص الضابط	Control text
 نص العرض	Quotation text
 نص العرض طويل	The quotation text is too long
@@ -32553,6 +32574,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والرد الذي يحمل رقم التذكرة في عنوانه يُضاف إليها	and a reply carrying the ticket number in its subject is added to it
 والرد الذي يذكر رقم الطلب يضاف ملاحظة عليه	and a reply that mentions the ticket number is added to it as a note
 والرد مرة واحدة	one answer only
+والرد يصل إليه	and replies come back to it
 والرصيد حسب سجلاتنا	and the balance per our records
 والرقم الضريبي	and the VAT number
 والرقم الضريبي إن كنت مسجّلا	and the VAT number if registered
@@ -33818,6 +33840,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولك تغييره أو إيقافه	and you can change it or switch it off
 ولكل إدارة موعدها	and each department at its own time
 ولكل خيار مبلغ يضاف إلى السعر	each option with an amount added to the price
+ولكل عرض رقم محفوظ لا يتغير	Every quotation has a saved number that does not change
 ولكل عرض رقم محفوظ لا يتغير بعد إرساله	Every quotation has a saved number and does not change after it is sent
 ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية	and for each of zakat and tax a differences register per financial year
 ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها	and either party may end the contract during it with no compensation and no end-of-service award for it
@@ -33994,6 +34017,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ومعه طريقة الإيقاف	with a way to stop it
 ومعه ملف حماية الأجور وملف البنك والقسائم	with its wage-protection file, bank file and payslips
 ومعها آخر قسيمة راتب	with the last payslip
+ومعها الإنجليزية إن أردت	with English beside it if you wish
 ومعها المستندات التي تحتاجها	with the documents you need
 ومعها المنشأة التي تدفع	the paying company included
 ومعها سجلات الموظفين وفواتير العملاء والموردين والمخزون والمشاريع التي تُبنى عليها	along with the employee records, customer and supplier invoices, stock and projects they are built on
@@ -34679,6 +34703,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يختفي من عند كل الموظفين	It disappears for all employees
 يخرج العرض ملف	The quotation leaves as a file
 يخرج المستخدم تلقائيا بعد المدة	users are signed out after that time
+يخرج من بريد وعد	It leaves from Waad's mailbox
 يخصم	Deducts
 يخضع العرض لاستكمال المتطلبات وتوقيع العقد	The offer is subject to completing the requirements and signing the contract
 يخطر المشتري البائع بالنقص أو العيب خلال	the buyer notifies the seller of a shortage or defect within

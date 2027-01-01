@@ -31504,6 +31504,37 @@ select t.ok(public.platform_invoice_settings()->>'inv_name_en' = 'Waad Test Co',
 select public.platform_invoice_settings_set(public.platform_invoice_settings() || '{"inv_name_en":""}') \g /dev/null
 reset role;
 -- ===== 0419 END =====
+-- ===== 0420 START: every paper by e-mail or WhatsApp =====
+select set_config('request.jwt.claim.sub', md5('non407')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_paper_send(%L)', jsonb_build_object('kind', 'doc', 'ref', :'d419', 'email', 'a@b.test', 'subject', 's', 'body', 'b', 'file', 'f')), '42501|ليست لديك', 'sending (0420): not without the right');
+select t.err('select * from public.platform_paper_mails', '42501|permission denied', 'sending (0420): the table is closed');
+reset role; select set_config('request.jwt.claim.sub', md5('mem407')::uuid::text, false) \g /dev/null
+set role authenticated;
+select public.platform_quote_send(jsonb_build_object('request', :'r408', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'via', 'ready')) as q420 \gset
+select t.ok(public.platform_quotes_of(:'r408')->0->>'status' = 'ready', 'sending (0420): a saved quotation is not sent yet');
+select t.err(format('select public.platform_paper_send(%L)', jsonb_build_object('kind', 'quote', 'ref', :'q420', 'email', 'x', 'subject', 's', 'body', 'b', 'file', 'f')), 'بريدا صحيحا', 'sending (0420): to a real address');
+select t.err(format('select public.platform_paper_send(%L)', jsonb_build_object('kind', 'quote', 'ref', :'q420', 'email', 'a@b.test', 'subject', 's', 'body', ' ', 'file', 'f')), 'نص الرسالة', 'sending (0420): with a text');
+select t.err(format('select public.platform_paper_send(%L)', jsonb_build_object('kind', 'invoice', 'ref', gen_random_uuid(), 'lang', 'en', 'email', 'a@b.test', 'subject', 's', 'body', 'b', 'file', 'f')), 'تصدر بالعربية', 'sending (0420): an invoice is never in English alone');
+select public.platform_paper_send(jsonb_build_object('kind', 'quote', 'ref', :'q420', 'email', 'Buyer@c408.test', 'subject', 'عنوان' || chr(10) || 'ثان', 'body', 'نص', 'file', 'عرض: خاص/1.pdf.pdf', 'sheet', jsonb_build_object('total', 1))) as m420 \gset
+reset role;
+select t.ok((select x->>'subject' = 'عنوان ثان' and x->>'file_name' = 'عرض خاص 1.pdf' and x->>'to_email' = 'buyer@c408.test' and x->'sheet'->>'no' = :'q420' and (x->'sheet'->>'total')::numeric = 5000 from jsonb_array_elements(public.paper_mails_due()) x where x->>'id' = :'m420'), 'sending (0420): one line of subject, a clean file name, and the server''s own copy of the paper');
+select t.ok(public.job_work_due(), 'sending (0420): the mail job is called for it');
+update public.site_requests set status = 'contacted' where id = :'r408';
+select public.paper_mail_done(:'m420', true) \g /dev/null
+select t.ok((select status = 'sent' from public.platform_quotes where no = :'q420') and (select status = 'quoted' from public.site_requests where id = :'r408') and not exists(select 1 from jsonb_array_elements(public.paper_mails_due()) x where x->>'id' = :'m420'), 'sending (0420): once it left, the quotation and the request say so');
+select t.ok(not exists(select 1 from public.platform_log l where to_jsonb(l)::text like '%"sheet"%'), 'sending (0420): the copy of the paper does not enter the log');
+select set_config('request.jwt.claim.sub', md5('sup416')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_paper_send(%L)', jsonb_build_object('kind', 'doc', 'ref', :'r417', 'email', 'a@b.test', 'subject', 's', 'body', 'b', 'file', 'f')), 'ملغى', 'sending (0420): a cancelled paper does not leave');
+select public.platform_paper_send(jsonb_build_object('kind', 'invoice', 'ref', :'pay417', 'lang', 'both', 'email', 'a@b.test', 'subject', 's', 'body', 'b', 'file', 'f')) as n420 \gset
+select t.ok(public.platform_paper_log('invoice', :'pay417')->0->>'status' = 'queued', 'sending (0420): an invoice goes the same way, and its window shows to whom');
+select public.platform_quote_send(jsonb_build_object('company_name', 'شركة 420', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'via', 'ready')) as q420b \gset
+select public.platform_quote_handed(:'q420b') \g /dev/null
+select t.ok((select x->>'status' = 'shared' from jsonb_array_elements(public.platform_quotes_of()) x where x->>'no' = :'q420b'), 'sending (0420): by WhatsApp it is marked as handed over');
+reset role;
+update public.platform_paper_mails set status = 'failed' where status = 'queued'; update public.platform_quotes set status = 'failed' where status = 'queued';
+-- ===== 0420 END =====
 
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null

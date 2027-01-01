@@ -517,19 +517,32 @@ def quote_contact():
     c = json.loads(psql("select coalesce((select value from public.site_content where key = 'contact'), '{}'::jsonb)") or '{}'); p = str(c.get('phone') or '')
     st = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'config', 'site.json'), encoding='utf-8')); p = p if re.match(r'^9665\d{8}$', p) else str(st.get('contact_phone') or '')
     return {'phone': '+966 %s %s %s' % (p[3:5], p[5:8], p[8:]) if re.match(r'^9665\d{8}$', p) else '', 'email': c.get('email') or st.get('contact_email') or ''}
-def quote_pdf(q):
-    """0416: drawn by app/src/quote_doc.js, the very file the admin site previews it with: what the owner saw is what the customer gets."""
+def paper_logo():   # the wide logo for white paper, as on the admin site
+    import base64; return 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'site', 'img', 'logo-l.webp'), 'rb').read()).decode()
+PAPER_JS = ('words.js', 'quote_doc.js', 'waad_docs.js', 'qr.js', 'waad_inv.js')
+def paper_pdf(kind, d, lang=None):
+    """0416, 0420: drawn by the very files the admin site shows the paper with (app/src), so what was seen is what the customer gets."""
     if not pdf_ready(): return None
     from playwright.sync_api import sync_playwright
     try:
-        js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'src', 'quote_doc.js'), encoding='utf-8').read()
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'src'); rd = lambda f: open(os.path.join(src, f), encoding='utf-8').read()
+        js = ("const esc = s => String(s == null ? '' : s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c])), uN = s => s, LANG = 'ar', LOGO_L = window.__logo,"
+              " money = v => '\\u2066\\u20C1\\u00A0' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\\u2069';\n") + '\n'.join(rd(f) for f in PAPER_JS)
+        ct = quote_contact(); site = re.sub(r'^https?://|/$', '', SC['site_url'])
+        for a, b in (('__WAAD_SITE_HOSTPATH__', site), ('__WAAD_PHONE_INTL__', ct['phone']), ('__WAAD_EMAIL__', ct['email'])): js = js.replace(a, b)
+        d = dict(d, contact=ct); land = kind == 'doc' and d.get('kind') == 'thanks'
+        if kind == 'quote': d['logo'] = paper_logo()
+        if kind == 'doc' and lang: d['lang'] = lang
+        call = {'quote': 'quoteDoc(d)', 'doc': 'waadDoc(d, LOGO_L, d.contact)'}.get(kind, 'waadInvoiceNode(d, d.contact, lang).outerHTML')
         with sync_playwright() as p:
             b = p.chromium.launch(); pg = b.new_page(); pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('https://fonts.googleapis.com/', 'https://fonts.gstatic.com/')) else r.abort())
-            pg.set_content('<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:12mm}body{margin:0}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><body></body>', timeout=20000)
-            pg.evaluate('([js, q]) => { document.body.innerHTML = (0, eval)(js + "\\nquoteDoc")(q); return Promise.all([...document.images].map(i => i.decode().catch(() => 0)).concat(Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 6000))]))).then(() => 0); }', [js, dict(q, logo=_logo(), contact=quote_contact())])
-            d = pg.pdf(format='A4', print_background=True, prefer_css_page_size=True); b.close(); return d
+            pg.set_content('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><style>@font-face{font-family:WaadSAR;src:url(%s)}@page{size:A4%s;margin:%s}body{margin:0;color:#111;font:15px/1.7 WaadSAR,"IBM Plex Sans Arabic","Noto Sans Arabic",Arial,sans-serif}*{box-sizing:border-box}.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}table{width:100%%;border-collapse:collapse}.small{font-size:12.5px}.winv{min-height:262mm}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><body></body></html>'
+                           % (_sar_font(), ' landscape' if land else '', '12mm'), timeout=20000)
+            pg.evaluate('([js, d, lang, logo]) => { window.__logo = logo; document.body.innerHTML = new Function("d", "lang", js + "\\nreturn ' + call + ';")(d, lang); return Promise.all([...document.images].map(i => i.decode().catch(() => 0)).concat(Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 6000))]))).then(() => 0); }', [js, d, lang, paper_logo()])
+            out = pg.pdf(print_background=True, prefer_css_page_size=True); b.close(); return out
     except Exception as e:
-        print('::warning::quotation PDF not made:', type(e).__name__); return None
+        print('::warning::paper PDF not made:', type(e).__name__); return None
+def quote_pdf(q): return paper_pdf('quote', q)
 def quotes():
     rows = json.loads(psql("select public.quotes_due()") or '[]'); n = 0
     for q in rows:
@@ -542,6 +555,17 @@ def quotes():
             ok = bool(mail(q['to_email'], ('Quotation %s from Waad' if en else 'عرض سعر من وعد رقم %s') % q['no'], body, html, files=[('%s.pdf' % q['no'], f)]))
         psql("select public.quote_done('%s', %s)" % (q['id'], 'true' if ok else 'false')); n += ok
     if rows: print('quotations: sent %d of %d' % (n, len(rows)))
+
+def papers():
+    """0420: quotations, invoices, vouchers, certificates and agreement covers, each with the text and the file name its sender chose."""
+    rows = json.loads(psql("select public.paper_mails_due()") or '[]'); n = 0
+    for r in rows:
+        f = paper_pdf(r['kind'], r['sheet'], r['lang']); ok = False
+        if f:
+            body, html = letter(r['subject'], [('html', ('<span dir="ltr" style="display:block;text-align:left">%s</span>' if r['lang'] == 'en' else '%s') % hesc(x.strip()).replace('\n', '<br>')) for x in re.split(r'\n\s*\n', r['body']) if x.strip()], tone='info')
+            ok = bool(mail(r['to_email'], r['subject'], r['body'], html, files=[(r['file_name'], f)]))
+        psql("select public.paper_mail_done('%s', %s)" % (r['id'], 'true' if ok else 'false')); n += ok
+    if rows: print('papers: sent %d of %d' % (n, len(rows)))
 
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
@@ -1893,7 +1917,7 @@ def run_part(f):
 
 run_part(team)
 if not TEST:
-    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, team_site_requests, quotes, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
+    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, team_site_requests, quotes, papers, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
         run_part(part)
 if FAILED:   # the rest has run: now the run says it, by the names of the parts only (the log is public)
     print('::error::parts that failed: %d (%s)' % (len(FAILED), ', '.join(FAILED))); sys.exit(1)

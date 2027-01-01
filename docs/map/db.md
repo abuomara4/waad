@@ -219,6 +219,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0408_admin_quotes.sql**: platform_quotes
 - **0416_ready_quotes.sql**: platform_offer
 - **0417_waad_docs.sql**: platform_docs
+- **0420_paper_mails.sql**: platform_paper_mails
 
 ## Functions
 
@@ -578,3 +579,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0417_waad_docs.sql**: platform_doc_get, platform_doc_save, platform_doc_void, platform_docs_list
 - **0418_quote_month.sql**: platform_quote_price
 - **0419_paper_language.sql**: platform_invoice_settings
+- **0420_paper_mails.sql**: paper_mail_done, paper_mails_due, paper_need, platform_paper_log, platform_paper_retry, platform_paper_send, platform_quote_handed
