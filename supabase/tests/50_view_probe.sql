@@ -187,7 +187,7 @@ select t.ok(x.l is null, 'view only (0384): nor a key somebody outside could use
 -- sales, purchasing, stock and projects: the staff by name only where a document names them
 select t.ok(x.l is null, 'view only (0384): no staff list without HR or finance', x.l) from (select string_agg(distinct fn, ' ') l from vb.out where who = 'vs' and rec is null and got ~ 'زاهر|زميل'
   -- by their numbers, of the documents he reads (requesters, sales, visits, hours, support, projects), or a colleague the call itself named
-  and fn <> all('{staff_names,asker_names,rep_list,field_board,timesheets_pending,cs_people,project_people,chat_group_new}'::text[])) x;
+  and fn <> all('{staff_names,asker_names,rep_list,pr_reps,field_board,timesheets_pending,cs_people,project_people,chat_group_new}'::text[])) x;
 select t.ok((select count(distinct fn) > 500 from vb.out where who like 'v%' and got not like 'E:%'), 'view only (0384): and most of what reads does answer him', (select count(distinct fn)::text from vb.out where who like 'v%' and got not like 'E:%'));
 -- only a SECURITY INVOKER function would stand between him and a table without the note of the guard: these two are known to it
 select t.ok(x.l is null, 'view only (0384): no other function writes with the caller''s own rights', x.l) from (select string_agg(p.proname, ' ') l from pg_proc p where p.pronamespace = 'public'::regnamespace and not p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
