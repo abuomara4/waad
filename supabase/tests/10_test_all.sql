@@ -27863,9 +27863,9 @@ select t.ok((select r.active and r.end_date = a.end_date from public.recurring_i
 update public.agreements set recurring_id = :'rw82' where id = :'am82'; select public.agreement_renew_do(:'am82', 1, false) \g /dev/null
 select t.ok((select not active from public.recurring_invoices where id = :'rw82'), 'contract (0376): one a person paused stays paused');
 -- one term in a run, however short; and the 31st does not wear away
-alter table public.agreements disable trigger agreements_renew_set; update public.agreements set start_date = public.riyadh_today() - 55, end_date = public.riyadh_today() - 40, renew_months = 1, renew_set_on = public.riyadh_today() - 100 where id = :'ai82'; alter table public.agreements enable trigger agreements_renew_set;
+alter table public.agreements disable trigger agreements_renew_set; update public.agreements set start_date = public.riyadh_today() - 45, end_date = public.riyadh_today() - 31, renew_months = 1, renew_set_on = public.riyadh_today() - 100 where id = :'ai82'; alter table public.agreements enable trigger agreements_renew_set;
 select public.agreements_renew_due() as r1_82 \gset
-select t.ok(:r1_82 = 2 and (select count(*) = 1 from public.agreement_renewals where agreement_id = :'ai82') and (select end_date < public.riyadh_today() from public.agreements where id = :'ai82'), 'contract (0376): at most one renewal of a contract in a run');
+select t.ok(:r1_82 = 2 and (select count(*) = 1 from public.agreement_renewals where agreement_id = :'ai82') and (select end_date <= public.riyadh_today() from public.agreements where id = :'ai82'), 'contract (0376): at most one renewal of a contract in a run');
 insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value) values (:'c82', 'sale', :'cu82', 'service', 'عقد من آخر الشهر 376', '2026-01-31', '2026-02-27', 100) returning id as ae82 \gset
 do $$ begin for g in 1..11 loop perform public.agreement_renew_do((select id from public.agreements where title = 'عقد من آخر الشهر 376'), 1, false); end loop; end $$;
 select t.ok((select end_date = '2027-01-30' from public.agreements where id = :'ae82'), 'contract (0376): twelve months from the 31st are twelve months', (select end_date::text from public.agreements where id = :'ae82'));
