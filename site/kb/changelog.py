@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('1 يناير 2027', '1 January 2027', [
+  ('سندات القبض والصرف: تصفية بالنوع والتاريخ مع المجموع والتصدير والطباعة، وطلب الإجازة وإضافة حدث من التقويم مباشرة',
+   'Receipt and payment vouchers: filter by kind and date with totals, export and print; ask for leave and add an event straight from the calendar'),
   ('النماذج المطبوعة (0410): كل قسم يرى سجل نماذجه فقط، ومن طبع نموذجا يراه دائما',
    'Printed forms (0410): each department sees the record of its own forms only, and whoever printed a form always sees it'),
   ('أرقام واحدة بين الشاشات (0412): النقد يشمل كل حسابات البنوك والصناديق والعهد، ودوران المخزون بطريقة واحدة، والفاتورة المتكررة لا تصدر بلا سعر',
