@@ -5582,7 +5582,10 @@ select public.expat_settings(:'cid', '{"iqama":650,"work_permit":9700}', false);
 insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'cid', :'e_x', 'iqama', '2123456789', current_date + 20);
 select t.ok((public.expat_overview(:'cid')->>'total')::int >= 1 and jsonb_array_length(public.expat_overview(:'cid')->'docs') >= 1 and jsonb_array_length(public.expat_overview(:'cid')->'mismatch') >= 1,
   'expats: the overview counts non-Saudis, the iqama expiring in 20 days and an occupation that differs from the job title');
+-- on his own sponsorship only: the test counted on another employee whose end date was the last day of 2026, and failed on the first of January
+select public.expat_set(:'e_x', '{"sponsorship":"company"}');
 select t.ok((public.expat_overview(:'cid')->'renewals'->>'total')::numeric >= 650, 'expats: renewals in the next 12 months at the company''s own costs');
+select public.expat_set(:'e_x', '{"sponsorship":"other","sponsor_name":"مؤسسة سابقة"}');
 select public.transfer_save(:'cid', null, jsonb_build_object('employee', :'e_x', 'direction', 'in', 'other', 'مؤسسة سابقة', 'steps', '[{"t":"موافقة الموظف","done":true},{"t":"اكتمال النقل","done":false}]'::jsonb)) as trf1 \gset
 select t.err($$select public.transfer_save('$$ || :'cid' || $$', '$$ || :'trf1' || $$', jsonb_build_object('employee', '$$ || :'e_x' || $$', 'status', 'done', 'steps', '[{"t":"x","done":false}]'::jsonb))$$, 'أكمل', 'expats: a transfer closes only when every step is done');
 reset role;
