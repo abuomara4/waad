@@ -44,7 +44,7 @@ PV.renewals = async page => {
   const due90 = all.filter(r => (r.days != null && r.days >= 0 && r.days <= 90 && r.status === 'active') || ['grace', 'readonly', 'closed'].includes(r.phase)).sort((a, b) => a.score - b.score);
   const onb = all.filter(r => r.onboarding_due), rows = all;
   const acts = r => `<a href="#/company/${esc(r.id)}" class="btn sm">${esc(tr('المنشأة'))}</a>${pcan('subs') ? ` <button type="button" class="btn sm" data-rt="${esc(r.id)}" data-k="${r.review_due ? 'review' : r.onboarding_due ? 'onboarding' : 'renewal'}">${esc(tr('سجّل مكالمة'))}</button>` : ''} <button type="button" class="btn sm" data-rl="${esc(r.id)}">${esc(tr('السجل'))}</button>`;
-  const cols = [{ t: 'المنشأة', h: r => `<b>${esc(uN(r.name))}</b><div class="small muted">${esc(r.plan || '')} · <span class="badge ${(RA_PHASE[r.phase] || [])[1] || ''}">${esc(tr((RA_PHASE[r.phase] || [r.phase])[0]))}</span>${r.yearly ? ' · ' + esc(tr('سنوي')) : ''}</div>` },
+  const cols = [{ t: 'المنشأة', h: r => `<b>${esc(uN(r.name))}</b><div class="small muted">${esc(r.plan === 'trial' ? tr('تجربة') : r.plan || '')} · <span class="badge ${(RA_PHASE[r.phase] || [])[1] || ''}">${esc(tr((RA_PHASE[r.phase] || [r.phase])[0]))}</span>${r.yearly ? ' · ' + esc(tr('سنوي')) : ''}</div>` },
     { t: 'الصحة', h: r => raScore(r.score) + (r.drop ? ` <span class="badge bad">${esc(tr('هبوط'))} <span class="num">${r.prev_score}→${r.score}</span></span>` : '') },
     { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${r.days <= 14 ? 'bad' : ''}">${r.days}</span><div class="small muted num">${esc(r.ends)}</div>` : '—' },
     { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
