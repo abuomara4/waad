@@ -132,7 +132,7 @@ async function instAdminCard(box, id) {
     el.innerHTML = `<h2>${esc(tr('أقساط متأخرة'))} <span class="badge${rows.length ? ' bad' : ''} num">${rows.length}</span></h2>
       ${rows.length ? `<p class="muted small" style="margin-top:0">${esc(tr('اشتراكات سنوية بأقساط شهرية لم يُدفع قسطها. بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد.'))}</p>`
         + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` },
-          { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
+          { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false, cards: true })
         : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
     g.appendChild(el);
     // 0351: companies that grew above the headcount their price was set for

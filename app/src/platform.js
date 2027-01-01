@@ -199,7 +199,7 @@ PV.companies = async page => {
       { t: 'يستخدم', h: c => { const u = c.usage || {}; return `${esc(tr('الموظفون'))}: <span class="num">${u.employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span><div class="small muted">${(u.modules || []).map(m => esc(tr(MODULES[m] || m))).join('، ') || '—'}</div>`; } },
       { t: 'الحالة', h: c => { const [t, k] = subState(c), ct = kOf.get(c.company_id); return `<span class="badge ${k}">${esc(tr(t))}</span>` + (ct ? `<div class="small muted">${esc(tr('العقد'))} <span class="num" dir="auto">${esc(ct.contract_no)}</span>${ct.ends_on ? ' · <span class="num">' + esc(ct.ends_on) + '</span>' : ''}</div>` : ` <span class="badge warn">${esc(tr('لا يوجد عقد مسجل'))}</span>`); } },
       { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} ${esc(arCount(n, 'يوم'))}</div>` : '') : '—'; } },
-      { t: 'آخر دخول', h: c => (c.last_sign_in ? `<span class="num">${esc(saT(c.last_sign_in).slice(0, 10))}</span>` : '—') + `<div class="small muted">${esc(tr('المستخدمون'))} <span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span></div>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
+      { t: 'آخر دخول', h: c => (c.last_sign_in ? `<span class="num">${esc(saT(c.last_sign_in).slice(0, 10))}</span>` : '—') + `<div class="small muted">${esc(tr('المستخدمون'))} <span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span></div>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', cards: true, onRow: true })}${capNote(found.length, 'pall')}
     <div class="card" style="margin-top:16px"><h2>${esc(tr('إعدادات المنشآت الجديدة'))}</h2>
       <form id="psf" class="fg">${field('الأقسام المفتوحة عند التسجيل', modChecks(st.default_modules), 'wide')}
       ${field('مدة التجربة بالأيام', inp('days', st.default_trial_days || 14, 'type="number" min="1" max="365" required'))}
@@ -411,7 +411,7 @@ PV.activity = async page => {
       { t: 'آخر دخول', h: r => r.last_in ? `<span class="num">${esc(r.last_in)}</span>` : '—' }, { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
       { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'سجلات آخر 30 يوما', r: 1, h: r => `<span class="num">${r.records30}</span>` },
       { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${days(r.ends) <= 7 ? 'bad' : ''}">${days(r.ends)}</span>` : '—' },
-      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}</div>`;
+      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت', cards: true })}</div>`;
 };
 PV.system = async page => {
   const rows = (await db.rpc('platform_companies')).filter(c => !c.sandbox_of), t0 = today();
@@ -767,7 +767,7 @@ PV.home = async page => {
   const kEnd = pcEnding(pk, rows);   // 0300: paper contracts ending within 30 days
   const sum = (a, k) => a.reduce((x, r) => x + (+r[k] || 0), 0);
   const list = (title, sub, items, cols) => `<div class="card"><h2>${esc(tr(title))} <span class="badge${items.length ? ' info' : ''} num">${items.length}</span></h2>
-    ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   // an empty list is one quiet line
+    ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true, cards: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   // an empty list is one quiet line
   const nameCol = { t: 'المنشأة', h: c => esc(uN(c.name)) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` };
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
@@ -1067,11 +1067,11 @@ PV.billing = async page => {
     <div class="card" id="cplans" style="margin-bottom:14px"><h2>${esc(tr('الباقات والأسعار'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('اضغط أي باقة لتعديل اسمها أو سعرها أو مدتها أو أقسامها أو حد الموظفين.'))}</p>
       ${tbl([{ t: 'الباقة', h: p => `<b>${esc(uN(p.name))}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => n0(p.price) ? money0(p.price) : esc(tr('بعرض سعر')) },
         { t: 'المدة', h: p => n0(p.price) ? `${esc(arCount(p.period_days, 'يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
-        { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
+        { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', cards: true, onRow: true })}</div>
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
-        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', onRow: true })}</div>`;
+        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', cards: true, onRow: true })}</div>`;
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
@@ -1220,7 +1220,7 @@ PV.requests = async page => {
       ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
-    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
   $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
   bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
 };
@@ -1281,7 +1281,7 @@ PV.support = async page => {
     ${tbl([{ t: 'الطلب', h: r => `${r.kind === 'sales' ? `<span class="badge wait">${esc(tr('مبيعات'))}</span> ` : ''}<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind] || r.kind))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
       { t: 'المنشأة', h: r => esc(r.company) + `<div class="small muted" dir="ltr">${esc(r.author || '')}</div>` },
       { t: 'الحالة', h: r => `<span class="badge ${TK_ST[r.status][1]}">${esc(tr(TK_ST[r.status][0]))}</span>` },
-      { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+      { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
   $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); LS.set('waad.tks', ''); platformView(); });
   $('[data-tks]', page).onclick = e => { e.preventDefault(); LS.set('waad.tks', sk ? '' : 'sales'); platformView(); };
   bindRows(page, rows, ticketForm);
