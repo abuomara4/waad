@@ -70,7 +70,7 @@ return asCard({ text: c ? aF("عدد الطلبات بانتظار اعتماد�
 
 const dd = await asData(q, n); if (dd) return dd;
 
-if ((isHR() || has('finance')) && /(غادر|طلع من|طلعو|مشي من|ترك العمل|تركو العمل|انتهت خدمت|استقالو|leavers|(employees|staff|people|many) left|resigned)/.test(n) && /(كم|عدد|how many)/.test(n)) {
+if ((isHR() || has('finance')) && /(غادر|طلع من|طلعو|مشي من|ترك العمل|تركو العمل|انتهت خدمت|استقالو|استقال (هالسنه|هالشهر|هذه السنه|هذا الشهر)|leavers|(employees|staff|people|many) left|resigned)/.test(n) && /(كم|عدد|how many)/.test(n)) {
 const yr = /(السنه|العام|سنه|year)/.test(n), r = await hrRef(today().slice(0, yr ? 4 : 7) + (yr ? '-01-01' : '-01'), today());
 if (r) return asCard({ text: yr ? aF('غادر هذه السنة: {0}، والتحق: {1}.', 'Left this year: {0}; joined: {1}.', r.leavers, r.joiners) : aF('غادر هذا الشهر: {0}، والتحق: {1}.', 'Left this month: {0}; joined: {1}.', r.leavers, r.joiners), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
 }
@@ -244,7 +244,7 @@ return asCard({ text: aF("ضريبة القيمة المضافة من {0} حتى
 
 
 
-const mk = /(مبيعات|المبيعات|بعنا|sales)/.test(n) ? 'sales' : /(مشتريات|المشتريات|اشترينا|purchases?)/.test(n) ? 'purch' : /(تحصيل|التحصيل|حصلنا|المقبوضات|collections?|collected)/.test(n) ? 'coll'
+const mk = /(مبيعات|المبيعات|بعنا|sales|did we sell|we sold)/.test(n) ? 'sales' : /(مشتريات|المشتريات|اشترينا|purchases?)/.test(n) ? 'purch' : /(تحصيل|التحصيل|حصلنا|المقبوضات|collections?|collected)/.test(n) ? 'coll'
 : /(مصروفات|المصروفات|مصاريف|المصاريف|صرفنا|expenses?)/.test(n) ? 'exp' : /(صافي الربح|صافي ربح|الارباح|الربح|ربحنا|خسرنا|ارباح|خسار|net profit|profit|loss)/.test(n) && !/(هامش|نسبه|حاسب|كيف|margin|how (to|do i|is|can))/.test(n) ? 'profit' : null;
 if (mk && (mk === 'profit' || /(كم|اجمالي|مجموع|قارن|مقارنه|مقابل|الشهر|اليوم|السنه|الربع|الاسبوع|total|how much|compare|vs|month|today|year|quarter|week)/.test(n)) && !/(ضريب|vat|ماده|كيف|how to)/.test(n)) {
 if ((mk === 'sales' && !can('sales')) || (mk === 'purch' && !can('purch')) || (mk === 'coll' && !(can('sales') || can('reports'))) || (['exp', 'profit'].includes(mk) && !can('reports'))) return asNo();
@@ -353,7 +353,7 @@ const sc = asScreen(h), nv = navItems().find(i => i.h === h) || navItems().find(
 const title = sc ? sc.t : nv ? [nv.t, tr(nv.t)] : hp ? hp[1].t : null; if (!title) return null;
 const c = { title, acts, go: h, goLabel: aW('افتح الصفحة', 'Open the page'), rel: rel || [] };
 if (hp && hp[0] === h) return asCard(Object.assign(c, { steps: hp[1].s, sub: acts.length ? aW('ابدأ مباشرة:', 'Start right away:') : '' }));
-const first = acts.find(x => x.m), press = first && AS_HOW.test(AE.norm(q)) ? aF('افتح «{0}» من القائمة، ثم اضغط «{1}» وأكمل البيانات واحفظ.', 'Open «{0}» from the menu, press «{1}», fill it in and save.', new String(aT(title)), new String(first.label.replace(/^\+ /, ''))) : '';
+const first = acts.find(x => x.m && !/^(إلغاء|حذف|إغلاق|رفض|Cancel|Delete|Close|Reject)/.test(String(x.label))), press = first && AS_HOW.test(AE.norm(q)) ? aF('افتح «{0}» من القائمة، ثم اضغط «{1}» وأكمل البيانات واحفظ.', 'Open «{0}» from the menu, press «{1}», fill it in and save.', new String(aT(title)), new String(first.label.replace(/^\+ /, ''))) : '';
 return asCard(Object.assign(c, { text: [aT((sc || { d: ['', ''] }).d), press].filter(Boolean).join(' ') || aF('تجدها في القائمة باسم «{0}».', 'You will find it in the menu as «{0}».', new String(aT(title))), sub: acts.length ? aW('تقدر تنفذ من هنا مباشرة:', 'You can do it from here:') : '' }));
 }
 function asRoute(q) {
@@ -502,7 +502,7 @@ return (a ? null : asSearch(q0)) || out();
 async function asAnswer1(q0) {
 const oc = asOtherCo(q0); if (oc) return oc;
 const ix = asIndex(), docs = ix.docs, E = asE(), C = AS.ctx || (AS.ctx = {});
-const ld = typeof AKM !== 'undefined' && !AE.sumKind(AE.norm(q0), AE.slots(q0)) && AE.lead(AKM, AE.norm(q0)); if (ld) { const c = await asTopic(ld); if (c) { c.turn = true; return c; } }
+const ld = typeof AKM !== 'undefined' && !AE.sumKind(AE.norm(q0), AE.slots(q0)) && AE.lead(AKM, AE.norm(q0)); if (ld && AE.say(AKM.q[ld] || '') === q0) {   } else if (/^ask:/.test(ld)) { const o = ld.slice(4).split(',').filter(asTitle); if (o.length > 1) return asCard({ ask: 'which', text: aW('تقصد أي واحد؟', 'Which one do you mean?'), opts: o.map(t => ({ t: asTitle(t), id: t })) }); } else if (ld) { const c = await asTopic(ld); if (c) { c.turn = true; return c; } }
 
 const own = /[a-z]/i.test(q0) && !/[^\x00-\x7f]/.test(q0) && (AE.fact(docs, q0) || AE.sumKind(AE.norm(q0), AE.slots(q0)) || AE.lawFind(docs, q0));
 const br = own ? '' : asBridge(q0), own1 = !br && !/(اعطيه|اعطيها|(^| )لها?)( |$)/.test(AE.norm(q0)) && AE.norm(q0).split(' ').length >= 5 && !AE.fact(docs, q0) && asRoute(q0), f = br ? { q: br } : own1 ? { q: q0 } : AE.follow(docs, q0, C, E), q = f.q, n = AE.norm(q), keep = o => { AS.ctx = Object.assign({ q, n, slots: {} }, o); };
