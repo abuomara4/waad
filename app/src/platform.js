@@ -1146,34 +1146,94 @@ const SR_KIND = { demo: 'عرض توضيحي', trial: 'تجربة', quote: 'عر
   SR_ST = { new: ['جديد', 'wait'], contacted: ['تم التواصل', 'info'], demo: ['موعد عرض', 'info'], quoted: ['أُرسل عرض السعر', 'info'], won: ['صار عميلا', 'ok'], lost: ['لم يكتمل', ''] },
   SR_NEED = { hr: 'الموارد البشرية والرواتب', finance: 'المالية والمحاسبة', sales: 'المبيعات', stock: 'المشتريات والمخزون', projects: 'المشاريع', governance: 'الحوكمة ومجلس الإدارة', group: 'مجموعة شركات' },
   SR_LOST = { price: 'السعر', missing: 'تنقصه ميزة يحتاجها', competitor: 'اختار نظاما آخر', timing: 'الوقت غير مناسب', no_reply: 'لم يرد', not_fit: 'لا يناسب نشاطه', other: 'سبب آخر' };
-const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'] };
+const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'], shared: ['سُلّم ملفا', 'ok'] };
 const qtCan = () => pcan('support') || pcan('billing');
-async function quoteForm(x) {   // x: { request | company, name, company_name, email, employees, lang }
-  const plans = (await db.rpc('platform_plans_list')).filter(p => p.active && !p.legacy && +p.price > 0), sup = !!(S.pme && S.pme.super); let q = null, seq = 0;
-  const d = modal(tr('إرسال عرض السعر') + ': ' + uN(x.company_name), `<div class="fg">
-      ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, planLabel(p), '')).join('')}</select>`)}
+// the signature or the stamp from a photo or a scan: made smaller, and the paper behind the ink taken out
+async function signImg(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error(tr('تعذّر قراءة الصورة'))); im.src = url; });
+    const k = Math.min(1, 640 / (im.naturalWidth || 640), 360 / (im.naturalHeight || 360)), w = Math.max(1, Math.round((im.naturalWidth || 640) * k)), h = Math.max(1, Math.round((im.naturalHeight || 360) * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h), a = px.data, at = (x, y) => (y * w + x) * 4, cs = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)], low = o => Math.min(a[o], a[o + 1], a[o + 2]);
+    if (cs.every(o => a[o + 3] > 250)) { const pb = Math.min(...cs.map(low));   // a picture already without a background stays as it is
+      if (pb > 120) for (let o = 0; o < a.length; o += 4) a[o + 3] = Math.round(255 * Math.max(0, Math.min(1, (pb - 12 - low(o)) / 50))); }
+    g.putImageData(px, 0, 0); const d = c.toDataURL('image/png'); if (d.length > 400000) throw new Error(tr('الصورة غير صالحة أو كبيرة: ارفع صورة PNG أو JPG')); return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+// 0416: the ready quotation: a written letter; the company, the plan, the price and the text are edited beside the sheet itself
+async function quoteForm(x) {   // x: { request | company, name, company_name, email, phone, employees, lang }
+  const [pl, of] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get')]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
+  const area = (n, l, r) => field(l, `<textarea name="${n}" rows="${r}" maxlength="3000"></textarea>`, 'wide');
+  const d = modal(tr('عرض سعر') + (x.company_name ? ': ' + uN(x.company_name) : ''), `<div class="qed"><div>
+    <div class="fg">${field('اسم المنشأة', inp('company_name', uN(x.company_name || ''), 'maxlength="200" required'), 'wide')}
+      ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, +p.price > 0 ? planLabel(p) : uN(p.name) + ' · ' + tr('بعرض سعر'), '')).join('')}</select>`)}
       ${field('عدد الموظفين', inp('employees', x.employees || '', 'type="number" min="1" max="100000" required'))}
       ${field('الدفع', `<select name="bill">${opt('y', tr('مرة واحدة للسنة (10 أشهر)'), 'y')}${opt('m', tr('قسط شهري من الاشتراك السنوي'), 'y')}</select>`)}
+      ${sup ? field('سعر السنة (ريال)', inp('year', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
       ${field('ينتهي العرض في', `<input type="date" name="expires" value="${dayAgo(-30)}" min="${dayAgo(-1)}" max="${dayAgo(-180)}">`)}
-      ${sup ? field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"')) : ''}
-      ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr" required'))}
-      ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}</div>
-    <div class="card" id="qtp" style="margin-top:12px;padding:12px 14px" aria-live="polite"></div>
-    <p class="muted small">${esc(tr('يخرج العرض ملف PDF برقم وتاريخ انتهاء من بريد وعد، وتتغير حالة الطلب وحدها بعد خروج الرسالة.'))}</p>`, { wide: true, ok: 'إرسال العرض', onOk: async f => {
-      const no = await db.rpc('platform_quote_send', { p: { request: x.request || null, company: x.company || null, plan: f.plan, employees: f.employees, bill: f.bill, discount: f.discount || 0, reason: f.reason || null, expires: f.expires, name: f.name, email: f.email, lang: f.lang } });
-      toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
-  const v = k => (d.querySelector(`[name=${k}]`) || {}).value, show = async () => { const box = d.querySelector('#qtp'), n = ++seq;
-    if (!v('plan') || !+v('employees')) { box.textContent = tr('اكتب عدد الموظفين ليظهر السعر'); return; }
-    try { q = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0 }); } catch (e) { if (n === seq) box.textContent = tr(e.message); return; }
-    if (n !== seq) return; const l = (t, h) => `<div class="row" style="justify-content:space-between"><span>${esc(tr(t))}</span><span>${h}</span></div>`;
-    box.innerHTML = `<b>${esc(tr('معاينة العرض'))}</b>` + l('السعر الشهري', money0(q.month)) + l('سعر السنة', money0(q.year)) + (+q.discount ? l('الخصم', money0(q.discount)) : '') + (+q.rate ? l('منها ضريبة القيمة المضافة', money0(q.total - q.total / (1 + q.rate / 100))) : '') + l('الإجمالي للسنة', `<b>${money0(q.total)}</b>`); };
-  ['plan', 'employees', 'bill', 'discount'].forEach(k => { const el = d.querySelector(`[name=${k}]`); if (el) el.oninput = show; }); show();
+      ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}
+      ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr"'))}${field('جوال العميل (واتساب)', inp('phone', x.phone || '', 'type="tel" dir="ltr" maxlength="20"'))}</div>
+    <details style="margin-top:12px"><summary>${esc(tr('نص العرض'))}</summary><div class="fg" style="margin-top:8px">${area('intro', 'المقدمة', 4)}${area('items', 'ما يشمله العرض (بند في كل سطر)', 6)}${area('terms', 'الشروط (شرط في كل سطر)', 4)}${area('closing', 'الخاتمة', 2)}</div>
+      <p class="muted small">${esc(tr('يأخذ {المنشأة} في النص اسم المنشأة المكتوب أعلاه.'))}</p>${sup ? `<button type="button" class="btn sm" id="qdef">${esc(tr('احفظ النص لكل العروض القادمة'))}</button>` : ''}</details>
+    ${sup ? `<details style="margin-top:12px"${signed() ? '' : ' open'}><summary>${esc(tr('الختم والتوقيع'))}</summary><div class="fg" style="margin-top:8px">
+      ${field('صورة التوقيع', '<input type="file" id="qsg" accept="image/png,image/jpeg,image/webp">')}${field('صورة الختم', '<input type="file" id="qst" accept="image/png,image/jpeg,image/webp">')}
+      ${field('اسم الموقّع', inp('sign_name', sg.name || '', 'maxlength="120"'))}${field('صفته', inp('sign_title', sg.title || '', 'maxlength="120"'))}</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="qsx" hidden>${esc(tr('إزالة الختم والتوقيع'))}</button></div>
+      <p class="muted small">${esc(tr('ترفعها مرة واحدة وتبقى محفوظة لك. صوّر التوقيع أو الختم على ورقة بيضاء، ويزيل وعد الخلفية.'))}</p></details>
+      <label class="row" style="margin-top:10px"><input type="checkbox" name="signed"${signed() ? ' checked' : ''}> <span>${esc(tr('ضع الختم والتوقيع على هذا العرض'))}</span></label>` : ''}
+    <p class="muted small">${esc(tr('«أرسله بالإيميل» يخرج العرض ملف PDF من بريد وعد. ولكل عرض رقم محفوظ لا يتغير بعد إرساله.'))}</p></div>
+    <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'أرسله بالإيميل', onOk: async () => {
+      const no = await send('mail'); toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
+  const el = k => d.querySelector(`[name=${k}]`), v = k => { const e = el(k); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, TX = ['intro', 'items', 'terms', 'closing'], mods = () => (plans.find(p => p.id === v('plan')) || {}).modules || [];
+  const body = () => Object.fromEntries(TX.map(k => [k, v(k)]));
+  // the wording follows the plan and the language until it is edited by hand
+  const words = () => { const t = Object.assign(quoteText(v('lang'), mods()), (of.txt || {})[v('lang')] || {}); TX.forEach(k => { if (!own[k]) el(k).value = t[k]; }); };
+  const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: v('bill'), year: v('year') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
+  const keepName = () => sup && (v('sign_name') !== (sg.name || '') || v('sign_title') !== (sg.title || '')) ? db.rpc('platform_offer_set', { p: { name: v('sign_name'), title: v('sign_title') } }).then(() => { sg.name = v('sign_name'); sg.title = v('sign_title'); }) : null;
+  const send = async via => { await keepName(); return db.rpc('platform_quote_send', { p: arg(via) }); };
+  const draw = () => { const sh = d.querySelector('#qsh'); if (!sh) return; if (!q) { sh.innerHTML = ''; return; }
+    sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: v('bill'), year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
+  const show = async () => { const box = d.querySelector('#qtp'), n = ++seq; if (!box) return;
+    if (!v('plan') || !+v('employees')) { q = null; box.textContent = tr('اكتب عدد الموظفين ليظهر العرض'); return draw(); }
+    try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0, p_year: +v('year') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
+    draw(); };
+  TX.forEach(k => { el(k).oninput = () => { own[k] = true; draw(); }; });
+  ['company_name', 'name', 'expires', 'sign_name', 'sign_title', 'signed'].forEach(k => { if (el(k)) el(k).addEventListener('input', draw); });
+  ['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'year', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
+  if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+  const rm = d.querySelector('#qsx'), signUi = () => { if (rm) rm.hidden = !signed(); };
+  [['#qsg', 'sign_img'], ['#qst', 'stamp_img']].forEach(([id, k]) => { const f = d.querySelector(id); if (f) f.onchange = async () => { if (!f.files[0]) return; try { const img = await signImg(f.files[0]); await db.rpc('platform_offer_set', { p: { [k]: img } }); sg[k] = img; el('signed').checked = true; signUi(); draw(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } }; });
+  if (rm) rm.onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_offer_set', { p: { sign_img: '', stamp_img: '' } }); sg.sign_img = sg.stamp_img = null; el('signed').checked = false; signUi(); draw(); } catch (e) { toast(e.message); } });
+  d.querySelector('#mok').insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="qwa">${esc(tr('جهّزه للواتساب أو التحميل'))}</button>`);
+  d.querySelector('#qwa').onclick = ev => busy(ev.target, async () => { try { needNumber(d); const no = await send('share'); platformView(); await quoteShare(no); } catch (e) { showErr($('#merr', d), e); } });
+  words(); signUi(); show();
 }
-async function quotesBox(box, arg) {
+// the finished sheet: shared as a file from the phone, or saved and attached to the chat by hand (a WhatsApp link cannot carry a file)
+async function quoteShare(no) {
+  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en', html = quoteDoc(q), node = () => { const n = document.createElement('div'); n.innerHTML = html; return n.firstElementChild; };
+  const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
+  const file = xClean((en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+  const d = modal(tr('عرض سعر') + ' ' + no, `<div class="qed"><div><p id="qst1" role="status">${esc(tr('نجهّز ملف PDF…'))}</p>
+      ${field('الرسالة', `<textarea id="qmsg" rows="6"></textarea>`)}
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="qfs" hidden>${esc(tr('شارك الملف'))}</button><button type="button" class="btn" id="qfd" disabled>${esc(tr('حمّل الملف'))}</button><a class="btn wa" id="qfw" target="_blank" rel="noopener">${esc(tr('افتح واتساب'))}</a></div>
+      <p class="muted small" id="qhow"></p></div><div class="qpv"><div id="qsh">${html}</div></div></div>`, { wide: true });
+  const ta = d.querySelector('#qmsg'), wa = d.querySelector('#qfw'), link = () => { wa.href = 'https://wa.me/' + (q.to_phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(ta.value); }; ta.value = msg; ta.oninput = link; link();
+  const st = d.querySelector('#qst1'), save = d.querySelector('#qfd'), sh = d.querySelector('#qfs'), how = d.querySelector('#qhow');
+  how.textContent = tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.');
+  try {
+    const b = await pdfBlob(node(), file.replace(/\.pdf$/, '')), f = typeof File === 'function' ? new File([b], file, { type: 'application/pdf' }) : null;
+    save.onclick = () => anSave(b, file); save.disabled = false; st.textContent = tr('ملف العرض جاهز.');
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) { sh.hidden = false; how.textContent = tr('«شارك الملف» يفتح قائمة المشاركة: اختر واتساب ثم العميل. أو حمّل الملف وأرفقه بنفسك.'); sh.onclick = () => navigator.share({ files: [f], text: ta.value }).catch(() => {}); }
+  } catch (e) { st.textContent = tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»'); save.textContent = tr('طباعة'); save.disabled = false; save.onclick = () => { d.close(); printWith(node(), '@page{size:A4 portrait;margin:14mm 15mm}'); }; }
+}
+async function quotesBox(box, arg, all) {
   if (!box || !qtCan()) return; const v = await db.rpc('platform_quotes_of', arg).catch(() => []); if (!v.length) return;
-  box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
-    { t: 'الإجمالي للسنة', r: 1, h: q => money0(q.total) }, { t: 'ساري حتى', h: q => `<span class="num">${esc(q.expires)}</span>` }, { t: 'الحالة', h: q => `<span class="badge ${QT_ST[q.status][1]}">${esc(tr(QT_ST[q.status][0]))}</span>${q.status === 'failed' ? ` <button type="button" class="btn sm" data-qr="${esc(q.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}` }], v, { search: false });
-  $$('[data-qr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('platform_quote_retry', { p_id: b.dataset.qr }); box.innerHTML = ''; quotesBox(box, arg); } catch (e) { toast(e.message); } });
+  box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, ...(all ? [{ t: 'المنشأة', h: q => `<span data-nt>${esc(uN(q.company))}</span>` }] : []), { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
+    { t: 'الإجمالي للسنة', r: 1, h: q => money0(q.total) }, { t: 'ساري حتى', h: q => `<span class="num">${esc(q.expires)}</span>` }, { t: 'الحالة', h: q => `<span class="badge ${QT_ST[q.status][1]}">${esc(tr(QT_ST[q.status][0]))}</span>${q.status === 'failed' ? ` <button type="button" class="btn sm" data-qr="${esc(q.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}` },
+    { t: 'الملف', h: q => `<button type="button" class="btn sm" data-qo="${esc(q.no)}">${esc(tr('افتح العرض'))}</button>` }], v, all ? { cards: true } : { search: false });
+  $$('[data-qr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('platform_quote_retry', { p_id: b.dataset.qr }); box.innerHTML = ''; quotesBox(box, arg, all); } catch (e) { toast(e.message); } });
+  box.onclick = ev => { const b = ev.target.closest('[data-qo]'); if (b) busy(b, () => quoteShare(b.dataset.qo).catch(e => toast(e.message))); };
 }
 const srOpen = r => !['won', 'lost'].includes(r.status), srDay = r => r.demo_at ? saT(r.demo_at).slice(0, 10) : '';
 // what waits for the team today: a new request, a step whose day came, an appointment today
@@ -1207,7 +1267,7 @@ async function srForm(r) {
       await db.rpc('platform_site_request_save', { p_id: r.id, p: { status: f.status, assigned: f.assigned || null, demo_at: f.demo_at || null, quote_amount: f.quote_amount || null, quote_on: f.quote_on || null, next_step: f.next_step || null, next_on: f.next_on || null,
         lost_why: f.lost_why || null, became: f.became || null, note: f.note || null } }); toast(tr('تم الحفظ')); platformView(); } });
   bindCopy(d); quotesBox(d.querySelector('#srqs'), { p_request: r.id });
-  if (d.querySelector('#srq')) d.querySelector('#srq').onclick = () => { const n = /(\d+)\D*$/.exec(r.size || ''); d.close(); quoteForm({ request: r.id, name: r.name, company_name: r.company, email: r.email, lang: r.lang, employees: n ? +n[1] : '' }).catch(e => toast(e.message)); };
+  if (d.querySelector('#srq')) d.querySelector('#srq').onclick = () => { const n = /(\d+)\D*$/.exec(r.size || ''); d.close(); quoteForm({ request: r.id, name: r.name, company_name: r.company, email: r.email, phone: r.phone, lang: r.lang, employees: n ? +n[1] : '' }).catch(e => toast(e.message)); };
   const sel = d.querySelector('[name=status]'), on = () => d.querySelectorAll('[data-on]').forEach(x => { x.hidden = !x.dataset.on.split(' ').includes(sel.value); });
   sel.onchange = on; on();
   db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.querySelector('#srsteps'); if (el && v.length) el.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('خطوات الطلب'))}</h3>`
@@ -1217,10 +1277,12 @@ PV.requests = async page => {
   const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', [all, fun] = await Promise.all([db.rpc('platform_site_requests', { p_status: null }), db.rpc('platform_site_funnel', { p_days: 30 }).catch(() => [])]), [fo, , fs] = funSum(fun), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
   const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div>
-      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
+      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div>${qtCan() ? `<button class="btn pri" id="qnew">${esc(tr('عرض سعر جديد'))}</button>` : ''}</div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
-    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}<div class="card" id="qall" style="margin-top:14px" hidden></div>`;
+  if ($('#qnew', page)) $('#qnew', page).onclick = () => quoteForm({}).catch(e => toast(e.message));
+  { const qa = $('#qall', page); quotesBox(qa, {}, true).then(() => { qa.hidden = !qa.innerHTML; }); }
   $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
   bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
 };

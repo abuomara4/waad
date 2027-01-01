@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="9b11e7add543">
+<meta name="waad-build" content="c01ba04df718">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-k79XrhfscxsxuLot65SamFQcxJ8uHFJBldYeMHxALuY=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4ZxrfaS6aWh0Mcr6fLuPZU90ZJnTaOSYU1Y13Hy083Q=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -913,6 +913,9 @@ label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio
 @media screen{tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\203A";float:right;margin-left:10px;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:16px;line-height:1.3}[dir=rtl] tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\2039";float:left;margin:0 10px 0 0}}
 /* the count on «my account» sits beside the name, not on it */
 .um:has(.bdot:not([hidden])){padding-inline-end:16px}
+/* 0416: the quotation: the fields beside the sheet, one above the other on a phone */
+.qed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}.qed .fg{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.qed :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;max-width:100%}.qpv{position:sticky;top:0;min-width:0}.qpv .qdoc{padding:26px;border:1px solid var(--line);border-radius:8px;zoom:.72;overflow-wrap:anywhere}
+@media(max-width:820px){.qed{grid-template-columns:minmax(0,1fr)}.qpv{position:static}.qpv .qdoc{padding:18px;zoom:.8}}
 
 </style>
 </head>
@@ -924,7 +927,7 @@ label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-e6f277fd5c.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-4a59758699.js"};
 
 
 
@@ -4510,6 +4513,335 @@ const CANNED = [
 'use strict';
 
 
+const PP = (() => {
+
+const msgFill = (tpl, v) => String(tpl || '').replace(/\{(name|no|amount|due|link|company|title|remaining)\}/g, (m, k) => v[k] == null || v[k] === '' ? '' : String(v[k]))
+.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+
+const pageBox = p => { const land = p.w > p.h, W = land ? 841.89 : 595.28, a4 = land ? 595.28 : 841.89, h = W * p.h / p.w; return [W, Math.abs(h - a4) < 2 ? a4 : Math.round(h * 100) / 100]; };
+function pdfFromJpegs(pages, title) {
+const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+const put = p => { const u = typeof p === 'string' ? enc.encode(p) : p; parts.push(u); len += u.length; };
+const obj = (id, body, stream) => { offs[id] = len; put(id + ' 0 obj\n' + body); if (stream) { put('stream\n'); put(stream); put('\nendstream'); } put('\nendobj\n'); };
+put('%PDF-1.4\n');
+const n = pages.length, kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+pages.forEach((p, i) => { const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2, [W, H] = pageBox(p), cs = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+obj(pid, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
+obj(cid, `<< /Length ${cs.length} >>\n`, enc.encode(cs));
+obj(iid, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\n`, p.data); });
+const info = 3 + n * 3, t = String(title || 'Waad').replace(/[^\x20-\x7e]/g, '').replace(/[()\\]/g, '').trim() || 'Waad';
+obj(info, `<< /Title (${t}) /Producer (Waad) >>`);
+const xref = len; let xr = 'xref\n0 ' + (info + 1) + '\n0000000000 65535 f \n';
+for (let i = 1; i <= info; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+put(xr + `trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF`);
+return new Blob(parts, { type: 'application/pdf' });
+}
+
+const UMQ = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric' }); } catch (e) { return null; } })();
+function hijri(iso) {
+if (!UMQ) return null; const p = {}; UMQ.formatToParts(new Date(iso + 'T12:00:00Z')).forEach(x => { p[x.type] = x.value; });
+const y = parseInt(String(p.year || '').replace(/\D/g, ''), 10), m = parseInt(p.month, 10), d = parseInt(p.day, 10);
+return y && m && d ? { y, m, d } : null;
+}
+const addDay = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+
+
+function eidStarts(gYear) {
+const out = []; let day = gYear + '-01-01';
+for (let i = 0; i < 366 && day.slice(0, 4) === String(gYear); i++, day = addDay(day, 1)) {
+const h = hijri(day); if (!h) return [];
+if (h.m === 9 && h.d === 29) out.push({ kind: 'fitr', start: addDay(day, 1), hijri_year: h.y });
+if (h.m === 12 && h.d === 9) out.push({ kind: 'adha', start: day, hijri_year: h.y });
+}
+return out;
+}
+return { msgFill, pageBox, pdfFromJpegs, hijri, eidStarts, addDay };
+})();
+const msgFill = PP.msgFill;
+if (typeof module !== 'undefined') module.exports = PP;
+
+'use strict';
+
+
+const dgTxt = (() => { const d = document.createElement('div'); return h => { d.innerHTML = String(h == null ? '' : h); return d.textContent.replace(/\s+/g, ' ').trim(); }; })();
+
+function tableRows(tb) {
+const w = tb.closest && tb.closest('[data-tm]'), t = w && typeof TBLS !== 'undefined' && TBLS.get(w.dataset.tm);
+const nt = typeof lfNoteOf === 'function' && lfNoteOf(tb); if (nt) toast(nt);   
+const rowsOf = list => Array.from(list || []).filter(r => !r.classList.contains('lfx')).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
+if (!t) { if (w && typeof toast === 'function') toast(tr('الجدول أطول من المعروض: أعد فتح الصفحة ثم صدّره ليدخل كل صف'));   
+return rowsOf(tb.rows); }
+return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
+}
+
+function dgHead(tb, root) { let el = tb; while (el && el !== root) { for (let p = el.previousElementSibling; p; p = p.previousElementSibling) { if (p.tagName === 'TABLE' || (p.querySelector && p.querySelector('table'))) break; const h = /^H[1-4]$/.test(p.tagName) ? p : p.querySelector && p.querySelector('h1,h2,h3,h4'); if (h) return h.textContent.replace(/\s+/g, ' ').trim(); } el = el.parentElement; } return ''; }
+const DG_KPI = 'الأرقام الرئيسية';
+const dgKpis = root => { const t = e => e ? xClean(e.textContent).replace(/\s+/g, ' ').trim() : ''; let sec = ''; const out = [];
+root.querySelectorAll('h2,.kpi').forEach(k => { if (!k.classList.contains('kpi')) { if (!k.closest('.card')) sec = t(k); return; }
+const l = t(k.querySelector('.muted')), ve = k.querySelector('.v') || k.querySelector('b'), v = t(ve); if (l && v) out.push({ l: (sec ? sec + ' · ' : '') + l, v, d: Array.from(k.children).filter(c => c !== ve && !c.contains(ve) && c !== k.querySelector('.muted')).map(t).join(' ') }); }); return out; };
+
+let EXPORT_MARK = '';   
+const printLabel = () => [((S.company && S.company.print_prefs) || {}).label || '', EXPORT_MARK].filter(Boolean).join(' · ');
+function tablesCsv(root, name) {
+const tbs = Array.from(root.querySelectorAll('table')); if (!tbs.length) return toast(tr('لا توجد بيانات للتصدير'));
+const cell = v => { const s = String(typeof csvSafe === 'function' ? csvSafe(v) : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const lab = printLabel(), out = (lab ? [[tr('التصنيف') + ': ' + lab]] : []).concat(...tbs.map((tb, i) => (i ? [[]] : []).concat(tableRows(tb))));
+anSave(new Blob(['\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), (name || 'waad') + '.csv');
+}
+ 
+function docxBlob(node, title) {
+const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2060]/g, '');
+const rtl = LANG !== 'en', ar = s => /[\u0600-\u06FF]/.test(s);
+const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/><w:bCs/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${ar(t) || rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+const par = (t, o = {}) => `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}${o.center ? '<w:jc w:val="center"/>' : ''}<w:spacing w:after="${o.after == null ? 80 : o.after}"/></w:pPr>${run(t, o)}</w:p>`;
+const cellXml = (t, head) => `<w:tc><w:tcPr><w:tcBorders>${['top', 'bottom', 'start', 'end'].map(s => `<w:${s} w:val="single" w:sz="4" w:color="CBD5E1"/>`).join('')}</w:tcBorders>${head ? '<w:shd w:val="clear" w:fill="EEF2F7"/>' : ''}</w:tcPr><w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/></w:pPr>${run(t, { b: head, sz: 18 })}</w:p></w:tc>`;
+const tblXml = rows => rows.length ? `<w:tbl><w:tblPr>${rtl ? '<w:bidiVisual/>' : ''}<w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/></w:tblPr>${rows.map((r, i) => `<w:tr>${r.map(c => cellXml(c, i === 0)).join('')}</w:tr>`).join('')}</w:tbl>${par('', { after: 120 })}` : '';
+const BLOCK = /^(DIV|P|H1|H2|H3|H4|TABLE|UL|OL|LI|SECTION|ARTICLE|HEADER|FOOTER|FORM|DETAILS|BLOCKQUOTE|PRE)$/;
+const out = [];
+const walk = el => {
+if (el.nodeType === 3) { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) out.push(par(t)); return; }
+if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/i.test(el.tagName) || el.classList.contains('tmbar')) return;
+if (el.tagName === 'TABLE') { out.push(tblXml(tableRows(el))); return; }
+const hasBlock = Array.from(el.children).some(c => BLOCK.test(c.tagName));
+if (!hasBlock) { const t = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!t) return;
+const h = /^H[1-4]$/.test(el.tagName) || el.classList.contains('ph-co') || el.classList.contains('ph-t');
+out.push(par((el.tagName === 'LI' ? '• ' : '') + t, h ? { b: true, sz: el.tagName === 'H1' ? 32 : 26, color: '1E3A8A' } : {})); return; }
+Array.from(el.childNodes).forEach(walk);
+};
+const cp = node.cloneNode(true); typeof expandPaged === 'function' && expandPaged(node, cp);
+const lab = printLabel();
+if (lab) out.push(par(tr('التصنيف') + ': ' + lab, { b: true, color: 'B91C1C', center: true }));
+if (title) out.push(par(title, { b: true, sz: 32, color: '1E3A8A' }));
+walk(cp);
+const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${rtl ? '<w:bidi/>' : ''}</w:sectPr></w:body></w:document>`;
+const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${rtl ? 'ar-SA' : 'en-US'}" w:bidi="ar-SA"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+return zipStore([
+['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+['word/document.xml', docXml], ['word/styles.xml', styles]], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+
+
+const PDF_W = 794, PDF_H = 1123;   
+let PDF_CSS = null;
+const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
+
+function pdfBreaks(doc, H) {
+const M = 45, top0 = doc.getBoundingClientRect().top, full = H - 2 * M, D = doc.ownerDocument, done = new Set(), yOf = e => e.getBoundingClientRect().top - top0, hOf = e => e.getBoundingClientRect().height;
+const el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
+
+const framed = e => { let b = null; for (let p = e.parentElement; p && p !== doc; p = p.parentElement) { if (p.closest('table,.tw')) return null; const c = getComputedStyle(p); if (['Top', 'Bottom', 'Left', 'Right'].some(s => parseFloat(c['border' + s + 'Width']) > 0 && c['border' + s + 'Style'] !== 'none') && hOf(p) <= full && !p.querySelector('table')) b = p; } return b; };
+const mates = e => { const p = e.parentElement; if (!p || !/grid|flex/.test(getComputedStyle(p).display)) return [e]; const y = yOf(e); return [...p.children].filter(x => Math.abs(yOf(x) - y) < 3); };
+const down = (e, gap) => mates(e).map(x => [x, (parseFloat(getComputedStyle(x).marginTop) || 0) + gap]).forEach(([x, m]) => { x.style.marginTop = m + 'px'; });
+for (const e of el) {
+const h0 = hOf(e); if (!h0) continue; const head = e.closest('thead'), b1 = head && head.parentElement.tBodies[0] && head.parentElement.tBodies[0].rows[0];
+const h = /^H[123]$/.test(e.tagName) ? h0 + 110 : h0 + (b1 ? hOf(b1) + 4 : 0);   
+if (h > full) { breakLines(e, H, M, top0); continue; }   
+const y = yOf(e), p = Math.floor(y / H), lim = (p + 1) * H - M, first = p * H + M, to = y + h > lim ? (p + 1) * H + M : p > 0 && y < first - 1 ? first : 0; if (!to) continue;
+const gap = Math.ceil(to - y), fr = e.tagName === 'TR' ? null : framed(e);
+if (fr && yOf(fr) < to) { down(fr, Math.ceil(to - yOf(fr))); continue; }
+if (head) { const w = e.closest('.tw') || e.closest('table'), g = D.createElement('div'); g.style.height = gap + 'px'; w.before(g); }
+else if (e.tagName === 'TR') { const tb = e.closest('table'), hd = tb.tHead && tb.tHead.rows[0], z = +tb.style.zoom || 1, g = D.createElement('tr'); g.innerHTML = `<td colspan="${[...e.cells].reduce((a, x) => a + x.colSpan, 0)}" style="border:0;padding:0;height:${gap / z}px;background:#fff"></td>`; e.before(g);
+if (hd && e.closest('tbody') && !done.has(e)) { const c = hd.cloneNode(true); g.after(c); } }
+else if (e.tagName.toLowerCase() === 'svg' || e.tagName === 'IMG') { const g = D.createElement('div'); g.style.height = gap + 'px'; e.before(g); }
+else down(e, gap);
+done.add(e); } }
+
+function breakLines(e, H, M, top0) {
+const D = e.ownerDocument, w = D.createTreeWalker(e, 4), nodes = []; while (w.nextNode()) if (w.currentNode.data.trim()) nodes.push(w.currentNode);
+for (let nd of nodes) for (let from = 0, turn = 0; turn < 400; turn++) {
+const r = D.createRange(), box = k => { r.setStart(nd, k); r.setEnd(nd, k + 1); return r.getBoundingClientRect(); }, len = nd.data.length; let hit = -1, to = 0;
+for (let k = from; k < len; k += 12) { const q = box(k); if (!q.height) continue; const p = Math.floor((q.top - top0) / H), lim = (p + 1) * H - M; if (q.bottom - top0 > lim) { hit = k; to = (p + 1) * H + M; break; } }
+if (hit < 0) break;
+const y = box(hit).top; let k = hit; while (k > from && box(k - 1).top > y - 2) k--;   
+const g = D.createElement('span'); g.style.cssText = `display:block;height:${Math.max(0, Math.ceil(to - (y - top0)))}px`; const rest = nd.splitText(k); rest.parentNode.insertBefore(g, rest); nd = rest; from = 1; } }
+async function pdfPages(node) {
+
+const doc = node.cloneNode(true); if (LANG === 'en') trWalk(doc);   
+let W = PDF_W, H = PDF_H;
+const lay = (w, h) => { W = w; H = h; return paperFrame(doc, w, pa => {
+doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = w + 'px'; if (!paperFit(doc, w !== PDF_W || doc.classList.contains('dl') || !!doc.querySelector('.dl,.a4'))) return null;
+if (typeof dlPages === 'function') dlPages(doc);   
+if (!doc.classList.contains('dl')) pdfBreaks(doc, h);
+const n = Math.max(1, Math.ceil((doc.getBoundingClientRect().height - 46) / h));   
+if (n > 80) throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه'));
+return { n, html: new XMLSerializer().serializeToString(pa) }; }); };
+let r = await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   
+const n = r.n, html = r.html;
+const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${n * H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;
+const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+await img.decode();
+const k = 2, out = [];
+for (let i = 0; i < n; i++) {
+const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d');
+g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, i * H, W, H, 0, 0, c.width, c.height);
+const pp = typeof printPrefs === 'function' ? printPrefs() : {};   
+if (pp.wm && pp.label) { g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.PI / 6); g.fillStyle = 'rgba(185,28,28,0.12)'; g.font = `bold ${Math.round(c.width / 7)}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pp.label, 0, 0); g.restore(); }
+const b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];   
+out.push({ w: c.width, h: c.height, data: Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)) });
+}
+return out;
+}
+
+async function pdfBlob(nodes, title) {
+const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
+return PP.pdfFromJpegs(all, title);
+}
+
+function docSheet(node, title) {
+const d = document.createElement('div'); d.className = 'pdoc'; d.innerHTML = printHead(title);
+const cp = node.cloneNode(true); cp.removeAttribute('id'); typeof expandPaged === 'function' && expandPaged(node, cp);
+cp.querySelectorAll('.btn,button,input[type=file],.wa,.tmbar').forEach(x => x.remove()); d.appendChild(cp);
+const ft = printFoot(); if (ft) d.insertAdjacentHTML('beforeend', ft);
+return d;
+}
+async function pdfSave(nodes, name) {
+try { const b = await pdfBlob(nodes, name); anSave(b, (name || 'waad') + '.pdf'); return b; }
+catch (e) { if (/طويل جدا/.test(e.message)) { toast(e.message); return null; }
+toast(tr('تعذر إنشاء PDF في هذا المتصفح، تفتح نافذة الطباعة: اختر «حفظ بصيغة PDF»'));
+const n = [].concat(nodes); if (n.length === 1) printWith(n[0], '@page{size:A4 portrait;margin:12mm}'); return null; }
+}
+ 
+
+function lfFileNote(root) { const ns = [...root.querySelectorAll('table')].map(t => { const w = t.closest('[data-tm]'), p = w && TBLS.get(w.dataset.tm); return p ? (p.idx.length < p.rows.length ? `${tr('الصفوف المطابقة للبحث فقط')} «${p.q || ''}»: ${p.idx.length} ${trOf()} ${p.rows.length}` : null) : lfNoteOf(t); }).filter(Boolean);
+return ns.length ? ns.join(' · ') + '. ' + tr('امسح البحث ليدخل الكل.') : tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'); }
+async function exportMenu(root, name, title) {
+name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
+if (typeof exportGate === 'function' && !await exportGate()) return;   
+const hasT = !!root.querySelector('table');
+
+if (root.querySelector('.empty') && !root.querySelector('tbody tr, .kpi, svg.chart, canvas, .pdoc, .a4')) return toast(tr('لا توجد بيانات للتصدير أو الطباعة'));
+const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(lfFileNote(root))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
+      <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' || typeof pptxSave === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button>${typeof odtSave === 'function' ? '<button type="button" class="btn" data-xf="odt">ODT</button>' : ''}<button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
+$$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
+EXPORT_MARK = typeof exportMark === 'function' ? exportMark() : '';
+try { await busy(b, async () => {
+if (k === 'xlsx') tablesXlsx(root, name, title);
+else if (k === 'pptx') { if (typeof blockPptx === 'function') blockPptx(root, name, title); else pptxSave(blockSlides(root, title || name), name); }   
+else if (k === 'csv') tablesCsv(root, name);
+else if (k === 'ods') tablesOds(root, name);
+else if (k === 'docx') anSave(docxBlob(docSheet(root, title || name), title || name), name + '.docx');
+else if (k === 'pdf') await pdfSave(docSheet(root, title || name), name);
+else if (k === 'odt') odtSave(root, name, title || name);
+else { d.close(); printBlock(root, title || name); }
+if (typeof accessNote === 'function') accessNote('export', { ref: name.slice(0, 100), label: k.toUpperCase() + ' · ' + name.slice(0, 80) }); }); }
+catch (e) { toast(e.message); } finally { if (k !== 'print') EXPORT_MARK = ''; else window.addEventListener('afterprint', () => { EXPORT_MARK = ''; }, { once: true }); } });
+}
+
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tmx]'); if (!b) return;
+const w = document.querySelector(`.tw[data-tm="${b.dataset.tmx}"]`); if (w) exportMenu(w, (document.querySelector('.head h1') || {}).textContent || 'waad'); });
+ 
+function docCapture(printBtn) {
+return new Promise((res, rej) => {
+if (!printBtn) return rej(new Error(tr('لا يوجد زر طباعة لهذا المستند')));
+let done = false; PRINT_CAPTURE = node => { done = true; res(node); };
+try { printBtn.click(); } catch (e) { PRINT_CAPTURE = null; return rej(e); }
+setTimeout(() => { if (!done) { PRINT_CAPTURE = null; rej(new Error(tr('تعذر تجهيز المستند، استخدم «حفظ PDF» من نافذة الطباعة'))); } }, 4000);
+});
+}
+
+function docShareHtml(node) {
+const cp = node.cloneNode(true); cp.querySelectorAll('script,button,input,select,textarea,.btn').forEach(x => x.remove());
+cp.querySelectorAll('*').forEach(el => Array.from(el.attributes).forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name); }));
+return `<!DOCTYPE html><html lang="${esc(document.documentElement.lang || 'ar')}" dir="${esc(document.documentElement.dir || 'rtl')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${pdfCss().replace(/<\/style/gi, '')}body{background:#fff;margin:0;padding:16px}#printarea{display:block!important}</style></head><body class="printing"><div id="printarea">${cp.outerHTML}</div></body></html>`;
+}
+const docShareToken = () => (location.hash.match(/^#\/s\/([0-9a-f-]{36})$/i) || [])[1];
+const docShareUrl = token => location.origin + location.pathname + '#/s/' + token;
+async function docShareCreate(node, kind, title, days) {
+const r = await db.rpc('doc_share_create', { p_company: S.cid, p_kind: kind || 'doc', p_title: title, p_html: docShareHtml(node), p_days: days || 7 });
+return Object.assign(r, { url: docShareUrl(r.token) });
+}
+
+async function docShareView(token) {
+const app = $('#app') || document.body;
+app.innerHTML = `<div class="auth"><div class="card" style="max-width:980px;margin:16px auto"><div id="dsv" class="muted">${esc(tr('جارٍ التحميل…'))}</div></div></div>`;
+let r = null; try { r = await db.rpc('doc_share_get', { p_token: token }); } catch (e) { r = null; }
+const box = $('#dsv');
+if (!r || !r.ok) { box.innerHTML = `<h2>${esc(tr('الرابط غير صالح أو انتهت مدته'))}</h2><p class="muted">${esc(tr('اطلب من المرسل رابطا جديدا.'))}</p>`; return; }
+box.className = ''; box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b data-nt>${esc(r.title)}</b> <span class="small muted" data-nt>${esc(r.company || '')}</span></div>
+    <span class="small muted">${esc(tr('متاح حتى'))} <span class="num">${esc(saT(r.expires_at))}</span></span></div>
+    <iframe id="dsf" sandbox="" title="${esc(uT(r.title))}" style="width:100%;height:78vh;border:1px solid #ddd;border-radius:8px;margin-top:10px;background:#fff"></iframe>
+    <p class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="dsp">${esc(tr('طباعة أو حفظ PDF'))}</button></p>`;
+
+const f = $('#dsf'); f.srcdoc = r.html;
+$('#dsp').onclick = () => { const n = dgSanitize(r.html); if (n) printWith(n, '@page{size:A4 portrait;margin:12mm}'); };
+}
+
+function dgSanitize(html) {
+const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+doc.querySelectorAll('script,iframe,frame,object,embed,link,meta,base,form,style,template').forEach(x => x.remove());
+doc.querySelectorAll('*').forEach(el => Array.from(el.attributes).forEach(a => {
+if (/^on/i.test(a.name) || /^\s*(javascript|vbscript|data:text\/html)/i.test(a.value) || a.name === 'srcdoc') el.removeAttribute(a.name); }));
+const pa = doc.getElementById('printarea'), src = pa || doc.body; if (!src) return null;
+const n = document.createElement('div'); n.className = 'pdoc'; Array.from(src.childNodes).forEach(c => n.appendChild(document.importNode(c, true)));
+return n;
+}
+ 
+const MSG_TYPES = { invoice: 'فاتورة', quote: 'عرض سعر', order: 'أمر بيع', po: 'أمر شراء', statement: 'كشف حساب', progress: 'مستخلص', letter: 'خطاب', receipt: 'سند', reminder: 'تذكير بالسداد', general: 'رسالة عامة' };
+let MSG_TPL = null;
+async function msgTemplate(type) {
+if (!MSG_TPL || MSG_TPL.cid !== S.cid) MSG_TPL = { cid: S.cid, rows: await db.get('msg_templates', { company_id: 'eq.' + S.cid }).catch(() => []) };
+const lang = LANG === 'en' ? 'en' : 'ar';
+return MSG_TPL.rows.find(x => x.doc_type === type && x.lang === lang) || MSG_TPL.rows.find(x => x.doc_type === type) || null;
+}
+
+'use strict';
+
+
+const QUOTE_MODS = {
+hr: ['الموارد البشرية: الموظفون والعقود والحضور والإجازات والرواتب', 'Human resources: employees, contracts, attendance, leave and payroll'],
+finance: ['المالية والمحاسبة: الفواتير والقيود والتقارير المالية', 'Finance and accounting: invoices, entries and financial reports'],
+sales: ['المبيعات: العملاء وعروض الأسعار ونقاط البيع', 'Sales: customers, quotations and points of sale'],
+purch: ['المشتريات: الموردون والطلبات وأوامر الشراء', 'Purchasing: suppliers, requests and purchase orders'],
+stock: ['المخزون: الأصناف والمستودعات والجرد', 'Inventory: items, warehouses and stock counts'],
+proj: ['المشاريع: المهام والتكاليف والمستخلصات', 'Projects: tasks, costs and progress claims'] };
+
+function quoteText(lang, mods) {
+const en = lang === 'en';
+return { intro: en ? 'Greetings,\nThank you for your interest in Waad. We are pleased to offer {company} a subscription on the terms below.' : 'السلام عليكم ورحمة الله وبركاته،\nنشكر لكم اهتمامكم بنظام وعد، ويسرنا أن نقدم إلى {المنشأة} عرضنا للاشتراك في النظام وفق التفاصيل التالية.',
+items: (mods || []).filter(m => QUOTE_MODS[m]).map(m => QUOTE_MODS[m][en ? 1 : 0]).join('\n'),
+terms: en ? 'The subscription is yearly. It starts once the contract is signed and the payment has arrived.\nPrices are in Saudi riyals.\nThis quotation is valid until the date shown above.' : 'الاشتراك سنوي، ويبدأ بعد توقيع العقد ووصول الدفعة.\nالأسعار بالريال السعودي.\nيسري هذا العرض حتى التاريخ المذكور أعلاه.',
+closing: en ? 'We are glad to answer any question, and look forward to working with you.' : 'يسعدنا الرد على أي استفسار، ونتطلع إلى العمل معكم.' };
+}
+const QUOTE_CSS = `.qdoc{font:14px/1.85 "Noto Sans Arabic","IBM Plex Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;color:#142039;background:#fff;text-align:start}
+.qdoc *{box-sizing:border-box}.qdoc p{margin:0 0 10px;color:inherit}.qdoc .qh{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #1B6CC9;padding-bottom:12px;margin-bottom:16px}
+.qdoc .qh img{height:54px;width:auto}.qdoc .qt{font-size:25px;font-weight:700;line-height:1.4}.qdoc .qm{color:#5a6478;font-size:12.5px}.qdoc .qs{font-size:15.5px;font-weight:700;color:#1B6CC9;margin:16px 0 6px}
+.qdoc table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}.qdoc td{border:0;border-bottom:1px solid #dfe4ec;padding:7px 4px;background:none;color:inherit;text-align:start}.qdoc td:last-child{text-align:end;font-weight:600}
+.qdoc .qz td{font-size:17px;border:0;color:#1B6CC9;font-weight:700}.qdoc ul{margin:0;padding-inline-start:20px}.qdoc li{margin:0 0 3px}
+.qdoc .qg{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:20px;break-inside:avoid}.qdoc .qg>div{flex:0 1 230px;min-width:0;text-align:center}.qdoc .qg img{max-height:110px;max-width:100%;width:auto;object-fit:contain}
+.qdoc .qf{border-top:1px solid #dfe4ec;margin-top:18px;padding-top:8px;text-align:center}`;
+function quoteDoc(q) {
+const en = q.lang === 'en', t = (a, e) => en ? e : a, x = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), ltr = s => `<bdi dir="ltr">${x(s)}</bdi>`;
+const mn = v => ltr((Math.round(+v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: +v % 1 ? 2 : 0, maximumFractionDigits: 2 })) + ' ' + t('ريال', 'SAR');
+const b = q.body || {}, se = q.seller || {}, sg = q.sign || {}, rate = +q.rate || 0, tot = +q.total, fill = s => String(s || '').replace(/\{(المنشأة|company)\}/g, q.company_name || ''), img = s => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
+const paras = s => fill(s).split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p>${x(l)}</p>`).join(''), list = s => { const l = fill(s).split('\n').map(i => i.replace(/^[-•]\s*/, '').trim()).filter(Boolean); return l.length ? `<ul>${l.map(i => `<li>${x(i)}</li>`).join('')}</ul>` : ''; };
+const d = quoteText(q.lang, []), intro = b.intro == null ? d.intro : b.intro, terms = b.terms == null ? d.terms : b.terms, closing = b.closing == null ? d.closing : b.closing;
+const rows = [[t('الباقة', 'Plan'), x(q.plan_name)], [t('عدد الموظفين', 'Employees'), ltr(q.employees)], [t('طريقة الدفع', 'Payment'), x(q.bill === 'y' ? t('مرة واحدة للسنة', 'Once for the year') : t('12 قسطا شهريا لاشتراك سنوي', '12 monthly instalments of a yearly subscription'))], [t('سعر السنة', 'Price for the year'), mn(q.year)]];
+if (+q.discount > 0) rows.push([t('الخصم', 'Discount'), mn(q.discount)]);
+if (q.bill !== 'y') rows.push([t('القسط الشهري', 'Monthly instalment'), mn(tot / 12)]);
+if (rate > 0) { const net = Math.round(tot / (1 + rate / 100) * 100) / 100; rows.push([t('قبل الضريبة', 'Before VAT'), mn(net)], [t('ضريبة القيمة المضافة', 'VAT') + ' ' + ltr(rate + '%'), mn(tot - net)]); }
+const ids = [se.address ? x(se.address) : '', se.cr ? t('السجل التجاري', 'CR') + ' ' + ltr(se.cr) : '', se.vat ? t('الرقم الضريبي', 'VAT no.') + ' ' + ltr(se.vat) : ''].filter(Boolean).join(' · ');
+const s1 = img(sg.sign_img), s2 = img(sg.stamp_img), li = list(b.items), lt = list(terms);
+return `<div class="qdoc" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}" data-nt><style>${QUOTE_CSS}</style>
+<div class="qh"><div><div class="qt">${t('عرض سعر', 'Quotation')}</div><div class="qm">${t('رقم', 'No.')} ${ltr(q.no || '—')} · ${t('التاريخ', 'Date')} ${ltr(q.today)} · ${t('ساري حتى', 'Valid until')} ${ltr(q.expires_on)}</div></div>${q.logo ? `<\u0069mg src="${x(q.logo)}" alt="">` : ''}</div>
+<p><b>${t('السادة', 'To')}: ${x(q.company_name)}</b>${q.to_name ? `<br>${t('عناية', 'Attention')}: ${x(q.to_name)}` : ''}</p>${paras(intro)}
+${li ? `<div class="qs">${t('ما يشمله العرض', 'What is included')}</div>${li}` : ''}<div class="qs">${t('السعر', 'Price')}</div>
+<table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="qz"><td>${t('الإجمالي للسنة', 'Total for the year')}</td><td>${mn(tot)}</td></tr></tbody></table>
+${lt ? `<div class="qs">${t('الشروط', 'Terms')}</div>${lt}` : ''}<div style="height:10px"></div>${paras(closing)}
+${s1 || s2 || sg.name ? `<div class="qg"><div>${sg.name ? `<b>${x(sg.name)}</b><br>` : ''}${sg.title ? `<span class="qm">${x(sg.title)}</span><br>` : ''}${s1 ? `<\u0069mg src="${s1}" alt="">` : ''}</div><div>${s2 ? `<\u0069mg src="${s2}" alt="">` : ''}</div></div>` : ''}
+<div class="qf qm">${x(se.name || t('وعد', 'Waad'))}${ids ? ' · ' + ids : ''}</div></div>`;
+}
+
+'use strict';
+
+
 const SUB_ST = { pending: ['بانتظار القبول', 'info'], trial: ['تجربة', 'wait'], active: ['مفعّلة', 'ok'], suspended: ['موقوفة', 'bad'] };
 
 const subState = c => c.phase === 'grace' ? ['في فترة السماح', 'wait'] : c.phase === 'readonly' ? ['للقراءة فقط', 'bad'] : c.phase === 'live' ? SUB_ST[c.status] || [c.status, '']
@@ -5638,34 +5970,94 @@ const SR_KIND = { demo: 'عرض توضيحي', trial: 'تجربة', quote: 'عر
 SR_ST = { new: ['جديد', 'wait'], contacted: ['تم التواصل', 'info'], demo: ['موعد عرض', 'info'], quoted: ['أُرسل عرض السعر', 'info'], won: ['صار عميلا', 'ok'], lost: ['لم يكتمل', ''] },
 SR_NEED = { hr: 'الموارد البشرية والرواتب', finance: 'المالية والمحاسبة', sales: 'المبيعات', stock: 'المشتريات والمخزون', projects: 'المشاريع', governance: 'الحوكمة ومجلس الإدارة', group: 'مجموعة شركات' },
 SR_LOST = { price: 'السعر', missing: 'تنقصه ميزة يحتاجها', competitor: 'اختار نظاما آخر', timing: 'الوقت غير مناسب', no_reply: 'لم يرد', not_fit: 'لا يناسب نشاطه', other: 'سبب آخر' };
-const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'] };
+const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'], shared: ['سُلّم ملفا', 'ok'] };
 const qtCan = () => pcan('support') || pcan('billing');
+
+async function signImg(file) {
+const url = URL.createObjectURL(file);
+try {
+const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error(tr('تعذّر قراءة الصورة'))); im.src = url; });
+const k = Math.min(1, 640 / (im.naturalWidth || 640), 360 / (im.naturalHeight || 360)), w = Math.max(1, Math.round((im.naturalWidth || 640) * k)), h = Math.max(1, Math.round((im.naturalHeight || 360) * k));
+const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+const px = g.getImageData(0, 0, w, h), a = px.data, at = (x, y) => (y * w + x) * 4, cs = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)], low = o => Math.min(a[o], a[o + 1], a[o + 2]);
+if (cs.every(o => a[o + 3] > 250)) { const pb = Math.min(...cs.map(low));   
+if (pb > 120) for (let o = 0; o < a.length; o += 4) a[o + 3] = Math.round(255 * Math.max(0, Math.min(1, (pb - 12 - low(o)) / 50))); }
+g.putImageData(px, 0, 0); const d = c.toDataURL('image/png'); if (d.length > 400000) throw new Error(tr('الصورة غير صالحة أو كبيرة: ارفع صورة PNG أو JPG')); return d;
+} finally { URL.revokeObjectURL(url); }
+}
+
 async function quoteForm(x) {   
-const plans = (await db.rpc('platform_plans_list')).filter(p => p.active && !p.legacy && +p.price > 0), sup = !!(S.pme && S.pme.super); let q = null, seq = 0;
-const d = modal(tr('إرسال عرض السعر') + ': ' + uN(x.company_name), `<div class="fg">
-      ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, planLabel(p), '')).join('')}</select>`)}
+const [pl, of] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get')]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
+const area = (n, l, r) => field(l, `<textarea name="${n}" rows="${r}" maxlength="3000"></textarea>`, 'wide');
+const d = modal(tr('عرض سعر') + (x.company_name ? ': ' + uN(x.company_name) : ''), `<div class="qed"><div>
+    <div class="fg">${field('اسم المنشأة', inp('company_name', uN(x.company_name || ''), 'maxlength="200" required'), 'wide')}
+      ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, +p.price > 0 ? planLabel(p) : uN(p.name) + ' · ' + tr('بعرض سعر'), '')).join('')}</select>`)}
       ${field('عدد الموظفين', inp('employees', x.employees || '', 'type="number" min="1" max="100000" required'))}
       ${field('الدفع', `<select name="bill">${opt('y', tr('مرة واحدة للسنة (10 أشهر)'), 'y')}${opt('m', tr('قسط شهري من الاشتراك السنوي'), 'y')}</select>`)}
+      ${sup ? field('سعر السنة (ريال)', inp('year', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
       ${field('ينتهي العرض في', `<input type="date" name="expires" value="${dayAgo(-30)}" min="${dayAgo(-1)}" max="${dayAgo(-180)}">`)}
-      ${sup ? field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"')) : ''}
-      ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr" required'))}
-      ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}</div>
-    <div class="card" id="qtp" style="margin-top:12px;padding:12px 14px" aria-live="polite"></div>
-    <p class="muted small">${esc(tr('يخرج العرض ملف PDF برقم وتاريخ انتهاء من بريد وعد، وتتغير حالة الطلب وحدها بعد خروج الرسالة.'))}</p>`, { wide: true, ok: 'إرسال العرض', onOk: async f => {
-const no = await db.rpc('platform_quote_send', { p: { request: x.request || null, company: x.company || null, plan: f.plan, employees: f.employees, bill: f.bill, discount: f.discount || 0, reason: f.reason || null, expires: f.expires, name: f.name, email: f.email, lang: f.lang } });
-toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
-const v = k => (d.querySelector(`[name=${k}]`) || {}).value, show = async () => { const box = d.querySelector('#qtp'), n = ++seq;
-if (!v('plan') || !+v('employees')) { box.textContent = tr('اكتب عدد الموظفين ليظهر السعر'); return; }
-try { q = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0 }); } catch (e) { if (n === seq) box.textContent = tr(e.message); return; }
-if (n !== seq) return; const l = (t, h) => `<div class="row" style="justify-content:space-between"><span>${esc(tr(t))}</span><span>${h}</span></div>`;
-box.innerHTML = `<b>${esc(tr('معاينة العرض'))}</b>` + l('السعر الشهري', money0(q.month)) + l('سعر السنة', money0(q.year)) + (+q.discount ? l('الخصم', money0(q.discount)) : '') + (+q.rate ? l('منها ضريبة القيمة المضافة', money0(q.total - q.total / (1 + q.rate / 100))) : '') + l('الإجمالي للسنة', `<b>${money0(q.total)}</b>`); };
-['plan', 'employees', 'bill', 'discount'].forEach(k => { const el = d.querySelector(`[name=${k}]`); if (el) el.oninput = show; }); show();
+      ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}
+      ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr"'))}${field('جوال العميل (واتساب)', inp('phone', x.phone || '', 'type="tel" dir="ltr" maxlength="20"'))}</div>
+    <details style="margin-top:12px"><summary>${esc(tr('نص العرض'))}</summary><div class="fg" style="margin-top:8px">${area('intro', 'المقدمة', 4)}${area('items', 'ما يشمله العرض (بند في كل سطر)', 6)}${area('terms', 'الشروط (شرط في كل سطر)', 4)}${area('closing', 'الخاتمة', 2)}</div>
+      <p class="muted small">${esc(tr('يأخذ {المنشأة} في النص اسم المنشأة المكتوب أعلاه.'))}</p>${sup ? `<button type="button" class="btn sm" id="qdef">${esc(tr('احفظ النص لكل العروض القادمة'))}</button>` : ''}</details>
+    ${sup ? `<details style="margin-top:12px"${signed() ? '' : ' open'}><summary>${esc(tr('الختم والتوقيع'))}</summary><div class="fg" style="margin-top:8px">
+      ${field('صورة التوقيع', '<input type="file" id="qsg" accept="image/png,image/jpeg,image/webp">')}${field('صورة الختم', '<input type="file" id="qst" accept="image/png,image/jpeg,image/webp">')}
+      ${field('اسم الموقّع', inp('sign_name', sg.name || '', 'maxlength="120"'))}${field('صفته', inp('sign_title', sg.title || '', 'maxlength="120"'))}</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="qsx" hidden>${esc(tr('إزالة الختم والتوقيع'))}</button></div>
+      <p class="muted small">${esc(tr('ترفعها مرة واحدة وتبقى محفوظة لك. صوّر التوقيع أو الختم على ورقة بيضاء، ويزيل وعد الخلفية.'))}</p></details>
+      <label class="row" style="margin-top:10px"><input type="checkbox" name="signed"${signed() ? ' checked' : ''}> <span>${esc(tr('ضع الختم والتوقيع على هذا العرض'))}</span></label>` : ''}
+    <p class="muted small">${esc(tr('«أرسله بالإيميل» يخرج العرض ملف PDF من بريد وعد. ولكل عرض رقم محفوظ لا يتغير بعد إرساله.'))}</p></div>
+    <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'أرسله بالإيميل', onOk: async () => {
+const no = await send('mail'); toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
+const el = k => d.querySelector(`[name=${k}]`), v = k => { const e = el(k); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, TX = ['intro', 'items', 'terms', 'closing'], mods = () => (plans.find(p => p.id === v('plan')) || {}).modules || [];
+const body = () => Object.fromEntries(TX.map(k => [k, v(k)]));
+
+const words = () => { const t = Object.assign(quoteText(v('lang'), mods()), (of.txt || {})[v('lang')] || {}); TX.forEach(k => { if (!own[k]) el(k).value = t[k]; }); };
+const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: v('bill'), year: v('year') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
+const keepName = () => sup && (v('sign_name') !== (sg.name || '') || v('sign_title') !== (sg.title || '')) ? db.rpc('platform_offer_set', { p: { name: v('sign_name'), title: v('sign_title') } }).then(() => { sg.name = v('sign_name'); sg.title = v('sign_title'); }) : null;
+const send = async via => { await keepName(); return db.rpc('platform_quote_send', { p: arg(via) }); };
+const draw = () => { const sh = d.querySelector('#qsh'); if (!sh) return; if (!q) { sh.innerHTML = ''; return; }
+sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: v('bill'), year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
+const show = async () => { const box = d.querySelector('#qtp'), n = ++seq; if (!box) return;
+if (!v('plan') || !+v('employees')) { q = null; box.textContent = tr('اكتب عدد الموظفين ليظهر العرض'); return draw(); }
+try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0, p_year: +v('year') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
+draw(); };
+TX.forEach(k => { el(k).oninput = () => { own[k] = true; draw(); }; });
+['company_name', 'name', 'expires', 'sign_name', 'sign_title', 'signed'].forEach(k => { if (el(k)) el(k).addEventListener('input', draw); });
+['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'year', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
+if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+const rm = d.querySelector('#qsx'), signUi = () => { if (rm) rm.hidden = !signed(); };
+[['#qsg', 'sign_img'], ['#qst', 'stamp_img']].forEach(([id, k]) => { const f = d.querySelector(id); if (f) f.onchange = async () => { if (!f.files[0]) return; try { const img = await signImg(f.files[0]); await db.rpc('platform_offer_set', { p: { [k]: img } }); sg[k] = img; el('signed').checked = true; signUi(); draw(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } }; });
+if (rm) rm.onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_offer_set', { p: { sign_img: '', stamp_img: '' } }); sg.sign_img = sg.stamp_img = null; el('signed').checked = false; signUi(); draw(); } catch (e) { toast(e.message); } });
+d.querySelector('#mok').insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="qwa">${esc(tr('جهّزه للواتساب أو التحميل'))}</button>`);
+d.querySelector('#qwa').onclick = ev => busy(ev.target, async () => { try { needNumber(d); const no = await send('share'); platformView(); await quoteShare(no); } catch (e) { showErr($('#merr', d), e); } });
+words(); signUi(); show();
 }
-async function quotesBox(box, arg) {
+
+async function quoteShare(no) {
+const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en', html = quoteDoc(q), node = () => { const n = document.createElement('div'); n.innerHTML = html; return n.firstElementChild; };
+const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
+const file = xClean((en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+const d = modal(tr('عرض سعر') + ' ' + no, `<div class="qed"><div><p id="qst1" role="status">${esc(tr('نجهّز ملف PDF…'))}</p>
+      ${field('الرسالة', `<textarea id="qmsg" rows="6"></textarea>`)}
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="qfs" hidden>${esc(tr('شارك الملف'))}</button><button type="button" class="btn" id="qfd" disabled>${esc(tr('حمّل الملف'))}</button><a class="btn wa" id="qfw" target="_blank" rel="noopener">${esc(tr('افتح واتساب'))}</a></div>
+      <p class="muted small" id="qhow"></p></div><div class="qpv"><div id="qsh">${html}</div></div></div>`, { wide: true });
+const ta = d.querySelector('#qmsg'), wa = d.querySelector('#qfw'), link = () => { wa.href = 'https://wa.me/' + (q.to_phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(ta.value); }; ta.value = msg; ta.oninput = link; link();
+const st = d.querySelector('#qst1'), save = d.querySelector('#qfd'), sh = d.querySelector('#qfs'), how = d.querySelector('#qhow');
+how.textContent = tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.');
+try {
+const b = await pdfBlob(node(), file.replace(/\.pdf$/, '')), f = typeof File === 'function' ? new File([b], file, { type: 'application/pdf' }) : null;
+save.onclick = () => anSave(b, file); save.disabled = false; st.textContent = tr('ملف العرض جاهز.');
+if (f && navigator.canShare && navigator.canShare({ files: [f] })) { sh.hidden = false; how.textContent = tr('«شارك الملف» يفتح قائمة المشاركة: اختر واتساب ثم العميل. أو حمّل الملف وأرفقه بنفسك.'); sh.onclick = () => navigator.share({ files: [f], text: ta.value }).catch(() => {}); }
+} catch (e) { st.textContent = tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»'); save.textContent = tr('طباعة'); save.disabled = false; save.onclick = () => { d.close(); printWith(node(), '@page{size:A4 portrait;margin:14mm 15mm}'); }; }
+}
+async function quotesBox(box, arg, all) {
 if (!box || !qtCan()) return; const v = await db.rpc('platform_quotes_of', arg).catch(() => []); if (!v.length) return;
-box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
-{ t: 'الإجمالي للسنة', r: 1, h: q => money0(q.total) }, { t: 'ساري حتى', h: q => `<span class="num">${esc(q.expires)}</span>` }, { t: 'الحالة', h: q => `<span class="badge ${QT_ST[q.status][1]}">${esc(tr(QT_ST[q.status][0]))}</span>${q.status === 'failed' ? ` <button type="button" class="btn sm" data-qr="${esc(q.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}` }], v, { search: false });
-$$('[data-qr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('platform_quote_retry', { p_id: b.dataset.qr }); box.innerHTML = ''; quotesBox(box, arg); } catch (e) { toast(e.message); } });
+box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, ...(all ? [{ t: 'المنشأة', h: q => `<span data-nt>${esc(uN(q.company))}</span>` }] : []), { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
+{ t: 'الإجمالي للسنة', r: 1, h: q => money0(q.total) }, { t: 'ساري حتى', h: q => `<span class="num">${esc(q.expires)}</span>` }, { t: 'الحالة', h: q => `<span class="badge ${QT_ST[q.status][1]}">${esc(tr(QT_ST[q.status][0]))}</span>${q.status === 'failed' ? ` <button type="button" class="btn sm" data-qr="${esc(q.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}` },
+{ t: 'الملف', h: q => `<button type="button" class="btn sm" data-qo="${esc(q.no)}">${esc(tr('افتح العرض'))}</button>` }], v, all ? { cards: true } : { search: false });
+$$('[data-qr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('platform_quote_retry', { p_id: b.dataset.qr }); box.innerHTML = ''; quotesBox(box, arg, all); } catch (e) { toast(e.message); } });
+box.onclick = ev => { const b = ev.target.closest('[data-qo]'); if (b) busy(b, () => quoteShare(b.dataset.qo).catch(e => toast(e.message))); };
 }
 const srOpen = r => !['won', 'lost'].includes(r.status), srDay = r => r.demo_at ? saT(r.demo_at).slice(0, 10) : '';
 
@@ -5699,7 +6091,7 @@ wide: true, ok: 'حفظ', onOk: async f => {
 await db.rpc('platform_site_request_save', { p_id: r.id, p: { status: f.status, assigned: f.assigned || null, demo_at: f.demo_at || null, quote_amount: f.quote_amount || null, quote_on: f.quote_on || null, next_step: f.next_step || null, next_on: f.next_on || null,
 lost_why: f.lost_why || null, became: f.became || null, note: f.note || null } }); toast(tr('تم الحفظ')); platformView(); } });
 bindCopy(d); quotesBox(d.querySelector('#srqs'), { p_request: r.id });
-if (d.querySelector('#srq')) d.querySelector('#srq').onclick = () => { const n = /(\d+)\D*$/.exec(r.size || ''); d.close(); quoteForm({ request: r.id, name: r.name, company_name: r.company, email: r.email, lang: r.lang, employees: n ? +n[1] : '' }).catch(e => toast(e.message)); };
+if (d.querySelector('#srq')) d.querySelector('#srq').onclick = () => { const n = /(\d+)\D*$/.exec(r.size || ''); d.close(); quoteForm({ request: r.id, name: r.name, company_name: r.company, email: r.email, phone: r.phone, lang: r.lang, employees: n ? +n[1] : '' }).catch(e => toast(e.message)); };
 const sel = d.querySelector('[name=status]'), on = () => d.querySelectorAll('[data-on]').forEach(x => { x.hidden = !x.dataset.on.split(' ').includes(sel.value); });
 sel.onchange = on; on();
 db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.querySelector('#srsteps'); if (el && v.length) el.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('خطوات الطلب'))}</h3>`
@@ -5709,10 +6101,12 @@ PV.requests = async page => {
 const f0 = LS.get('waad.srf'), fk = SR_ST[f0] || f0 === 'all' ? f0 : 'open', [all, fun] = await Promise.all([db.rpc('platform_site_requests', { p_status: null }), db.rpc('platform_site_funnel', { p_days: 30 }).catch(() => [])]), [fo, , fs] = funSum(fun), inF = k => k === 'all' ? all : k === 'open' ? all.filter(srOpen) : all.filter(r => r.status === k), rows = inF(fk);
 const quoted = inF('quoted'), won = inF('won').length, done = won + inF('lost').length, demos = all.filter(r => srOpen(r) && srDay(r) >= today()).length;
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض'))}</h1><div class="muted">${esc(tr('من طلب عرضا أو تجربة أو عرض سعر من الموقع. وعدناهم بالتواصل خلال يوم عمل.'))}</div>
-      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
+      ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div>${qtCan() ? `<button class="btn pri" id="qnew">${esc(tr('عرض سعر جديد'))}</button>` : ''}</div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
-    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}<div class="card" id="qall" style="margin-top:14px" hidden></div>`;
+if ($('#qnew', page)) $('#qnew', page).onclick = () => quoteForm({}).catch(e => toast(e.message));
+{ const qa = $('#qall', page); quotesBox(qa, {}, true).then(() => { qa.hidden = !qa.innerHTML; }); }
 $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
 bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
 };

@@ -644,7 +644,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **platf3.js**: f3ApprFocus, f3Designer, f3LockCard, printHeadLayout, whLog
 - **platf3admin.js**: f3JobsCard, f3SlaCard
 - **platf3pure.js**: layoutClean, layoutMove, layoutMoveTo, layoutSides, whWait
-- **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, extendForm, funCard, funSum, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pNav, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, plChanges, plCols, plVal, planChangeForm, planForm, planLabel, planMonth, platGroupCard, platPayForm, platformView, printReceipt, purgeCard, qtCan, quickAct, quickBtns, quoteForm, quotesBox, refundForm, siteDefaults, srCols, srDue, srForm, srNext, srOpen, srvErrBox, subEnd, subForm, subState, telTo, tempPw, ticketForm, trUsageCard, waTo, whyField
+- **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, extendForm, funCard, funSum, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pNav, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, plChanges, plCols, plVal, planChangeForm, planForm, planLabel, planMonth, platGroupCard, platPayForm, platformView, printReceipt, purgeCard, qtCan, quickAct, quickBtns, quoteForm, quoteShare, quotesBox, refundForm, signImg, siteDefaults, srCols, srDue, srForm, srNext, srOpen, srvErrBox, subEnd, subForm, subState, telTo, tempPw, ticketForm, trUsageCard, waTo, whyField
 - **platpure.js**: PP
 - **pmo.js**: pmoB, pmoName, pmoNavEmp, pmoNotifs, pmoProgram, pmoProgramForm, pmoPrograms, pmoRank, pmoRollRows, pmoSet, pmoSettings, pmoTabs, pmoTxt, pmoUid, prjBaselineTab, prjCharterTab, prjGatesTab, prjIssuesTab, prjStatusTab, prjTabN, prjTabsN, prqFeas, prqForm, prqList, prqOpen, psrForm, psrOpen, shQuad
 - **pmopure.js**: PMO
@@ -662,6 +662,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **purchx.js**: committeeSheet, copyBtn, ibanMask, linkUrl, poChangeDialog, poExtra, pplanView, purchNotifs, pxPortalHead, pxTabs, rfqTenderPortal, rtsForm, rtsOpen, sqAppOpen, sqApps, sqDocs, sqIban, sqRisk, supBadge, supFile, supFileUp, supIbanField, supIbanOk, supIbanRequest, supPortalDialog, supPortalToken, supPortalView, supRecords, supRegLinkDialog, supRegToken, supRegView, supStatusDialog, tenderAward, tenderBox, tenderMinutesPrint, tenderSetup
 - **qr.js**: QR, zatcaQr, zatcaTime
 - **qrread.js**: QRREAD
+- **quote_doc.js**: quoteDoc, quoteText
 - **r1.js**: maName, r1Notifs, rvTaskForm, srvErrLog
 - **r1pure.js**: inBatches, punchKey, srvErrWorth, srvFnOf
 - **recarchive.js**: archAuto, archDl, archManual, archName, archOpen, archTabs, archYear

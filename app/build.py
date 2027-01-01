@@ -71,7 +71,7 @@ for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assist
 LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'adm24.js', 'restaurant.js', 'payx.js', 'hrx.js', 'hrgap2.js', 'hrnew_a.js', 'hrnew_b.js', 'hrnew_c.js', 'hrnew_f1.js', 'supplyv.js', 'salesv.js', 'supplynv.js', 'salesnv.js', 'rptnv.js', 'rptval.js', 'supplync.js', 'salesbv.js', 'mfgnv.js', 'mkt55.js', 'priv58.js', 'field56.js', 'ops57.js', 'consumer60.js', 'stores61.js', 'face62.js', 'acctdel.js', 'acctfirm.js', 'aireg.js', 'law82v.js', 'deptwork.js', 'career.js', 'hirehelp.js']
 _page_files = re.findall(r"\{r\('([\w]+\.js)'\)\}", open(__file__, encoding='utf-8').read().split("html = f\'\'\'", 1)[1].split("waadReadyNow();", 1)[0])
 _declre = re.compile(r'^(?:const|let|var|class|(?:async )?function\*?) ([A-Za-z_$][\w$]*)', re.M)
-_others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js']}   # the admin site's own files too
+_others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js', 'quote_doc.js']}   # the admin site's own files too
 _others['forms_lib.js'] = _fl
 LAZY_STUB = {}
 import split as _split
@@ -468,7 +468,7 @@ if _no: raise SystemExit('database functions that do not exist: ' + ', '.join(_n
 # (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
 start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
 r = lambda f: _split.slim(_r0(f)) if f.endswith('.js') else _r0(f)   # the admin site takes its files whole
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_LAZY + '\nconst WAAD_CHUNKS = ' + json.dumps({'en': CHUNKS['en']}) + ';\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('listfind.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_LAZY + '\nconst WAAD_CHUNKS = ' + json.dumps({'en': CHUNKS['en']}) + ';\n' + r('numpure.js') + '\n' + r('sys_texts.js') + '\n' + r('arkey.js') + '\n' + r('core.js') + '\n' + r('listfind.js') + '\n' + r('captcha.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platpure.js') + '\n' + r('docgen.js') + '\n' + r('quote_doc.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]
 # its own manifest and icons (site/admin/manifest.webmanifest, a gold band under the logo): installed on a phone it is a second app,
 # told apart from the system; no service worker: the admin site is never kept on the device
 admin = admin.replace('<meta name="apple-mobile-web-app-title" content="وعد">', '<meta name="apple-mobile-web-app-title" content="إدارة وعد">')

@@ -13580,9 +13580,9 @@ select t.ok((select (w->>'d')::numeric = 500 and (w->>'by_n')::numeric = 500 and
   from (select public.report_why(:'c47', current_date - 7, current_date, current_date - 14)->'sales' w) z), 'why (0347): the change of sales is split into invoices and average, and by customer', public.report_why(:'c47', current_date - 7, current_date, current_date - 14)::text);
 select t.ok(coalesce((select bool_and(abs((f->>'d')::numeric - (f->>'other')::numeric - (select sum((x->>'d')::numeric) from jsonb_array_elements(f->'rows') x)) < 0.05)
   from (select public.report_why(:'cid', date_trunc('month', current_date - g * 30)::date, (date_trunc('month', current_date - g * 30) + interval '1 month')::date, (date_trunc('month', current_date - g * 30) - interval '1 month')::date)->'fin' f from generate_series(0, 8) g) z where f is not null), true), 'why (0347): the accounts and the rest add up to the change of profit');
--- targets: on the way or not by the days gone by
+-- targets: on the way or not by the days gone by (in the first days of January the year holds none of the sales above yet)
 insert into public.kpi_lib(company_id, name, metric, direction, target, period) values (:'c47', 'هدف المبيعات', 'd_sales', 'above', 1, 'year'), (:'c47', 'سقف المشتريات', 'd_purchases', 'below', 100000, 'month'), (:'c47', 'عدد الفريق', 'd_headcount', 'above', 50, 'month');
-select t.ok((select jsonb_object_agg(x->>'metric', x->>'sec' || ':' || (x->>'st')) = '{"d_sales": "sales:ok", "d_purchases": "purch:ok", "d_headcount": "hr:off"}' from jsonb_array_elements(public.report_goals(:'c47', current_date - 1)) x), 'targets (0347): each target with its section and whether it is on its way', public.report_goals(:'c47', current_date - 1)::text);
+select t.ok((select jsonb_object_agg(x->>'metric', x->>'sec' || ':' || (x->>'st')) = jsonb_build_object('d_sales', case when exists(select 1 from public.sales_invoices where company_id = :'c47' and date between date_trunc('year', current_date - 1) and current_date - 1) then 'sales:ok' else 'sales:off' end, 'd_purchases', 'purch:ok', 'd_headcount', 'hr:off') from jsonb_array_elements(public.report_goals(:'c47', current_date - 1)) x), 'targets (0347): each target with its section and whether it is on its way', public.report_goals(:'c47', current_date - 1)::text);
 -- the data's silence is measured against its own rhythm
 insert into public.payments(company_id, no, direction, party_id, date, amount, account_code) select :'c47', 'R' || g, 'in', :'p47a', current_date - 10 - g, 10, '1110' from generate_series(1, 30) g;
 select t.ok((select (x->>'ok') = 'false' and (x->>'days')::int = 10 from jsonb_array_elements(public.report_fill(:'c47', current_date - 1)) x where x->>'en' = 'Receipts and payments')
@@ -31428,6 +31428,34 @@ reset role;
 select t.ok(public.platform_pw_ok('Riyadh-tamr-2719') is not null and true, 'password (0408): a good one passes');
 select t.err('select public.platform_pw_ok(''abc12345678x'')', 'سهلة التخمين', 'password (0408): running digits do not'); select t.err('select public.platform_pw_ok(''short'')', '12 حرفا', 'password (0408): nor a short one');
 -- ===== 0408 END =====
+
+-- ===== 0416 START: the ready quotation (after 0408; mem407 is a member with the sales right, own platform owner sup416) =====
+insert into auth.users(id, email) values (md5('sup416')::uuid, 'sup416@waad.test'); insert into public.platform_admins(user_id, username, is_super) values (md5('sup416')::uuid, 'sup416', true);
+select set_config('request.jwt.claim.sub', md5('mem407')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_quote_price(%L, 30, ''y'', 0, 4000)', :'pm407'), '42501|السعر الخاص', 'quotation (0416): an agreed price is the owner''s');
+select t.err('select public.platform_offer_set(''{"name":"x"}'')', '42501|يحفظها مالك', 'quotation (0416): so are the stamp, the signature and the usual wording');
+select t.ok(public.platform_offer_get()->'sign' = 'null'::jsonb, 'quotation (0416): a member never receives the signature');
+select t.err('select * from public.platform_offer', '42501|permission denied', 'quotation (0416): nor reads the table');
+select t.err(format('select public.platform_quote_send(%L)', jsonb_build_object('company_name', 'شركة جديدة 416', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'via', 'share', 'signed', true)), '42501|يضعهما مالك', 'quotation (0416): nor signs in the owner''s name');
+select t.err(format('select public.platform_quote_send(%L)', jsonb_build_object('plan', :'pm407', 'employees', 30, 'bill', 'y', 'via', 'share')), 'اسم المنشأة', 'quotation (0416): a quotation names its company');
+select t.err(format('select public.platform_quote_send(%L)', jsonb_build_object('company_name', 'شركة جديدة 416', 'plan', :'pm407', 'employees', 30, 'bill', 'y')), 'بريدا صحيحا', 'quotation (0416): by e-mail it needs an address');
+reset role; select set_config('request.jwt.claim.sub', md5('sup416')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_quote_send(%L)', jsonb_build_object('company_name', 'شركة جديدة 416', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'via', 'share', 'signed', true)), 'ارفع صورة', 'quotation (0416): nothing to sign with yet');
+select t.err('select public.platform_offer_set(''{"sign_img":"https://x.test/a.png"}'')', 'الصورة غير صالحة', 'quotation (0416): only a picture kept inside Waad');
+select public.platform_offer_set('{"sign_img":"data:image/png;base64,QUJD","stamp_img":"data:image/png;base64,REVG","name":"المالك","title":"المدير العام"}') \g /dev/null
+select public.platform_offer_set('{"stamp_img":"data:image/png;base64,R0hJ","txt":{"ar":{"closing":"خاتمتي"}}}') \g /dev/null
+select t.ok((select g->'sign'->>'sign_img' = 'data:image/png;base64,QUJD' and g->'sign'->>'stamp_img' like '%R0hJ' and g->'sign'->>'name' = 'المالك' and g->'txt'->'ar'->>'closing' = 'خاتمتي' from public.platform_offer_get() g), 'quotation (0416): what is not sent stays as it was');
+select public.platform_quote_send(jsonb_build_object('company_name', 'شركة جديدة 416', 'name', 'خالد', 'phone', '+966 50 000 0416', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'year', 4000, 'via', 'share', 'signed', true, 'body', jsonb_build_object('intro', 'مقدمة'))) as q416 \gset
+select t.ok((select d->>'company_name' = 'شركة جديدة 416' and (d->>'total')::numeric = 4000 and d->>'to_phone' = '+966500000416' and d->'sign'->>'name' = 'المالك' and d->'body'->>'intro' = 'مقدمة' from public.platform_quote_doc(:'q416') d), 'quotation (0416): a new customer, the agreed price, the signature and the edited text');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.platform_quotes_of()) x where x->>'no' = :'q416' and x->>'status' = 'shared'), 'quotation (0416): it is kept in the list of all');
+select public.platform_offer_set('{"sign_img":"","stamp_img":""}') \g /dev/null
+select t.ok(public.platform_quote_doc(:'q416')->'sign'->>'sign_img' is not null and public.platform_offer_get()->'sign'->>'sign_img' is null, 'quotation (0416): a quotation already given keeps its signature');
+reset role;
+select t.ok((select count(*) = 0 from jsonb_array_elements(public.quotes_due()) x where x->>'no' = :'q416'), 'quotation (0416): what is handed over as a file is not mailed');
+select t.ok(not exists(select 1 from public.platform_log where to_jsonb(platform_log)::text like '%data:image/png;base64,QUJD%'), 'quotation (0416): the pictures do not enter the log');
+-- ===== 0416 END =====
 
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null

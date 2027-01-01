@@ -3568,6 +3568,20 @@ with sync_playwright() as pw:
     pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.locator('[data-winv="%s"]' % pid).click(); pp.wait_for_timeout(600)
     ok('فاتورة ضريبية' in pp.inner_text('#printarea') and 'W-' in pp.inner_text('#printarea') and pp.locator('#printarea svg.qr').count() == 1, 'admin site: a payment prints as a numbered tax invoice with the QR code')
     pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))"); sqlx("update platform_settings set inv_name = null, inv_vat = null"); sqlx("delete from platform_payments where note = 'e2e-vat'")
+    # 0416: the ready quotation: a new customer, the owner's own price and wording, his signature, a PDF for WhatsApp and one by e-mail
+    from PIL import Image as _I, ImageDraw as _D
+    import io as _io
+    _m = _I.new('RGB', (500, 240), (238, 236, 232)); _D.Draw(_m).line([(60, 180), (160, 60), (260, 190), (430, 90)], fill=(20, 30, 110), width=9); _b = _io.BytesIO(); _m.save(_b, 'PNG')
+    go(pp, '#/requests'); pp.wait_for_selector('#qnew'); pp.click('#qnew'); pp.wait_for_selector('#qwa'); pp.fill('#dlg [name=company_name]', 'شركة العرض الجاهز'); pp.fill('#dlg [name=employees]', '12'); pp.fill('#dlg [name=phone]', '0500000416')
+    pp.fill('#dlg [name=year]', '7777'); pp.wait_for_selector('#qsh .qz >> text=7,777'); pp.set_input_files('#qsg', {'name': 'sign.png', 'mimeType': 'image/png', 'buffer': _b.getvalue()}); pp.wait_for_selector('#qsh .qg img')
+    pp.evaluate("document.querySelector('#dlg [name=closing]').closest('details').open = true"); pp.fill('#dlg [name=closing]', 'خاتمة كتبها المالك')
+    ok('شركة العرض الجاهز' in pp.inner_text('#qsh') and 'خاتمة كتبها المالك' in pp.inner_text('#qsh'), 'ready quotation (0416): the sheet follows the company, the price and the text as they are typed')
+    pp.click('#qwa'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000)
+    with pp.expect_download() as qd: pp.click('#qfd')
+    ok(open(qd.value.path(), 'rb').read(5) == b'%PDF-' and 'شركة العرض الجاهز' in qd.value.suggested_filename and 'wa.me/966500000416' in pp.get_attribute('#qfw', 'href'), 'ready quotation (0416): a PDF file, and WhatsApp opens on the customer with the message')
+    ok(sql("select status || '|' || total::int || '|' || (sign->>'sign_img' like 'data:image/png%')::text from platform_quotes where company_name = 'شركة العرض الجاهز'") == 'shared|7777|true', 'ready quotation (0416): kept with its number, price and signature')
+    pp.click('#mx'); pp.wait_for_selector('#qall [data-qo]'); pp.click('#qnew'); pp.wait_for_selector('#qwa'); pp.fill('#dlg [name=company_name]', 'شركة الإيميل'); pp.fill('#dlg [name=employees]', '12'); pp.wait_for_selector('#qsh .qg img'); pp.fill('#dlg [name=email]', 'buyer@quote.test'); modal_ok(pp); pp.wait_for_timeout(900)
+    ok(sql("select status || '|' || to_email from platform_quotes where company_name = 'شركة الإيميل'") == 'queued|buyer@quote.test', 'ready quotation (0416): the saved signature is used again, and the mail waits for the mail job')
     sqlx("update platform_settings set require_approval = false")
     # the Waad team: an admin adds a member who signs in with a username, then must change the temporary password
     go(pp, '#/team'); pp.wait_for_selector('#tadd'); pp.click('#tadd'); pp.wait_for_selector('#dlg input[name=user]')

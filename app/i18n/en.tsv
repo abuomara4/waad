@@ -620,6 +620,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرسلنا رسائل تأكيد كثيرة لهذا البريد اليوم	We have sent many confirmation e-mails to this address today
 أرسلنا رمزا من ستة أرقام إلى	We sent a six-digit code to
 أرسله إلى بريدي	Email it to me
+أرسله بالإيميل	Send by e-mail
 أرسله بدون اسمي	Send it without my name
 أرسله دون اسمي	Send it without my name
 أرسله لبريدك أو انسخه	email it to yourself or copy it
@@ -1793,6 +1794,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
 أو اكتب البيانات بنفسك	or type the details yourself
 أو اكتب الجواب	or write the answer
+أو اكتب السعر المتفق عليه	or enter the agreed price
 أو اكتب خط العرض ثم خط الطول	or write the latitude then the longitude
 أو اكتب سبب اعتماد البند كما هو ليُصرف المسير للجميع	or write why the line is approved as it is, so that everybody is paid
 أو اكتب سبب اعتماد البند من صفحة المسير	or write why the line is approved, from the payroll's page
@@ -1849,6 +1851,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو حساب المصروف	or an expense account
 أو حسابا فرعيا تحته	or a sub-account under it
 أو حساباً فرعياً تحته	or a sub-account under it
+أو حمّل الملف وأرفقه بنفسك	Or download the file and attach it yourself
 أو خسارة	or a loss
 أو خصم	or discount
 أو ربح شراء بسعر مخفض	or a bargain purchase gain
@@ -2871,6 +2874,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إرفاق ملف	Attach file
 إريتري	Eritrean
 إزالة	Remove
+إزالة الختم والتوقيع	Remove the stamp and signature
 إزالة السبب	Remove the cause
 إزالة الشعار	Remove logo
 إزالة الصورة	Remove photo
@@ -3821,6 +3825,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اتركه فارغا لإلغاء الربط	leave empty to unlink
 اتركه فارغا لإيقافه	leave it empty to turn it off
 اتركه فارغا لتبدأ مع سريان النظام	Leave it empty to start when the law does
+اتركه فارغا لسعر الباقة	Leave empty for the plan price
 اتركه فارغا لعدم وضع حد	Leave empty for no limit
 اتركه فارغا لغير الخليجي	Leave empty for non-GCC staff
 اتركه فارغا لفتح كل شيء	leave empty to open everything
@@ -3968,6 +3973,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 احفظ المستند	Save the document
 احفظ الملف بترميز	Save the file in the encoding
 احفظ الملف بصيغة	save the file as
+احفظ النص لكل العروض القادمة	Save this text for all future quotations
 احفظ تقاريره أولا	Save their reports first
 احفظ رمز منشأتك	Save your company code
 احفظ على أي حال	save anyway
@@ -4381,6 +4387,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر نوع المكتب	Choose the firm type
 اختر نوع الملاحظة	Choose the kind of note
 اختر هدفين مختلفين	Choose two different objectives
+اختر واتساب ثم العميل	choose WhatsApp, then the customer
 اختر وجبة واحدة على الأقل	Choose at least one meal
 اختر وردية واحدة على الأقل	Choose at least one shift
 اختر وسيلة الإخطار	Choose how the notice was sent
@@ -4488,6 +4495,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ارفع الموظفين أولا ثم العملاء والموردين والأصناف	Upload the employees first, then customers, suppliers and items
 ارفع النموذج كما نزّلته من الجهة مرة واحدة	Upload the template once, as you downloaded it from the other party
 ارفع شعار المنشأة	Upload the company logo
+ارفع صورة	upload an image in
+ارفع صورة التوقيع أو الختم أولا	Upload the signature or the stamp first
 ارفع طلب دعم تقني	raise an IT support request
 ارفع طلب دعم فني	Raise a support ticket
 ارفع طلبا جديدا	Raise a new ticket
@@ -4871,6 +4880,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اسم المنتج	product name
 اسم المنشأة	Company name
 اسم المنشأة بالإنجليزية	Company name in English
+اسم المنشأة طويل	The company name is too long
 اسم المهارة	The skill's name
 اسم المورد	Supplier name
 اسم المورد وختمه	Supplier name and stamp
@@ -4878,6 +4888,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اسم الموظف بالإنجليزي	Employee name in English
 اسم الموقع	Site name
 اسم الموقع لا يُترجم إلى عنوان	The site's name does not lead to an address
+اسم الموقّع	Signed by
 اسم الموقّع المتوقع	Expected signer's name
 اسم الموقّع عن المنشأة	Name of the company's signatory
 اسم النظام	System name
@@ -5297,6 +5308,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 افتح الطلب لمعرفة ما يحتاجه	Open the request to see what it needs
 افتح الطلب من بوابة مكاتب المحاماة برمز مكتبكم واسم المستخدم	Open the request in the law firms' portal with your firm code and username
 افتح الطلب واعتمده أو ارفضه مع ذكر السبب	Open the request and approve it, or reject it with a reason
+افتح العرض	Open the quotation
 افتح الفرصة لإغلاقها أو إعادة فتحها	Open the opportunity to close or reopen it
 افتح القيد لترى مصدره أو تعكسه	Open an entry to see its source or reverse it
 افتح المخالصة	Open the settlement
@@ -5330,6 +5342,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 افتح نقطة البيع من متصفح الكمبيوتر	open the point of sale in a computer's browser
 افتح هذا الرابط على الجهاز اللوحي عند المدخل واتركه مفتوحا	Open this link on the tablet at the entrance and leave it open
 افتح هذه النافذة وأنت داخل مقر العمل واضغط	Open this window while you are at the workplace and press
+افتح واتساب	Open WhatsApp
 افتح ورديتك أولا	Open your shift first
 افتح ورديتك من نقطة البيع أولا	Open your shift from the POS first
 افتح وعد	Open Waad
@@ -5698,11 +5711,14 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب سبب فتح الدرج	Write why the drawer is opened
 اكتب سبب قبول الخطر وتاريخ مراجعته خلال سنة	Enter why the risk is accepted and a review date within a year
 اكتب سبب كل بند لم يكتمل من الخطة	Write the reason for each plan item not completed
+اكتب سعر السنة	Enter the price for the year
+اكتب سعر السنة المتفق عليه	Enter the agreed price for the year
 اكتب سعر المورد كما في فاتورته	Write the supplier's price as on his invoice
 اكتب عدد المحامين المرخصين في المكتب	Enter the number of licensed lawyers in the firm
 اكتب عدد المنشآت المتفق عليه في العقد	Write the number of companies agreed in the contract
 اكتب عدد الموظفين	Enter the number of employees
 اكتب عدد الموظفين ليظهر السعر	Enter the number of employees to see the price
+اكتب عدد الموظفين ليظهر العرض	Enter the number of employees to see the quotation
 اكتب عن اليوم أو عن السبعة أيام الماضية	Write about today or the past seven days
 اكتب عناوين أو نطاقات شبكة منشأتك	Write your company network's addresses or ranges
 اكتب عنوان الاجتماع	Enter the meeting title
@@ -7998,6 +8014,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الحوكمة ومجلس الإدارة	Governance and the board
 الحي	District
 الحي والشارع	district and street
+الخاتمة	Closing
 الخادم	the server is
 الخادم جاهز	Server ready
 الخارج	Out
@@ -8013,6 +8030,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الخبرة والأعمال السابقة	Experience and previous work
 الختم	Stamp
 الختم والتوقيع	Stamp and signature
+الختم والتوقيع ونص العرض الأساسي يحفظها مالك منصة وعد	Only the Waad platform owner saves the stamp, the signature and the standard wording
+الختم والتوقيع يضعهما مالك منصة وعد	Only the Waad platform owner adds the stamp and signature
 الخدمات	Services
 الخدمات الأكثر أعطالا	Services with the most faults
 الخدمات الإدارية	Administrative services
@@ -8785,6 +8804,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 السعر الثابت	Fixed price
 السعر الجديد	New rate
 السعر الحالي	Current price
+السعر الخاص يعتمده مالك منصة وعد	A special price is approved by the Waad platform owner
 السعر الشهري	Monthly price
 السعر الشهري الجديد	New monthly price
 السعر الشهري حسب عدد الموظفين	Monthly price for the number of employees
@@ -8838,6 +8858,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 السكن والمواصلات	accommodation and transport
 السكني يختلف عن التجاري	residential differs from commercial
 السلام عليكم	Hello
+السلام عليكم ورحمة الله	Greetings
 السلام عليكم ورحمة الله وبركاته	Peace be upon you, and the mercy and blessings of God
 السلامة	Safety
 السلامة المهنية	Workplace safety
@@ -9134,6 +9155,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الصورة المرجعية من	Reference photo by
 الصورة الموقّعة	Signed copy
 الصورة غير صالحة	The picture is not valid
+الصورة غير صالحة أو كبيرة	The image is not valid or too large
 الصورة غير واضحة	The photo is not clear
 الصورة كبيرة	The photo is too large
 الصورة كبيرة جدا	The image is too large
@@ -11429,6 +11451,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 المقترحون	Suggested
 المقدار	Quantity
 المقدم	Served
+المقدمة	Introduction
 المقدّم	Presenter
 المقفلة الآن	Locked now
 المقياس	Measure
@@ -14596,6 +14619,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ترشيح من موظف	Referred by an employee
 ترشيحات الموظفين	Employee referrals
 ترشيحاتي	My referrals
+ترفعها مرة واحدة وتبقى محفوظة لك	You upload them once and they stay saved for you
 ترقية	promotion
 ترقيم تلقائي	automatic numbering
 ترك أو تنازل	Abandoned or waived
@@ -16536,6 +16560,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم اعتمدها	then approve it
 ثم اعتمدها من	then approve it from
 ثم افتح الرابط مرة أخرى	then open the link again
+ثم افتح واتساب وأرفقه في المحادثة	then open WhatsApp and attach it to the chat
 ثم افتحه من أيقونته وفعّل التنبيهات	then open it from its icon and turn notifications on
 ثم افتحوا الطلب ووافقوا	then open the request and agree
 ثم اكتب السبب لما يبقى	then write the reason for what remains
@@ -16860,6 +16885,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جهّز ملف	Prepare a file
 جهّز منشأتك	Set up your company
 جهّزه للترقية والإحلال	Prepare them for promotion and succession
+جهّزه للواتساب أو التحميل	Prepare for WhatsApp or download
 جهّزه واعتمده ثم نزّل ملف حماية الأجور لرفعه في مدد	Prepare and approve it, then download the wage protection file to upload to Mudad
 جواب المنشأة	The company's answer
 جواز	passport
@@ -17785,6 +17811,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حملة تقييم ذاتي	Self-assessment campaign
 حملة جديدة	New campaign
 حملة سناب	Snapchat campaign
+حمّل الملف	Download the file
 حوادث أمنية مفتوحة	Open security incidents
 حوادث السلامة	Safety incidents
 حوادث السلامة في موقع المشروع	Safety incidents at the project site
@@ -20648,6 +20675,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سُلّم جزء	Partly delivered
 سُلّم في الموعد	Delivered on time
 سُلّم للعميل	Delivered to the customer
+سُلّم ملفا	Handed over as a file
 سُلّم هذا الطلب أو أُلغي	This order was delivered or cancelled
 سُلّمت	Handed over
 سُلّمت التذكرة	Ticket delivered
@@ -20667,6 +20695,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سُوّيت مع الطرف	Settled with the other side
 شؤون الموظفين	Personnel
 شؤون عمالية	Employment affairs
+شارك الملف	Share the file
 شارك ملخص القضية مع المكتب	Share the case summary with the firm
 شاركنا رأيك قبل مغادرتك	Share your view before you leave
 شاشات	screens
@@ -20716,6 +20745,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شرط التسليم الدولي	International delivery term
 شرط التسليم غير معروف	Unknown delivery term
 شرط تجديد تلقائي	Auto-renewal clause
+شرط في كل سطر	one term per line
 شركاء يملكون	Partners owning
 شركات	Corporate
 شركات أو أقارب يتعاملون مع المنشأة	companies or relatives dealing with the company
@@ -21264,8 +21294,10 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صورة التسجيل	Enrolment photo
 صورة التسجيل الأولى تُحفظ صورة مرجعية ليقارن بها المراجع عند الحاجة	The first enrolment photo is kept as a reference for the reviewer to compare when needed
 صورة التسليم	Delivery photo
+صورة التوقيع	Signature image
 صورة التوقيع غير صحيحة	The signature picture is not valid
 صورة الحضور	Check-in photo
+صورة الختم	Stamp image
 صورة العقد الموقّع	Scan of the signed contract
 صورة الفاتورة	Invoice photo
 صورة تسجيل الوجه	Face enrolment photo
@@ -21278,6 +21310,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 صورته بانتظار التأكيد	His photo is waiting for confirmation
 صومالي	Somali
 صوّتّ	Voted
+صوّر التوقيع أو الختم على ورقة بيضاء	Photograph the signature or the stamp on white paper
 صوّر الفاتورة نفسها بوضوح	Photograph the invoice itself clearly
 صوّرها بصيغة	take it as
 صوّرها مرة ثانية بإضاءة جيدة	Take it again in good light
@@ -21391,6 +21424,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ضريبتها في البيان الجمركي	its VAT is in the customs declaration
 ضريبية	Standard tax invoice
 ضع أهداف منشأتك	Set your company's targets
+ضع الختم والتوقيع على هذا العرض	Put the stamp and signature on this quotation
 ضع الشيك في الطابعة بنفس اتجاه التجربة	Put the cheque in the printer the same way as the test
 ضع على الميزان وزنا معروفا واطبع ملصقا	Put a known weight on the scale and print a label
 ضع كلمة جديدة قبل كل تقرير وإلا يصله رابطا	Set a new one before each report, or it arrives as a link
@@ -22143,6 +22177,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عرض جديد	New offer
 عرض سعر	Quotation
 عرض سعر جديد	New quotation
+عرض سعر وعد	Waad quotation
 عرض على الأعضاء	Circulate to members
 عرض عمل أفضل	A better job offer
 عرض غير موجود	Offer not found
@@ -23586,6 +23621,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في الموعد	On time
 في الموعد وكاملا	On time and in full
 في النسخة	In the copy
+في النص اسم المنشأة المكتوب أعلاه	in the text is replaced by the company name entered above
 في النظام	System qty
 في الوسط	Centre
 في باقتك ولم تستعمله بعد	In your plan and not used yet
@@ -26066,6 +26102,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يظهر النص إلا بعد كتابة السبب	The text is shown only after you enter the reason
 لا يظهر زر واتساب لعضو بلا رقم جوال في ملفه	The WhatsApp button does not show for a member with no mobile in his file
 لا يظهر شيء في صفحة الحالة حتى تكتب الأرقام وتختار النشر	nothing shows on the status page until you write the figures and choose to publish
+لا يظهر في العرض	Not shown on the quotation
 لا يظهر لك موظفون لتحديد أهدافهم	No staff are visible to you to set targets
 لا يظهر لك موظفون لتحديد أهدافهم: يحددها مدير المبيعات أو المالك أو الموارد البشرية.	No staff are visible to you to set targets: the sales manager, the owner or HR sets them.
 لا يظهر مرة أخرى	Does not appear again
@@ -27738,6 +27775,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ما يستعمله	What they use
 ما يشمله	what it includes
 ما يشمله الترخيص كما هو مكتوب فيه	What the licence covers, as written on it
+ما يشمله العرض	What is included
 ما يصله ومتى	What they get and when
 ما يطلع عليه	What to show
 ما يفتحه	What it opens
@@ -28784,6 +28822,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مرفق بالبريد	attached to the e-mail
 مرفق بالعرض الوظيفي المقدم إلى	Attached to the job offer made to
 مرفق عرض السعر رقم	Please find quotation no.
+مرفق لكم عرض سعر وعد رقم	Please find attached Waad quotation no.
 مرفق نسخة	Attached is a copy
 مرفق نسخة PDF.	A PDF copy is attached.
 مرفقات	attachments
@@ -29948,6 +29987,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ملف السيرة	CV file
 ملف الشحنة غير موجود	Shipment file not found
 ملف الشحنة مقفل	Shipment file is closed
+ملف العرض جاهز	The quotation file is ready
 ملف العضو	Member file
 ملف العميل	Customer file
 ملف العميل الشامل	Customer 360 file
@@ -30172,6 +30212,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 من برنامج الجهاز أو ذاكرة	From the device software or a
 من بريد المنشأة	from the company's mailbox
 من بريد منشأتك	from your company's mailbox
+من بريد وعد	from Waad's mailbox
 من بطاقته	from their card
 من بلغ نسبة الحضور يُسجَّل	Whoever reaches the attendance rate is recorded
 من بوابة العميل	from the customer portal
@@ -31028,6 +31069,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نجح جزئيا	Partially succeeded
 نجران	Najran
 نجم المستقبل	Future star
+نجهّز ملف	Preparing the file
 نحفظ الأرقام والتواريخ فقط بدون صور المستندات	we keep numbers and dates only, no scans
 نحن	Us
 نحو	about
@@ -31297,6 +31339,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نص الرسالة	Message text
 نص الرسالة المحذوفة أو المعدلة يُحفظ دائما ولا يراه أحد	The text of a deleted or edited message is always kept and no one sees it
 نص الضابط	Control text
+نص العرض	Quotation text
+نص العرض طويل	The quotation text is too long
 نص القالب	Template text
 نص القالب مقفل	The template text is locked
 نص القرار	Resolution text
@@ -31857,12 +31901,14 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هذا لمخالصة أُعيد فتحها	This is for a settlement that was reopened
 هذا لي	this is mine
 هذا ما تراه المنشآت عن مكتبكم	This is what companies see about your firm
+هذا ما يصل إلى العميل	This is what the customer receives
 هذه أرقامها كما اعتُمدت	These are its figures as approved
 هذه أول سنة مالية منذ قيدها في السجل التجاري	This is the first financial year since it was registered
 هذه الأحكام في نظام الشركات تخص الشركات	These rules of the Companies Law are for companies
 هذه الإجازة تُمنح مرة واحدة خلال الخدمة	This leave is granted once during employment
 هذه الإجازة لا تنطبق عليك	This leave does not apply to you
 هذه الإدارة في باقة	This department is in the plan
+هذه الباقة بعرض سعر	This plan is priced on request
 هذه البيانات لغير السعوديين	These details are for non-Saudis
 هذه التذكرة مدموجة في تذكرة أخرى	This ticket is merged into another ticket
 هذه الحركة داخل تسوية بنكية مكتملة	This line is inside a finished bank reconciliation
@@ -33711,6 +33757,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولك تغييره أو إيقافه	and you can change it or switch it off
 ولكل إدارة موعدها	and each department at its own time
 ولكل خيار مبلغ يضاف إلى السعر	each option with an amount added to the price
+ولكل عرض رقم محفوظ لا يتغير بعد إرساله	Every quotation has a saved number and does not change after it is sent
 ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية	and for each of zakat and tax a differences register per financial year
 ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها	and either party may end the contract during it with no compensation and no end-of-service award for it
 ولكل منشأة اشتراكها وبياناتها المنفصلة	and each company has its own subscription and separate data
@@ -33997,6 +34044,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وهو الطريقة الوحيدة لمتابعة البلاغ والرد على أسئلة المعالجين	and it is the only way to follow the report and answer the handlers' questions
 وهو القيد نفسه لو صُرفت من	It is the same entry as when it is paid from
 وهو تقدير داخلي وليس منهجية هيئة المحتوى المحلي والمشتريات الحكومية	This is an internal estimate, not the methodology of the Local Content and Government Procurement Authority
+وهو ساري حتى	valid until
 وهو صالح	and it is valid for
 وهو على المنشأة	and that is the company's duty
 وهو يعمل تلقائيا بعد	It works automatically after
@@ -34114,6 +34162,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ويرى كل مسؤول مهامه في	and each owner sees their tasks in
 ويرى لوحة مكتبه ويكتب التوجيهات باسمه إن كان من الإدارة العليا	sees his office dashboard and writes directives in his name if he is top management
 ويرى ما تحدده من صلاحيات فقط	it sees only the scopes you choose
+ويزيل وعد الخلفية	and Waad removes the background
 ويستطيع الموظف تغييره من	and the employee can change it from
 ويستطيع كل مستخدم إغلاقها	and each user can close it
 ويستلمها شخص غير من شحنها	and someone other than whoever shipped them receives them
@@ -34339,6 +34388,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وُقّع مع العقد	Signed with the contract
 وُقّع هذا العقد	This contract is signed
 وُقّع هذا العقد من قبل	This contract was already signed
+يأخذ	The mark
 يأخذ الخطاب رقم الصادر التالي وتاريخ اليوم	The letter takes the next outgoing number and today's date
 يأخذ الشخص الوظيفة الأساسية وصلاحيات الدور بدل صلاحياته الحالية	The person takes the base job and the role's permissions instead of their current ones
 يؤجل من المطلوب	Put off from what is due
@@ -34738,6 +34788,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يسرّنا دعوتك إلى	We are pleased to invite you to
 يسرّنا دعوتك لمقابلة وظيفة	We are pleased to invite you to an interview for
 يسعدنا استقبالك في	We look forward to welcoming you at
+يسعدنا الرد على أي استفسار	We are glad to answer any question
 يسعدنا تقييمكم لخدمتنا في أقل من دقيقة	We would value your rating of our service; it takes less than a minute
 يسقط الأجر إذا ثبت عدم أداء الامتحان	Pay is lost if the exam was not sat
 يسقط الأجر عن إجازة الاختبارات إذا ثبت أن العامل لم يؤدِّ الامتحان	exam leave pay is lost if the worker did not sit the exam
@@ -35068,6 +35119,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يفتح المورد برابطه الخاص دون حساب	The supplier opens it with their private link, without an account
 يفتح الموقع في تطبيق الخرائط عندك	opens the location in your maps app.
 يفتح الموقع في نافذة جديدة وأنت من يضغط النشر	The site opens in a new window and you press the post button
+يفتح قائمة المشاركة	opens the share menu
 يفحص خادم خارج شبكتك كل موقع كل	A server outside your network checks each site about every
 يفحصها	Inspected by
 يفرج عن الكمية شخص غير من فحصها	The quantity is released by someone other than whoever inspected it

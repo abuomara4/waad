@@ -217,6 +217,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0395_bill_hint_pay_helper.sql**: pay_help_marks
 - **0400_site_funnel.sql**: site_funnel
 - **0408_admin_quotes.sql**: platform_quotes
+- **0416_ready_quotes.sql**: platform_offer
 
 ## Functions
 
@@ -568,7 +569,8 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0404_sales_settings_read.sql**: salesx_get
 - **0405_punch_rush.sql**: shift_spans, shift_spans_few
 - **0407_admin_money.sql**: inv_snapshot, pay_expected, plan_month, platform_add_payment, platform_approve, platform_delete_payment, platform_payments_snapshot, platform_quick, platform_reply_ticket, platform_save_plan, platform_set_subscription, platform_ticket_thread, platform_why, sub_ended_on, sub_gate, ticket_replies
-- **0408_admin_quotes.sql**: platform_pw_ok, platform_quote_need, platform_quote_price, platform_quote_retry, platform_quote_send, platform_quotes_of, quote_done, quotes_due
+- **0408_admin_quotes.sql**: platform_pw_ok, platform_quote_need, platform_quote_retry, quote_done
 - **0410_printed_forms_by_department.sql**: form_dept_rows, form_issue
 - **0412_cash_and_received_goods.sql**: cash_codes
 - **0415_site_request_phone.sql**: site_phone
+- **0416_ready_quotes.sql**: platform_offer_get, platform_offer_set, platform_quote_doc, platform_quote_price, platform_quote_send, platform_quotes_of, quote_sheet, quotes_due
