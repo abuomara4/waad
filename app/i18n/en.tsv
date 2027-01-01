@@ -4823,6 +4823,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اسم السياسة	Policy name
 اسم الشاكي	Complainant's name
 اسم الشركة	Company name
+اسم الشركة بالإنجليزية	Company name in English
 اسم الشريحة	Segment name
 اسم الشريحة مستخدم	This segment name is already used
 اسم الصنف	Item name
@@ -5484,6 +5485,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب اسمك الكامل ووافق على العرض	Type your full name and accept the offer
 اكتب اسمك وصفتك	Write your name and position
 اكتب اسمه	Type its name
+اكتب الأسماء والبيانات باللغة التي تريدها	Type the names and details in the language you want
 اكتب الإجراء	Write the action
 اكتب الإجراء المتخذ قبل الإغلاق	Enter the action taken before closing
 اكتب الاسم	Write the name
@@ -10265,6 +10267,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اللغات	Languages
 اللغات المطلوبة	Languages required
 اللغة	Language
+اللغة تغير العناوين الثابتة	The language changes the fixed headings
 اللغة غير صحيحة	Invalid language
 اللوحات	Dashboards
 اللوحة	plate
@@ -26760,6 +26763,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لغة العرض	Quotation language
 لغة العميل	Customer's language
 لغة الكتابة	Writing language
+لغة المستند	Document language
 لغة النموذج	Form language
 لغة غير معروفة	Unknown language
 لغير السعودي	For non-Saudis

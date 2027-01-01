@@ -31493,6 +31493,17 @@ select t.ok((select (d->>'total')::numeric = 12900 and (d->>'month')::numeric = 
 reset role; select set_config('request.jwt.claim.sub', md5('mem407')::uuid::text, false) \g /dev/null
 set role authenticated; select t.err(format('select public.platform_quote_price(%L, 30, ''y'', 0, null, 500)', :'pm407'), '42501|السعر الخاص', 'quotation (0418): still the owner''s alone'); reset role;
 -- ===== 0418 END =====
+-- ===== 0419 START: the company's English name on Waad's papers =====
+select set_config('request.jwt.claim.sub', md5('sup416')::uuid::text, false) \g /dev/null
+set role authenticated;
+select public.platform_invoice_settings_set(public.platform_invoice_settings() || '{"inv_name_en":"Waad Test Co"}') \g /dev/null
+select public.platform_doc_save('{"kind":"thanks","party":"Khalid","data":{"lang":"en"}}') as d419 \gset
+select t.ok(public.platform_doc_get(:'d419')->'seller'->>'name_en' = 'Waad Test Co' and public.platform_doc_get(:'d419')->'data'->>'lang' = 'en', 'papers (0419): the language and the English name are kept with the paper');
+select public.platform_invoice_settings_set(public.platform_invoice_settings() - 'inv_name_en') \g /dev/null
+select t.ok(public.platform_invoice_settings()->>'inv_name_en' = 'Waad Test Co', 'papers (0419): a form that does not know the English name leaves it');
+select public.platform_invoice_settings_set(public.platform_invoice_settings() || '{"inv_name_en":""}') \g /dev/null
+reset role;
+-- ===== 0419 END =====
 
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null

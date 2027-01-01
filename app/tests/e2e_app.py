@@ -3560,13 +3560,15 @@ with sync_playwright() as pw:
     # Waad's own invoices (0114): the seller's details, a numbered invoice printed with VAT and the QR code
     pp.click('#pinvs'); pp.wait_for_selector('#dlg input[name=inv_vat]'); pp.fill('#dlg input[name=inv_name]', 'مؤسسة وعد'); pp.fill('#dlg input[name=inv_vat]', '300000000000003'); modal_ok(pp); pp.wait_for_timeout(400)
     # 0407: an invoice keeps the seller it was issued with: the payment taken before the VAT number stays a plain invoice, the next one is a tax invoice
-    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.locator('[data-winv]').first.click(); pp.wait_for_timeout(600)
-    ok('فاتورة' in pp.inner_text('#printarea') and 'فاتورة ضريبية' not in pp.inner_text('#printarea') and 'W-' in pp.inner_text('#printarea') and pp.locator('#printarea svg.qr').count() == 0, 'admin site (0407): a payment taken before the VAT number prints as a plain invoice, with no tax added afterwards')
-    pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
+    pp.locator('[data-winv]').first.click(); pp.wait_for_selector('#qsh .winv'); t7 = pp.inner_text('#qsh')
+    ok('فاتورة' in t7 and 'فاتورة ضريبية' not in t7 and 'W-' in t7 and pp.locator('#qsh svg.qr').count() == 0, 'admin site (0407): a payment taken before the VAT number gives a plain invoice, with no tax added afterwards')
+    pp.click('#mx')
     sqlx("insert into platform_payments(company_id, company_name, amount, method, ref, note) select id, name, 115, 'transfer', 'E2E-VAT-1', 'e2e-vat' from companies where name = 'منشأة تنتظر القبول'")
     pid = sql("select id::text from platform_payments where note = 'e2e-vat'"); pp.reload(); pp.wait_for_selector('[data-winv="%s"]' % pid)
-    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.locator('[data-winv="%s"]' % pid).click(); pp.wait_for_timeout(600)
-    ok('فاتورة ضريبية' in pp.inner_text('#printarea') and 'W-' in pp.inner_text('#printarea') and pp.locator('#printarea svg.qr').count() == 1, 'admin site: a payment prints as a numbered tax invoice with the QR code')
+    pp.locator('[data-winv="%s"]' % pid).click(); pp.wait_for_selector('#qsh .winv'); t7 = pp.inner_text('#qsh')
+    ok('فاتورة ضريبية' in t7 and 'W-' in t7 and pp.locator('#qsh svg.qr').count() == 1 and 'Tax Invoice' not in t7 and pp.locator('#qlg option').evaluate_all('o => o.map(x => x.value).join()') == 'ar,both', 'admin site: a payment gives a numbered tax invoice with the QR code; in Arabic, or Arabic with English, never English alone (0419)')
+    pp.select_option('#qlg', 'both'); pp.wait_for_selector('#qsh .winv >> text=Tax Invoice'); ok('فاتورة ضريبية' in pp.inner_text('#qsh'), 'invoice (0419): English stands beside the Arabic')
+    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('#qfp'); pp.wait_for_selector('#printarea svg.qr', state='attached'); ok('W-' in pp.inner_text('#printarea'), 'invoice (0419): it prints from the same window')
     pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))"); sqlx("update platform_settings set inv_name = null, inv_vat = null"); sqlx("delete from platform_payments where note = 'e2e-vat'")
     # 0416: the ready quotation: a new customer, the owner's own price and wording, his signature, a PDF for WhatsApp and one by e-mail
     from PIL import Image as _I, ImageDraw as _D
@@ -3587,7 +3589,8 @@ with sync_playwright() as pw:
     # 0417: Waad's own papers: a receipt from a recorded payment, a certificate, the sample invoice; a cancelled paper stays in the list
     go(pp, '#/billing'); pp.wait_for_selector('[data-wrv]'); pp.locator('[data-wrv]').first.click(); pp.wait_for_selector('#qsh .wd'); am17 = pp.input_value('#dlg [name=amount]')
     ok(float(am17) > 0 and pp.get_attribute('#dlg [name=amount]', 'readonly') is not None and 'فقط' in pp.inner_text('#qsh'), 'Waad papers (0417): the receipt takes the name and the amount from the payment, and writes it in words')
-    pp.click('#mok'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000); pp.click('#mx')
+    pp.select_option('#dlg [name=lang]', 'en'); pp.wait_for_selector('#qsh >> text=Receipt Voucher'); ok('سند قبض' not in pp.inner_text('#qsh') and 'Saudi riyal' in pp.inner_text('#qsh'), 'Waad papers (0419): in English alone, the amount in words too')
+    pp.click('#mok'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000); pp.select_option('#qlg', 'ar'); pp.wait_for_selector('#qsh >> text=سند قبض'); ok('Receipt' not in pp.inner_text('#qsh'), 'Waad papers (0419): and the same paper opens in Arabic'); pp.click('#mx')
     go(pp, '#/docs'); pp.wait_for_selector('[data-wdn=thanks]'); pp.click('[data-wdn=thanks]'); pp.wait_for_selector('#qsh .wd'); pp.fill('#dlg [name=party]', 'خالد المكرم'); pp.fill('#dlg [name=being]', 'إنجاز المشروع'); pp.click('#mok'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000)
     with pp.expect_download() as q17: pp.click('#qfd')
     ok('خالد المكرم' in q17.value.suggested_filename and open(q17.value.path(), 'rb').read(5) == b'%PDF-', 'Waad papers (0417): the certificate comes out as a PDF')

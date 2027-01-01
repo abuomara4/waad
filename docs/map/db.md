@@ -308,7 +308,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0110_monthly_report_more.sql**: monthly_report
 - **0112_hr_permissions.sql**: pen_preview, perm_deputy_set, perm_module, perm_setter, set_finance_permission, survey_results
 - **0113_payroll_signoff.sql**: payroll_lines_unsign, payroll_return, payroll_runs_signoff, payroll_sign, signer_name
-- **0114_waad_invoices.sql**: my_waad_invoices, platform_invoice_settings, platform_invoice_settings_set, platform_payments_list, waad_invoice
+- **0114_waad_invoices.sql**: my_waad_invoices, platform_invoice_settings_set, platform_payments_list, waad_invoice
 - **0115_referrals.sql**: companies_ref_guard, my_referrals, platform_payments_referral, platform_referral_credit_clear, platform_referrals, referral_claim
 - **0116_spend_control.sql**: budget_block_set, per_diem_set, request_budget_account, requests_budget_guard, supplier_inbox_link, supplier_inbox_review
 - **0118_okrs_device.sql**: att_import, okr_can_manage
@@ -577,3 +577,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0416_ready_quotes.sql**: platform_offer_get, platform_offer_set, platform_quote_doc, platform_quote_send, platform_quotes_of, quote_sheet, quotes_due
 - **0417_waad_docs.sql**: platform_doc_get, platform_doc_save, platform_doc_void, platform_docs_list
 - **0418_quote_month.sql**: platform_quote_price
+- **0419_paper_language.sql**: platform_invoice_settings
