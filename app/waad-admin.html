@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="f9198657d28c">
+<meta name="waad-build" content="9b11e7add543">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -756,6 +756,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
   .tcards tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--surface)}
   .tcards td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0!important;padding:4px 0!important;text-align:start;min-height:0}
   .tcards td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:13px;flex:none}
+  .tcards td[data-l]:has(> .badge + .badge){flex-wrap:wrap;justify-content:flex-start;gap:6px}.tcards td[data-l]:has(> .badge + .badge)::before{flex:1 0 100%}   /* several labels (a plan's departments) go on a second line, not off the card */
   .tcards td:not([data-l]){justify-content:flex-end}
   .tcards td:empty{display:none}
   .tcards td.r{direction:inherit;text-align:end}
