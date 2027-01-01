@@ -51,3 +51,7 @@ begin
 end $$;
 revoke all on function public.form_issue(uuid, text, text, text, text, text) from public, anon;
 grant execute on function public.form_issue(uuid, text, text, text, text, text) to authenticated;
+-- the rule names the caller, so it carries the same gate as every other table of personal rows (0364): the second step, and not a company that is shut
+drop policy if exists person_open on public.form_issues;
+create policy person_open on public.form_issues as restrictive for all to authenticated using (company_id is null or ((select public.aal_ok()) and company_id not in (select public.shut_cos())))
+  with check (company_id is null or ((select public.aal_ok()) and company_id not in (select public.shut_cos())));
