@@ -283,7 +283,7 @@ VIEWS['#/kb'] = async (page, arg, q) => {
 const hcToken = () => { const m = location.hash.match(/^#\/hc\/([0-9a-f]{32})(?:\/([0-9a-f-]{36}))?/); return m ? { key: m[1], id: m[2] || null } : null; };
 async function csHelpView(h) {
   document.title = tr('مركز المساعدة');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   const box = $('.portal'), q0 = new URLSearchParams(location.hash.split('?')[1] || '').get('q') || '';
   let d = null; try { d = await db.rpc('cs_help_view', { p_key: h.key, p_q: q0 || null }); } catch (e) { d = null; }
   if (!d) { box.innerHTML = `${brand()}<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }

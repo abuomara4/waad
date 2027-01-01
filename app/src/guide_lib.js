@@ -48,7 +48,7 @@ const GUIDE = {
       ['بعد اعتماد الإجازة تصرف المالية أجر أيامها، ويخصمه مسير كل شهر من أيام الإجازة الواقعة فيه، فلا يُصرف لك مرتين ولا يُخصم مرتين.', 'Once the leave is approved finance pays its days, and each month\'s payroll takes back the leave days in that month, so nothing is paid or deducted twice.']] },
     { id: 'cal', go: '#/calendar', t: ['التقويم والحاسبات', 'The calendar and the calculators'], s: [
       ['«التقويم» يجمع في شهر واحد إجازاتك والعطل الرسمية وحجوزات القاعات وانتهاء مستنداتك وما يخصك من مهام.', '«Calendar» shows in one month your leave, public holidays, room bookings, your documents\' expiry and your tasks.'],
-      ['«تصدير .ics» ينقل الشهر إلى تقويم جوالك (قوقل أو آبل أو أوتلوك).', '«Export .ics» puts the month in your phone\'s calendar (Google, Apple or Outlook).'],
+      ['«تصدير .ics» ينقل الشهر إلى تقويم جوالك (جوجل أو آبل أو أوتلوك).', '«Export .ics» puts the month in your phone\'s calendar (Google, Apple or Outlook).'],
       ['«الحاسبات» تحسب نهاية الخدمة وصافي الراتب ورصيد الإجازة والإضافي وغيرها بنفس قواعد وعد، ولا يُحفظ شيء.', '«Calculators» work out end of service, net salary, leave balance, overtime and more with Waad\'s own rules; nothing is saved.']] },
     { id: 'profile', img: 'profile', go: '#/profile', t: ['بياناتي ومستنداتي والمخالفات', 'My details, documents and penalties'], s: [
       ['في «ملفي» ملخص بياناتك الوظيفية وراتبك ومديرك المباشر، وفي «بياناتي ومستنداتي» التفاصيل والعهد والخطابات والمستندات.', '«My file» sums up your job details, pay and direct manager; «My details and documents» has the details, custody, letters and documents.'],

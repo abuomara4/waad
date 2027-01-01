@@ -53,7 +53,7 @@ async function cardReturn() {
   if (!id) return;
   history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
   if (!pay) { toast(tr('لم تكتمل عملية الدفع')); return; }
-  modal(tr('تأكيد الدفع'), `<p id="cprs">${esc(tr('جاري التأكد من الدفع مع ميسّر'))}…</p>`, { ok: null });
+  modal(tr('تأكيد الدفع'), `<p id="cprs">${esc(tr('جار التأكد من الدفع مع ميسّر'))}…</p>`, { ok: null });
   const out = $('#cprs');
   for (let i = 0; i < 6; i++) {
     try {

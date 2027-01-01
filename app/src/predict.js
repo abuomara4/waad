@@ -19,7 +19,7 @@ VIEWS['#/predict'] = async (page, arg) => {
   const tabs = PR_TABS.filter(t => t[2]()); if (!tabs.length) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const tab = tabs.some(t => t[0] === arg) ? arg : tabs[0][0];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التحليلات التنبؤية'))}</h1><div class="muted">${esc(tr('تقديرات إحصائية من بيانات منشأتك فقط، تُحسب داخل النظام ولا تخرج منه. هي للتخطيط والتنبيه المبكر، وليست أرقاما مضمونة.'))}</div></div></div>
-    <div class="tabs">${tabs.map(([k, t]) => `<a class="tab ${k === tab ? 'on' : ''}" href="#/predict/${k}">${esc(tr(t))}</a>`).join('')}</div><div id="prb"><div class="muted">${esc(tr('جاري الحساب…'))}</div></div>`;
+    <div class="tabs">${tabs.map(([k, t]) => `<a class="tab ${k === tab ? 'on' : ''}" href="#/predict/${k}">${esc(tr(t))}</a>`).join('')}</div><div id="prb"><div class="muted">${esc(tr('جار الحساب…'))}</div></div>`;
   const box = $('#prb', page);
   try { await ({ finance: prFinance, hr: prHR, sales: prSales, stock: prStock, projects: prProjects })[tab](box); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   $$('table', box).forEach(t => t.closest('.card') && t.closest('.card').querySelector('h2') && !t.closest('.card').querySelector('[data-px]') && t.closest('.card').querySelector('h2').insertAdjacentHTML('beforeend', ` <button class="btn sm" data-px>${esc(tr('Excel'))}</button>`));

@@ -87,7 +87,7 @@ function vqReview(q) {
 }
 const vqToken = () => (location.hash.match(/^#\/vq\/([0-9a-f]{64})/) || [])[1] || null;
 async function vqPublicView(token) {
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`; const box = $('.portal'); let o;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`; const box = $('.portal'); let o;
   try { o = await db.rpc('vendor_q_view', { p_token: token }); } catch (e) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(e.message)}</p></div>`; return; }
   const open = ['sent', 'returned'].includes(o.status), A = o.answers || [];
   box.innerHTML = `<div class="phead"><div><h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('استبيان تقييم المورد'))} · <b>${esc(uT(o.supplier))}</b></div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>${o.note ? `<div class="note">${esc(tr('المطلوب منك'))}: ${esc(uN(o.note))}</div>` : ''}

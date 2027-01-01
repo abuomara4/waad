@@ -23,7 +23,7 @@ async function demoStart() {
   const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
   bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('اطلب تجربة'))}</a>`;
   document.body.prepend(bar);
-  $('#app').innerHTML = `<div class="muted" style="padding:40px;text-align:center">${esc(tr('جاري تجهيز النسخة التجريبية…'))}</div>`;
+  $('#app').innerHTML = `<div class="muted" style="padding:40px;text-align:center">${esc(tr('جار تجهيز النسخة التجريبية…'))}</div>`;
   let d;
   try { d = await (await fetch(DEMO)).json(); }
   catch (e) { $('#app').innerHTML = `<div class="err" style="margin:40px">${esc(tr('تعذّر تحميل النسخة التجريبية، أعد المحاولة'))}</div>`; return; }

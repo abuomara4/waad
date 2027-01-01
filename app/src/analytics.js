@@ -261,7 +261,7 @@ async function dashSection(box, k, title) {
   if (k === 'branches') return dashBranches(box, title);
   if (k === 'group') return dashGroup(box, title);
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), cmp = LS.get('waad.odc') === 'ly' ? 'ly' : 'prev';
-  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
+  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جار التحميل'))}…</div>`;
   const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
   await anHrRef(d, from, to);   // 0342: the HR figures from the one reference every HR screen shows
   const all = anModel(d, lt), s = all.find(x => x.k === k), hrS = all.find(x => x.k === 'hr');
@@ -320,7 +320,7 @@ VIEWS['#/dash'] = async (page, arg) => {
 // «الفروع»: every branch's numbers for the period side by side, with a chart (branch_summary)
 async function dashBranches(box, title) {
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre);
-  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
+  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جار التحميل'))}…</div>`;
   const [bs, old] = await Promise.all([db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => []), db.rpc('branch_goods_unassigned', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])]);
   const rows = bs.filter(r => r.branch_id || n0(r.sales) || n0(r.purchases) || n0(r.payroll) || n0(r.revenue) || n0(r.expense) || n0(r.headcount));
   if (!box.isConnected) return;
@@ -346,7 +346,7 @@ const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قا�
 async function dashGroup(box, title) {
   const g = S.group; if (!g) { box.innerHTML = ''; return; }
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), v = GROUP_V.some(x => x[0] === LS.get('waad.gdv')) ? LS.get('waad.gdv') : 'sum';
-  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
+  box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جار التحميل'))}…</div>`;
   const cos = g.companies || [], cname = id => (cos.find(c => c.id === id) || {}).name || '—';
   const by = (x, id) => n0((x.by_company || {})[id]);
   const coCols = cos.map(c => ({ t: c.name, r: 1, h: x => by(x, c.id) ? money(by(x, c.id)) : '' }));

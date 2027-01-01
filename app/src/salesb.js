@@ -16,7 +16,7 @@ async function rbHint(box, party) {
 /* ----- 7. the public pages: unsubscribe and event registration (no sign-in) ----- */
 const mkxToken = () => { const m = location.hash.match(/^#\/(unsub|evreg)\/([0-9a-f]{32})/); return m ? { k: m[1], key: m[2] } : null; };
 async function mkxPublicView(t) {
-  if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   const box = $('.portal'), lang = `<button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button>`;
   const rpc = t.k === 'unsub' ? 'unsub_view' : 'event_reg_view';
   let o = null; try { o = await db.rpc(rpc, { p_key: t.key }); } catch (e) { o = null; }

@@ -2,7 +2,7 @@
 /* ===== first-run checklist for a new owner ===== */
 /* ===== my requests ===== */
 const LEAVE_TYPES = async () => cache.lt || (cache.lt = await db.get('leave_types', { order: 'code' }));
-VIEWS['#/requests'] = async page => {
+VIEWS['#/requests'] = async (page, arg, q) => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const [rs, bal, cpr, ecats] = await Promise.all([db.get('requests', { employee_id: 'eq.' + S.emp, order: 'created_at.desc' }), leaveBalance(), db.rpc('my_purchase_allowed', { p_company: S.cid }).catch(() => false),
     db.get('expense_policies', { company_id: 'eq.' + S.cid, select: 'category,per_claim' }).catch(() => [])]);
@@ -18,6 +18,7 @@ VIEWS['#/requests'] = async page => {
   bindRows(page, rs, r => requestDetail(r)); nurMine(page, rs);
   $$('[data-cancel]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!await confirmBox('إلغاء الطلب', 'هل تريد إلغاء هذا الطلب؟', 'إلغاء الطلب')) return; try { await db.rpc('cancel_request', { p_id: b.dataset.cancel }); toast('أُلغي الطلب'); route(); } catch (e) { toast(e.message); } });
   $('#nr', page).onclick = () => newRequest(lt);
+  if (q && q.get('new')) { history.replaceState(null, '', '#/requests'); setTimeout(() => newRequest(lt), 0); }   // from the calendars
   if (typeof rfButton === 'function') rfButton(page);   // the company's own request forms (0190)
 };
 const leaveLbl = (r, ltn) => (ltn[r.sub] || r.sub) + (r.payload && r.payload.abroad ? ' · ' + tr('خارج المملكة') : '');
@@ -721,7 +722,7 @@ async function payrollRun(page, id) {
   if (pend) {
     if (!payPrep()) { page.innerHTML = `<div class="note">${esc(tr('لم يكتمل احتساب المسير بعد؛ يكمله من أعدّه.'))}</div>`; return; }
     page.innerHTML = `<div class="card"><h2>${esc(tr('جارٍ احتساب المسير'))} ${run.month}/${run.year}</h2><p role="status" id="pprog"></p><progress id="ppbar" max="${lines.length}" value="${lines.length - pend}" style="width:100%"></progress></div>`;
-    let left = pend; const show = () => { if ($('#pprog', page)) { $('#pprog', page).textContent = tr('بقي') + ' ' + left + ' ' + tr('من') + ' ' + lines.length; $('#ppbar', page).value = lines.length - left; } };
+    let left = pend; const show = () => { if ($('#pprog', page)) { $('#pprog', page).textContent = tr('بقي') + ' ' + left + ' ' + trOf() + ' ' + lines.length; $('#ppbar', page).value = lines.length - left; } };
     show();
     while (left > 0 && page.isConnected) { left = await db.rpc('payroll_prepare_continue', { p_run: id, p_limit: 400 }); show(); }
     if (page.isConnected) route(); return;
@@ -1034,7 +1035,7 @@ VIEWS['#/users'] = async page => {
     page.insertAdjacentHTML('beforeend', `<div class="card" id="mfac" style="margin-top:18px"><h2>${esc(tr('التحقق بخطوتين للإدارة'))}</h2>
       <p class="small muted">${esc(tr('مع التحقق بخطوتين لا تكفي كلمة المرور وحدها: يُطلب رمز من تطبيق المصادقة في الجوال عند الدخول. عند جعله إلزاميا لا يرى أي مستخدم غير الموظف العادي شيئا حتى يفعّله، ويفتح له وعد خطوات التفعيل أول ما يدخل. الموظفون لا يتأثرون.'))}</p>
       <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="mfreq" style="width:auto"${req ? ' checked' : ''}${req && !has('owner') ? ' disabled' : ''}> <b>${esc(tr('إلزامي لكل من له صلاحيات غير الموظف'))}</b></label>${req && !has('owner') ? `<p class="small muted">${esc(tr('إلغاء الإلزام للمالك فقط.'))}</p>` : ''}
-      <p class="small">${esc(tr('فعّله'))} <b class="num">${on}</b> ${esc(tr('من'))} <b class="num">${mgmt.length}</b>${mgmt.length > on ? ': ' + esc(tr('لم يفعّله')) + ' ' + mgmt.filter(m => !mf[m.user_id]).map(m => esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? uT(em[m.employee_id].full_name) : ROLES[m.role] || m.role))).join('، ') : ''}</p>
+      <p class="small">${esc(tr('فعّله'))} <b class="num">${on}</b> ${esc(trOf())} <b class="num">${mgmt.length}</b>${mgmt.length > on ? ': ' + esc(tr('لم يفعّله')) + ' ' + mgmt.filter(m => !mf[m.user_id]).map(m => esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? uT(em[m.employee_id].full_name) : ROLES[m.role] || m.role))).join('، ') : ''}</p>
       ${on ? `<details class="small"><summary>${esc(tr('ضاع جوال أحدهم؟ إعادة ضبط التحقق بخطوتين'))}</summary><p class="muted">${esc(tr('يُحذف تطبيق المصادقة المربوط بحسابه، فيدخل بكلمة المرور ويفعّله من جديد على جواله الجديد. يُسجَّل ذلك في سجل الوصول.'))}</p>
         ${mgmt.filter(m => mf[m.user_id] && m.user_id !== S.session.user.id).map(m => `<div class="row" style="gap:8px;margin:4px 0"><span>${esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? uT(em[m.employee_id].full_name) : ROLES[m.role] || m.role))}</span><button type="button" class="btn sm" data-mfr="${m.user_id}">${esc(tr('إعادة ضبط'))}</button></div>`).join('')}</details>` : ''}</div>`);
     $$('[data-mfr]', page).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('إعادة ضبط التحقق بخطوتين'), tr('سيدخل هذا المستخدم بكلمة المرور وحدها حتى يفعّله من جديد. متأكد؟'))) return;

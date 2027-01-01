@@ -676,7 +676,7 @@ function policyExceptionForm(pols, pid) {
 const speakupToken = () => (location.hash.match(/^#\/speakup\/([0-9a-f]{32})/) || [])[1] || null;
 async function speakupView(token) {
   document.title = tr('قناة البلاغات') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let ch = null, err = ''; try { ch = await db.rpc('wb_channel', { p_token: token }); } catch (e) { err = e.message; }
   const box = $('.portal'), again = () => speakupView(token);
   if (!ch) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(err)}</p></div>`; return; }

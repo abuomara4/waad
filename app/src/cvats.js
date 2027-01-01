@@ -97,7 +97,7 @@ function cvResultHtml(m) {
   return `<div class="row" style="gap:12px;align-items:center"><div class="cvscore ${b[1]}"><span class="num">${m.score == null ? '—' : m.score}</span><small>/100</small></div>
       <div><b>${esc(tr(b[0]))}</b><div class="small muted">${esc(tr('الملف'))}: <span dir="auto">${esc(m.file || '')}</span></div></div></div>
     ${tbl([{ t: 'البند', h: p => esc(tr(CV_PART[p.k])) }, { t: 'الوزن', r: 1, h: p => `<span class="num">${Math.round(p.w)}</span>` }, { t: 'المحقق', r: 1, h: p => `<b class="num">${Math.round(p.got * 100)}%</b>` },
-      { t: 'التفصيل', h: p => p.k === 'years' ? `<span class="num">${m.years}</span> ${esc(tr('من'))} <span class="num">${m.req.years}</span> ${esc(tr('سنوات'))}` : p.k === 'edu' ? esc(tr(CV_EDU[m.edu] || 'لم يُذكر')) + ' / ' + esc(tr(CV_EDU[m.req.edu]))
+      { t: 'التفصيل', h: p => p.k === 'years' ? `<span class="num">${m.years}</span> ${esc(trOf())} <span class="num">${m.req.years}</span> ${esc(tr('سنوات'))}` : p.k === 'edu' ? esc(tr(CV_EDU[m.edu] || 'لم يُذكر')) + ' / ' + esc(tr(CV_EDU[m.req.edu]))
         : p.k === 'langs' ? (m.req.langs || []).map(l => `${(m.langs || []).includes(l) ? '✓' : '✗'} ${esc(tr(CV_LANG[l]))}`).join(' · ') : p.k === 'certs' ? (m.req.certs || []).map(x => `${(m.certs || []).includes(x) ? '✓' : '✗'} ${esc(cvSkill(x))}`).join(' · ') : `<span class="num">${esc(uT(p.detail))}</span>` }], m.parts, {})}
     ${m.matched.length ? `<h3>${esc(tr('ما وُجد من المطلوب'))}</h3><ul class="cvev">${ev(m.matched)}</ul>` : ''}
     ${m.missing.length ? `<h3>${esc(tr('ما لم يُذكر في السيرة'))}</h3><p>${m.missing.map(x => `<span class="badge bad" data-nt>${esc(x)}</span>`).join(' ')}</p>` : ''}
@@ -114,7 +114,7 @@ function cvShow(c, m) { modal(tr('تحليل السيرة') + ': ' + uT(c.full_n
 async function cvAnalyseAll(o, cands, btn) {
   const fs = await db.get('candidate_files', { company_id: 'eq.' + S.cid, candidate_id: 'in.(' + cands.map(c => c.id).join(',') + ')', select: 'candidate_id' }).catch(() => []);
   const todo = cands.filter(c => fs.some(f => f.candidate_id === c.id)); let done = 0, bad = 0;
-  for (const c of todo) { btn.textContent = tr('جاري التحليل') + ` ${done + bad + 1}/${todo.length}…`; try { await cvAnalyse(c, o); done++; } catch (e) { bad++; } }
+  for (const c of todo) { btn.textContent = tr('جار التحليل') + ` ${done + bad + 1}/${todo.length}…`; try { await cvAnalyse(c, o); done++; } catch (e) { bad++; } }
   toast(tr('حُللت') + ` ${done} ` + tr('سيرة') + (bad ? ` · ${bad} ${tr('تعذّرت قراءتها')}` : '') + (todo.length < cands.length ? ` · ${cands.length - todo.length} ${tr('بلا سيرة مرفقة')}` : ''));
 }
 
@@ -150,7 +150,7 @@ function cvShortlist(o, cands) {
 // ---- «بريد التوظيف» (0178): the company connects its own recruitment mailbox; the job reads CVs from it every 10 minutes ----
 const MB_PROV = { gmail: ['Gmail / Google Workspace', 'imap.gmail.com'], zoho: ['Zoho Mail', 'imap.zoho.com'], zohosa: ['Zoho Mail (السعودية)', 'imap.zoho.sa'], yahoo: ['Yahoo Mail', 'imap.mail.yahoo.com'], ms: ['Outlook / Microsoft 365', ''], other: ['بريد الاستضافة أو غيره', ''] };
 const MB_HELP = {
-  gmail: ['فعّل «التحقق بخطوتين» في حساب قوقل لهذا البريد.', 'افتح صفحة «كلمات مرور التطبيقات»: myaccount.google.com/apppasswords واكتب اسما مثل «وعد» ثم «إنشاء».', 'انسخ الرمز المكون من 16 حرفا والصقه هنا (المسافات لا تهم).'],
+  gmail: ['فعّل «التحقق بخطوتين» في حساب جوجل لهذا البريد.', 'افتح صفحة «كلمات مرور التطبيقات»: myaccount.google.com/apppasswords واكتب اسما مثل «وعد» ثم «إنشاء».', 'انسخ الرمز المكون من 16 حرفا والصقه هنا (المسافات لا تهم).'],
   zoho: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.com ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
   zohosa: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.sa ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
   yahoo: ['من معلومات الحساب ← أمان الحساب اختر «إنشاء كلمة مرور للتطبيق».', 'سمّها «وعد» وانسخها.', 'الصقها هنا.'],

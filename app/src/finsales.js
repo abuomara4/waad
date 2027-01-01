@@ -87,7 +87,7 @@ VIEWS['#/csat'] = async page => {
 const csatToken = () => (location.hash.match(/^#\/csat\/([0-9a-f]{64})/) || [])[1] || null;
 async function csatPublicView(token) {
   document.title = tr('تقييم الخدمة') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('csat_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
@@ -166,7 +166,7 @@ VIEWS['#/bookings'] = async page => {
 const bookToken = () => (location.hash.match(/^#\/book\/([0-9a-f]{32})/) || [])[1] || null;
 async function bookPublicView(token, day) {
   document.title = tr('حجز موعد') + ' · ' + tr('وعد');
-  if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('booking_view', { p_token: token, p_day: day || null }); } catch (e) { o = null; }
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }

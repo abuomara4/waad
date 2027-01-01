@@ -876,3 +876,9 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 @media(max-width:900px){.dc{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grid.dk:has(> .card.kpi) > *{flex-basis:140px}.dk .kpi .v{font-size:20px}.dk .dsp{position:static;margin-top:6px}}
 /* two figure cards side by side on a phone: an amount in the millions with its halalas fits its card */
 @media(max-width:460px){.card.kpi .v{font-size:clamp(16px,4.7vw,22px);overflow-wrap:anywhere}}
+/* a tick beside a long sentence stays on its first line, and the sentence wraps under itself */
+label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio]:first-child){flex-wrap:nowrap;align-items:flex-start}label.row>input[type=checkbox],label.row>input[type=radio]{flex:none;margin-top:4px}
+/* a row that opens says so: a small arrow at its end, unless the row already ends with a button or a link */
+@media screen{tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\203A";float:right;margin-left:10px;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:16px;line-height:1.3}[dir=rtl] tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\2039";float:left;margin:0 10px 0 0}}
+/* the count on «my account» sits beside the name, not on it */
+.um:has(.bdot:not([hidden])){padding-inline-end:16px}

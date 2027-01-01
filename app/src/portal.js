@@ -3,7 +3,7 @@
 const portalToken = () => (location.hash.match(/^#\/portal\/([0-9a-f]{64})/) || [])[1] || null;
 async function portalView(token) {
   document.title = tr('بوابة العميل') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let d = null; try { d = await db.rpc('portal_view', { p_token: token }); } catch (e) { d = null; }
   const box = $('.portal');
   if (!d) { box.innerHTML = `${brand()}<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(tr('انتهى هذا الرابط أو أُلغي. اطلب رابطا جديدا من المنشأة.'))}</p></div>`; return; }

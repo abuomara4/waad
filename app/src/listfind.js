@@ -68,7 +68,7 @@ let lfHere = { place: '', at: 0 };
 const lfSize = l => l.tagName === 'TABLE' ? [...l.tBodies].reduce((a, t) => a + t.rows.length, 0) : lfItems(l).length;
 function lfRun(b, typed) {
   const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v, b.lfWhere, typed), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
-  const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${tr('من')} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
+  const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${trOf()} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
   const tk = [...b.lfList.querySelectorAll('.lfx input[type=checkbox]:checked')], act = tk.filter(x => x.matches(LF_ACT)).length, was = b.lfHid || 0; b.lfHid = act;
   if (v.trim() && (act || tk.length)) out.textContent += ' · ' + (act ? tr('محدد مخفي لا يدخل في الإجراء') + ': ' + lfNum(act) : tr('محدد ومخفي') + ': ' + lfNum(tk.length));
   if (act !== was) { const x = b.lfList.querySelector('input[type=checkbox]:is(' + LF_ACT + ')'); if (x) x.dispatchEvent(new Event('change', { bubbles: true })); }   // the count and the total beside the button
@@ -147,7 +147,7 @@ function lfOlder(out, v, n) {
 
 /* ----- paper and files ----- */
 // what the box left out of a table, in words (null: every row is there)
-const lfNoteOf = l => { let a = null; try { a = l && l.dataset && l.dataset.lfq ? JSON.parse(l.dataset.lfq) : null; } catch (e) { } return a && a[1] < a[2] ? `${tr('الصفوف المطابقة للبحث فقط')} «${a[0]}»: ${lfNum(a[1])} ${tr('من')} ${lfNum(a[2])}${l.tFoot ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : null; };
+const lfNoteOf = l => { let a = null; try { a = l && l.dataset && l.dataset.lfq ? JSON.parse(l.dataset.lfq) : null; } catch (e) { } return a && a[1] < a[2] ? `${tr('الصفوف المطابقة للبحث فقط')} «${a[0]}»: ${lfNum(a[1])} ${trOf()} ${lfNum(a[2])}${l.tFoot ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : null; };
 function lfPrint(cp) {   // a copy made for paper or a file: only the lines shown, with a line that says so
   cp.querySelectorAll('[data-lfq]').forEach(l => { const t = lfNoteOf(l); if (t) { const p = document.createElement('p'); p.className = 'small lfp'; p.textContent = t; (l.closest('.tw') || l).before(p); } l.removeAttribute('data-lfq'); });
   cp.querySelectorAll('.lfx,.lfb').forEach(x => x.remove());

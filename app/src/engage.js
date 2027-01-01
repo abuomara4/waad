@@ -88,7 +88,7 @@ VIEWS['#/surveys'] = async page => {
   const [svs, took] = await Promise.all([db.get('surveys', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('survey_takers', { user_id: 'eq.' + S.session.user.id, select: 'survey_id' }).catch(() => [])]);
   const td = today(), open = s => s.status === 'open' && (!s.closes_on || s.closes_on >= td), done = s => took.some(t => t.survey_id === s.id);
   const mine = svs.filter(s => open(s) && !done(s));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الاستبيانات'))}</h1><div class="muted">${esc(tr('رأيك يهم. الاستبيانات مجهولة الهوية ما لم يُذكر غير ذلك.'))}</div></div>${hr ? `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn pri" id="svn">${esc(tr('+ استبيان'))}</button><a class="btn" href="#/pulse">${esc(tr('+ استبيان متكرر (النبض)'))}</a></div>` : ''}</div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الاستبيانات'))}</h1><div class="muted">${esc(tr('رأيك يهمنا. الاستبيانات مجهولة الهوية ما لم يُذكر غير ذلك.'))}</div></div>${hr ? `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn pri" id="svn">${esc(tr('+ استبيان'))}</button><a class="btn" href="#/pulse">${esc(tr('+ استبيان متكرر (النبض)'))}</a></div>` : ''}</div>
     <h2>${esc(tr('بانتظار رأيك'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(uT(s.title))}</b>${s.anonymous ? ` <span class="badge">${esc(tr('مجهول الهوية'))}</span>` : ''}` }, { t: 'ينتهي', h: s => s.closes_on ? fdate(s.closes_on) : '—' }], mine, { empty: 'لا توجد استبيانات بانتظارك', onRow: true })}
     ${hr ? `<h2>${esc(tr('كل الاستبيانات'))}</h2>${tbl([{ t: 'الاستبيان', h: s => `<b>${esc(uT(s.title))}</b> <span class="small muted">${esc(tr(SV_KIND[s.kind]))}</span>` }, { t: 'الحالة', h: s => `<span class="badge ${open(s) ? 'ok' : ''}">${esc(tr(open(s) ? 'مفتوح' : 'مغلق'))}</span>` },
       { t: 'التاريخ', h: s => fdate(s.created_at) }], svs, { empty: 'لا توجد استبيانات بعد', onRow: true })}` : ''}`;
@@ -175,7 +175,7 @@ async function feedbackBox(cycleId, empId) {
 const careersToken = () => (location.hash.match(/^#\/careers\/([0-9a-f]{32})(?:$|[?/])/) || location.hash.match(/^#\/(?:jobs|careers)\/([a-z][a-z0-9-]{2,39})(?:$|[?/])/) || [])[1] || null;
 async function careersView(token) {
   document.title = tr('الوظائف') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let d = null; try { d = await db.rpc('careers_view', { p_token: token }); } catch (e) { d = null; }
   const box = $('.portal');
   if (!d) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }

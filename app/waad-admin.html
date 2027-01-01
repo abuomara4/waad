@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="20051444ff4b">
+<meta name="waad-build" content="1cdfae108466">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Xt3k0n2ruflfH3MIrwnlCABjMarPv/Qs/p19HHWe92U=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-sSVLyOp01qutXokTONyf9Lkfl/cRy9ADfJr+VKnMcoc=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -906,6 +906,12 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 @media(max-width:900px){.dc{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.grid.dk:has(> .card.kpi) > *{flex-basis:140px}.dk .kpi .v{font-size:20px}.dk .dsp{position:static;margin-top:6px}}
 /* two figure cards side by side on a phone: an amount in the millions with its halalas fits its card */
 @media(max-width:460px){.card.kpi .v{font-size:clamp(16px,4.7vw,22px);overflow-wrap:anywhere}}
+/* a tick beside a long sentence stays on its first line, and the sentence wraps under itself */
+label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio]:first-child){flex-wrap:nowrap;align-items:flex-start}label.row>input[type=checkbox],label.row>input[type=radio]{flex:none;margin-top:4px}
+/* a row that opens says so: a small arrow at its end, unless the row already ends with a button or a link */
+@media screen{tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\203A";float:right;margin-left:10px;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:16px;line-height:1.3}[dir=rtl] tbody tr.click>td:last-child:not(:has(a,button,input,select))::after{content:"\2039";float:left;margin:0 10px 0 0}}
+/* the count on «my account» sits beside the name, not on it */
+.um:has(.bdot:not([hidden])){padding-inline-end:16px}
 
 </style>
 </head>
@@ -917,7 +923,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-7d7d08b438.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-e6f277fd5c.js"};
 
 
 
@@ -1495,11 +1501,14 @@ trObs.observe(document.body, { childList: true, subtree: true, characterData: tr
 }
 
 document.addEventListener('copy', e => { const t = e.target && e.target.value === undefined ? String(getSelection()) : ''; if (t.includes(XM) && e.clipboardData) { e.clipboardData.setData('text/plain', xClean(t)); e.preventDefault(); } });
-function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
+function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close();
+
+const go = () => { applyLang(); boot(); }, want = typeof needChunk === 'function' ? [LANG === 'en' && typeof EN_OK !== 'undefined' && !EN_OK && 'en', XL && 'xl_' + XL].filter(Boolean) : [];
+if (want.length) Promise.all(want.map(w => needChunk(w).catch(() => {}))).then(go); else go(); }
 
 function langPick() {
 const L = [['ar', 'العربية'], ['en', 'English'], ...Object.entries(XLS)];
-const d = modal('Language · اللغة', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
+const d = modal(LANG === 'en' ? 'Language' : 'اللغة · Language', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
     <p class="small muted" data-nt>${esc('اردو · हिन्दी · Filipino · বাংলা: ' + (LANG === 'en' ? 'employee screens; the rest in English. Tell us about any unclear word.' : 'لشاشات الموظف، والباقي بالإنجليزية. أبلغنا عن أي كلمة غير واضحة.'))}</p>`, { ok: '×' });
 $$('[data-lg]', d).forEach(b => b.onclick = () => { d.close(); setLang(b.dataset.lg); });
 }
@@ -1597,7 +1606,7 @@ function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return roleWords
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
-if (LOADN) LOADT = setTimeout(() => { if (!LOADN) return; if (!b) { b = document.createElement('div'); b.id = 'loadbar'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', tr('جاري التحميل')); document.body.appendChild(b); } b.hidden = false; }, 350);
+if (LOADN) LOADT = setTimeout(() => { if (!LOADN) return; if (!b) { b = document.createElement('div'); b.id = 'loadbar'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', tr('جار التحميل')); document.body.appendChild(b); } b.hidden = false; }, 350);
 else if (b) b.hidden = true; };
 async function api(path, opts = {}) { loadBar(1); try { return await api0(path, opts); } finally { loadBar(-1); } }
 async function api0(path, { method = 'GET', body, headers = {}, retry = true } = {}) {
@@ -1844,6 +1853,8 @@ const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوم�
 'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'],
 'شهر': ['شهر واحد', 'شهرين', 'أشهر', 'شهرا', 'month', 'months'], 'تذكرة': ['تذكرة واحدة', 'تذكرتين', 'تذاكر', 'تذكرة', 'ticket', 'tickets'], 'قرار': ['قرار واحد', 'قرارين', 'قرارات', 'قرارا', 'resolution', 'resolutions'],
 'طلب': ['طلب واحد', 'طلبين', 'طلبات', 'طلبا', 'request', 'requests'], 'منشور': ['منشور واحد', 'منشورين', 'منشورات', 'منشورا', 'post', 'posts'] };
+
+const trOf = () => LANG === 'en' ? tr('من أصل') : 'من';
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
 if (LANG === 'en') return n + ' ' + xT(n === 1 ? u : f[3], n === 1 ? f[4] : f[5]);   
 return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
@@ -1925,7 +1936,7 @@ return (paged && search ? tblTop(id) : '') + `<div class="tw${cards ? ' tcards' 
 const tblTop = id => `<div class="tmbar tmtop row"><input type="search" class="lsq" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
 return `<div class="tmbar row" data-tmb="${id}">
-    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
+    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(trOf())} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 
 
@@ -2028,7 +2039,7 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
 if (S.ro7 && !(S.view && viewReads(ok, title))) onOk = null;   
 const d = $('#dlg');
 d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
-d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
+d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn ${/^(حذف|إزالة|Delete)/.test(ok) ? 'danger' : 'pri'}" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
 $$('input,select,textarea', d).forEach(nameControl);
 const close = () => d.close();
 $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
@@ -2072,6 +2083,8 @@ const sVat = v => vatReg() ? v : 0;
 const noVatNote = () => vatReg() ? '' : `<div class="note">${esc(tr('منشأتك غير مسجلة في ضريبة القيمة المضافة: لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.'))}</div>`;
 
 function nameControl(e) {
+
+if (LANG === 'ar' && e.placeholder && /^(ltr|auto)$/.test(e.dir) && /^[^\u200f].*[\u0621-\u064a]/.test(e.placeholder)) e.placeholder = '\u200f' + e.placeholder;
 if (!e.matches || !e.matches('input:not([type=hidden]),select,textarea') || (e.labels && e.labels.length) || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title) return;
 const td = e.closest('td'), th = td && td.closest('table') && td.closest('table').querySelectorAll('thead th')[td.cellIndex]; let t = th ? th.textContent.trim() : '';
 if (!t) { const w = e.closest('label,div'), l = w && w.querySelector('label'); t = l && (!l.control || l.control === e) ? l.textContent.trim() : ''; }
@@ -2295,7 +2308,7 @@ if (IN_APP && tab === 'in' && (!ccode || !cname)) tab = 'staff';
 if (tab === 'pick') tab = ccode && LS.get('waad.authtab') === 'in' ? 'in' : 'staff';   
 if (tab === 'staff' && ccode && !cname) {   
 db.rpc('company_by_code', { p_code: ccode }).then(n => { if (n) { LS.set('waad.cname', n); } else { LS.set('waad.ccode', null); } authView(tab, msg); }).catch(() => { LS.set('waad.ccode', null); authView('staff', msg); });
-app.innerHTML = '<div class="auth"><div class="muted">جاري التحميل…</div></div>'; return;
+app.innerHTML = '<div class="auth"><div class="muted">جار التحميل…</div></div>'; return;
 }
 const step = tab === 'staff' ? (ccode ? 'login' : 'code') : tab;
 
@@ -2316,7 +2329,7 @@ body = `${field('البريد الإلكتروني', `<input name="email" type="
       ${tab === 'up' ? `<div style="height:10px"></div>${field('تأكيد كلمة المرور', pwInput('password2', 'new-password'))}
         <label class="row small" style="gap:6px;margin-top:10px;align-items:flex-start"><input type="checkbox" name="agree" style="width:auto;margin-top:3px"> <span>أوافق على <a href="#/terms">الشروط والأحكام</a> و<a href="#/privacy">سياسة الخصوصية</a></span></label>` : ''}`;
 btn = tab === 'up' ? 'إنشاء الحساب' : 'دخول';
-foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>${IN_APP && window.Capacitor ? `<p class="muted small" style="margin:8px 0 0;text-align:center">${esc(tr('تدخل من الموقع بحساب قوقل أو مايكروسوفت؟ اضغط «نسيت كلمة المرور» لتعيّن كلمة مرور وتدخل بها هنا.'))}</p>` : ''}`
+foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>${IN_APP && window.Capacitor ? `<p class="muted small" style="margin:8px 0 0;text-align:center">${esc(tr('تدخل من الموقع بحساب جوجل أو مايكروسوفت؟ اضغط «نسيت كلمة المرور» لتعيّن كلمة مرور وتدخل بها هنا.'))}</p>` : ''}`
 : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
 }
 const seg = split ? `<div class="row aseg" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in">دخول الإدارة</button></div>` : '';
@@ -2747,7 +2760,7 @@ if (!waadReadyOk) waadReady().then(() => { if (!$('#nav')) return; drawNav(); dr
 
 const SIZE_B = { '1-10': 'من 1 إلى 10 موظفين', '11-50': 'من 11 إلى 50 موظفا', '51-200': 'من 51 إلى 200 موظف', '200+': 'أكثر من 200 موظف' };   
 const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', other: 'أخرى' };   
-const HEARD = { whatsapp: 'واتساب', google: 'قوقل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
+const HEARD = { whatsapp: 'واتساب', google: 'جوجل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
 const SA_CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'الخبر', 'الظهران', 'الأحساء', 'القطيف', 'الجبيل', 'الطائف', 'تبوك', 'بريدة', 'عنيزة', 'حائل', 'أبها', 'خميس مشيط', 'جازان', 'نجران', 'الباحة', 'سكاكا', 'عرعر', 'ينبع', 'حفر الباطن'];
 const selOpts = (map, v, blankTxt) => (blankTxt ? `<option value="">${esc(tr(blankTxt))}</option>` : '') + Object.entries(map).map(([k, t]) => opt(k, tr(t), v)).join('');
 function profileFields(co = {}, withCity = true) {
@@ -2890,7 +2903,7 @@ if (isHR()) it.push({ h: '#/workflows', t: 'مسارات اعتماد الطلب
 it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
 if (isHR() && !S.emp) it.push({ h: '#/reviews', t: 'تقييم الأداء' });
 if (isHR()) it.push({ h: '#/competencies', t: 'مصفوفة الجدارات' }, { h: '#/succession', t: 'تخطيط الإحلال' }, { h: '#/payequity', t: 'عدالة الأجور' });
-if (isHR()) it.push({ h: '#/salaryreview', t: 'مراجعة الرواتب السنوية' }, { h: '#/ninebox', t: 'مصفوفة المواهب (9-Box)' }, { h: '#/careerpaths', t: 'المسارات الوظيفية' }, { h: '#/courses', t: 'التعلّم الإلكتروني' }, { h: '#/otbudget', t: 'ميزانية العمل الإضافي' });
+if (isHR()) it.push({ h: '#/salaryreview', t: 'مراجعة الرواتب السنوية' }, { h: '#/ninebox', t: 'مصفوفة المواهب (تسعة مربعات)' }, { h: '#/careerpaths', t: 'المسارات الوظيفية' }, { h: '#/courses', t: 'التعلّم الإلكتروني' }, { h: '#/otbudget', t: 'ميزانية العمل الإضافي' });
 if (isHR()) it.push({ h: '#/grievances', t: 'البلاغات السرية' }, { h: '#/exitresults', t: 'مقابلات نهاية الخدمة' }, { h: '#/jobdesc', t: 'مكتبة الوصف الوظيفي' });
 if (isHR()) it.push({ h: '#/recruit', t: 'التوظيف' }, { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' }, { h: '#/grades', t: 'الدرجات الوظيفية' }, { h: '#/insurance', t: 'التأمين الطبي' });
 if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
@@ -3405,7 +3418,7 @@ async function drawBell(open) {
 if (!$('#bell')) return;
 if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   
 
-if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>'; }
+if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
 
 let late; const mine = bellP || (bellP = loadNotifs());
 try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
@@ -3516,7 +3529,7 @@ S.ro7 = !!S.view; S.caps = []; if (S.older && S.older.h !== location.hash) S.old
 $('#side') && $('#side').classList.remove('open');
 drawNav();
 
-const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
+const page = document.createElement('div'); page.innerHTML = '<div class="muted">جار التحميل…</div>';
 $('#page').replaceChildren(page);
 if (S.view) { page.classList.add('ro7', 'vw'); if (viewShut(path)) { page.innerHTML = `<div class="note" data-vwshut>${esc(tr('هذه الصفحة ليست ضمن تفويض الاطلاع.'))}</div>`; appReady(); return; } }
 if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
@@ -3802,7 +3815,7 @@ let lfHere = { place: '', at: 0 };
 const lfSize = l => l.tagName === 'TABLE' ? [...l.tBodies].reduce((a, t) => a + t.rows.length, 0) : lfItems(l).length;
 function lfRun(b, typed) {
 const q = b.querySelector('.lsq'), v = q.value, [n, all] = lfApply(b.lfList, v, b.lfWhere, typed), out = b.querySelector('.lfn'); if (v.trim()) LF_TXT.set(b.lfWhere, v); else LF_TXT.delete(b.lfWhere);
-const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${tr('من')} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
+const foot = b.lfList.tagName === 'TABLE' && b.lfList.tFoot; out.textContent = v.trim() ? `${tr('المعروض')} ${lfNum(n)} ${trOf()} ${lfNum(all)}${foot && n < all ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : '';
 const tk = [...b.lfList.querySelectorAll('.lfx input[type=checkbox]:checked')], act = tk.filter(x => x.matches(LF_ACT)).length, was = b.lfHid || 0; b.lfHid = act;
 if (v.trim() && (act || tk.length)) out.textContent += ' · ' + (act ? tr('محدد مخفي لا يدخل في الإجراء') + ': ' + lfNum(act) : tr('محدد ومخفي') + ': ' + lfNum(tk.length));
 if (act !== was) { const x = b.lfList.querySelector('input[type=checkbox]:is(' + LF_ACT + ')'); if (x) x.dispatchEvent(new Event('change', { bubbles: true })); }   
@@ -3879,7 +3892,7 @@ else if (gone) part(); else say(tr('ولا شيء في الأقدم')); }, 450);
 }
  
 
-const lfNoteOf = l => { let a = null; try { a = l && l.dataset && l.dataset.lfq ? JSON.parse(l.dataset.lfq) : null; } catch (e) { } return a && a[1] < a[2] ? `${tr('الصفوف المطابقة للبحث فقط')} «${a[0]}»: ${lfNum(a[1])} ${tr('من')} ${lfNum(a[2])}${l.tFoot ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : null; };
+const lfNoteOf = l => { let a = null; try { a = l && l.dataset && l.dataset.lfq ? JSON.parse(l.dataset.lfq) : null; } catch (e) { } return a && a[1] < a[2] ? `${tr('الصفوف المطابقة للبحث فقط')} «${a[0]}»: ${lfNum(a[1])} ${trOf()} ${lfNum(a[2])}${l.tFoot ? ' · ' + tr('المجموع لكل الصفوف') : ''}` : null; };
 function lfPrint(cp) {   
 cp.querySelectorAll('[data-lfq]').forEach(l => { const t = lfNoteOf(l); if (t) { const p = document.createElement('p'); p.className = 'small lfp'; p.textContent = t; (l.closest('.tw') || l).before(p); } l.removeAttribute('data-lfq'); });
 cp.querySelectorAll('.lfx,.lfb').forEach(x => x.remove());
@@ -4649,7 +4662,7 @@ $('#plo').onclick = async () => { await authApi.signOut(); authView(); };
  
 
 const PCAP = 300; let platAll = false;
-const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(tr('من'))} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
+const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(trOf())} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
 const capBind = (page, id) => { const a = $('#' + id, page); if (a) a.onclick = e => { e.preventDefault(); platAll = true; platformView(); }; };
 
 
@@ -4662,7 +4675,7 @@ const msg = pct >= 100 ? 'انتهى حد الترجمة لهذا الشهر: ت
 return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(tr('ترجمة الرسائل هذا الشهر'))}</b>
       <span class="badge ${lv}"><span class="num">${pct}%</span></span></div>
     <div style="height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--${lv === 'ok' ? 'brand-blue,#217FE1' : lv === 'wait' ? 'warn,#d98c00' : 'bad,#c0392b'})"></div></div>
-    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}${u.saved ? ` · ${esc(tr('وفّر القاموس'))} <span class="num">${Number(u.saved).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}` : ''} · ${esc(tr('باقي على نهاية الشهر'))} <span class="num">${u.days_left}</span> ${esc(tr('يوم'))}
+    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}${u.saved ? ` · ${esc(tr('وفّر القاموس'))} <span class="num">${Number(u.saved).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}` : ''} · ${esc(tr('باقي على نهاية الشهر'))} ${esc(arCount(u.days_left, 'يوم'))}
       · <a href="#" id="trlim">${esc(tr('تغيير الحد'))}</a></div>${msg ? `<div class="note ${lv === 'bad' ? 'err' : ''}" style="margin-top:8px">${esc(tr(msg))}</div>` : ''}</div>`;
 }
 document.addEventListener('click', e => { if (!e.target || e.target.id !== 'trlim') return; e.preventDefault();
@@ -4691,8 +4704,8 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('المنشآت والاش
     ${tbl([{ t: 'المنشأة', h: c => esc(uN(c.name)) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan === 'trial' ? tr('تجربة') : c.plan) },
 { t: 'يستخدم', h: c => { const u = c.usage || {}; return `${esc(tr('الموظفون'))}: <span class="num">${u.employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span><div class="small muted">${(u.modules || []).map(m => esc(tr(MODULES[m] || m))).join('، ') || '—'}</div>`; } },
 { t: 'الحالة', h: c => { const [t, k] = subState(c), ct = kOf.get(c.company_id); return `<span class="badge ${k}">${esc(tr(t))}</span>` + (ct ? `<div class="small muted">${esc(tr('العقد'))} <span class="num" dir="auto">${esc(ct.contract_no)}</span>${ct.ends_on ? ' · <span class="num">' + esc(ct.ends_on) + '</span>' : ''}</div>` : ` <span class="badge warn">${esc(tr('لا يوجد عقد مسجل'))}</span>`); } },
-{ t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}</div>` : '') : '—'; } },
-{ t: 'آخر دخول', h: c => (c.last_sign_in ? `<span class="num">${esc(saT(c.last_sign_in).slice(0, 10))}</span>` : '—') + `<div class="small muted">${esc(tr('المستخدمون'))} <span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span></div>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
+{ t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} ${esc(arCount(n, 'يوم'))}</div>` : '') : '—'; } },
+{ t: 'آخر دخول', h: c => (c.last_sign_in ? `<span class="num">${esc(saT(c.last_sign_in).slice(0, 10))}</span>` : '—') + `<div class="small muted">${esc(tr('المستخدمون'))} <span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span></div>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', cards: true, onRow: true })}${capNote(found.length, 'pall')}
     <div class="card" style="margin-top:16px"><h2>${esc(tr('إعدادات المنشآت الجديدة'))}</h2>
       <form id="psf" class="fg">${field('الأقسام المفتوحة عند التسجيل', modChecks(st.default_modules), 'wide')}
       ${field('مدة التجربة بالأيام', inp('days', st.default_trial_days || 14, 'type="number" min="1" max="365" required'))}
@@ -4901,7 +4914,7 @@ page.innerHTML = `<h1>${esc(tr('نشاط المنشآت'))}</h1><p class="muted 
 { t: 'آخر دخول', h: r => r.last_in ? `<span class="num">${esc(r.last_in)}</span>` : '—' }, { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
 { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'سجلات آخر 30 يوما', r: 1, h: r => `<span class="num">${r.records30}</span>` },
 { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${days(r.ends) <= 7 ? 'bad' : ''}">${days(r.ends)}</span>` : '—' },
-{ t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}</div>`;
+{ t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت', cards: true })}</div>`;
 };
 PV.system = async page => {
 const rows = (await db.rpc('platform_companies')).filter(c => !c.sandbox_of), t0 = today();
@@ -4936,8 +4949,8 @@ const bar = x => `<div style="height:8px;background:var(--line);border-radius:6p
 const use = c => c.quota ? Math.round(n0(c.pool_bytes || c.bytes) / 1048576 / c.quota * 100) : null;   
 box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('المساحة: قاعدة البيانات ومخزن الملفات'))}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin-bottom:10px">
-      <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
-      <div><div class="small muted">${esc(tr('مخزن الملفات'))} <span class="badge ${tone(stp)} num">${stp}%</span></div>${bar(stp)}<div class="small"><span class="num">${mb(s.stored_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.storage_limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(trOf())} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('مخزن الملفات'))} <span class="badge ${tone(stp)} num">${stp}%</span></div>${bar(stp)}<div class="small"><span class="num">${mb(s.stored_bytes)}</span> ${esc(trOf())} <span class="num">${s.storage_limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
       <div><div class="small muted">${esc(tr('كل الملفات'))}</div><div style="font-size:20px;font-weight:700" class="num">${n0(s.files_n).toLocaleString('en-US')}</div><div class="small">${esc(tr('ملف'))} · <span class="num">${mb(s.files_bytes)}</span> ${esc(tr('ميجابايت'))}${n0(s.waiting) ? ` · <span class="badge wait">${esc(tr('بانتظار النقل'))} <span class="num">${s.waiting}</span></span>` : ''}</div></div></div>
     <p class="muted small" style="margin-top:0">${esc(tr('أحجام وأعداد فقط، بلا أي ملف أو اسم ملف. الملفات تُنقل تلقائيا من قاعدة البيانات إلى مخزن الملفات خلال دقائق من رفعها.'))}</p>
     ${tbl([{ t: 'المنشأة', h: c => esc(uN(c.name)) }, { t: 'عدد الملفات', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'الحجم (ميجابايت)', r: 1, h: c => `<b class="num">${mb(c.bytes)}</b>` },
@@ -4954,7 +4967,7 @@ $$('[data-fq]', box).forEach(b => b.onclick = () => { const c = s.companies.find
 modal(tr('حد ملفات المنشأة') + ' · ' + uN(c.name), field('الحد بالميجابايت (فارغ = بلا حد)', inp('mb', c.quota || '', 'type="number" min="1" step="1"')), { onOk: async f => { await db.rpc('platform_file_quota_set', { p_company: c.id, p_mb: f.mb ? +f.mb : null }); toast(tr('تم الحفظ')); pStorage(box); } }); });
 }
  
-const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'قوقل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
+const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'جوجل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
 const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل', pricing: 'الأسعار', enterprise: 'الشركات الكبرى', security: 'الأمان', knowledge: 'المعرفة', industries: 'القطاعات', industry: 'صفحات القطاعات', tools: 'الحاسبات',
 status: 'حالة الخدمة', request: 'نموذج الطلب', procurement: 'ملف المشتريات', partners: 'الشركاء', 'one-system': 'نظام واحد', guide: 'الدليل', founding: 'العملاء المؤسسون', disclosure: 'الإبلاغ عن ثغرة', customers: 'العملاء', accountants: 'مكاتب المحاسبة', about: 'عن وعد',
 updates: 'التحديثات', other: 'مباشرة أو من خارج الموقع' };
@@ -5250,7 +5263,7 @@ const ended = rows.filter(c => subState(c)[1] === 'bad' && c.status !== 'suspend
 const kEnd = pcEnding(pk, rows);   
 const sum = (a, k) => a.reduce((x, r) => x + (+r[k] || 0), 0);
 const list = (title, sub, items, cols) => `<div class="card"><h2>${esc(tr(title))} <span class="badge${items.length ? ' info' : ''} num">${items.length}</span></h2>
-    ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   
+    ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true, cards: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   
 const nameCol = { t: 'المنشأة', h: c => esc(uN(c.name)) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` };
 const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
@@ -5271,7 +5284,7 @@ return `<span class="num">${esc(q.purge_on)}</span><div class="small ${n <= 7 ? 
       ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
 [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}
       ${list('عقود تنتهي خلال 30 يوما', 'جهّز عقد التجديد الورقي وتواصل مع العميل لتوقيعه.', kEnd, [nameCol, { t: 'رقم العقد', h: c => `<span class="num" dir="auto">${esc(c.contract_no)}</span>` },
-{ t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} <span class="num">${daysLeft(c.ends_on)}</span> ${esc(tr('يوم'))}</div>` }])}
+{ t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} ${esc(arCount(daysLeft(c.ends_on), 'يوم'))}</div>` }])}
       ${ka.length ? `<div class="card"><h2>${esc(tr('عقود منشآت محذوفة'))} <span class="badge num">${ka.length}</span></h2><p class="muted small">${esc(tr('تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا، للاطلاع فقط.'))}</p>
         ${tbl([{ t: 'المنشأة', h: k => `<b data-nt>${esc(k.name || '—')}</b>` }, { t: 'رقم العقد', h: k => `<span class="num" dir="auto">${esc(k.contract_no)}</span>` },
 { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
@@ -5375,8 +5388,8 @@ x.health ? pkpi('نشطون خلال 7 أيام', `${x.health.active7} / ${x.hea
 nx ? `<div class="card kpi"><div class="muted small">${esc(tr('الخطوة القادمة'))}</div><div data-nt style="font-weight:600;margin-top:4px">${esc(nx.next_step || '—')}</div>${nx.next_on ? `<div class="small ${nx.next_on < today() ? 'bad' : 'muted'} num">${esc(nx.next_on)}</div>` : ''}</div>` : ''].join('')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('الاشتراك'))}</h2><dl class="pdl">
-        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
-        <dt>${esc(tr('ينتهي'))}</dt><dd>${e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? ` · ${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}` : ` · ${esc(tr('انتهى'))}`) + (more ? `<div class="small muted">${esc(tr('نهاية التجربة'))} <span class="num">${esc(c.trial_ends)}</span>، ${esc(tr('وتبقى مفتوحة حتى يُعتمد أول مسير أو يحل هذا التاريخ'))}</div>` : '') : esc(tr('بدون نهاية'))}</dd>
+        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / ${esc(arCount(plan.period_days, 'يوم'))}` : ''}</dd>
+        <dt>${esc(tr('ينتهي'))}</dt><dd>${e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? ` · ${esc(tr('باقي'))} ${esc(arCount(n, 'يوم'))}` : ` · ${esc(tr('انتهى'))}`) + (more ? `<div class="small muted">${esc(tr('نهاية التجربة'))} <span class="num">${esc(c.trial_ends)}</span>، ${esc(tr('وتبقى مفتوحة حتى يُعتمد أول مسير أو يحل هذا التاريخ'))}</div>` : '') : esc(tr('بدون نهاية'))}</dd>
         <dt>${esc(tr('الأقسام'))}</dt><dd>${(c.modules || []).map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ')}</dd>
         <dt>${esc(tr('المستخدمون'))}</dt><dd class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</dd>
         <dt>${esc(tr('آخر دخول'))}</dt><dd class="num">${c.last_sign_in ? esc(saT(c.last_sign_in).slice(0, 10)) : '—'}</dd>
@@ -5411,7 +5424,7 @@ nx ? `<div class="card kpi"><div class="muted small">${esc(tr('الخطوة ال
           ${tbl([{ t: 'التاريخ', h: t => `<span class="num">${esc(t.done_on)}</span><div class="small muted" dir="ltr">${esc(uT(t.who) || '')}</div>` }, { t: 'النوع', h: t => esc(tr((typeof RA_TOUCH === 'object' && RA_TOUCH[t.kind]) || t.kind)) }, { t: 'ملاحظات المكالمة', h: t => `<div data-nt style="white-space:pre-line">${esc(t.note || '—')}</div>${t.next_step ? `<div class="small muted">${esc(tr('الخطوة القادمة'))}: <span data-nt>${esc(t.next_step)}</span>${t.next_on ? ` <span class="num">${esc(t.next_on)}</span>` : ''}</div>` : ''}` }], x.touches || [], { empty: 'لا توجد مكالمات مسجلة', search: false })}</div></div></div></section>
     <section data-cs="money"${hid('money')}>${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) + (p.ref ? `<div class="small muted" dir="ltr" data-nt>${esc(p.ref)}</div>` : '') },
-{ t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>${p.reason ? `<div class="small muted">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}` },
+{ t: 'المدة', h: p => p.days ? `${esc(arCount(p.days, 'يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>${p.reason ? `<div class="small muted">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}` },
 { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
       <div id="prefs" style="margin-top:10px" hidden></div>
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
@@ -5546,12 +5559,12 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإيرادات وال
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الإيرادات شهريا (آخر 12 شهرا)'))}</h2>${pbars(months.map(k => ({ k, v: Math.round(sumIf(p => p.paid_on.slice(0, 7) === k)) })), 'الإيرادات شهريا (آخر 12 شهرا)')}</div>
     <div class="card" id="cplans" style="margin-bottom:14px"><h2>${esc(tr('الباقات والأسعار'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('اضغط أي باقة لتعديل اسمها أو سعرها أو مدتها أو أقسامها أو حد الموظفين.'))}</p>
       ${tbl([{ t: 'الباقة', h: p => `<b>${esc(uN(p.name))}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => n0(p.price) ? money0(p.price) : esc(tr('بعرض سعر')) },
-{ t: 'المدة', h: p => n0(p.price) ? `<span class="num">${p.period_days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
-{ t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
+{ t: 'المدة', h: p => n0(p.price) ? `${esc(arCount(p.period_days, 'يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
+{ t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', cards: true, onRow: true })}</div>
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
-{ t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', onRow: true })}</div>`;
+{ t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', cards: true, onRow: true })}</div>`;
 $('#padd', page).onclick = () => planForm({});
 const cards = $$('.card', page);
 bindRows($('#cplans', page), plans, planForm);
@@ -5560,7 +5573,7 @@ db.rpc('platform_referrals').catch(() => []).then(rs => { const el = $('#crefs',
 el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
 tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },
 { t: 'المكافأة', h: x => x.rewarded_at ? `<span class="badge ok">${esc(tr('أُضيف شهر'))}</span>` : `<span class="badge">${esc(tr('لم تشترك بعد'))}</span>` },
-{ t: 'بانتظار التفعيل', h: x => x.waiting_days ? `<span class="num">${x.waiting_days}</span> ${esc(tr('يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
+{ t: 'بانتظار التفعيل', h: x => x.waiting_days ? `${esc(arCount(x.waiting_days, 'يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
 $$('[data-rclr]', el).forEach(b => b.onclick = async () => { await db.rpc('platform_referral_credit_clear', { p_company: b.dataset.rclr }); toast(tr('تم الحفظ')); platformView(); }); });
 $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message)); });
 if ($('#pcard', page)) $('#pcard', page).onclick = async () => { const v = await db.rpc('platform_card_settings') || {};   
@@ -5698,7 +5711,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات العروض')
       ${fo ? `<div class="small muted">${esc(tr('آخر 30 يوما'))}: ${esc(tr('فتحوا النموذج'))} <b class="num">${fo}</b>، ${esc(tr('أرسلوا الطلب'))} <b class="num">${fs}</b> · <a href="#/site">${esc(tr('التفصيل'))}</a></div>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('تنتظر متابعتك اليوم', srDue(all).length)}${pkpi('مواعيد عرض قادمة', demos)}${pkpi('عروض أسعار تنتظر الرد', quoted.length ? money0(quoted.reduce((a, r) => a + (+r.quote_amount || 0), 0)) : 0, quoted.length ? 'في السنة' : '')}${pkpi('نسبة من صار عميلا', pct(won, done))}</div>
     <div class="ptabs pfil">${[['open', 'المفتوحة'], ...Object.entries(SR_ST).map(([k, v]) => [k, v[0]]), ['all', 'الكل']].map(([k, t]) => `<a href="#" data-srf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${inF(k).length}</span></a>`).join('')}</div>
-    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+    ${tbl(srCols(), rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
 $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.srf', a.dataset.srf); platformView(); });
 bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
 };
@@ -5758,7 +5771,7 @@ page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات الدعم'))}
     ${tbl([{ t: 'الطلب', h: r => `${r.kind === 'sales' ? `<span class="badge wait">${esc(tr('مبيعات'))}</span> ` : ''}<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind] || r.kind))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
 { t: 'المنشأة', h: r => esc(r.company) + `<div class="small muted" dir="ltr">${esc(r.author || '')}</div>` },
 { t: 'الحالة', h: r => `<span class="badge ${TK_ST[r.status][1]}">${esc(tr(TK_ST[r.status][0]))}</span>` },
-{ t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
+{ t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.created_at))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', cards: true, onRow: true })}`;
 $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); LS.set('waad.tks', ''); platformView(); });
 $('[data-tks]', page).onclick = e => { e.preventDefault(); LS.set('waad.tks', sk ? '' : 'sales'); platformView(); };
 bindRows(page, rows, ticketForm);
@@ -5953,7 +5966,7 @@ const el = document.createElement('div'); el.className = 'card'; el.id = 'plate'
 el.innerHTML = `<h2>${esc(tr('أقساط متأخرة'))} <span class="badge${rows.length ? ' bad' : ''} num">${rows.length}</span></h2>
       ${rows.length ? `<p class="muted small" style="margin-top:0">${esc(tr('اشتراكات سنوية بأقساط شهرية لم يُدفع قسطها. بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد.'))}</p>`
 + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` },
-{ t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
+{ t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false, cards: true })
 : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
 g.appendChild(el);
 

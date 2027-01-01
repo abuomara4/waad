@@ -34,7 +34,7 @@ function firmAuthView(msg = '') {
   const code = LS.get('waad.fcode') || '', name = LS.get('waad.fname') || '', W = lfW(code[0] === 'A' ? 'acct' : 'law');
   if (!code) { LS.set('waad.authtab', null); return authView('staff', msg); }
   if (!name) {   // the code came in a link: resolve the firm's name first
-    $('#app').innerHTML = `<div class="auth"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+    $('#app').innerHTML = `<div class="auth"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
     db.rpc('law_firm_by_code', { p_code: code }).then(n => { if (n) { LS.set('waad.fname', n); firmAuthView(msg); } else { LS.set('waad.fcode', null); LS.set('waad.authtab', null); authView('staff', tr('رمز المكتب غير صحيح')); } })
       .catch(() => authView('staff')); return;
   }
@@ -58,7 +58,7 @@ function firmAuthView(msg = '') {
 const lfSetupToken = () => (location.hash.match(/^#\/lfsetup\/([0-9a-f]{64})/) || [])[1] || null;
 async function lfSetupView(token) {
   document.title = tr('إعداد بوابة المكتب') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="auth"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="auth"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   const o = await db.rpc('law_firm_setup_view', { p_token: token }).catch(() => null);
   if (!o) { $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('رابط الإعداد غير صالح أو انتهى'))}</h2><p class="small muted">${esc(tr('اطلب رابطا جديدا من فريق وعد.'))}</p></div></div></div>`; return; }
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<h2 style="margin-bottom:4px">${esc(tr('إعداد بوابة المكتب'))}</h2>
@@ -209,7 +209,7 @@ async function lawChat(id, me, after) {
   if ($('#lcsend', d)) { $('#lcsend', d).onclick = send; $('#lctx', d).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }; }
   if ($('#lcfi', d)) $('#lcfi', d).onchange = async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
     if (fl.size > 15 * 1048576) return toast(tr('المستند أكبر من 15 ميجابايت'));
-    try { toast(tr('جاري رفع المستند…')); await db.ins('law_firm_files', { request_id: id, company_id: S.cid || '00000000-0000-0000-0000-000000000000', side, file_name: fl.name.slice(0, 200), mime: fl.type || null, data: await blobB64(fl) }); await pull(); toast(tr('أُرسل المستند')); }
+    try { toast(tr('جار رفع المستند…')); await db.ins('law_firm_files', { request_id: id, company_id: S.cid || '00000000-0000-0000-0000-000000000000', side, file_name: fl.name.slice(0, 200), mime: fl.type || null, data: await blobB64(fl) }); await pull(); toast(tr('أُرسل المستند')); }
     catch (er) { toast(er.message); } };
   $$('[data-lcall]', d).forEach(b => b.onclick = () => lawCallStart(id, b.dataset.lcall, other));
   if ($('#lcasg', d)) $('#lcasg', d).onchange = async e => { try { await db.rpc('law_firm_assign', { p_request: id, p_user: e.target.value || null }); toast(tr('تم الحفظ')); } catch (er) { toast(er.message); } };
@@ -273,7 +273,7 @@ function lawCallWatch(onAnswer) {
 async function lawCallStart(requestId, kind, title) {
   if (LCALL.id) return toast(tr('لديك مكالمة جارية'));
   try {
-    lawCallUi(title, kind, tr('جاري الاتصال…'));
+    lawCallUi(title, kind, tr('جار الاتصال…'));
     const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
     const st = await lawMedia(kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }   // hung up while the camera was opening
     LCALL.stream = st; LCALL.pc = lawPeer(kind);
@@ -282,12 +282,12 @@ async function lawCallStart(requestId, kind, title) {
     if (gone()) { db.rpc('law_call_end', { p_call: id, p_status: 'ended' }).catch(() => {}); return; }   // the call started after the hang-up: closed at once
     LCALL.id = id;
     lawCallState(tr('يرن… ينتظر الرد'));
-    lawCallWatch(async c => { try { await LCALL.pc.setRemoteDescription({ type: 'answer', sdp: c.answer }); lawCallState(tr('جاري الربط…') + (c.answered_by ? ' · ' + c.answered_by : '')); } catch (e) { lawCallHang('failed'); } });
+    lawCallWatch(async c => { try { await LCALL.pc.setRemoteDescription({ type: 'answer', sdp: c.answer }); lawCallState(tr('جار الربط…') + (c.answered_by ? ' · ' + c.answered_by : '')); } catch (e) { lawCallHang('failed'); } });
   } catch (e) { lawCallClean(); toast(e.message); }
 }
 async function lawCallAccept(c) {
   try {
-    lawRingStop(); lawCallUi(c.who, c.kind, tr('جاري الربط…'));
+    lawRingStop(); lawCallUi(c.who, c.kind, tr('جار الربط…'));
     const g = await db.rpc('law_call_get', { p_call: c.id }); if (g.status !== 'ringing') { lawCallClean(); return toast(tr('انتهت المكالمة')); }
     LCALL.id = c.id; const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
     const st = await lawMedia(c.kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }

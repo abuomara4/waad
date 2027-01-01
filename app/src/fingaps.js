@@ -22,7 +22,7 @@ VIEWS['#/fs'] = async (page, arg, q) => {
     ${fgSeg(tabs, t, '#/fs')}
     ${['st', 'cf', 'notes'].includes(t) ? `<form id="fsf" class="row card" style="padding:12px;flex-wrap:wrap;gap:6px"><input type="hidden" name="t" value="${t}"><label style="margin:0">${esc(tr('من'))}</label><input type="date" name="from" value="${from}" style="width:auto">
       <label style="margin:0">${esc(tr('إلى'))}</label><input type="date" name="to" value="${to}" style="width:auto"><label class="row" style="margin:0"><input type="checkbox" name="c"${cmpOn ? ' checked' : ''}> ${esc(tr('مقارنة بالسنة السابقة'))}</label>
-      <button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="fsx">Excel</button><button type="button" class="btn" id="fsp">${esc(tr('طباعة'))}</button>${t === 'st' ? `<button type="button" class="btn" id="fsxb">XBRL</button>` : ''}</form>` : ''}<div id="fsb">${esc(tr('جاري التحميل…'))}</div>`;
+      <button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="fsx">Excel</button><button type="button" class="btn" id="fsp">${esc(tr('طباعة'))}</button>${t === 'st' ? `<button type="button" class="btn" id="fsxb">XBRL</button>` : ''}</form>` : ''}<div id="fsb">${esc(tr('جار التحميل…'))}</div>`;
   const b = $('#fsb', page);
   if (t === 'int') { await fsInterim(b, q).catch(e => showErr(b, e)); return; }
   if ($('#fsf', page)) { $('#fsf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/fs?' + qs({ t, from: f.from, to: f.to, c: f.c ? 1 : 0 }); };

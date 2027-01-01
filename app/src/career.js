@@ -64,7 +64,7 @@ VIEWS['#/careerpaths'] = async (page, arg, q) => {
     ${+rd.no_jd ? `<div class="note">${esc(tr('لا يظهر المسار لموظف حتى تربطه بوصف وظيفي.'))} <a href="#/competencies">${esc(tr('اربطه من مصفوفة الجدارات'))}</a></div>` : ''}
     ${jds.length ? '' : `<div class="note">${esc(tr('أضف الأوصاف الوظيفية أولا من «مكتبة الوصف الوظيفي»'))} <a href="#/jobdesc">${esc(tr('مكتبة الوصف الوظيفي'))}</a></div>`}
     <div class="card" id="cprows">${tbl([{ t: 'من وظيفة', h: p => `<b data-nt>${esc(jt(p.from_jd))}</b>` }, { t: 'إلى', h: p => `<span data-nt>${esc(jt(p.to_jd))}</span>${noComp.has(p.to_jd) ? `<div class="small muted">${esc(tr('بلا جدارات مطلوبة'))}</div>` : ''}` }, { t: 'أقل مدة', h: p => esc(crMon(need(p))) },
-      { t: 'شروط أخرى', h: p => `<span class="small" data-nt>${esc(p.requirements || '')}</span>` }, { t: 'المستوفون', h: p => `<a href="#/careerpaths/${esc(p.id)}" data-stop><b class="num">${st(p.id).ready}</b> ${esc(tr('من'))} <span class="num">${st(p.id).n}</span></a>` },
+      { t: 'شروط أخرى', h: p => `<span class="small" data-nt>${esc(p.requirements || '')}</span>` }, { t: 'المستوفون', h: p => `<a href="#/careerpaths/${esc(p.id)}" data-stop><b class="num">${st(p.id).ready}</b> ${esc(trOf())} <span class="num">${st(p.id).n}</span></a>` },
       { t: '', h: p => `<button type="button" class="btn sm" data-cpd="${esc(p.id)}">${esc(tr('حذف'))}</button>` }], ps, { onRow: true, empty: 'لا توجد مسارات وظيفية' })}</div>
     <p class="muted small">${esc(tr('«المستوفون» من أكمل المدة والجدارات والرخصة. الشروط الأخرى تراجعها أنت، ولا يُرقّى أحد تلقائيا.'))}</p>`;
   bindRows($('#cprows', page), ps, p => form(p));
@@ -115,7 +115,7 @@ VIEWS['#/mypath'] = async (page, arg) => {
     : c.k === 'lic' ? line(c.ok, `${esc(tr('رخصة مهنية سارية'))}: <span data-nt>${esc(c.name)}</span>`)
     : line(c.ok, `${esc(tr('جدارة'))}: <span data-nt>${esc(c.name)}</span> <span class="muted small">${c.have ? `${esc(tr('المستوى'))} <span class="num">${c.have}</span>` : esc(tr('لم تُقيّم بعد'))} · ${esc(tr('المطلوب'))} <span class="num">${c.need}</span></span>${c.ok ? '' : learn(c)}`);
   const step = s => { const cs = CRP.checks(s), n = CRP.left(s);
-    return `<section class="card" data-crstep="${esc(s.path)}"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0" data-nt>${esc(crNm(s))}</h2>${n ? `<span class="badge wait">${esc(tr('الناقص'))} <span class="num">${n}</span> ${esc(tr('من'))} <span class="num">${cs.length}</span></span>` : `<span class="badge ok">${esc(tr('اكتملت الشروط المسجلة'))}</span>`}</div>
+    return `<section class="card" data-crstep="${esc(s.path)}"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0" data-nt>${esc(crNm(s))}</h2>${n ? `<span class="badge wait">${esc(tr('الناقص'))} <span class="num">${n}</span> ${esc(trOf())} <span class="num">${cs.length}</span></span>` : `<span class="badge ok">${esc(tr('اكتملت الشروط المسجلة'))}</span>`}</div>
       <div class="muted small">${[s.dept && crDp(s), s.grade && ((LANG === 'en' && s.grade_en) || uN(s.grade))].filter(Boolean).map(esc).join(' · ')}</div>
       <ul style="list-style:none;margin:8px 0;padding:0" data-nofind>${cs.map(chk).join('')}</ul>${s.comp_n ? '' : `<p class="muted small">${esc(tr('لم تُسجّل جدارات مطلوبة لهذه الوظيفة بعد.'))}</p>`}
       ${s.note ? `<p class="small"><b>${esc(tr('شروط أخرى تراجعها الموارد البشرية'))}:</b> <span data-nt>${esc(s.note)}</span></p>` : ''}

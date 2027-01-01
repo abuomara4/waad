@@ -33,7 +33,7 @@ VIEWS['#/supqual'] = async (page, arg) => {
   const tabs = [['apps', 'طلبات التسجيل', al.apps], ['risk', 'المخاطر وقائمة الحظر'], ['docs', 'مستندات تنتهي', al.docs], ['iban', 'تغييرات الحساب البنكي', al.iban]].filter(t => can('purch') || t[0] === 'iban');
   const tab = tabs.some(t => t[0] === arg) ? arg : tabs[0][0];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تأهيل الموردين'))}</h1><div class="muted">${esc(tr('تسجيل الموردين ومستنداتهم، واعتمادهم قبل التعامل، والمخاطر وقائمة الحظر، وضبط تغيير الحساب البنكي.'))}</div></div></div>
-    ${pxTabs('#/supqual', tabs, tab)}<div id="sqb"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+    ${pxTabs('#/supqual', tabs, tab)}<div id="sqb"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   const box = $('#sqb', page);
   try { await ({ apps: sqApps, risk: sqRisk, docs: sqDocs, iban: sqIban })[tab](box); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 };
@@ -619,7 +619,7 @@ const pxPortalHead = (o, sub) => `<div class="phead"><div>${o.logo ? `<img src="
   <button type="button" class="btn sm" id="plg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>`;
 async function supRegView(token) {
   document.title = tr('تسجيل مورد') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('supplier_reg_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
@@ -650,7 +650,7 @@ async function supRegView(token) {
 }
 async function supPortalView(token) {
   document.title = tr('بوابة المورد') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('supplier_portal_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }

@@ -65,7 +65,7 @@ function rnCopyHtml(c) {
 const rlToken = () => (location.hash.match(/^#\/rl\/([0-9a-f]{64})/) || [])[1] || null;
 async function rlPublicView(token) {
   document.title = tr('تقرير الإدارة') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`; const box = $('.portal'); let o;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`; const box = $('.portal'); let o;
   try { o = await db.rpc('report_link_view', { p_token: token }); } catch (e) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(e.message)}</p></div>`; return; }
   box.innerHTML = `<div class="phead"><div><h1>${escN(o.company, o.company_en)}</h1><div class="small muted">${esc(tr(RN_K[o.kind] || o.kind))} · <span class="num">${esc(o.from)} → ${esc(o.to)}</span> · ${escN(o.name)}</div></div>
       <div class="row" style="gap:6px"><button type="button" class="btn sm" id="rlp">${esc(tr('طباعة أو حفظ PDF'))}</button><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div></div>

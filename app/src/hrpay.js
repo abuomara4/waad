@@ -51,7 +51,7 @@ function payxNav(it, who) {
 const hrlToken = () => (location.hash.match(/^#\/hl\/([0-9a-f]{64})/) || [])[1] || null;
 async function hrlView(token) {
   document.title = tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('hr_link_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }

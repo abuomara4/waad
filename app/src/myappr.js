@@ -8,7 +8,7 @@ const MYAPPR_AREA = [[/^#\/approvals/, 'طلبات الموظفين'], [/^#\/doc
 const myapprArea = h => (MYAPPR_AREA.find(([re]) => re.test(String(h || ''))) || [0, 'أخرى'])[1];
 VIEWS['#/myappr'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('بانتظار اعتمادي'))}</h1><div class="muted small">${esc(tr('كل ما ينتظر قرارك في كل الأقسام في مكان واحد. افتح البند لتعتمده أو ترفضه في شاشته.'))}</div></div>
-    <div class="row" style="gap:6px"><button type="button" class="btn" id="mapr">${esc(tr('تحديث'))}</button><button type="button" class="btn" id="mapp">${esc(tr('طباعة'))}</button></div></div><div id="mapl"><p class="muted">${esc(tr('جاري التحميل…'))}</p></div>`;
+    <div class="row" style="gap:6px"><button type="button" class="btn" id="mapr">${esc(tr('تحديث'))}</button><button type="button" class="btn" id="mapp">${esc(tr('طباعة'))}</button></div></div><div id="mapl"><p class="muted">${esc(tr('جار التحميل…'))}</p></div>`;
   const draw = async fresh => {
     let all; try { all = fresh || !NOTIFS || !BELL_AT || Date.now() - BELL_AT > 60000 ? await (bellP || loadNotifs()) : NOTIFS; } catch (e) { all = []; }
     const box = $('#mapl', page); if (!box) return;

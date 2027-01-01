@@ -126,11 +126,14 @@ function applyLang() {
 }
 // the invisible marks (uT, Urdu) stay on the screen: what is copied from it carries none of them
 document.addEventListener('copy', e => { const t = e.target && e.target.value === undefined ? String(getSelection()) : ''; if (t.includes(XM) && e.clipboardData) { e.clipboardData.setData('text/plain', xClean(t)); e.preventDefault(); } });
-function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
+function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close();
+  // the language's words first, then the page turns to its direction: it used to turn while the former words still stood on it
+  const go = () => { applyLang(); boot(); }, want = typeof needChunk === 'function' ? [LANG === 'en' && typeof EN_OK !== 'undefined' && !EN_OK && 'en', XL && 'xl_' + XL].filter(Boolean) : [];
+  if (want.length) Promise.all(want.map(w => needChunk(w).catch(() => {}))).then(go); else go(); }
 // the language list: Arabic, English and the workers' languages (their names in their own script)
 function langPick() {
   const L = [['ar', 'العربية'], ['en', 'English'], ...Object.entries(XLS)];
-  const d = modal('Language · اللغة', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
+  const d = modal(LANG === 'en' ? 'Language' : 'اللغة · Language', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
     <p class="small muted" data-nt>${esc('اردو · हिन्दी · Filipino · বাংলা: ' + (LANG === 'en' ? 'employee screens; the rest in English. Tell us about any unclear word.' : 'لشاشات الموظف، والباقي بالإنجليزية. أبلغنا عن أي كلمة غير واضحة.'))}</p>`, { ok: '×' });
   $$('[data-lg]', d).forEach(b => b.onclick = () => { d.close(); setLang(b.dataset.lg); });
 }
@@ -230,7 +233,7 @@ function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return roleWords
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
-  if (LOADN) LOADT = setTimeout(() => { if (!LOADN) return; if (!b) { b = document.createElement('div'); b.id = 'loadbar'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', tr('جاري التحميل')); document.body.appendChild(b); } b.hidden = false; }, 350);
+  if (LOADN) LOADT = setTimeout(() => { if (!LOADN) return; if (!b) { b = document.createElement('div'); b.id = 'loadbar'; b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', tr('جار التحميل')); document.body.appendChild(b); } b.hidden = false; }, 350);
   else if (b) b.hidden = true; };
 async function api(path, opts = {}) { loadBar(1); try { return await api0(path, opts); } finally { loadBar(-1); } }
 async function api0(path, { method = 'GET', body, headers = {}, retry = true } = {}) {
@@ -478,6 +481,8 @@ const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوم�
   'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'],
   'شهر': ['شهر واحد', 'شهرين', 'أشهر', 'شهرا', 'month', 'months'], 'تذكرة': ['تذكرة واحدة', 'تذكرتين', 'تذاكر', 'تذكرة', 'ticket', 'tickets'], 'قرار': ['قرار واحد', 'قرارين', 'قرارات', 'قرارا', 'resolution', 'resolutions'],
   'طلب': ['طلب واحد', 'طلبين', 'طلبات', 'طلبا', 'request', 'requests'], 'منشور': ['منشور واحد', 'منشورين', 'منشورات', 'منشورا', 'post', 'posts'] };
+// «3 of 11»: in Arabic one word serves a start and a share; the other languages need the second
+const trOf = () => LANG === 'en' ? tr('من أصل') : 'من';
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
   if (LANG === 'en') return n + ' ' + xT(n === 1 ? u : f[3], n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
@@ -560,7 +565,7 @@ function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, ca
 const tblTop = id => `<div class="tmbar tmtop row"><input type="search" class="lsq" data-tmq="${id}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off"></div>`;
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
   return `<div class="tmbar row" data-tmb="${id}">
-    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
+    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(trOf())} <span class="num">${n.toLocaleString('en')}</span>${n < t.rows.length ? ' · ' + esc(tr('مطابقة للبحث من')) + ` <span class="num">${t.rows.length.toLocaleString('en')}</span>` : ''}${n < t.rows.length && document.querySelector(`.tw[data-tm="${id}"] tfoot`) ? ' · ' + esc(tr('المجموع لكل الصفوف')) : ''}</span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 // draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
 // 0340 (strict CSP, no inline handlers): a link or box marked data-stop inside a clickable row does not open the row
@@ -664,7 +669,7 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   if (S.ro7 && !(S.view && viewReads(ok, title))) onOk = null;   // 0307: reading the board's or the legal team's records without writing them
   const d = $('#dlg');
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
-  d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
+  d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn ${/^(حذف|إزالة|Delete)/.test(ok) ? 'danger' : 'pri'}" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
   $$('input,select,textarea', d).forEach(nameControl);
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
@@ -708,6 +713,8 @@ const sVat = v => vatReg() ? v : 0;
 const noVatNote = () => vatReg() ? '' : `<div class="note">${esc(tr('منشأتك غير مسجلة في ضريبة القيمة المضافة: لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.'))}</div>`;
 // a control without a label takes its table column's title, or the label just before it (screen readers)
 function nameControl(e) {
+  // an Arabic hint inside a box that is written left to right («4 أرقام» read as «أرقام 4»)
+  if (LANG === 'ar' && e.placeholder && /^(ltr|auto)$/.test(e.dir) && /^[^\u200f].*[\u0621-\u064a]/.test(e.placeholder)) e.placeholder = '\u200f' + e.placeholder;
   if (!e.matches || !e.matches('input:not([type=hidden]),select,textarea') || (e.labels && e.labels.length) || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title) return;
   const td = e.closest('td'), th = td && td.closest('table') && td.closest('table').querySelectorAll('thead th')[td.cellIndex]; let t = th ? th.textContent.trim() : '';
   if (!t) { const w = e.closest('label,div'), l = w && w.querySelector('label'); t = l && (!l.control || l.control === e) ? l.textContent.trim() : ''; }
@@ -934,7 +941,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   if (tab === 'pick') tab = ccode && LS.get('waad.authtab') === 'in' ? 'in' : 'staff';   // right after the company code
   if (tab === 'staff' && ccode && !cname) {   // code from a link: resolve the company name first
     db.rpc('company_by_code', { p_code: ccode }).then(n => { if (n) { LS.set('waad.cname', n); } else { LS.set('waad.ccode', null); } authView(tab, msg); }).catch(() => { LS.set('waad.ccode', null); authView('staff', msg); });
-    app.innerHTML = '<div class="auth"><div class="muted">جاري التحميل…</div></div>'; return;
+    app.innerHTML = '<div class="auth"><div class="muted">جار التحميل…</div></div>'; return;
   }
   const step = tab === 'staff' ? (ccode ? 'login' : 'code') : tab;
   // after the code (owner's decision, web and apps alike): two buttons on top, employee on the right and management on the
@@ -955,7 +962,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
       ${tab === 'up' ? `<div style="height:10px"></div>${field('تأكيد كلمة المرور', pwInput('password2', 'new-password'))}
         <label class="row small" style="gap:6px;margin-top:10px;align-items:flex-start"><input type="checkbox" name="agree" style="width:auto;margin-top:3px"> <span>أوافق على <a href="#/terms">الشروط والأحكام</a> و<a href="#/privacy">سياسة الخصوصية</a></span></label>` : ''}`;
     btn = tab === 'up' ? 'إنشاء الحساب' : 'دخول';
-    foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>${IN_APP && window.Capacitor ? `<p class="muted small" style="margin:8px 0 0;text-align:center">${esc(tr('تدخل من الموقع بحساب قوقل أو مايكروسوفت؟ اضغط «نسيت كلمة المرور» لتعيّن كلمة مرور وتدخل بها هنا.'))}</p>` : ''}`
+    foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>${IN_APP && window.Capacitor ? `<p class="muted small" style="margin:8px 0 0;text-align:center">${esc(tr('تدخل من الموقع بحساب جوجل أو مايكروسوفت؟ اضغط «نسيت كلمة المرور» لتعيّن كلمة مرور وتدخل بها هنا.'))}</p>` : ''}`
       : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
   }
   const seg = split ? `<div class="row aseg" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in">دخول الإدارة</button></div>` : '';
@@ -1392,7 +1399,7 @@ async function boot() {
 // about the company, asked at sign-up and editable in settings (seen by the Waad team)
 const SIZE_B = { '1-10': 'من 1 إلى 10 موظفين', '11-50': 'من 11 إلى 50 موظفا', '51-200': 'من 51 إلى 200 موظف', '200+': 'أكثر من 200 موظف' };   // words, so the range never reads backwards in Arabic
 const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', other: 'أخرى' };   // 0293: four more
-const HEARD = { whatsapp: 'واتساب', google: 'قوقل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
+const HEARD = { whatsapp: 'واتساب', google: 'جوجل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
 const SA_CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'الخبر', 'الظهران', 'الأحساء', 'القطيف', 'الجبيل', 'الطائف', 'تبوك', 'بريدة', 'عنيزة', 'حائل', 'أبها', 'خميس مشيط', 'جازان', 'نجران', 'الباحة', 'سكاكا', 'عرعر', 'ينبع', 'حفر الباطن'];
 const selOpts = (map, v, blankTxt) => (blankTxt ? `<option value="">${esc(tr(blankTxt))}</option>` : '') + Object.entries(map).map(([k, t]) => opt(k, tr(t), v)).join('');
 function profileFields(co = {}, withCity = true) {
@@ -1536,7 +1543,7 @@ function navItems() {
     it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
     if (isHR() && !S.emp) it.push({ h: '#/reviews', t: 'تقييم الأداء' });
     if (isHR()) it.push({ h: '#/competencies', t: 'مصفوفة الجدارات' }, { h: '#/succession', t: 'تخطيط الإحلال' }, { h: '#/payequity', t: 'عدالة الأجور' });
-    if (isHR()) it.push({ h: '#/salaryreview', t: 'مراجعة الرواتب السنوية' }, { h: '#/ninebox', t: 'مصفوفة المواهب (9-Box)' }, { h: '#/careerpaths', t: 'المسارات الوظيفية' }, { h: '#/courses', t: 'التعلّم الإلكتروني' }, { h: '#/otbudget', t: 'ميزانية العمل الإضافي' });
+    if (isHR()) it.push({ h: '#/salaryreview', t: 'مراجعة الرواتب السنوية' }, { h: '#/ninebox', t: 'مصفوفة المواهب (تسعة مربعات)' }, { h: '#/careerpaths', t: 'المسارات الوظيفية' }, { h: '#/courses', t: 'التعلّم الإلكتروني' }, { h: '#/otbudget', t: 'ميزانية العمل الإضافي' });
     if (isHR()) it.push({ h: '#/grievances', t: 'البلاغات السرية' }, { h: '#/exitresults', t: 'مقابلات نهاية الخدمة' }, { h: '#/jobdesc', t: 'مكتبة الوصف الوظيفي' });
     if (isHR()) it.push({ h: '#/recruit', t: 'التوظيف' }, { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' }, { h: '#/grades', t: 'الدرجات الوظيفية' }, { h: '#/insurance', t: 'التأمين الطبي' });
     if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
@@ -2052,7 +2059,7 @@ async function drawBell(open) {
   if (!$('#bell')) return;
   if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   // 0384
   // 0410: what was loaded last is shown while the new list is on its way, and a list that does not come says so
-  if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>'; }
+  if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
   // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
   let late; const mine = bellP || (bellP = loadNotifs());
   try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
@@ -2163,7 +2170,7 @@ async function route() {
   $('#side') && $('#side').classList.remove('open');
   drawNav();
   // each navigation renders into its own container, so a slow earlier page can never overwrite a newer one
-  const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
+  const page = document.createElement('div'); page.innerHTML = '<div class="muted">جار التحميل…</div>';
   $('#page').replaceChildren(page);
   if (S.view) { page.classList.add('ro7', 'vw'); if (viewShut(path)) { page.innerHTML = `<div class="note" data-vwshut>${esc(tr('هذه الصفحة ليست ضمن تفويض الاطلاع.'))}</div>`; appReady(); return; } }
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }

@@ -63,7 +63,7 @@ try:
         # screen without recording the demo again (DEMO_OUT … site/screens.py) fails here with the screen's address
         menu = pg.evaluate("[...new Set(navItems().filter(x => x.h).map(x => x.h))]"); shut = []; t0 = time.time()
         for i in range(0, len(menu), 25):
-            shut += pg.evaluate("""async hs => { const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)), txt = () => ((document.querySelector('#page') || {}).innerText || '').trim(), loading = t => !t || /^(جاري التحميل…|Loading…)$/.test(t);
+            shut += pg.evaluate("""async hs => { const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)), txt = () => ((document.querySelector('#page') || {}).innerText || '').trim(), loading = t => !t || /^(جار التحميل…|Loading…)$/.test(t);
               for (const h of hs) { const old = document.querySelector('#page').firstElementChild, T = Date.now(); location.hash = h; let a = '', b = null;   // the page is new, and its text the same twice
                 while (Date.now() - T < 8000 && (document.querySelector('#page').firstElementChild === old && location.hash !== '' && Date.now() - T < 600 || loading(a = txt()) || a !== b)) { b = a; await wait(35); }
                 const e = [...document.querySelectorAll('#page .err')].map(x => x.innerText.trim()).filter(Boolean)[0], m = tr(DEMO_MSG).slice(0, 30), t = txt();

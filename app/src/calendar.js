@@ -42,6 +42,7 @@ async function calEvents(ms, me) {
   if (typeof sdMonth === 'function') (await sdMonth(ms, me)).forEach(x => add('stat', x.d, x.t, '#/compliance?t=dates'));   // 0387
   return ev;
 }
+const calAdd = () => { const on = new Set(navItems().map(i => i.h)); return [[S.emp && '#/requests?new=1', 'إجازة أو استئذان'], [on.has('#/rooms') && '#/rooms', 'حجز قاعة اجتماعات'], [on.has('#/bookings') && '#/bookings', 'موعد عميل']].filter(x => x[0]); };
 VIEWS['#/calendar'] = async (page, arg, q) => {
   const m = /^\d{4}-\d{2}$/.test((q && q.get('m')) || '') ? q.get('m') : today().slice(0, 7);
   const [y, mo] = m.split('-').map(Number), nd = new Date(Date.UTC(y, mo, 0)).getUTCDate(), ms = m + '-01', me = m + '-' + String(nd).padStart(2, '0');
@@ -56,7 +57,7 @@ VIEWS['#/calendar'] = async (page, arg, q) => {
     const dn = LANG === 'en' ? [0, 1, 2, 3, 4, 5, 6].map(i => xMark(new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(dLoc(''), { weekday: 'short', timeZone: 'UTC' }))) : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     page.innerHTML = `<div class="head"><div><h1>${esc(tr('التقويم'))}</h1><div class="muted small">${esc(tr('كل ما له تاريخ في وعد مما يحق لك رؤيته، في مكان واحد.'))}</div></div>
         <div class="row" style="gap:6px;align-items:center"><a class="btn sm" href="#/calendar?m=${shiftM(-1)}" aria-label="${esc(tr('الشهر السابق'))}">‹</a><b class="num">${m}</b><a class="btn sm" href="#/calendar?m=${shiftM(1)}" aria-label="${esc(tr('الشهر التالي'))}">›</a>
-          <a class="btn sm" href="#/calendar">${esc(tr('اليوم'))}</a><button class="btn sm" id="cics">${esc(tr('تصدير .ics'))}</button></div></div>
+          <a class="btn sm" href="#/calendar">${esc(tr('اليوم'))}</a>${calAdd().length ? `<button class="btn sm pri" id="cadd">+ ${esc(tr('حدث'))}</button>` : ''}<button class="btn sm" id="cics">${esc(tr('تصدير .ics'))}</button></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${Object.entries(CAL_K).filter(([k]) => ev.some(e => e.k === k)).map(([k, [t, c]]) => `<label class="badge" style="cursor:pointer;border-inline-start:4px solid ${c}"><input type="checkbox" data-ck="${k}" ${off.has(k) ? '' : 'checked'} style="width:auto;margin-inline-end:4px">${esc(tr(t))} <span class="num">${ev.filter(e => e.k === k).length}</span></label>`).join('') || `<span class="muted small">${esc(tr('لا شيء في هذا الشهر'))}</span>`}</div>
       <div class="card" style="overflow-x:auto"><div style="display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:4px;min-width:640px">
         ${dn.map(x => `<div class="small muted" style="text-align:center">${esc(x)}</div>`).join('')}
@@ -68,6 +69,8 @@ VIEWS['#/calendar'] = async (page, arg, q) => {
     $$('.calday', page).forEach(c => c.onclick = () => { const es = dayEv(c.dataset.d); if (!es.length) return;
       modal(fdate(c.dataset.d), `<ul style="padding-inline-start:18px;margin:0">${es.map(e => `<li style="margin:4px 0"><span class="badge" style="border-inline-start:4px solid ${CAL_K[e.k][1]}">${esc(tr(CAL_K[e.k][0]))}</span> ${e.href ? `<a href="${e.href}">${esc(e.t)}</a>` : esc(e.t)}${e.d2 && e.d2 !== e.d ? ` <span class="muted small num">${fdate(e.d)} – ${fdate(e.d2)}</span>` : ''}</li>`).join('')}</ul>`);
       $$('#dlg a[href^="#/"]').forEach(a => a.addEventListener('click', () => $('#dlg').close())); });
+    if ($('#cadd', page)) $('#cadd', page).onclick = () => { const d = modal(tr('إضافة إلى التقويم'), `<p class="muted small" style="margin-top:0">${esc(tr('التقويم يجمع مواعيد الشاشات الأخرى. اختر ما تضيفه ويظهر هنا بعد حفظه.'))}</p><div class="row" style="gap:8px;flex-wrap:wrap">${calAdd().map(x => `<a class="btn" href="${x[0]}">${esc(tr(x[1]))}</a>`).join('')}</div>`);
+      $$('a', d).forEach(a => a.addEventListener('click', () => d.close())); };
     $('#cics', page).onclick = () => {
       // 0338 (ics.js): the UID follows the record (its link and title), not its place in the list, so a newer month's file updates
       // the same events in Outlook / Google instead of adding them twice

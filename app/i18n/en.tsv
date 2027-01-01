@@ -1655,6 +1655,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أنشئ مفتاح ربط بصلاحية	Create an API key with the scope
 أنشئ مفتاحا للقراءة فقط	Create a read-only key
 أنشئ منشأتك	Create your company
+أنشئه من	Create it from
 أنشئه من شاشته المعتادة ليُرسل للاعتماد	create it from its usual screen to send it for approval
 أنشئها أولا ثم سجّل الإشعار	make it first, then record the note
 أنظمة	systems
@@ -1741,6 +1742,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو أضف الخطوات بنفسك	or add the steps yourself
 أو أضف زيارة بنفسك	or add a visit yourself
 أو أضف موعدا بنفسك	or add a time yourself
+أو أعد المرشح إلى مرحلته	or put the candidate back to the right stage
 أو أعفه من صورة البصمة إن كانت مطلوبة منه	or lift the punch photo if it is required from him
 أو أغلقوه	or close it
 أو أكثر من الإيرادات	or more of revenue
@@ -1816,7 +1818,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو انقلهم من نظامك السابق أو من	or move them from your previous system or from
 أو بالزر	or with the button
 أو بتسويتها	or by settling it
-أو بحساب قوقل	or with a Google account
+أو بحساب جوجل	or with a Google account
 أو بدون موافقة المنشأة	or without the company's approval
 أو برمز إعفاء في بطاقة الصنف	or with an exemption code on the item card
 أو بسياسة المنشأة إن كانت أكثر	or by the company's policy if it gives more
@@ -2534,6 +2536,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إجازات بدون أجر تجاوزت	unpaid leave beyond
 إجازاتي المخططة	My planned leave
 إجازة	Leave
+إجازة أو استئذان	Leave or permission
 إجازة أو غياب	leave or absence
 إجازة اختبارات	Exam leave
 إجازة الاختبارات غير موجودة أو غير معتمدة	Exam leave not found or not approved
@@ -4294,6 +4297,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر له طريقة أخرى من	Choose another way for him in
 اختر مؤشرا وحدا	Choose a measure and a limit
 اختر ما تسمح به	choose what you allow
+اختر ما تضيفه ويظهر هنا بعد حفظه	Choose what to add; it appears here once saved
 اختر ما رجع	Choose what came back
 اختر ما لا تريد أن تصلك عبره رسائل تسويقية من هذه المنشأة	Choose how you no longer want to receive marketing messages from this business
 اختر ما يخص عمله فقط	Choose only what concerns his work
@@ -7489,6 +7493,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 التقويم	Calendar
 التقويم السنوي للمجلس واللجان	Annual calendar of the board and committees
 التقويم والمواثيق	Calendar and charters
+التقويم يجمع مواعيد الشاشات الأخرى	The calendar gathers the dates of the other screens
 التقييم	Rating
 التقييم الذاتي	Self-review
 التقييم الذاتي غير مفتوح في هذه الدورة	Self-assessment is not open in this cycle
@@ -9063,6 +9068,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الصرف الإضافي فوق القائمة يظهر انحرافا في الاستهلاك	An extra issue above the bill shows as a consumption variance
 الصرف الفعلي	actual
 الصرف النقدي يدخل مسير الرواتب أو سند صرف من المالية	A cash payment goes through the payroll or a finance payment voucher
+الصرف فقط	Payments only
 الصرف في مسير الشهر	Paid in the month's payroll
 الصف	Row
 الصف بلا مصدر يُرفض	A row without a source is refused
@@ -9899,6 +9905,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 القالب غير متاح	The template is not available
 القالب غير موجود	Template not found
 القالب يُطبق على مشروع جديد فقط	a template applies to a new project only
+القبض فقط	Receipts only
+القبض والصرف	Receipts and payments
 القبول كـ	Accept as
 القبول للمدقق	Acceptance for the auditor
 القدرة	Capacity
@@ -11504,6 +11512,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الملف الرئيسي والملف المحلي اختياريان لهذه السنة	The master file and local file are optional for this year
 الملف السري لا يراه إلا المسمّون فيه	A confidential file is seen only by the people named on it
 الملف بترتيب قالب مدد الذي رفعته منشأتك	The file follows the Mudad template your company uploaded
+الملف بصيغة	The file is
 الملف تالف أو غير مكتمل	The file is damaged or incomplete
 الملف حتى	The file holds up to
 الملف غير صحيح	The file is not valid
@@ -14442,7 +14451,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تدخل في أجر المكافأة	Included in the award wage
 تدخل في المجموع ولا تظهر في الجدولين	in the total but not in the two tables
 تدخل في مكافأة نهاية الخدمة وفي بلوغ خمس سنوات للإجازة	Counts for the end-of-service award and for reaching five years for leave
-تدخل من الموقع بحساب قوقل أو مايكروسوفت	Do you sign in on the website with Google or Microsoft
+تدخل من الموقع بحساب جوجل أو مايكروسوفت	Do you sign in on the website with Google or Microsoft
 تدخلها من اتفاقيتك مع الصندوق	you enter it from your agreement with the fund
 تدريب	Training
 تدريب إلكتروني	E-learning
@@ -14727,6 +14736,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تسري من	Effective from
 تسري مهلة الإشعار	the notice period applies
 تسريب البيانات أو إساءة استخدامها	Data leak or misuse
+تسعة مربعات	9-box
 تسكين	House
 تسكين على منصب	Placement in a position
 تسكين موظف	House an employee
@@ -16640,20 +16650,18 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جار	Active
 جار إكمال الربط	Finishing the link
 جار الإرسال إلى زاتكا	Sending to ZATCA
+جار الإرسال إلى زاتكا…	Sending to ZATCA…
+جار الاتصال	Calling
+جار التأكد من الدفع مع ميسّر	Confirming the payment with Moyasar
+جار التحليل	Analysing
 جار التحميل	Loading
+جار التحميل…	Loading…
 جار التسجيل	Recording
-جاري الإرسال إلى زاتكا	Sending to ZATCA
-جاري الإرسال إلى زاتكا…	Sending to ZATCA…
-جاري الاتصال	Calling
-جاري التأكد من الدفع مع ميسّر	Confirming the payment with Moyasar
-جاري التحليل	Analysing
-جاري التحميل	Loading
-جاري التحميل…	Loading…
-جاري الحساب	Calculating
-جاري الربط	Connecting
-جاري تجهيز النسخة التجريبية	Preparing the demo
-جاري تحميل لوحة المالك	Loading the owner dashboard
-جاري رفع المستند	Uploading the document
+جار الحساب	Calculating
+جار الربط	Connecting
+جار تجهيز النسخة التجريبية	Preparing the demo
+جار تحميل لوحة المالك	Loading the owner dashboard
+جار رفع المستند	Uploading the document
 جارية	In progress
 جارٍ	Active
 جارٍ احتساب المسير	Calculating the payroll
@@ -16872,6 +16880,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 جواله	Their mobile
 جواله المسجّل فقط	Only his registered phone
 جوالها	Its mobile
+جوجل	Google
 جودة	Quality
 جودة العمل	Quality of work
 جودة الموردين	Supplier quality
@@ -17043,6 +17052,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حجز بلا تعارض	booking without clashes
 حجز فندق أو سفر أو نقل أو تأجير مركبة	Hotel, travel, transport or car hire booking
 حجز قاعة	Book a room
+حجز قاعة اجتماعات	Book a meeting room
 حجز قانوني جديد	New legal hold
 حجز كمية للجودة	Hold a quantity for quality
 حجز لمرشح	Reserved for a candidate
@@ -17148,6 +17158,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حدد الإجابة الصحيحة لكل سؤال	Mark the correct answer for every question
 حدد البيانات المطلوب تعديلها	Specify the data to change
 حدد التاريخ	Set the date
+حدد التاريخ لغيرها	set the dates for others
 حدد التكلفة المعيارية للصنف	Set the standard cost of the item
 حدد الجنسية	choose the nationality
 حدد الحركات الظاهرة في الكشف حتى يتساوى الرصيدان	tick the lines that appear on the statement until both balances match
@@ -18577,7 +18588,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رأيك في وعد	Your opinion of Waad
 رأيك لا يظهر باسمك	Your opinion is not shown with your name
 رأيك يساعدنا على التحسين	Your opinion helps us improve
-رأيك يهم	Your opinion matters
+رأيك يهمنا	Your opinion matters
 رؤية الهوية والآيبان والرواتب كاملة	See IDs, IBANs and pay in full
 رئاسة التدقيق أو العضو المستقل	Head of audit or independent member
 رئيس	Chair
@@ -23590,7 +23601,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 في جدول المستخدمين	in the users table
 في حدود الأصول المحسومة	within the deducted assets
 في حساب	Into account
-في حساب قوقل لهذا البريد	in this mailbox's Google account
+في حساب جوجل لهذا البريد	in this mailbox's Google account
 في حضانة المنشأة	in the company's nursery
 في دفاتر الشركة الشقيقة	in the sister company's books
 في دفاتر شركات المجموعة	in the group companies' books
@@ -24166,7 +24177,6 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قوبل	Interviewed
 قوة	strength
 قوة قاهرة	Force majeure
-قوقل	Google
 قوى	Qiwa
 قوية	Strong
 قياس الغازات والأكسجين قبل الدخول	Test gases and oxygen before entry
@@ -25197,6 +25207,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا توجد بيانات في هذه الفترة	No data in this period
 لا توجد بيانات في هذه الفترة بعد	No data in this period yet
 لا توجد بيانات للتصدير	Nothing to export
+لا توجد بيانات للتصدير أو الطباعة	There is no data to export or print
 لا توجد بيانات موردين في الفترة	No supplier data in the period
 لا توجد بيوع معلقة	No parked sales
 لا توجد تأشيرات	No visas
@@ -25360,6 +25371,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا توجد سلف متبقية	No remaining advances
 لا توجد سنة مقفلة	No closed year
 لا توجد سندات	No vouchers
+لا توجد سندات بهذا الاختيار	No vouchers match this choice
 لا توجد سيارات	No vehicles
 لا توجد سيارات مسجلة	No vehicles recorded
 لا توجد سيارات مسجلة.	No vehicles recorded.
@@ -28177,6 +28189,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 مجموع الرواتب ومتوسطها	total and average pay
 مجموع السنة العقدية	Contract-year total
 مجموع الشهر	Month total
+مجموع الصرف	Total paid
+مجموع القبض	Total received
 مجموع القرارات	Total resolutions
 مجموع القيود يختلف عن حركة البنك بمقدار	the entries differ from the bank movement by
 مجموع المتجر	Store total
@@ -29955,7 +29969,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ملف بسطر لكل طرف قيد	A file with one row per entry line
 ملف بنك	Bank file
 ملف بنك أو حماية أجور	Bank or wage protection file
-ملف تقويم يفتحه أوتلوك وتقويم قوقل وآبل	A calendar file Outlook, Google Calendar and Apple Calendar open
+ملف تقويم يفتحه أوتلوك وتقويم جوجل وآبل	A calendar file Outlook, Google Calendar and Apple Calendar open
 ملف حماية الأجور	WPS file
 ملف حماية الأجور جاهز للتنزيل من المسير	The wage protection file is ready to download from the payroll
 ملف حماية الأجور وملف البنك وتقارير الأجور تحتاج	the wage protection file, the bank file and pay reports need
@@ -33723,6 +33737,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولم يُحفظ شيء	and nothing was saved
 ولم يُرفع بعض الملفات	but some files were not uploaded
 ولم يُقرأ نصه	but its text was not read
+ولم يُنشأ عرض بعد	and no offer has been made yet
 ولماذا	and why
 ولمسح قيمة اكتب	to clear a value write
 ولمن مضى على انضمامه أكثر من	and for those who joined more than
@@ -33736,7 +33751,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ولهذا لا يظهر المسار	so the path is not shown
 ولو بقي المتصفح محفوظا على جهاز مفقود	even if the browser stays signed in on a lost device
 ولو تصحيحا إملائيا	even a spelling correction
-ولو دخل بحساب قوقل أو مايكروسوفت شخصي	even if they signed in with a personal Google or Microsoft account
+ولو دخل بحساب جوجل أو مايكروسوفت شخصي	even if they signed in with a personal Google or Microsoft account
 ولو كان عطلة	even on a holiday
 ولوزير المالية تطبيق بعض أحكام النظام الجديد عليها	and the Minister of Finance may apply some provisions of the new law to it
 وليس	and is not
