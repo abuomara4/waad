@@ -512,6 +512,43 @@ def team_site_requests():
         for r in rows: psql("select public.site_request_sent('%s')" % r['id'])
         print('website: told the team about %d request(s)' % len(rows))
 
+# ---------- 0408: quotations the Waad team sent from the admin site: a PDF with its number and last day ----------
+def quote_html(q):
+    en = q['lang'] == 'en'; t = lambda ar, e: hesc(e if en else ar); m = lambda x: '<bdi dir="ltr">%s</bdi>' % money(x); se = q.get('seller') or {}; rate = float(q.get('rate') or 0); tot = float(q['total'])
+    rows = [(t('الباقة', 'Plan'), hesc(q['plan_name'])), (t('عدد الموظفين', 'Employees'), '<bdi dir="ltr">%d</bdi>' % q['employees']),
+            (t('طريقة الدفع', 'Payment'), t('مرة واحدة للسنة', 'Once for the year') if q['bill'] == 'y' else t('12 قسطا شهريا لاشتراك سنوي', '12 monthly instalments of a yearly subscription')),
+            (t('السعر الشهري', 'Monthly price'), m(q['month'])), (t('سعر السنة', 'Price for the year'), m(q['year']))]
+    if float(q.get('discount') or 0) > 0: rows.append((t('الخصم', 'Discount'), m(q['discount'])))
+    if rate > 0: net = round(tot / (1 + rate / 100), 2); rows += [(t('قبل الضريبة', 'Before VAT'), m(net)), (t('ضريبة القيمة المضافة', 'VAT') + ' %g%%' % rate, m(tot - net))]
+    ids = ' · '.join(x for x in [hesc(se.get('address') or ''), (t('السجل التجاري', 'CR') + ' ' + hesc(se['cr'])) if se.get('cr') else '', (t('الرقم الضريبي', 'VAT no.') + ' ' + hesc(se['vat'])) if se.get('vat') else ''] if x)
+    return ('<!doctype html><html lang="%s" dir="%s"><meta charset="utf-8"><style>@page{size:A4;margin:18mm}body{font:14px/1.9 "Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;color:#142039}h1{font-size:26px;margin:0}table{width:100%%;border-collapse:collapse;margin:18px 0}'
+            'td{border-bottom:1px solid #dfe4ec;padding:9px 4px}td:last-child{text-align:end;font-weight:600}.t td{font-size:18px;border:0;color:#1B6CC9}.m{color:#5a6478;font-size:12.5px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1B6CC9;padding-bottom:12px}img{height:54px}</style>'
+            '<header><div><h1>%s</h1><div>%s <bdi dir="ltr">%s</bdi></div></div><img src="%s" alt=""></header>'
+            '<p>%s: <b>%s</b>%s<br>%s: <bdi dir="ltr">%s</bdi> · %s: <b><bdi dir="ltr">%s</bdi></b></p><table>%s<tr class="t"><td>%s</td><td>%s</td></tr></table><p class="m">%s</p><p class="m">%s</p></html>') % (
+        'en' if en else 'ar', 'ltr' if en else 'rtl', t('عرض سعر', 'Quotation'), t('رقم', 'No.'), hesc(q['no']), _logo(), t('إلى', 'To'), hesc(q['company_name']), (' — ' + hesc(q['to_name'])) if q.get('to_name') else '',
+        t('التاريخ', 'Date'), hesc(q['today']), t('ساري حتى', 'Valid until'), hesc(q['expires_on']), ''.join('<tr><td>%s</td><td>%s</td></tr>' % r for r in rows), t('الإجمالي للسنة (ريال سعودي)', 'Total for the year (SAR)'), m(tot),
+        t('الاشتراك سنوي، ويُفعّل بعد توقيع العقد ووصول الدفعة.', 'The subscription is yearly and starts once the contract is signed and the payment has arrived.'), hesc(se.get('name') or 'وعد') + ((' · ' + ids) if ids else ''))
+def quote_pdf(q):
+    if not pdf_ready(): return None
+    from playwright.sync_api import sync_playwright
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(); pg = b.new_page(); pg.set_content(quote_html(q), wait_until='load', timeout=60000); d = pg.pdf(format='A4', print_background=True, prefer_css_page_size=True); b.close(); return d
+    except Exception as e:
+        print('::warning::quotation PDF not made:', type(e).__name__); return None
+def quotes():
+    rows = json.loads(psql("select public.quotes_due()") or '[]'); n = 0
+    for q in rows:
+        en = q['lang'] == 'en'; f = quote_pdf(q); ok = False
+        if f:
+            if en: body, html = letter('Your quotation from Waad', ['Hello %s,' % (q.get('to_name') or ''), 'Thank you for your interest in Waad. Quotation %s for %s is attached and valid until %s.' % (q['no'], q['company_name'], q['expires_on'])], tone='info',
+                facts=[('Plan', q['plan_name']), ('Employees', str(q['employees'])), ('Total for the year', money(q['total']) + ' SAR')], after=['Reply to this message with any question or to go ahead.'])
+            else: body, html = letter('عرض السعر من وعد', ['السلام عليكم ورحمة الله،', 'شكرا لاهتمامك بوعد. أرفقنا عرض السعر رقم %s لـ«%s»، وهو ساري حتى %s.' % (q['no'], q['company_name'], q['expires_on'])], tone='info',
+                facts=[('الباقة', q['plan_name']), ('عدد الموظفين', str(q['employees'])), ('الإجمالي للسنة', money(q['total']) + ' ريال')], after=['لأي سؤال أو للموافقة على العرض، ردّ على هذه الرسالة.'])
+            ok = bool(mail(q['to_email'], ('Quotation %s from Waad' if en else 'عرض سعر من وعد رقم %s') % q['no'], body, html, files=[('%s.pdf' % q['no'], f)]))
+        psql("select public.quote_done('%s', %s)" % (q['id'], 'true' if ok else 'false')); n += ok
+    if rows: print('quotations: sent %d of %d' % (n, len(rows)))
+
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
@@ -1862,7 +1899,7 @@ def run_part(f):
 
 run_part(team)
 if not TEST:
-    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, team_site_requests, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
+    for part in (group_started, follow_up, purges, company_mail_tests, payslip_mails, link_mails, remind, support_team, team_sales, team_site_requests, quotes, support_replies, welcome, nurture, reports, report_outsiders, purge_notices, filing_reminders, export_notices, export_requests, owner_password_notices, team_owner_pw, team_contracts, housekeeping, push_notices, cs_sweep, renewal_jobs, approval_reminders, appr_mails, webhooks, report_schedules, retention, marketing_mails):
         run_part(part)
 if FAILED:   # the rest has run: now the run says it, by the names of the parts only (the log is public)
     print('::error::parts that failed: %d (%s)' % (len(FAILED), ', '.join(FAILED))); sys.exit(1)

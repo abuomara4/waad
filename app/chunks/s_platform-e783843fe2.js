@@ -2,8 +2,18 @@ void 's';
 async function quickAct(c, act, days, st) {
 if (act === 'approve') { await db.rpc('platform_approve', { p_company: c.company_id, p_status: 'trial', p_days: (st && st.default_trial_days) || 14 }); toast(tr('تم القبول')); }
 else if (act === 'suspend') { if (!(await confirmBox(tr('إيقاف المنشأة'), tr('تنقفل كل الأقسام لين تعيد تفعيلها، وبياناتها ما تنحذف.') + ' ' + uN(c.name), tr('إيقاف')))) return; await db.rpc('platform_quick', { p_company: c.company_id, p_action: 'suspend' }); toast(tr('تم الإيقاف')); }
+else if (act === 'extend') return extendForm(c, days);
 else { await db.rpc('platform_quick', { p_company: c.company_id, p_action: act, p_days: days || null }); toast(tr('تم الحفظ')); }
 platformView();
+}
+function extendForm(c, days) {
+const from = (c.status === 'trial' ? c.trial_ends : c.renew_on || c.sub_ends) || today(), base = from > today() ? from : today(), plus = n => new Date(new Date(base + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+const d = modal(tr('تمديد') + ': ' + uN(c.name), `<div class="fg">${field('الأيام', `<input type="number" name="days" min="1" max="3660" required value="${esc(days || 7)}">`)}
+      ${field('السبب', inp('reason', '', 'required maxlength="300"'), 'wide')}</div><p class="note small">${esc(tr(c.status === 'trial' ? 'تاريخ نهاية التجربة' : 'ينتهي'))}: <span class="num">${esc(from)}</span> ← <b class="num" id="exnew"></b></p>
+      <p class="muted small">${esc(tr('يُكتب التمديد وسببه باسمك في سجل الفريق.'))}</p>`, {
+ok: 'تمديد', onOk: async f => { await db.rpc('platform_quick', { p_company: c.company_id, p_action: 'extend', p_days: +f.days, p_reason: f.reason }); toast(tr('تم الحفظ')); platformView(); } });
+const show = () => { d.querySelector('#exnew').textContent = plus(+d.querySelector('[name=days]').value || 0); };
+d.querySelector('[name=days]').oninput = show; show();
 }
 async function pcSave(c, k, f, d) {
 const sc = d.querySelector('[name=scan]'), file = sc && sc.files[0];
@@ -118,18 +128,25 @@ try { await db.rpc('platform_group_cover', { p_company: b.dataset.pgc }); toast(
 $$('[data-pgu]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('فصل باشتراك مستقل'), nm(b.dataset.pgu) + ': ' + tr('تبقى تعمل بالباقة والتاريخ نفسهما باشتراك مستقل ومساحة خاصة بها، ثم تعدّله أنت.'), tr('فصل')))) return;
 try { await db.rpc('platform_group_uncover', { p_company: b.dataset.pgu }); toast(tr('تم الحفظ')); platformView(); } catch (e) { toast(e.message); } });
 }
+const QT_ST = { queued: ['بانتظار الإرسال', 'wait'], sent: ['أُرسل', 'ok'], failed: ['فشل الإرسال', 'bad'] };
+async function quotesBox(box, arg) {
+if (!box || !qtCan()) return; const v = await db.rpc('platform_quotes_of', arg).catch(() => []); if (!v.length) return;
+box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
+{ t: 'الإجمالي للسنة', r: 1, h: q => money0(q.total) }, { t: 'ساري حتى', h: q => `<span class="num">${esc(q.expires)}</span>` }, { t: 'الحالة', h: q => `<span class="badge ${QT_ST[q.status][1]}">${esc(tr(QT_ST[q.status][0]))}</span>${q.status === 'failed' ? ` <button type="button" class="btn sm" data-qr="${esc(q.id)}">${esc(tr('إعادة الإرسال'))}</button>` : ''}` }], v, { search: false });
+$$('[data-qr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('platform_quote_retry', { p_id: b.dataset.qr }); box.innerHTML = ''; quotesBox(box, arg); } catch (e) { toast(e.message); } });
+}
 async function srForm(r) {
 const [team, cos] = await Promise.all([db.rpc('platform_team').catch(() => []), db.rpc('platform_companies').catch(() => [])]), dt = (n, v, t) => `<input type="${t}" name="${n}" value="${esc(v || '')}">`;
 const mine = cos.filter(c => !c.sandbox_of), same = r.became_company || (mine.find(c => (c.owner_email || '').toLowerCase() === r.email) || {}).company_id || '';
 const d = modal(uT(r.company), `<p class="small muted" style="margin-top:0"><span data-nt>${esc(r.name)}${r.job ? ' · ' + esc(r.job) : ''}</span> · <span class="num" dir="ltr">${esc(r.phone)}</span> · <span dir="ltr">${esc(r.email)}</span></p>
     <p>${esc(tr(SR_KIND[r.kind]))} · <span class="num" dir="ltr">${esc(r.size)}</span> ${esc(tr('موظف'))}${(r.needs || []).length ? '<br>' + esc(tr('يحتاج')) + ': ' + r.needs.map(k => esc(tr(SR_NEED[k] || k))).join('، ') : ''}</p>
     ${r.note ? `<div class="card" style="padding:10px 12px" data-nt>${esc(r.note)}</div>` : ''}
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">${phoneBtns(r.phone)} ${mailBtns(r.email, 'وعد: ' + tr(SR_KIND[r.kind]))}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">${qtCan() && !['won', 'lost'].includes(r.status) ? `<button type="button" class="btn sm pri" id="srq">${esc(tr('إرسال عرض السعر'))}</button>` : ''} ${phoneBtns(r.phone)} ${mailBtns(r.email, r.lang && r.lang !== 'ar' ? 'Waad: your request' : 'وعد: ' + SR_KIND[r.kind])}</div><div id="srqs"></div>
     <div class="fg">${field('الحالة', `<select name="status">${Object.entries(SR_ST).map(([k, v]) => opt(k, tr(v[0]), r.status)).join('')}</select>`)}
       ${field('المسؤول', `<select name="assigned"><option value="">—</option>${team.filter(m => m.username).map(m => opt(m.username, m.username, r.assigned)).join('')}</select>`)}
       <div data-on="demo quoted won">${field('موعد العرض', dt('demo_at', r.demo_at ? saT(r.demo_at).slice(0, 16).replace(' ', 'T') : '', 'datetime-local'))}</div>
       <div data-on="quoted won">${field('قيمة العرض في السنة، شاملة الضريبة', `<input type="number" name="quote_amount" min="1" step="0.01" value="${esc(r.quote_amount || '')}">`)}</div>
-      <div data-on="quoted won">${field('تاريخ إرسال العرض', dt('quote_on', r.quote_on, 'date'))}</div>
+      <div data-on="quoted won">${field('تاريخ إرسال العرض', dt('quote_on', r.quote_on, 'date') + `<div class="small muted">${esc(tr('زر «إرسال عرض السعر» يعبئها وحده. اكتبها هنا فقط لعرض أرسلته من خارج وعد.'))}</div>`)}</div>
       <div data-on="lost">${field('سبب عدم الاتفاق', `<select name="lost_why"><option value="">${esc(tr('اختر…'))}</option>${Object.entries(SR_LOST).map(([k, t]) => opt(k, tr(t), r.lost_why)).join('')}</select>`)}</div>
       <div data-on="won">${field('منشأته في وعد', `<select name="became"><option value="">${esc(tr('لم يسجّل بعد'))}</option>${mine.map(c => opt(c.company_id, uN(c.name), same)).join('')}</select>`)}</div>
       <div data-on="new contacted demo quoted">${field('الخطوة القادمة', inp('next_step', r.next_step, 'maxlength="300"'))}</div>
@@ -138,7 +155,8 @@ const d = modal(uT(r.company), `<p class="small muted" style="margin-top:0"><spa
 wide: true, ok: 'حفظ', onOk: async f => {
 await db.rpc('platform_site_request_save', { p_id: r.id, p: { status: f.status, assigned: f.assigned || null, demo_at: f.demo_at || null, quote_amount: f.quote_amount || null, quote_on: f.quote_on || null, next_step: f.next_step || null, next_on: f.next_on || null,
 lost_why: f.lost_why || null, became: f.became || null, note: f.note || null } }); toast(tr('تم الحفظ')); platformView(); } });
-bindCopy(d);
+bindCopy(d); quotesBox(d.querySelector('#srqs'), { p_request: r.id });
+if (d.querySelector('#srq')) d.querySelector('#srq').onclick = () => { const n = /(\d+)\D*$/.exec(r.size || ''); d.close(); quoteForm({ request: r.id, name: r.name, company_name: r.company, email: r.email, lang: r.lang, employees: n ? +n[1] : '' }).catch(e => toast(e.message)); };
 const sel = d.querySelector('[name=status]'), on = () => d.querySelectorAll('[data-on]').forEach(x => { x.hidden = !x.dataset.on.split(' ').includes(sel.value); });
 sel.onchange = on; on();
 db.rpc('platform_site_request_steps', { p_id: r.id }).then(v => { const el = d.querySelector('#srsteps'); if (el && v.length) el.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('خطوات الطلب'))}</h3>`

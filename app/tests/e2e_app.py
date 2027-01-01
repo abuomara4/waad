@@ -3275,11 +3275,11 @@ with sync_playwright() as pw:
     ok(not gp.errors, 'group plan (0350): no errors on the customer side ' + str(gp.errors)[:300]); gp.context.close()
     # ---------- the seller's side (0351): payment form, change of plan, growth, grace ----------
     sqlx("insert into companies(name) values ('عميل الأقساط')"); sc = sql("select id from companies where name = 'عميل الأقساط'"); pas = sql("select id from platform_plans where tier = 'asas' and active and not legacy limit 1"); pnu = sql("select id from platform_plans where tier = 'numow' and active and not legacy limit 1")
-    go(pp, '#/home'); pp.evaluate("([c, p]) => db.rpc('platform_approve', { p_company: c, p_status: 'active', p_days: 30, p_plan: p })", [sc, pas])
+    go(pp, '#/home'); pp.evaluate("([c, p]) => db.rpc('platform_approve', { p_company: c, p_status: 'active', p_days: 30, p_plan: p, p_reason: 'تجربة بلا عقد' })", [sc, pas])
     go(pp, '#/company/' + sc + '/money'); pp.wait_for_selector('#cplan'); pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=plan]') || {}).value === '%s'" % pas, timeout=10000)
     ok(pp.input_value('#dlg input[name=amount]') == '6990.00' and 'أول دفعة' in pp.inner_text('#pfrom'), 'seller (0351): the payment form opens on the company\'s plan and says where the first period starts')
-    pp.select_option('#dlg select[name=bill]', 'm'); modal_ok(pp); pp.wait_for_selector('#pinst table')
-    pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=bill]') || {}).value === 'm'", timeout=10000); pp.fill('#dlg input[name=amount]', '100'); pp.click('#mok'); pp.wait_for_selector('#merr:not(:empty)')
+    pp.select_option('#dlg select[name=bill]', 'm'); pp.click('#mok'); pp.wait_for_selector('#merr:not(:empty)'); ok('رقم الحوالة' in pp.inner_text('#merr'), 'payment (0407): a transfer is not recorded without its number'); pp.fill('#dlg input[name=ref]', 'TR-351'); modal_ok(pp); pp.wait_for_selector('#pinst table')
+    pp.click('#cpay'); pp.wait_for_function("(document.querySelector('#dlg[open] select[name=bill]') || {}).value === 'm'", timeout=10000); pp.fill('#dlg input[name=amount]', '100'); pp.fill('#dlg input[name=ref]', 'TR-352'); pp.click('#mok'); pp.wait_for_selector('#merr:not(:empty)')
     ok('قسطا كاملا' in pp.inner_text('#merr'), 'seller (0351): part of an instalment is refused with a clear message'); pp.keyboard.press('Escape'); pp.wait_for_timeout(300)
     sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) select '{sc}', 'S' || g, 'موظف ' || g, current_date, 4000 from generate_series(1, 25) g")
     go(pp, '#/home'); pp.wait_for_selector('#pover'); ok('عميل الأقساط' in pp.inner_text('#pover') and '75' in pp.inner_text('#pover'), 'seller (0351): the home page lists a company that grew above the headcount it pays for')
@@ -3303,7 +3303,7 @@ with sync_playwright() as pw:
     sqlx("update company_subscriptions set plan = 'الموارد والمالية' where company_id = (select id from companies where name = 'شركة وعد التجريبية')")
     go(pp, '#/companies'); pp.wait_for_selector('.plat tbody tr')
     pp.locator('#ppage tbody tr', has_text='شركة وعد التجريبية').click(); pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=m_sales]')
-    ok(pp.locator('#dlg input[name=plan]').count() == 0 and pp.locator('#dlg input[disabled]').first.input_value() == 'الموارد والمالية', 'the subscription form shows the plan locked: it changes only with its price'); pp.uncheck('#dlg input[name=m_sales]'); pp.select_option('#dlg select[name=status]', 'active'); modal_ok(pp); pp.wait_for_timeout(600)
+    ok(pp.locator('#dlg input[name=plan]').count() == 0 and pp.locator('#dlg input[disabled]').first.input_value() == 'الموارد والمالية', 'the subscription form shows the plan locked: it changes only with its price'); pp.uncheck('#dlg input[name=m_sales]'); pp.select_option('#dlg select[name=status]', 'active'); pp.fill('#dlg input[name=days]', '300') if pp.locator('#dlg input[name=reason]').count() else None; pp.fill('#dlg input[name=reason]', 'تجربة') if pp.locator('#dlg input[name=reason]').count() else None; modal_ok(pp); pp.wait_for_timeout(600)
     ok(sql("select plan||'|'||array_to_string(modules,',')||'|'||status from company_subscriptions s join companies c on c.id=s.company_id where c.name='شركة وعد التجريبية'") == 'الموارد والمالية|hr,finance,purch,stock,proj|active', 'platform admin changes a company package')
     o.reload(); o.wait_for_selector('#nav'); ok(o.locator('#nav a[href="#/sales"], #nav a[href="#/quotes"]').count() == 0 and o.locator('#nav a[href="#/payroll"]').count() == 1, 'a closed module disappears from the menu')
     go(o, '#/sales'); o.wait_for_timeout(500); ok('غير مشمول في باقة' in o.inner_text('#page'), 'opening a closed module explains it is not in the plan')
@@ -3508,20 +3508,21 @@ with sync_playwright() as pw:
     wp.wait_for_selector('.subbar'); ok('حتى تعتمد أول مسير رواتب' in wp.inner_text('.subbar') and wp.locator('.subbar a[href="#/payroll"]').count() == 1 and wp.locator('.subbar #subpay').count() == 1, 'pay after payroll (0212): before the first approved payroll the trial bar says it lasts until then, with «subscribe now» and a link to payroll')
     ok(sql("(select xfer_consent_at is not null from companies where name = 'منشأة تنتظر القبول')") == 'true', 'the consent to storage outside the Kingdom is recorded with the company')
     pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=ends]')
-    pp.select_option('#dlg select[name=status]', 'active'); pp.fill('#dlg input[name=days]', '30'); modal_ok(pp); pp.wait_for_timeout(600)
+    pp.select_option('#dlg select[name=status]', 'active'); pp.fill('#dlg input[name=days]', '30'); pp.click('#mok'); pp.wait_for_selector('#merr:not(:empty)'); ok('العقد' in pp.inner_text('#merr') and 'الدفعة' in pp.inner_text('#merr'), 'activation (0407): refused until it has its contract and payment'); pp.fill('#dlg input[name=reason]', 'عميل قديم'); modal_ok(pp); pp.wait_for_timeout(600)
     ok(sql("(select status || '|' || (sub_ends - current_date) from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == 'active|30', 'admin sets a 30-day subscription')
     ok(not wp.errors, 'no JS errors for the waiting company %s' % wp.errors[:2]); wp.context.close()
     # home, price plans, a payment on the company page, notes, quick actions
     go(pp, '#/home'); pp.wait_for_selector('#ppage .g2p'); ok('طلبات تنتظر قبولك' in pp.inner_text('#ppage'), 'admin site: the home page lists what needs the team')
     go(pp, '#/billing'); pp.wait_for_selector('#padd'); pp.click('#padd'); pp.wait_for_selector('#dlg input[name=name]')
-    pp.fill('#dlg input[name=name]', 'الأساسية'); pp.fill('#dlg input[name=price]', '299'); pp.fill('#dlg input[name=max_employees]', '10'); modal_ok(pp); pp.wait_for_timeout(500)
+    pp.fill('#dlg input[name=name]', 'الأساسية'); pp.fill('#dlg input[name=price]', '299'); pp.fill('#dlg input[name=max_employees]', '10'); pp.select_option('#dlg select[name=tier]', 'asas'); modal_ok(pp); pp.wait_for_timeout(500)   # 0407: a plan has its level
+    sqlx("update platform_plans set tier = null, no_tier_ok = true where name = 'الأساسية'"); go(pp, '#/home'); go(pp, '#/billing'); pp.wait_for_selector('#cplans tbody tr')
     pp.locator('#cplans tbody tr', has_text='الأساسية').click(); pp.wait_for_selector('#dlg[open] input[name=price]')
     pp.fill('#dlg input[name=price]', '299'); pp.uncheck('#dlg input[name=m_proj]'); modal_ok(pp); pp.wait_for_timeout(500)
     ok(sql("select price::int || '|' || ('proj' = any(modules))::text from platform_plans where name='الأساسية'") == '299|false', 'admin site: a plan opens for editing (price, modules) from its row')
     go(pp, '#/companies'); pp.wait_for_selector('[data-f=active]'); pp.click('[data-f=all]'); pp.wait_for_timeout(500)
     pp.locator('#ppage tbody tr', has_text='منشأة تنتظر القبول').click(); pp.wait_for_selector('#cpay'); ok(pp.locator('#ctabs [data-ct]').count() == 5 and pp.is_visible('[data-cs=sum]') and not pp.is_visible('#nform'), 'client page (0393): one page in parts, the summary first'); pp.click('#ctabs [data-ct=care]')
     pp.select_option('#nform select[name=channel]', 'whatsapp'); pp.fill('#nform textarea', 'اتصلت بالمالك'); pp.click('#nform button'); pp.wait_for_timeout(700)
-    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); modal_ok(pp); pp.wait_for_timeout(700)   # a monthly instalment of the yearly contract
+    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); pp.fill('#dlg input[name=ref]', 'TR-314'); modal_ok(pp); pp.wait_for_timeout(700)   # a monthly instalment of the yearly contract
     ok(pp.is_visible('#nform') and pp.evaluate('location.hash').endswith('/care'), 'client page (0393): saving keeps the open part'); t = pp.evaluate("document.querySelector('#ppage').textContent"); ok('اتصلت بالمالك' in t and 'واتساب' in t and '299' in t and 'الأساسية' in t, 'company page: a contact (WhatsApp) and a payment on a plan are recorded')
     pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('#ctabs [data-ct=money]'); pp.click('[data-rc]')
     ok(pp.evaluate("document.getElementById('printarea').innerText.includes('إيصال استلام دفعة') && document.getElementById('printarea').innerText.includes('299') && document.getElementById('printarea').innerText.includes('ليس فاتورة ضريبية')"), 'company page: a payment receipt prints with the amount')
@@ -3536,7 +3537,7 @@ with sync_playwright() as pw:
     sub0 = int(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')"))
     ok(sql("(select max_employees from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == '10' and ' / 10' in t,
        'a payment on a plan applies its employee limit, shown on the company page')
-    pp.click('[data-q=extend][data-d="7"]'); pp.wait_for_timeout(700)
+    pp.click('[data-q=extend][data-d="7"]'); pp.wait_for_selector('#dlg[open] #exnew:not(:empty)'); pp.fill('#dlg input[name=reason]', 'تعويض'); modal_ok(pp); pp.wait_for_timeout(700)
     ok(int(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')")) == sub0 + 7, 'quick action: +7 days')
     # 0243: a law firm's application is verified step by step before the firm can be approved
     sqlx("insert into law_firm_applications(name, license_no, city, address, map_url, specialties, contact_name, email, phone, firm_type, lawyers_count, applicant_role, applicant_license, consents) values ('مكتب التحقق للمحاماة', '41/8888', 'الرياض', 'حي الملقا، طريق أنس بن مالك', 'https://maps.app.goo.gl/example', '{عمالي}', 'أحمد بن علي', 'v@example.com', '0551234567', 'individual', 3, 'owner', '12345', '{\"at\": \"2026-12-11\"}')")
@@ -3564,8 +3565,8 @@ with sync_playwright() as pw:
     sqlx("update platform_settings set require_approval = false")
     # the Waad team: an admin adds a member who signs in with a username, then must change the temporary password
     go(pp, '#/team'); pp.wait_for_selector('#tadd'); pp.click('#tadd'); pp.wait_for_selector('#dlg input[name=user]')
-    pp.fill('#dlg input[name=user]', 'sara'); pp.fill('#dlg input[name=pw]', 'TempPass123'); pp.click('#mok')   # the dialog reopens with the credentials
-    pp.wait_for_selector('#dlg[open] [data-nt]'); ok('sara' in pp.inner_text('#dlg') and 'TempPass123' in pp.inner_text('#dlg'), 'admin site: a team member is added with a username and a temporary password')
+    pp.fill('#dlg input[name=user]', 'sara'); pp.fill('#dlg input[name=pw]', 'Temp-Pass-2719'); pp.click('#mok')   # the dialog reopens with the credentials
+    pp.wait_for_selector('#dlg[open] [data-nt]'); ok('sara' in pp.inner_text('#dlg') and 'Temp-Pass-2719' in pp.inner_text('#dlg'), 'admin site: a team member is added with a username and a temporary password')
     pp.click('#mx'); pp.wait_for_timeout(500)
     pp.locator('#ppage tbody tr', has_text='sara').click(); pp.wait_for_selector('#dlg[open] [data-pp=support]')
     pp.check('#dlg [data-pp=support]'); pp.check('#dlg [data-pp=export]'); pp.click('#tpp'); pp.wait_for_timeout(800)
@@ -3574,7 +3575,7 @@ with sync_playwright() as pw:
     tc = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='ar-SA'); tc.add_init_script(INIT)
     tp = tc.new_page(); tp.errors = []; tp.on('pageerror', lambda e: tp.errors.append(str(e))); tp.goto(BASE + '/waad-admin.html')
     tp.wait_for_selector('#af input[name=user]'); ok(tp.locator('#af input[name=email]').count() == 0, 'admin site signs in with a username, not an e-mail')
-    tp.fill('#af input[name=user]', 'Sara'); tp.fill('#af input[name=password]', 'TempPass123'); tp.click('#ab')
+    tp.fill('#af input[name=user]', 'Sara'); tp.fill('#af input[name=password]', 'Temp-Pass-2719'); tp.click('#ab')
     tp.wait_for_selector('#pf'); tp.fill('#pf input[name=p1]', 'SaraOwnPass9'); tp.fill('#pf input[name=p2]', 'SaraOwnPass9'); tp.click('#pb')
     tp.wait_for_selector('#ptabs'); go(tp, '#/companies'); tp.wait_for_selector('.plat tbody tr'); ok('شركة وعد التجريبية' in tp.inner_text('#ppage'), 'the new member changes the temporary password and opens the admin site')
     ok(tp.evaluate('document.documentElement.scrollWidth') <= 390, 'admin site fits a phone screen')
@@ -3584,8 +3585,8 @@ with sync_playwright() as pw:
     go(tp, '#/team'); tp.wait_for_selector('#ppage table'); ok(tp.locator('#tadd').count() == 0 and 'مالك المنصة' in tp.inner_text('#ppage'), 'admin site: a team member cannot add members; the team shows each one\'s permissions')
     # a team account someone creates with ?setup is not an admin until it is activated
     tp.evaluate("localStorage.removeItem('waad.session')"); tp.goto(BASE + '/waad-admin.html?setup'); tp.wait_for_selector('#af input[name=password2]')
-    tp.fill('#af input[name=user]', 'intruder'); tp.fill('#af input[name=password]', 'Intruder123'); tp.fill('#af input[name=password2]', 'Intruder123'); tp.click('#ab')
-    tp.wait_for_selector('.auth .note'); tp.fill('#af input[name=user]', 'intruder'); tp.fill('#af input[name=password]', 'Intruder123'); tp.click('#ab')
+    tp.fill('#af input[name=user]', 'intruder'); tp.fill('#af input[name=password]', 'Intruder-2719'); tp.fill('#af input[name=password2]', 'Intruder-2719'); tp.click('#ab')
+    tp.wait_for_selector('.auth .note'); tp.fill('#af input[name=user]', 'intruder'); tp.fill('#af input[name=password]', 'Intruder-2719'); tp.click('#ab')
     tp.wait_for_selector('.auth .card h2'); tp.wait_for_timeout(600); ok('غير مفعّل في لوحة الإدارة' in tp.inner_text('#app'), 'a self-made team account gets nothing until an admin activates it')
     ok(not tp.errors, 'no JS errors for the team member %s' % tp.errors[:2]); tc.close()
     ok(not pp.errors, 'no JS errors on the admin site %s' % pp.errors[:2]); pp.context.close()

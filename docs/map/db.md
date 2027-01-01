@@ -216,6 +216,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0393_admin_console.sql**: platform_log
 - **0395_bill_hint_pay_helper.sql**: pay_help_marks
 - **0400_site_funnel.sql**: site_funnel
+- **0408_admin_quotes.sql**: platform_quotes
 
 ## Functions
 
@@ -293,10 +294,10 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0097_company_docs_vehicles.sql**: co_file_guard, vehicle_guard
 - **0098_record_notes.sql**: member_names, note_can
 - **0099_portal_recurring.sql**: portal_link_get, portal_link_revoke, portal_view, recurring_issue
-- **0101_company_purge.sql**: block_change, cn_guard, platform_deletions, platform_purge_queue, purge_notice_sent, purge_notices_due, purge_on, purging, sub_ended_on
+- **0101_company_purge.sql**: block_change, cn_guard, platform_deletions, platform_purge_queue, purge_notice_sent, purge_notices_due, purge_on, purging
 - **0102_admin_export.sql**: exports_log_guard, platform_exports_log
 - **0103_admin_powers.sql**: platform_is_super, platform_set_export, platform_super_guard
-- **0104_admin_perms.sql**: platform_add_admin, platform_admin_me, platform_can_export, platform_delete_announcement, platform_has, platform_need, platform_purge_extend, platform_quick, platform_remove_admin, platform_reply_ticket, platform_reset_admin_password, platform_save_announcement, platform_set_perms, platform_set_settings, platform_set_site_content, platform_set_subscription, platform_team
+- **0104_admin_perms.sql**: platform_add_admin, platform_admin_me, platform_can_export, platform_delete_announcement, platform_has, platform_need, platform_purge_extend, platform_remove_admin, platform_reset_admin_password, platform_save_announcement, platform_set_perms, platform_set_settings, platform_set_site_content, platform_team
 - **0105_conditional_approval.sql**: workflow_rule_set
 - **0106_push.sql**: push_public_key, push_subscribe, push_unsubscribe
 - **0107_onboarding.sql**: onboarding_items_set
@@ -356,7 +357,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0169_expats.sql**: expat_digest, expat_overview, expat_renewals_raw, expat_set, expat_settings, transfer_save
 - **0170_period_reports.sql**: owner_digest, pr_overload_n, rd_ok, weekly_report_now
 - **0171_report_distribution.sql**: report_pick, reports_set
-- **0172_plans_by_employees.sql**: plan_quote, platform_save_plan, pr_g_fin, pr_g_hr, pr_g_proj, pr_g_sales, pr_g_stock, premium_guard, premium_on
+- **0172_plans_by_employees.sql**: plan_quote, pr_g_fin, pr_g_hr, pr_g_proj, pr_g_sales, pr_g_stock, premium_guard, premium_on
 - **0173_att_identity.sql**: att_device_reset, att_identity_check, clock
 - **0174_native_push.sql**: predict_push_due, push_device_register, push_device_unregister, push_due
 - **0176_cash_risk_accuracy.sql**: forecast_trend, pr_backtest, pr_cash_risk
@@ -477,7 +478,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0309_admin_projects.sql**: adm_cos, adm_desk, agreement_can, agreement_review_add, agreement_sla_set, ann_ack, ann_file_add, ann_file_guard, ann_guard, ann_status, b8_patch, cdoc_guard, cdoc_mine, chat_can_post, chat_changed, chat_channel_archive, chat_keep, chat_kept, chat_log_keep, chat_mgr_cos, chat_post_delete, chat_post_edit, chat_post_in, chat_review_set, chat_review_trail, chat_reviewer, chat_since, chat_up, chat_up_people, closed_project_cc_guard, corr_file_add, corr_issue, corr_keep, corr_page, corr_save, corr_signers_set, corr_step, driver_licence, exec_cos, fleet_alerts, lesson_add, lessons_search, ms_bill, ms_bill_guard, my_ann_ids, my_meetings, my_room_private, my_visitors_in, proj_cost_type, proj_pick, proj_settings_set, project_budget_set, project_budget_vs, project_close, project_close_check, project_holidays, project_links, project_reopen, project_task_links_guard, projects_b8_guard, provider_reviews_due, rd_cap_reverse, rd_capitalise, rd_report, request_form_team, room_book_x, room_cancel_x, room_decide, room_opts_set, same_co_project, sec_report, sec_step, supply_catalog, supply_req_decide, supply_req_submit, svc_job_make, svc_queue, svc_step, vehicle_ack, vehicle_driver_guard, vehicle_in, vehicle_out, visitor_page, visitor_report
 - **0310_sales_service.sql**: b5_patch, blanket_close, blanket_left, blanket_release, blanket_save, credit_approve, credit_gate, credit_limit_guard, credit_status, crm_board, crm_dupes, crm_import, crm_lead_stage, crm_merge, crm_page, crm_phone_key, crm_pipeline_save, cust_asset_save, cust_asset_sync, doc_tpl_set, early_disc_note, early_disc_split, field_job_checkin, field_job_place, field_map, goal_period_end, goal_period_start, ic_bill_make, ic_doc_trg, ic_reject, ic_view, lead_form_save, lead_form_submit, lead_form_view, list_price, parties_rep_own, pos_drawer_open, pos_is_sup, pos_order_cancel_sup, pos_return, pos_sup_check, pos_sup_pin_set, price_dec, quote_convert, quote_to_order, rep_own_cos, sales_cfg, sales_doc_save, sales_goal_set, sales_goals_progress, sales_margin, sales_settings_set, shop_order_delivered, shop_view, so_fill_lines, so_page, ticket_asset_set, tickets_page
 - **0313_terms_accept.sql**: accept_terms, terms_status
-- **0314_instalments.sql**: inst_card_paid, inst_due, inst_state, inst_sync, inst_view, my_instalments, platform_add_payment, platform_instalments, platform_instalments_late
+- **0314_instalments.sql**: inst_card_paid, inst_due, inst_state, inst_sync, inst_view, my_instalments, platform_instalments, platform_instalments_late
 - **0315_partials_a.sql**: chat_mentions, grid_decide, grid_set, hr4_daily, it_jobs_run
 - **0316_partials_b.sql**: archive_doc_link_guard, bill_vat_check, doc_addresses, posted_doc_files_keep, so_address_trg, supplier_vat_ok
 - **0317_partials_c.sql**: permit_act, permit_check, permit_save, permit_type_save, project_housing, ptw_req_ok, ptw_safety, ptw_who
@@ -514,7 +515,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0348_reports_more_departments.sql**: dept_kind, dept_work_figs, dept_work_trend, fn_swap, hr_sub_figs, report_section_keys, sections_shape
 - **0349_localization_wages.sql**: loc_floor, loc_key, loc_next, loc_of, loc_pct, loc_phase, loc_required, loc_title_set, prof_rule_of, prof_wage_check, prof_wage_report
 - **0350_group_subscription.sql**: g50_patch, group_covered, group_room, platform_group_cover, platform_group_of, platform_group_set, platform_group_uncover, pool_files_bytes, sub_cover, sub_cover_follow, sub_covered_guard, sub_lead, sub_pool
-- **0351_seller_money.sql**: g51_patch, inst_pay, inst_shift, platform_approve, platform_change_plan, platform_companies, platform_delete_payment, platform_due, platform_follow_due, platform_headcount_over, platform_payments_number, platform_payments_voided, storage_month, sub_employees, sub_renew_on
+- **0351_seller_money.sql**: g51_patch, inst_pay, inst_shift, platform_change_plan, platform_companies, platform_due, platform_follow_due, platform_headcount_over, platform_payments_number, platform_payments_voided, storage_month, sub_employees, sub_renew_on
 - **0352_user_side.sql**: g52_patch, my_leave_days, request_resubmit_as
 - **0353_refunds.sql**: g53_patch, platform_refund_add, platform_refunds_of, waad_credit_note
 - **0354_invoice_dates.sql**: g54_patch
@@ -566,3 +567,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0402_my_report.sql**: rb_ok, rd_ids
 - **0404_sales_settings_read.sql**: salesx_get
 - **0405_punch_rush.sql**: shift_spans, shift_spans_few
+- **0407_admin_money.sql**: inv_snapshot, pay_expected, plan_month, platform_add_payment, platform_approve, platform_delete_payment, platform_payments_snapshot, platform_quick, platform_reply_ticket, platform_save_plan, platform_set_subscription, platform_ticket_thread, platform_why, sub_ended_on, sub_gate, ticket_replies
+- **0408_admin_quotes.sql**: platform_pw_ok, platform_quote_need, platform_quote_price, platform_quote_retry, platform_quote_send, platform_quotes_of, quote_done, quotes_due
