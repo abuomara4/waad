@@ -43,7 +43,7 @@ function secCard(el) {
       <div class="wide"><button class="btn pri sm">${esc(tr('حفظ السياسة'))}</button></div></form>
     <p class="muted small">${esc(tr('تُطبّق عند اختيار كلمة مرور جديدة أو تغييرها لكل مستخدمي منشأتك. كلمات المرور المسربة والشائعة، وما يحتوي اسم البريد أو اسم المنشأة، مرفوضة دائما (قائمة داخل وعد، لا تُرسل كلمة المرور لأي جهة).'))}</p>
     <h3 style="margin:14px 0 6px">${esc(tr('نطاقات بريد الإدارة'))}</h3>
-    <p class="muted small" style="margin-top:0">${esc(tr('إذا حددت نطاق بريد منشأتك (مثل company.com.sa) فلن يعمل أي حساب إداري ببريد خارجه، ولو دخل بحساب قوقل أو مايكروسوفت شخصي. دخول الموظفين برقمهم الوظيفي والمالك غير متأثرين.'))}</p>
+    <p class="muted small" style="margin-top:0">${esc(tr('إذا حددت نطاق بريد منشأتك (مثل company.com.sa) فلن يعمل أي حساب إداري ببريد خارجه، ولو دخل بحساب جوجل أو مايكروسوفت شخصي. دخول الموظفين برقمهم الوظيفي والمالك غير متأثرين.'))}</p>
     <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><textarea id="adom" rows="3" dir="ltr" style="flex:1;min-width:220px" placeholder="company.com.sa">${esc(ds)}</textarea><button type="button" class="btn sm" id="adoms">${esc(tr('حفظ النطاقات'))}</button></div>
     <p class="small" style="margin-top:12px">${esc(tr('إلزام الإدارة بالتحقق بخطوتين ومهلة الخروج عند الخمول في'))} <a href="#/users">${esc(tr('المستخدمون والدعوات'))}</a> · <a href="#/sessions">${esc(tr('أجهزتي وجلساتي'))}</a></p>`;
   $('#pwpf', el).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);

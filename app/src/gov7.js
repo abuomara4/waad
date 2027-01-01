@@ -188,7 +188,7 @@ async function govMemberFile(id) {
   const f = r.file || {}, m = r.member, CAT = { executive: 'تنفيذي', non_executive: 'غير تنفيذي', independent: 'مستقل' }, row = (l, v) => v == null || v === '' ? '' : `<tr><td>${esc(tr(l))}</td><td style="white-space:pre-wrap">${esc(String(v))}</td></tr>`;
   const d = modal(uN(m.name), `<div id="gmf0"><h2>${esc(uN(m.name))}</h2><table><tbody>${row('الصفة', tr(GM_ROLE[m.role]) + (f.category ? ' · ' + tr(CAT[f.category]) : ''))}${row('الجنسية', f.nationality)}${row('رقم الهوية', f.id_no)}${row('الجوال', f.phone)}${row('البريد', m.email)}${row('تاريخ الميلاد', f.birth_date)}${row('جهة التعيين', f.appointed_by)}${row('تاريخ التعيين', f.appointed_on)}${row('المؤهلات', f.qualifications)}${row('الخبرات', f.experience)}${row('عضويات أخرى', f.other_boards)}${row('أسهم يملكها', f.shares_owned)}${row('سبب انتهاء العضوية', f.end_reason)}</tbody></table>
       <h3>${esc(tr('عضوياته في المنشأة'))}</h3>${tbl([{ t: 'المجلس أو اللجنة', h: b => esc(uT(b.body)) }, { t: 'الصفة', h: b => lab(GM_ROLE, b.role) }, { t: 'من', h: b => fdate(b.since) }, { t: 'إلى', h: b => fdate(b.until) }], r.bodies, { search: false })}
-      <p class="small">${esc(tr('حضر'))} <b class="num">${r.attendance.attended}</b> ${esc(tr('من'))} <b class="num">${r.attendance.meetings}</b> · ${esc(tr('أصوات'))} <b class="num">${r.votes}</b> · ${esc(tr('محاضر وقّعها'))} <b class="num">${r.signed}</b> · ${esc(tr('إفصاحات'))} <b class="num">${r.disclosures.length}</b></p></div>
+      <p class="small">${esc(tr('حضر'))} <b class="num">${r.attendance.attended}</b> ${esc(trOf())} <b class="num">${r.attendance.meetings}</b> · ${esc(tr('أصوات'))} <b class="num">${r.votes}</b> · ${esc(tr('محاضر وقّعها'))} <b class="num">${r.signed}</b> · ${esc(tr('إفصاحات'))} <b class="num">${r.disclosures.length}</b></p></div>
     <div class="row" style="gap:6px">${govW() ? grcBtn('gmfe', 'تعديل الملف', 1) + grcBtn('gmfi', 'تقييم الاستقلالية السنوي') : ''}${grcBtn('gmfp', 'طباعة وتصدير')}</div>`, { wide: true });
   if ($('#gmfi', d)) $('#gmfi', d).onclick = () => { d.close(); govIndepDlg(id, m.name); };   // 0327
   $('#gmfp', d).onclick = () => exportMenu($('#gmf0', d).cloneNode(true), tr('ملف العضو') + ' ' + m.name);
@@ -219,7 +219,7 @@ function linkShow(hash, title) {
 }
 const discToken = () => (location.hash.match(/^#\/dr\/([0-9a-f]{64})/) || [])[1] || null;
 async function discPublicView(token) {
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`; let o; const box = $('.portal');
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`; let o; const box = $('.portal');
   try { o = await db.rpc('gov_disc_public', { p_token: token }); } catch (e) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(e.message)}</p></div>`; return; }
   box.innerHTML = `<div class="phead"><div><h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('سجل إفصاحات المجلس والإدارة التنفيذية'))} <span class="num">${o.year}</span></div></div></div><div class="card">${discTable(o.rows)}</div><p class="small muted" style="text-align:center">${esc(tr('ينتهي الرابط'))} <span class="num">${dt16(o.expires)}</span> · ${esc(tr('نظام وعد'))}</p>`;
 }

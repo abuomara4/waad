@@ -148,12 +148,14 @@ async function pdfSave(nodes, name) {
 
 /* ----- the export menu: every format for a block of the page ----- */
 // 0389: which rows the file takes: those of the search when a table is being searched, or every row
-function lfFileNote(root) { const ns = [...root.querySelectorAll('table')].map(t => { const w = t.closest('[data-tm]'), p = w && TBLS.get(w.dataset.tm); return p ? (p.idx.length < p.rows.length ? `${tr('الصفوف المطابقة للبحث فقط')} «${p.q || ''}»: ${p.idx.length} ${tr('من')} ${p.rows.length}` : null) : lfNoteOf(t); }).filter(Boolean);
+function lfFileNote(root) { const ns = [...root.querySelectorAll('table')].map(t => { const w = t.closest('[data-tm]'), p = w && TBLS.get(w.dataset.tm); return p ? (p.idx.length < p.rows.length ? `${tr('الصفوف المطابقة للبحث فقط')} «${p.q || ''}»: ${p.idx.length} ${trOf()} ${p.rows.length}` : null) : lfNoteOf(t); }).filter(Boolean);
   return ns.length ? ns.join(' · ') + '. ' + tr('امسح البحث ليدخل الكل.') : tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'); }
 async function exportMenu(root, name, title) {
   name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
   if (typeof exportGate === 'function' && !await exportGate()) return;   // 0332: the company may keep exports to people with the right
   const hasT = !!root.querySelector('table');
+  // nothing but «no data»: an empty file is not made
+  if (root.querySelector('.empty') && !root.querySelector('tbody tr, .kpi, svg.chart, canvas, .pdoc, .a4')) return toast(tr('لا توجد بيانات للتصدير أو الطباعة'));
   const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(lfFileNote(root))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
       <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' || typeof pptxSave === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button>${typeof odtSave === 'function' ? '<button type="button" class="btn" data-xf="odt">ODT</button>' : ''}<button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});

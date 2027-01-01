@@ -208,7 +208,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
         { t: 'الحالة', h: e => `<span class="badge ${e.status === 'open' ? 'wait' : 'ok'}">${esc(tr(e.status === 'open' ? 'مفتوح' : 'مغلق'))}</span>` }], evs, { onRow: true, empty: 'لا توجد تقييمات' })}</div>`;
     $('#gevn', box).onclick = form;
     bindRows(box, evs, async e => { const r = await db.rpc('gov_eval_results', { p_eval: e.id });
-      const d = modal(bn(e.body_id) + ' · ' + e.year, `<p class="small">${esc(tr('أجاب'))} <b class="num">${r.answers}</b> ${esc(tr('من'))} <b class="num">${r.members}</b></p>
+      const d = modal(bn(e.body_id) + ' · ' + e.year, `<p class="small">${esc(tr('أجاب'))} <b class="num">${r.answers}</b> ${esc(trOf())} <b class="num">${r.members}</b></p>
         ${tbl([{ t: 'السؤال', h: q => esc(q.q) }, { t: 'المتوسط من 5', r: 1, h: q => q.avg == null ? '—' : `<b class="${q.avg >= 4 ? 'ok' : q.avg < 3 ? 'bad' : ''}">${q.avg}</b>` }], r.questions || [])}
         ${r.comments.length ? `<h3>${esc(tr('ملاحظات الأعضاء'))}</h3>${r.comments.map(c => `<p class="small" style="border-bottom:1px solid var(--line);padding:4px 0">${esc(c)}</p>`).join('')}` : ''}
         ${e.status === 'open' ? `<button type="button" class="btn" id="gevc">${esc(tr('إغلاق التقييم'))}</button>` : ''}`, { wide: true });
@@ -360,7 +360,7 @@ async function gpPublicView(token) {
   token = String(token || '').slice(0, 64);   // 0338: the session key after the one-time code travels apart (gpTk)
   const tk = () => gpTk(token);
   document.title = tr('بوابة المجلس') + ' · ' + tr('وعد');
-  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null, err = ''; try { o = await db.rpc('gov_portal_view', { p_token: token }); } catch (e) { err = e.message; }
   const box = $('.portal'), again = () => gpPublicView(token);
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(err)}</p></div>`; return; }

@@ -422,11 +422,12 @@ VIEWS['#/candhub'] = async (page, arg) => {
     return;
   }
   const [[c], checks, tests, courses, former] = await Promise.all([hxGet('candidates', { id: 'eq.' + arg }), hxGet('candidate_checks', { candidate_id: 'eq.' + arg, order: 'created_at' }),
-    hxGet('candidate_tests', { candidate_id: 'eq.' + arg, order: 'sent_at.desc' }), hxGet('courses', { active: 'eq.true', select: 'id,title', order: 'title' }), db.rpc('candidate_former', { p_cand: arg }).catch(() => null)]);
+    hxGet('candidate_tests', { candidate_id: 'eq.' + arg, order: 'sent_at.desc' }), hxGet('courses', { active: 'eq.true', select: 'id,title', order: 'title' }), db.rpc('candidate_former', { p_cand: arg }).catch(() => null)]), noOffer = c && c.stage === 'offer' && !(await hxGet('job_offers', { candidate_id: 'eq.' + arg, select: 'id', limit: 1 }).catch(() => [1])).length;
   if (!c) { page.innerHTML = `<div class="err">${esc(tr('غير موجود'))}</div>`; return; }
   const cm = Object.fromEntries(courses.map(x => [x.id, x.title])), co = S.company || {};
   page.innerHTML = `<div class="head"><div><a href="#/candhub" class="small back">${esc(tr('ملفات المرشحين'))}</a><h1>${esc(uT(c.full_name))}</h1><div class="muted">${esc(tr(STAGES[c.stage] || c.stage))}${c.phone ? ' · <span class="num" dir="ltr">' + esc(c.phone) + '</span>' : ''}</div></div>
     <div class="row">${hxBtn('chs', 'رابط حجز المقابلة')}${courses.length ? hxBtn('cht2', 'إرسال اختبار') : ''}${hxBtn('chp', c.pool ? 'تعديل الحفظ في المخزون' : 'حفظ في مخزون المرشحين')}${hxBtn('cho', 'عرض وظيفي', 'pri')}</div></div>
+    ${noOffer ? `<div class="note">${esc(tr('المرحلة «عرض وظيفي» ولم يُنشأ عرض بعد. أنشئه من «عرض وظيفي» أو أعد المرشح إلى مرحلته.'))}</div>` : ''}
     ${former && former.id ? `<div class="note">${esc(tr('موظف سابق'))}: ${esc(uN(former.name))} · ${esc(uN(former.job_title) || '')} · <span class="num">${fdate(former.hire_date)} – ${fdate(former.end_date)}</span> ${former.rehire ? hxB(HX_REH, former.rehire) : ''}${former.rehire_note ? ' — ' + esc(former.rehire_note) : ''}</div>` : ''}
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('التحقق قبل التعيين'))}</h2><div class="row">${checks.length ? '' : hxBtn('chd', 'القائمة المعتادة')}${hxBtn('chn', 'بند تحقق')}</div></div>
       <div id="chk">${tbl([{ t: 'البند', h: k => esc(tr(HX_CK[k.kind] || k.kind)) + (k.name || k.org ? `<div class="muted small">${esc([k.name, k.org, k.contact].filter(Boolean).join(' · '))}</div>` : '') },

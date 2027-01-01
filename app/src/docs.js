@@ -4,7 +4,7 @@ const DOC_T = { iqama: 'الإقامة', national_id: 'الهوية الوطني
 const DOC_LVL = { expired: ['منتهي', 'bad'], d30: ['خلال 30 يوما', 'bad'], d60: ['خلال 60 يوما', 'wait'], d90: ['خلال 90 يوما', 'info'], missing: ['غير مسجّل', 'wait'] };
 const CT_T = { fixed: 'محدد المدة', indefinite: 'غير محدد المدة' };
 const lvlBadge = l => `<span class="badge ${DOC_LVL[l][1]}">${esc(DOC_LVL[l][0])}</span>`;
-const daysTxt = n => n == null ? '—' : n < 0 ? 'منتهي منذ ' + (-n) + ' يوم' : n === 0 ? 'ينتهي اليوم' : 'باقي ' + n + ' يوم';
+const daysTxt = n => n == null ? '—' : n < 0 ? 'منتهي منذ ' + arCount(-n, 'يوم') : n === 0 ? 'ينتهي اليوم' : 'باقي ' + arCount(n, 'يوم');
 const docName = d => d.doc_type === 'other' ? (d.title || DOC_T.other) : d.doc_type === 'professional' ? DOC_T.professional + (d.title || d.issuer ? ': ' + (d.title || d.issuer) : '') : DOC_T[d.doc_type];
 // Art. 75: notice for an indefinite contract — 30 days from the worker, 60 from the employer (30 both ways if not paid monthly)
 const noticeTxt = c => c.contract_type === 'fixed' ? 'ينتهي بانتهاء مدته، ويُستحق التعويض عن المدة الباقية إذا أُنهي قبلها بلا سبب مشروع (م77)'

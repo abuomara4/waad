@@ -100,7 +100,7 @@ async function s81Ready(page, run, em) {
   // a very large payroll may be too much for the whole list: then at least the light part
   const x = await db.rpc('payroll_ready', { p_run: run.id }).catch(() => null) || await db.rpc('payroll_check', { p_run: run.id }).then(y => ({ no_iban: [], raises: [], ...y })).catch(() => null); if (!x || !page.isConnected) return;
   const who = ids => s81Who(ids, em), li = [];
-  if (x.limited) { li.push(`${esc(tr('ترى موظفي فروعك فقط'))}: <b class="num">${x.mine}</b> ${esc(tr('من'))} <b class="num">${x.all}</b>. ${esc(tr('المجاميع هنا لهم وحدهم، وإعداد المسير واعتماده لمن يرى كل الفروع.'))}`); ['re', 'otf', 'sg', 'ap', 'rt', 'pd'].forEach(k => { const b = $('#' + k, page); if (b) b.remove(); }); }
+  if (x.limited) { li.push(`${esc(tr('ترى موظفي فروعك فقط'))}: <b class="num">${x.mine}</b> ${esc(trOf())} <b class="num">${x.all}</b>. ${esc(tr('المجاميع هنا لهم وحدهم، وإعداد المسير واعتماده لمن يرى كل الفروع.'))}`); ['re', 'otf', 'sg', 'ap', 'rt', 'pd'].forEach(k => { const b = $('#' + k, page); if (b) b.remove(); }); }
   if (x.att_through && x.att_to && x.att_through < x.att_to) li.push(`${esc(tr('حُسب الحضور حتى'))} <b class="num">${fdate(x.att_through)}</b>. ${esc(tr('ما بعده من غياب وتأخير وإضافي يدخل في المسير التالي.'))}`);
   if (x.no_iban.length) li.push(`${esc(tr('بلا آيبان، فلا يدخلون ملف البنك'))} (<b class="num">${x.no_iban.length}</b>): ${who(x.no_iban)}`);
   if (n0(x.raises) > 0) li.push(`<b class="num">${n0(x.raises)}</b> ${esc(tr('موظفا لهم زيادة أو بدل بتاريخ يسبق هذا الشهر سُجل خلال 12 شهرا. ابحث عن فروقاتهم من'))} <a href="#/retro">${esc(tr('فروقات الرواتب'))}</a>`);

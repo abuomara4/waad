@@ -45,7 +45,7 @@ async function setupSteps() {
 VIEWS['#/welcome'] = async page => {
   const st = await setupSteps(), done = st.filter(s => s.ok).length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('ابدأ هنا'))}</h1><div class="muted">${esc(tr('خطوات تجهيز منشأتك، وكل خطوة تنتهي تتعلّم تلقائيا.'))}</div></div></div>
-    <div class="card"><b>${esc(tr('تم'))} <span class="num">${done}</span> ${esc(tr('من'))} <span class="num">${st.length}</span></b>
+    <div class="card"><b>${esc(tr('تم'))} <span class="num">${done}</span> ${esc(trOf())} <span class="num">${st.length}</span></b>
       <div style="height:8px;background:var(--line);border-radius:6px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(done / st.length * 100)}%;background:var(--ok, #16a34a)"></div></div></div>
     ${st.map((s, i) => `<div class="card setstep" data-k="${s.k}" style="${s.ok ? 'opacity:.7' : ''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
       <div><h2 style="margin:0 0 4px">${s.ok ? '✓' : (i + 1) + '.'} ${esc(tr(s.t))}</h2><p class="muted small" style="margin:0">${esc(tr(s.d))}</p>

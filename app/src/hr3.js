@@ -89,7 +89,7 @@ VIEWS['#/ninebox'] = async (page, arg, q) => {
   page.innerHTML = `<style>.nbg{display:grid;grid-template-columns:28px repeat(3,1fr);gap:6px}.nbc{border:1px solid var(--line);border-radius:12px;padding:10px;min-height:96px;background:var(--card)}
       .nb3-3,.nb2-3,.nb3-2{background:color-mix(in srgb,var(--ok,#2e7d32) 10%,var(--card))}.nb1-1,.nb1-2{background:color-mix(in srgb,var(--bad,#c62828) 8%,var(--card))}.nbax{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:12px;color:var(--muted)}
       @media(max-width:640px){.nbg{grid-template-columns:1fr}.nbax{display:none}}</style>
-    <div class="head"><div><h1>${esc(tr('مصفوفة المواهب (9-Box)'))}</h1><div class="muted">${esc(tr('الأداء (أفقيا) مقابل الإمكانات (رأسيا) لكل موظف. سرية: تراها الموارد البشرية والمدير المباشر فقط.'))}</div></div>
+    <div class="head"><div><h1>${esc(tr('مصفوفة المواهب (تسعة مربعات)'))}</h1><div class="muted">${esc(tr('الأداء (أفقيا) مقابل الإمكانات (رأسيا) لكل موظف. سرية: تراها الموارد البشرية والمدير المباشر فقط.'))}</div></div>
       <form id="nbf" class="row" style="gap:6px"><input type="number" name="y" min="2020" max="2100" value="${esc(per)}" style="width:100px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form></div>
     <div class="card"><div class="nbg">${[3, 2, 1].map(o => `<div class="nbax">${esc(tr(['', 'إمكانات منخفضة', 'إمكانات متوسطة', 'إمكانات عالية'][o]))}</div>${[1, 2, 3].map(p => cell(p, o)).join('')}`).join('')}
       <div></div>${['أداء منخفض', 'أداء متوسط', 'أداء عالٍ'].map(t => `<div class="c small muted">${esc(tr(t))}</div>`).join('')}</div></div>

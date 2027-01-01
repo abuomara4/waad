@@ -166,7 +166,7 @@ async function t75Bell(add) {
 /* ---------- the private link of whoever has left (no sign-in) ---------- */
 const slToken = () => (location.hash.match(/^#\/sl\/([0-9a-f]{64})/) || [])[1] || null;
 async function slView(token) {
-  document.title = tr('وعد'); $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  document.title = tr('وعد'); $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جار التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('settle_link_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal'); if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="small muted">${esc(tr('اطلب رابطا جديدا من الموارد البشرية.'))}</p></div>`; return; }
   const head = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1 data-nt>${esc((LANG === 'en' && o.company_en) || o.company)}</h1><div class="small muted" data-nt>${esc((LANG === 'en' && o.name_en) || o.name || '')}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>`;

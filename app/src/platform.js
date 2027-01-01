@@ -156,7 +156,7 @@ function notAdminView() {
 /* ---------- companies and subscriptions ---------- */
 // long lists show the first 300 rows (thousands of companies drew slowly); search reaches every company, «عرض الكل» draws them all
 const PCAP = 300; let platAll = false;
-const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(tr('من'))} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
+const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(trOf())} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
 const capBind = (page, id) => { const a = $('#' + id, page); if (a) a.onclick = e => { e.preventDefault(); platAll = true; platformView(); }; };
 // message translation (0248/0249/0250): the month's characters against the allowance (free F0: 2,000,000) and what the
 // phrasebook and the companies' earlier translations answered inside Waad (not counted by Microsoft); a warning from 80%,
@@ -169,7 +169,7 @@ function trUsageCard(u) {
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(tr('ترجمة الرسائل هذا الشهر'))}</b>
       <span class="badge ${lv}"><span class="num">${pct}%</span></span></div>
     <div style="height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--${lv === 'ok' ? 'brand-blue,#217FE1' : lv === 'wait' ? 'warn,#d98c00' : 'bad,#c0392b'})"></div></div>
-    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}${u.saved ? ` · ${esc(tr('وفّر القاموس'))} <span class="num">${Number(u.saved).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}` : ''} · ${esc(tr('باقي على نهاية الشهر'))} <span class="num">${u.days_left}</span> ${esc(tr('يوم'))}
+    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}${u.saved ? ` · ${esc(tr('وفّر القاموس'))} <span class="num">${Number(u.saved).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}` : ''} · ${esc(tr('باقي على نهاية الشهر'))} ${esc(arCount(u.days_left, 'يوم'))}
       · <a href="#" id="trlim">${esc(tr('تغيير الحد'))}</a></div>${msg ? `<div class="note ${lv === 'bad' ? 'err' : ''}" style="margin-top:8px">${esc(tr(msg))}</div>` : ''}</div>`;
 }
 document.addEventListener('click', e => { if (!e.target || e.target.id !== 'trlim') return; e.preventDefault();
@@ -198,7 +198,7 @@ PV.companies = async page => {
     ${tbl([{ t: 'المنشأة', h: c => esc(uN(c.name)) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan === 'trial' ? tr('تجربة') : c.plan) },
       { t: 'يستخدم', h: c => { const u = c.usage || {}; return `${esc(tr('الموظفون'))}: <span class="num">${u.employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span><div class="small muted">${(u.modules || []).map(m => esc(tr(MODULES[m] || m))).join('، ') || '—'}</div>`; } },
       { t: 'الحالة', h: c => { const [t, k] = subState(c), ct = kOf.get(c.company_id); return `<span class="badge ${k}">${esc(tr(t))}</span>` + (ct ? `<div class="small muted">${esc(tr('العقد'))} <span class="num" dir="auto">${esc(ct.contract_no)}</span>${ct.ends_on ? ' · <span class="num">' + esc(ct.ends_on) + '</span>' : ''}</div>` : ` <span class="badge warn">${esc(tr('لا يوجد عقد مسجل'))}</span>`); } },
-      { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}</div>` : '') : '—'; } },
+      { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} ${esc(arCount(n, 'يوم'))}</div>` : '') : '—'; } },
       { t: 'آخر دخول', h: c => (c.last_sign_in ? `<span class="num">${esc(saT(c.last_sign_in).slice(0, 10))}</span>` : '—') + `<div class="small muted">${esc(tr('المستخدمون'))} <span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span></div>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
     <div class="card" style="margin-top:16px"><h2>${esc(tr('إعدادات المنشآت الجديدة'))}</h2>
       <form id="psf" class="fg">${field('الأقسام المفتوحة عند التسجيل', modChecks(st.default_modules), 'wide')}
@@ -446,8 +446,8 @@ async function pStorage(box) {
   const use = c => c.quota ? Math.round(n0(c.pool_bytes || c.bytes) / 1048576 / c.quota * 100) : null;   // 0350: a group's companies share one space
   box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('المساحة: قاعدة البيانات ومخزن الملفات'))}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin-bottom:10px">
-      <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
-      <div><div class="small muted">${esc(tr('مخزن الملفات'))} <span class="badge ${tone(stp)} num">${stp}%</span></div>${bar(stp)}<div class="small"><span class="num">${mb(s.stored_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.storage_limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(trOf())} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('مخزن الملفات'))} <span class="badge ${tone(stp)} num">${stp}%</span></div>${bar(stp)}<div class="small"><span class="num">${mb(s.stored_bytes)}</span> ${esc(trOf())} <span class="num">${s.storage_limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
       <div><div class="small muted">${esc(tr('كل الملفات'))}</div><div style="font-size:20px;font-weight:700" class="num">${n0(s.files_n).toLocaleString('en-US')}</div><div class="small">${esc(tr('ملف'))} · <span class="num">${mb(s.files_bytes)}</span> ${esc(tr('ميجابايت'))}${n0(s.waiting) ? ` · <span class="badge wait">${esc(tr('بانتظار النقل'))} <span class="num">${s.waiting}</span></span>` : ''}</div></div></div>
     <p class="muted small" style="margin-top:0">${esc(tr('أحجام وأعداد فقط، بلا أي ملف أو اسم ملف. الملفات تُنقل تلقائيا من قاعدة البيانات إلى مخزن الملفات خلال دقائق من رفعها.'))}</p>
     ${tbl([{ t: 'المنشأة', h: c => esc(uN(c.name)) }, { t: 'عدد الملفات', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'الحجم (ميجابايت)', r: 1, h: c => `<b class="num">${mb(c.bytes)}</b>` },
@@ -465,7 +465,7 @@ async function pStorage(box) {
 }
 
 /* ---------- website visitors (the site's own counter: daily totals only, no cookies) ---------- */
-const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'قوقل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
+const SRC_N = { direct: 'مباشر', whatsapp: 'واتساب', google: 'جوجل', bing: 'بينق', x: 'إكس', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', facebook: 'فيسبوك', other: 'مواقع أخرى' };
 const PAGE_N = { home: 'الرئيسية', modules: 'الأقسام', trust: 'التوافق والأمان', contact: 'أسئلة وتواصل', pricing: 'الأسعار', enterprise: 'الشركات الكبرى', security: 'الأمان', knowledge: 'المعرفة', industries: 'القطاعات', industry: 'صفحات القطاعات', tools: 'الحاسبات',
   status: 'حالة الخدمة', request: 'نموذج الطلب', procurement: 'ملف المشتريات', partners: 'الشركاء', 'one-system': 'نظام واحد', guide: 'الدليل', founding: 'العملاء المؤسسون', disclosure: 'الإبلاغ عن ثغرة', customers: 'العملاء', accountants: 'مكاتب المحاسبة', about: 'عن وعد',
   updates: 'التحديثات', other: 'مباشرة أو من خارج الموقع' };
@@ -788,7 +788,7 @@ PV.home = async page => {
       ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
         [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}
       ${list('عقود تنتهي خلال 30 يوما', 'جهّز عقد التجديد الورقي وتواصل مع العميل لتوقيعه.', kEnd, [nameCol, { t: 'رقم العقد', h: c => `<span class="num" dir="auto">${esc(c.contract_no)}</span>` },
-        { t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} <span class="num">${daysLeft(c.ends_on)}</span> ${esc(tr('يوم'))}</div>` }])}
+        { t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} ${esc(arCount(daysLeft(c.ends_on), 'يوم'))}</div>` }])}
       ${ka.length ? `<div class="card"><h2>${esc(tr('عقود منشآت محذوفة'))} <span class="badge num">${ka.length}</span></h2><p class="muted small">${esc(tr('تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا، للاطلاع فقط.'))}</p>
         ${tbl([{ t: 'المنشأة', h: k => `<b data-nt>${esc(k.name || '—')}</b>` }, { t: 'رقم العقد', h: k => `<span class="num" dir="auto">${esc(k.contract_no)}</span>` },
           { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
@@ -894,8 +894,8 @@ PV.company = async (page, id, at) => {
       nx ? `<div class="card kpi"><div class="muted small">${esc(tr('الخطوة القادمة'))}</div><div data-nt style="font-weight:600;margin-top:4px">${esc(nx.next_step || '—')}</div>${nx.next_on ? `<div class="small ${nx.next_on < today() ? 'bad' : 'muted'} num">${esc(nx.next_on)}</div>` : ''}</div>` : ''].join('')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('الاشتراك'))}</h2><dl class="pdl">
-        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
-        <dt>${esc(tr('ينتهي'))}</dt><dd>${e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? ` · ${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}` : ` · ${esc(tr('انتهى'))}`) + (more ? `<div class="small muted">${esc(tr('نهاية التجربة'))} <span class="num">${esc(c.trial_ends)}</span>، ${esc(tr('وتبقى مفتوحة حتى يُعتمد أول مسير أو يحل هذا التاريخ'))}</div>` : '') : esc(tr('بدون نهاية'))}</dd>
+        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? uN(plan.name) : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / ${esc(arCount(plan.period_days, 'يوم'))}` : ''}</dd>
+        <dt>${esc(tr('ينتهي'))}</dt><dd>${e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? ` · ${esc(tr('باقي'))} ${esc(arCount(n, 'يوم'))}` : ` · ${esc(tr('انتهى'))}`) + (more ? `<div class="small muted">${esc(tr('نهاية التجربة'))} <span class="num">${esc(c.trial_ends)}</span>، ${esc(tr('وتبقى مفتوحة حتى يُعتمد أول مسير أو يحل هذا التاريخ'))}</div>` : '') : esc(tr('بدون نهاية'))}</dd>
         <dt>${esc(tr('الأقسام'))}</dt><dd>${(c.modules || []).map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ')}</dd>
         <dt>${esc(tr('المستخدمون'))}</dt><dd class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</dd>
         <dt>${esc(tr('آخر دخول'))}</dt><dd class="num">${c.last_sign_in ? esc(saT(c.last_sign_in).slice(0, 10)) : '—'}</dd>
@@ -930,7 +930,7 @@ PV.company = async (page, id, at) => {
           ${tbl([{ t: 'التاريخ', h: t => `<span class="num">${esc(t.done_on)}</span><div class="small muted" dir="ltr">${esc(uT(t.who) || '')}</div>` }, { t: 'النوع', h: t => esc(tr((typeof RA_TOUCH === 'object' && RA_TOUCH[t.kind]) || t.kind)) }, { t: 'ملاحظات المكالمة', h: t => `<div data-nt style="white-space:pre-line">${esc(t.note || '—')}</div>${t.next_step ? `<div class="small muted">${esc(tr('الخطوة القادمة'))}: <span data-nt>${esc(t.next_step)}</span>${t.next_on ? ` <span class="num">${esc(t.next_on)}</span>` : ''}</div>` : ''}` }], x.touches || [], { empty: 'لا توجد مكالمات مسجلة', search: false })}</div></div></div></section>
     <section data-cs="money"${hid('money')}>${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) + (p.ref ? `<div class="small muted" dir="ltr" data-nt>${esc(p.ref)}</div>` : '') },
-        { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>${p.reason ? `<div class="small muted">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}` },
+        { t: 'المدة', h: p => p.days ? `${esc(arCount(p.days, 'يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>${p.reason ? `<div class="small muted">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}` },
         { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
       <div id="prefs" style="margin-top:10px" hidden></div>
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
@@ -1066,7 +1066,7 @@ PV.billing = async page => {
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الإيرادات شهريا (آخر 12 شهرا)'))}</h2>${pbars(months.map(k => ({ k, v: Math.round(sumIf(p => p.paid_on.slice(0, 7) === k)) })), 'الإيرادات شهريا (آخر 12 شهرا)')}</div>
     <div class="card" id="cplans" style="margin-bottom:14px"><h2>${esc(tr('الباقات والأسعار'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('اضغط أي باقة لتعديل اسمها أو سعرها أو مدتها أو أقسامها أو حد الموظفين.'))}</p>
       ${tbl([{ t: 'الباقة', h: p => `<b>${esc(uN(p.name))}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => n0(p.price) ? money0(p.price) : esc(tr('بعرض سعر')) },
-        { t: 'المدة', h: p => n0(p.price) ? `<span class="num">${p.period_days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
+        { t: 'المدة', h: p => n0(p.price) ? `${esc(arCount(p.period_days, 'يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
         { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
@@ -1080,7 +1080,7 @@ PV.billing = async page => {
     el.innerHTML = `<h2>${esc(tr('الإحالات (ادعُ منشأة)'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('عند أول دفعة للمنشأة المدعوة يُضاف للمنشأة الداعية 30 يوما تلقائيا؛ وإن لم يكن لها اشتراك قائم تبقى الأيام «بانتظار التفعيل» حتى تضيفها يدويا.'))}</p>` +
       tbl([{ t: 'المنشأة الداعية', h: x => esc(x.referrer_name) }, { t: 'المنشأة المدعوة', h: x => esc(x.invited_name) }, { t: 'سجّلت', h: x => `<span class="num">${esc(x.joined_on)}</span>` },
         { t: 'المكافأة', h: x => x.rewarded_at ? `<span class="badge ok">${esc(tr('أُضيف شهر'))}</span>` : `<span class="badge">${esc(tr('لم تشترك بعد'))}</span>` },
-        { t: 'بانتظار التفعيل', h: x => x.waiting_days ? `<span class="num">${x.waiting_days}</span> ${esc(tr('يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
+        { t: 'بانتظار التفعيل', h: x => x.waiting_days ? `${esc(arCount(x.waiting_days, 'يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
     $$('[data-rclr]', el).forEach(b => b.onclick = async () => { await db.rpc('platform_referral_credit_clear', { p_company: b.dataset.rclr }); toast(tr('تم الحفظ')); platformView(); }); });
   $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message)); });
   if ($('#pcard', page)) $('#pcard', page).onclick = async () => { const v = await db.rpc('platform_card_settings') || {};   // 0230

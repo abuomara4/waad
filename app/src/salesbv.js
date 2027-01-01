@@ -208,7 +208,7 @@ function chForm(c, whs, pls) {
 }
 async function chExport(c) {
   const d = modal(tr('ملف المخزون والأسعار') + ' · ' + uN(c.name), `<label class="row small" style="gap:6px"><input type="checkbox" id="chco" style="width:auto" ${c.last_export_at ? 'checked' : ''}> ${esc(tr('ما تغيّر فقط منذ آخر ملف رُفع'))}</label><div id="chcx" style="margin-top:8px"></div>`, { ok: null });
-  const load = async () => { const box = $('#chcx', d); box.innerHTML = `<p class="muted">${esc(tr('جاري التحميل…'))}</p>`;
+  const load = async () => { const box = $('#chcx', d); box.innerHTML = `<p class="muted">${esc(tr('جار التحميل…'))}</p>`;
     try { const r = await db.rpc('chan_stock_file', { p_channel: c.id, p_changed_only: $('#chco', d).checked, p_mark: false });
       box.innerHTML = `<p><b class="num">${r.count}</b> ${esc(tr('صنف'))}${r.since ? ' · ' + esc(tr('منذ')) + ' ' + x5Time(r.since) : ''}</p>${tbl([{ t: 'الرمز', h: x => `<span class="num">${esc(x.sku)}</span>` }, { t: 'الصنف', k: 'name' }, { t: 'الكمية', r: 1, h: x => `<span class="num">${x.qty}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) }], r.rows.slice(0, 50), { search: false, page: false })}
         <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="chdl" ${r.count ? '' : 'disabled'}>${esc(tr('تنزيل CSV'))}</button><button type="button" class="btn" id="chdx" ${r.count ? '' : 'disabled'}>Excel</button></div>
@@ -262,7 +262,7 @@ VIEWS['#/audience'] = async (page, arg, q) => {
     const rf = Object.keys(SEG_RFM).filter(k => f['rfm_' + k]); if (rf.length) r.rfm = rf; return r; };
   if ($('#sgs', page)) $('#sgs', page).onchange = e => location.hash = '#/audience' + (e.target.value ? '?s=' + e.target.value : '');
   let last = null;
-  const show = async () => { const box = $('#sgr', page); box.innerHTML = `<p class="muted">${esc(tr('جاري التحميل…'))}</p>`;
+  const show = async () => { const box = $('#sgr', page); box.innerHTML = `<p class="muted">${esc(tr('جار التحميل…'))}</p>`;
     try { const r = await db.rpc('seg_members', { p_company: S.cid, p_rules: rules() }); last = r;
       box.innerHTML = `<div class="grid" style="margin:10px 0"><div class="card kpi"><div class="muted small">${esc(tr('العملاء'))}</div><div class="v num">${r.count}</div></div><div class="card kpi"><div class="muted small">${esc(tr('مشترياتهم في المدة'))}</div><div class="v num">${money(r.value)}</div></div></div>
         <div class="row" style="gap:6px;margin-bottom:6px"><button type="button" class="btn sm" id="sgx">Excel</button>${sxPrintBtn('sgp')}</div><div id="sgt">${tbl([{ t: 'العميل', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'المدينة', h: x => esc(x.city || '—') },

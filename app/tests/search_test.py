@@ -37,7 +37,7 @@ MANY = r"""() => { const o = demoApi, N = 14; let id = 0; window.ASKED = 0;
  const deep = (v, d) => Array.isArray(v) ? grow(v.map(x => deep(x, d + 1))) : v && typeof v === 'object' && d < 4 ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, d + 1)])) : v;
  window.demoApi = async (p, m, b) => { window.ASKED++; const r = await o(p, m, b); return /^\/auth|companies|company_subscriptions|memberships|company_members|my_perms|platform_settings|limit=1(&|$)/.test(p) ? r : deep(r, 0); }; }"""
 WALK = r"""async ([hs, EX]) => {
- const wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e.getClientRects().length > 0, txt = () => ((document.querySelector('#page') || {}).innerText || '').trim(), loading = t => !t || /^(جاري التحميل…|Loading…)$/.test(t), out = [];
+ const wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e.getClientRects().length > 0, txt = () => ((document.querySelector('#page') || {}).innerText || '').trim(), loading = t => !t || /^(جار التحميل…|Loading…)$/.test(t), out = [];
  const place = (el, root) => { const p = []; for (let e = el; e && e !== root && p.length < 3; e = e.parentElement) p.unshift(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '')); return p.join('>'); };
  for (const h of hs) {
   const old = document.querySelector('#page').firstElementChild, T0 = Date.now(); location.hash = h; let a = '', b = null;

@@ -26,7 +26,7 @@ const acDate = (n, v, x = '') => `<input type="date" name="${n}" value="${esc(v 
 
 /* ---------- the room: requests, proposed entries, messages, files, and the log (company) or the books (office) ---------- */
 async function acRoom(box, id, back, tab) {
-  box.innerHTML = `<p class="muted">${esc(tr('جاري التحميل…'))}</p>`;
+  box.innerHTML = `<p class="muted">${esc(tr('جار التحميل…'))}</p>`;
   let x; try { x = await db.rpc('acct_room', { p_eng: id }); } catch (e) { return acFail(box, e); }
   const firm = x.side === 'firm', live = x.status === 'active' && !x.over, again = t => acRoom(box, id, back, t || tab);
   const open = x.requests.filter(r => firm ? r.status === 'sent' : ['open', 'returned'].includes(r.status)).length, prop = x.entries.filter(j => j.status === 'proposed').length;
@@ -44,7 +44,7 @@ async function acRoom(box, id, back, tab) {
   const b = $('#acb', box);
   const files = f => x.files.filter(f).map(d => `<button type="button" class="btn sm" data-acf="${d.id}" data-n="${esc(d.name)}" style="margin:2px">📎 <span data-nt>${esc(d.name)}</span></button>`).join('');
   const bindF = () => $$('[data-acf]', b).forEach(z => z.onclick = () => acTry(z, async () => { await db.rpc('acct_file_open', { p_file: z.dataset.acf }); const f = await fileBytes('acct_files', z.dataset.acf); anSave(new Blob([f.u], { type: f.mime || 'application/octet-stream' }), f.name || z.dataset.n); }));
-  const upload = async (fl, extra) => { if (fl.size > 15 * 1048576) throw new Error(tr('المستند أكبر من 15 ميجابايت')); toast(tr('جاري رفع المستند…'));
+  const upload = async (fl, extra) => { if (fl.size > 15 * 1048576) throw new Error(tr('المستند أكبر من 15 ميجابايت')); toast(tr('جار رفع المستند…'));
     await db.ins('acct_files', Object.assign({ engagement_id: id, company_id: S.cid || '00000000-0000-0000-0000-000000000000', side: x.side, file_name: fl.name.slice(0, 200), mime: fl.type || null, data: await blobB64(fl) }, extra)); };
   const pick = (key, label, cls = '') => `<label class="btn sm ${cls}" style="cursor:pointer">📎 ${esc(tr(label))}<input type="file" data-acu="${key}" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.heic,.txt,.zip"></label>`;
   const bindU = extra => $$('[data-acu]', b).forEach(i => i.onchange = async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; try { await upload(fl, extra(i.dataset.acu)); toast(tr('أُرسل المستند')); again(tab); } catch (er) { toast(er.message); } });
