@@ -70,7 +70,7 @@ const itemOpts = L.items.filter(i => i.active !== false || lines.some(l => l.ite
 const draw = () => {
 $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:200px"><select data-f="item"><option value="">—</option>${itemOpts}</select></td><td><input data-f="desc" value="${esc(l.desc || '')}" style="min-width:140px"></td>
       <td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty == null ? 1 : l.qty)}" style="width:80px"></td><td><input data-f="price" type="number" step="${priceStep()}" min="0" value="${esc(l.price == null ? '' : l.price)}" style="width:110px"></td>
-      <td><input data-f="disc" type="number" step="0.01" min="0" max="100" value="${esc(l.disc || 0)}" style="width:75px"></td><td><select data-f="vat" style="width:80px">${opt(15, '15%', l.vat == null ? sVat(15) : l.vat)}${opt(0, '0%', l.vat)}</select></td>
+      <td><input data-f="disc" type="number" step="0.01" min="0" max="100" value="${esc(l.disc || 0)}" style="width:75px"></td><td><select data-f="vat" style="width:80px">${opt(15, '15%', l.vat == null ? sVat(15) : l.vat)}${opt(0, '0%', l.vat == null ? sVat(15) : l.vat)}</select></td>
       <td class="r num" data-amt></td><td>${typeof snLineCell === 'function' ? snLineCell(l) : ''}</td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`).join('');
 $$('tr', $('#lb', page)).forEach(tr => { $('[data-f=item]', tr).value = lines[+tr.dataset.i].item || ''; });
 calc();

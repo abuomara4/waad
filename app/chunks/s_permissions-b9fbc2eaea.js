@@ -95,7 +95,7 @@ $$('input[data-u]', page).forEach(c => c.onchange = async () => {
 try { await db.rpc('dept_delegate_set', { p_company: S.cid, p_user: c.dataset.u, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); route(); }
 catch (e) { c.checked = !c.checked; toast(e.message); } });
 };
-const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', payslip: 'قسيمة راتب', bank_file: 'ملف بنك أو حماية أجور', report: 'تقرير موارد بشرية', file: 'مرفق', export: 'تصدير بيانات المنشأة', security: 'إجراء أمني', api: 'قراءة عبر الربط البرمجي' };
+const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', payslip: 'قسيمة راتب', bank_file: 'ملف بنك أو حماية أجور', report: 'تقرير', file: 'مرفق', export: 'تصدير بيانات المنشأة', security: 'إجراء أمني', api: 'قراءة عبر الربط البرمجي' };
 VIEWS['#/accesslog'] = async (page, arg, q) => {
 if (!has('owner', 'admin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة ومدير النظام.'))}</div>`; return; }
 const from = q.get('from') || addDays(today(), -30), to = q.get('to') || today(), k = q.get('k') || '';

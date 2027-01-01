@@ -124,6 +124,7 @@ function bindClock(page) {
 VIEWS['#/att'] = async (page, arg) => {
   if (!isHR() && !isMgr() && !has('finance') && !hrCan('hr_att')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   const [tab, sub] = String(arg || 'today').split('/');
+  if (['settings', 'device'].includes(tab) && !isHR()) { page.innerHTML = `<div class="note">${esc(tr('إعدادات الحضور وجهاز البصمة للموارد البشرية ومالك المنشأة.'))}</div>`; return; }   // 0410: another tab opened in silence
   const tabs = [['today', 'اليوم'], ['month', 'الكشف الشهري']].concat(isHR() ? [['device', 'جهاز البصمة'], ['settings', 'الإعدادات']] : []);
   page.innerHTML = `<div class="head"><div><h1>الحضور والانصراف</h1><div class="muted">${attOn() ? 'مفعّل منذ <span class="num">' + fdate(S.company.att_start) + '</span>' : 'غير مفعّل'}</div></div></div>
     <div class="tabs" style="max-width:420px">${tabs.map(([k, t]) => `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div><div id="atb"></div>`;

@@ -98,6 +98,8 @@ const grcAC = t => tierOn('riyada') ? t : GRC_AC[t] || t;
 // its appetite, residual risk and KRIs are one tab («سجل المخاطر وشهيتها»; old links t=reg and #/audit open it)
 const GRC_AUD = new Set(['plan', 'charter', 'eng', 'find', 'lists', 'hours', 'ccm', 'creport']), GRC_BOTH = new Set(['dash', 'team']);
 VIEWS['#/grc'] = (page, arg, q) => grcView(page, arg, q, 'risk');
+// calendar months: 15 June and six months is 15 December, and the 31st falls on the month's last day
+const grcAddMonths = (d, n) => { const [y, m, dd] = String(d).slice(0, 10).split('-').map(Number), last = new Date(Date.UTC(y, m + n, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(dd, last))).toISOString().slice(0, 10); };
 VIEWS['#/iaudit'] = (page, arg, q) => grcView(page, arg, q, 'audit');
 async function grcView(page, arg, q, sect) {
   const direct = !!(S.ta && S.ta.direct);   // 0307: the independent member receives reports directly
@@ -283,7 +285,7 @@ const GRC_TABS = {
     const [uni, plans, engs] = await Promise.all([db.get('audit_universe', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('audit_plans', { company_id: 'eq.' + S.cid, order: 'year.desc' }),
       db.get('audit_engagements', { company_id: 'eq.' + S.cid, select: 'id,title,status,plan_item_id,actual_hours' })]);
     const pl = plans.find(p => p.year === y), items = pl ? await db.get('audit_plan_items', { plan_id: 'eq.' + pl.id, order: 'quarter.nullslast,title' }) : [];
-    const due = u => u.last_audited ? new Date(new Date(u.last_audited).getTime() + u.cycle_months * 30.44 * 864e5).toISOString().slice(0, 10) : null;
+    const due = u => u.last_audited ? grcAddMonths(u.last_audited, u.cycle_months) : null;
     const canApprove = has('owner') || govTeam(), eOf = i => engs.find(e => e.plan_item_id === i.id);
     box.innerHTML = grcCard('gpu', 'عالم التدقيق', grcBtn('gpun', '+ وحدة أو عملية', 1), tbl([{ t: 'الوحدة', h: u => esc(uN(u.name)) + `<div class="small muted">${lab(UNI_KIND, u.kind)}${u.owner_name ? ' · ' + esc(uN(u.owner_name)) : ''}</div>` },
         { t: 'الخطر', h: u => bdg(LMH[u.risk_rating], u.risk_rating === 'high' ? 'bad' : u.risk_rating === 'medium' ? 'wait' : '') }, { t: 'الدورة (شهر)', r: 1, h: u => String(u.cycle_months) },

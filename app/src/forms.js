@@ -26,7 +26,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
   if (!depts.length) { page.innerHTML = `<div class="note">${esc(tr('النماذج لمدراء المنشأة.'))}</div>`; return; }
   const qd = q && q.get('d'), cur = depts.includes(qd) ? qd : depts.includes(LS.get('waad.formdept')) ? LS.get('waad.formdept') : depts[0];
   const [mine, log] = await Promise.all([db.get('form_templates', { company_id: 'eq.' + S.cid, order: 'created_at' }).catch(() => []),
-    db.get('form_issues', { company_id: 'eq.' + S.cid, order: 'issued_at.desc', limit: 30 }).catch(() => [])]);
+    db.get('form_issues', { company_id: 'eq.' + S.cid, order: 'issued_at.desc', limit: 30, or: `(dept.eq.${cur},dept.is.null)` }).catch(() => [])]);
   // «زائدة» 2026-12-22: once the company keeps its personal-data register in «المخاطر والالتزام» (pdpl_ropa), the paper register
   // and requests forms would only repeat it: they step aside and a note points to the live records
   const pdplLive = cur === 'gov' && (await db.get('pdpl_ropa', { company_id: 'eq.' + S.cid, select: 'id', limit: 1 }).catch(() => [])).length > 0;
@@ -34,6 +34,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
   const subjN = { employee: 'موظف', customer: 'عميل', supplier: 'مورد', party: 'عميل أو مورد', none: 'عام' };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('النماذج'))} · ${esc(fT(...FORM_DEPTS[cur]))}</h1><div class="muted">${esc(tr('نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل'))}</div></div>
       ${formCanWrite() ? `<button class="btn pri" id="fnew">${esc(tr('نموذج جديد'))}</button>` : ''}</div>
+    ${qd && qd !== cur ? `<div class="note small">${esc(tr('نماذج القسم المطلوب لموظفيه، وهذه نماذج أقسامك.'))}</div>` : ''}
     <div class="ptabs pfil">${depts.map(d => `<a href="#" data-fd="${d}" data-nt${d === cur ? ' aria-current="page"' : ''}>${esc(fT(...FORM_DEPTS[d]))}</a>`).join('')}</div>
     ${pdplLive ? `<div class="note small">${esc(tr('سجل معالجة البيانات الشخصية وطلبات أصحاب البيانات تُدار في سجلاتها الفعلية'))}: <a href="#/grc?t=pdpl">${esc(tr('حماية البيانات الشخصية'))}</a></div>` : ''}
     <div class="fgrid">${list.map((t, i) => `<button type="button" class="card fcard" data-fi="${i}"><b data-nt>${esc(fT(t.title_ar, t.title_en))}</b>
@@ -128,7 +129,7 @@ async function formFill(t) {
         const pv = modal(tr('معاينة النموذج'), `<p class="muted small" style="margin-top:0">${esc(tr('هكذا يُطبع النموذج. يُعطى رقمه ويُسجّل عند الطباعة.'))}</p>
           <iframe id="fpv" sandbox title="${esc(tr('معاينة النموذج'))}" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`, {
           wide: true, ok: 'طباعة', onOk: async () => {
-            const no = await db.rpc('form_issue', { p_company: S.cid, p_template: t.key, p_title: title, p_subject: whoName || null, p_lang: en ? 'en' : 'ar' });
+            const no = await db.rpc('form_issue', { p_company: S.cid, p_template: t.key, p_title: title, p_subject: whoName || null, p_lang: en ? 'en' : 'ar', p_dept: t.dept });
             setTimeout(() => { window.addEventListener('afterprint', () => route(), { once: true }); run(no); }, 120); } });
         $('#fpv', pv).srcdoc = `<!doctype html><html dir="${en ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><style>${sarFace()}body{margin:0;padding:8mm;background:#fff;color:#111}${css}</style></head><body>${w.outerHTML}</body></html>`; }, 80); };
       run(tr('يُرقّم عند الطباعة'));

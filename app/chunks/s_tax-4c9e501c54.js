@@ -27,7 +27,7 @@ const from = q.get('from') || p0, to = q.get('to') || p1;
 const al = (await db.rpc('tax_alerts', { p_company: S.cid }).catch(() => [])).filter(a => a.kind !== 'wave25');   
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('مركز الضرائب'))}</h1><div class="muted">${esc(tr('ضريبة القيمة المضافة والزكاة وضريبة الدخل والاستقطاع والتصرفات العقارية والانتقائية في مكان واحد. وعد يُعد الأرقام، وأنت تقدّم الإقرار في بوابة الهيئة.'))}</div></div></div>
     ${al.length ? `<div class="note warn"><ul style="margin:0;padding-inline-start:18px">${al.map(a => `<li>${esc(tr(TAX_AL[a.kind] || a.kind))}: ${esc(uN(a.name) || '')} · <span class="num">${fdate(a.due)}</span> (${esc(arCount(a.days, 'يوم'))})</li>`).join('')}</ul></div>` : ''}
-    <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(x => `<a href="#/tax?t=${x[0]}" class="${x[0] === t ? 'on' : ''}">${esc(tr(x[1]))}</a>`).join('')}</div><div id="w25"></div><div id="txb"></div>`;
+    <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(x => `<a href="#/tax?t=${x[0]}${q.get('from') && q.get('to') ? '&from=' + esc(from) + '&to=' + esc(to) : ''}" class="${x[0] === t ? 'on' : ''}">${esc(tr(x[1]))}</a>`).join('')}</div><div id="w25"></div><div id="txb"></div>`;
 if (t === 'vat') law82Wave($('#w25', page));
 const box = $('#txb', page), go = o => { location.hash = '#/tax?' + qs(Object.assign({ t, from, to }, o)); };
 const periodForm = (extra = '') => `<form id="txp" class="row card" style="padding:12px;gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="small">${esc(tr('من'))} <input type="date" name="from" value="${esc(from)}" style="width:auto"></label>

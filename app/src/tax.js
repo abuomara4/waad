@@ -19,7 +19,7 @@ const TAX_TABS = [['vat', 'إقرار القيمة المضافة', () => can('v
   ['rt', 'التصرفات العقارية', () => can('vat') || can('je')], ['ex', 'الضريبة الانتقائية', () => can('vat')], ['cs', 'الفوترة الإلكترونية', () => can('sales') || can('vat')],
   ['grp', 'المجموعة الضريبية', () => !!S.group && has('owner')], ['set', 'الإعدادات', () => has('owner', 'admin', 'finance')]];
 // the zakat path's steps (tax.js zk and fingaps.js #/books show it)
-const zkSteps = cur => `<nav class="seg" aria-label="${esc(tr('خطوات الزكاة'))}" style="margin-bottom:12px;flex-wrap:wrap">${[['est', '١. التقدير', '#/tax?t=zk&s=est'], ['book', '٢. فروق الدفتر الزكوي', '#/books?b=zakat'], ['ret', '٣. الجداول والإقرار والترحيل', '#/tax?t=zk']]
+const zkSteps = cur => `<nav class="seg" aria-label="${esc(tr('خطوات الزكاة'))}" style="margin-bottom:12px;flex-wrap:wrap">${[['est', '1. التقدير', '#/tax?t=zk&s=est'], ['book', '2. فروق الدفتر الزكوي', '#/books?b=zakat'], ['ret', '3. الجداول والإقرار والترحيل', '#/tax?t=zk']]
   .map(([k, t, h]) => `<a href="${h}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="step"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
 const taxNum = v => n0(v) ? money(v) : '<span class="muted">—</span>';
 // the last ended VAT period (quarterly by default, monthly by the company's setting 0211)
@@ -40,7 +40,7 @@ VIEWS['#/tax'] = async (page, arg, q) => {
   const al = (await db.rpc('tax_alerts', { p_company: S.cid }).catch(() => [])).filter(a => a.kind !== 'wave25');   // 0382: wave 25 has its own card
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مركز الضرائب'))}</h1><div class="muted">${esc(tr('ضريبة القيمة المضافة والزكاة وضريبة الدخل والاستقطاع والتصرفات العقارية والانتقائية في مكان واحد. وعد يُعد الأرقام، وأنت تقدّم الإقرار في بوابة الهيئة.'))}</div></div></div>
     ${al.length ? `<div class="note warn"><ul style="margin:0;padding-inline-start:18px">${al.map(a => `<li>${esc(tr(TAX_AL[a.kind] || a.kind))}: ${esc(uN(a.name) || '')} · <span class="num">${fdate(a.due)}</span> (${esc(arCount(a.days, 'يوم'))})</li>`).join('')}</ul></div>` : ''}
-    <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(x => `<a href="#/tax?t=${x[0]}" class="${x[0] === t ? 'on' : ''}">${esc(tr(x[1]))}</a>`).join('')}</div><div id="w25"></div><div id="txb"></div>`;
+    <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(x => `<a href="#/tax?t=${x[0]}${q.get('from') && q.get('to') ? '&from=' + esc(from) + '&to=' + esc(to) : ''}" class="${x[0] === t ? 'on' : ''}">${esc(tr(x[1]))}</a>`).join('')}</div><div id="w25"></div><div id="txb"></div>`;
   if (t === 'vat') law82Wave($('#w25', page));
   const box = $('#txb', page), go = o => { location.hash = '#/tax?' + qs(Object.assign({ t, from, to }, o)); };
   const periodForm = (extra = '') => `<form id="txp" class="row card" style="padding:12px;gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="small">${esc(tr('من'))} <input type="date" name="from" value="${esc(from)}" style="width:auto"></label>

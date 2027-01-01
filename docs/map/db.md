@@ -401,7 +401,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
 - **0219_rls_set_checks.sql**: my_emp_ids, unscoped_cos
 - **0220_heavy_reads.sql**: att_sheet, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
-- **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no
+- **0222_doc_numbers_past_9999.sql**: next_doc_no, pad_no
 - **0223_rls_set_checks_2.sql**: mod_cos
 - **0224_branch_check_once.sql**: an_open
 - **0225_it.sql**: it_team_set, it_ticket_note
@@ -569,3 +569,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0405_punch_rush.sql**: shift_spans, shift_spans_few
 - **0407_admin_money.sql**: inv_snapshot, pay_expected, plan_month, platform_add_payment, platform_approve, platform_delete_payment, platform_payments_snapshot, platform_quick, platform_reply_ticket, platform_save_plan, platform_set_subscription, platform_ticket_thread, platform_why, sub_ended_on, sub_gate, ticket_replies
 - **0408_admin_quotes.sql**: platform_pw_ok, platform_quote_need, platform_quote_price, platform_quote_retry, platform_quote_send, platform_quotes_of, quote_done, quotes_due
+- **0410_printed_forms_by_department.sql**: form_dept_rows, form_issue
+- **0412_cash_and_received_goods.sql**: cash_codes

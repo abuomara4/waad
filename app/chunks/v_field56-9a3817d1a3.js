@@ -6,7 +6,7 @@ const f56T = iso => iso ? `<span class="num">${esc(F56.hm(iso))}</span>` : '—'
 const F56_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const F56_ST = { planned: ['لم تبدأ', ''], in: ['عند العميل', 'wait'], done: ['تمت', 'ok'], skipped: ['لم تتم', 'bad'], cancelled: ['ملغاة', ''] };
 const F56_R = { order: 'أخذ طلبا', no_need: 'لا يحتاج الآن', absent: 'المسؤول غير موجود', closed: 'المحل مغلق', collected: 'تحصيل مبلغ', follow: 'يحتاج متابعة', complaint: 'شكوى', other: 'أخرى' };
-const f56Km = m => m == null ? '—' : m < 1000 ? `<span class="num">${m}</span> ${esc(tr('م'))}` : `<span class="num">${(m / 1000).toFixed(1)}</span> ${esc(tr('كم'))}`;
+const f56Km = m => m == null ? '—' : m < 1000 ? `<span class="num">${m}</span> ${esc(tr('متر'))}` : `<span class="num">${(m / 1000).toFixed(1)}</span> ${esc(tr('كم'))}`;
 const f56Deny = page => { page.innerHTML = `<div class="note">${esc(tr('غير مصرح'))}</div>`; };
 const f56Map = p => p.lat != null ? `<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${+p.lat},${+p.lng}" target="_blank" rel="noopener noreferrer">${esc(tr('فتح في الخرائط'))}</a>` : '';
 const f56Tabs = (r, list, t) => `<div class="tabs" role="tablist" style="margin-bottom:12px;flex-wrap:wrap">${list.map(([k, l]) => `<button type="button" class="${k === t ? 'on' : ''}" data-go="${r}?t=${k}" role="tab" aria-selected="${k === t}">${esc(tr(l))}</button>`).join('')}</div>`;
@@ -92,7 +92,7 @@ const geo = () => pack.loc_on ? f56Geo() : Promise.resolve({});
 $$('[data-fa]', page).forEach(b => b.onclick = async () => {
 const v = vs.find(x => x.id === b.closest('[data-v]').dataset.v), a = b.dataset.fa;
 try {
-if (a === 'in') await busy(b, async () => { const g = await geo(), r = await send('in', v, g); if (!r.queued) toast(tr('سُجّل الوصول') + (r.m != null ? ' · ' + (r.m < 1000 ? r.m + ' ' + tr('م') : (r.m / 1000).toFixed(1) + ' ' + tr('كم')) + ' ' + tr('عن موقع العميل') : '')); });
+if (a === 'in') await busy(b, async () => { const g = await geo(), r = await send('in', v, g); if (!r.queued) toast(tr('سُجّل الوصول') + (r.m != null ? ' · ' + (r.m < 1000 ? r.m + ' ' + tr('متر') : (r.m / 1000).toFixed(1) + ' ' + tr('كم')) + ' ' + tr('عن موقع العميل') : '')); });
 else if (a === 'skip') modal(tr('زيارة لن تتم'), field('السبب', '<textarea name="n" rows="2" maxlength="500" required></textarea>'), { onOk: async f => { if (f.n.length < 3) throw new Error(tr('اكتب السبب')); await send('skip', v, { note: f.n }); } });
 else if (a === 'out') modal(tr('تسجيل الخروج') + ' · ' + uN(v.c.name), `<div class="fg">${field('نتيجة الزيارة', `<select name="r" required>${opt('', tr('اختر'), '')}${Object.entries(F56_R).map(([k, t]) => opt(k, tr(t), v.orders.length || v.wait.some(x => x.op === 'order') ? 'order' : '')).join('')}</select>`)}${field('الزيارة القادمة (اختياري)', `<input type="date" name="d" min="${F56.add(pack.day, 1)}">`)}${field('ملاحظة', '<textarea name="n" rows="2" maxlength="1000"></textarea>', 'wide')}</div>`,
 { ok: 'تسجيل الخروج', onOk: async f => { if (!f.r) throw new Error(tr('اختر نتيجة الزيارة')); if (['other', 'complaint'].includes(f.r) && f.n.length < 3) throw new Error(tr('اكتب ما حدث في الملاحظة')); await send('out', v, Object.assign({ result: f.r, note: f.n, next_on: f.d || '' }, await geo())); } });

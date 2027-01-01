@@ -28,6 +28,7 @@ function settingsTabs(page, q) {
     await base(page, arg, q);
     if (has('owner', 'admin')) { const sec = document.createElement('div'); sec.className = 'card'; sec.id = 'secc'; page.appendChild(sec); secCard(sec); }
     if (has('owner', 'admin', 'finance')) { const m = document.createElement('div'); m.className = 'card'; m.id = 'msgc'; page.appendChild(m); msgCard(m).catch(e => { m.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }
+    if (!$('.card', page)) { page.innerHTML = `<div class="note">${esc(tr('إعدادات المنشأة للمالك ومدير النظام والمالية.'))}</div>`; return; }   // 0410: a white page before
     settingsTabs(page, q);
   }; }
 
@@ -118,7 +119,7 @@ VIEWS['#/sessions'] = async page => {
 async function recoveryCodesBox(after) {
   let codes; try { codes = await db.rpc('mfa_recovery_make'); } catch (e) { toast(e.message); if (after) after(); return; }
   const txt = codes.join('\n'), d = modal(tr('رموز الاسترداد'), `<p class="small" style="margin-top:0">${esc(tr('احفظ هذه الرموز العشرة الآن؛ لن تظهر مرة أخرى. كل رمز يُستخدم مرة واحدة إذا فقدت جوالك.'))}</p>
-    <pre dir="ltr" class="num" style="font-size:16px;line-height:1.8;text-align:center;background:var(--bg2,#f4f4f5);padding:10px;border-radius:8px">${esc(txt)}</pre>
+    <pre dir="ltr" class="num" style="font-size:16px;line-height:1.8;text-align:center;background:var(--line);color:var(--ink);padding:10px;border-radius:8px">${esc(txt)}</pre>
     <div class="row" style="gap:8px"><button type="button" class="btn" id="rcc">${esc(tr('نسخ'))}</button><button type="button" class="btn" id="rcd">${esc(tr('تنزيل ملف'))}</button></div>`, { ok: tr('حفظتها'), onOk: async () => {} });
   $('#rcc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(txt); toast(tr('نُسخ')); };
   $('#rcd', d).onclick = () => anSave(new Blob([txt + '\n'], { type: 'text/plain' }), 'waad-recovery-codes.txt');

@@ -31423,6 +31423,47 @@ select t.ok(public.platform_pw_ok('Riyadh-tamr-2719') is not null and true, 'pas
 select t.err('select public.platform_pw_ok(''abc12345678x'')', 'سهلة التخمين', 'password (0408): running digits do not'); select t.err('select public.platform_pw_ok(''short'')', '12 حرفا', 'password (0408): nor a short one');
 -- ===== 0408 END =====
 
+-- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+insert into auth.users(id, email) values (md5('h410')::uuid, 'h410@test'), (md5('f410')::uuid, 'f410@test');
+insert into public.members(company_id, user_id, role) values (:'c399', md5('h410')::uuid, 'hr'), (:'c399', md5('f410')::uuid, 'finance');
+set role authenticated;
+select public.form_issue(:'c399', 'investigation', 'محضر تحقيق 410', 'موظف 399', 'ar', 'hr'), public.form_issue(:'c399', 'bank_transfer', 'طلب تحويل 410', 'البنك', 'ar', 'finance'), public.form_issue(:'c399', 'x', 'مشروع 410', null, 'ar', 'proj'), public.form_issue(:'c399', 'old', 'بلا قسم 410', null, 'ar') \g /dev/null
+select t.ok((select count(*) = 4 from public.form_issues where company_id = :'c399'), 'printed forms (0410): the owner reads them all');
+select set_config('request.jwt.claim.sub', md5('h410')::uuid::text, false) \g /dev/null
+select t.ok((select string_agg(title, ',') = 'محضر تحقيق 410' from public.form_issues where company_id = :'c399'), 'printed forms (0410): HR reads its own, no bank transfer');
+select set_config('request.jwt.claim.sub', md5('f410')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) filter (where dept = 'finance') = 1 and count(*) filter (where dept = 'hr' or dept is null) = 0 from public.form_issues where company_id = :'c399'), 'printed forms (0410): finance reads no investigation record');
+select set_config('request.jwt.claim.sub', md5('u403')::uuid::text, false) \g /dev/null
+select t.ok((select string_agg(title, ',') = 'مشروع 410' from public.form_issues where company_id = :'c399'), 'printed forms (0410): an accountant with projects only, the projects'' forms');
+select public.form_issue(:'c399', 'y', 'طبعه بنفسه 410', null, 'ar', 'sales') \g /dev/null
+select t.ok((select count(*) = 1 from public.form_issues where title = 'طبعه بنفسه 410'), 'printed forms (0410): and what he printed himself');
+select set_config('request.jwt.claim.sub', md5('w403')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 0 from public.form_issues), 'printed forms (0410): an employee reads none');
+-- ===== 0410 END =====
+
+-- ===== 0411 START: a pay date inside or after the month =====
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
+select t.err(format('select public.payroll_prepare(%L, 2031, 5, %L)', :'c399', '2031-04-15'), 'قبل بداية شهر المسير', 'pay date (0411): not before the month begins');
+select public.payroll_prepare(:'c399', 2031, 5, '2031-05-01') as r411 \gset
+select t.ok((select pay_date = '2031-05-01' from public.payroll_runs where id = :'r411'), 'pay date (0411): the first of the month is accepted');
+-- ===== 0411 END =====
+
+-- ===== 0412 START: one list of cash accounts, goods not invoiced, turnover, a recurring invoice without a price =====
+reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false) \g /dev/null
+insert into public.accounts(company_id, code, name, type, parent_code, is_header) values (:'c399', '1141', 'بنك ثان 412', 'asset', '1100', false), (:'c399', '2150', 'بضاعة مستلمة بلا فاتورة', 'liab', '2000', false) on conflict do nothing;
+select public.dash_metric(:'c399', 'cash', public.riyadh_today(), public.riyadh_today(), null, null) as k0 \gset
+select public.post_journal(:'c399', public.riyadh_today(), 'تحويل 412', 'manual', null, '[{"a":"1141","d":700},{"a":"1120","c":700}]') \g /dev/null
+select public.post_journal(:'c399', public.riyadh_today(), 'بضاعة 412', 'manual', null, '[{"a":"1300","d":800},{"a":"2150","c":800}]') \g /dev/null
+select t.ok(public.cash_codes(:'c399') @> array['1110','1120','1141'] and (public.dash_metric(:'c399', 'cash', public.riyadh_today(), public.riyadh_today(), null, null)->>'value')::numeric = (:'k0'::jsonb->>'value')::numeric, 'cash (0412): money moved to a second bank is still cash on the dashboard', public.dash_metric(:'c399', 'cash', public.riyadh_today(), public.riyadh_today(), null, null)::text || ' ' || :'k0');
+select t.ok((public.fin_ratios(:'c399', public.riyadh_today() - 30, public.riyadh_today())->'inputs'->>'cash')::numeric = (public.company_analytics(:'c399', public.riyadh_today() - 30, public.riyadh_today())->'exec'->>'cash')::numeric, 'cash (0412): the ratios and the analytics say one figure');
+select t.ok((public.fin_ratios(:'c399', public.riyadh_today() - 30, public.riyadh_today())->'inputs'->>'grni')::numeric = 800, 'payables (0412): goods received and not invoiced are shown beside the suppliers');
+select t.ok(not has_function_privilege('authenticated', 'public.cash_codes(uuid)', 'execute') and not has_function_privilege('anon', 'public.form_dept_rows()', 'execute'), 'cash (0412): the helpers are closed');
+insert into public.recurring_invoices(company_id, party_id, title, every_months, next_date, lines, active) values (:'c399', :'p399', 'بلا سعر 412', 1, public.riyadh_today(), jsonb_build_array(jsonb_build_object('item', :'i399', 'qty', 1, 'price', 0)), true) returning id as rc412 \gset
+select t.err(format('select public.recurring_issue(%L)', :'rc412'), 'بلا سعر', 'recurring (0412): no invoice of 0.00');
+select t.ok(public.scm_dashboard(:'c399', public.riyadh_today() - 89, public.riyadh_today()) ? 'from', 'turnover (0412): the supply-chain dashboard answers');
+-- ===== 0412 END =====
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

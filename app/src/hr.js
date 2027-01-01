@@ -465,8 +465,8 @@ async function employeeForm(e, { linkMe } = {}) {
   const body = `<div class="fg">
     ${field('الرقم الوظيفي', inp('emp_no', v.emp_no, 'required dir="ltr"'))}${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${field('الاسم بالإنجليزية', inp('full_name_en', v.full_name_en, 'dir="ltr"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-    ${field('الجنسية', `<select name="nationality">${e ? '' : opt('', tr('اختر الجنسية'), '')}${e ? natOpts(v.nationality, v.is_saudi) : natOpts('-', false)}</select>`)}
-    ${field('الجنس', `<select name="gender">${e ? '' : opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
+    ${field(e ? 'الجنسية' : 'الجنسية *', `<select name="nationality">${e ? '' : opt('', tr('اختر الجنسية'), '')}${e ? natOpts(v.nationality, v.is_saudi) : natOpts('-', false)}</select>`)}
+    ${field(e ? 'الجنس' : 'الجنس *', `<select name="gender">${e ? '' : opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
     ${field('المسمى الوظيفي', inp('job_title', v.job_title))}${field('المسمى الوظيفي بالإنجليزية', inp('job_title_en', v.job_title_en, 'dir="ltr"'))}
     ${field('القسم', `<select name="department_id"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
     ${grades.length ? field('الدرجة الوظيفية', `<select name="grade_id"><option value="">—</option>${grades.filter(g => g.active !== false || g.id === v.grade_id).map(g => opt(g.id, g.code + ' · ' + ((LANG === 'en' && g.name_en) || uN(g.name)) + ' (' + money(g.min_basic) + ' – ' + money(g.max_basic) + ')', v.grade_id)).join('')}</select>`) : ''}
@@ -684,9 +684,12 @@ VIEWS['#/payroll'] = async (page, arg) => {
     modal(tr('تقويم عقود العمل'), `${field('التقويم', `<select name="c">${opt('g', tr('الميلادي'), cc)}${opt('h', tr('الهجري (أم القرى)'), cc)}</select>`)}
     <p class="muted small">${esc(tr('المادة 10: تحسب المدد في نظام العمل بالتقويم الهجري ما لم ينص عقد العمل أو لائحة تنظيم العمل على خلاف ذلك. نصوص العقود في وعد تذكر التقويم الذي تختاره هنا، وبه تُحسب سنوات الخدمة لمكافأة نهاية الخدمة (المادتان 84 و85) والسنوات الخمس للإجازة السنوية (المادة 109). اختره مرة واحدة ووافقه مع عقود موظفيك.'))}</p>`,
       { ok: 'حفظ', onOk: async f => { await db.rpc('contract_calendar_set', { p_company: S.cid, p_cal: f.c }); await loadContext(); toast(tr('تم الحفظ')); } }); };
-  if ($('#np', page)) $('#np', page).onclick = () => modal('إعداد مسير', `<div class="fg">${field('السنة', inp('y', d.getFullYear(), 'type="number"'))}${field('الشهر', `<select name="m">${[...Array(12)].map((_, i) => opt(i + 1, i + 1, d.getMonth() + 1)).join('')}</select>`)}${field('تاريخ الصرف', `<input type="date" name="pd" value="${today()}">`)}${pgOn.length ? field('المجموعة', `<select name="g"><option value="">${esc(tr('المسير الرئيسي (من ليسوا في مجموعة)'))}</option>${pgOn.map(g => opt(g.id, uN(g.name))).join('')}</select>`, 'wide') : ''}</div><p class="muted small">يحتسب النظام التأمينات والغياب وأقساط السلف تلقائيا. يمكنك إعادة الإعداد ما دام المسير مسودة.</p>`, {
+  if ($('#np', page)) $('#np', page).onclick = () => { const pm = modal('إعداد مسير', `<div class="fg">${field('السنة', inp('y', d.getFullYear(), 'type="number"'))}${field('الشهر', `<select name="m">${[...Array(12)].map((_, i) => opt(i + 1, i + 1, d.getMonth() + 1)).join('')}</select>`)}${field('تاريخ الصرف', `<input type="date" name="pd" value="${today()}">`)}${pgOn.length ? field('المجموعة', `<select name="g"><option value="">${esc(tr('المسير الرئيسي (من ليسوا في مجموعة)'))}</option>${pgOn.map(g => opt(g.id, uN(g.name))).join('')}</select>`, 'wide') : ''}</div><p class="muted small">يحتسب النظام التأمينات والغياب وأقساط السلف تلقائيا. يمكنك إعادة الإعداد ما دام المسير مسودة.</p>`, {
     ok: 'إعداد', onOk: async f => { const id = await db.rpc('payroll_prepare', { p_company: S.cid, p_year: +f.y, p_month: +f.m, p_pay_date: blank(f.pd), p_group: blank(f.g) }); location.hash = '#/payroll/' + id; }
   });
+    // 0411: the pay date follows the month chosen (it stayed today's date for a later month's payroll)
+    const pd = $('input[name=pd]', pm), fit = () => { const y = $('input[name=y]', pm).value, m = String($('select[name=m]', pm).value).padStart(2, '0'), a = `${y}-${m}-01`; if (!/^\d{4}$/.test(y)) return; pd.min = a; if (pd.value && pd.value < a) pd.value = a > today() ? `${y}-${m}-${new Date(+y, +m, 0).getDate()}` : today(); };
+    $('input[name=y]', pm).oninput = fit; $('select[name=m]', pm).onchange = fit; };
 };
 // the sign-off steps of a payroll run, with who signed and when
 function paySteps(run) {
@@ -1023,7 +1026,7 @@ VIEWS['#/users'] = async page => {
       { t: 'الحالة', h: m => stOf(m) }, { t: 'آخر دخول', h: m => act[m.user_id] && act[m.user_id].last_sign_in_at ? `<span class="num">${esc(saT(act[m.user_id].last_sign_in_at))}</span>` : '—' },
       ...(brs.length ? [{ t: 'الفرع', h: m => `<select data-mbr="${m.user_id}" style="width:auto"><option value="">—</option>${brs.map(b => opt(b.id, b.code + ' · ' + brName(b), m.branch_id)).join('')}</select>`
         + `<div class="small" style="margin-top:4px"><a href="#" data-mbrs="${m.user_id}">${esc(brAll(m) ? tr('يرى كل الفروع') : m.branches && m.branches.length ? tr('مقيّد بـ') + ' ' + m.branches.map(id => (brs.find(b => b.id === id) || {}).code || '?').join('، ') : tr('كل الفروع'))}</a></div>` }] : []),
-      { t: '', h: m => (canAcc(m) ? `<button class="btn sm pri" data-acc="${m.user_id}">${esc('الصلاحيات')}</button> ` : '') + (admin && (m.role !== 'owner' || has('owner')) ? `<button class="btn sm" data-ed="${m.user_id}">تعديل</button>` : '') }], mem)}`;
+      { t: '', h: m => (canAcc(m) && !ended(m) ? `<button class="btn sm pri" data-acc="${m.user_id}">${esc('الصلاحيات')}</button> ` : '') + (admin && (m.role !== 'owner' || has('owner')) ? `<button class="btn sm" data-ed="${m.user_id}">تعديل</button>` : '') }], mem)}`;
   bindRows(page, pending, inviteBox);
   if (admin || has('itadmin')) {   // 0201: two-step verification, compulsory for management when the owner says so (0340: the IT manager too; switching it off is the owner's)
     const mf = {}; (await db.rpc('members_mfa', { p_company: S.cid }).catch(() => [])).forEach(x => mf[x.user_id] = x.mfa);
