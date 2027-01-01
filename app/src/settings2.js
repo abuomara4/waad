@@ -28,6 +28,7 @@ function settingsTabs(page, q) {
     await base(page, arg, q);
     if (has('owner', 'admin')) { const sec = document.createElement('div'); sec.className = 'card'; sec.id = 'secc'; page.appendChild(sec); secCard(sec); }
     if (has('owner', 'admin', 'finance')) { const m = document.createElement('div'); m.className = 'card'; m.id = 'msgc'; page.appendChild(m); msgCard(m).catch(e => { m.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }
+    if (!$('.card', page)) { page.innerHTML = `<div class="note">${esc(tr('إعدادات المنشأة للمالك ومدير النظام والمالية.'))}</div>`; return; }   // 0410: a white page before
     settingsTabs(page, q);
   }; }
 

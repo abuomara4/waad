@@ -47,8 +47,11 @@ VIEWS['#/reviews'] = async (page, arg) => {
     c.innerHTML = `<h2 style="margin-top:0">${esc(tr('تقييمات الفرق تحت مشرفيك'))}</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'المقيّم', h: r => nm(r.reviewer_id) }, { t: 'الدورة', h: r => esc(uN(cyc[r.cycle_id].name)) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], wider, { onRow: true })}<p class="muted small">${esc(tr('للاطلاع فقط: يقيّم المدير المباشر وتعتمد الموارد البشرية.'))}</p>`;
     page.appendChild(c); bindRows(c, wider, r => reviewView(r, em, cyc[r.cycle_id], {})); }
   if ($('#nc', page)) $('#nc', page).onclick = () => { const y = new Date().getFullYear();
-    modal('دورة تقييم جديدة', `<div class="fg">${field('اسم الدورة', inp('n', 'تقييم الأداء ' + y))}${enF('ne', 'Performance review ' + y)}${field('من', `<input type="date" name="s" value="${y}-01-01">`)}${field('إلى', `<input type="date" name="e" value="${y}-12-31">`)}</div><p class="muted small">يُنشأ تقييم لكل موظف على رأس العمل، ويكون المقيّم مديره المباشر. من ليس له مدير مباشر تقيّمه الموارد البشرية.</p>`, {
-      ok: 'بدء الدورة', onOk: async f => { const id = await db.rpc('start_review_cycle', { p_company: S.cid, p_name: f.n, p_start: f.s, p_end: f.e }); if ((f.ne || '').trim()) await db.rpc('review_cycle_set_name_en', { p_id: id, p_name_en: f.ne }); location.hash = '#/reviews/' + id; } }); };
+    const nm = modal('دورة تقييم جديدة', `<div class="fg">${field('اسم الدورة', inp('n', 'تقييم الأداء ' + y))}${enF('ne', 'Performance review ' + y)}${field('من', `<input type="date" name="s" value="${y}-01-01">`)}${field('إلى', `<input type="date" name="e" value="${y}-12-31">`)}</div><p class="muted small">يُنشأ تقييم لكل موظف على رأس العمل، ويكون المقيّم مديره المباشر. من ليس له مدير مباشر تقيّمه الموارد البشرية.</p>`, {
+      ok: 'بدء الدورة', onOk: async f => { const id = await db.rpc('start_review_cycle', { p_company: S.cid, p_name: f.n, p_start: f.s, p_end: f.e }); if ((f.ne || '').trim()) await db.rpc('review_cycle_set_name_en', { p_id: id, p_name_en: f.ne }); location.hash = '#/reviews/' + id; } });
+    // the year written in the name is the year reviewed, until the dates are set by hand
+    let hand = false; $$('input[type=date]', nm).forEach(i => i.addEventListener('input', () => { hand = true; }));
+    $('input[name=n]', nm).oninput = e => { const w = /(?:^|\D)(20\d\d)(?!\d)/.exec(e.target.value); if (w && !hand) { $('input[name=s]', nm).value = w[1] + '-01-01'; $('input[name=e]', nm).value = w[1] + '-12-31'; } }; };
 };
 async function reviewCycle(page, id) {
   const [[c], revs, em] = await Promise.all([db.get('review_cycles', { id: 'eq.' + id }), db.get('reviews', { cycle_id: 'eq.' + id }), employeesMap()]);

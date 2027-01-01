@@ -1891,7 +1891,7 @@ async function refreshCounts() { if (S.view) { NAVC = { approvals: 0 }; drawNav(
 
 /* ===== notifications bell: built from what already needs attention — nothing extra is stored ===== */
 const seenKey = () => 'waad.seen.' + ((S.session && S.session.user) || {}).id + '.' + S.cid;
-let NOTIFS = [], BELL_AT = 0;
+let NOTIFS = [], BELL_AT = 0, BELL_CO = null;
 // 0340: a bell line that waits for this person's decision (approval, consent, vote): by its screen, or by its words (Arabic or English)
 const APPR_LINK = /^#\/(approvals|docappr|purchappr|priceappr|payroll\/|budgetctl\?t=sub|bomver\?t=eco|gate\?t=mp)/;
 const APPR_WORDS = /بانتظار (اعتماد|موافقت|تصويت|قرار)|waiting for (your|a second)|awaiting (your|finance|hr) |for your (approval|vote|decision)/i;
@@ -2050,10 +2050,17 @@ let bellP = null;
 async function drawBell(open) {
   if (!$('#bell')) return;
   if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   // 0384
-  if (open && $('#bpanel')) $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>';
+  // 0410: what was loaded last is shown while the new list is on its way, and a list that does not come says so
+  if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>'; }
   // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
-  try { NOTIFS = await (bellP || (bellP = loadNotifs().finally(() => { bellP = null; }))); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
+  let late; const mine = bellP || (bellP = loadNotifs());
+  try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
+  catch (e) { if (!(BELL_AT && BELL_CO === S.cid) && $('#bpanel')) { $('#bpanel').innerHTML = `<div class="bh"><b>${esc(tr('التنبيهات'))}</b></div><div class="small" style="padding:12px">${esc(tr('تعذّر تحميل التنبيهات.'))} <button type="button" class="btn sm" id="brty">${esc(tr('إعادة المحاولة'))}</button></div>`; $('#brty').onclick = ev => { ev.stopPropagation(); drawBell(true); }; } return; }
+  finally { clearTimeout(late); if (bellP === mine) bellP = null; }
   if (NAVC.redraw) { NAVC.redraw = 0; if ($('#nav')) drawNav(); }   // a count that adds or removes a menu link (NAVC.onb)
+  bellShow();
+}
+function bellShow() {
   const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
   for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
   const p = $('#bpanel'); if (!p) return;
@@ -2146,6 +2153,8 @@ async function route() {
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
   const parts = path.split('/'); // ['#', 'sales', 'id']
   let key = parts.slice(0, 2).join('/'), arg = parts.slice(2).join('/');
+  // 0410: a public link (the kiosk, a customer's project) typed in a tab where somebody is signed in opens as it does in a new one
+  if ((typeof kioskToken === 'function' && kioskToken()) || (typeof ppToken === 'function' && ppToken())) { location.reload(); return; }
   if (!VIEWS[key]) {   // 0366: say it, and leave the right address behind
     if (/^#\/[^/]/.test(path)) { toast(tr('هذه الصفحة غير موجودة، فتحنا لك الرئيسية')); history.replaceState(null, '', location.pathname + location.search + '#/home'); }
     key = '#/home'; arg = ''; }
@@ -2168,7 +2177,7 @@ async function route() {
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
   try { NAMES_WANT.clear(); await VIEWS[key](page, arg, new URLSearchParams(q || ''));
     if (NAMES_WANT.size && page.isConnected && await namesOf([...NAMES_WANT]) && page.isConnected && !$('#dlg').open) return route();   // 0371: a record names somebody who has left
-    if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+    if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO && !(page.children.length === 1 && page.firstElementChild.matches('.note, .err'))) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
