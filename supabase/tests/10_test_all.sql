@@ -31364,9 +31364,9 @@ set role authenticated;
 select public.platform_add_payment(:'c407', 8990, null, 'cash', :'py407', 365, null, 'y');
 select t.ok((select sum(amount) = 8990 from public.platform_payments_list(null, null) where company_id = :'c407'), 'plan price (0407): a yearly price is paid as it is written, not ten times');
 reset role; select id as p407c from public.platform_payments where company_id = :'c407' \gset
+select t.err(format('update public.platform_payments set inv_data = %L where id = %L', '{"rate": 1}', :'p407c'), 'لا تتغير', 'invoice (0407): its seller and tax are fixed');
 set role authenticated; select public.platform_delete_payment(:'p407c'); reset role;
 select t.ok((select status = 'trial' and trial_ends = public.riyadh_today() + 5 and plan_id is null and sub_ends is null from public.company_subscriptions where company_id = :'c407'), 'payment (0407): deleting the first payment puts the trial back as it stood');
-select t.err(format('update public.platform_payments set inv_data = %L where id = (select id from public.platform_payments limit 1)', '{"rate": 1}'), 'لا تتغير', 'invoice (0407): its seller and tax are fixed');
 -- the owner's written exception, and the free days
 select set_config('request.jwt.claim.sub', md5('sup407')::uuid::text, false) \g /dev/null
 set role authenticated;
