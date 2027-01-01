@@ -3559,9 +3559,15 @@ with sync_playwright() as pw:
     pp.wait_for_selector('#crefs:not([hidden])'); ok('منشأة تنتظر القبول' in pp.inner_text('#crefs'), 'admin site: the referrals list shows the invitation and its reward')
     # Waad's own invoices (0114): the seller's details, a numbered invoice printed with VAT and the QR code
     pp.click('#pinvs'); pp.wait_for_selector('#dlg input[name=inv_vat]'); pp.fill('#dlg input[name=inv_name]', 'مؤسسة وعد'); pp.fill('#dlg input[name=inv_vat]', '300000000000003'); modal_ok(pp); pp.wait_for_timeout(400)
+    # 0407: an invoice keeps the seller it was issued with: the payment taken before the VAT number stays a plain invoice, the next one is a tax invoice
     pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.locator('[data-winv]').first.click(); pp.wait_for_timeout(600)
+    ok('فاتورة' in pp.inner_text('#printarea') and 'فاتورة ضريبية' not in pp.inner_text('#printarea') and 'W-' in pp.inner_text('#printarea') and pp.locator('#printarea svg.qr').count() == 0, 'admin site (0407): a payment taken before the VAT number prints as a plain invoice, with no tax added afterwards')
+    pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
+    sqlx("insert into platform_payments(company_id, company_name, amount, method, ref, note) select id, name, 115, 'transfer', 'E2E-VAT-1', 'e2e-vat' from companies where name = 'منشأة تنتظر القبول'")
+    pid = sql("select id::text from platform_payments where note = 'e2e-vat'"); pp.reload(); pp.wait_for_selector('[data-winv="%s"]' % pid)
+    pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.locator('[data-winv="%s"]' % pid).click(); pp.wait_for_timeout(600)
     ok('فاتورة ضريبية' in pp.inner_text('#printarea') and 'W-' in pp.inner_text('#printarea') and pp.locator('#printarea svg.qr').count() == 1, 'admin site: a payment prints as a numbered tax invoice with the QR code')
-    pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))"); sqlx("update platform_settings set inv_name = null, inv_vat = null")
+    pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))"); sqlx("update platform_settings set inv_name = null, inv_vat = null"); sqlx("delete from platform_payments where note = 'e2e-vat'")
     sqlx("update platform_settings set require_approval = false")
     # the Waad team: an admin adds a member who signs in with a username, then must change the temporary password
     go(pp, '#/team'); pp.wait_for_selector('#tadd'); pp.click('#tadd'); pp.wait_for_selector('#dlg input[name=user]')
