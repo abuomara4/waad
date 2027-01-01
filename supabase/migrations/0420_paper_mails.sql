@@ -29,7 +29,7 @@ begin
   if sj = '' then raise exception 'اكتب عنوان الرسالة'; end if;
   if bd = '' then raise exception 'اكتب نص الرسالة'; end if;
   if length(sj) > 200 or length(bd) > 4000 then raise exception 'نص الرسالة طويل'; end if;
-  fn := regexp_replace(fn, '(\.pdf)+$', '', 'i'); if fn = '' then raise exception 'اكتب اسم الملف'; end if; fn := left(fn, 170) || '.pdf';
+  fn := btrim(regexp_replace(regexp_replace(fn, '(\.pdf)+\s*$', '', 'i'), '\s+', ' ', 'g')); if fn = '' then raise exception 'اكتب اسم الملف'; end if; fn := left(fn, 170) || '.pdf';
   if k = 'quote' then s := public.platform_quote_doc(r); l := s->>'lang'; if (s->>'expires_on')::date < public.riyadh_today() then raise exception 'انتهت مدة هذا العرض: أنشئ عرضا جديدا'; end if;
   elsif k = 'doc' then s := public.platform_doc_get(r); if s->>'void' is not null then raise exception 'المستند ملغى'; end if;
   elsif k = 'invoice' then s := public.waad_invoice(r::uuid);
