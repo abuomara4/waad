@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="637b4d575aa1">
+<meta name="waad-build" content="e531f5baa2e3">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+QvqPXAQ0UMHyRwB+E3GjMkJGuhVBBiB+X7KlbMUnY4=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-pN4yTLIL0gy3hTkmBNcFkIl2Jblz56LAiLiOV5Pp1f8=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -915,7 +915,7 @@ a.nolink{color:inherit;text-decoration:none;cursor:default}   /* 0371: a page th
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-59f4973a85.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-88bcadbb7d.js"};
 
 
 
@@ -1464,6 +1464,7 @@ const w = xlGet(k); return w == null ? null : s.match(/^\s*/)[0] + xMark(w.repla
 const AR_SEG = new RegExp(XM + '[^' + XM + ']*(?:' + XM + '|$)|' + AR_RUN.source + '|[،؛؟«»]|[٠-٩]', 'g');
 function trTo(s) {
 s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
+s = s.replace(/(\d{1,2}:\d\d(?::\d\d)?)[ \u00a0\u202f]?([\u0635\u0645])(?![\u0600-\u06ff])/g, (m, t, x) => t + (x === '\u0645' ? ' PM' : ' AM'));   
 if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   
 if (/[\d٠-٩]/.test(s) && !s.includes(XM)) { const w = trNum(s); if (w != null) return w; }
 return s.replace(AR_SEG, m => m[0] === XM ? m : AR_PUNCT[m] ? (XL === 'ur' ? m : AR_PUNCT[m]) : /^[٠-٩]$/.test(m) ? String(m.charCodeAt(0) - 0x660) : (w => w === m ? m : xMark(w))(trRun(m))).replace(/Art\.(\d)/g, 'Art. $1');
@@ -3240,7 +3241,7 @@ isHR() ? db.get('penalties', { company_id: 'eq.' + S.cid, status: 'eq.open', sel
 if (p) NAVC.approvals = p.length; if (d != null) NAVC.docs = d; if (pen) NAVC.pen = pen.length; drawNav(); } catch (e) {} drawBell(); }
  
 const seenKey = () => 'waad.seen.' + ((S.session && S.session.user) || {}).id + '.' + S.cid;
-let NOTIFS = [], BELL_AT = 0;
+let NOTIFS = [], BELL_AT = 0, BELL_CO = null;
 
 const APPR_LINK = /^#\/(approvals|docappr|purchappr|priceappr|payroll\/|budgetctl\?t=sub|bomver\?t=eco|gate\?t=mp)/;
 const APPR_WORDS = /بانتظار (اعتماد|موافقت|تصويت|قرار)|waiting for (your|a second)|awaiting (your|finance|hr) |for your (approval|vote|decision)/i;
@@ -3399,10 +3400,17 @@ let bellP = null;
 async function drawBell(open) {
 if (!$('#bell')) return;
 if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   
-if (open && $('#bpanel')) $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>';
 
-try { NOTIFS = await (bellP || (bellP = loadNotifs().finally(() => { bellP = null; }))); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
+if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>'; }
+
+let late; const mine = bellP || (bellP = loadNotifs());
+try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
+catch (e) { if (!(BELL_AT && BELL_CO === S.cid) && $('#bpanel')) { $('#bpanel').innerHTML = `<div class="bh"><b>${esc(tr('التنبيهات'))}</b></div><div class="small" style="padding:12px">${esc(tr('تعذّر تحميل التنبيهات.'))} <button type="button" class="btn sm" id="brty">${esc(tr('إعادة المحاولة'))}</button></div>`; $('#brty').onclick = ev => { ev.stopPropagation(); drawBell(true); }; } return; }
+finally { clearTimeout(late); if (bellP === mine) bellP = null; }
 if (NAVC.redraw) { NAVC.redraw = 0; if ($('#nav')) drawNav(); }   
+bellShow();
+}
+function bellShow() {
 const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
 for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
 const p = $('#bpanel'); if (!p) return;
@@ -3495,6 +3503,8 @@ const [path, q] = (location.hash || '#/home').split('?');
 if (path !== '#/support') S.prevRoute = path;   
 const parts = path.split('/'); 
 let key = parts.slice(0, 2).join('/'), arg = parts.slice(2).join('/');
+
+if ((typeof kioskToken === 'function' && kioskToken()) || (typeof ppToken === 'function' && ppToken())) { location.reload(); return; }
 if (!VIEWS[key]) {   
 if (/^#\/[^/]/.test(path)) { toast(tr('هذه الصفحة غير موجودة، فتحنا لك الرئيسية')); history.replaceState(null, '', location.pathname + location.search + '#/home'); }
 key = '#/home'; arg = ''; }
@@ -3517,7 +3527,7 @@ appReady();
 if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
 try { NAMES_WANT.clear(); await VIEWS[key](page, arg, new URLSearchParams(q || ''));
 if (NAMES_WANT.size && page.isConnected && await namesOf([...NAMES_WANT]) && page.isConnected && !$('#dlg').open) return route();   
-if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
+if (S.fp && typeof fpPartNote === 'function') fpPartNote(key, page); if (typeof longSelects === 'function') longSelects(page); $$('input,select,textarea', page).forEach(nameControl); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO && !(page.children.length === 1 && page.firstElementChild.matches('.note, .err'))) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (S.lastKey === key && !arg && innerWidth <= 600 && page.isConnected) tabShow(page, key); S.lastKey = key; if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
 catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; }   if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();

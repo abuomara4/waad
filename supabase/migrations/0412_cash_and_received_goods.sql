@@ -40,12 +40,12 @@ end $$;
 do $$
 declare d text := pg_get_functiondef('public.scm_dashboard(uuid, date, date)'::regprocedure);
   a text := '''turns'', case when v0 + v1 > 0 then round(cogs / ((v0 + v1) / 2) * 365.0 / (p_to - p_from + 1), 2) end,';
-  b text := '''turns'', (with pt as (select distinct x from (select p_from - 1 x union all select p_to union all select (date_trunc(''month'', g) + interval ''1 month - 1 day'')::date from generate_series(p_from, p_to, interval ''1 month'') g) z where x <= p_to and x >= p_from - 1),
-      mv as materialized (select date, source, qty, value from public.stock_moves where company_id = p_company and warehouse_id = any(whs) and date <= p_to)
-      select case when avg(q.b) > 0 then round(coalesce((select -sum(value) from mv where date >= p_from and (source in (''sale'',''return'') or (source = ''production'' and qty < 0))), 0) / avg(q.b) * 365.0 / (p_to - p_from + 1), 2) end
-        from (select (select coalesce(sum(m.value), 0) from mv m where m.date <= pt.x) b from pt) q),';
+  b text := '''turns'', (with pt as (select distinct z.pd from (select p_from - 1 pd union all select p_to union all select (date_trunc(''month'', g) + interval ''1 month - 1 day'')::date from generate_series(p_from, p_to, interval ''1 month'') g) z where z.pd <= p_to and z.pd >= p_from - 1),
+      mv as materialized (select sm.date, sm.source, sm.qty, sm.value from public.stock_moves sm where sm.company_id = p_company and sm.warehouse_id = any(whs) and sm.date <= p_to)
+      select case when avg(q.b) > 0 then round(coalesce((select -sum(u.value) from mv u where u.date >= p_from and (u.source in (''sale'',''return'') or (u.source = ''production'' and u.qty < 0))), 0) / avg(q.b) * 365.0 / (p_to - p_from + 1), 2) end
+        from (select (select coalesce(sum(m.value), 0) from mv m where m.date <= pt.pd) b from pt) q),';
 begin
-  if position('mv as materialized (select date, source, qty, value' in d) > 0 then return; end if;
+  if position('mv as materialized (select sm.date' in d) > 0 then return; end if;
   if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '0412: scm_dashboard is not as expected'; end if;
   execute replace(d, a, b);
 end $$;
@@ -53,7 +53,7 @@ end $$;
 do $$
 declare d text := pg_get_functiondef('public.recurring_issue(uuid)'::regprocedure); a text := '  if r.next_date > public.riyadh_today() then raise exception ''لم يحن موعدها بعد''; end if;';
 begin
-  if position('بلا سعر' in d) > 0 then return; end if;
+  if position('from jsonb_array_elements(r.lines) x), 0) <= 0' in d) > 0 then return; end if;
   if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '0412: recurring_issue is not as expected'; end if;
   execute replace(d, a, a || '
   if coalesce((select sum(coalesce((x->>''qty'')::numeric, 0) * coalesce((x->>''price'')::numeric, 0)) from jsonb_array_elements(r.lines) x), 0) <= 0 then raise exception ''الفاتورة المتكررة بلا سعر: افتحها واكتب سعر البنود أولا'' using errcode = ''22023''; end if;');

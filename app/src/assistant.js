@@ -684,7 +684,7 @@ function assistantOpen() {
 // don't get it unless a test asks for it (localStorage waad.asfab), so it never covers what they click.
 function asFab() {
   let b = $('#asfab'); const route = location.hash.split('?')[0];
-  const off = route === '#/pos' || (navigator.webdriver && !LS.get('waad.asfab'));
+  const off = ['#/pos', '#/chat', '#/teammsg', '#/webchat'].includes(route.split('/').slice(0, 2).join('/')) || (navigator.webdriver && !LS.get('waad.asfab'));
   if (off) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'asfab'; b.className = 'asfab'; document.body.appendChild(b); b.onclick = () => assistantOpen(); }
   b.hidden = false; b.innerHTML = `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><span class="asft">${esc(aW('اسأل رشيد', 'Ask Rasheed'))}</span>`;

@@ -3,15 +3,14 @@ VIEWS['#/recurring'] = async page => {
 if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
 const [rows, parties, items] = await Promise.all([db.get('recurring_invoices', { company_id: 'eq.' + S.cid, order: 'next_date' }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name' }),
 db.get('items', { company_id: 'eq.' + S.cid, active: 'neq.false', order: 'code', select: 'id,code,name,sale_price,type' })]);
-const pm = {}; parties.forEach(p => pm[p.id] = p.name); const td = today(), due = rows.filter(r => r.active && r.next_date <= td);
-const tot = r => r2((r.lines || []).reduce((a, l) => a + n0(l.qty) * n0(l.price), 0));
+const pm = {}; parties.forEach(p => pm[p.id] = p.name); const td = today(), tot = r => r2((r.lines || []).reduce((a, l) => a + n0(l.qty) * n0(l.price), 0)), due = rows.filter(r => r.active && r.next_date <= td && tot(r) > 0);   
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفواتير المتكررة'))}</h1><div class="muted">${esc(tr('فاتورة تتكرر لعميل كل شهر أو أكثر (إيجار، صيانة، اشتراك). عند موعدها تصدرها بضغطة، وتُرحّل كأي فاتورة.'))}</div></div>
       <div class="row">${due.length ? `<button class="btn pri" id="rcall">${esc(tr('إصدار المستحق'))} <span class="num">(${due.length})</span></button>` : ''}<button class="btn" id="rcnew">${esc(tr('+ فاتورة متكررة'))}</button></div></div>
-    ${tbl([{ t: 'العميل', h: r => esc(pm[r.party_id] || '') + `<div class="small muted">${esc(uT(r.title))}</div>` }, { t: 'قبل الضريبة', r: 1, h: r => money(tot(r)) },
+    ${tbl([{ t: 'العميل', h: r => esc(pm[r.party_id] || '') + `<div class="small muted">${esc(uT(r.title))}</div>` }, { t: 'قبل الضريبة', r: 1, h: r => tot(r) > 0 ? money(tot(r)) : `<span class="badge wait">${esc(tr('اكتب السعر'))}</span>` },
 { t: 'التكرار', h: r => esc(r.every_months === 1 ? tr('شهريا') : tr('كل') + ' ' + r.every_months + ' ' + tr('أشهر')) },
 { t: 'الموعد القادم', h: r => r.active ? `<span class="num ${r.next_date <= td ? 'bad' : ''}">${esc(r.next_date)}</span>${r.next_date <= td ? ` <span class="badge bad">${esc(tr('مستحقة'))}</span>` : ''}` : `<span class="badge">${esc(tr('موقوفة'))}</span>` },
 { t: 'صدر منها', r: 1, h: r => `<span class="num">${r.issued_count}</span>` },
-{ t: '', h: r => r.active && r.next_date <= td ? `<button class="btn sm pri" data-rci="${r.id}">${esc(tr('إصدار'))}</button>` : '' }], rows, { empty: 'لا توجد فواتير متكررة', onRow: true })}`;
+{ t: '', h: r => r.active && r.next_date <= td && tot(r) > 0 ? `<button class="btn sm pri" data-rci="${r.id}">${esc(tr('إصدار'))}</button>` : '' }], rows, { empty: 'لا توجد فواتير متكررة', onRow: true })}`;
 const issue = async id => { const inv = await db.rpc('recurring_issue', { p_id: id }); if (typeof zatcaKick === 'function') zatcaKick(); return inv; };
 $$('[data-rci]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); try { await busy(b, () => issue(b.dataset.rci)); toast(tr('صدرت الفاتورة')); route(); } catch (er) { toast(er.message); } });
 if ($('#rcall', page)) $('#rcall', page).onclick = async () => { let n = 0; for (const r of due) { try { await issue(r.id); n++; } catch (er) { toast(er.message); } } toast(tr('صدرت') + ' ' + n); route(); };

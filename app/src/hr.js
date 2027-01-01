@@ -465,8 +465,8 @@ async function employeeForm(e, { linkMe } = {}) {
   const body = `<div class="fg">
     ${field('الرقم الوظيفي', inp('emp_no', v.emp_no, 'required dir="ltr"'))}${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${field('الاسم بالإنجليزية', inp('full_name_en', v.full_name_en, 'dir="ltr"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-    ${field('الجنسية', `<select name="nationality">${e ? '' : opt('', tr('اختر الجنسية'), '')}${e ? natOpts(v.nationality, v.is_saudi) : natOpts('-', false)}</select>`)}
-    ${field('الجنس', `<select name="gender">${e ? '' : opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
+    ${field(e ? 'الجنسية' : 'الجنسية *', `<select name="nationality">${e ? '' : opt('', tr('اختر الجنسية'), '')}${e ? natOpts(v.nationality, v.is_saudi) : natOpts('-', false)}</select>`)}
+    ${field(e ? 'الجنس' : 'الجنس *', `<select name="gender">${e ? '' : opt('', tr('اختر الجنس'), '')}${opt('m', 'ذكر', v.gender)}${opt('f', 'أنثى', v.gender)}</select>`)}
     ${field('المسمى الوظيفي', inp('job_title', v.job_title))}${field('المسمى الوظيفي بالإنجليزية', inp('job_title_en', v.job_title_en, 'dir="ltr"'))}
     ${field('القسم', `<select name="department_id"><option value="">—</option>${deps.map(d => opt(d.id, uN(d.name), v.department_id)).join('')}</select>`)}
     ${grades.length ? field('الدرجة الوظيفية', `<select name="grade_id"><option value="">—</option>${grades.filter(g => g.active !== false || g.id === v.grade_id).map(g => opt(g.id, g.code + ' · ' + ((LANG === 'en' && g.name_en) || uN(g.name)) + ' (' + money(g.min_basic) + ' – ' + money(g.max_basic) + ')', v.grade_id)).join('')}</select>`) : ''}

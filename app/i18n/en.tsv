@@ -1821,6 +1821,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أو برمز إعفاء في بطاقة الصنف	or with an exemption code on the item card
 أو بسياسة المنشأة إن كانت أكثر	or by the company's policy if it gives more
 أو بعد النظر في عروض أخرى	or after looking at other offers
+أو بعده	or later
 أو بعده لا يدخل مسير أكتوبر	or later is not in the October payroll
 أو بملف	or by a file
 أو تاريخ النهاية	Or end date
@@ -3174,6 +3175,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إعدادات التصنيع والجرد الدوري	Manufacturing and cycle count settings
 إعدادات التنبيهات	Notification settings
 إعدادات الحساب	Account settings
+إعدادات الحضور وجهاز البصمة للموارد البشرية ومالك المنشأة	The attendance and punch-device settings are for HR and the company owner
 إعدادات الخدمات الإدارية	Administrative services settings
 إعدادات العمل الميداني للمالك أو مدير النظام	Field work settings are for the owner or the system admin
 إعدادات القناة	Channel settings
@@ -3187,6 +3189,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 إعدادات المشتريات	Purchasing settings
 إعدادات المنشآت الجديدة	Settings for new companies
 إعدادات المنشأة	Company settings
+إعدادات المنشأة للمالك ومدير النظام والمالية	The company settings are for the owner, the system admin and finance
 إعدادات المنشأة والمستخدمون	Company settings and users
 إعدادات المنشأة وبياناتها الرسمية	The company's settings and official details
 إعدادات المواعيد	Deadline settings
@@ -4153,6 +4156,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اختر تاريخا بعد إقفالها	choose a date after its close
 اختر تاريخا بعده	choose a later date
 اختر تاريخا في الفترة الحالية	choose a date in the present period
+اختر تاريخا من	choose a date from
 اختر تاريخا من ذلك اليوم فما بعده	choose that day or later
 اختر تاريخاً بعده	choose a later date
 اختر تجربة أو اشتراك	Choose trial or subscription
@@ -5328,6 +5332,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 افتحها لتضع رابطها في موقعك وفي توقيع بريدك	Open it to put its link on your website and in your e-mail signature
 افتحها للتعديل بسبب مكتوب ثم تُعتمد من جديد	open it for changes with a written reason, then approve it again
 افتحها من قائمة المنشآت	open it from the company list
+افتحها واكتب سعر البنود أولا	open it and enter the prices of its lines first
 افتراضات المنشأة	Entity assumptions
 افتراضات غير صحيحة	Invalid assumptions
 افتراضي	default
@@ -9618,6 +9623,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الفاتورة الضريبية وإشعاراتها تبقى بالعربية	A tax invoice and its notes stay in Arabic
 الفاتورة الضريبية وإشعاراتها تبقى بعنوانها النظامي وبالعربية	A tax invoice and its notes keep their legal title and Arabic.
 الفاتورة المتكررة	Recurring invoice
+الفاتورة المتكررة بلا سعر	The recurring invoice has no price
 الفاتورة المتكررة غير موجودة	Recurring invoice not found
 الفاتورة المتكررة لا تخص هذا العميل	The recurring invoice does not belong to this customer
 الفاتورة المتكررة موقوفة	The recurring invoice is stopped
@@ -13028,6 +13034,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بضاعة شُحنت ولم تُستلم بعد في المستودع	Goods shipped but not yet received in the warehouse
 بضاعة في الطريق	Goods in transit
 بضاعة في الطريق مملوكة للمنشأة	Goods in transit owned by the company
+بضاعة مستلمة بلا فاتورة	Goods received, not invoiced
 بضاعة مستلمة لم تصل فاتورتها	Goods received not invoiced
 بضاعة مستلمة لم تُفوتر	Goods received not invoiced
 بضاعة هذا السند لم تخرج من المخزون بقيد	This note's goods did not leave stock with an entry
@@ -13875,6 +13882,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تاريخ الصرف	Pay date
 تاريخ الصرف غير صحيح	Invalid clearing date
 تاريخ الصرف في المستقبل	The pay date is in the future
+تاريخ الصرف قبل بداية شهر المسير	The pay date is before the payroll month begins
 تاريخ الصلاحية	Expiry date
 تاريخ الطباعة	Printed on
 تاريخ الطلب	Request date
@@ -14876,6 +14884,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تصوير بالكاميرا	Take a photo
 تصيد احتيالي	Phishing
 تصير خانة تُعبّأ وقت الطباعة	becomes a field filled in when printing
+تضاف إلى الموردين في القوائم المالية	added to suppliers in the financial statements
 تضاف في حدود الأصول المحسومة فقط	added only up to the deducted assets
 تضامن أو توصية	General or limited partnership
 تضيفه أمانة المجلس ثم يُرسل الرمز	the board secretary adds it, then the code is sent
@@ -15166,6 +15175,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تعذّر بناؤها لزاتكا	could not be built for ZATCA
 تعذّر تأكيد الحساب الجديد	The new account could not be confirmed
 تعذّر تحديد موقعك	Could not get your location
+تعذّر تحميل التنبيهات	The alerts could not be loaded
 تعذّر تحميل المرفق	The attachment could not be loaded
 تعذّر تحميل المرفق، حاول مرة أخرى	The attachment could not be loaded, please try again
 تعذّر تحميل النسخة التجريبية	The demo could not be loaded
@@ -16521,6 +16531,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 ثم تُنهى الخدمة من ملف الموظف	then the service is ended from the employee file
 ثم تُوزَّع الكميات على الأوامر	then the quantities are shared over the orders
 ثم حدد العدد من صفحتها	then set the number on its page
+ثم حدد مساعده هنا	then name their assistant here
 ثم حدّد ما يراه	then choose what they can see
 ثم دوريا	then periodically
 ثم رقمه الوظيفي وكلمة مرور مؤقتة	then their employee number and a temporary password
@@ -22580,6 +22591,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عيد الفطر	Eid al-Fitr
 عينة	Sample
 عيوب مفتوحة	Open snags
+عيّن المدير المباشر في ملفات الموظفين	set the direct manager in the employee files
 عيّن مديرا آخر قبل ذلك	Appoint another manager first
 عيّن معالجا مستقلا	Appoint an independent handler
 عيّنه	Appointed by
@@ -25457,6 +25469,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا توجد مؤشرات	No indicators
 لا توجد مؤشرات ترك	No leaving indicators
 لا توجد مبادرات	No initiatives
+لا توجد مبان مسجلة بعد	No buildings are recorded yet
 لا توجد مبيعات في الفترة	No sales in the period
 لا توجد مبيعات من نقطة البيع	No point-of-sale sales
 لا توجد متابعات	No follow-ups
@@ -26245,9 +26258,11 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا يوجد محتجز لم يُفرج عنه	There is no unreleased retention
 لا يوجد مخزون مشترى من شركة شقيقة مسجّل	No inventory bought from a sister company recorded
 لا يوجد مدققون	No auditors
+لا يوجد مدير تُطلب مواعيده هنا بعد	No manager takes meeting requests here yet
 لا يوجد مدير مباشر	no direct manager
 لا يوجد مدير مباشر في ملفك	There is no direct manager in your file
 لا يوجد مدير مسجل لك في الهيكل	No manager is recorded for you in the org structure
+لا يوجد مديرون في سجل الموظفين بعد	There are no managers in the employee records yet
 لا يوجد مراجعون محددون	No named reviewers
 لا يوجد مرشحون	No candidates
 لا يوجد مرشحون بعد	No candidates yet
@@ -26908,6 +26923,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم تشترك بعد	Not subscribed yet
 لم تصل بعد	Not reached yet
 لم تصل نتيجة من الجوال	No result arrived from the phone
+لم تطلب موعدا بعد	You have not asked for a meeting yet
 لم تعتمد المالية المسير بعد	Finance has not approved the payroll yet
 لم تعد قائمة	no longer applies
 لم تعد من أعضاء هذه المحادثة	You are no longer a member of this chat
@@ -32117,6 +32133,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 واختبار هبوط قيمة الشهرة والاقتناء على مراحل وفقد السيطرة تُقيد يدويا	and goodwill impairment, step acquisitions and loss of control are booked by hand
 واختر الصحيح	and mark the correct one
 واختر القالب المناسب	and choose the matching template
+واختر المدير والوقت	and choose the manager and the time
 واختر صلاحياتها	and choose their permissions
 واذكر رقم العقد أو المستند إن وجد	and mention the contract or document number if any
 واربط سطورها بدرجاتك أو مسمياتك	and link its rows to your grades or titles
@@ -34730,6 +34747,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يضيفك أمين المخزن من	the storekeeper adds you from
 يضيفك مدير المشروع أو يكلّفك بمهمة	The project manager adds you or gives you a task
 يضيفه المالك إلى الفريق	The owner adds the person to the team
+يضيفها مسؤول الشؤون الإدارية أو مالك المنشأة	the administration officer or the company owner adds them
 يطابقها وعد موظفا موظفا مع المسير بالهوية أو الإقامة	Waad matches it employee by employee with the payroll run by national ID or iqama
 يطبق عليه	Applies
 يطبق عليه دوام رمضان	Ramadan hours apply

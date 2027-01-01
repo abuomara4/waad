@@ -127,7 +127,7 @@ f.onsubmit = async e => { e.preventDefault(); let v = ta.value.trim(); if (!v &&
 const mt = [...ments].filter(u => v.includes('@' + (pn[u] || '\u0000')));
 try { const [np] = await db.ins('chat_posts', Object.assign({ channel_id: c.id, company_id: S.cid, body: v }, replyTo ? { reply_to: replyTo } : {}, mt.length ? { mentions: mt } : {}));
 if ((att.files || []).length && np && typeof chatFilesSend === 'function') { const fs = att.files; att.reset(); try { await chatFilesSend(np.id, fs); } catch (x2) { toast(x2.message); } CHAT_FILES.delete(np.id); } ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } finally { sending = false; } }; }
-if (last) db.rpc('chat_read', { p_channel: c.id, p_last: last }).then(() => { const r = (rooms || []).find(x => x.channel === c.id); if (r) r.new = 0; return list(); }).catch(() => {});
+if (last) db.rpc('chat_read', { p_channel: c.id, p_last: last }).then(() => { const r = (rooms || []).find(x => x.channel === c.id); if (r) { NAVC.chat = Math.max(0, n0(NAVC.chat) - n0(r.new)); r.new = 0; drawNav(); } return list(); }).catch(() => {});
 $('#chfd', box).onclick = () => c96Find(c.id, pn, id => { goTo = id; seen = ''; conv(); });
 if ($('#chmb', box)) $('#chmb', box).onclick = () => c96Members(c.id, dn[c.dept_id] || '', () => { seen = ''; conv(); });
 if ($('#chrl', box)) $('#chrl', box).onclick = async () => { if (!await confirmBox(tr('مغادرة'), tr('تخرج من هذه المحادثة ويظهر ذلك لأعضائها.'), tr('مغادرة'))) return; try { await db.rpc('chat_room_leave', { p_channel: c.id }); location.hash = '#/chat'; route(); } catch (x) { toast(x.message); } };

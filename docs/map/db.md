@@ -400,7 +400,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
 - **0219_rls_set_checks.sql**: my_emp_ids, unscoped_cos
 - **0220_heavy_reads.sql**: att_sheet, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
-- **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no
+- **0222_doc_numbers_past_9999.sql**: next_doc_no, pad_no
 - **0223_rls_set_checks_2.sql**: mod_cos
 - **0224_branch_check_once.sql**: an_open
 - **0225_it.sql**: it_team_set, it_ticket_note
@@ -566,3 +566,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0402_my_report.sql**: rb_ok, rd_ids
 - **0404_sales_settings_read.sql**: salesx_get
 - **0405_punch_rush.sql**: shift_spans, shift_spans_few
+- **0410_printed_forms_by_department.sql**: form_dept_rows, form_issue
+- **0412_cash_and_received_goods.sql**: cash_codes

@@ -99,6 +99,7 @@ function trNum(s) {
 const AR_SEG = new RegExp(XM + '[^' + XM + ']*(?:' + XM + '|$)|' + AR_RUN.source + '|[،؛؟«»]|[٠-٩]', 'g');
 function trTo(s) {
   s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
+  s = s.replace(/(\d{1,2}:\d\d(?::\d\d)?)[ \u00a0\u202f]?([\u0635\u0645])(?![\u0600-\u06ff])/g, (m, t, x) => t + (x === '\u0645' ? ' PM' : ' AM'));   // the evening of a clock, not «Art.» of an article
   if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   // a bilingual print in the first seconds: ask for it (safe before needChunk's state exists)
   if (/[\d٠-٩]/.test(s) && !s.includes(XM)) { const w = trNum(s); if (w != null) return w; }
   return s.replace(AR_SEG, m => m[0] === XM ? m : AR_PUNCT[m] ? (XL === 'ur' ? m : AR_PUNCT[m]) : /^[٠-٩]$/.test(m) ? String(m.charCodeAt(0) - 0x660) : (w => w === m ? m : xMark(w))(trRun(m))).replace(/Art\.(\d)/g, 'Art. $1');

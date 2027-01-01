@@ -11,7 +11,7 @@ VIEWS['#/reviews'] = async (page, arg) => {
   const [cycles, revs, em] = await Promise.all([db.get('review_cycles', { company_id: 'eq.' + S.cid, order: 'period_end.desc' }), db.get('reviews', { company_id: 'eq.' + S.cid }), employeesMap().catch(() => ({}))]);
   const cyc = {}; cycles.forEach(c => cyc[c.id] = c);
   const mine = revs.filter(r => r.employee_id === S.emp && r.status === 'approved');
-  const team = revs.filter(r => S.emp && r.reviewer_id === S.emp && r.employee_id !== S.emp && cyc[r.cycle_id] && cyc[r.cycle_id].status === 'open');
+  const team = revs.filter(r => S.emp && r.reviewer_id === S.emp && r.employee_id !== S.emp && cyc[r.cycle_id] && cyc[r.cycle_id].status === 'open' && !(r.status !== 'approved' && em[r.employee_id] && !onJob(em[r.employee_id])));   // nobody is asked to review somebody who has left
   const nm = id => esc(uT((em[id] || {}).full_name) || '—');
   // #17 performance indicators and a ratings chart, shown to HR and the owner
   let perfCard = '';
