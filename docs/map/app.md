@@ -524,7 +524,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **deptwork.js**: dwkBadge, dwkBar, dwkBindFiles, dwkDay, dwkDep, dwkDue, dwkEdited, dwkFig, dwkFiles, dwkForm, dwkGoal, dwkGone, dwkHead, dwkInbox, dwkKpi, dwkList, dwkMarkForm, dwkMarked, dwkMyBind, dwkMyLog, dwkMyTask, dwkNm, dwkNote, dwkNum, dwkPct, dwkPerson, dwkProgress, dwkSel, dwkTask, dwkTasksOpt, dwkTxt
 - **deptworkpure.js**: DWP
 - **deptworkw.js**: workHome, workNav, workNotifs
-- **docgen.js**: breakLines, dgHead, dgKpis, dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, lfFileNote, msgTemplate, pdfBlob, pdfBreaks, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
+- **docgen.js**: breakLines, dgHead, dgKpis, dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, lfFileNote, msgTemplate, pdfBlob, pdfBreaks, pdfCss, pdfFont, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docpure.js**: DOCP
 - **docs.js**: activeEmps, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readFile3, readFile5, readSheetFile, salaryFileDialog, saveWithFiles, updateEmployeesDialog, yesNo
 - **dopure.js**: DOP

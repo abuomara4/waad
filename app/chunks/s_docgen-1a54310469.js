@@ -1,4 +1,13 @@
 void 's';
+async function pdfFont() {   
+if (pdfFont.done) return; pdfFont.done = true;
+try {
+const css = await (await fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap', { signal: AbortSignal.timeout(6000) })).text(), out = [];
+await Promise.all([...css.matchAll(/\/\*\s*(arabic|latin)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].map(async ([, , f]) => { const u = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/.exec(f); if (!u) return;
+const b = await (await fetch(u[1], { signal: AbortSignal.timeout(6000) })).blob(), d = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); out.push(f.replace(u[1], d)); }));
+PDF_CSS = out.join('\n') + '\n' + pdfCss();
+} catch (e) { pdfFont.done = false; }
+}
 function pdfBreaks(doc, H) {
 const M = 45, top0 = doc.getBoundingClientRect().top, full = H - 2 * M, D = doc.ownerDocument, done = new Set(), yOf = e => e.getBoundingClientRect().top - top0, hOf = e => e.getBoundingClientRect().height;
 const el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
@@ -56,6 +65,7 @@ out.push({ w: c.width, h: c.height, data: Uint8Array.from(atob(b64), ch => ch.ch
 return out;
 }
 async function pdfBlob(nodes, title) {
+if (typeof ADMIN_SITE !== 'undefined') await pdfFont();
 const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
 return PP.pdfFromJpegs(all, title);
 }

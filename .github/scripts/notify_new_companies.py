@@ -513,6 +513,10 @@ def team_site_requests():
         print('website: told the team about %d request(s)' % len(rows))
 
 # ---------- 0408: quotations the Waad team sent from the admin site: a PDF with its number and last day ----------
+def quote_contact():
+    c = json.loads(psql("select coalesce((select value from public.site_content where key = 'contact'), '{}'::jsonb)") or '{}'); p = str(c.get('phone') or '')
+    st = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'config', 'site.json'), encoding='utf-8')); p = p if re.match(r'^9665\d{8}$', p) else str(st.get('contact_phone') or '')
+    return {'phone': '+966 %s %s %s' % (p[3:5], p[5:8], p[8:]) if re.match(r'^9665\d{8}$', p) else '', 'email': c.get('email') or st.get('contact_email') or ''}
 def quote_pdf(q):
     """0416: drawn by app/src/quote_doc.js, the very file the admin site previews it with: what the owner saw is what the customer gets."""
     if not pdf_ready(): return None
@@ -520,9 +524,9 @@ def quote_pdf(q):
     try:
         js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'src', 'quote_doc.js'), encoding='utf-8').read()
         with sync_playwright() as p:
-            b = p.chromium.launch(); pg = b.new_page(); pg.route('**/*', lambda r: r.abort())
-            pg.set_content('<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:14mm 15mm}body{margin:0}</style><body></body>')
-            pg.evaluate('([js, q]) => { document.body.innerHTML = (0, eval)(js + "\\nquoteDoc")(q); return Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 0); }', [js, dict(q, logo=_logo())])
+            b = p.chromium.launch(); pg = b.new_page(); pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('https://fonts.googleapis.com/', 'https://fonts.gstatic.com/')) else r.abort())
+            pg.set_content('<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:12mm}body{margin:0}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><body></body>', timeout=20000)
+            pg.evaluate('([js, q]) => { document.body.innerHTML = (0, eval)(js + "\\nquoteDoc")(q); return Promise.all([...document.images].map(i => i.decode().catch(() => 0)).concat(Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 6000))]))).then(() => 0); }', [js, dict(q, logo=_logo(), contact=quote_contact())])
             d = pg.pdf(format='A4', print_background=True, prefer_css_page_size=True); b.close(); return d
     except Exception as e:
         print('::warning::quotation PDF not made:', type(e).__name__); return None

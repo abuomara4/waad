@@ -142,7 +142,7 @@ g.putImageData(px, 0, 0); const d = c.toDataURL('image/png'); if (d.length > 400
 } finally { URL.revokeObjectURL(url); }
 }
 async function quoteShare(no) {
-const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en';
+const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L, contact: await wdContact() }), en = q.lang === 'en';
 const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
 return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), file: (en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no, msg, phone: q.to_phone });
 }
@@ -216,7 +216,6 @@ modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم �
       <p class="muted small">${esc(tr('مع الرقم الضريبي تصبح كل فاتورة فاتورة ضريبية: المبلغ المدفوع شامل الضريبة، وعليها رمز QR. بدونه تصدر فاتورة عادية بلا ضريبة. كل دفعة تُسجَّل تأخذ رقما متسلسلا W-السنة-الرقم، ويراها مالك المنشأة في إعداداته.'))}</p>`,
 { onOk: async f => { await db.rpc('platform_invoice_settings_set', { p: f }); toast(tr('تم الحفظ')); } });
 }
-const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '+966 55 400 3226', email: c.email || 'waad.erp@gmail.com' }; };
 async function wdForm(kind, x = {}) {   
 const [of, iv, ct] = await Promise.all([db.rpc('platform_offer_get'), db.rpc('platform_invoice_settings'), wdContact()]), sg = of.sign || {}, has = !!(sg.sign_img || sg.stamp_img), sup = !!(S.pme && S.pme.super), v0 = x.data || {}, money_ = kind === 'receipt' || kind === 'payment', i2 = iv || {};
 const T = (n, l, ex = '') => field(l, inp(n, v0[n] || '', 'maxlength="200" ' + ex)), lock = x.payment ? 'readonly' : '';

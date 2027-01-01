@@ -67,6 +67,15 @@ function docxBlob(node, title) {
    pages are written into one PDF file. Where the browser refuses to draw a page (some Safari versions), the print window opens. ----- */
 const PDF_W = 794, PDF_H = 1123;   // A4 at 96 dpi
 let PDF_CSS = null;
+async function pdfFont() {   // the font the page already uses, from the same place; without it the device's own font is used
+  if (pdfFont.done) return; pdfFont.done = true;
+  try {
+    const css = await (await fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap', { signal: AbortSignal.timeout(6000) })).text(), out = [];
+    await Promise.all([...css.matchAll(/\/\*\s*(arabic|latin)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].map(async ([, , f]) => { const u = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/.exec(f); if (!u) return;
+      const b = await (await fetch(u[1], { signal: AbortSignal.timeout(6000) })).blob(), d = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); out.push(f.replace(u[1], d)); }));
+    PDF_CSS = out.join('\n') + '\n' + pdfCss();
+  } catch (e) { pdfFont.done = false; }
+}
 const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
 // a row, a chart or a line never lies across two pages of the PDF: what would be cut starts the next page, a table with its header again
 function pdfBreaks(doc, H) {
@@ -128,6 +137,7 @@ async function pdfPages(node) {
 }
 // several documents → one PDF (each starts on a new page)
 async function pdfBlob(nodes, title) {
+  if (typeof ADMIN_SITE !== 'undefined') await pdfFont();
   const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
   return PP.pdfFromJpegs(all, title);
 }

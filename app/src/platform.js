@@ -1159,14 +1159,14 @@ async function signImg(file) {
 }
 // 0416: the ready quotation: a written letter; the company, the plan, the price and the text are edited beside the sheet itself
 async function quoteForm(x) {   // x: { request | company, name, company_name, email, phone, employees, lang }
-  const [pl, of] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get')]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
+  const [pl, of, ct] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get'), wdContact()]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
   const area = (n, l, r) => field(l, `<textarea name="${n}" rows="${r}" maxlength="3000"></textarea>`, 'wide');
   const d = modal(tr('عرض سعر') + (x.company_name ? ': ' + uN(x.company_name) : ''), `<div class="qed"><div>
     <div class="fg">${field('اسم المنشأة', inp('company_name', uN(x.company_name || ''), 'maxlength="200" required'), 'wide')}
       ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, +p.price > 0 ? planLabel(p) : uN(p.name) + ' · ' + tr('بعرض سعر'), '')).join('')}</select>`)}
       ${field('عدد الموظفين', inp('employees', x.employees || '', 'type="number" min="1" max="100000" required'))}
-      ${field('الدفع', `<select name="bill">${opt('y', tr('مرة واحدة للسنة (10 أشهر)'), 'y')}${opt('m', tr('قسط شهري من الاشتراك السنوي'), 'y')}</select>`)}
-      ${sup ? field('سعر السنة (ريال)', inp('year', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
+      ${field('الدفع', `<select name="bill">${opt('b', tr('اعرض الطريقتين والعميل يختار'), 'b')}${opt('y', tr('سنوي دفعة واحدة: 12 شهرا بقيمة 10'), 'b')}${opt('m', tr('12 قسطا شهريا بدون الخصم'), 'b')}</select>`)}
+      ${sup ? field('السعر الشهري (ريال)', inp('month', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
       ${field('ينتهي العرض في', `<input type="date" name="expires" value="${dayAgo(-30)}" min="${dayAgo(-1)}" max="${dayAgo(-180)}">`)}
       ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}
       ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr"'))}${field('جوال العميل (واتساب)', inp('phone', x.phone || '', 'type="tel" dir="ltr" maxlength="20"'))}</div>
@@ -1182,22 +1182,22 @@ async function quoteForm(x) {   // x: { request | company, name, company_name, e
     <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'أرسله بالإيميل', onOk: async () => {
       const no = await send('mail'); toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
   const el = k => d.querySelector(`[name=${k}]`), v = k => { const e = el(k); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, TX = ['intro', 'items', 'terms', 'closing'], mods = () => (plans.find(p => p.id === v('plan')) || {}).modules || [];
-  const body = () => Object.fromEntries(TX.map(k => [k, v(k)]));
+  const body = () => Object.assign(Object.fromEntries(TX.map(k => [k, v(k)])), v('bill') === 'b' ? { both: true } : {}), bill = () => v('bill') === 'm' ? 'm' : 'y';
   // the wording follows the plan and the language until it is edited by hand
   const words = () => { const t = Object.assign(quoteText(v('lang'), mods()), (of.txt || {})[v('lang')] || {}); TX.forEach(k => { if (!own[k]) el(k).value = t[k]; }); };
-  const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: v('bill'), year: v('year') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
+  const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: bill(), month: v('month') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
   const keepName = () => sup && (v('sign_name') !== (sg.name || '') || v('sign_title') !== (sg.title || '')) ? db.rpc('platform_offer_set', { p: { name: v('sign_name'), title: v('sign_title') } }).then(() => { sg.name = v('sign_name'); sg.title = v('sign_title'); }) : null;
   const send = async via => { await keepName(); return db.rpc('platform_quote_send', { p: arg(via) }); };
   const draw = () => { const sh = d.querySelector('#qsh'); if (!sh) return; if (!q) { sh.innerHTML = ''; return; }
-    sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: v('bill'), year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
+    sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: bill(), month: q.month, contact: ct, year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
   const show = async () => { const box = d.querySelector('#qtp'), n = ++seq; if (!box) return;
     if (!v('plan') || !+v('employees')) { q = null; box.textContent = tr('اكتب عدد الموظفين ليظهر العرض'); return draw(); }
-    try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0, p_year: +v('year') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
+    try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: bill(), p_discount: +v('discount') || 0, p_month: +v('month') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
     draw(); };
   TX.forEach(k => { el(k).oninput = () => { own[k] = true; draw(); }; });
   ['company_name', 'name', 'expires', 'sign_name', 'sign_title', 'signed'].forEach(k => { if (el(k)) el(k).addEventListener('input', draw); });
-  ['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'year', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
-  if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+  ['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'month', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
+  if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; delete b.both; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   const rm = d.querySelector('#qsx'), signUi = () => { if (rm) rm.hidden = !signed(); };
   [['#qsg', 'sign_img'], ['#qst', 'stamp_img']].forEach(([id, k]) => { const f = d.querySelector(id); if (f) f.onchange = async () => { if (!f.files[0]) return; try { const img = await signImg(f.files[0]); await db.rpc('platform_offer_set', { p: { [k]: img } }); sg[k] = img; el('signed').checked = true; signUi(); draw(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } }; });
   if (rm) rm.onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_offer_set', { p: { sign_img: '', stamp_img: '' } }); sg.sign_img = sg.stamp_img = null; el('signed').checked = false; signUi(); draw(); } catch (e) { toast(e.message); } });
@@ -1207,7 +1207,7 @@ async function quoteForm(x) {   // x: { request | company, name, company_name, e
 }
 // the finished sheet: shared as a file from the phone, or saved and attached to the chat by hand (a WhatsApp link cannot carry a file)
 async function quoteShare(no) {
-  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en';
+  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L, contact: await wdContact() }), en = q.lang === 'en';
   const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
   return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), file: (en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no, msg, phone: q.to_phone });
 }
@@ -1417,7 +1417,7 @@ async function invSettings() { const v = await db.rpc('platform_invoice_settings
       { onOk: async f => { await db.rpc('platform_invoice_settings_set', { p: f }); toast(tr('تم الحفظ')); } });
 }
 const WD_K = { receipt: 'سند قبض', payment: 'سند صرف', thanks: 'شهادة شكر وتقدير', agreement: 'غلاف اتفاقية' };
-const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '__WAAD_PHONE_INTL__', email: c.email || '__WAAD_EMAIL__' }; };
+const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '__WAAD_PHONE_INTL__', email: c.email || '__WAAD_EMAIL__', site: '__WAAD_SITE_HOSTPATH__' }; };
 async function wdForm(kind, x = {}) {   // x: { party, amount, payment, data } from a recorded payment
   const [of, iv, ct] = await Promise.all([db.rpc('platform_offer_get'), db.rpc('platform_invoice_settings'), wdContact()]), sg = of.sign || {}, has = !!(sg.sign_img || sg.stamp_img), sup = !!(S.pme && S.pme.super), v0 = x.data || {}, money_ = kind === 'receipt' || kind === 'payment', i2 = iv || {};
   const T = (n, l, ex = '') => field(l, inp(n, v0[n] || '', 'maxlength="200" ' + ex)), lock = x.payment ? 'readonly' : '';

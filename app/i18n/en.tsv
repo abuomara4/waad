@@ -5281,6 +5281,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اعتُمدت وإخلاء الطرف غير مكتمل	Approved while the clearance was not complete
 اعرض الخطة للاعتماد أولا	Submit the plan for approval first
 اعرض الرمز على الحارس عند البوابة	Show the code to the guard at the gate
+اعرض الطريقتين والعميل يختار	Show both ways and let the customer choose
 اعرض المحضر على الأعضاء أولا	Circulate the minutes to the members first
 اعرض لي كل الصفحات دائما	Always show me every page
 اعرضه بخصم أو أوقف شراءه حتى يتحرك	offer it at a discount or stop buying it until it moves
@@ -5532,6 +5533,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اكتب السبب المشروع للغياب	Enter the legitimate reason for the absence
 اكتب السبب كما سيقرؤه	Write the reason as the owner will read it
 اكتب السعر	Enter the price
+اكتب السعر الشهري المتفق عليه	Enter the agreed monthly price
+اكتب السعر المتفق عليه	Enter the agreed price
 اكتب العمل المطلوب فحصه	Enter the work to be inspected
 اكتب العنوان العام قبل النشر	Write the public title before publishing
 اكتب العنوان واختر فترة لا تزيد على	Enter the title and choose a period of no more than
@@ -20509,6 +20512,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 سنوات متتالية راجعها قبل ذلك	Years in a row the office audited before that
 سنوات وأجر شهر بعدها	years and a month's pay after that
 سنوي	Annual
+سنوي دفعة واحدة	Yearly, one payment
 سنويا	Yearly
 سنوية	annual
 سهم منحة لكل عشرة	one bonus share for every ten
@@ -20947,6 +20951,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شهرا التي قبله	months before it
 شهرا بأرقام موجبة	months with positive numbers
 شهرا بداية للتعديل حسب سياسة منشأتك	months is a starting point to edit by your company's policy
+شهرا بقيمة	months for the price of
 شهرا خسارة	months shows a loss of
 شهرا قادما	months ahead
 شهرا من تاريخ الإصدار	months from the date of issue
@@ -24142,6 +24147,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قسط قرض مستحق قريبا	Loan instalment due soon
 قسط قريب	Instalment due soon
 قسط متأخر	Overdue instalment
+قسطا شهريا بدون الخصم	monthly instalments without the discount
 قسم	Department
 قسم الأمر قسم الموظف صاحب طلب الشراء	The order's department is the department of the employee who made the purchase request
 قسم المالية غير مشمول في باقة منشأتك	The finance section is not in your company's plan

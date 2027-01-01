@@ -476,6 +476,8 @@ admin = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', admin, flags=re
 admin = admin.replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — لوحة الإدارة</title>')
 # the admin site keeps its own look setting, light by default (the system stays dark by default)
 admin = admin.replace("localStorage.getItem('waad.theme')", "localStorage.getItem('waad.atheme')").replace("t==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}", "t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}").replace('<meta name="theme-color" content="#131b29">', '<meta name="theme-color" content="#f5f7fb">')
+# 0418: the admin site puts the brand font inside the PDF files it makes (docgen.js pdfFont)
+assert admin.count("connect-src 'self' ") == 1; admin = admin.replace("connect-src 'self' ", "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com ", 1)
 assert "waad.atheme" in admin and "dataset.theme='light'" in admin
 assert 'serviceWorker.register' not in admin and 'ADMIN_SITE' in admin and 'content="إدارة وعد"' in admin
 open(os.path.join(D, 'waad-admin.html'), 'w', encoding='utf-8').write(csp_lock(admin, 'admin'))

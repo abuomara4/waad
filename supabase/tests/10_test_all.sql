@@ -31485,6 +31485,14 @@ select public.platform_doc_save(jsonb_build_object('kind', 'receipt', 'party', '
 select t.ok(:'r417b' like '%-0002' and (select count(*) = 2 from jsonb_array_elements(public.platform_docs_list()) x where x->>'payment' = :'pay417') and public.platform_doc_get(:'r417')->>'void' = 'خطأ في الاسم', 'papers (0417): a cancelled one stays with its number, and another takes its place');
 reset role;
 -- ===== 0417 END =====
+-- ===== 0418 START: the agreed price by the month =====
+set role authenticated;
+select t.ok((select (a->>'month')::numeric = 1299 and (a->>'year')::numeric = 12990 and (b->>'year')::numeric = 15588 from public.platform_quote_price(:'pm407', 30, 'y', 0, null, 1299) a, public.platform_quote_price(:'pm407', 30, 'm', 0, null, 1299) b), 'quotation (0418): a month agreed on is ten months once, twelve by instalments');
+select public.platform_quote_send(jsonb_build_object('company_name', 'شركة 418', 'plan', :'pm407', 'employees', 30, 'bill', 'y', 'month', 1299, 'discount', 90, 'reason', 'اتفاق', 'via', 'share', 'body', jsonb_build_object('both', true))) as q418 \gset
+select t.ok((select (d->>'total')::numeric = 12900 and (d->>'month')::numeric = 1299 and d->'body'->>'both' = 'true' from public.platform_quote_doc(:'q418') d), 'quotation (0418): sent with it, both ways of paying and the discount');
+reset role; select set_config('request.jwt.claim.sub', md5('mem407')::uuid::text, false) \g /dev/null
+set role authenticated; select t.err(format('select public.platform_quote_price(%L, 30, ''y'', 0, null, 500)', :'pm407'), '42501|السعر الخاص', 'quotation (0418): still the owner''s alone'); reset role;
+-- ===== 0418 END =====
 
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null

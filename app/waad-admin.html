@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="5e0ec3359f45">
+<meta name="waad-build" content="cc717e0c154e">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Scoll3QnLozXB6ASqcwK2Fy1JgYvvQlkU8fAxyBwnsE=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-pJnD6bHDO4sEqopL1kgFXfGFVLdqevN6FPl9CIg+zQ0=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -928,7 +928,7 @@ label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-a01212cd74.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-e35d8d02ae.js"};
 
 
 
@@ -2233,6 +2233,7 @@ printWith(waadInvoiceNode(v, { phone: /^9665\d{8}$/.test(ct.phone || '') ? '+966
 
 
 function waadInvoiceNode(v, ct) {
+const site = 'abuomara4.github.io/waad/site';   
 const s = v.seller || {}, b = v.buyer || {}, m = x => money(+x), two = (a, e) => `${esc(tr(a))}${LANG === 'en' ? '' : `<div dir="ltr">${e}</div>`}`, num = x => `<span class="num">${esc(x)}</span>`;
 const t = v.credit ? tr('إشعار دائن') : !v.tax ? tr('فاتورة') : b.vat ? tr('فاتورة ضريبية') : tr('فاتورة ضريبية مبسطة');   
 const te = v.credit ? 'Credit Note' : !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice', co = s.name && s.name !== 'وعد' ? uN(s.name) : tr('شركة وعد لتقنية المعلومات');
@@ -2246,7 +2247,7 @@ n.innerHTML = `${v.sample ? `<div class="wi-smp" aria-hidden="true"><span>${esc(
       <tbody><tr><td>${esc(tr(v.credit ? 'مبلغ مردود من اشتراك نظام وعد' : 'اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(uN(v.plan)) : ''}${v.period_from && !v.credit ? `<div class="small"><span class="num">${esc(v.period_from)}</span> ← <span class="num">${esc(v.period_to)}</span></div>` : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td>${v.tax ? `<td class="num">${m(v.net)}</td><td class="num">${m(v.vat)}</td>` : ''}<td class="num">${m(v.total)}</td></tr></tbody></table>
     <div class="wi-sum">${v.tax ? `<div><span>${esc(tr('الإجمالي قبل الضريبة'))}</span><b class="num">${m(v.net)}</b></div><div><span>${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></span><b class="num">${m(v.vat)}</b></div>` : ''}<div class="wi-tot"><span>${esc(tr('الإجمالي'))}</span><b class="num">${m(v.total)}</b></div></div>
     <div class="small" style="margin-top:12px">${v.contract_on ? `${esc(tr('تاريخ التعاقد'))}: ${num(v.contract_on)} · ` : ''}${esc(tr('طريقة الدفع'))}: ${esc(tr({ transfer: 'تحويل بنكي', card: 'بطاقة', cash: 'نقدا', other: 'أخرى' }[v.method] || 'أخرى'))}${v.ref && !v.credit ? ` <span class="num">${esc(v.ref)}</span>` : ''} · ${esc(tr('حالة الدفع'))}: ${esc(tr(v.credit ? 'رُدّ المبلغ' : 'مدفوعة'))}${v.note ? '<br>' + esc(uN(v.note)) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
-    <div class="wi-foot"><div><span dir="ltr" class="num">${esc((ct && ct.phone) || '+966 55 400 3226')}</span> | <span dir="ltr">${esc((ct && ct.email) || 'waad.erp@gmail.com')}</span> | <span dir="ltr">abuomara4.github.io/waad/site</span></div>${s.address || v.sample ? `<div>${esc(co)} · ${s.address ? esc(uN(s.address)) : esc(tr('عنوان الشركة يظهر هنا'))}</div>` : ''}<div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
+    <div class="wi-foot"><div><span dir="ltr" class="num">${esc((ct && ct.phone) || '+966 55 400 3226')}</span> | <span dir="ltr">${esc((ct && ct.email) || 'waad.erp@gmail.com')}</span> | <span dir="ltr">${site}</span></div>${s.address || v.sample ? `<div>${esc(co)} · ${s.address ? esc(uN(s.address)) : esc(tr('عنوان الشركة يظهر هنا'))}</div>` : ''}<div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
 return n;
 }
 
@@ -4630,6 +4631,15 @@ return zipStore([
 
 const PDF_W = 794, PDF_H = 1123;   
 let PDF_CSS = null;
+async function pdfFont() {   
+if (pdfFont.done) return; pdfFont.done = true;
+try {
+const css = await (await fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap', { signal: AbortSignal.timeout(6000) })).text(), out = [];
+await Promise.all([...css.matchAll(/\/\*\s*(arabic|latin)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].map(async ([, , f]) => { const u = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/.exec(f); if (!u) return;
+const b = await (await fetch(u[1], { signal: AbortSignal.timeout(6000) })).blob(), d = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); out.push(f.replace(u[1], d)); }));
+PDF_CSS = out.join('\n') + '\n' + pdfCss();
+} catch (e) { pdfFont.done = false; }
+}
 const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
 
 function pdfBreaks(doc, H) {
@@ -4691,6 +4701,7 @@ return out;
 }
 
 async function pdfBlob(nodes, title) {
+if (typeof ADMIN_SITE !== 'undefined') await pdfFont();
 const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
 return PP.pdfFromJpegs(all, title);
 }
@@ -4811,33 +4822,45 @@ items: (mods || []).filter(m => QUOTE_MODS[m]).map(m => QUOTE_MODS[m][en ? 1 : 0
 terms: en ? 'The subscription is yearly. It starts once the contract is signed and the payment has arrived.\nPrices are in Saudi riyals.\nThis quotation is valid until the date shown above.' : 'الاشتراك سنوي، ويبدأ بعد توقيع العقد ووصول الدفعة.\nالأسعار بالريال السعودي.\nيسري هذا العرض حتى التاريخ المذكور أعلاه.',
 closing: en ? 'We are glad to answer any question, and look forward to working with you.' : 'يسعدنا الرد على أي استفسار، ونتطلع إلى العمل معكم.' };
 }
-const QUOTE_CSS = `.qdoc{font:14px/1.85 "Noto Sans Arabic","IBM Plex Sans Arabic","Noto Naskh Arabic",system-ui,Arial,sans-serif;color:#142039;background:#fff;text-align:start}
-.qdoc *{box-sizing:border-box}.qdoc p{margin:0 0 10px;color:inherit}.qdoc .qh{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #1B6CC9;padding-bottom:12px;margin-bottom:16px}
-.qdoc .qh img{height:54px;width:auto}.qdoc .qt{font-size:25px;font-weight:700;line-height:1.4}.qdoc .qm{color:#5a6478;font-size:12.5px}.qdoc .qs{font-size:15.5px;font-weight:700;color:#1B6CC9;margin:16px 0 6px}
-.qdoc table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}.qdoc td{border:0;border-bottom:1px solid #dfe4ec;padding:7px 4px;background:none;color:inherit;text-align:start}.qdoc td:last-child{text-align:end;font-weight:600}
-.qdoc .qz td{font-size:17px;border:0;color:#1B6CC9;font-weight:700}.qdoc ul{margin:0;padding-inline-start:20px}.qdoc li{margin:0 0 3px}
-.qdoc .qg{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:20px;break-inside:avoid}.qdoc .qg>div{flex:0 1 230px;min-width:0;text-align:center}.qdoc .qg img{max-height:110px;max-width:100%;width:auto;object-fit:contain}
-.qdoc .qf{border-top:1px solid #dfe4ec;margin-top:18px;padding-top:8px;text-align:center}`;
+const QUOTE_CSS = `.qdoc{font:13.5px/1.6 "IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#142039;background:#fff;text-align:start;min-height:1022px;display:flex;flex-direction:column}
+.qdoc *{box-sizing:border-box}.qdoc p{margin:0 0 6px;color:inherit}.qdoc bdi{font-variant-numeric:tabular-nums}.qdoc .qh{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:10px;border-bottom:1px solid #C9B27B;box-shadow:0 3px 0 #fff,0 4px 0 #C9B27B;margin-bottom:14px}
+.qdoc .qh img{height:54px;width:auto}.qdoc .qt{font-size:29px;font-weight:700;line-height:1.25}.qdoc .qt small{display:block;font-size:13px;font-weight:600;letter-spacing:2px;color:#a5823c}.qdoc .qm{color:#5a6478;font-size:12px}
+.qdoc .qi{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:11px}.qdoc .qi>div{background:#f5f6f9;border-radius:8px;padding:8px 14px;border-inline-start:3px solid #C9B27B}.qdoc .qi dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:0}.qdoc .qi dt{color:#5a6478}.qdoc .qi dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.qdoc .qs{font-size:15px;font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:10px}.qdoc .qs:after{content:"";flex:1;height:1px;background:#dfe3ec}.qdoc .ql{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;margin:0;padding:0;list-style:none}.qdoc .ql li{position:relative;padding-inline-start:20px}.qdoc .ql li:before{content:"✓";position:absolute;inset-inline-start:0;color:#a5823c;font-weight:700}
+.qdoc .qp{display:grid;grid-template-columns:1fr 1fr;gap:12px}.qdoc .qp.one{grid-template-columns:1fr}.qdoc .qc{border:1px solid #cfd5e1;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid}.qdoc .qc.on{border:2px solid #142039}.qdoc .qk{background:#142039;color:#fff;padding:8px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}.qdoc .qc:not(.on) .qk{background:#eef0f5;color:#142039}
+.qdoc .qk i{font-style:normal;background:#C9B27B;color:#142039;border-radius:20px;padding:1px 11px;font-size:12px;white-space:nowrap}.qdoc .qw{padding:8px 14px 0;color:#39445c;font-size:12.5px;min-height:0}.qdoc .qr{display:flex;justify-content:space-between;gap:10px;padding:4px 14px;border-bottom:1px solid #eceff4}.qdoc .qr b{white-space:nowrap}.qdoc .qr.g,.qdoc .qr.g b{color:#1d7a46}
+.qdoc .qz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;margin-top:auto;background:#f7f2e4;font-weight:700;font-size:16px}.qdoc .qz small{display:block;font-weight:400;font-size:11.5px;color:#5a6478}
+.qdoc ol{margin:0;padding-inline-start:20px}.qdoc ol li{margin:0 0 2px}.qdoc .qg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px;break-inside:avoid}.qdoc .qg>div{border:1px solid #dfe3ec;border-radius:8px;padding:8px 14px 10px;min-height:112px}.qdoc .qg h4{margin:0 0 4px;font-size:13px;color:#a5823c}.qdoc .qg .im{display:flex;align-items:center;justify-content:space-around;gap:8px}.qdoc .qg img{max-height:84px;max-width:46%;object-fit:contain}
+.qdoc .qx{display:flex;gap:8px;align-items:flex-end;margin-top:5px}.qdoc .qx:after{content:"";flex:1;border-bottom:1px solid #a9b1c2;height:16px}.qdoc .qf{background:#142039;color:#fff;border-top:3px solid #C9B27B;margin-top:auto;padding:9px 14px;text-align:center;font-size:12.5px}.qdoc .qf div{color:#dfd3b4;font-size:11.5px}.qdoc .qv{height:12px;flex:none}`;
 function quoteDoc(q) {
-const en = q.lang === 'en', t = (a, e) => en ? e : a, x = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), ltr = s => `<bdi dir="ltr">${x(s)}</bdi>`;
-const mn = v => ltr((Math.round(+v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: +v % 1 ? 2 : 0, maximumFractionDigits: 2 })) + ' ' + t('ريال', 'SAR');
-const b = q.body || {}, se = q.seller || {}, sg = q.sign || {}, rate = +q.rate || 0, tot = +q.total, fill = s => String(s || '').replace(/\{(المنشأة|company)\}/g, q.company_name || ''), img = s => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
-const paras = s => fill(s).split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p>${x(l)}</p>`).join(''), list = s => { const l = fill(s).split('\n').map(i => i.replace(/^[-•]\s*/, '').trim()).filter(Boolean); return l.length ? `<ul>${l.map(i => `<li>${x(i)}</li>`).join('')}</ul>` : ''; };
-const d = quoteText(q.lang, []), intro = b.intro == null ? d.intro : b.intro, terms = b.terms == null ? d.terms : b.terms, closing = b.closing == null ? d.closing : b.closing;
-const rows = [[t('الباقة', 'Plan'), x(q.plan_name)], [t('عدد الموظفين', 'Employees'), ltr(q.employees)], [t('طريقة الدفع', 'Payment'), x(q.bill === 'y' ? t('مرة واحدة للسنة', 'Once for the year') : t('12 قسطا شهريا لاشتراك سنوي', '12 monthly instalments of a yearly subscription'))], [t('سعر السنة', 'Price for the year'), mn(q.year)]];
-if (+q.discount > 0) rows.push([t('الخصم', 'Discount'), mn(q.discount)]);
-if (q.bill !== 'y') rows.push([t('القسط الشهري', 'Monthly instalment'), mn(tot / 12)]);
-if (rate > 0) { const net = Math.round(tot / (1 + rate / 100) * 100) / 100; rows.push([t('قبل الضريبة', 'Before VAT'), mn(net)], [t('ضريبة القيمة المضافة', 'VAT') + ' ' + ltr(rate + '%'), mn(tot - net)]); }
-const ids = [se.address ? x(se.address) : '', se.cr ? t('السجل التجاري', 'CR') + ' ' + ltr(se.cr) : '', se.vat ? t('الرقم الضريبي', 'VAT no.') + ' ' + ltr(se.vat) : ''].filter(Boolean).join(' · ');
-const s1 = img(sg.sign_img), s2 = img(sg.stamp_img), li = list(b.items), lt = list(terms);
+const en = q.lang === 'en', t = (a, e) => en ? e : a, x = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), ltr = s => `<bdi dir="ltr">${x(s)}</bdi>`, r2 = v => Math.round(v * 100) / 100;
+const mn = (v, neg) => ltr((neg ? '-' : '') + r2(+v).toLocaleString('en-US', { minimumFractionDigits: r2(+v) % 1 ? 2 : 0, maximumFractionDigits: 2 })) + ' ' + t('ريال', 'SAR');
+const b = q.body || {}, se = q.seller || {}, sg = q.sign || {}, ct = q.contact || {}, rate = +q.rate || 0, fill = s => String(s || '').replace(/\{(المنشأة|company)\}/g, q.company_name || ''), img = s => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? `<\u0069mg src="${s}" alt="">` : '';
+const lines = s => fill(s).split('\n').map(l => l.replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean), paras = s => lines(s).map(l => `<p>${x(l)}</p>`).join('');
+const d = quoteText(q.lang, []), intro = b.intro == null ? d.intro : b.intro, terms = b.terms == null ? d.terms : b.terms, closing = b.closing == null ? d.closing : b.closing, li = lines(b.items), lt = lines(terms);
+
+const mo = +q.month, off = +q.discount || 0, std = q.bill === 'y' ? Math.abs(+q.year - mo * 10) < 0.06 : Math.abs(+q.year - mo * 12) < 0.13, both = !!b.both && std, row = (a, v, c) => `<div class="qr${c ? ' ' + c : ''}"><span>${a}</span><b>${v}</b></div>`;
+const vat = tot => { if (!(rate > 0)) return ''; const net = r2(tot / (1 + rate / 100)); return row(t('منها ضريبة القيمة المضافة', 'Of which VAT') + ' ' + ltr(rate + '%'), mn(tot - net)); };
+const sp = off > 0 ? row(t('خصم خاص', 'Special discount'), mn(off, 1), 'g') : '', year = (on, tot) => `<div class="qc${on ? ' on' : ''}"><div class="qk"><span>${t('سنوي: دفعة واحدة', 'Yearly: one payment')}</span><i>${t('توفير قيمة شهرين', 'Save two months')}</i></div>
+<div class="qw">${t('اشتراك 12 شهرا كاملة، تدفعون عنها قيمة 10 أشهر فقط.', 'A full 12 months of service for the price of 10.')}</div>${row(t('السعر الشهري', 'Monthly price'), mn(mo))}${row(t('قيمة 12 شهرا', 'Value of 12 months'), mn(mo * 12))}${row(t('خصم الدفع مرة واحدة (شهران)', 'One-payment discount (two months)'), mn(mo * 2, 1), 'g')}${sp}${vat(tot)}
+<div class="qz"><span>${t('المطلوب دفعه عن السنة', 'To pay for the year')}</span><span>${mn(tot)}</span></div></div>`;
+const month = (on, tot) => `<div class="qc${on ? ' on' : ''}"><div class="qk"><span>${t('شهري: 12 قسطا', 'Monthly: 12 instalments')}</span></div>
+<div class="qw">${t('اشتراك سنوي يُدفع على أقساط شهرية متساوية، بدون خصم الدفع مرة واحدة.', 'A yearly subscription in equal monthly instalments, without the one-payment discount.')}</div>${off > 0 ? row(t('السعر الشهري', 'Monthly price'), mn(mo)) + row(t('قيمة 12 شهرا', 'Value of 12 months'), mn(mo * 12)) + sp + row(t('القسط الشهري بعد الخصم', 'Monthly instalment after the discount'), mn(tot / 12)) : row(t('القسط الشهري', 'Monthly instalment'), mn(tot / 12))}${row(t('عدد الأقساط', 'Instalments'), ltr(12))}${vat(tot)}
+<div class="qz"><span>${t('إجمالي السنة', 'Total for the year')}</span><span>${mn(tot)}</span></div></div>`;
+const plain = `<div class="qc on"><div class="qk"><span>${q.bill === 'y' ? t('سنوي: دفعة واحدة', 'Yearly: one payment') : t('شهري: 12 قسطا', 'Monthly: 12 instalments')}</span></div>${row(t('سعر السنة', 'Price for the year'), mn(q.year))}${q.bill === 'y' ? '' : row(t('القسط الشهري', 'Monthly instalment'), mn(+q.total / 12))}${sp}${vat(+q.total)}<div class="qz"><span>${t('إجمالي السنة', 'Total for the year')}</span><span>${mn(q.total)}</span></div></div>`;
+const pay = both ? year(true, mo * 10 - off) + month(false, mo * 12 - off) : !std ? plain : q.bill === 'y' ? year(true, +q.total) : month(true, +q.total);
+const ids = [se.address ? x(se.address) : '', se.cr ? t('السجل التجاري', 'CR') + ' ' + ltr(se.cr) : '', se.vat ? t('الرقم الضريبي', 'VAT no.') + ' ' + ltr(se.vat) : ''].filter(Boolean).join(' · '), nm = se.name && se.name !== 'وعد' ? se.name : t('شركة وعد لتقنية المعلومات', 'Waad Information Technology Company');
+const sec = (a, e) => `<div class="qs">${t(a, e)}</div>`, blank = (a, e) => `<div class="qx">${t(a, e)}</div>`;
 return `<div class="qdoc" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}" data-nt><style>${QUOTE_CSS}</style>
-<div class="qh"><div><div class="qt">${t('عرض سعر', 'Quotation')}</div><div class="qm">${t('رقم', 'No.')} ${ltr(q.no || '—')} · ${t('التاريخ', 'Date')} ${ltr(q.today)} · ${t('ساري حتى', 'Valid until')} ${ltr(q.expires_on)}</div></div>${q.logo ? `<\u0069mg src="${x(q.logo)}" alt="">` : ''}</div>
-<p><b>${t('السادة', 'To')}: ${x(q.company_name)}</b>${q.to_name ? `<br>${t('عناية', 'Attention')}: ${x(q.to_name)}` : ''}</p>${paras(intro)}
-${li ? `<div class="qs">${t('ما يشمله العرض', 'What is included')}</div>${li}` : ''}<div class="qs">${t('السعر', 'Price')}</div>
-<table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="qz"><td>${t('الإجمالي للسنة', 'Total for the year')}</td><td>${mn(tot)}</td></tr></tbody></table>
-${lt ? `<div class="qs">${t('الشروط', 'Terms')}</div>${lt}` : ''}<div style="height:10px"></div>${paras(closing)}
-${s1 || s2 || sg.name ? `<div class="qg"><div>${sg.name ? `<b>${x(sg.name)}</b><br>` : ''}${sg.title ? `<span class="qm">${x(sg.title)}</span><br>` : ''}${s1 ? `<\u0069mg src="${s1}" alt="">` : ''}</div><div>${s2 ? `<\u0069mg src="${s2}" alt="">` : ''}</div></div>` : ''}
-<div class="qf qm">${x(se.name || t('وعد', 'Waad'))}${ids ? ' · ' + ids : ''}</div></div>`;
+<div class="qh">${q.logo ? `<\u0069mg src="${x(q.logo)}" alt="">` : '<span></span>'}<div class="qt" style="text-align:end">${t('عرض سعر', 'Quotation')}${en ? '' : '<small dir="ltr">QUOTATION</small>'}</div></div>
+<div class="qi"><div><dl><dt>${t('السادة', 'To')}</dt><dd>${x(q.company_name)}</dd>${q.to_name ? `<dt>${t('عناية', 'Attention')}</dt><dd>${x(q.to_name)}</dd>` : ''}<dt>${t('الباقة', 'Plan')}</dt><dd>${x(q.plan_name)}</dd><dt>${t('عدد الموظفين', 'Employees')}</dt><dd>${ltr(q.employees)}</dd></dl></div>
+<div><dl><dt>${t('رقم العرض', 'Quotation no.')}</dt><dd>${ltr(q.no || '—')}</dd><dt>${t('التاريخ', 'Date')}</dt><dd>${ltr(q.today)}</dd><dt>${t('ساري حتى', 'Valid until')}</dt><dd>${ltr(q.expires_on)}</dd><dt>${t('مدة الاشتراك', 'Term')}</dt><dd>${t('سنة (12 شهرا)', 'One year (12 months)')}</dd></dl></div></div>
+${paras(intro)}${li.length ? sec('ما يشمله العرض', 'What is included') + `<ul class="ql">${li.map(i => `<li>${x(i)}</li>`).join('')}</ul>` : ''}
+${both ? sec('السعر: اختاروا طريقة الدفع المناسبة', 'Price: choose how to pay') : sec('السعر وطريقة الدفع', 'Price and payment')}<div class="qp${both ? '' : ' one'}">${pay}</div>
+${lt.length ? sec('الشروط', 'Terms') + `<ol>${lt.map(i => `<li>${x(i)}</li>`).join('')}</ol>` : ''}<div style="height:5px"></div>${paras(closing)}
+<div class="qg"><div><h4>${t('عن', 'For')} ${x(nm)}</h4>${sg.name ? `<b>${x(sg.name)}</b>` : ''}${sg.title ? ` <span class="qm">${x(sg.title)}</span>` : ''}<div class="im">${img(sg.sign_img)}${img(sg.stamp_img)}</div>${sg.sign_img || sg.stamp_img ? '' : blank('التوقيع والختم', 'Signature and stamp')}</div>
+<div><h4>${t('موافقة العميل', 'Customer approval')}</h4>${both ? `<div>${t('طريقة الدفع', 'Payment')}: ☐ ${t('سنوي', 'Yearly')} &nbsp; ☐ ${t('شهري', 'Monthly')}</div>` : ''}${blank('الاسم والصفة', 'Name and title')}${blank('التوقيع والختم', 'Signature and stamp')}${blank('التاريخ', 'Date')}</div></div><div class="qv"></div>
+<div class="qf">${[ct.phone && ltr(ct.phone), ct.email && ltr(ct.email), ct.site && ltr(ct.site)].filter(Boolean).join(' &nbsp;|&nbsp; ') || x(nm)}${ids || ct.phone ? `<div>${x(nm)}${ids ? ' · ' + ids : ''}</div>` : ''}</div></div>`;
 }
 
  
@@ -4892,18 +4915,18 @@ if (typeof module !== 'undefined') module.exports = AW;
 
 const WD_NAME = ['شركة وعد لتقنية المعلومات', 'Waad Information Technology Company'];   
 const wdSeller = s => { const n = (s && s.name) || '', own = n && n !== 'وعد'; return { ar: own ? n : WD_NAME[0], en: own ? '' : WD_NAME[1], cr: (s && s.cr) || '', vat: (s && s.vat) || '', address: (s && s.address) || '' }; };
-const WD_FONT = 'font-family:WaadSAR,"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,Arial,sans-serif';
+const WD_FONT = 'font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
 const WD_CSS = `.wd{${WD_FONT};color:#142039;background:#fff;font-size:14px;line-height:1.6;position:relative}.wd *{box-sizing:border-box}.wd p{margin:0;color:inherit}.wd bdi{font-variant-numeric:tabular-nums}
 .wd .vh{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.wd .vb{display:flex;align-items:center;gap:12px}.wd .vb img{height:58px;width:auto;display:block}.wd .vb b{font-size:13.5px;max-width:190px;line-height:1.5}
 .wd .vn{display:grid;grid-template-columns:auto 128px auto;gap:5px 8px;font-size:13px;align-items:end}.wd .vn b{border-bottom:1px solid #142039;text-align:center;direction:ltr}
 .wd .vt{text-align:center;font-size:21px;font-weight:700;margin:12px 0 14px}.wd .vt span{display:inline-block;border-bottom:3px solid #C9B27B;padding:0 8px 4px}.wd .vt i{color:#C9B27B;font-style:normal;font-weight:400;padding:0 8px}
-.wd .va{display:inline-flex;border:2px solid #C9B27B;border-radius:10px;overflow:hidden;background:#142039;color:#fff;font-weight:600}.wd .va>span{padding:8px 14px}.wd .va>b{background:#fff;color:#142039;padding:8px 18px;min-width:150px;text-align:center;font-size:17px}
+.wd .va{display:inline-flex;border:2px solid #C9B27B;border-radius:10px;overflow:hidden;background:#142039;color:#fff;font-weight:600}.wd .va>span{padding:5px 14px}.wd .va>b{background:#fff;color:#142039;padding:5px 18px;min-width:150px;text-align:center;font-size:17px}
 .wd .vl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:end;margin-top:11px}.wd .vl>b{border-bottom:1px solid #8b93a5;min-height:24px;text-align:center;font-weight:600;padding:0 4px;overflow-wrap:anywhere}.wd .vl>span:last-child{direction:ltr}
 .wd .vm{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-top:15px;border:1px solid #C9B27B;border-radius:8px;padding:9px 14px}.wd .ck{display:inline-flex;align-items:center;gap:7px}.wd .ck i{width:16px;height:16px;border:1.5px solid #a8905a;border-radius:3px;display:inline-block;text-align:center;line-height:13px;font-style:normal;font-weight:700;font-size:13px}
 .wd .vs{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:16px;min-height:84px}.wd .vs>div{flex:0 1 215px;text-align:center}.wd .vs .ln{border-top:1px solid #142039;padding-top:4px;font-size:13px}.wd .vs img{max-height:74px;max-width:100%;display:block;margin:0 auto}
 .wd .bar{background:#142039;color:#fff;text-align:center;padding:8px 14px;font-size:12.5px;border-top:3px solid #C9B27B;margin-top:12px}.wd .bar div{color:#dfd3b4;font-size:11.5px}
 .wd .void{position:absolute;top:38%;left:0;right:0;text-align:center;font-size:84px;font-weight:800;color:rgba(185,28,28,.2);transform:rotate(-16deg)}
-.wd.v{width:704px;border:1px solid #dfe4ec;padding:20px 24px 0}.wd.v .bar{margin-inline:-24px}
+.wd.v{width:704px;height:502px;display:flex;flex-direction:column;border:1px solid #cfd5e1;padding:18px 24px 0}.wd.v>*{flex-shrink:0}.wd.v .vb img{height:50px}.wd.v .vt{margin:4px 0 9px}.wd.v .va{align-self:flex-start}.wd.v .vl{margin-top:7px}.wd.v .vm{margin-top:11px;gap:5px 20px;padding:7px 14px}.wd.v .vs{margin-top:auto;min-height:70px;padding-top:6px}.wd.v .vs img{max-height:62px}.wd .cp{float:left;color:#dfd3b4;font-size:11px}.wd2 .cut{border-top:1.5px dashed #a9b1c2;margin:13px 0}.wd.v .bar{margin-inline:-24px}
 .wd.c{text-align:center}.wd.c .in{position:absolute;display:flex;flex-direction:column;align-items:center}.wd.c .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wd .gold{color:#a5823c}.wd .dot{border-bottom:1.5px dotted #7b8398;min-height:32px;width:100%;font-size:20px;font-weight:700;padding:0 8px 2px;overflow-wrap:anywhere}
 .wd .ag{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;width:100%;text-align:start;font-size:13px}.wd .ag h4{margin:0 0 4px;font-size:14px;color:#a5823c}.wd .ag p{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:end;margin-top:9px}.wd .ag p b{border-bottom:1px solid #8b93a5;min-height:22px;padding:0 4px;overflow-wrap:anywhere}
@@ -4932,12 +4955,13 @@ const reach = [c.phone ? ltr(c.phone) : '', c.email ? ltr(c.email) : ''].filter(
 const bar = `<div class="bar">${reach}${ids ? `<div>${ids}</div>` : ''}</div>`, lg = `<\u0069mg src="${x(logo)}" alt="">`;
 if (d.kind === 'receipt' || d.kind === 'payment') {
 const rc = d.kind === 'receipt', am = +d.amount || 0, ln = (a, t, e) => `<div class="vl"><span>${a}</span><b>${t}</b><span>${e}</span></div>`, ck = (k, a, e) => `<span class="ck"><i>${v.method === k ? '✓' : ''}</i>${a} / ${e}</span>`;
-return start('v') + void_ + `<div class="vh"><div class="vb">${lg}<b>${x(co.ar)}</b></div><div class="vn"><span>الرقم</span><b>${x(d.no || '')}</b><span><bdi dir="ltr">No.</bdi></span><span>التاريخ</span><b>${x(d.on || '')}</b><span>Date</span></div></div>
+const sheet = cp => start('v') + void_ + `<div class="vh"><div class="vb">${lg}<b>${x(co.ar)}</b></div><div class="vn"><span>الرقم</span><b>${x(d.no || '')}</b><span><bdi dir="ltr">No.</bdi></span><span>التاريخ</span><b>${x(d.on || '')}</b><span>Date</span></div></div>
 <div class="vt"><span>${rc ? 'سند قبض' : 'سند صرف'}<i>|</i>${rc ? 'Receipt Voucher' : 'Payment Voucher'}</span></div>
 <div class="va"><span>المبلغ / Amount</span><b>${am ? ltr(am.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' <small>ريال SAR</small>' : '&nbsp;'}</b></div>
 ${ln(rc ? 'استلمنا من' : 'صُرف إلى', x(d.party), rc ? 'Received from' : 'Paid to')}${ln('مبلغا وقدره', am ? x(AW.arMoney(am)) : '', 'The sum of')}${ln('وذلك مقابل', x(v.being || ''), 'Being')}
 <div class="vm"><b>طريقة الدفع / Method</b>${ck('cash', 'نقدا', 'Cash')}${ck('transfer', 'تحويل', 'Transfer')}${ck('check', 'شيك', 'Cheque')}${ck('card', 'بطاقة', 'Card')}${v.ref ? `<span>الرقم / <bdi dir="ltr">No.</bdi> <b>${ltr(v.ref)}</b></span>` : ''}${v.bank ? `<span>البنك / Bank <b>${x(v.bank)}</b></span>` : ''}</div>
-<div class="vs"><div>${img(sg.sign_img)}<div class="ln">${sg.name ? x(sg.name) + '<br>' : ''}${rc ? 'المحاسب / Accountant' : 'المدير / Manager'}</div></div><div>${img(sg.stamp_img)}</div><div><div class="ln">المستلم / Receiver</div></div></div>${bar}</div>`;
+<div class="vs"><div>${img(sg.sign_img)}<div class="ln">${sg.name ? x(sg.name) + '<br>' : ''}${rc ? 'المحاسب / Accountant' : 'المدير / Manager'}</div></div><div>${img(sg.stamp_img)}</div><div><div class="ln">المستلم / Receiver</div></div></div>${bar.replace('</div>', ` <span class="cp">${cp}</span></div>`)}</div>`;
+return d.no ? `<div class="wd2" style="width:704px">${sheet(rc ? 'نسخة العميل / Customer copy' : 'نسخة المستلم / Receiver copy')}<div class="cut"></div>${sheet('نسخة الشركة / Company copy')}</div>` : sheet('');
 }
 if (d.kind === 'thanks') return start('c', 'width:1033px;height:700px') + wdFrame(1033, 700) + void_ + `<div class="in" style="inset:58px 92px 54px">
 <\u0069mg src="${x(logo)}" alt="" style="height:80px;width:auto"><b style="font-size:20px;margin-top:3px">${x(co.ar)}</b>${co.en ? `<span dir="ltr" style="font-size:14px">${x(co.en)}</span>` : ''}
@@ -6103,14 +6127,14 @@ g.putImageData(px, 0, 0); const d = c.toDataURL('image/png'); if (d.length > 400
 }
 
 async function quoteForm(x) {   
-const [pl, of] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get')]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
+const [pl, of, ct] = await Promise.all([db.rpc('platform_plans_list'), db.rpc('platform_offer_get'), wdContact()]), plans = pl.filter(p => p.active && !p.legacy), sup = !!(S.pme && S.pme.super), sg = of.sign || {}, signed = () => !!(sg.sign_img || sg.stamp_img); let q = null, seq = 0, own = {};
 const area = (n, l, r) => field(l, `<textarea name="${n}" rows="${r}" maxlength="3000"></textarea>`, 'wide');
 const d = modal(tr('عرض سعر') + (x.company_name ? ': ' + uN(x.company_name) : ''), `<div class="qed"><div>
     <div class="fg">${field('اسم المنشأة', inp('company_name', uN(x.company_name || ''), 'maxlength="200" required'), 'wide')}
       ${field('الباقة', `<select name="plan" required>${plans.map(p => opt(p.id, +p.price > 0 ? planLabel(p) : uN(p.name) + ' · ' + tr('بعرض سعر'), '')).join('')}</select>`)}
       ${field('عدد الموظفين', inp('employees', x.employees || '', 'type="number" min="1" max="100000" required'))}
-      ${field('الدفع', `<select name="bill">${opt('y', tr('مرة واحدة للسنة (10 أشهر)'), 'y')}${opt('m', tr('قسط شهري من الاشتراك السنوي'), 'y')}</select>`)}
-      ${sup ? field('سعر السنة (ريال)', inp('year', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
+      ${field('الدفع', `<select name="bill">${opt('b', tr('اعرض الطريقتين والعميل يختار'), 'b')}${opt('y', tr('سنوي دفعة واحدة: 12 شهرا بقيمة 10'), 'b')}${opt('m', tr('12 قسطا شهريا بدون الخصم'), 'b')}</select>`)}
+      ${sup ? field('السعر الشهري (ريال)', inp('month', '', 'type="number" min="1" step="0.01"') + `<div class="small muted">${esc(tr('اتركه فارغا لسعر الباقة، أو اكتب السعر المتفق عليه'))}</div>`) + field('الخصم من إجمالي السنة (ريال)', inp('discount', '', 'type="number" min="0" step="0.01"')) + field('سبب الخصم', inp('reason', '', 'maxlength="300"') + `<div class="small muted">${esc(tr('لا يظهر في العرض'))}</div>`) : ''}
       ${field('ينتهي العرض في', `<input type="date" name="expires" value="${dayAgo(-30)}" min="${dayAgo(-1)}" max="${dayAgo(-180)}">`)}
       ${field('لغة العرض', `<select name="lang">${opt('ar', 'العربية', x.lang || 'ar')}${opt('en', 'English', x.lang && x.lang !== 'ar' ? 'en' : 'ar')}</select>`)}
       ${field('اسم المستلم', inp('name', x.name || '', 'maxlength="120"'))}${field('بريد العميل', inp('email', x.email || '', 'type="email" dir="ltr"'))}${field('جوال العميل (واتساب)', inp('phone', x.phone || '', 'type="tel" dir="ltr" maxlength="20"'))}</div>
@@ -6126,22 +6150,22 @@ const d = modal(tr('عرض سعر') + (x.company_name ? ': ' + uN(x.company_name
     <div class="qpv" aria-live="polite"><div class="small muted" id="qtp"></div><div id="qsh"></div></div></div>`, { wide: true, ok: 'أرسله بالإيميل', onOk: async () => {
 const no = await send('mail'); toast(tr('عرض السعر في طريقه إلى العميل') + ' ' + no); platformView(); } });
 const el = k => d.querySelector(`[name=${k}]`), v = k => { const e = el(k); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, TX = ['intro', 'items', 'terms', 'closing'], mods = () => (plans.find(p => p.id === v('plan')) || {}).modules || [];
-const body = () => Object.fromEntries(TX.map(k => [k, v(k)]));
+const body = () => Object.assign(Object.fromEntries(TX.map(k => [k, v(k)])), v('bill') === 'b' ? { both: true } : {}), bill = () => v('bill') === 'm' ? 'm' : 'y';
 
 const words = () => { const t = Object.assign(quoteText(v('lang'), mods()), (of.txt || {})[v('lang')] || {}); TX.forEach(k => { if (!own[k]) el(k).value = t[k]; }); };
-const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: v('bill'), year: v('year') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
+const arg = via => ({ via, request: x.request || null, company: x.company || null, company_name: v('company_name'), plan: v('plan'), employees: v('employees'), bill: bill(), month: v('month') || null, discount: v('discount') || 0, reason: v('reason') || null, expires: v('expires'), name: v('name'), email: v('email'), phone: v('phone') ? telTo(v('phone')) : null, lang: v('lang'), body: body(), signed: !!v('signed') });
 const keepName = () => sup && (v('sign_name') !== (sg.name || '') || v('sign_title') !== (sg.title || '')) ? db.rpc('platform_offer_set', { p: { name: v('sign_name'), title: v('sign_title') } }).then(() => { sg.name = v('sign_name'); sg.title = v('sign_title'); }) : null;
 const send = async via => { await keepName(); return db.rpc('platform_quote_send', { p: arg(via) }); };
 const draw = () => { const sh = d.querySelector('#qsh'); if (!sh) return; if (!q) { sh.innerHTML = ''; return; }
-sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: v('bill'), year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
+sh.innerHTML = quoteDoc({ lang: v('lang'), logo: LOGO_L, no: '', today: today(), expires_on: v('expires'), company_name: v('company_name') || '…', to_name: v('name'), plan_name: q.plan, employees: v('employees'), bill: bill(), month: q.month, contact: ct, year: q.year, discount: q.discount, total: q.total, rate: q.rate, seller: q.seller, body: body(), sign: v('signed') ? { sign_img: sg.sign_img, stamp_img: sg.stamp_img, name: v('sign_name'), title: v('sign_title') } : null }); };
 const show = async () => { const box = d.querySelector('#qtp'), n = ++seq; if (!box) return;
 if (!v('plan') || !+v('employees')) { q = null; box.textContent = tr('اكتب عدد الموظفين ليظهر العرض'); return draw(); }
-try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: v('bill'), p_discount: +v('discount') || 0, p_year: +v('year') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
+try { const r = await db.rpc('platform_quote_price', { p_plan: v('plan'), p_employees: +v('employees'), p_bill: bill(), p_discount: +v('discount') || 0, p_month: +v('month') || null }); if (n !== seq) return; q = r; box.textContent = tr('هذا ما يصل إلى العميل'); } catch (e) { if (n !== seq) return; q = null; box.textContent = tr(e.message); }
 draw(); };
 TX.forEach(k => { el(k).oninput = () => { own[k] = true; draw(); }; });
 ['company_name', 'name', 'expires', 'sign_name', 'sign_title', 'signed'].forEach(k => { if (el(k)) el(k).addEventListener('input', draw); });
-['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'year', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
-if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+['plan', 'lang'].forEach(k => el(k).addEventListener('change', words)); ['plan', 'employees', 'bill', 'month', 'discount', 'lang'].forEach(k => { if (el(k)) el(k).addEventListener('input', show); });
+if (d.querySelector('#qdef')) d.querySelector('#qdef').onclick = ev => busy(ev.target, async () => { const b = body(); delete b.items; delete b.both; try { await db.rpc('platform_offer_set', { p: { txt: { [v('lang')]: b } } }); of.txt = Object.assign({}, of.txt, { [v('lang')]: b }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
 const rm = d.querySelector('#qsx'), signUi = () => { if (rm) rm.hidden = !signed(); };
 [['#qsg', 'sign_img'], ['#qst', 'stamp_img']].forEach(([id, k]) => { const f = d.querySelector(id); if (f) f.onchange = async () => { if (!f.files[0]) return; try { const img = await signImg(f.files[0]); await db.rpc('platform_offer_set', { p: { [k]: img } }); sg[k] = img; el('signed').checked = true; signUi(); draw(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } }; });
 if (rm) rm.onclick = ev => busy(ev.target, async () => { try { await db.rpc('platform_offer_set', { p: { sign_img: '', stamp_img: '' } }); sg.sign_img = sg.stamp_img = null; el('signed').checked = false; signUi(); draw(); } catch (e) { toast(e.message); } });
@@ -6151,7 +6175,7 @@ words(); signUi(); show();
 }
 
 async function quoteShare(no) {
-const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en';
+const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L, contact: await wdContact() }), en = q.lang === 'en';
 const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
 return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), file: (en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no, msg, phone: q.to_phone });
 }
@@ -6358,7 +6382,7 @@ modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم �
 { onOk: async f => { await db.rpc('platform_invoice_settings_set', { p: f }); toast(tr('تم الحفظ')); } });
 }
 const WD_K = { receipt: 'سند قبض', payment: 'سند صرف', thanks: 'شهادة شكر وتقدير', agreement: 'غلاف اتفاقية' };
-const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '+966 55 400 3226', email: c.email || 'waad.erp@gmail.com' }; };
+const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '+966 55 400 3226', email: c.email || 'waad.erp@gmail.com', site: 'abuomara4.github.io/waad/site' }; };
 async function wdForm(kind, x = {}) {   
 const [of, iv, ct] = await Promise.all([db.rpc('platform_offer_get'), db.rpc('platform_invoice_settings'), wdContact()]), sg = of.sign || {}, has = !!(sg.sign_img || sg.stamp_img), sup = !!(S.pme && S.pme.super), v0 = x.data || {}, money_ = kind === 'receipt' || kind === 'payment', i2 = iv || {};
 const T = (n, l, ex = '') => field(l, inp(n, v0[n] || '', 'maxlength="200" ' + ex)), lock = x.payment ? 'readonly' : '';
