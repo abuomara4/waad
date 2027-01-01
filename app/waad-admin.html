@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="9fb34d61733c">
+<meta name="waad-build" content="f9198657d28c">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-sSVLyOp01qutXokTONyf9Lkfl/cRy9ADfJr+VKnMcoc=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-k79XrhfscxsxuLot65SamFQcxJ8uHFJBldYeMHxALuY=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -3418,7 +3418,7 @@ async function drawBell(open) {
 if (!$('#bell')) return;
 if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   
 
-if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
+if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(true); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
 
 let late; const mine = bellP || (bellP = loadNotifs());
 try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
@@ -3427,11 +3427,11 @@ finally { clearTimeout(late); if (bellP === mine) bellP = null; }
 if (NAVC.redraw) { NAVC.redraw = 0; if ($('#nav')) drawNav(); }   
 bellShow();
 }
-function bellShow() {
+function bellShow(old) {   
 const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
 for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
 const p = $('#bpanel'); if (!p) return;
-p.innerHTML = `<div class="bh" data-ready><b>التنبيهات</b></div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(saT(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
+p.innerHTML = `<div class="bh"${old ? ' aria-busy="true"' : ' data-ready'}><b>التنبيهات</b>${old ? ` <span class="muted small">${esc(tr('جار التحميل…'))}</span>` : ''}</div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(saT(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
 $$('a', p).forEach(a => a.onclick = () => { p.hidden = true; });
 }
 

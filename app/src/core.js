@@ -2059,7 +2059,7 @@ async function drawBell(open) {
   if (!$('#bell')) return;
   if (S.view) { NOTIFS = []; for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) c.hidden = true; if ($('#bpanel')) $('#bpanel').innerHTML = `<div class="bh" data-ready><b>${esc(tr('التنبيهات'))}</b></div><div class="muted small" style="padding:12px">${esc(tr('تنبيهات هذه المنشأة لأهلها، وتنبيهاتك في منشأتك.'))}</div>`; return; }   // 0384
   // 0410: what was loaded last is shown while the new list is on its way, and a list that does not come says so
-  if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
+  if (open && $('#bpanel')) { if (BELL_AT && BELL_CO === S.cid) bellShow(true); else $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جار التحميل…</div>'; }
   // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
   let late; const mine = bellP || (bellP = loadNotifs());
   try { NOTIFS = await Promise.race([mine, new Promise((_, no) => { late = setTimeout(() => no(new Error('late')), 25000); })]); BELL_AT = Date.now(); BELL_CO = S.cid; }
@@ -2068,11 +2068,11 @@ async function drawBell(open) {
   if (NAVC.redraw) { NAVC.redraw = 0; if ($('#nav')) drawNav(); }   // a count that adds or removes a menu link (NAVC.onb)
   bellShow();
 }
-function bellShow() {
+function bellShow(old) {   // old: the last list, until the new one comes
   const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
   for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
   const p = $('#bpanel'); if (!p) return;
-  p.innerHTML = `<div class="bh" data-ready><b>التنبيهات</b></div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(saT(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
+  p.innerHTML = `<div class="bh"${old ? ' aria-busy="true"' : ' data-ready'}><b>التنبيهات</b>${old ? ` <span class="muted small">${esc(tr('جار التحميل…'))}</span>` : ''}</div>${NOTIFS.length ? NOTIFS.map(x => `<a href="${x.h}" class="bi${x.hot ? ' hot' : ''}${isNew(x) ? ' new' : ''}">${x.ok === true ? '<span class="ok">✓</span> ' : x.ok === false ? '<span class="bad">✕</span> ' : ''}${esc(x.t)}${x.n ? ` <b>${esc(x.n)}</b>` : ''}${x.tail ? ' ' + esc(x.tail) : ''}${x.at ? ` <span class="muted small num">${esc(saT(x.at).slice(0, 10))}</span>` : ''}</a>`).join('') : '<div class="muted small" style="padding:12px">لا توجد تنبيهات</div>'}`;
   $$('a', p).forEach(a => a.onclick = () => { p.hidden = true; });
 }
 // tables wider than the screen: a shadow on the hidden side and a one-line hint (mostly phones)
