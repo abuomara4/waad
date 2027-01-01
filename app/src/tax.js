@@ -19,7 +19,7 @@ const TAX_TABS = [['vat', 'إقرار القيمة المضافة', () => can('v
   ['rt', 'التصرفات العقارية', () => can('vat') || can('je')], ['ex', 'الضريبة الانتقائية', () => can('vat')], ['cs', 'الفوترة الإلكترونية', () => can('sales') || can('vat')],
   ['grp', 'المجموعة الضريبية', () => !!S.group && has('owner')], ['set', 'الإعدادات', () => has('owner', 'admin', 'finance')]];
 // the zakat path's steps (tax.js zk and fingaps.js #/books show it)
-const zkSteps = cur => `<nav class="seg" aria-label="${esc(tr('خطوات الزكاة'))}" style="margin-bottom:12px;flex-wrap:wrap">${[['est', '١. التقدير', '#/tax?t=zk&s=est'], ['book', '٢. فروق الدفتر الزكوي', '#/books?b=zakat'], ['ret', '٣. الجداول والإقرار والترحيل', '#/tax?t=zk']]
+const zkSteps = cur => `<nav class="seg" aria-label="${esc(tr('خطوات الزكاة'))}" style="margin-bottom:12px;flex-wrap:wrap">${[['est', '1. التقدير', '#/tax?t=zk&s=est'], ['book', '2. فروق الدفتر الزكوي', '#/books?b=zakat'], ['ret', '3. الجداول والإقرار والترحيل', '#/tax?t=zk']]
   .map(([k, t, h]) => `<a href="${h}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="step"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
 const taxNum = v => n0(v) ? money(v) : '<span class="muted">—</span>';
 // the last ended VAT period (quarterly by default, monthly by the company's setting 0211)

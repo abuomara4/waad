@@ -87,7 +87,7 @@ function anModel(d, lt) {
         { t: 'أكبر الموردين', h: x.suppliers.map(c => ({ label: anNm(c), v: c.total, href: '#/purchases?' + q({ party: c.id }) })), f: 'money' }],
       tables: [{ t: 'أصناف تحت حد الطلب', cols: [['الرمز'], ['الصنف'], ['الكمية', 'num'], ['حد الطلب', 'num']], rows: x.low_stock.map(i => [i.code, anNm(i), i.qty, i.reorder]) },
         { t: 'أصناف راكدة (بلا مبيعات في الفترة)', cols: [['الرمز'], ['الصنف'], ['الكمية', 'num'], ['القيمة', 'money']], rows: x.slow.map(i => [i.code, anNm(i), i.qty, i.value]) }] }); }
-  if (d.hr) { const x = d.hr, p = x.payroll || {}, rs = Object.entries(x.leavers_by_reason || {}), lv = Object.entries(x.leave_days || {});
+  if (d.hr) { const x = d.hr, p = x.payroll || {}, rs = Object.entries(Object.entries(x.leavers_by_reason || {}).reduce((a, [k, v]) => { const g = EOS_REASONS[k] ? k : 'other'; a[g] = (a[g] || 0) + n0(v); return a; }, {})), lv = Object.entries(x.leave_days || {});
     // 0304: Nitaqat's weighted ratio (wage and category weights, as on the Nitaqat screen), not a raw count of Saudis
     const notes = [['نسبة نطاقات (الموزونة)', x.nit_pct, 'pct', TG('saudi') == null ? null : n0(x.nit_pct) >= TG('saudi'), TG('saudi')], ['معدل الدوران في الفترة', x.turnover, 'pct', x.turnover <= TG('turnover'), TG('turnover')]];
     if (x.headcount && p.gross) notes.push(['متوسط تكلفة الموظف في الفترة', (n0(p.gross) + n0(p.employer_gosi)) / x.headcount, 'money', null]);

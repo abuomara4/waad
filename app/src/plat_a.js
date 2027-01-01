@@ -141,7 +141,7 @@ VIEWS['#/secaudit'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card"><h2>${esc(tr('ملف للنظام الأمني لدى المنشأة'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('التغييرات والاطلاع والتصدير والدخول في ملف واحد بصيغة يقرؤها نظام مراقبة الأمن (SIEM): JSON Lines أو CEF أو CSV. 92 يوما في الملف الواحد.'))}</p>
       <div class="row" style="gap:8px;align-items:end;flex-wrap:wrap">${field('من', saDate('f', m30))}${field('إلى', saDate('t', td))}${field('الصيغة', `<select id="sfmt">${opt('jsonl', 'JSON Lines')}${opt('cef', 'CEF')}${opt('csv', 'CSV')}</select>`)}<button type="button" class="btn pri" id="sdl">${esc(tr('تنزيل'))}</button></div></div>
       <div class="card"><h2>${esc(tr('سحب آلي من نظامكم'))}</h2><p class="small">${esc(tr('أنشئ مفتاح ربط بصلاحية «سجلات الأمن (audit)» من إعدادات المنشأة ← الربط البرمجي، ثم يطلب نظامكم كل بضع دقائق:'))}</p>
-      <pre dir="ltr" class="small" style="white-space:pre-wrap;background:var(--bg2,#f4f4f5);padding:10px;border-radius:8px">POST ${esc(CFG.url)}/rest/v1/rpc/api_audit
+      <pre dir="ltr" class="small" style="white-space:pre-wrap;background:var(--line);color:var(--ink);padding:10px;border-radius:8px">POST ${esc(CFG.url)}/rest/v1/rpc/api_audit
 apikey: &lt;anon key&gt;
 {"p_key": "waad_…", "p_since": "2026-12-01T00:00:00Z", "p_limit": 1000}</pre>
       <p class="muted small">${esc(tr('يعيد حتى 1000 حدث بعد الوقت المعطى، وأحدث وقت في الرد هو بداية الطلب التالي. ألف طلب في الساعة لكل مفتاح، ويمكن تقييد المفتاح بعناوين IP.'))}</p></div>`;

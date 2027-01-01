@@ -34,6 +34,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
   const subjN = { employee: 'موظف', customer: 'عميل', supplier: 'مورد', party: 'عميل أو مورد', none: 'عام' };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('النماذج'))} · ${esc(fT(...FORM_DEPTS[cur]))}</h1><div class="muted">${esc(tr('نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل'))}</div></div>
       ${formCanWrite() ? `<button class="btn pri" id="fnew">${esc(tr('نموذج جديد'))}</button>` : ''}</div>
+    ${qd && qd !== cur ? `<div class="note small">${esc(tr('نماذج القسم المطلوب لموظفيه، وهذه نماذج أقسامك.'))}</div>` : ''}
     <div class="ptabs pfil">${depts.map(d => `<a href="#" data-fd="${d}" data-nt${d === cur ? ' aria-current="page"' : ''}>${esc(fT(...FORM_DEPTS[d]))}</a>`).join('')}</div>
     ${pdplLive ? `<div class="note small">${esc(tr('سجل معالجة البيانات الشخصية وطلبات أصحاب البيانات تُدار في سجلاتها الفعلية'))}: <a href="#/grc?t=pdpl">${esc(tr('حماية البيانات الشخصية'))}</a></div>` : ''}
     <div class="fgrid">${list.map((t, i) => `<button type="button" class="card fcard" data-fi="${i}"><b data-nt>${esc(fT(t.title_ar, t.title_en))}</b>

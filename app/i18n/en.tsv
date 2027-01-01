@@ -8454,6 +8454,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الرصيد المستحق	Amount owed
 الرصيد المطابق	Cleared balance
 الرصيد الموجب	A positive balance
+الرصيد الموجب مدين والسالب دائن	A positive balance is a debit and a negative one a credit
 الرصيد اليوم والرصيد المتوقع في	Today's balance and the expected balance on
 الرصيد بالريال	Balance in riyals
 الرصيد بالساعات	Balance (hours)
@@ -14401,6 +14402,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تدخل العامل دون وجه حق في أي عمل ليس في اختصاصه أو لم يعهد به إليه	Interfering without right in work outside one's duties or not assigned to one
 تدخل المحضر	go into the minutes
 تدخل في أجر المكافأة	Included in the award wage
+تدخل في المجموع ولا تظهر في الجدولين	in the total but not in the two tables
 تدخل في مكافأة نهاية الخدمة وفي بلوغ خمس سنوات للإجازة	Counts for the end-of-service award and for reaching five years for leave
 تدخل من الموقع بحساب قوقل أو مايكروسوفت	Do you sign in on the website with Google or Microsoft
 تدخلها من اتفاقيتك مع الصندوق	you enter it from your agreement with the fund
@@ -22375,6 +22377,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عمليات الجرد	Counts
 عمليات حرجة	Critical processes
 عمليات سابقة	Previous runs
+عمليات لمستخدمين لم يعودوا في المنشأة أو سجلها النظام تلقائيا	Actions of users no longer in the company or recorded by the system itself
 عمليات نقل خارج المملكة	Transfers outside the Kingdom
 عملية	Process
 عملية حرجة	Critical process
@@ -31395,6 +31398,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نماذج الحوكمة والامتثال	Governance and compliance forms
 نماذج الطلبات وفرق التنفيذ	Request forms and service teams
 نماذج الفحص	Inspection templates
+نماذج القسم المطلوب لموظفيه	The forms of the department asked for are for its own staff
 نماذج جاهزة تتعبّى من بيانات الموظف أو العميل أو المورد	Ready-made forms filled from the employee, customer or supplier record
 نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد	Ready-made forms that fill in automatically from the employee, customer or supplier record
 نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل	Ready-made forms that fill in automatically from the employee, customer or supplier record, printed on your letterhead with a serial number
@@ -33895,6 +33899,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وهذا ترتيبها	and this is their order
 وهذا حكم محاسبك	and that is your accountant's judgement
 وهذه الشاشة تحتاج رؤية كاملة	and this screen needs full view
+وهذه نماذج أقسامك	and these are the forms of your departments
 وهكذا	and so on
 وهل حسّنت تعديلات المخطِّط التوقع المحسوب	and whether the planner's adjustments improved the calculated forecast
 وهل كان الخروج مؤسفا للمنشأة	and whether the exit was a regrettable loss for the company

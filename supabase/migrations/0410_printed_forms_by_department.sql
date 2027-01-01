@@ -24,6 +24,9 @@ language sql stable security definer set search_path = public as $$
      when 'sales' then public.forms_can(m.company_id) and (public.dept_can(m.company_id, 'sales') or public.dept_can(m.company_id, 'mkt'))
      when 'stock' then public.forms_can(m.company_id) and (public.dept_can(m.company_id, 'stock') or public.dept_can(m.company_id, 'items') or public.dept_can(m.company_id, 'stockadj'))
      else public.forms_can(m.company_id) and public.dept_can(m.company_id, d.dept) end, false)
+  union all   -- whoever was given a view of a company (0384) reads the departments of his view; HR's forms hold disciplinary records, which a view never shows
+  select v.company_id, d.dept from public.view_rows() v cross join (values ('finance','je'),('sales','sales'),('purch','purch'),('stock','stock'),('proj','proj')) d(dept, perm)
+   where public.view_perm(v.scopes, d.perm) and public.view_mark('s', v.company_id)
 $$;
 revoke all on function public.form_dept_rows() from public, anon;
 grant execute on function public.form_dept_rows() to authenticated;
