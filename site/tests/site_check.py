@@ -333,6 +333,42 @@ with sync_playwright() as pw:
         g.fill('#rq [name=name]', 'سعد التجربة'); g.click('#rq [name=phone]'); g.keyboard.type('٠٥٠١١١٢٣٩٢'); g.fill('#rq [name=email]', 'a@b.example'); g.fill('#rq [name=company]', 'شركة'); g.select_option('#rq [name=size]', '151-500'); g.check('#rq [value=hr]'); g.click('#rqs')
         until(g, "() => !document.getElementById('rqd').hidden", ms=5000)
         ok(sent[-1]['phone'] == '0501112392' and sent[-1]['kind'] == 'trial' and sent[-1]['needs'] == ['hr'] and word in g.inner_text('#rqd') and g.is_visible('#rqt'), 'request form (%s): sent once with the mobile as 05XXXXXXXX, then the thank-you' % (lc or 'ar'))
+    # the review of 1 January 2027: what is wrong is said under each box; landlines and other countries are taken; a name of digits is not; and when the
+    # connection is down he keeps his details and sends them himself
+    for lc, w1, w2 in (('', 'اكتب اسمك الكامل', 'تعذر الاتصال بالإنترنت'), ('hi/', 'अपना पूरा नाम', 'इंटरनेट')):
+        g.goto('file://' + os.path.join(SITE, lc, 'request.html')); g.fill('#rq [name=name]', '12345'); g.click('#rqs'); g.wait_for_timeout(80)
+        ok(w1 in g.inner_text('#fe-name') and g.locator('#rq .fe').count() == 5, 'request form (%s): each box says what is wrong with it, a name of digits too' % (lc or 'ar'))
+        g.fill('#rq [name=name]', 'سعد'); ok(g.locator('#fe-name').count() == 0, 'request form (%s): and stops when it is put right' % (lc or 'ar'))
+        seen = g.evaluate("v => { const f = document.querySelector('#rq [name=phone]'); return v.map(x => { f.value = x; f.dispatchEvent(new Event('change')); return f.value }) }", ['+966 11 222 3333', '0112223333', '920012345', '+971 50 123 4567', '00971501234567', '٠٥٥١٢٣٤٥٦٧'])
+        ok(seen == ['0112223333', '0112223333', '920012345', '+971501234567', '+971501234567', '0551234567'], 'request form (%s): landline, unified and foreign numbers as the database keeps them %s' % (lc or 'ar', seen))
+        g.fill('#rq [name=phone]', '+971501234567'); g.fill('#rq [name=email]', 'a@b.example'); g.fill('#rq [name=company]', 'شركة'); g.select_option('#rq [name=size]', '151-500')
+        n9 = len(sent); rc.set_offline(True); rc.unroute(re.compile(r'^https?://')); rc.route(re.compile(r'^https?://'), lambda r: r.abort()); g.click('#rqs'); until(g, "() => !document.getElementById('rqx').hidden", ms=5000)
+        ok(len(sent) == n9 and w2 in g.inner_text('#rqm') and 'fetch' not in g.inner_text('#rqm') and '%2B971501234567' in g.get_attribute('#rqw', 'href') and g.get_attribute('#rqe', 'href').startswith('mailto:') and g.is_visible('#rq'), 'request form (%s): with no connection he is told so and sends it by WhatsApp or e-mail' % (lc or 'ar'))
+        rc.set_offline(False); rc.unroute(re.compile(r'^https?://')); rc.route(re.compile(r'^https?://'), rq)
+    # no sum from a number that cannot be, in every calculator and every language; the options too are in the page's language
+    for lc, neg, zero, one in (('', 'القيمة السالبة', 'أكبر من صفر', 'من 1 فأكثر'), ('en/', 'Negative', 'above zero', '1 or more'), ('zh/', '不接受负数', '大于零', '至少为 1')):
+        g.goto('file://' + os.path.join(SITE, lc, 'tools.html')); g.wait_for_timeout(200)
+        r = g.evaluate("""() => { const o = { first: [], neg: [], zero: [], bad: [] }; document.querySelectorAll('form.tool').forEach(f => { const t = () => f.querySelector('.tout').innerText, fire = () => f.dispatchEvent(new Event('input')), n = [...f.querySelectorAll('input[type=number]')]; if (!n.length) return;
+            fire(); if (f.querySelector('.terr') || /NaN|Invalid|Infinity|undefined/.test(t())) o.first.push(f.id); const k = n[0].value; n[0].value = '-5'; fire(); if (!f.querySelector('.terr')) o.neg.push(f.id); else o.negText = t();
+            n[0].value = '0'; fire(); if (/NaN|Invalid|Infinity|undefined|(^|[^\\d])-\\d/.test(t())) o.bad.push(f.id + ':' + t().slice(0, 60)); n[0].value = '9999999999999999'; fire(); if (/NaN|Invalid|Infinity/.test(t())) o.bad.push(f.id + ' big'); n[0].value = k; fire(); });
+          const p = document.getElementById('tnet'); p.basic.value = '0'; p.dispatchEvent(new Event('input')); o.zero = p.querySelector('.tout').innerText; const q = document.getElementById('tprob'); q.ex.value = '99999999'; q.dispatchEvent(new Event('input')); o.prob = q.querySelector('.tout').innerText; o.opt = document.querySelector('#teos option').text; return o }""")
+        ok(not r['first'] and not r['neg'] and not r['bad'] and neg in r['negText'] and zero in r['zero'] and 'Invalid' not in r['prob'], 'calculators (%s): zero, negative and huge numbers are refused in plain words %s' % (lc or 'ar', r))
+        ok(lc == 'en/' or 'Employer' not in r['opt'], 'calculators (%s): the options are in the language of the page (%s)' % (lc or 'ar', r['opt']))
+        g.goto('file://' + os.path.join(SITE, lc, 'pricing.html')); g.fill('#pq [name=n]', '0'); ok(one in g.inner_text('#pq .tout') and '699' not in g.inner_text('#pq .tout'), 'price calculator (%s): zero employees has no price' % (lc or 'ar')); g.fill('#pq [name=n]', '30')
+        ok(('Best fit' in g.inner_text('#pq .tout')) == (lc == 'en/'), 'price calculator (%s): its sentence is in the language of the page' % (lc or 'ar'))
+        g.goto('file://' + os.path.join(SITE, lc, 'one-system.html')); g.fill('#osf [name=emp]', '-3'); ok(one in g.inner_text('#osr'), 'one system (%s): nor a number below one' % (lc or 'ar'))
+    # the terms open in the language of the page he came from
+    g.goto('file://' + os.path.join(SITE, 'hi', 'request.html')); g.evaluate("document.addEventListener('click', e => e.preventDefault())"); g.click('a[href*="#/privacy"] >> nth=0'); ok(g.evaluate("localStorage.getItem('waad.lang') + localStorage.getItem('waad.xl')") == '"en""hi"', 'the privacy policy opens in the language of the page')
+    g.evaluate('localStorage.clear()')
+    # the regulation news is newest first, a date gone by says so, and the public updates carry no step numbers of the database
+    g.goto('file://' + os.path.join(SITE, 'news.html')); yy = g.eval_on_selector_all('.kn-rel .ud > .ar', "x => x.map(e => e.textContent)"); MO = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+    dd = [(int(m.group(3)), MO.index(m.group(2)), int(m.group(1))) for m in (re.search(r'(\d+) (\S+) (\d{4})', y) for y in yy) if m]; ok(len(dd) > 5 and dd == sorted(dd, reverse=True), 'news: newest first'); ok(g.locator('[data-past="2026-12-31"]').first.is_visible(), 'news: a deadline gone by says so')
+    for lc in ('', 'en', 'zh', 'bn'): ok(not re.search(r'[(（]0[0-4]\d\d', g.goto('file://' + os.path.join(SITE, lc, 'updates.html')) and g.inner_text('main')), "what's new (%s): no internal step numbers" % (lc or 'ar'))
+    # the published folder: the page for a wrong address at its root, and none of the sources
+    import tempfile, subprocess
+    pd = os.path.join(tempfile.mkdtemp(), 'out'); subprocess.run([sys.executable, os.path.join(SITE, '..', '.github', 'scripts', 'pages_dir.py'), pd], check=True, stdout=subprocess.DEVNULL)
+    n404 = open(os.path.join(pd, '404.html'), encoding='utf-8').read(); left = [f for dr, _, fs in os.walk(pd) for f in fs if f == 'layout.html' or f.endswith(('.py', '.tsv'))]
+    ok('الصفحة غير موجودة' in n404 and not re.search(r'(?:href|src)="(?!https://)', n404) and not left and os.path.exists(os.path.join(pd, 'site', 'kb', 'labor_law.json')) == os.path.exists(os.path.join(SITE, 'kb', 'labor_law.json')), 'published folder: a wrong address shows our own page, and the sources stay out %s' % left[:3])
     # its steps are counted once a visit, with the page it was opened from, and nothing of what was typed goes with them (0400)
     fc = b.new_context(locale='ar-SA', viewport={'width': 1280, 'height': 900}); steps = []
     def fq(r):

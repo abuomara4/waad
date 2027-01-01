@@ -2,7 +2,7 @@
 <p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد، وتحته سجل آخر 90 يوما من فحص فريق وعد الآلي كل 10 دقائق، والفريق يُنبَّه عند أي انقطاع.</span><span class="en">A live check your browser runs now against each Waad service, and below it the last 90 days of the Waad team's automatic check every 10 minutes; the team is alerted to any outage.</span></p></div></div>
 <section>
   <div class="wrap">
-    <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جاري الفحص…</span><span class="en">Checking…</span></b></div>
+    <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جار الفحص…</span><span class="en">Checking…</span></b></div>
     <div class="card"><table style="width:100%;border-collapse:collapse" id="sttab">
       <thead><tr><th style="text-align:start;white-space:nowrap"><span class="ar">الخدمة</span><span class="en">Service</span></th><th style="text-align:start;white-space:nowrap"><span class="ar">الحالة</span><span class="en">Status</span></th><th style="text-align:end;white-space:nowrap"><span class="ar">زمن الاستجابة</span><span class="en">Response</span></th></tr></thead>
       <tbody>
@@ -13,10 +13,10 @@
       <p style="margin-top:12px"><button type="button" class="btn" id="stre"><span class="ar">أعد الفحص</span><span class="en">Check again</span></button> <small id="stat" class="muted"></small></p></div>
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">آخر 90 يوما</span><span class="en">The last 90 days</span></h2>
       <p class="muted"><span class="ar">من فحص فريق «وعد» الآلي كل 10 دقائق. كل عمود يوم: الأخضر عمل طوال اليوم، والأصفر توقف جزءا منه، والرمادي لا فحوص.</span><span class="en">From the Waad team's automatic check every 10 minutes. Each bar is a day: green worked all day, amber stopped for part of it, grey no checks.</span></p>
-      <div id="sthist"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en">Loading…</span></span></div></div>
+      <div id="sthist"><span class="muted"><span class="ar">جار التحميل…</span><span class="en">Loading…</span></span></div></div>
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">الحوادث والصيانة</span><span class="en">Incidents and maintenance</span></h2>
       <p class="muted"><span class="ar">ما يسجله فريق «وعد» من حوادث في آخر 90 يوما، ونوافذ الصيانة المخطط لها.</span><span class="en">Incidents the Waad team recorded in the last 90 days, and planned maintenance windows.</span></p>
-      <div id="stnotes"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en">Loading…</span></span></div></div>
+      <div id="stnotes"><span class="muted"><span class="ar">جار التحميل…</span><span class="en">Loading…</span></span></div></div>
     <div class="card" id="stsla" style="margin-top:16px" hidden></div>
     <p class="muted"><span class="ar">إن ظهرت خدمة متوقفة لديك فقط، فقد يكون السبب في اتصالك أو شبكة جهة عملك. للإبلاغ عن مشكلة: صفحة</span><span class="en">If a service looks down only for you, the cause may be your connection or your workplace network. To report a problem: the</span> <a href="contact.html"><span class="ar">التواصل</span><span class="en">contact page</span></a>.</p>
   </div>
@@ -31,7 +31,7 @@
     return fetch(url, opt).then(function (r) { clearTimeout(tm); return { ok: r.ok, ms: Math.round(performance.now() - t0) }; }, function () { clearTimeout(tm); return { ok: false, ms: null }; });
   }
   function run() {
-    document.getElementById('stall').innerHTML = '<b>' + L('جاري الفحص…', 'Checking…') + '</b>';
+    document.getElementById('stall').innerHTML = '<b>' + L('جار الفحص…', 'Checking…') + '</b>';
     var jobs = {
       site: check('index.html', { method: 'HEAD' }),
       app: check('__ROOT__app/index.html', { method: 'HEAD' }),
@@ -42,7 +42,7 @@
       jobs[k].then(function (r) {
         var row = document.querySelector('[data-svc="' + k + '"]');
         row.querySelector('.st').innerHTML = r.ok ? '<span class="badge ok">' + L('تعمل', 'Operational') + '</span>' : '<span class="badge bad">' + L('لا تستجيب', 'Not responding') + '</span>';
-        row.querySelector('.ms').textContent = r.ms == null ? '—' : r.ms + ' ms';
+        row.querySelector('.ms').textContent = r.ms == null ? '—' : '\u2066' + r.ms + ' ms\u2069';
         if (!r.ok) bad++;
         if (++done === keys.length) {
           document.getElementById('stall').innerHTML = bad ? '<b style="color:#b3261e">' + L('بعض الخدمات لا تستجيب الآن', 'Some services are not responding now') + '</b>' : '<b style="color:#1f7a4d">' + L('كل الخدمات تعمل', 'All services are operational') + '</b>';
@@ -58,9 +58,9 @@
     var by = {}; (rows || []).forEach(function (x) { by[x.d] = x; });
     var days = []; for (var i = 89; i >= 0; i--) { var dt = new Date(Date.now() + 3 * 3600e3 - i * 864e5); days.push(dt.toISOString().slice(0, 10)); }
     var html = SV.map(function (s) {
-      var n = 0, ok = 0, bars = days.map(function (d) { var x = by[d]; if (!x || !x.n) return '<i title="' + d + '" style="background:#c9ccd1"></i>';
-        n += x.n; ok += x[s[0]]; var p = x[s[0]] / x.n; return '<i title="' + d + ' · ' + (Math.round(p * 1000) / 10) + '%" style="background:' + (p >= 0.999 ? '#1f9d55' : p >= 0.9 ? '#d4a017' : '#c0392b') + '"></i>'; }).join('');
-      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + L(s[1], s[2]) + '</b><span class="muted">' + (n ? (Math.round(ok / n * 10000) / 100) + '%' : '—') + '</span></div>'
+      var n = 0, ok = 0, seen = 0, bars = days.map(function (d) { var x = by[d]; if (!x || !x.n) return '<i title="' + d + '" style="background:#c9ccd1"></i>';
+        seen++; n += x.n; ok += x[s[0]]; var p = x[s[0]] / x.n; return '<i title="' + d + ' · ' + (Math.round(p * 1000) / 10) + '%" style="background:' + (p >= 0.999 ? '#1f9d55' : p >= 0.9 ? '#d4a017' : '#c0392b') + '"></i>'; }).join('');
+      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + L(s[1], s[2]) + '</b><span class="muted">' + (n ? '<bdi dir="ltr">' + (Math.round(ok / n * 10000) / 100) + '%</bdi> ' + L('من الفحوص، في %1 يوما مفحوصا', 'of the checks, on %1 days checked').split('%1').join(seen) : '—') + '</span></div>'
         + '<div class="uph" dir="ltr" aria-hidden="true">' + bars + '</div></div>';
     }).join('');
     document.getElementById('sthist').innerHTML = (rows && rows.length ? '' : '<p class="muted">' + L('يبدأ السجل من تاريخ تفعيل هذه الميزة.', 'The record starts from the day this feature was switched on.') + '</p>') + html

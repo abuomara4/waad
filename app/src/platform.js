@@ -59,8 +59,9 @@ function pbars(pts, label) {
     <div class="pbx small muted"><span class="num">${esc(pts[0].k)}</span><span class="num">${esc(pts[pts.length - 1].k)}</span></div>`;
 }
 
-const waTo = p => p ? 'https://wa.me/966' + String(p).replace(/^0/, '') : '';
-const phoneBtns = p => p ? `<a class="btn sm pri" href="${esc(waTo(p))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a> <a class="btn sm" href="tel:+966${esc(String(p).replace(/^0/, ''))}">${esc(tr('اتصال'))}</a>` : '';
+const telTo = p => { const s = String(p || ''); return s[0] === '+' ? s : /^0/.test(s) ? '+966' + s.slice(1) : '+966' + s; };   // 0415: a request may come from another country (+971…)
+const waTo = p => p ? 'https://wa.me/' + telTo(p).slice(1) : '';
+const phoneBtns = p => p ? `<a class="btn sm pri" href="${esc(waTo(p))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a> <a class="btn sm" href="tel:${esc(telTo(p))}">${esc(tr('اتصال'))}</a>` : '';
 const gmailTo = (to, su) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(to) + (su ? '&su=' + encodeURIComponent(su) : '');
 const mailBtns = (to, su) => to ? `<a class="btn sm pri" href="${esc(gmailTo(to, su))}" target="_blank" rel="noopener">${esc(tr('مراسلة عبر Gmail'))}</a>
   <a class="btn sm" href="mailto:${esc(to)}${su ? '?subject=' + encodeURIComponent(su) : ''}">${esc(tr('تطبيق البريد'))}</a>

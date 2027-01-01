@@ -566,3 +566,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0402_my_report.sql**: rb_ok, rd_ids
 - **0404_sales_settings_read.sql**: salesx_get
 - **0405_punch_rush.sql**: shift_spans, shift_spans_few
+- **0415_site_request_phone.sql**: site_phone

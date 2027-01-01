@@ -179,6 +179,10 @@ XL_LANGS = [('ur', 'اردو', 'rtl'), ('hi', 'हिन्दी', 'ltr'), ('tl
 _xlp = os.path.join(D, 'i18n', 'site_xl.json')
 XL_SITE = _json.load(open(_xlp, encoding='utf-8')) if os.path.exists(_xlp) else {}
 for _c, _m in KSA.get('site_xl', {}).items(): XL_SITE.setdefault(_c, {}).update(_m)   # the in-Kingdom texts, only with the switch on
+# the public «what's new» leaves the database's step numbers out (knowledge.NO_STEP): its texts find their translation without them too
+for _c in XL_SITE:
+    for _k, _v in list(XL_SITE[_c].items()):
+        if '(0' in _k and knowledge.NO_STEP.search(_k): XL_SITE[_c].setdefault(knowledge.NO_STEP.sub('', _k), re.sub(r'\s*[(（][0০][0-9০-৯]{3}[^)）]*[)）]', '', _v))
 XL_PAGES = {out for _, out, _, _ in PAGES}   # every page (owner 2026-12-27: «تكمل ترجمة جميع الموقع»)
 # the subdomain layout (www. / app. / admin.): the site's links to the system become its full address
 def abs_app(t):
@@ -230,6 +234,17 @@ def xl_page(t, code):
         t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
     return t
 
+# Hindi and Bengali letters are not in the site's fonts, and not every device has them: those two pages load their own (Google Fonts, allowed)
+XL_FONT = {'hi': 'Noto Sans Devanagari', 'bn': 'Noto Sans Bengali'}
+OG_LOC = {'ar': 'ar_SA', 'en': 'en_US', 'ur': 'ur_PK', 'hi': 'hi_IN', 'tl': 'fil_PH', 'bn': 'bn_BD', 'zh': 'zh_CN'}
+def head_of(cur):
+    n = XL_FONT.get(cur)
+    return {'__FONTS_XL__': '&family=%s:wght@400;600;700' % n.replace(' ', '+') if n else '', '__FONTS_CSS__': ',"%s"' % n if n else '',
+            '__OG_ALT__': 'وعد: منشأتك كاملة في نظام واحد' if cur == 'ar' else 'Waad: your whole company in one system',
+            '__OG_LOCALE__': '<meta property="og:locale" content="%s"><meta property="og:locale:alternate" content="%s">' % (OG_LOC[cur], 'en_US' if cur == 'ar' else 'ar_SA')}
+def head_fill(t, cur):
+    for k, v in head_of(cur).items(): t = t.replace(k, v)
+    return t
 ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 open(os.path.join(D, 'num.js'), 'w', encoding='utf-8').write(open(os.path.join(D, '..', 'app', 'src', 'numpure.js'), encoding='utf-8').read() + 'NUMX.bind(document);\n')
 # 0380: the accounting offices' form is the law firms' form with other questions: the shared fields and the script live in partners.html once
@@ -251,7 +266,7 @@ for page, out, title, desc in PAGES:
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
-    fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
+    fill = lambda x, ti, de, u, alt, cur='ar': (head_fill(x, cur).replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
                .replace('__ROOT__app/', SC['app_url'] if SC['layout'] == 'subdomains' else ROOT_OF(cur) + 'app/').replace('__ROOT__', ROOT_OF(cur))   # addresses inside scripts: a language folder is one level down
                .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SC['supabase_url']).replace('__SB_KEY__', SC['supabase_key'])
                .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page in APPLY else '').replace('__CSP_FRAME__', TS if page in APPLY else "'none'")
@@ -299,6 +314,21 @@ for _old, _new in REDIRECTS.items():
         os.makedirs(os.path.join(D, _dir or '.'), exist_ok=True)
         open(os.path.join(D, _dir, _old), 'w', encoding='utf-8').write(redirect_page(_old, _new, _dir + '/' if _dir else ''))
 print('built redirects', sorted(REDIRECTS))
+
+# a wrong address: GitHub Pages shows 404.html of the published root for every address under it, so its links are full addresses and it needs
+# no other file. Arabic first, English under it (.github/scripts/pages_dir.py puts it at the root).
+_wa = 'https://wa.me/' + SC['contact_phone']
+open(os.path.join(D, '404.html'), 'w', encoding='utf-8').write('''<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>الصفحة غير موجودة | وعد</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#142039;color:#fff;font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;line-height:1.7;text-align:center}
+main{max-width:560px}img{height:72px;width:auto;margin-bottom:24px}h1{font-size:32px;margin:0 0 8px}p{margin:0 0 24px;color:#c9d2e3;font-size:18px}a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:8px;margin:0 4px 12px;text-decoration:none;font-weight:600;background:#C9B27B;color:#142039}
+a.l{background:none;color:#fff;border:1px solid rgba(255,255,255,.4)}a:focus-visible{outline:3px solid #fff;outline-offset:2px}.en{border-top:1px solid rgba(255,255,255,.15);padding-top:20px;margin:16px 0 0;font-size:16px}</style></head>
+<body><main><img src="%(b)simg/logo-d.webp" alt="وعد · Waad"><h1>الصفحة غير موجودة</h1><p>الرابط قديم أو فيه خطأ. ارجع إلى الصفحة الرئيسية، أو راسلنا ونساعدك.</p>
+<div><a href="%(b)s">الصفحة الرئيسية</a><a class="l" href="%(w)s" rel="noopener">واتساب</a></div>
+<p class="en" lang="en" dir="ltr">This page does not exist. Go back to the <span style="text-decoration:underline">home page</span> or write to us on WhatsApp.</p></main></body></html>
+''' % {'b': BASE, 'w': _wa})
+print('built site/404.html')
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
