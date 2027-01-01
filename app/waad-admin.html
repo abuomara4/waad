@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="8fa7ca67bb66">
+<meta name="waad-build" content="20051444ff4b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-K9mk0cU5+q16KykhK0kN1lnVjixbLVC6k7LyqNfWhyM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Xt3k0n2ruflfH3MIrwnlCABjMarPv/Qs/p19HHWe92U=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -4565,8 +4565,9 @@ if (!pts.some(p => p.v)) return `<div class="empty">${esc(tr('لا توجد بي
 return `<div class="small muted" style="text-align:end">${esc(tr('الأعلى'))}: <span class="num">${mx.toLocaleString('en-US')}</span></div><div class="pbars" role="img" aria-label="${esc(tr(label))}">${pts.map(p => `<div class="pb" title="${esc(p.k)}: ${p.v}"><i style="height:${p.v ? Math.max(4, Math.round(p.v / mx * 100)) : 0}%"></i></div>`).join('')}</div>
     <div class="pbx small muted"><span class="num">${esc(pts[0].k)}</span><span class="num">${esc(pts[pts.length - 1].k)}</span></div>`;
 }
-const waTo = p => p ? 'https://wa.me/966' + String(p).replace(/^0/, '') : '';
-const phoneBtns = p => p ? `<a class="btn sm pri" href="${esc(waTo(p))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a> <a class="btn sm" href="tel:+966${esc(String(p).replace(/^0/, ''))}">${esc(tr('اتصال'))}</a>` : '';
+const telTo = p => { const s = String(p || ''); return s[0] === '+' ? s : /^0/.test(s) ? '+966' + s.slice(1) : '+966' + s; };   
+const waTo = p => p ? 'https://wa.me/' + telTo(p).slice(1) : '';
+const phoneBtns = p => p ? `<a class="btn sm pri" href="${esc(waTo(p))}" target="_blank" rel="noopener">${esc(tr('واتساب'))}</a> <a class="btn sm" href="tel:${esc(telTo(p))}">${esc(tr('اتصال'))}</a>` : '';
 const gmailTo = (to, su) => 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(to) + (su ? '&su=' + encodeURIComponent(su) : '');
 const mailBtns = (to, su) => to ? `<a class="btn sm pri" href="${esc(gmailTo(to, su))}" target="_blank" rel="noopener">${esc(tr('مراسلة عبر Gmail'))}</a>
   <a class="btn sm" href="mailto:${esc(to)}${su ? '?subject=' + encodeURIComponent(su) : ''}">${esc(tr('تطبيق البريد'))}</a>

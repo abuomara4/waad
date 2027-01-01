@@ -2,7 +2,7 @@
 
 > نظام سعودي سحابي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية (زاتكا) والمبيعات والمشتريات والمخزون والمشاريع، ومعها الشؤون القانونية والحوكمة وتقنية المعلومات للشركات الكبرى، بالعربي والإنجليزي، ويطبق نظام العمل السعودي.
 
-A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; Arabic and English; built on the Saudi Labor Law.
+A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; in seven languages; built on the Saudi Labor Law.
 
 ## الصفحات الرئيسية
 - [وعد | حلول دقيقة.. لوعد موثوق — نظام المنشآت السعودية](https://abuomara4.github.io/waad/site/): حلول دقيقة.. لوعد موثوق. نظام سعودي للمنشآت: الموظفون والرواتب وحماية الأجور والحسابات والفواتير الضريبية والمخزون والشؤون القانونية، بسبع لغات.

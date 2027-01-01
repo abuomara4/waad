@@ -571,3 +571,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0408_admin_quotes.sql**: platform_pw_ok, platform_quote_need, platform_quote_price, platform_quote_retry, platform_quote_send, platform_quotes_of, quote_done, quotes_due
 - **0410_printed_forms_by_department.sql**: form_dept_rows, form_issue
 - **0412_cash_and_received_goods.sql**: cash_codes
+- **0415_site_request_phone.sql**: site_phone

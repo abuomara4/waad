@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import siteconf
 
-SKIP = shutil.ignore_patterns('pages', 'tests', '__pycache__')
+SKIP = shutil.ignore_patterns('pages', 'tests', '__pycache__', 'layout.html', '*.py', 'i18n', '*.tsv', 'rasheed_model.json', 'refs_en.json')   # the sources: the template was open to visitors, with its unfilled marks
 
 
 def stub(url):
@@ -32,6 +32,7 @@ def build(out, root=ROOT, sc=None):
         os.makedirs(out)
         shutil.copy(os.path.join(root, 'index.html'), out)
         shutil.copytree(site, os.path.join(out, 'site'), ignore=SKIP)
+        shutil.copy(os.path.join(site, '404.html'), out)   # GitHub shows the root's 404.html for every wrong address
     else:
         shutil.copytree(site, out, ignore=SKIP)
         n = 0

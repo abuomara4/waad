@@ -113,7 +113,7 @@ def page(s):
             '<section><div class="wrap"><div class="grid g2">'
             '<div class="card"><h3>' + T('التحديات المعتادة', 'Usual challenges') + '</h3><ul>' + ''.join('<li>' + T(a, b) + '</li>' for a, b in pains) + '</ul></div>'
             '<div class="card"><h3>' + T('كيف يساعدك وعد', 'How Waad helps') + '</h3><ul>' + ''.join('<li>' + T(a, b) + '</li>' for a, b in feats) + '</ul></div>'
-            '</div><p class="small" style="margin-top:14px">' + T('كل ما سبق في نظام واحد بالعربي والإنجليزي، على الجوال والكمبيوتر، ووفق نظام العمل السعودي.', 'All of it in one system, in Arabic and English, on phone and computer, following the Saudi Labor Law.') +
+            '</div><p class="small" style="margin-top:14px">' + T('كل ما سبق في نظام واحد بسبع لغات، على الجوال والكمبيوتر، ووفق نظام العمل السعودي.', 'All of it in one system, in seven languages, on phone and computer, following the Saudi Labor Law.') +
             ' <a href="modules.html">' + T('تفاصيل الأقسام', 'Module details') + '</a></p></div></section>' + cta())
 
 def hub():

@@ -13149,7 +13149,10 @@ reset role; delete from public.law_firm_apply_hits;
 select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{}', false); set role anon;
 \set rq '"name":"سعد الاختبار","email":"Saad@Big392.example","company":"شركة 392 القابضة","size":"501-1000","phone":"+966 50 111 2392"'
 select t.err('select public.site_request(''{' || :'rq' || ',"size":"many"}'')', 'عدد الموظفين', 'website requests (0392): the company size is one of the list');
-select t.err('select public.site_request(''{' || :'rq' || ',"phone":"0112223333"}'')', '05XXXXXXXX', 'website requests (0392): a mobile number is needed');
+select t.err('select public.site_request(''{' || :'rq' || ',"phone":"12345"}'')', 'غير صحيح', 'website requests (0392): a real number is needed');
+select t.err('select public.site_request(''{' || :'rq' || ',"phone":"+96612"}'')', 'غير صحيح', 'website requests (0415): a short Saudi number is refused');
+select t.err('select public.site_request(''{' || :'rq' || ',"name":"12345"}'')', 'اسمك', 'website requests (0415): a name of digits is refused');
+select t.err('select public.site_request(''{' || :'rq' || ',"company":"٥٥٥ 1"}'')', 'اسم المنشأة', 'website requests (0415): and a company of digits');
 select t.err('select public.site_request(''{' || :'rq' || ',"email":"saad"}'')', 'البريد', 'website requests (0392): and a valid e-mail');
 select t.err('select public.site_request(''{' || :'rq' || ',"company":" "}'')', 'اسم المنشأة', 'website requests (0392): and the company');
 select public.site_request(('{' || :'rq' || ',"kind":"demo","needs":["hr","finance","hack"],"lang":"en","job":"مدير الموارد البشرية"}')::jsonb);
@@ -13161,6 +13164,9 @@ reset role;
 select id as r392 from public.site_requests where kind = 'demo' and email = 'saad@big392.example' \gset
 select t.ok((select phone = '0501112392' and needs @> array['hr','finance'] and cardinality(needs) = 2 and lang = 'en' and status = 'new' from public.site_requests where id = :'r392'),
   'website requests (0392): the mobile is kept as 05XXXXXXXX and only known needs are kept');
+select t.ok((select array_agg(public.site_phone(v) order by o) from unnest(array['0551234567','+966 55 123 4567','00966551234567','551234567','٠٥٥١٢٣٤٥٦٧','+966 11 222 3333','0112223333','920012345','+966920012345','800 123 4567','+971 50 123 4567','0097150123456']) with ordinality x(v, o))
+  = array['0551234567','0551234567','0551234567','0551234567','0551234567','0112223333','0112223333','920012345','920012345','8001234567','+971501234567','+97150123456'], 'website requests (0415): a mobile, a landline, a unified and a foreign number, however written',
+  (select string_agg(public.site_phone(v), ' ') from unnest(array['+966920012345','+971 50 123 4567','+966 11 222 3333']) v));
 select t.ok(exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): a new request is due for the team''s alert');
 select public.site_request_sent(:'r392');
 select t.ok(not exists(select 1 from jsonb_array_elements(public.site_requests_due()) x where x->>'id' = :'r392'), 'website requests (0392): the team is alerted once');

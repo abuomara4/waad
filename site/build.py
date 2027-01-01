@@ -179,8 +179,19 @@ XL_LANGS = [('ur', 'اردو', 'rtl'), ('hi', 'हिन्दी', 'ltr'), ('tl
 _xlp = os.path.join(D, 'i18n', 'site_xl.json')
 XL_SITE = _json.load(open(_xlp, encoding='utf-8')) if os.path.exists(_xlp) else {}
 for _c, _m in KSA.get('site_xl', {}).items(): XL_SITE.setdefault(_c, {}).update(_m)   # the in-Kingdom texts, only with the switch on
+# the public «what's new» leaves the database's step numbers out (knowledge.NO_STEP): its texts find their translation without them too
+for _c in XL_SITE:
+    for _k, _v in list(XL_SITE[_c].items()):
+        if '(0' in _k and knowledge.NO_STEP.search(_k): XL_SITE[_c].setdefault(knowledge.NO_STEP.sub('', _k), re.sub(r'\s*[(（][0০][0-9০-৯]{3}[^)）]*[)）]', '', _v))
 XL_PAGES = {out for _, out, _, _ in PAGES}   # every page (owner 2026-12-27: «تكمل ترجمة جميع الموقع»)
 # the subdomain layout (www. / app. / admin.): the site's links to the system become its full address
+SEARCH_W_ALL = {'ur': 'تلاش کریں…', 'hi': 'खोजें…', 'tl': 'Maghanap…', 'bn': 'খুঁজুন…', 'zh': '搜索…'}
+# a box whose hint is written in both languages («ابحث… / Search…») shows its own page's one
+PH2 = {'ابحث… / Search…': ('ابحث…', 'Search…', SEARCH_W_ALL), 'ابحث عن حاسبة… / Find a calculator…': ('ابحث عن حاسبة…', 'Find a calculator…', {'ur': 'کیلکولیٹر تلاش کریں…', 'hi': 'कैलकुलेटर खोजें…', 'tl': 'Maghanap ng calculator…', 'bn': 'ক্যালকুলেটর খুঁজুন…', 'zh': '搜索计算器…'})}
+def one_hint(t, cur):
+    for both, (a, e_, x) in PH2.items():
+        v = a if cur == 'ar' else x.get(cur, e_); t = t.replace('placeholder="%s"' % both, 'placeholder="%s"' % v).replace('aria-label="ابحث عن حاسبة · Find a calculator"', 'aria-label="%s"' % PH2['ابحث عن حاسبة… / Find a calculator…'][0 if cur == 'ar' else 1].rstrip('…') if cur in ('ar', 'en') else 'aria-label="%s"' % PH2['ابحث عن حاسبة… / Find a calculator…'][2][cur].rstrip('…'))
+    return t
 def abs_app(t):
     if SC['layout'] != 'subdomains': return t
     t = re.sub(r'((?:href|src)=")(?:\.\./)?app/', lambda m: m.group(1) + SC['app_url'], t)
@@ -196,7 +207,7 @@ def xl_alts(out):
     if out not in XL_PAGES: return ''
     u = lang_urls(out)
     return ''.join('<link rel="alternate" hreflang="%s" href="%s">\n' % ('fil' if c == 'tl' else c, u[c]) for c, _, _ in XL_LANGS)
-SEARCH_W = {'ur': 'تلاش کریں…', 'hi': 'खोजें…', 'tl': 'Maghanap…', 'bn': 'খুঁজুন…', 'zh': '搜索…'}
+SEARCH_W = SEARCH_W_ALL
 _PAIR = re.compile(r'(<(span|p|div) class="ar"(?: [^>]*)?>(.*?)</\2>(\s*)<\2 class="en"(?: [^>]*)?)>(.*?)</\2>', re.S)
 def xl_text(t, code):
     d = XL_SITE.get(code, {})
@@ -230,6 +241,17 @@ def xl_page(t, code):
         t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
     return t
 
+# Hindi and Bengali letters are not in the site's fonts, and not every device has them: those two pages load their own (Google Fonts, allowed)
+XL_FONT = {'hi': 'Noto Sans Devanagari', 'bn': 'Noto Sans Bengali'}
+OG_LOC = {'ar': 'ar_SA', 'en': 'en_US', 'ur': 'ur_PK', 'hi': 'hi_IN', 'tl': 'fil_PH', 'bn': 'bn_BD', 'zh': 'zh_CN'}
+def head_of(cur):
+    n = XL_FONT.get(cur)
+    return {'__FONTS_XL__': '&family=%s:wght@400;600;700' % n.replace(' ', '+') if n else '', '__FONTS_CSS__': ',"%s"' % n if n else '',
+            '__OG_ALT__': 'وعد: منشأتك كاملة في نظام واحد' if cur == 'ar' else 'Waad: your whole company in one system',
+            '__OG_LOCALE__': '<meta property="og:locale" content="%s"><meta property="og:locale:alternate" content="%s">' % (OG_LOC[cur], 'en_US' if cur == 'ar' else 'ar_SA')}
+def head_fill(t, cur):
+    for k, v in head_of(cur).items(): t = t.replace(k, v)
+    return t
 ROOT_OF = lambda cur: '' if cur == 'ar' else '../'
 open(os.path.join(D, 'num.js'), 'w', encoding='utf-8').write(open(os.path.join(D, '..', 'app', 'src', 'numpure.js'), encoding='utf-8').read() + 'NUMX.bind(document);\n')
 # 0380: the accounting offices' form is the law firms' form with other questions: the shared fields and the script live in partners.html once
@@ -251,7 +273,7 @@ for page, out, title, desc in PAGES:
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
-    fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
+    fill = lambda x, ti, de, u, alt, cur='ar': (head_fill(x, cur).replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
                .replace('__ROOT__app/', SC['app_url'] if SC['layout'] == 'subdomains' else ROOT_OF(cur) + 'app/').replace('__ROOT__', ROOT_OF(cur))   # addresses inside scripts: a language folder is one level down
                .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SC['supabase_url']).replace('__SB_KEY__', SC['supabase_key'])
                .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page in APPLY else '').replace('__CSP_FRAME__', TS if page in APPLY else "'none'")
@@ -260,11 +282,11 @@ for page, out, title, desc in PAGES:
     hide = lambda x: x.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if out in HIDDEN else x
     t = hide(t)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
-    open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(t))
+    open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(one_hint(t, 'ar')))
     # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
     te = hide(en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"')))
     os.makedirs(os.path.join(D, 'en'), exist_ok=True)
-    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(te))
+    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(one_hint(te, 'en')))
     print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
     if out in XL_PAGES:
         for code, _, dr in XL_LANGS:
@@ -283,7 +305,7 @@ for page, out, title, desc in PAGES:
             tx = hide(xl_page(tx, code)).replace('placeholder="ابحث… / Search…" aria-label="search"', 'placeholder="%s" aria-label="%s"' % ((SEARCH_W[code],) * 2))
             assert not re.search(r'__[A-Z_]+__', tx), (code, out)
             os.makedirs(os.path.join(D, code), exist_ok=True)
-            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(tx))
+            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(one_hint(tx, code)))
 
 # «الأمان» (owner 2026-12-22): the short compliance-and-security page (trust.html) became the full security document; its «Saudi rules»
 # section moved there. The old address (and its en/ and five-language copies) redirects, keeping the #section; not in the sitemap.
@@ -299,6 +321,21 @@ for _old, _new in REDIRECTS.items():
         os.makedirs(os.path.join(D, _dir or '.'), exist_ok=True)
         open(os.path.join(D, _dir, _old), 'w', encoding='utf-8').write(redirect_page(_old, _new, _dir + '/' if _dir else ''))
 print('built redirects', sorted(REDIRECTS))
+
+# a wrong address: GitHub Pages shows 404.html of the published root for every address under it, so its links are full addresses and it needs
+# no other file. Arabic first, English under it (.github/scripts/pages_dir.py puts it at the root).
+_wa = 'https://wa.me/' + SC['contact_phone']
+open(os.path.join(D, '404.html'), 'w', encoding='utf-8').write('''<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>الصفحة غير موجودة | وعد</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#142039;color:#fff;font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;line-height:1.7;text-align:center}
+main{max-width:560px}img{height:72px;width:auto;margin-bottom:24px}h1{font-size:32px;margin:0 0 8px}p{margin:0 0 24px;color:#c9d2e3;font-size:18px}a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:8px;margin:0 4px 12px;text-decoration:none;font-weight:600;background:#C9B27B;color:#142039}
+a.l{background:none;color:#fff;border:1px solid rgba(255,255,255,.4)}a.t{display:inline;min-height:0;padding:0;margin:0;background:none;color:#fff;text-decoration:underline}a:focus-visible{outline:3px solid #fff;outline-offset:2px}.en{border-top:1px solid rgba(255,255,255,.15);padding-top:20px;margin:16px 0 0;font-size:16px}</style></head>
+<body><main><img src="%(b)simg/logo-d.webp" alt="وعد · Waad"><h1>الصفحة غير موجودة</h1><p>الرابط قديم أو فيه خطأ. ارجع إلى الصفحة الرئيسية، أو راسلنا ونساعدك.</p>
+<div><a href="%(b)s">الصفحة الرئيسية</a><a class="l" href="%(w)s" rel="noopener">واتساب</a></div>
+<p class="en" lang="en" dir="ltr">This page does not exist. Go back to the <a class="t" href="%(b)sen/">home page</a> or write to us on <a class="t" href="%(w)s" rel="noopener">WhatsApp</a>.</p></main></body></html>
+''' % {'b': BASE, 'w': _wa})
+print('built site/404.html')
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
@@ -319,7 +356,7 @@ _by = {out: (t, d) for _, out, t, d in PAGES}
 _guides = [out for _, out, _, _ in PAGES if out.startswith('blog-')]
 llms = ['# وعد · Waad', '',
         '> نظام سعودي سحابي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية (زاتكا) والمبيعات والمشتريات والمخزون والمشاريع، ومعها الشؤون القانونية والحوكمة وتقنية المعلومات للشركات الكبرى، بالعربي والإنجليزي، ويطبق نظام العمل السعودي.',
-        '', 'A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; Arabic and English; built on the Saudi Labor Law.',
+        '', 'A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; in seven languages; built on the Saudi Labor Law.',
         '', '## الصفحات الرئيسية']
 llms += ['- [%s](%s): %s' % (_by[o][0], BASE if o == 'index.html' else BASE + o, _by[o][1]) for o in _main if o in _by]
 llms += ['', '## أدلة نظام العمل والحاسبات']

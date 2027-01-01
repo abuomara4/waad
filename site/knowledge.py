@@ -169,18 +169,27 @@ def glossary():
     return schema + (hero('قاموس المنشأة', 'Company glossary', 'معاني المصطلحات التي تحتاجها في الموارد البشرية والامتثال والمالية والمبيعات والمشتريات والمخزون والمشاريع', 'The terms you need across HR, compliance, finance, sales, purchasing, inventory and projects', (HUB[0],) + HUB[1:])
             + '<section><div class="wrap kn-art">%s%s%s%s</div></section>%s' % (PRINT_BTN, SEARCH, groups, NOTE, SEARCH_JS))
 
+# the database's step numbers, «(0398، 0399)», belong to the team: the public page leaves them out (the record in kb/changelog.py keeps them)
+NO_STEP = re.compile(r'\s*[(（]0\d{3}(?:\s*(?:[،,、–-]|and|و|to|إلى)?\s*0\d{3})*[)）]')
 def updates():
-    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s</div><ul>%s</ul></div>' % (bi(d1, d2), ''.join('<li>%s</li>' % bi(a, b) for a, b in items)) for d1, d2, items in RELEASES)
+    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s</div><ul>%s</ul></div>' % (bi(d1, d2), ''.join('<li>%s</li>' % bi(NO_STEP.sub('', a), NO_STEP.sub('', b)) for a, b in items)) for d1, d2, items in RELEASES)
     return (hero('ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات وعد منذ إطلاقه، وتصل لكل المشتركين تلقائيا وبدون رسوم', 'Every Waad update since launch; all reach every subscriber automatically at no cost', (HUB[0],) + HUB[1:])
             + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + SEARCH + blocks + CTA))
 
+# a date gone by says so by itself, on the day, without a new build
+PAST = '<span class="badge">%s</span>' % bi('انتهى الموعد', 'This date has passed')
+PAST_JS = "<script>[].forEach.call(document.querySelectorAll('[data-past]'),function(x){x.hidden=!(new Date(x.getAttribute('data-past')+'T23:59:59+03:00')<new Date())})</script>"
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+def news_day(n):
+    if not n['date']: return (0, 0, 0)
+    dd, mm, yy = n['date'][1].split(); return (int(yy), MONTHS.index(mm) + 1, int(dd))
 DATES_PAGE = ('dates-2027.html', 'تواريخ مهمة للموارد البشرية 2027', 'Important HR dates in 2027')
 # the statutory dates of the year (kb/dates.py) as one timeline that prints on its own
 DATES_CSS = """<style>.dt{list-style:none;margin:0;padding:0}.dt>li{padding:0 0 22px;margin:0;border:0}.dt>li:before{display:none!important}.dt .dtin{border-inline-start:3px solid var(--gold);padding-inline-start:16px}.dt time{display:block;font-weight:700;color:var(--gold);font-size:15px}
 .dt h2{font-size:1.15rem;margin:.2em 0 .3em}.dt p{margin:0 0 6px}.dt .dtwho{background:#f6f8fb;border-radius:8px;padding:8px 12px}.dt .dtsrc a{display:inline-block;margin-inline-end:14px}@media print{.dt>li{break-inside:avoid;padding-bottom:9px}.dt h2{font-size:12pt}.dt p{font-size:9.5pt;margin-bottom:2px}.dt .dtwho{padding:3px 8px}}</style>"""
 def dates():
-    rows = ''.join('<li id="d%s"><div class="dtin"><time datetime="%s">%s</time><h2>%s</h2><p>%s</p><p class="dtwho"><b>%s</b> %s</p><p class="small dtsrc">%s</p></div></li>' % (
-        d['iso'], d['iso'], bi(*d['date']), bi(*d['title']), bi(*d['text']), bi('هل يخصك؟', 'Does it concern you?'), bi(*d['who']),
+    rows = ''.join('<li id="d%s"><div class="dtin"><time datetime="%s">%s</time><span data-past="%s" hidden>%s</span><h2>%s</h2><p>%s</p><p class="dtwho"><b>%s</b> %s</p><p class="small dtsrc">%s</p></div></li>' % (
+        d['iso'], d['iso'], bi(*d['date']), d['iso'], PAST, bi(*d['title']), bi(*d['text']), bi('هل يخصك؟', 'Does it concern you?'), bi(*d['who']),
         ''.join('<a href="%s" target="_blank" rel="noopener">%s</a>' % (e(u), bi(*l)) for l, u in d['src'])) for d in DATES_2027)
     note = '<p class="small">%s</p>' % bi('راجعنا كل موعد على مصدره الرسمي في 27 ديسمبر 2026. المرجع هو نص المصدر، وقد تتغير المواعيد بقرار لاحق. الإجراءات تتم في المنصات الرسمية، ووعد نظام تقني خاص لا يمثل أي جهة حكومية.',
                                           'We checked every date on its official source on 27 December 2026. The text of the source prevails, and a later decision may change a date. The procedures are done on the official platforms; Waad is a private software system and represents no government body.')
@@ -188,18 +197,18 @@ def dates():
         {'@type': 'Article', 'headline': DATES_PAGE[1], 'alternativeHeadline': DATES_PAGE[2], 'inLanguage': ['ar', 'en'], 'url': BASE + DATES_PAGE[0],
          'publisher': {'@type': 'Organization', 'name': 'وعد Waad', 'url': BASE}, 'author': {'@type': 'Organization', 'name': 'وعد Waad'}},
         crumbs(('مركز وعد للمعرفة', 'knowledge.html'), (DATES_PAGE[1], DATES_PAGE[0]))]})
-    return (hero(DATES_PAGE[1], DATES_PAGE[2], 'ثمانية مواعيد نظامية من نهاية 2026 حتى أكتوبر 2027، وأقربها 31 ديسمبر 2026: كل موعد بمصدره الرسمي وسطر يوضح هل يخص منشأتك',
-                 'Eight statutory dates from the end of 2026 to October 2027, the nearest on 31 December 2026: each with its official source and a line saying whether it concerns your company', (HUB[0],) + HUB[1:])
-            + DATES_CSS + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<ol class="dt">%s</ol>%s</article>%s</div></section>' % (PRINT_BTN, rows, note, CTA) + schema)
+    return (hero(DATES_PAGE[1], DATES_PAGE[2], 'ثمانية مواعيد نظامية من نهاية 2026 حتى أكتوبر 2027: كل موعد بمصدره الرسمي وسطر يوضح هل يخص منشأتك',
+                 'Eight statutory dates from the end of 2026 to October 2027: each with its official source and a line saying whether it concerns your company', (HUB[0],) + HUB[1:])
+            + DATES_CSS + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<ol class="dt">%s</ol>%s</article>%s</div></section>' % (PRINT_BTN, rows, note, CTA) + PAST_JS + schema)
 
 def news():
     def line(k, ke, v): return '<p class="small"><b>%s:</b> %s</p>' % (bi(k, ke), bi(*v)) if v else ''
-    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s</div><h2 style="font-size:1.15rem;margin:.2em 0">%s</h2><p>%s</p>%s%s%s<p class="small"><a href="%s" target="_blank" rel="noopener">%s</a></p></div>' % (
-        bi(n['kind'][0] + (' · ' + n['date'][0] if n['date'] else ''), n['kind'][1] + (' · ' + n['date'][1] if n['date'] else '')), bi(*n['title']), bi(*n['text']),
-        line('السريان', 'In force', n['effective']), line('يخص', 'Concerns', n['who']), line('في وعد', 'In Waad', n['waad']), n['url'], bi('المصدر الرسمي: ' + n['source'][0], 'Official source: ' + n['source'][1])) for n in NEWS)
+    blocks = ''.join('<div class="card kn-rel" data-kn-item><div class="ud">%s%s</div><h2 style="font-size:1.15rem;margin:.2em 0">%s</h2><p>%s</p>%s%s%s<p class="small"><a href="%s" target="_blank" rel="noopener">%s</a></p></div>' % (
+        bi(n['kind'][0] + (' · ' + n['date'][0] if n['date'] else ''), n['kind'][1] + (' · ' + n['date'][1] if n['date'] else '')), ' <span data-past="%s" hidden>%s</span>' % (n['until'], PAST) if n.get('until') else '', bi(*n['title']), bi(*n['text']),
+        line('السريان', 'In force', n['effective']), line('يخص', 'Concerns', n['who']), line('في وعد', 'In Waad', n['waad']), n['url'], bi('المصدر الرسمي: ' + n['source'][0], 'Official source: ' + n['source'][1])) for n in sorted(NEWS, key=news_day, reverse=True))
     note = '<p class="small">%s</p>' % bi('ملخصات للتعريف، والمرجع هو النص في المصدر الرسمي. وعد نظام تقني خاص ولا يمثل أي جهة حكومية.', 'Summaries for information; the text at the official source prevails. Waad is a private software system and represents no government body.')
     return (hero('أخبار الأنظمة', 'Regulation news', 'قرارات وأنظمة رسمية تهم المنشآت في السعودية، وكل خبر برابط مصدره الرسمي', 'Official decisions and laws that matter to companies in Saudi Arabia, each with a link to its official source', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + note + '<p><a href="%s">%s</a></p>' % (DATES_PAGE[0], bi(DATES_PAGE[1] + ' ←', DATES_PAGE[2] + ' →')) + SEARCH + blocks + CTA))
+            + '<section><div class="wrap kn-art">%s</div></section>' % (PRINT_BTN + note + '<p><a href="%s">%s</a></p>' % (DATES_PAGE[0], bi(DATES_PAGE[1] + ' ←', DATES_PAGE[2] + ' →')) + SEARCH + blocks + CTA) + PAST_JS)
 
 # the search-result description: a short summary gets the article's title before it (search engines show about 160 characters)
 def meta_desc(a, tail='دليل عملي مجاني من مركز وعد للمعرفة.'):

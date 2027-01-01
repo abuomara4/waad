@@ -3,6 +3,16 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('1 يناير 2027', '1 January 2027', [
+  ('النماذج المطبوعة (0410): كل قسم يرى سجل نماذجه فقط، ومن طبع نموذجا يراه دائما',
+   'Printed forms (0410): each department sees the record of its own forms only, and whoever printed a form always sees it'),
+  ('أرقام واحدة بين الشاشات (0412): النقد يشمل كل حسابات البنوك والصناديق والعهد، ودوران المخزون بطريقة واحدة، والفاتورة المتكررة لا تصدر بلا سعر',
+   'One figure on every screen (0412): cash covers every bank, till and custody account, stock turnover is worked out one way, and a recurring invoice is not issued without a price'),
+  ('التواريخ (0411): تاريخ صرف المسير لا يسبق شهره، وفترة دورة التقييم تتبع سنتها، وموعد التدقيق القادم يُحسب بالأشهر',
+   "Dates (0411): a payroll's pay date is not before its month, a review cycle covers its own year, and the next audit is counted in calendar months"),
+  ('شاشات تفتح كما يجب: رابط الكشك ومواعيد المدير ولوحة التنبيهات، والمبالغ الكبيرة تظهر كاملة على الجوال',
+   "Screens that open as they should: the kiosk link, the manager's appointments and the alerts panel, and large amounts show in full on phones"),
+  ('الموقع: الحاسبات ترفض القيم غير الممكنة وتعرض نتائجها بلغتك، ونموذج الطلب يقبل الهاتف الثابت وأرقام الدول الأخرى (0415)',
+   "Website: the calculators refuse impossible values and show their results in your language, and the request form takes landlines and other countries' numbers (0415)"),
   ('تسجيل الحضور وقت الزحمة (0405): يستقبل وعد بصمات أكثر في اللحظة نفسها، ومن ضغط مرتين يُسجل حضوره مرة واحدة برسالة واضحة',
    'Check-in at the morning rush (0405): Waad takes more check-ins at the same moment, and whoever taps twice is recorded once, with a clear message'),
   ('إعدادات المبيعات (0404)، مثل نسبة تكلفة الطعام المستهدفة، يراها من عنده صلاحية المبيعات فقط',

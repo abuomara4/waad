@@ -380,7 +380,7 @@ NEW_POLICIES = [
     ('يبلغ عن كل حادث أو إصابة أو حادث وشيك فورا.', 'Every accident, injury or near miss is reported at once.'),
     ('يدرب الموظفون على السلامة والإخلاء عند التعيين ودوريا.', 'Staff are trained in safety and evacuation on joining and regularly.')],
    [('ينفذ تمرين إخلاء مرة في السنة على الأقل.', 'An evacuation drill is held at least yearly.'), ('يحقق في الحوادث ويوثق الإجراء التصحيحي.', 'Incidents are investigated and corrective action recorded.')],
-   [('أخصائي السلامة: التقييم والتدريب.', 'Safety specialist: assess and train.'), ('المدراء: التطبيق في مواقعهم.', 'Managers: enforce at their sites.'), ('الموظفون: الالتزام والإبلاغ.', 'Staff: comply and report.')],
+   [('أخصائي السلامة: التقييم والتدريب.', 'Safety specialist: assess and train.'), ('المديرون: التطبيق في مواقعهم.', 'Managers: enforce at their sites.'), ('الموظفون: الالتزام والإبلاغ.', 'Staff: comply and report.')],
    'نظام العمل (أحكام الوقاية من مخاطر العمل)؛ اشتراطات الدفاع المدني')),
 ]
 
