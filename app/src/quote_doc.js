@@ -16,7 +16,7 @@ function quoteText(lang, mods) {
     terms: en ? 'The subscription is yearly. It starts once the contract is signed and the payment has arrived.\nPrices are in Saudi riyals.\nThis quotation is valid until the date shown above.' : 'الاشتراك سنوي، ويبدأ بعد توقيع العقد ووصول الدفعة.\nالأسعار بالريال السعودي.\nيسري هذا العرض حتى التاريخ المذكور أعلاه.',
     closing: en ? 'We are glad to answer any question, and look forward to working with you.' : 'يسعدنا الرد على أي استفسار، ونتطلع إلى العمل معكم.' };
 }
-const QUOTE_CSS = `.qdoc{font:14px/1.85 "Noto Sans Arabic","IBM Plex Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;color:#142039;background:#fff;text-align:start}
+const QUOTE_CSS = `.qdoc{font:14px/1.85 "Noto Sans Arabic","IBM Plex Sans Arabic","Noto Naskh Arabic",system-ui,Arial,sans-serif;color:#142039;background:#fff;text-align:start}
 .qdoc *{box-sizing:border-box}.qdoc p{margin:0 0 10px;color:inherit}.qdoc .qh{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #1B6CC9;padding-bottom:12px;margin-bottom:16px}
 .qdoc .qh img{height:54px;width:auto}.qdoc .qt{font-size:25px;font-weight:700;line-height:1.4}.qdoc .qm{color:#5a6478;font-size:12.5px}.qdoc .qs{font-size:15.5px;font-weight:700;color:#1B6CC9;margin:16px 0 6px}
 .qdoc table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}.qdoc td{border:0;border-bottom:1px solid #dfe4ec;padding:7px 4px;background:none;color:inherit;text-align:start}.qdoc td:last-child{text-align:end;font-weight:600}

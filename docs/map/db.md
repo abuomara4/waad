@@ -218,6 +218,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0400_site_funnel.sql**: site_funnel
 - **0408_admin_quotes.sql**: platform_quotes
 - **0416_ready_quotes.sql**: platform_offer
+- **0417_waad_docs.sql**: platform_docs
 
 ## Functions
 
@@ -574,3 +575,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0412_cash_and_received_goods.sql**: cash_codes
 - **0415_site_request_phone.sql**: site_phone
 - **0416_ready_quotes.sql**: platform_offer_get, platform_offer_set, platform_quote_doc, platform_quote_price, platform_quote_send, platform_quotes_of, quote_sheet, quotes_due
+- **0417_waad_docs.sql**: platform_doc_get, platform_doc_save, platform_doc_void, platform_docs_list

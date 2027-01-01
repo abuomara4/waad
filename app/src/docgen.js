@@ -109,7 +109,7 @@ async function pdfPages(node) {
     const n = Math.max(1, Math.ceil((doc.getBoundingClientRect().height - 46) / h));   // the sheet's own bottom margin alone makes no page
     if (n > 80) throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه'));
     return { n, html: new XMLSerializer().serializeToString(pa) }; }); };
-  let r = await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   // a table too wide for the upright page: the page turned round
+  let r = doc.dataset && doc.dataset.land ? null : await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   // a table too wide for the upright page: the page turned round
   const n = r.n, html = r.html;
   const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${n * H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;

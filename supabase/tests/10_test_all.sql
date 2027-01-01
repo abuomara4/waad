@@ -31457,6 +31457,35 @@ select t.ok((select count(*) = 0 from jsonb_array_elements(public.quotes_due()) 
 select t.ok(not exists(select 1 from public.platform_log where to_jsonb(platform_log)::text like '%data:image/png;base64,QUJD%'), 'quotation (0416): the pictures do not enter the log');
 -- ===== 0416 END =====
 
+-- ===== 0417 START: Waad's own papers (after 0416) =====
+select set_config('request.jwt.claim.sub', md5('non407')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err('select public.platform_docs_list()', '42501|ليست لديك', 'papers (0417): not without the finance right');
+select t.err('select public.platform_doc_save(''{"kind":"receipt","party":"س","amount":5}'')', '42501|ليست لديك', 'papers (0417): nor made');
+select t.err('select * from public.platform_docs', '42501|permission denied', 'papers (0417): the table is closed');
+reset role; select set_config('request.jwt.claim.sub', md5('sup416')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err('select public.platform_doc_save(''{"kind":"receipt","party":"شركة 417"}'')', 'اكتب المبلغ', 'papers (0417): a voucher has an amount');
+select t.err('select public.platform_doc_save(''{"kind":"thanks","party":" "}'')', 'اكتب الاسم', 'papers (0417): and every paper a name');
+select t.err(format('select public.platform_doc_save(%L)', jsonb_build_object('kind', 'payment', 'party', 'مورد', 'amount', 5, 'doc_on', public.riyadh_today() + 1)), 'المستقبل', 'papers (0417): money is not received or paid tomorrow');
+select t.err('select public.platform_doc_save(''{"kind":"thanks","party":"خالد","signed":true}'')', 'ارفع صورة', 'papers (0417): nothing to sign with');
+select public.platform_offer_set('{"stamp_img":"data:image/png;base64,R0hJ"}') \g /dev/null
+select public.platform_doc_save('{"kind":"thanks","party":"خالد","signed":true,"data":{"being":"جهده"}}') as d417 \gset
+select public.platform_offer_set('{"stamp_img":""}') \g /dev/null
+select t.ok(:'d417' = 'TC-' || to_char(public.riyadh_today(), 'YYYY') || '-0001' and (select g->'sign'->>'stamp_img' like '%R0hJ' and g->'data'->>'being' = 'جهده' and g->>'amount' is null from public.platform_doc_get(:'d417') g), 'papers (0417): each kind has its own numbers, and a paper keeps the stamp it was given');
+reset role;
+select id as pay417, amount as am417 from public.platform_payments where amount > 0 order by created_at limit 1 \gset
+set role authenticated;
+select t.err(format('select public.platform_doc_save(%L)', jsonb_build_object('kind', 'receipt', 'party', 'شركة 417', 'amount', :'am417'::numeric + 1, 'payment', :'pay417')), 'يساوي مبلغ الدفعة', 'papers (0417): the receipt says what was paid');
+select public.platform_doc_save(jsonb_build_object('kind', 'receipt', 'party', 'شركة 417', 'amount', :'am417'::numeric, 'payment', :'pay417')) as r417 \gset
+select t.err(format('select public.platform_doc_save(%L)', jsonb_build_object('kind', 'receipt', 'party', 'شركة 417', 'amount', :'am417'::numeric, 'payment', :'pay417')), 'سند قبض سابق', 'papers (0417): one receipt for a payment');
+select t.err(format('select public.platform_doc_void(%L, '' '')', :'r417'), 'سبب الإلغاء', 'papers (0417): cancelled with a reason');
+select public.platform_doc_void(:'r417', 'خطأ في الاسم') \g /dev/null
+select public.platform_doc_save(jsonb_build_object('kind', 'receipt', 'party', 'شركة 417 ب', 'amount', :'am417'::numeric, 'payment', :'pay417')) as r417b \gset
+select t.ok(:'r417b' like '%-0002' and (select count(*) = 2 from jsonb_array_elements(public.platform_docs_list()) x where x->>'payment' = :'pay417') and public.platform_doc_get(:'r417')->>'void' = 'خطأ في الاسم', 'papers (0417): a cancelled one stays with its number, and another takes its place');
+reset role;
+-- ===== 0417 END =====
+
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
 insert into auth.users(id, email) values (md5('h410')::uuid, 'h410@test'), (md5('f410')::uuid, 'f410@test');

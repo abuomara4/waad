@@ -8,9 +8,9 @@ const subState = c => c.phase === 'grace' ? ['في فترة السماح', 'wait
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.live_until || c.trial_ends : c.status === 'active' ? c.renew_on || c.sub_ends : null;   // a yearly contract paid monthly ends with its contract
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['requests', 'طلبات العروض'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد'], ['log', 'سجل الفريق']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['requests', 'طلبات العروض'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['acctoffices', 'مكاتب المحاسبة والمراجعة'], ['billing', 'الإيرادات والباقات'], ['docs', 'مستندات وعد'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد'], ['log', 'سجل الفريق']];
 // 0393: the menu in five groups, as large vendors order theirs; a tab in no group (a new file's own) shows in the last one
-const PGRP = [['clients', 'العملاء', ['companies', 'activity', 'renewals', 'voice', 'references']], ['sales', 'المبيعات', ['requests', 'lawfirms', 'acctoffices']], ['money', 'المالية', ['billing']],
+const PGRP = [['clients', 'العملاء', ['companies', 'activity', 'renewals', 'voice', 'references']], ['sales', 'المبيعات', ['requests', 'lawfirms', 'acctoffices']], ['money', 'المالية', ['billing', 'docs']],
   ['ops', 'الدعم والنظام', ['support', 'system', 'errors', 'status']], ['team', 'الموقع والفريق', ['site', 'content', 'news', 'team', 'log']]];
 function pNav(nav) {
   const a = ([k, t], on) => `<a href="#/${k}"${on ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`, name = k => PTABS.find(t => t[0] === k);
@@ -1071,7 +1071,7 @@ PV.billing = async page => {
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
-        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays, { empty: 'لا توجد دفعات', cards: true, onRow: true })}</div>`;
+        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>${+p.amount > 0 ? ` <button class="btn sm" data-wrv="${p.id}">${esc(tr('سند قبض'))}</button>` : ''}` : '' }], pays, { empty: 'لا توجد دفعات', cards: true, onRow: true })}</div>`;
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
@@ -1082,6 +1082,7 @@ PV.billing = async page => {
         { t: 'المكافأة', h: x => x.rewarded_at ? `<span class="badge ok">${esc(tr('أُضيف شهر'))}</span>` : `<span class="badge">${esc(tr('لم تشترك بعد'))}</span>` },
         { t: 'بانتظار التفعيل', h: x => x.waiting_days ? `${esc(arCount(x.waiting_days, 'يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
     $$('[data-rclr]', el).forEach(b => b.onclick = async () => { await db.rpc('platform_referral_credit_clear', { p_company: b.dataset.rclr }); toast(tr('تم الحفظ')); platformView(); }); });
+  $$('[data-wrv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); const p = pays.find(y => y.id === b.dataset.wrv); wdForm('receipt', { party: uN(p.company), amount: p.amount, on: p.paid_on, payment: p.id, data: { being: 'اشتراك نظام وعد' + (p.plan ? '، باقة ' + uN(p.plan) : '') + (p.inv_no ? '، الفاتورة ' + p.inv_no : ''), method: p.method === 'other' ? 'transfer' : p.method } }).catch(e => toast(e.message)); });
   $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message)); });
   if ($('#pcard', page)) $('#pcard', page).onclick = async () => { const v = await db.rpc('platform_card_settings') || {};   // 0230
     const st = { created: 'لم يكتمل', paid: 'مدفوع', failed: 'فشل' };
@@ -1091,12 +1092,7 @@ PV.billing = async page => {
       <h3>${esc(tr('آخر عمليات الدفع'))}</h3>${tbl([{ t: 'المنشأة', h: r => `<span data-nt>${esc(r.company)}</span>` }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'المدة', h: r => esc(tr(r.yearly ? 'سنة' : 'شهر')) },
         { t: 'الحالة', h: r => `<span class="badge ${r.status === 'paid' ? 'ok' : r.status === 'failed' ? 'bad' : ''}">${esc(tr(st[r.status]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(saT(r.at))}</span>` }], v.recent || [], { empty: 'لا توجد عمليات' })}`,
       { wide: true, onOk: async f => { await db.rpc('platform_card_settings_set', { p_on: f.on === 'true', p_pk: f.pk.trim() || null }); toast(tr('تم الحفظ')); } }); };
-  if ($('#pinvs', page)) $('#pinvs', page).onclick = async () => { const v = await db.rpc('platform_invoice_settings') || {};
-    modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم البائع (كما في السجل التجاري)', inp('inv_name', v.inv_name, 'maxlength="120"'))}${field('الرقم الضريبي (فارغ = غير مسجل في الضريبة)', inp('inv_vat', v.inv_vat, 'inputmode="numeric" maxlength="15"'))}
-      ${field('السجل التجاري', inp('inv_cr', v.inv_cr, 'maxlength="30"'))}${field('نسبة الضريبة %', inp('inv_vat_rate', v.inv_vat_rate == null ? 15 : v.inv_vat_rate, 'type="number" min="0" max="100" step="0.01"'))}
-      ${field('العنوان', inp('inv_address', v.inv_address, 'maxlength="200"'), 'wide')}</div>
-      <p class="muted small">${esc(tr('مع الرقم الضريبي تصبح كل فاتورة فاتورة ضريبية: المبلغ المدفوع شامل الضريبة، وعليها رمز QR. بدونه تصدر فاتورة عادية بلا ضريبة. كل دفعة تُسجَّل تأخذ رقما متسلسلا W-السنة-الرقم، ويراها مالك المنشأة في إعداداته.'))}</p>`,
-      { onOk: async f => { await db.rpc('platform_invoice_settings_set', { p: f }); toast(tr('تم الحفظ')); } }); };
+  if ($('#pinvs', page)) $('#pinvs', page).onclick = () => invSettings().catch(e => toast(e.message));
 };
 function planForm(p) {
   modal(p.id ? tr('تعديل الباقة') : tr('باقة جديدة'), `<div class="fg">${field('اسم الباقة', inp('name', p.name, 'maxlength="40" required'))}
@@ -1211,22 +1207,27 @@ async function quoteForm(x) {   // x: { request | company, name, company_name, e
 }
 // the finished sheet: shared as a file from the phone, or saved and attached to the chat by hand (a WhatsApp link cannot carry a file)
 async function quoteShare(no) {
-  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en', html = quoteDoc(q), node = () => { const n = document.createElement('div'); n.innerHTML = html; return n.firstElementChild; };
+  const q = Object.assign(await db.rpc('platform_quote_doc', { p_no: no }), { logo: LOGO_L }), en = q.lang === 'en';
   const msg = en ? `Greetings${q.to_name ? ' ' + q.to_name : ''},\nPlease find attached Waad's quotation ${q.no} for ${q.company_name}, valid until ${q.expires_on}.\nWe are glad to answer any question.` : `السلام عليكم ورحمة الله${q.to_name ? '، ' + q.to_name : ''}\nمرفق لكم عرض سعر وعد رقم ${q.no} لـ«${q.company_name}»، وهو ساري حتى ${q.expires_on}.\nيسعدنا الرد على أي استفسار.`;
-  const file = xClean((en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
-  const d = modal(tr('عرض سعر') + ' ' + no, `<div class="qed"><div><p id="qst1" role="status">${esc(tr('نجهّز ملف PDF…'))}</p>
+  return paperShare({ title: tr('عرض سعر') + ' ' + no, html: quoteDoc(q), file: (en ? 'Waad quotation ' : 'عرض سعر وعد ') + q.company_name + ' ' + q.no, msg, phone: q.to_phone });
+}
+async function paperShare({ title, html, file, msg, phone, land }) {
+  const node = () => { const n = document.createElement('div'); n.innerHTML = html; if (n.firstElementChild.classList.contains('winv')) return n.firstElementChild; n.className = 'pdoc'; if (land) n.dataset.land = '1'; return n; }; file = xClean(file).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+  const d = modal(title, `<div class="qed"><div><p id="qst1" role="status">${esc(tr('نجهّز ملف PDF…'))}</p>
       ${field('الرسالة', `<textarea id="qmsg" rows="6"></textarea>`)}
       <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="qfs" hidden>${esc(tr('شارك الملف'))}</button><button type="button" class="btn" id="qfd" disabled>${esc(tr('حمّل الملف'))}</button><a class="btn wa" id="qfw" target="_blank" rel="noopener">${esc(tr('افتح واتساب'))}</a></div>
       <p class="muted small" id="qhow"></p></div><div class="qpv"><div id="qsh">${html}</div></div></div>`, { wide: true });
-  const ta = d.querySelector('#qmsg'), wa = d.querySelector('#qfw'), link = () => { wa.href = 'https://wa.me/' + (q.to_phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(ta.value); }; ta.value = msg; ta.oninput = link; link();
+  const ta = d.querySelector('#qmsg'), wa = d.querySelector('#qfw'), link = () => { wa.href = 'https://wa.me/' + (phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(ta.value); }; ta.value = msg; ta.oninput = link; link();
   const st = d.querySelector('#qst1'), save = d.querySelector('#qfd'), sh = d.querySelector('#qfs'), how = d.querySelector('#qhow');
-  how.textContent = tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.');
+  how.textContent = tr('حمّل الملف، ثم افتح واتساب وأرفقه في المحادثة.'); wdFit(d);
   try {
     const b = await pdfBlob(node(), file.replace(/\.pdf$/, '')), f = typeof File === 'function' ? new File([b], file, { type: 'application/pdf' }) : null;
-    save.onclick = () => anSave(b, file); save.disabled = false; st.textContent = tr('ملف العرض جاهز.');
+    save.onclick = () => anSave(b, file); save.disabled = false; st.textContent = tr('الملف جاهز.');
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) { sh.hidden = false; how.textContent = tr('«شارك الملف» يفتح قائمة المشاركة: اختر واتساب ثم العميل. أو حمّل الملف وأرفقه بنفسك.'); sh.onclick = () => navigator.share({ files: [f], text: ta.value }).catch(() => {}); }
-  } catch (e) { st.textContent = tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»'); save.textContent = tr('طباعة'); save.disabled = false; save.onclick = () => { d.close(); printWith(node(), '@page{size:A4 portrait;margin:14mm 15mm}'); }; }
+  } catch (e) { st.textContent = tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»'); save.textContent = tr('طباعة'); save.disabled = false; save.onclick = () => { d.close(); printWith(node(), land ? '@page{size:A4 landscape;margin:8mm}' : '@page{size:A4 portrait;margin:12mm}'); }; }
 }
+// a paper of a fixed width is made small enough for the room beside the fields
+const wdFit = d => d.querySelectorAll('.qpv .wd,.qpv .winv').forEach(e => { const w = parseFloat(e.style.width) || 704, r = e.closest('.qpv').clientWidth; if (w && r) e.style.zoom = Math.min(1, (r - 2) / w).toFixed(3); });
 async function quotesBox(box, arg, all) {
   if (!box || !qtCan()) return; const v = await db.rpc('platform_quotes_of', arg).catch(() => []); if (!v.length) return;
   box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('عروض الأسعار'))}</h3>` + tbl([{ t: 'الرقم', h: q => `<span class="num">${esc(q.no)}</span><div class="small muted num">${esc(saT(q.at).slice(0, 10))}</div>` }, ...(all ? [{ t: 'المنشأة', h: q => `<span data-nt>${esc(uN(q.company))}</span>` }] : []), { t: 'الباقة', h: q => `${esc(uN(q.plan))}<div class="small muted"><span class="num">${q.employees}</span> ${esc(tr('موظف'))}</div>` },
@@ -1290,7 +1291,7 @@ PV.requests = async page => {
 /* ---------- 0393: what the Waad team did: who, when, where and what changed. Written by the database itself; nobody edits it ---------- */
 const PL_AREA = { company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
   platform_sla: 'أرقام مستوى الخدمة', platform_announcements: 'الإعلانات', platform_status_notes: 'الحوادث والصيانة', site_content: 'محتوى الموقع', law_firms: 'المكاتب المهنية', law_firm_applications: 'طلبات المكاتب المهنية', company_deletions: 'حذف المنشآت',
-  company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض', platform_quotes: 'عروض الأسعار' };
+  company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض', platform_quotes: 'عروض الأسعار', platform_offer: 'الختم والتوقيع', platform_docs: 'مستندات وعد' };
 const PL_ACT = { add: ['إضافة', 'ok'], edit: ['تعديل', 'info'], delete: ['حذف', 'bad'] };
 const PL_F = { why: 'السبب', ref: 'رقم الحوالة', price_per: 'السعر عن', status: 'الحالة', plan: 'الباقة', plan_id: 'الباقة', modules: 'الأقسام', max_users: 'حد المستخدمين', max_employees: 'حد الموظفين', trial_ends: 'التجربة حتى', sub_ends: 'الاشتراك حتى', note: 'ملاحظة', extra_storage_gb: 'مساحة إضافية', max_file_mb: 'حد حجم الملف',
   billed_employees: 'الموظفون المسعّرون', bill_mode: 'طريقة الدفع', contract_start: 'بداية العقد', contract_end: 'نهاية العقد', monthly_amount: 'القسط الشهري', purge_hold_until: 'مهلة قرار الحذف', unpaid_from: 'غير مدفوع من', amount: 'المبلغ', paid_on: 'تاريخ الدفع', method: 'الطريقة',
@@ -1405,4 +1406,55 @@ async function srvErrBox(page, n) {
     ${tbl([{ t: 'المهمة', h: b => esc(tr(SRV_JOB_N[b.job] || b.job)) }, { t: 'آخر تشغيل', h: b => { const m = ago(b.last_at); return `<span class="badge ${m > (b.job === 'backup' ? 420 : 30) ? 'bad' : 'ok'} num">${m}</span> ${esc(tr('دقيقة'))}`; } },
       { t: 'النتيجة', h: b => `<span class="badge ${b.status === 'success' ? 'ok' : 'bad'}">${esc(tr(b.status === 'success' ? 'نجح' : 'فشل'))}</span>` }, { t: 'مرات التشغيل', r: 1, h: b => b.runs }], x.beats || [], { empty: 'لم تُسجّل أي مهمة بعد' })}`;
   page.appendChild(el);
+}
+
+/* ---------- 0417: Waad's own papers ---------- */
+async function invSettings() { const v = await db.rpc('platform_invoice_settings') || {};
+    modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم البائع (كما في السجل التجاري)', inp('inv_name', v.inv_name, 'maxlength="120"'))}${field('الرقم الضريبي (فارغ = غير مسجل في الضريبة)', inp('inv_vat', v.inv_vat, 'inputmode="numeric" maxlength="15"'))}
+      ${field('السجل التجاري', inp('inv_cr', v.inv_cr, 'maxlength="30"'))}${field('نسبة الضريبة %', inp('inv_vat_rate', v.inv_vat_rate == null ? 15 : v.inv_vat_rate, 'type="number" min="0" max="100" step="0.01"'))}
+      ${field('العنوان', inp('inv_address', v.inv_address, 'maxlength="200"'), 'wide')}</div>
+      <p class="muted small">${esc(tr('مع الرقم الضريبي تصبح كل فاتورة فاتورة ضريبية: المبلغ المدفوع شامل الضريبة، وعليها رمز QR. بدونه تصدر فاتورة عادية بلا ضريبة. كل دفعة تُسجَّل تأخذ رقما متسلسلا W-السنة-الرقم، ويراها مالك المنشأة في إعداداته.'))}</p>`,
+      { onOk: async f => { await db.rpc('platform_invoice_settings_set', { p: f }); toast(tr('تم الحفظ')); } });
+}
+const WD_K = { receipt: 'سند قبض', payment: 'سند صرف', thanks: 'شهادة شكر وتقدير', agreement: 'غلاف اتفاقية' };
+const wdContact = async () => { const c = ((await db.rpc('site_content').catch(() => ({}))) || {}).contact || {}, p = String(c.phone || ''); return { phone: /^9665\d{8}$/.test(p) ? '+966 ' + p.slice(3, 5) + ' ' + p.slice(5, 8) + ' ' + p.slice(8) : '__WAAD_PHONE_INTL__', email: c.email || '__WAAD_EMAIL__' }; };
+async function wdForm(kind, x = {}) {   // x: { party, amount, payment, data } from a recorded payment
+  const [of, iv, ct] = await Promise.all([db.rpc('platform_offer_get'), db.rpc('platform_invoice_settings'), wdContact()]), sg = of.sign || {}, has = !!(sg.sign_img || sg.stamp_img), sup = !!(S.pme && S.pme.super), v0 = x.data || {}, money_ = kind === 'receipt' || kind === 'payment', i2 = iv || {};
+  const T = (n, l, ex = '') => field(l, inp(n, v0[n] || '', 'maxlength="200" ' + ex)), lock = x.payment ? 'readonly' : '';
+  const own = kind === 'agreement' ? T('start', 'بداية الاشتراك', 'type="date"') + T('term', 'المدة') + T('plan', 'الباقة') + T('employees', 'عدد الموظفين', 'inputmode="numeric"') + T('quote', 'رقم عرض السعر', 'dir="ltr"') + T('cr', 'السجل التجاري للعميل', 'dir="ltr"') + T('city', 'المدينة') + T('rep', 'اسم ممثل العميل') + T('rep_title', 'صفته') + T('phone', 'جوال العميل (واتساب)', 'type="tel" dir="ltr"')
+    : kind === 'thanks' ? field('سبب الشكر', `<textarea name="being" rows="2" maxlength="160">${esc(v0.being || '')}</textarea>`, 'wide') + T('ar_for', 'عبارة التقدير') + T('en_for', 'عبارة التقدير بالإنجليزية', 'dir="ltr"')
+    : field('المبلغ (ريال)', inp('amount', x.amount || '', `type="number" min="0.01" step="0.01" required ${lock}`)) + field('وذلك مقابل', inp('being', v0.being || '', 'maxlength="200"'), 'wide') + field('طريقة الدفع', `<select name="method">${[['transfer', 'تحويل بنكي'], ['cash', 'نقدا'], ['check', 'شيك'], ['card', 'بطاقة']].map(([k, t]) => opt(k, tr(t), v0.method || 'transfer')).join('')}</select>`) + T('ref', 'رقم الحوالة أو الشيك', 'dir="ltr"') + T('bank', 'البنك');
+  const d = modal(tr(WD_K[kind]), `<div class="qed"><div><div class="fg">${field(kind === 'receipt' ? 'استلمنا من' : kind === 'payment' ? 'صُرف إلى' : kind === 'thanks' ? 'اسم المكرّم' : 'اسم العميل', inp('party', x.party || '', 'maxlength="200" required'), 'wide')}
+      ${field('التاريخ', `<input type="date" name="doc_on" value="${esc(x.on || today())}"${money_ ? ` max="${today()}"` : ''}>`)}${own}</div>
+      ${sup ? `<label class="row" style="margin-top:12px"><input type="checkbox" name="signed"${has ? ' checked' : ' disabled'}> <span>${esc(tr('ضع الختم والتوقيع على هذا المستند'))}</span></label>${has ? '' : `<p class="muted small">${esc(tr('ارفع الختم والتوقيع مرة واحدة من «عرض سعر جديد»، ثم يظهران هنا.'))}</p>`}` : ''}
+      <p class="muted small">${esc(tr('يأخذ المستند رقما متسلسلا عند حفظه، ولا يتغير بعدها. إن أخطأت ألغه وأصدر غيره.'))}</p></div><div class="qpv"><div class="small muted">${esc(tr('هذا شكل المستند'))}</div><div id="qsh"></div></div></div>`, { wide: true, ok: 'حفظ وتجهيز الملف', onOk: async () => {
+        const r = read(), no = await db.rpc('platform_doc_save', { p: Object.assign(r, { kind, payment: x.payment || null }) }); platformView(); setTimeout(() => wdOpen(no).catch(e => toast(e.message)), 0); } });
+  const val = k => { const e = d.querySelector(`[name=${k}]`); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; }, KEYS = ['being', 'method', 'ref', 'bank', 'ar_for', 'en_for', 'start', 'term', 'plan', 'employees', 'quote', 'cr', 'city', 'rep', 'rep_title', 'phone'];
+  const read = () => ({ party: val('party'), doc_on: val('doc_on'), amount: val('amount') || null, signed: !!val('signed'), data: Object.fromEntries(KEYS.filter(k => val(k)).map(k => [k, val(k)])) });
+  const draw = () => { const r = read(); d.querySelector('#qsh').innerHTML = waadDoc({ kind, no: '', on: r.doc_on, party: r.party, amount: r.amount, data: r.data, seller: { name: i2.inv_name, cr: i2.inv_cr, address: i2.inv_address }, sign: r.signed ? sg : null }, LOGO_L, ct); wdFit(d); };
+  d.querySelectorAll('.qed input,.qed select,.qed textarea').forEach(e => e.addEventListener('input', draw)); draw();
+}
+async function wdOpen(no) {
+  const [v, ct] = await Promise.all([db.rpc('platform_doc_get', { p_no: no }), wdContact()]), t = WD_K[v.kind];
+  return paperShare({ title: tr(t) + ' ' + no, html: waadDoc(v, LOGO_L, ct), file: t + ' ' + v.party + ' ' + no, land: v.kind === 'thanks', phone: (v.data || {}).phone ? telTo(v.data.phone) : '', msg: `السلام عليكم ورحمة الله\nمرفق لكم ${t} رقم ${no}.\nشكرا لكم.` });
+}
+PV.docs = async page => {
+  if (!pcan('billing')) { page.innerHTML = `<div class="card">${esc(tr('ليست لديك هذه الصلاحية في لوحة الإدارة — اطلبها من مالك المنصة'))}</div>`; return; }
+  const rows = await db.rpc('platform_docs_list'), I = { receipt: 'إثبات استلام مبلغ من عميل', payment: 'إثبات مبلغ دفعته شركة وعد', thanks: 'لموظف أو شريك أو عميل', agreement: 'الصفحة الأولى من عقد العميل' };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مستندات وعد'))}</h1><div class="muted">${esc(tr('مستندات شركتك أنت. لا يراها المشتركون.'))}</div></div><div class="row"><button class="btn" id="wdco">${esc(tr('بيانات الشركة على المستندات'))}</button></div></div>
+    <div class="grid" style="margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))">${Object.entries(WD_K).map(([k, t]) => `<div class="card"><h2 style="margin-top:0">${esc(tr(t))}</h2><p class="muted small">${esc(tr(I[k]))}</p><button class="btn pri" data-wdn="${k}">${esc(tr('إنشاء'))}</button></div>`).join('')}
+      <div class="card"><h2 style="margin-top:0">${esc(tr('فاتورة'))}</h2><p class="muted small">${esc(tr('تصدر وحدها مع كل دفعة تسجلها. هذا نموذج لشكلها.'))}</p><div class="row"><button class="btn" data-wdi="">${esc(tr('نموذج فاتورة عادية'))}</button><button class="btn" data-wdi="1">${esc(tr('نموذج فاتورة ضريبية'))}</button></div></div>
+      <div class="card"><h2 style="margin-top:0">${esc(tr('عرض سعر'))}</h2><p class="muted small">${esc(tr('عرض مكتوب جاهز تعدل فيه المنشأة والسعر.'))}</p><button class="btn" id="wdq">${esc(tr('عرض سعر جديد'))}</button></div></div>
+    <div class="card"><h2>${esc(tr('المستندات الصادرة'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'النوع', h: r => esc(tr(WD_K[r.kind])) + (r.void ? ` <span class="badge bad">${esc(tr('ملغى'))}</span><div class="small muted" data-nt>${esc(r.void)}</div>` : '') }, { t: 'الاسم', h: r => `<span data-nt>${esc(r.party)}</span>` }, { t: 'المبلغ', r: 1, h: r => r.amount ? money0(r.amount) : '—' },
+      { t: 'التاريخ', h: r => `<span class="num">${esc(r.on)}</span>` }, { t: 'الملف', h: r => `<button class="btn sm" data-wdo="${esc(r.no)}">${esc(tr('فتح'))}</button>${r.void ? '' : ` <button class="btn sm" data-wdv="${esc(r.no)}">${esc(tr('إلغاء المستند'))}</button>`}` }], rows, { empty: 'لم تصدر أي مستند بعد', cards: true })}</div>`;
+  const on = (q, f) => page.querySelectorAll(q).forEach(b => b.onclick = () => busy(b, () => f(b).catch(e => toast(e.message))));
+  on('[data-wdn]', b => wdForm(b.dataset.wdn)); on('#wdco', () => invSettings()); on('#wdq', () => quoteForm({})); on('[data-wdi]', b => wdSample(!!b.dataset.wdi));
+  page.onclick = ev => { const o = ev.target.closest('[data-wdo]'), v = ev.target.closest('[data-wdv]'); if (o) busy(o, () => wdOpen(o.dataset.wdo).catch(e => toast(e.message)));
+    if (v) modal(tr('إلغاء المستند') + ' ' + v.dataset.wdv, `${field('سبب الإلغاء', inp('reason', '', 'required maxlength="300"'))}<p class="muted small">${esc(tr('يبقى المستند في القائمة بعلامة «ملغى»، ولا يُعاد استخدام رقمه.'))}</p>`, { ok: 'إلغاء المستند', onOk: async f => { await db.rpc('platform_doc_void', { p_no: v.dataset.wdv, p_reason: f.reason }); platformView(); } }); };
+};
+// the invoice as it will look, with made-up figures and a mark that says so
+async function wdSample(tax) {
+  const [iv, ct] = await Promise.all([db.rpc('platform_invoice_settings'), wdContact()]), i2 = iv || {}, rate = +i2.inv_vat_rate || 15, total = 12990, net = tax ? Math.round(total / (1 + rate / 100) * 100) / 100 : total;
+  const n = waadInvoiceNode({ tax, rate, no: 'W-0000-0000', date: today(), at: new Date().toISOString(), plan: 'نمو', days: 365, net, vat: total - net, total, method: 'transfer', sample: true, seller: { name: i2.inv_name, cr: i2.inv_cr, address: i2.inv_address, vat: tax ? i2.inv_vat || '300000000000003' : null }, buyer: { name: 'شركة نموذجية للتجارة', vat: tax ? '310000000000003' : null, city: 'الرياض' } }, ct);
+  return paperShare({ title: tr('نموذج فاتورة'), html: n.outerHTML, file: 'نموذج فاتورة وعد', msg: '' });
 }

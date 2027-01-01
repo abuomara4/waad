@@ -3582,6 +3582,15 @@ with sync_playwright() as pw:
     ok(sql("select status || '|' || total::int || '|' || (sign->>'sign_img' like 'data:image/png%')::text from platform_quotes where company_name = 'شركة العرض الجاهز'") == 'shared|7777|true', 'ready quotation (0416): kept with its number, price and signature')
     pp.click('#mx'); pp.wait_for_selector('#qall [data-qo]'); pp.click('#qnew'); pp.wait_for_selector('#qwa'); pp.fill('#dlg [name=company_name]', 'شركة الإيميل'); pp.fill('#dlg [name=employees]', '12'); pp.wait_for_selector('#qsh .qg img'); pp.fill('#dlg [name=email]', 'buyer@quote.test'); modal_ok(pp); pp.wait_for_timeout(900)
     ok(sql("select status || '|' || to_email from platform_quotes where company_name = 'شركة الإيميل'") == 'queued|buyer@quote.test', 'ready quotation (0416): the saved signature is used again, and the mail waits for the mail job')
+    # 0417: Waad's own papers: a receipt from a recorded payment, a certificate, the sample invoice; a cancelled paper stays in the list
+    go(pp, '#/billing'); pp.wait_for_selector('[data-wrv]'); pp.locator('[data-wrv]').first.click(); pp.wait_for_selector('#qsh .wd'); am17 = pp.input_value('#dlg [name=amount]')
+    ok(float(am17) > 0 and pp.get_attribute('#dlg [name=amount]', 'readonly') is not None and 'فقط' in pp.inner_text('#qsh'), 'Waad papers (0417): the receipt takes the name and the amount from the payment, and writes it in words')
+    pp.click('#mok'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000); pp.click('#mx')
+    go(pp, '#/docs'); pp.wait_for_selector('[data-wdn=thanks]'); pp.click('[data-wdn=thanks]'); pp.wait_for_selector('#qsh .wd'); pp.fill('#dlg [name=party]', 'خالد المكرم'); pp.fill('#dlg [name=being]', 'إنجاز المشروع'); pp.click('#mok'); pp.wait_for_selector('#qfd:not([disabled])', timeout=40000)
+    with pp.expect_download() as q17: pp.click('#qfd')
+    ok('خالد المكرم' in q17.value.suggested_filename and open(q17.value.path(), 'rb').read(5) == b'%PDF-', 'Waad papers (0417): the certificate comes out as a PDF')
+    pp.click('#mx'); pp.wait_for_selector('[data-wdi="1"]'); pp.click('[data-wdi="1"]'); pp.wait_for_selector('#qsh .winv'); ok('نموذج' in pp.inner_text('#qsh') and 'فاتورة ضريبية' in pp.inner_text('#qsh') and sql("select count(*) from platform_payments where inv_no = 'W-0000-0000'") == '0', 'Waad papers (0417): the sample invoice says it is a sample and is kept nowhere')
+    pp.click('#mx'); pp.locator('[data-wdv]').first.click(); pp.wait_for_selector('#dlg[open] [name=reason]'); pp.fill('#dlg [name=reason]', 'خطأ في الاسم'); modal_ok(pp); pp.wait_for_selector('#ppage >> text=ملغى'); ok(sql("select count(*) || '|' || count(voided_at) from platform_docs") == '2|1', 'Waad papers (0417): a cancelled paper stays in the list')
     sqlx("update platform_settings set require_approval = false")
     # the Waad team: an admin adds a member who signs in with a username, then must change the temporary password
     go(pp, '#/team'); pp.wait_for_selector('#tadd'); pp.click('#tadd'); pp.wait_for_selector('#dlg input[name=user]')
