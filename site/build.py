@@ -185,6 +185,13 @@ for _c in XL_SITE:
         if '(0' in _k and knowledge.NO_STEP.search(_k): XL_SITE[_c].setdefault(knowledge.NO_STEP.sub('', _k), re.sub(r'\s*[(（][0০][0-9০-৯]{3}[^)）]*[)）]', '', _v))
 XL_PAGES = {out for _, out, _, _ in PAGES}   # every page (owner 2026-12-27: «تكمل ترجمة جميع الموقع»)
 # the subdomain layout (www. / app. / admin.): the site's links to the system become its full address
+SEARCH_W_ALL = {'ur': 'تلاش کریں…', 'hi': 'खोजें…', 'tl': 'Maghanap…', 'bn': 'খুঁজুন…', 'zh': '搜索…'}
+# a box whose hint is written in both languages («ابحث… / Search…») shows its own page's one
+PH2 = {'ابحث… / Search…': ('ابحث…', 'Search…', SEARCH_W_ALL), 'ابحث عن حاسبة… / Find a calculator…': ('ابحث عن حاسبة…', 'Find a calculator…', {'ur': 'کیلکولیٹر تلاش کریں…', 'hi': 'कैलकुलेटर खोजें…', 'tl': 'Maghanap ng calculator…', 'bn': 'ক্যালকুলেটর খুঁজুন…', 'zh': '搜索计算器…'})}
+def one_hint(t, cur):
+    for both, (a, e_, x) in PH2.items():
+        v = a if cur == 'ar' else x.get(cur, e_); t = t.replace('placeholder="%s"' % both, 'placeholder="%s"' % v).replace('aria-label="ابحث عن حاسبة · Find a calculator"', 'aria-label="%s"' % PH2['ابحث عن حاسبة… / Find a calculator…'][0 if cur == 'ar' else 1].rstrip('…') if cur in ('ar', 'en') else 'aria-label="%s"' % PH2['ابحث عن حاسبة… / Find a calculator…'][2][cur].rstrip('…'))
+    return t
 def abs_app(t):
     if SC['layout'] != 'subdomains': return t
     t = re.sub(r'((?:href|src)=")(?:\.\./)?app/', lambda m: m.group(1) + SC['app_url'], t)
@@ -200,7 +207,7 @@ def xl_alts(out):
     if out not in XL_PAGES: return ''
     u = lang_urls(out)
     return ''.join('<link rel="alternate" hreflang="%s" href="%s">\n' % ('fil' if c == 'tl' else c, u[c]) for c, _, _ in XL_LANGS)
-SEARCH_W = {'ur': 'تلاش کریں…', 'hi': 'खोजें…', 'tl': 'Maghanap…', 'bn': 'খুঁজুন…', 'zh': '搜索…'}
+SEARCH_W = SEARCH_W_ALL
 _PAIR = re.compile(r'(<(span|p|div) class="ar"(?: [^>]*)?>(.*?)</\2>(\s*)<\2 class="en"(?: [^>]*)?)>(.*?)</\2>', re.S)
 def xl_text(t, code):
     d = XL_SITE.get(code, {})
@@ -275,11 +282,11 @@ for page, out, title, desc in PAGES:
     hide = lambda x: x.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if out in HIDDEN else x
     t = hide(t)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
-    open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(t))
+    open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(one_hint(t, 'ar')))
     # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
     te = hide(en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"')))
     os.makedirs(os.path.join(D, 'en'), exist_ok=True)
-    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(te))
+    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(one_hint(te, 'en')))
     print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
     if out in XL_PAGES:
         for code, _, dr in XL_LANGS:
@@ -298,7 +305,7 @@ for page, out, title, desc in PAGES:
             tx = hide(xl_page(tx, code)).replace('placeholder="ابحث… / Search…" aria-label="search"', 'placeholder="%s" aria-label="%s"' % ((SEARCH_W[code],) * 2))
             assert not re.search(r'__[A-Z_]+__', tx), (code, out)
             os.makedirs(os.path.join(D, code), exist_ok=True)
-            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(tx))
+            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(one_hint(tx, code)))
 
 # «الأمان» (owner 2026-12-22): the short compliance-and-security page (trust.html) became the full security document; its «Saudi rules»
 # section moved there. The old address (and its en/ and five-language copies) redirects, keeping the #section; not in the sitemap.
@@ -323,10 +330,10 @@ open(os.path.join(D, '404.html'), 'w', encoding='utf-8').write('''<!doctype html
 <title>الصفحة غير موجودة | وعد</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#142039;color:#fff;font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;line-height:1.7;text-align:center}
 main{max-width:560px}img{height:72px;width:auto;margin-bottom:24px}h1{font-size:32px;margin:0 0 8px}p{margin:0 0 24px;color:#c9d2e3;font-size:18px}a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:8px;margin:0 4px 12px;text-decoration:none;font-weight:600;background:#C9B27B;color:#142039}
-a.l{background:none;color:#fff;border:1px solid rgba(255,255,255,.4)}a:focus-visible{outline:3px solid #fff;outline-offset:2px}.en{border-top:1px solid rgba(255,255,255,.15);padding-top:20px;margin:16px 0 0;font-size:16px}</style></head>
+a.l{background:none;color:#fff;border:1px solid rgba(255,255,255,.4)}a.t{display:inline;min-height:0;padding:0;margin:0;background:none;color:#fff;text-decoration:underline}a:focus-visible{outline:3px solid #fff;outline-offset:2px}.en{border-top:1px solid rgba(255,255,255,.15);padding-top:20px;margin:16px 0 0;font-size:16px}</style></head>
 <body><main><img src="%(b)simg/logo-d.webp" alt="وعد · Waad"><h1>الصفحة غير موجودة</h1><p>الرابط قديم أو فيه خطأ. ارجع إلى الصفحة الرئيسية، أو راسلنا ونساعدك.</p>
 <div><a href="%(b)s">الصفحة الرئيسية</a><a class="l" href="%(w)s" rel="noopener">واتساب</a></div>
-<p class="en" lang="en" dir="ltr">This page does not exist. Go back to the <span style="text-decoration:underline">home page</span> or write to us on WhatsApp.</p></main></body></html>
+<p class="en" lang="en" dir="ltr">This page does not exist. Go back to the <a class="t" href="%(b)sen/">home page</a> or write to us on <a class="t" href="%(w)s" rel="noopener">WhatsApp</a>.</p></main></body></html>
 ''' % {'b': BASE, 'w': _wa})
 print('built site/404.html')
 
@@ -349,7 +356,7 @@ _by = {out: (t, d) for _, out, t, d in PAGES}
 _guides = [out for _, out, _, _ in PAGES if out.startswith('blog-')]
 llms = ['# وعد · Waad', '',
         '> نظام سعودي سحابي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية (زاتكا) والمبيعات والمشتريات والمخزون والمشاريع، ومعها الشؤون القانونية والحوكمة وتقنية المعلومات للشركات الكبرى، بالعربي والإنجليزي، ويطبق نظام العمل السعودي.',
-        '', 'A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; Arabic and English; built on the Saudi Labor Law.',
+        '', 'A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; in seven languages; built on the Saudi Labor Law.',
         '', '## الصفحات الرئيسية']
 llms += ['- [%s](%s): %s' % (_by[o][0], BASE if o == 'index.html' else BASE + o, _by[o][1]) for o in _main if o in _by]
 llms += ['', '## أدلة نظام العمل والحاسبات']

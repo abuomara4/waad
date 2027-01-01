@@ -471,7 +471,7 @@ video{-webkit-touch-callout:none}
     .catch(function(x){var net=x instanceof TypeError;say(net?T('تعذر الاتصال بالإنترنت، ولم يُرسل طلبك.','No internet connection, and your request was not sent.'):x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'));
       // his own details, ready to send from his own WhatsApp or e-mail: nothing leaves the page until he sends it
       var O=function(s){return s.options[s.selectedIndex].text},tx=[T('اطلب عرضا توضيحيا','Request a demo')+' · '+p.company,p.name+(p.job?' · '+p.job:''),p.phone+' · '+p.email,T('عدد الموظفين','Number of employees')+': '+O(f.size),p.note].filter(Boolean).join('\n');
-      document.getElementById('rqw').href='https://wa.me/966554003226?text='+encodeURIComponent(tx);document.getElementById('rqe').href='mailto:waad.erp@gmail.com?subject='+encodeURIComponent(p.company)+'&body='+encodeURIComponent(tx);document.getElementById('rqx').hidden=false})
+      document.getElementById('rqw').href='https://wa.me/966554003226?text='+encodeURIComponent(tx);document.getElementById('rqe').href='mailto:waad.erp@gmail.com?subject='+encodeURIComponent(p.company)+'&body='+encodeURIComponent(tx);document.getElementById('rqx').hidden=false;m.scrollIntoView({block:'center'})})
     .then(function(){b.disabled=false});
   });
 })();
