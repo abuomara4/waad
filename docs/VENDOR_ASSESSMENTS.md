@@ -17,7 +17,7 @@
 |---|---|---|
 | All company data sits with one provider, outside the Kingdom | Supabase | Daily encrypted backup on GitHub (another provider) and a monthly restore test; the move inside the Kingdom with the own domain (owner's decision) |
 | The free plan has no SLA and no access to the SOC 2 report | Supabase | Moving to a paid plan with the own domain (owner's decision); until then no availability percentage is promised |
-| A leaked repository secret | GitHub | Secrets only in GitHub's encrypted secrets; public logs print counts only; rotation steps in `docs/INCIDENT_RESPONSE.md` |
+| A leaked repository secret | GitHub | Secrets only in GitHub's encrypted secrets; public logs print counts only; rotation steps in `the incident plan kept by the owner` |
 | The alert mailbox is a personal account | Google | The owner confirms two-step verification is on for it; move to a company mailbox with the own domain |
 | Visitor statistics on the public site | Cloudflare | Cookie-free Web Analytics; no company data on the public site |
 

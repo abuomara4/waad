@@ -17,7 +17,7 @@ import argparse, datetime, filecmp, json, os, re, shutil, subprocess, sys, tempf
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 TEXTS = ['docs/auth-emails/confirm-signup.html', 'docs/auth-emails/reset-password.html', 'docs/auth-emails/magic-link.html',
-         'docs/auth-emails/change-email.html', 'docs/auth-emails/invite.html', 'docs/email-signature.html', 'docs/SSO.md', 'docs/SALES_KIT.md',
+         'docs/auth-emails/change-email.html', 'docs/auth-emails/invite.html', 'docs/email-signature.html', 'docs/SSO.md',
          'site/chat.html', 'site/shop.html', 'site/lead.html']   # the last three: standalone pages for companies' own websites (their database address and CSP)
 # what a dry run copies (the builds' inputs; not git history, videos, store-app builds or private folders)
 COPY = ['index.html', 'config', 'tools', 'app', 'site', 'docs', 'supabase', 'mobile', '.github']

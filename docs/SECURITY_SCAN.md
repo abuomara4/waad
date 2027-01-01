@@ -13,4 +13,4 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in zap-YYYY-MM-DD.tar.gz.enc -
 tar xzf zap.tar.gz
 ```
 
-Each `zap/*.json` lists the findings. Many Low or Informational findings on GitHub Pages come from headers GitHub sets and Waad cannot change (they move to our control with the own domain). Record what was fixed or accepted in `docs/INCIDENT_RESPONSE.md` → «Vulnerability log».
+Each `zap/*.json` lists the findings. Many Low or Informational findings on GitHub Pages come from headers GitHub sets and Waad cannot change (they move to our control with the own domain). Record what was fixed or accepted in `the incident plan kept by the owner` → «Vulnerability log».

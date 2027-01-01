@@ -1,5 +1,5 @@
 /* ===== 0339: the data-processing annex (DPA) of the paper contract, printed from the admin site's company page.
-   Text = docs/TRUST_DRAFTS.md §1 (keep both in step). A DRAFT: every printed page says it needs the lawyer's review before signing.
+   Text = the owner's private trust drafts, §1 (keep both in step). A DRAFT: every printed page says it needs the lawyer's review before signing.
    Arabic and English kept here (this file is outside app/i18n/extract.py, like legal.js). ===== */
 const DPA_TXT = {
   ar: { t: 'ملحق: اتفاقية معالجة البيانات', draft: 'مسودة — تحتاج مراجعة محامٍ قبل التوقيع', parties: 'الأطراف', ctl: 'جهة التحكم (المنشأة المشتركة)', proc: 'جهة المعالجة: وعد', contract: 'رقم العقد',

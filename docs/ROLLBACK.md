@@ -76,5 +76,5 @@ A secret is never printed in the Actions logs (they are public) and never commit
 | A company's own API key / webhook secret | the company owner: Settings → API / Webhooks → revoke and create | — (inside Waad) | the company's own system |
 
 If the leaked value reached a commit: rotate first, then remove it from the file in a new commit; the old commit stays in history, which
-is why rotating — not rewriting history — is what protects you. Then open an incident (`docs/INCIDENT_RESPONSE.md`) and, if company data
+is why rotating — not rewriting history — is what protects you. Then open an incident (`the incident plan kept by the owner`) and, if company data
 could have been read, follow the PDPL notification steps there.
