@@ -7807,6 +7807,7 @@ reset role;
 
 -- 8. offline punches: the company's window (default 12 hours) and the time they reached the server
 update public.companies set att_enabled = true, att_offline = true where id = :'c261';
+delete from public.attendance where employee_id = :'e261e' and day >= public.riyadh_today() - 1;   -- the month's sample day is today on the first of a month
 select set_config('request.jwt.claim.sub', :'u261e', false); set role authenticated;
 select t.err($$select public.clock_offline('$$ || :'c261' || $$', now() - interval '50 hours')$$, '48 ساعة', 'offline punch (0261, 0267): older than the company''s 48 hours (the default) is refused');
 select public.clock_offline(:'c261', now() - interval '30 minutes');
@@ -12388,8 +12389,8 @@ select public.training_impact_set(:'tr281', :'e281e', 4, 'تحسن في التق
 reset role;
 select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
 select public.training_scores_set(:'tr281', :'e281e', 50, 80);
-select t.ok((select (x->>'cost')::numeric = 1500 and (x->>'hours')::numeric = 8 from jsonb_array_elements(public.training_cost_report(:'c297', extract(year from current_date)::int)->'employees') x where x->>'employee_id' = :'e281e')
-  and (select (x->>'sat')::numeric = 5 and (x->>'gain')::numeric = 30 and (x->>'impact')::numeric = 4 from jsonb_array_elements(public.training_cost_report(:'c297', extract(year from current_date)::int)->'trainings') x where x->>'id' = :'tr281'),
+select t.ok((select (x->>'cost')::numeric = 1500 and (x->>'hours')::numeric = 8 from jsonb_array_elements(public.training_cost_report(:'c297', (select extract(year from x.start_date)::int from public.trainings x where x.id = :'tr281'))->'employees') x where x->>'employee_id' = :'e281e')
+  and (select (x->>'sat')::numeric = 5 and (x->>'gain')::numeric = 30 and (x->>'impact')::numeric = 4 from jsonb_array_elements(public.training_cost_report(:'c297', (select extract(year from x.start_date)::int from public.trainings x where x.id = :'tr281'))->'trainings') x where x->>'id' = :'tr281'),
   'development (0297): training cost per person (3,000 ÷ 2), hours, satisfaction, test gain and impact');
 select t.ok((select (x->>'weak')::int = 1 and (x->>'planned')::int = 1 from jsonb_array_elements(public.tna_report(:'c297', extract(year from current_date)::int)) x where x->>'competency_id' = :'k281'),
   'development (0297): the needs analysis counts the weak and what is planned for them');
@@ -17383,7 +17384,7 @@ insert into public.gov_members(body_id, company_id, name, role, user_id) values 
 insert into public.gov_members(body_id, company_id, name, role) values (:'gb27', :'c27', 'أمين السر 327', 'secretary') returning id as gm3 \gset
 insert into public.gov_member_files(member_id, company_id, category, phone) values (:'gm1', :'c27', 'independent', '0500000327'), (:'gm2', :'c27', 'independent', '0500000328');
 insert into public.gov_meetings(body_id, company_id, at, status) values (:'gb27', :'c27', now() - interval '40 days', 'held') returning id as mt1 \gset
-insert into public.gov_meetings(body_id, company_id, at, status) values (:'gb27', :'c27', now() - interval '10 days', 'held') returning id as mt2 \gset
+insert into public.gov_meetings(body_id, company_id, at, status) values (:'gb27', :'c27', greatest(now() - interval '10 days', date_trunc('year', now())), 'held') returning id as mt2 \gset
 insert into public.gov_attendance(company_id, meeting_id, member_id, status) values (:'c27', :'mt1', :'gm1', 'present'), (:'c27', :'mt2', :'gm1', 'present'),
   (:'c27', :'mt1', :'gm2', 'remote'), (:'c27', :'mt2', :'gm2', 'proxy'), (:'c27', :'mt1', :'gm3', 'present');
 insert into public.gov_resolutions(meeting_id, company_id, text, outcome) values (:'mt2', :'c27', 'اعتماد الخطة الاستراتيجية 327', 'approved') returning id as rs27 \gset
@@ -27862,7 +27863,7 @@ select t.ok((select r.active and r.end_date = a.end_date from public.recurring_i
 update public.agreements set recurring_id = :'rw82' where id = :'am82'; select public.agreement_renew_do(:'am82', 1, false) \g /dev/null
 select t.ok((select not active from public.recurring_invoices where id = :'rw82'), 'contract (0376): one a person paused stays paused');
 -- one term in a run, however short; and the 31st does not wear away
-alter table public.agreements disable trigger agreements_renew_set; update public.agreements set start_date = public.riyadh_today() - 45, end_date = public.riyadh_today() - 31, renew_months = 1, renew_set_on = public.riyadh_today() - 100 where id = :'ai82'; alter table public.agreements enable trigger agreements_renew_set;
+alter table public.agreements disable trigger agreements_renew_set; update public.agreements set start_date = public.riyadh_today() - 55, end_date = public.riyadh_today() - 40, renew_months = 1, renew_set_on = public.riyadh_today() - 100 where id = :'ai82'; alter table public.agreements enable trigger agreements_renew_set;
 select public.agreements_renew_due() as r1_82 \gset
 select t.ok(:r1_82 = 2 and (select count(*) = 1 from public.agreement_renewals where agreement_id = :'ai82') and (select end_date < public.riyadh_today() from public.agreements where id = :'ai82'), 'contract (0376): at most one renewal of a contract in a run');
 insert into public.agreements(company_id, direction, party_id, kind, title, start_date, end_date, value) values (:'c82', 'sale', :'cu82', 'service', 'عقد من آخر الشهر 376', '2026-01-31', '2026-02-27', 100) returning id as ae82 \gset
@@ -28719,7 +28720,7 @@ update public.pay_missed_done set days = 3 where employee_id = :'p1' and reopene
 select t.ok(t.tw88(:'d20') ~ '^1:missed:', 'closing (C2): more days than were closed are named again', t.tw88(:'d20'));
 -- daily after the month was approved with his whole month: nothing is named
 update public.employees set pay_basis = 'daily', daily_rate = 250 where id = :'p2';
-select t.ok(t.tw88(:'d20') !~ '2:', 'basis (C1): approved whole, then daily: nothing is named', t.tw88(:'d20'));
+select t.ok(t.tw88(:'d20') !~ '(^|[ ,;|])2:', 'basis (C1): approved whole, then daily: nothing is named', t.tw88(:'d20'));
 -- an ordinary correction or bonus goes on as it was, for a daily worker with named days too
 select t.ok(t.oc88(:'d20', :'p1', :'b88', 100, 0, 0) is not null and t.oc88(:'d20', :'p3', :'b88', 100, 0, 0) is not null, 'off-cycle (C1): an ordinary correction is not refused');
 select t.err(q, '42501|مصرح|صلاحية|نفسك|بنفس', 'closed (C2): ' || w || ', ' || n) from (values ('00000000-0000-0000-0000-000000037802', 'a plain employee'), ('00000000-0000-0000-0000-000000037803', 'another company')) p(u, w) cross join lateral (select set_config('request.jwt.claim.sub', p.u, false)) s
@@ -31299,6 +31300,10 @@ select t.ok((select count(*) > 0 and count(*) = count(*) filter (where (x.ss, x.
   'check-in rush (0405): one person alone gets the same shifts as in a list');
 select t.ok(position('on conflict (employee_id, day) do nothing returning id into rid' in pg_get_functiondef('public.clock(uuid, numeric, numeric, numeric, text, text)'::regprocedure)) > 0, 'check-in rush (0405): two taps at once, one record and a clear message');
 -- ===== 0405 END =====
+
+-- ===== 0406 START: the first day of a year =====
+select t.ok(pg_get_functiondef('public.reports_due()'::regprocedure) ~ 'order by 1 nulls last limit 500', 'reports to (0406): what a person asked for goes before the scheduled reports of a busy day');
+-- ===== 0406 END =====
 
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
