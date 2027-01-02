@@ -31896,6 +31896,22 @@ select t.ok(not has_table_privilege('authenticated', 'public.platform_seat_bills
   and not has_function_privilege('authenticated', 'public.reason_read(text)', 'execute'), 'seats (0426): the table and the helpers are closed');
 -- ===== 0426 END =====
 
+-- ===== 0427 START: the reports of a big company in one look =====
+reset role; select set_config('request.jwt.claims', '', false);
+select t.ok((select count(*) > 50 and count(*) filter (where (public.employee_shift(s.emp)).id is distinct from s.sid or (public.employee_shift(s.emp)).work_days is distinct from s.wd) = 0
+   from public.companies c cross join lateral public.co_shifts(c.id) s), 'speed (0427): the shift of everyone at once is the shift of each');
+select t.ok((select count(*) > 50 and count(*) filter (where (m.absent_days, m.late_min, m.ot_min) is distinct from (o.absent_days, o.late_min, o.ot_min)) = 0
+   from public.companies c cross join (values (date_trunc('month', public.riyadh_today())::date), (date_trunc('month', public.riyadh_today() - 40)::date), ('2026-03-01'::date), ('2025-02-01'::date)) d(ms)
+   cross join lateral public.att_month_rows(c.id, d.ms, least((d.ms + interval '1 month - 1 day')::date, public.riyadh_today())) m join public.employees e on e.id = m.emp and not e.att_exempt
+   cross join lateral public.att_month(m.emp, d.ms, least((d.ms + interval '1 month - 1 day')::date, public.riyadh_today())) o), 'speed (0427): the month of everyone at once is the month of each');
+select t.ok((select count(*) > 50 and count(*) filter (where b.a is distinct from round(r.accrued, 2)) = 0 from public.employees e cross join lateral public.annual_leave_raw(e, public.riyadh_today()) r
+   cross join lateral (select round(sum(x.accrued), 2) a, count(*) n, max(x.y_to) l from public.leave_year_buckets(e.id, public.riyadh_today()) x) b
+   where e.hire_date <= public.riyadh_today() and e.leave_open_date is null and b.n <= 1), 'speed (0427): the years of a leave balance add up to the balance');
+select t.ok((select count(*) > 50 and count(*) filter (where w.a is distinct from w.b) = 0 from (select (select count(*) from public.absence_rows(e.company_id, public.riyadh_today()) z where z.emp = e.id and z.tot > 0 and z.cf is not null) a,
+   ((public.absence_count(e.id, public.riyadh_today())->>'total')::int > 0)::int::bigint b from public.employees e where e.hire_date <= public.riyadh_today() and (e.end_date is null or e.end_date >= public.riyadh_today()) order by e.id limit 400) w), 'speed (0427): the same people are absent, one by one or together');
+select t.ok(not has_function_privilege('authenticated', 'public.co_shifts(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.att_month_rows(uuid, date, date)', 'execute'), 'speed (0427): the helpers are closed');
+-- ===== 0427 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('2 يناير 2027', '2 January 2027', [
+  ('سرعة التقارير الطويلة: الغياب ومخصص الإجازات والإجازات المرحّلة ونهاية الخدمة وتقرير الحضور الشهري ومراجعة المسيرات تفتح في المنشأة الكبيرة في نحو ثانية، بالأرقام نفسها',
+   'Long reports are faster: absence, leave provision, carried-over leave, end of service, the monthly attendance report and the payroll check open in about a second in a large company, with the same figures'),
   ('حماية الدخول: يخرج حساب الإدارة وحده بعد 30 دقيقة دون استخدام، ولك تغيير المدة أو إيقافها. وقفل الحساب بعد عشر محاولات خاطئة صار يشمل كل الحسابات',
    "Sign-in protection: a management account signs out by itself after 30 minutes without use, and you may change the time or switch it off. The lock after ten wrong passwords now covers every account"),
   ('سبب التعديل: اختر أن يكتب الموظف سبب تعديله للسجلات المهمة أو لكل تعديل، ويظهر السبب في سجل التغييرات بجانب القيمة السابقة والجديدة',
