@@ -427,7 +427,7 @@ if (!e && f.nationality === 'SA' && f.hire_date >= '2024-07-03' && f.gosi_new ==
 if (f.service_from && f.service_from > f.hire_date) throw new Error('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
 
 f.phone = IMP66.phone(f.phone);
-{ const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), key = chk.warns.join('|');
+{ const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), rsv = dutyReserved({ saudi: f.nationality === 'SA', job: f.job_title, prof: f.official_profession, iqama: e && e.iqama_job }) && chk.warns.push(tr('هذه المهنة مقصورة على السعوديين في اللائحة التنفيذية لنظام العمل، والموظف غير سعودي.')), key = chk.warns.join('|');
 if (chk.errs.length) throw new Error(chk.errs.join('\n'));
 if (key && dlg.warned !== key) { dlg.warned = key; throw new Error(chk.warns.join('\n') + '\n' + tr('إن كان صحيحا فاضغط «حفظ» مرة أخرى.')); } }
 if (e && f.end_date && !f.end_reason && f.end_date !== (e.end_date || '')) throw new Error(tr('اختر سبب انتهاء الخدمة: عليه تُحسب المكافأة'));   

@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('2 يناير 2027', '2 January 2027', [
+  ('الالتزامات النظامية: شاشة واحدة فيها 48 التزاما على المنشأة بمصادرها الرسمية، من المهن المقصورة على السعوديين وملف حماية الأجور وتصاريح أجير إلى العمل الليلي وفحوص اللياقة والمستفيد الحقيقي. يحسب وعد حالة كل التزام من بياناتك، ويذكّرك بمواعيده، ويطبع ستة نماذج باسم منشأتك. وكل مدير يرى قسمه فقط',
+   "Legal duties: one screen with 48 duties of a company and their official sources, from occupations reserved for Saudis, the wage protection file and Ajeer permits to night work, fitness examinations and beneficial owners. Waad works out where each stands from your data, reminds you of its dates and prints six forms in your company's name. Each manager sees only their own part"),
+  ('مطالبة زيادة الموظفين تظهر دائما في إعدادات المنشأة، وكانت تختفي أحيانا إذا لم تكن للمنشأة فواتير سابقة',
+   'The claim for more employees always shows in the company settings; it sometimes vanished when the company had no earlier invoices'),
+  ('صفحات الأمان والمشتريات وحالة الخدمة: حُدّثت لتطابق ما يعمل اليوم في سجل الدخول وقفل الحساب ومواعيد النسخ الاحتياطي والفحص',
+   'The security, procurement and status pages now match what runs today: the sign-in log, the account lock, and the backup and check schedules'),
   ('سرعة التقارير الطويلة: الغياب ومخصص الإجازات والإجازات المرحّلة ونهاية الخدمة وتقرير الحضور الشهري ومراجعة المسيرات تفتح في المنشأة الكبيرة في نحو ثانية، بالأرقام نفسها',
    'Long reports are faster: absence, leave provision, carried-over leave, end of service, the monthly attendance report and the payroll check open in about a second in a large company, with the same figures'),
   ('حماية الدخول: يخرج حساب الإدارة وحده بعد 30 دقيقة دون استخدام، ولك تغيير المدة أو إيقافها. وقفل الحساب بعد عشر محاولات خاطئة صار يشمل كل الحسابات',

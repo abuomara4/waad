@@ -116,6 +116,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/drivers` | supplync.js |
 | `#/dues` | hrgap2.js |
 | `#/dunning` | extras.js |
+| `#/duties` | duties.js |
 | `#/dx` | grc8.js |
 | `#/ecl` | extras8.js |
 | `#/emp` | hr.js |
@@ -530,6 +531,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **docs.js**: activeEmps, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readFile3, readFile5, readSheetFile, salaryFileDialog, saveWithFiles, updateEmployeesDialog, yesNo
 - **dopure.js**: DOP
 - **dpa_text.js**: dpaPrint
+- **duties.js**: duCell, duCheck, duField, duL, duLeft, duOn, duPeople, duSrc, duTable, duV, dutyNotifs, dutyPrint, dutyReserved
+- **duties_docs.js**: DUTY_DOCS
+- **duties_lib.js**: DUTY
 - **engage.js**: annHome, annMailBatches, annMailUrl, annSend, annWaText, candidateMessage, candidateText, careersLinkDialog, careersToken, careersView, expenseInfo, feedbackAsk, feedbackBox, feedbackMine
 - **export_lib.js**: anSave, crc32, expB64, expLeftN, expPick, expSafe, expSay, exportFetch, exportJson, exportZip, fieldKnown, fieldTitle, tablesXlsx, tblTitle, xlsxBook, zipStore
 - **extras.js**: bulkApprove, dunDialog, dunText, listPriceFor, plApply, swapBadge, swapShift, swapsBox

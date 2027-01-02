@@ -31911,6 +31911,93 @@ select t.ok((select count(*) > 50 and count(*) filter (where w.a is distinct fro
    ((public.absence_count(e.id, public.riyadh_today())->>'total')::int > 0)::int::bigint b from public.employees e where e.hire_date <= public.riyadh_today() and (e.end_date is null or e.end_date >= public.riyadh_today()) order by e.id limit 400) w), 'speed (0427): the same people are absent, one by one or together');
 select t.ok(not has_function_privilege('authenticated', 'public.co_shifts(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.att_month_rows(uuid, date, date)', 'execute'), 'speed (0427): the helpers are closed');
 -- ===== 0427 END =====
+-- ===== 0428 START: the legal duties of a company (own company) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0000-0000000428' || lpad(g::text, 2, '0'))::uuid, 'u' || g || '@428.test' from generate_series(1, 8) g on conflict do nothing;
+\set o28 '00000000-0000-0000-0000-000000042801'
+\set x28 '00000000-0000-0000-0000-000000042802'
+\set h28 '00000000-0000-0000-0000-000000042803'
+\set f28 '00000000-0000-0000-0000-000000042804'
+\set e28 '00000000-0000-0000-0000-000000042805'
+\set b28 '00000000-0000-0000-0000-000000042806'
+\set s28 '00000000-0000-0000-0000-000000042807'
+create function pg_temp.as28(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as28(:'x28') \g /dev/null
+set role authenticated; select public.create_company('منشأة أخرى 428', null, '1010042802') as cx28 \gset
+select pg_temp.as28(:'o28') \g /dev/null
+select public.create_company('منشأة الالتزامات 428', '300000000042803', '1010042801') as c28 \gset
+reset role; select public.riyadh_today() as td28 \gset
+update public.company_subscriptions set status = 'trial', trial_ends = :'td28'::date + 30, modules = array['hr','finance','sales','purch','stock','proj'], max_employees = 500 where company_id in (:'c28', :'cx28');
+insert into public.branches(company_id, code, name) values (:'c28', 'B28', 'فرع 428') returning id as br28 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, is_saudi, job_title, gender, branch_id) select :'c28', '428' || lpad(g::text, 2, '0'), 'زميل 428 رقم ' || g, :'td28'::date - 400, 5000, 0, g > 3,
+  case g when 1 then 'أمين صندوق' when 2 then 'كاتب  إستقبال عام' when 4 then 'أمين صندوق' else 'فني' end, case when g > 8 then 'f' else 'm' end, case when g < 10 then :'br28'::uuid end from generate_series(1, 10) g;
+insert into public.members(company_id, user_id, role) values (:'c28', :'h28', 'hr'), (:'c28', :'f28', 'finance'), (:'c28', :'b28', 'hr'), (:'c28', :'s28', 'accountant');
+insert into public.member_perms(company_id, user_id, perm) values (:'c28', :'s28', 'sales');
+insert into public.members(company_id, user_id, role, employee_id) select :'c28', :'e28', 'employee', id from public.employees where company_id = :'c28' and emp_no = '42805';
+update public.members set branches = array[:'br28'::uuid], branch_strict = true where company_id = :'c28' and user_id = :'b28';
+create function pg_temp.bad28(q text) returns text language plpgsql as $$ begin execute q; return 'ok'; exception when others then return sqlstate || ' ' || sqlerrm; end $$;
+-- who sees what
+set role authenticated; select pg_temp.as28(:'o28') \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'areas') = '["hr", "safety", "law", "fin", "privacy", "ops"]'::jsonb, 'duties (0428): the owner sees every part');
+select t.ok((select jsonb_array_length(public.duty_state(:'c28')->'facts'->'saudi_jobs')) = 2, 'duties (0428): two non-Saudis in an occupation reserved for Saudis, in any spelling, and the Saudi cashier is not one');
+select t.ok((select (public.duty_state(:'c28')->'facts'->>'staff')::int = 10 and (public.duty_state(:'c28')->'facts'->>'women')::int = 2 and (public.duty_state(:'c28')->'facts'->>'no_place')::int = 1), 'duties (0428): the staff, the women, and who has no place of work');
+select public.duty_save(:'c28', 'half_capital', 'open', '{"cap": 100000, "loss": 1}') \g /dev/null
+select public.duty_log_save(:'c28', 'ubo', null, jsonb_build_object('name', 'المالك', 'on_date', '2026-01-01', 'data', '{"how": "own", "pct": 100}'::jsonb)) as l28 \gset
+select pg_temp.as28(:'h28') \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'areas') = '["hr", "safety", "ops"]'::jsonb and not (select public.duty_state(:'c28')->'rules' ? 'half_capital') and (select public.duty_state(:'c28')->'log') = '[]'::jsonb and not (select public.duty_state(:'c28')->'facts' ? 'ropa'), 'duties (0428): HR sees its parts and the vehicle cards, and neither the capital nor the owners');
+select t.ok(pg_temp.bad28(format('select public.duty_save(%L, ''half_capital'', ''open'', ''{}'')', :'c28')) like '42501%' and pg_temp.bad28(format('select public.duty_log_close(%L, true)', :'l28')) like '42501%' and pg_temp.bad28(format('select public.duty_log_save(%L, ''ubo'', null, ''{"name": "س", "on_date": "2026-01-01"}'')', :'c28')) like '42501%', 'duties (0428): and may not write in another part');
+select pg_temp.as28(:'f28') \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'areas') = '["fin", "ops"]'::jsonb and not (select public.duty_state(:'c28')->'facts' ? 'saudi_jobs'), 'duties (0428): finance sees its own parts and no names');
+select pg_temp.as28(:'s28') \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'areas') = '["ops"]'::jsonb, 'duties (0428): sales sees the discounts');
+select pg_temp.as28(:'b28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.duty_state(%L)', :'c28')) like '42501%', 'duties (0428): somebody limited to a branch does not answer for the company');
+select pg_temp.as28(:'e28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.duty_state(%L)', :'c28')) like '42501%', 'duties (0428): nor does an employee');
+select pg_temp.as28(:'x28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.duty_state(%L)', :'c28')) like '42501%' and pg_temp.bad28(format('select public.duty_save(%L, ''keep'', ''done'', ''{}'')', :'c28')) like '42501%' and pg_temp.bad28(format('select public.duty_log_close(%L, true)', :'l28')) like '42501%', 'duties (0428): another company''s owner reads and writes nothing');
+select t.ok(pg_temp.bad28('select * from public.company_duties') like '42501%' and pg_temp.bad28('select * from public.duty_log') like '42501%' and pg_temp.bad28('select * from public.wb_protected') like '42501%' and pg_temp.bad28(format('select public.duty_night(%L)', :'c28')) like '42501%' and pg_temp.bad28(format('select public.duty_facts(%L, true)', :'c28')) like '42501%' and pg_temp.bad28(format('select public.wb_retal(%L)', :'c28')) like '42501%', 'duties (0428): the tables and the helpers are closed');
+-- a register: wrong lines refused, closed and opened again, never deleted
+select pg_temp.as28(:'o28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.duty_log_save(%L, ''ajeer'', null, ''{"name": "عامل", "on_date": "2026-02-01", "due_on": "2026-01-01"}'')', :'c28')) like '%قبل تاريخ البداية%' and pg_temp.bad28(format('select public.duty_log_save(%L, ''ajeer'', null, ''{"name": " ", "on_date": "2026-02-01"}'')', :'c28')) like '23514%' and pg_temp.bad28(format('select public.duty_log_save(%L, ''nothing'', null, ''{"name": "س", "on_date": "2026-02-01"}'')', :'c28')) like '42501%'
+  and pg_temp.bad28(format('select public.duty_save(%L, ''keep'', ''wrong'', ''{}'')', :'c28')) not like 'ok%' and pg_temp.bad28(format('select public.duty_save(%L, ''keep'', ''open'', ''{"Bad-Key": 1}'')', :'c28')) not like 'ok%', 'duties (0428): a line without a name, an end before its start, an unknown rule or answer are refused');
+select id as ex28 from public.employees where company_id = :'c28' and emp_no = '42803' \gset
+select t.ok(pg_temp.bad28(format('select public.duty_log_save(%L, ''fitness'', null, jsonb_build_object(''employee_id'', %L, ''on_date'', ''2026-02-01''))', :'cx28', :'ex28')) not like 'ok%', 'duties (0428): an employee of another company cannot be named');
+select public.duty_log_close(:'l28', true) \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'log'->0->>'closed_on') = :'td28', 'duties (0428): a line is closed today'); select public.duty_log_close(:'l28', false) \g /dev/null
+select t.ok((select public.duty_state(:'c28')->'log'->0->>'closed_on') is null, 'duties (0428): and opened again');
+reset role;
+-- the night
+select t.ok(public.night_min('2027-01-01 22:00+03', '2027-01-02 07:00+03') = 420 and public.night_min('2027-01-01 08:00+03', '2027-01-01 23:00+03') = 0 and public.night_min('2027-01-01 02:00+03', '2027-01-01 10:00+03') = 240 and public.night_min('2027-01-01 15:00+03', '2027-01-01 23:30+03') = 30 and public.night_min(null, now()) = 0, 'duties (0428): the minutes between 11 pm and 6 am');
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, source) select :'c28', :'ex28', d, (d + time '22:00') at time zone 'Asia/Riyadh', (d + 1 + time '06:00') at time zone 'Asia/Riyadh', 'hr' from (select (date_trunc('month', :'td28'::date) - make_interval(months => m))::date + 3 d from generate_series(1, 4) m) q;
+select t.ok((select x->>'months' = '4' and x->>'nights' = '1' and x->>'hours' = '7.0' and x->>'short' = '0' from jsonb_array_elements(public.duty_night(:'c28')) x where x->>'no' = '42803'), 'duties (0428): four months of nights in a row, a night of seven hours');
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, source) select :'c28', :'ex28', d + 4, (d + 4 + time '16:00') at time zone 'Asia/Riyadh', (d + 4 + time '20:00') at time zone 'Asia/Riyadh', 'hr' from (select (date_trunc('month', :'td28'::date) - interval '1 month')::date d) q;
+select t.ok((select x->>'short' = '1' from jsonb_array_elements(public.duty_night(:'c28')) x where x->>'no' = '42803'), 'duties (0428): ten hours between two shifts are fewer than twelve');
+-- an incident leaves the list once its report is recorded
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description) values (:'c28', :'ex28', :'td28'::date - 2, 'injury', 'serious', 'سقوط 428') returning id as in28 \gset
+set role authenticated; select pg_temp.as28(:'h28') \g /dev/null
+select t.ok((select jsonb_array_length(public.duty_state(:'c28')->'facts'->'incidents')) = 1, 'duties (0428): an incident with no report'); update public.safety_incidents set authority_on = :'td28', authority_ref = 'N-1' where id = :'in28';
+select t.ok((select jsonb_array_length(public.duty_state(:'c28')->'facts'->'incidents')) = 0, 'duties (0428): and with one');
+-- personal data: the one extension, and the five years
+reset role; update public.company_subscriptions set plan = 'riyada' where company_id = :'c28';
+insert into public.pdpl_requests(company_id, subject_name, kind, received_on) values (:'c28', 'صاحب بيانات 428', 'access', :'td28'::date - 10) returning id as rq28 \gset
+select t.ok(pg_temp.bad28(format('update public.pdpl_requests set status = ''extended'' where id = %L', :'rq28')) like '%إشعار صاحب البيانات%' and pg_temp.bad28(format('update public.pdpl_requests set status = ''extended'', ext_on = received_on + 31, ext_why = ''سبب'' where id = %L', :'rq28')) like '%قبل انتهاء الثلاثين%', 'personal data (0428): no extension without its notice in time and its reason');
+update public.pdpl_requests set status = 'extended', ext_on = received_on + 30, ext_why = 'طلبات كثيرة', due_on = received_on + 300 where id = :'rq28';
+select t.ok((select due_on = received_on + 60 from public.pdpl_requests where id = :'rq28'), 'personal data (0428): thirty more days and not one more');
+insert into public.pdpl_ropa(company_id, activity, ended_on) values (:'c28', 'نشاط قائم 428', null), (:'c28', 'نشاط انتهى 428', :'td28'::date - 400), (:'c28', 'نشاط قديم 428', (:'td28'::date - interval '5 years 1 day')::date);
+select t.ok(pg_temp.bad28(format('delete from public.pdpl_ropa where company_id = %L and activity = ''نشاط قائم 428''', :'c28')) like '%خمس سنوات%' and pg_temp.bad28(format('delete from public.pdpl_ropa where company_id = %L and activity = ''نشاط انتهى 428''', :'c28')) like '%خمس سنوات%' and pg_temp.bad28(format('delete from public.pdpl_ropa where company_id = %L and activity = ''نشاط قديم 428''', :'c28')) = 'ok', 'personal data (0428): a line stays while the activity runs and five years after');
+-- the protected reporter
+insert into public.wb_cases(company_id, no, key_hash, category, subject, body, reporter_type, created_on, due_ack, due_resolve) values (:'c28', 'WB-428', 'h428', 'fraud', 'بلاغ 428', 'تفاصيل البلاغ التجريبي 428', 'employee', :'td28'::date - 5, :'td28'::date, :'td28'::date + 30) returning id as wb28 \gset
+set role authenticated; select pg_temp.as28(:'h28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.wb_protect(%L, ''42803'')', :'wb28')) like '42501%' and pg_temp.bad28(format('select public.wb_protected_of(%L)', :'wb28')) like '42501%' and pg_temp.bad28(format('select public.wb_retal_mine(%L)', :'c28')) like '42501%', 'protection (0428): HR is told nothing about a reporter');
+select pg_temp.as28(:'o28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.wb_protect(%L, ''99999'')', :'wb28')) like '%لا موظف%' and public.wb_protect(:'wb28', '42803') = 'زميل 428 رقم 3' and public.wb_retal_mine(:'c28') = '[]'::jsonb, 'protection (0428): the handler names the protected person');
+reset role; update public.employees set end_date = :'td28', end_reason = 'resignation' where id = :'ex28';
+set role authenticated; select t.ok((select jsonb_array_length(public.wb_retal_mine(:'c28')) = 1 and public.wb_retal_mine(:'c28')->0->>'kind' = 'end' and (public.duty_state(:'c28')->'facts'->>'retal')::int = 1), 'protection (0428): and is warned when the service ends after the report');
+select pg_temp.as28(:'x28') \g /dev/null
+select t.ok(pg_temp.bad28(format('select public.wb_retal_mine(%L)', :'c28')) like '42501%', 'protection (0428): another company sees nothing');
+reset role;
+-- ===== 0428 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

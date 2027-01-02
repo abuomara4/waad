@@ -223,6 +223,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0421_screen_gaps.sql**: doc_drafts, platform_payment_files
 - **0424_review45.sql**: platform_sub_notes
 - **0426_signin_reason_seats.sql**: platform_seat_bills
+- **0428_company_duties.sql**: company_duties, duty_log, wb_protected
 
 ## Functions
 
@@ -590,3 +591,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0425_export_alert_speed.sql**: exports_open
 - **0426_signin_reason_seats.sql**: change_reasons, edit_reason_set, idle_policy_set, my_seat_bills, platform_seat_approve, platform_seat_bills, platform_seat_cancel, platform_seat_paid, reason_key, reason_read, seat_amount, seat_bill_put, seat_bill_told, seat_bills_due, seat_bills_refresh, seat_calc, seat_request
 - **0427_five_thousand.sql**: att_month_rows, co_shifts, leave_provision_preview
+- **0428_company_duties.sql**: duty_area, duty_cos, duty_facts, duty_log_close, duty_log_save, duty_night, duty_save, duty_state, night_min, pdpl_ext_guard, pdpl_ropa_keep, wb_protect, wb_protected_of, wb_retal, wb_retal_mine

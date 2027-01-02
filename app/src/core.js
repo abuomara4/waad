@@ -1583,7 +1583,7 @@ function navItems() {
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
     g(isHR() ? 'الموارد البشرية' : 'الرواتب والمشترك مع الموارد البشرية');   // finance sees only what it shares with HR (0193)
-    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/delegate', t: 'تفويض الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
+    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/duties', t: 'الالتزامات النظامية' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/delegate', t: 'تفويض الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
     if (isHR() && typeof workNav === 'function') workNav(it, 'hr');
     if (isHR() && !S.emp) it.push({ h: '#/surveys', t: 'الاستبيانات' });
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
@@ -1639,6 +1639,7 @@ function navItems() {
     if (can('je') || has('owner', 'admin', 'finance')) it.push({ h: '#/eosprov', t: 'مخصص مكافأة نهاية الخدمة' });
     if (can('je') || can('reports')) it.push({ h: '#/assetops', t: 'عمليات الأصول' }, { h: '#/closetasks', t: 'مهام الإقفال والتسويات' });
     if (can('reports')) it.push(...(can('sales') && can('purch') ? [{ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }] : []), { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
+    if (has('finance') && !isHR()) it.push({ h: '#/duties', t: 'الالتزامات النظامية' });   // 0428: his own part
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/acctfirm', t: 'مكتب المحاسبة والمراجعة', pill: NAVC.acct });   // 0380
     if (can('reports') || can('coa')) it.push({ h: '#/budgetctl', t: 'رقابة الموازنة' });
     if (can('reports') || can('je')) it.push({ h: '#/treasury', t: 'الخزينة والسيولة' });
@@ -1869,7 +1870,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payhelp', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/wagehold', '#/estabs', '#/inkind', '#/paygroups']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
   ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/onbprogress', '#/probation']], ['تقييم الأداء', ['#/perfcycle', '#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit', '#/lti']],
-  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi', '#/hse', '#/safetyinsp']], ['فريقي اليوم', ['#/teamtoday', '#/myteam', '#/teamroster', '#/teamdev']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
+  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi', '#/hse', '#/safetyinsp']], ['فريقي اليوم', ['#/teamtoday', '#/myteam', '#/teamroster', '#/teamdev']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/duties', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
   ['الإقفال', ['#/monthclose', '#/closetasks', '#/subledger', '#/periods']], ['التدريب والتطوير', ['#/training', '#/traincal', '#/trainplan', '#/idp', '#/courses', '#/hadaf']],
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
@@ -2012,6 +2013,7 @@ async function loadNotifs() {
   if (typeof f74Notifs === 'function') await f74Notifs(add, safe);   // 0374
   if (typeof workNotifs === 'function') await workNotifs(add, safe);   // 0385: logs and tasks of the department
   if (typeof law82Notifs === 'function') await law82Notifs(add, safe);   // 0382: the yearly training disclosure
+  if (typeof dutyNotifs === 'function') await dutyNotifs(add, safe);   // 0428: what the company answers for by law
   if (typeof sdNotifs === 'function') await sdNotifs(add, safe);   // 0387: the statutory dates that concern the company
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }

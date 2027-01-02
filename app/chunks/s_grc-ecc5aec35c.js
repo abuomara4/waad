@@ -33,7 +33,7 @@ roGate(page, false, 'تطلع على سجلات التدقيق الداخلي د
 try { await fn(box, q); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 async function grcCaseDlg(id) {
-let c; try { c = await db.rpc('wb_case', { p_id: id }); } catch (e) { toast(e.message); return; }
+let c; try { c = await db.rpc('wb_case', { p_id: id }); c.prot = await db.rpc('wb_protected_of', { p_id: id }).catch(() => null); } catch (e) { toast(e.message); return; }
 const me = S.session.user.id;
 const d = modal(c.no + ' · ' + uT(c.subject), `<p class="small">${lab(WB_CAT, c.category)} · ${lab(WB_RT, c.reporter_type)} · ${esc(tr('استُلم'))} <span class="num">${esc(c.created_on)}</span> · ${esc(tr('هدف الاستلام'))} <span class="num">${esc(c.due_ack)}</span> · ${esc(tr('هدف المعالجة'))} <span class="num">${esc(c.due_resolve)}</span></p>
     ${c.anonymous ? `<p class="small">${bdg('دون اسم')}</p>` : `<p class="small"><b>${esc(tr('المبلّغ'))}:</b> ${esc(uT(c.contact_name) || '')} · <span dir="ltr">${esc(uT(c.contact) || '')}</span></p>`}
@@ -46,6 +46,7 @@ const d = modal(c.no + ' · ' + uT(c.subject), `<p class="small">${lab(WB_CAT, c
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwa" rows="2" maxlength="4000" placeholder="${esc(tr('رد يراه المبلّغ برمزه السري'))}" style="flex:1"></textarea>${grcBtn('gwas', 'إرسال', 1)}</div>
     <h3 style="font-size:15px">${esc(tr('ملاحظات التحقيق الداخلية'))}</h3>${(c.notes || []).map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(n.by || '')}</b> <span class="muted num">${fdate(n.at)}</span><div style="white-space:pre-wrap">${esc(uT(n.body))}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد ملاحظات'))}</p>`}
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwn" rows="2" maxlength="4000" placeholder="${esc(tr('لا يراها المبلّغ'))}" style="flex:1"></textarea>${grcBtn('gwns', 'حفظ')}</div>
+    <details class="small" style="margin:8px 0"><summary>${esc(tr('حماية المبلّغ من الانتقام'))}${c.prot ? ': <b>' + esc(uN(c.prot)) + '</b>' : ''}</summary><p class="muted">${esc(tr('اكتب الرقم الوظيفي للمبلّغ المحمي، فينبهك وعد إذا فُتح عليه جزاء أو انتهت خدمته بعد البلاغ. لا يظهر ذلك لغير معالجي هذا البلاغ.'))}</p><div class="row" style="gap:6px"><input id="gwp" maxlength="30" aria-label="${esc(tr('الرقم الوظيفي'))}" placeholder="${esc(tr('الرقم الوظيفي'))}" style="max-width:180px">${grcBtn('gwps', 'حفظ')}</div></details>
     <h3 style="font-size:15px">${esc(tr('القرار'))}</h3><div class="fg">${field('الحالة', `<select id="gwst">${Object.entries(WB_ST).map(([k, v]) => opt(k, tr(v), c.status)).join('')}</select>`)}
       ${field('الخطورة', `<select id="gwsv"><option value="">—</option>${Object.entries(LMH).map(([k, v]) => opt(k, tr(v), c.severity || '')).join('')}</select>`)}
       ${field('المعالج', `<select id="gwh">${none(c.handler_user || '')}${(c.handlers || []).map(h => opt(h.user_id, uN(h.name) || '', c.handler_user || '')).join('')}</select>`)}
@@ -54,6 +55,7 @@ const d = modal(c.no + ' · ' + uT(c.subject), `<p class="small">${lab(WB_CAT, c
       <select id="gwxo" ${c.route === 'independent' ? 'hidden' : ''} style="width:auto"><option value="">${esc(tr('استبعاد معالج معني بالبلاغ'))}</option>${(c.handlers || []).filter(h => h.user_id !== me).map(h => opt(h.user_id, uN(h.name) || '', '')).join('')}</select></div>`, { wide: true });
 const again = () => { d.close(); grcCaseDlg(id); }, act = (b, fn) => busy(b, async () => { try { await fn(); again(); } catch (e) { toast(e.message); } });
 $('#gwas', d).onclick = () => act($('#gwas', d), () => db.rpc('wb_answer', { p_id: id, p_body: $('#gwa', d).value }));
+$('#gwps', d).onclick = () => act($('#gwps', d), () => db.rpc('wb_protect', { p_id: id, p_emp_no: $('#gwp', d).value }));
 $('#gwns', d).onclick = () => act($('#gwns', d), () => db.rpc('wb_note', { p_id: id, p_body: $('#gwn', d).value }));
 $('#gwup', d).onclick = () => act($('#gwup', d), async () => { const h = $('#gwh', d).value; if (h && h !== c.handler_user) await db.rpc('wb_assign', { p_id: id, p_user: h });
 await db.rpc('wb_update', { p_id: id, p_status: $('#gwst', d).value, p_severity: $('#gwsv', d).value || null, p_outcome: $('#gwo', d).value }); });

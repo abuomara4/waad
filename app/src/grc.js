@@ -433,11 +433,11 @@ const GRC_TABS = {
     const roForm = x => grcForm('pdpl_ropa', 'نشاط معالجة', [['activity', 'النشاط', 'text', { req: 1, wide: 1 }], ['purpose', 'الغرض', 'area'], ['legal_basis', 'الأساس النظامي للمعالجة', 'area'], ['data_categories', 'فئات البيانات', 'area'],
       ['subjects', 'أصحاب البيانات', 'text'], ['recipients', 'الجهات المستلمة', 'area'], ['retention', 'مدة الحفظ', 'text'], ['systems', 'الأنظمة', 'text'], ['security_measures', 'إجراءات الحماية', 'area'], ['owner_name', 'المسؤول', 'text', { max: 150 }],
       ['review_on', 'موعد المراجعة', 'date'], ['sensitive', 'تتضمن بيانات حساسة', 'chk'], ['transfer_outside', 'تُنقل البيانات خارج المملكة', 'chk'], ['transfer_countries', 'الدول', 'text'], ['transfer_basis', 'أساس النقل', 'area'],
-      ['dpia_required', 'يلزم تقييم الأثر على حماية البيانات', 'chk'], ['dpia_on', 'تاريخ التقييم', 'date'], ['dpia_result', 'نتيجة التقييم', 'area']], x);
+      ['dpia_required', 'يلزم تقييم الأثر على حماية البيانات', 'chk'], ['dpia_on', 'تاريخ التقييم', 'date'], ['dpia_result', 'نتيجة التقييم', 'area'], ['ended_on', 'انتهى النشاط في', 'date']], x, { note: 'يُحفظ السطر خمس سنوات بعد انتهاء النشاط، فسجّل تاريخ انتهائه ولا تحذفه.' });
     $('#gprn', box).onclick = () => roForm(null); bindRows($('#gpr', box), ro, roForm);
     const rqForm = x => grcForm('pdpl_requests', 'طلب صاحب بيانات', [['subject_name', 'الاسم', 'text', { req: 1, max: 150 }], ['contact', 'وسيلة التواصل', 'text'], ['kind', 'نوع الطلب', 'sel', { m: DSR_K, def: 'access' }],
-      ['received_on', 'تاريخ الاستلام', 'date', { def: today() }], ['identity_checked', 'تم التحقق من الهوية', 'chk'], ['status', 'الحالة', 'sel', { m: DSR_ST, def: 'open' }], ['detail', 'التفاصيل', 'area'], ['response', 'الرد', 'area', { max: 4000 }]], x,
-      { note: 'تُحسب المهلة من تاريخ الاستلام وإعداد المنشأة.' });
+      ['received_on', 'تاريخ الاستلام', 'date', { def: today() }], ['identity_checked', 'تم التحقق من الهوية', 'chk'], ['status', 'الحالة', 'sel', { m: DSR_ST, def: 'open' }], ['detail', 'التفاصيل', 'area'], ['response', 'الرد', 'area', { max: 4000 }], ['ext_on', 'أُشعر بالتمديد في', 'date'], ['ext_why', 'سبب التمديد', 'area', { max: 1000 }]], x,
+      { note: 'تُحسب المهلة من تاريخ الاستلام وإعداد المنشأة. التمديد مرة واحدة حتى 30 يوما، بإشعار مسبق وسبب.' });
     $('#gpqn', box).onclick = () => rqForm(null); bindRows($('#gpq', box), rq, rqForm);
     if (typeof dsrTool === 'function') dsrTool(box).catch(() => {});   // 0303: carry out a request (export, correct, anonymise)
     const dt = v => v ? new Date(v).toISOString() : null;
@@ -548,8 +548,8 @@ const GRC_TABS = {
   /* ---- whistleblowing: the channel and the case handlers' inbox ---- */
   async cases(box) {
     const [st, inbox, stats] = await Promise.all([db.get('grc_settings', { company_id: 'eq.' + S.cid }), db.rpc('wb_inbox', { p_company: S.cid }), db.rpc('wb_stats', { p_company: S.cid })]);
-    const s = st[0] || {}, link = s.wb_token ? location.origin + location.pathname + '#/speakup/' + s.wb_token : '', now = today();
-    box.innerHTML = `<div class="note" style="margin-bottom:12px">${esc(tr('البلاغات لا يراها إلا معالجو البلاغات الذين يعيّنهم المالك. لا يُحفظ عنوان المبلّغ ولا وقت الإرسال (التاريخ فقط)، ولا يظهر البلاغ في سجل التغييرات.'))}</div>${S.ta && !S.ta.cases_named ? `<div class="note bad" style="margin-bottom:12px"><b>${esc(tr('عيّن معالجا مستقلا'))}</b>: ${esc(tr('لا يوجد معالج للبلاغات، فتصل إلى المالك. قد يكون المالك هو المبلَّغ عنه، ويرى المبلّغ في صفحة القناة أن المالك هو من يستلم.'))} ${has('owner') ? `<a href="#/grc?t=team">${esc(tr('الفرق والإعدادات'))}</a>` : ''}</div>` : ''}`
+    const s = st[0] || {}, link = s.wb_token ? location.origin + location.pathname + '#/speakup/' + s.wb_token : '', now = today(), rt = await db.rpc('wb_retal_mine', { p_company: S.cid }).catch(() => []);
+    box.innerHTML = (rt.length ? `<div class="note warn" style="margin-bottom:12px"><b>${esc(tr('إجراء على مبلّغ محمي بعد بلاغه'))}</b><ul style="margin:4px 0;padding-inline-start:18px">${rt.map(x => `<li><span class="num">${esc(x.no)}</span> ${esc(uN(x.name))}: ${esc(tr(x.kind === 'end' ? 'انتهت خدمته' : 'فُتح عليه جزاء'))} <span class="num">${fdate(x.on)}</span></li>`).join('')}</ul>${esc(tr('تأكد أن للإجراء سببا حقيقيا غير البلاغ، فإثبات ذلك على صاحب العمل.'))}</div>` : '') + `<div class="note" style="margin-bottom:12px">${esc(tr('البلاغات لا يراها إلا معالجو البلاغات الذين يعيّنهم المالك. لا يُحفظ عنوان المبلّغ ولا وقت الإرسال (التاريخ فقط)، ولا يظهر البلاغ في سجل التغييرات.'))}</div>${S.ta && !S.ta.cases_named ? `<div class="note bad" style="margin-bottom:12px"><b>${esc(tr('عيّن معالجا مستقلا'))}</b>: ${esc(tr('لا يوجد معالج للبلاغات، فتصل إلى المالك. قد يكون المالك هو المبلَّغ عنه، ويرى المبلّغ في صفحة القناة أن المالك هو من يستلم.'))} ${has('owner') ? `<a href="#/grc?t=team">${esc(tr('الفرق والإعدادات'))}</a>` : ''}</div>` : ''}`
       + grcCard('gwc', 'قناة البلاغات', '', `<p class="small">${s.wb_enabled ? bdg('مفعلة', 'ok') : bdg('غير مفعلة', 'wait')} ${link && s.wb_enabled ? `<input readonly dir="ltr" value="${esc(link)}" style="width:100%;margin-top:6px" data-ia="sel">` : ''}</p>
         <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gwe', s.wb_enabled ? 'إيقاف القناة' : 'تفعيل القناة', !s.wb_enabled)}${s.wb_enabled ? grcBtn('gwl', 'رابط جديد (يوقف القديم)') : ''}${grcBtn('gws', 'إعدادات القناة')}</div>
         <p class="small muted">${esc(tr('انشر الرابط للموظفين والموردين والعملاء. مدد الاستلام والمعالجة أهداف داخلية تحددها المنشأة، تحقق من أي مدة نظامية تخص نشاطك.'))}</p>`)
@@ -588,7 +588,7 @@ const GRC_TABS = {
 
 /* a whistleblowing case, for its handlers */
 async function grcCaseDlg(id) {
-  let c; try { c = await db.rpc('wb_case', { p_id: id }); } catch (e) { toast(e.message); return; }
+  let c; try { c = await db.rpc('wb_case', { p_id: id }); c.prot = await db.rpc('wb_protected_of', { p_id: id }).catch(() => null); } catch (e) { toast(e.message); return; }
   const me = S.session.user.id;
   const d = modal(c.no + ' · ' + uT(c.subject), `<p class="small">${lab(WB_CAT, c.category)} · ${lab(WB_RT, c.reporter_type)} · ${esc(tr('استُلم'))} <span class="num">${esc(c.created_on)}</span> · ${esc(tr('هدف الاستلام'))} <span class="num">${esc(c.due_ack)}</span> · ${esc(tr('هدف المعالجة'))} <span class="num">${esc(c.due_resolve)}</span></p>
     ${c.anonymous ? `<p class="small">${bdg('دون اسم')}</p>` : `<p class="small"><b>${esc(tr('المبلّغ'))}:</b> ${esc(uT(c.contact_name) || '')} · <span dir="ltr">${esc(uT(c.contact) || '')}</span></p>`}
@@ -601,6 +601,7 @@ async function grcCaseDlg(id) {
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwa" rows="2" maxlength="4000" placeholder="${esc(tr('رد يراه المبلّغ برمزه السري'))}" style="flex:1"></textarea>${grcBtn('gwas', 'إرسال', 1)}</div>
     <h3 style="font-size:15px">${esc(tr('ملاحظات التحقيق الداخلية'))}</h3>${(c.notes || []).map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(n.by || '')}</b> <span class="muted num">${fdate(n.at)}</span><div style="white-space:pre-wrap">${esc(uT(n.body))}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد ملاحظات'))}</p>`}
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwn" rows="2" maxlength="4000" placeholder="${esc(tr('لا يراها المبلّغ'))}" style="flex:1"></textarea>${grcBtn('gwns', 'حفظ')}</div>
+    <details class="small" style="margin:8px 0"><summary>${esc(tr('حماية المبلّغ من الانتقام'))}${c.prot ? ': <b>' + esc(uN(c.prot)) + '</b>' : ''}</summary><p class="muted">${esc(tr('اكتب الرقم الوظيفي للمبلّغ المحمي، فينبهك وعد إذا فُتح عليه جزاء أو انتهت خدمته بعد البلاغ. لا يظهر ذلك لغير معالجي هذا البلاغ.'))}</p><div class="row" style="gap:6px"><input id="gwp" maxlength="30" aria-label="${esc(tr('الرقم الوظيفي'))}" placeholder="${esc(tr('الرقم الوظيفي'))}" style="max-width:180px">${grcBtn('gwps', 'حفظ')}</div></details>
     <h3 style="font-size:15px">${esc(tr('القرار'))}</h3><div class="fg">${field('الحالة', `<select id="gwst">${Object.entries(WB_ST).map(([k, v]) => opt(k, tr(v), c.status)).join('')}</select>`)}
       ${field('الخطورة', `<select id="gwsv"><option value="">—</option>${Object.entries(LMH).map(([k, v]) => opt(k, tr(v), c.severity || '')).join('')}</select>`)}
       ${field('المعالج', `<select id="gwh">${none(c.handler_user || '')}${(c.handlers || []).map(h => opt(h.user_id, uN(h.name) || '', c.handler_user || '')).join('')}</select>`)}
@@ -609,6 +610,7 @@ async function grcCaseDlg(id) {
       <select id="gwxo" ${c.route === 'independent' ? 'hidden' : ''} style="width:auto"><option value="">${esc(tr('استبعاد معالج معني بالبلاغ'))}</option>${(c.handlers || []).filter(h => h.user_id !== me).map(h => opt(h.user_id, uN(h.name) || '', '')).join('')}</select></div>`, { wide: true });
   const again = () => { d.close(); grcCaseDlg(id); }, act = (b, fn) => busy(b, async () => { try { await fn(); again(); } catch (e) { toast(e.message); } });
   $('#gwas', d).onclick = () => act($('#gwas', d), () => db.rpc('wb_answer', { p_id: id, p_body: $('#gwa', d).value }));
+  $('#gwps', d).onclick = () => act($('#gwps', d), () => db.rpc('wb_protect', { p_id: id, p_emp_no: $('#gwp', d).value }));
   $('#gwns', d).onclick = () => act($('#gwns', d), () => db.rpc('wb_note', { p_id: id, p_body: $('#gwn', d).value }));
   $('#gwup', d).onclick = () => act($('#gwup', d), async () => { const h = $('#gwh', d).value; if (h && h !== c.handler_user) await db.rpc('wb_assign', { p_id: id, p_user: h });
     await db.rpc('wb_update', { p_id: id, p_status: $('#gwst', d).value, p_severity: $('#gwsv', d).value || null, p_outcome: $('#gwo', d).value }); });

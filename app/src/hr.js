@@ -541,7 +541,7 @@ async function employeeForm(e, { linkMe } = {}) {
       if (f.service_from && f.service_from > f.hire_date) throw new Error('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
       // 0369: the same checks as the import file. What cannot be right stops; what may be right is shown once, and a second press saves it
       f.phone = IMP66.phone(f.phone);
-      { const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), key = chk.warns.join('|');
+      { const chk = IMP66.person({ emp_no: f.emp_no, full_name: f.full_name, national_id: f.national_id, iban: (f.iban || '').replace(/\s/g, '').toUpperCase(), phone: f.phone, email: f.email, hire_date: f.hire_date, end_date: f.end_date || null }, others, e, tr), rsv = dutyReserved({ saudi: f.nationality === 'SA', job: f.job_title, prof: f.official_profession, iqama: e && e.iqama_job }) && chk.warns.push(tr('هذه المهنة مقصورة على السعوديين في اللائحة التنفيذية لنظام العمل، والموظف غير سعودي.')), key = chk.warns.join('|');
         if (chk.errs.length) throw new Error(chk.errs.join('\n'));
         if (key && dlg.warned !== key) { dlg.warned = key; throw new Error(chk.warns.join('\n') + '\n' + tr('إن كان صحيحا فاضغط «حفظ» مرة أخرى.')); } }
       if (e && f.end_date && !f.end_reason && f.end_date !== (e.end_date || '')) throw new Error(tr('اختر سبب انتهاء الخدمة: عليه تُحسب المكافأة'));   // a day without its reason became a resignation in the settlement
@@ -1251,7 +1251,8 @@ VIEWS['#/settings'] = async page => {
     if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && (x.contract || !x.on)) b.hidden = true; }).catch(() => {}); }
   if ($('#seatask', page)) { $('#seatask', page).onclick = seatsOpen; if (/[?&]seats=1/.test(location.hash)) { history.replaceState(null, '', '#/settings'); seatsOpen(); } }
   if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
-  if ($('#winvs', page) && !IN_APP && !DEMO) db.rpc('my_seat_bills', { p_company: S.cid }).then(b => { const el = $('#winvs', page); if (el && b.length) el.insertAdjacentHTML('beforebegin', seatBillsCard(b)); }).catch(() => {});   // 0426
+  if ($('#winvs', page) && !IN_APP && !DEMO) { $('#winvs', page).insertAdjacentHTML('beforebegin', '<div data-seats></div>');   // 0426; its own place: an empty list of invoices answers first and removes #winvs
+    db.rpc('my_seat_bills', { p_company: S.cid }).then(b => { const el = $('[data-seats]', page); if (el && b.length) el.outerHTML = seatBillsCard(b); }).catch(() => {}); }
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}"${+x.amount < 0 ? ' data-cr="1"' : ''}>${esc(tr('طباعة'))}</button>` }], inv);

@@ -11,10 +11,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Waad सेवाओं की स्थिति | Waad</title>
-<meta name="description" content="आपका ब्राउज़र अभी Waad की हर सेवा की लाइव जाँच करता है, और उसके नीचे Waad टीम की हर 10 मिनट वाली स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है; किसी भी…">
+<meta name="description" content="आपका ब्राउज़र अभी Waad की हर सेवा की सीधी जाँच कर रहा है, और नीचे Waad टीम की हर आधे घंटे पर निर्धारित स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है, जो कभी…">
 <meta name="theme-color" content="#142039">
 <meta property="og:title" content="Waad service status | Waad">
-<meta property="og:description" content="आपका ब्राउज़र अभी Waad की हर सेवा की लाइव जाँच करता है, और उसके नीचे Waad टीम की हर 10 मिनट वाली स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है; किसी भी…">
+<meta property="og:description" content="आपका ब्राउज़र अभी Waad की हर सेवा की सीधी जाँच कर रहा है, और नीचे Waad टीम की हर आधे घंटे पर निर्धारित स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है, जो कभी…">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://abuomara4.github.io/waad/site/hi/status.html">
 <meta property="og:site_name" content="وعد Waad">
@@ -372,7 +372,7 @@ video{-webkit-touch-callout:none}
 <template id="prt"><div class="kn-tools"><button class="btn line" type="button" data-pr-open><span class="ar">طباعة أو حفظ PDF</span><span class="en" lang="hi">प्रिंट करें या PDF सेव करें</span></button></div></template>
 <main id="top">
 <div class="phero"><div class="wrap"><h1><span class="ar">حالة خدمات وعد</span><span class="en" lang="hi">Waad सेवाओं की स्थिति</span></h1>
-<p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد، وتحته سجل آخر 90 يوما من فحص فريق وعد الآلي كل 10 دقائق، والفريق يُنبَّه عند أي انقطاع.</span><span class="en" lang="hi">आपका ब्राउज़र अभी Waad की हर सेवा की लाइव जाँच करता है, और उसके नीचे Waad टीम की हर 10 मिनट वाली स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है; किसी भी रुकावट पर टीम को अलर्ट मिलता है।</span></p></div></div>
+<p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد، وتحته سجل آخر 90 يوما من فحص فريق وعد الآلي المجدول كل نصف ساعة، وقد يتأخر عن موعده، والفريق يُنبَّه عند اكتشاف انقطاع.</span><span class="en" lang="hi">आपका ब्राउज़र अभी Waad की हर सेवा की सीधी जाँच कर रहा है, और नीचे Waad टीम की हर आधे घंटे पर निर्धारित स्वचालित जाँच का पिछले 90 दिनों का रिकॉर्ड है, जो कभी देर से होती है; रुकावट मिलने पर टीम को सूचना जाती है।</span></p></div></div>
 <section>
   <div class="wrap">
     <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جار الفحص…</span><span class="en" lang="hi">जाँच हो रही है…</span></b></div>
@@ -385,7 +385,7 @@ video{-webkit-touch-callout:none}
       </tbody></table>
       <p style="margin-top:12px"><button type="button" class="btn" id="stre"><span class="ar">أعد الفحص</span><span class="en" lang="hi">दोबारा जाँचें</span></button> <small id="stat" class="muted"></small></p></div>
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">آخر 90 يوما</span><span class="en" lang="hi">पिछले 90 दिन</span></h2>
-      <p class="muted"><span class="ar">من فحص فريق «وعد» الآلي كل 10 دقائق. كل عمود يوم: الأخضر عمل طوال اليوم، والأصفر توقف جزءا منه، والرمادي لا فحوص.</span><span class="en" lang="hi">«Waad» टीम की हर 10 मिनट वाली स्वचालित जाँच से। हर कॉलम एक दिन है: हरा यानी पूरे दिन चला, पीला यानी दिन के कुछ हिस्से में रुका, और धूसर यानी कोई जाँच नहीं।</span></p>
+      <p class="muted"><span class="ar">من فحص فريق «وعد» الآلي المجدول كل نصف ساعة. كل عمود يوم: الأخضر عمل طوال اليوم، والأصفر توقف جزءا منه، والرمادي لا فحوص.</span><span class="en" lang="hi">«Waad» टीम की हर आधे घंटे पर निर्धारित स्वचालित जाँच से। हर स्तंभ एक दिन है: हरा पूरे दिन चला, पीला दिन के कुछ भाग में रुका, और धूसर यानी कोई जाँच नहीं।</span></p>
       <div id="sthist"><span class="muted"><span class="ar">جار التحميل…</span><span class="en" lang="hi">लोड हो रहा है…</span></span></div></div>
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">الحوادث والصيانة</span><span class="en" lang="hi">घटनाएँ और रखरखाव</span></h2>
       <p class="muted"><span class="ar">ما يسجله فريق «وعد» من حوادث في آخر 90 يوما، ونوافذ الصيانة المخطط لها.</span><span class="en" lang="hi">पिछले 90 दिनों में Waad टीम द्वारा दर्ज घटनाएँ, और रखरखाव के तय समय।</span></p>

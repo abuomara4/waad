@@ -148,6 +148,7 @@ jobs:
           node app/tests/comms96_test.js
           node app/tests/export_parts_test.js
           node app/tests/law82_test.js
+          node app/tests/duties_test.js
           node app/tests/field56_test.js
           node app/tests/qrread_test.js
           node app/tests/whatif_test.js
