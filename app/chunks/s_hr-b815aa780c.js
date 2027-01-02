@@ -624,12 +624,12 @@ const BANK_F = { '': '— فارغ —', national_id: 'رقم الهوية / ا�
 bank_code: 'رمز البنك', basic: 'الراتب الأساسي', housing: 'بدل السكن', other: 'الدخل الآخر', deductions: 'الاستقطاعات', gross: 'الإجمالي', net: 'صافي الراتب', month: 'الشهر (YYYY-MM)', pay_date: 'تاريخ الصرف', currency: 'العملة (SAR)', remarks: 'البيان' };
 const bankGuess = h => { h = String(h || '').toLowerCase();
 return /iban|آيبان|ايبان/.test(h) ? 'iban' : /account|حساب/.test(h) ? 'account' : /national|iqama|هوية|إقامة|اقامة|id ?no|civil/.test(h) ? 'national_id' : /bank|بنك|swift/.test(h) ? 'bank_code'
-: /name|اسم/.test(h) ? (/en|english|إنجليزي/.test(h) ? 'name_en' : 'name') : /basic|أساسي|اساسي/.test(h) ? 'basic' : /hous|سكن/.test(h) ? 'housing' : /other|آخر|اخرى|أخرى|allow/.test(h) ? 'other'
+: /name|اسم/.test(h) ? (/\ben\b|[_(]en\b|english|إنجليزي/.test(h) ? 'name_en' : 'name') : /basic|أساسي|اساسي/.test(h) ? 'basic' : /hous|سكن/.test(h) ? 'housing' : /other|آخر|اخرى|أخرى|allow/.test(h) ? 'other'
 : /deduct|استقطاع|خصم/.test(h) ? 'deductions' : /net|صافي|amount|المبلغ/.test(h) ? 'net' : /gross|إجمالي|اجمالي/.test(h) ? 'gross' : /emp|وظيفي|staff/.test(h) ? 'emp_no' : /curr|عملة/.test(h) ? 'currency'
 : /month|شهر|period/.test(h) ? 'month' : /date|تاريخ/.test(h) ? 'pay_date' : /remark|desc|بيان|ملاحظ/.test(h) ? 'remarks' : ''; };
 function payCell(k, l, e, run) {
 const ym = run.year + '-' + String(run.month).padStart(2, '0'), iban = String(e.iban || '').replace(/\s/g, '').toUpperCase(), bank = SA_BANKS[iban.slice(4, 6)];
-return { national_id: e.national_id || '', name: e.full_name || '', name_en: e.full_name_en || '', emp_no: e.emp_no || '', iban, account: iban.slice(6).replace(/^0+/, ''), bank_code: bank ? bank[0] : '',
+return { national_id: e.national_id || '', name: e.full_name || '', name_en: e.full_name_en || e.full_name || '', emp_no: e.emp_no || '', iban, account: iban.slice(6).replace(/^0+/, ''), bank_code: bank ? bank[0] : '',
 basic: r2(l.basic), housing: r2(l.housing), other: lineOther(l), deductions: lineDed(l), gross: r2(n0(l.basic) + n0(l.housing) + lineOther(l)), net: r2(l.net), month: ym, pay_date: run.pay_date || '', currency: 'SAR',
 remarks: tr('رواتب') + ' ' + ym, mol_no: l._mol || '', '': '' }[k];
 }
@@ -648,9 +648,10 @@ if (!x.codes.length && list.some((y, j) => j !== i && !(y.codes || []).length)) 
 if (i == null) list.push(x); else list[i] = x; await saveAll(list); } }); };
 if (!tpls().length) return setup(null);
 const ym = run.year + '-' + String(run.month).padStart(2, '0'), nib = HS81.noIban(lines, em), groups = HRC.bankSplit(lines.filter(l => n0(l.net) > 0 && !nib.includes(l)).map(l => ({ bank: String((em[l.employee_id] || {}).iban || '').replace(/\s/g, '').slice(4, 6), net: n0(l.net), l })), tpls());
+const noEn = tpls().some(x => (x.map || []).includes('name_en')) ? lines.filter(l => n0(l.net) > 0 && !(em[l.employee_id] || {}).full_name_en) : [];
 const d = modal(tr('ملف البنك'), `${nib.length ? `<div class="err" id="nib">${esc(tr('بلا آيبان، فلا يدخلون الملف. اصرف لهم بطريقة أخرى أو أكمل آيبانهم'))}: <b class="num">${nib.length}</b> · <span class="num">${money(nib.reduce((a, l) => a + n0(l.net), 0))}</span> · ${nib.slice(0, 10).map(l => esc(uT((em[l.employee_id] || {}).full_name) || '')).join('، ')}</div>` : ''}${groups.length ? groups.map((g, k) => g.tpl ? `<div class="card" style="margin:0 0 10px;padding:12px"><p style="margin-top:0">${esc(g.tpl.bank || tr('البنك'))}: <b class="num">${g.rows.length}</b> ${esc(tr('موظف'))} · ${esc(tr('الإجمالي'))} <b class="num">${money(g.total)}</b></p>
         <div class="row"><a class="btn pri"${k ? '' : ' id="bkd"'} data-bkd="${k}" download="${esc('salaries-' + ym + '-' + (g.tpl.bank || 'bank').replace(/[^\w\u0600-\u06FF-]+/g, '_'))}.${g.tpl.ext === 'csv' ? 'csv' : 'xlsx'}">${esc(tr('تنزيل الملف'))}</a><button type="button" class="btn"${k ? '' : ' id="bkc"'} data-bkc="${g.i}">${esc(tr('تعديل قالب البنك'))}</button>${tpls().length > 1 ? `<button type="button" class="btn sm danger" data-bkr="${g.i}">${esc(tr('حذف القالب'))}</button>` : ''}</div></div>`
-: `<div class="err">${esc(tr('موظفون لا يشملهم أي قالب بنك'))}: <b class="num">${g.rows.length}</b> · ${g.rows.slice(0, 10).map(r => esc(uT((em[r.l.employee_id] || {}).full_name) || '')).join('، ')}</div>`).join('') : `<p class="muted">${esc(tr('لا يوجد صافي للصرف'))}</p>`}
+: `<div class="err">${esc(tr('موظفون لا يشملهم أي قالب بنك'))}: <b class="num">${g.rows.length}</b> · ${g.rows.slice(0, 10).map(r => esc(uT((em[r.l.employee_id] || {}).full_name) || '')).join('، ')}</div>`).join('') : `<p class="muted">${esc(tr('لا يوجد صافي للصرف'))}</p>`}${noEn.length ? `<div class="err" id="nen">${esc(tr('بلا اسم بالإنجليزية يطلبه البنك وكُتب اسمهم بالعربي'))}: <b class="num">${noEn.length}</b> · ${noEn.slice(0, 10).map(l => esc(uT((em[l.employee_id] || {}).full_name) || '')).join('، ')}</div>` : ''}
     <button type="button" class="btn sm" id="bkn">+ ${esc(tr('قالب لبنك آخر'))}</button>
     <p class="muted small">${esc(tr('راجع الملف قبل رفعه في بوابة البنك، والمسؤولية في صحة البيانات على المنشأة.'))}</p>`);
 $$('[data-bkd]', d).forEach(a => { const g = groups[+a.dataset.bkd]; a.href = URL.createObjectURL(fileTplBlob(g.tpl, g.rows.map(r => g.tpl.map.map(k => payCell(k, r.l, em[r.l.employee_id] || {}, run))))); });
@@ -676,7 +677,7 @@ const std = ['national_id', en ? 'name_en' : 'name', 'bank_code', 'iban', 'basic
 const T = tpl || { headers: en ? ['National ID / Iqama', 'Employee name', 'Bank code', 'IBAN', 'Basic salary', 'Housing allowance', 'Other earnings', 'Deductions', 'Net salary']
 : ['رقم الهوية / الإقامة', 'اسم الموظف', 'رمز البنك', 'رقم الآيبان', 'الراتب الأساسي', 'بدل السكن', 'الدخل الآخر', 'الاستقطاعات', 'صافي الراتب'], map: std };
 const ym = run.year + '-' + String(run.month).padStart(2, '0'), groups = es.length ? HRC.estSplit(rows) : [{ est: null, rows }];
-const urls = groups.map(g => { const data = g.rows.map(x => T.map.map(k => { const v = payCell(k, x.l, x.e, run); return k === 'name_en' && !v ? x.e.full_name || '' : v; })); return ['xlsx', 'csv'].map(ext => URL.createObjectURL(fileTplBlob({ headers: T.headers, ext }, data))); });
+const urls = groups.map(g => { const data = g.rows.map(x => T.map.map(k => payCell(k, x.l, x.e, run))); return ['xlsx', 'csv'].map(ext => URL.createObjectURL(fileTplBlob({ headers: T.headers, ext }, data))); });
 const nm = g => 'mudad-wps-' + ym + (g.est ? '-' + String(esm[g.est].mol_no).replace(/[^\w-]+/g, '_') : es.length ? '-none' : '');
 const d = modal('ملف حماية الأجور (مدد)', `<p class="small">${esc(tr('الحقول المعتمدة في نظام حماية الأجور: الهوية، الاسم، البنك، الآيبان، الأساسي، السكن، الدخل الآخر، الاستقطاعات، الصافي.'))} <span class="muted">${esc(tr('الدخل الآخر = النقل والبدلات والمستحقات السابقة والإضافي والمكافآت. الاستقطاعات تشمل حصة الموظف في التأمينات.'))}</span></p>
     <div class="row" style="gap:16px;margin:8px 0"><span>${esc(tr('عدد الموظفين'))}: <b class="num">${rows.length}</b></span><span>${esc(tr('إجمالي الصافي'))}: <b class="num">${money(total)}</b></span></div>

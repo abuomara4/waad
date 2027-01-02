@@ -193,10 +193,10 @@ VIEWS['#/resources'] = async page => {
 async function projNotifs(add, safe) {
   if (!modOn('proj') && !isFin()) return;
   const time = modOn('proj') && (S.emp || prjOffice()), since = new Date(Date.now() - 7 * 864e5).toISOString();
-  const [p, r, a] = await Promise.all([time ? safe(db.rpc('timesheets_pending', { p_company: S.cid })) : null,   // together: the bell must not wait for each in turn
+  const [p, r, a] = await Promise.all([time ? safe(db.rpc('timesheets_pending_n', { p_company: S.cid })) : null,   // together: the bell must not wait for each in turn
     time && S.emp ? safe(db.get('timesheets', { employee_id: 'eq.' + S.emp, status: 'eq.rejected', reviewed_at: 'gte.' + since, select: 'id,reviewed_at' })) : null,
     can('je') || can('reports') ? safe(db.rpc('facility_alerts', { p_company: S.cid })) : null]);
-  if (time) { NAVC.time = (p || []).length; if (NAVC.time) add(NAVC.time + ' تسجيل ساعات عمل بانتظار اعتمادك', '#/mytime', { hot: 1 }); }
+  if (time) { NAVC.time = +p || 0; if (NAVC.time) add(NAVC.time + ' تسجيل ساعات عمل بانتظار اعتمادك', '#/mytime', { hot: 1 }); }
   (r || []).forEach(x => add('رُفضت ساعات عمل لك، راجع السبب', '#/mytime', { at: x.reviewed_at }));
   if (a) { if (a.instalments.length) add(a.instalments.length + ' أقساط قروض مستحقة أو قريبة', '#/facilities', { hot: 1 });
     if (a.guarantees.length) add(a.guarantees.length + ' خطابات ضمان تنتهي خلال 30 يوما', '#/facilities', { hot: 1 }); }

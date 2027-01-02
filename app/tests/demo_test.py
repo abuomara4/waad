@@ -58,6 +58,7 @@ try:
         ok(not bad, 'demo: the screens of a day or a month open 40 days from now too · ' + ', '.join(bad)); lctx.close()
         pg.evaluate("location.hash = '#/changes'"); pg.wait_for_selector('#cht tbody tr', timeout=8000); tx = pg.inner_text('#cht')
         ok('{"' not in tx and 'حقل آخر' not in tx and pg.evaluate("document.querySelector('#chf input[type=date]').offsetWidth") < 300, 'change log: fields have names, no raw record text, and the filters stay on one line')
+        ok(pg.evaluate("(() => { let n = 0; const a = modal('أ', '<input name=\"x\">', {}); a.addEventListener('input', () => n++); const i = a.querySelector('[name=x]'); i.dispatchEvent(new Event('input', { bubbles: true })); const one = n; a.close(); const b = modal('ب', '<input name=\"y\">', {}); b.querySelector('[name=y]').dispatchEvent(new Event('input', { bubbles: true })); b.close(); return one === 1 && n === 1; })()"), 'windows: what one window listened to stops when the next one opens')
         # a record opened from a list (its details come from the recorded rows when that exact call was not recorded)
         pg.evaluate("location.hash = '#/employees'"); pg.wait_for_selector('#page tr[data-row]'); pg.locator('#page tr[data-row]').nth(1).click(); pg.wait_for_timeout(1500)
         ok(pg.locator('#page .err').count() == 0, 'demo: opening an employee from the list shows the record')

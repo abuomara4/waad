@@ -9,7 +9,9 @@ VIEWS['#/grc'] = (page, arg, q) => grcView(page, arg, q, 'risk');
 VIEWS['#/iaudit'] = (page, arg, q) => grcView(page, arg, q, 'audit');
 async function grcView(page, arg, q, sect) {
 const direct = !!(S.ta && S.ta.direct);   
-if (!grcAny() && !direct) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق المخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
+const only = direct || grcCasesOnly();
+if (!grcOnP() && (!only || sect === 'audit')) { page.innerHTML = tierNote('riyada'); return; }
+if (!grcAny() && !only) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق المخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
 const t0 = q && q.get && q.get('t'); if (t0 && !GRC_BOTH.has(t0)) sect = GRC_AUD.has(t0) ? 'audit' : 'risk';
 const tab = !grcAny() ? 'cases' : t0 === 'reg' ? 'risk' : t0 || (sect === 'audit' ? 'plan' : 'dash'), base = sect === 'audit' ? '#/iaudit' : '#/grc';
 GRC_US = await memberNames();
@@ -61,6 +63,8 @@ if ($('#gwx', d)) $('#gwx', d).onclick = () => { if (confirm(tr('لن ترى ه�
 $('#gwxo', d).onchange = e => { const u = e.target.value; const r = u && prompt(tr('سبب الاستبعاد (يقرره المالك أو العضو المستقل في المجلس)')); if (r) act($('#gwx', d), async () => { await db.rpc('wb_exclude', { p_id: id, p_user: u, p_reason: r }); toast(tr('بانتظار موافقة معالج آخر')); }); };
 }
 VIEWS['#/mygrc'] = async page => {
+if (!grcOnP()) { const g = (await db.get('grc_settings', { company_id: 'eq.' + S.cid, select: 'wb_enabled,wb_token' }).catch(() => []))[0] || {};
+page.innerHTML = `${tierNote('riyada')}${g.wb_enabled && g.wb_token ? `<div class="note">${esc(tr('للإبلاغ عن مخالفة بسرية ودون ذكر اسمك'))}: <a href="#/speakup/${esc(g.wb_token)}">${esc(tr('قناة البلاغات'))}</a></div>` : ''}`; return; }
 const y = new Date(today()).getFullYear();
 const [mf, bell, gifts, coi, drafts, pex, pols, st] = await Promise.all([db.rpc('my_findings', { p_company: S.cid }), db.rpc('grc_bell', { p_company: S.cid }),
 S.emp ? db.get('grc_gifts', { employee_id: 'eq.' + S.emp, order: 'occurred_on.desc' }) : [], S.emp ? db.get('grc_coi', { employee_id: 'eq.' + S.emp, year: 'eq.' + y }) : [],

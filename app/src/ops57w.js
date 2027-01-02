@@ -29,7 +29,7 @@ const labelRow = (l, i) => `<tr><td>${esc(uN(l.it.name))}<div class="small muted
   <td style="white-space:nowrap"><b class="num">${qtyTxt(l.qty)}</b> <span class="small muted">${esc(uN(l.it.unit) || '')}</span></td><td class="num r">${money(l.value)}</td><td><button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
 const pluClean = v => { const s = String(v == null ? '' : v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^0+/, ''); if (s && !/^\d{1,8}$/.test(s)) throw new Error(tr('رقم الصنف في الميزان أرقام فقط، حتى 8 خانات')); return s || null; };
 
-const sancCan = () => has('owner', 'admin', 'finance') || !!(S.grc && S.grc.has('compliance'));
+const sancCan = () => tierOn('riyada') && (has('owner', 'admin', 'finance') || !!(S.grc && S.grc.has('compliance')));
 const webCan = () => (has('owner', 'admin', 'itadmin') || !!S.itTeam) && tierOn('numow');
 async function ops57Notifs(add, safe) {
   if (!S.cid || !S.session) return;

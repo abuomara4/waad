@@ -31705,6 +31705,50 @@ select t.ok(public.scm_dashboard(:'c399', public.riyadh_today() - 89, public.riy
 -- ===== 0412 END =====
 
 
+-- ===== 0422 / 0423: sections outside the plan, and the speed of a full year =====
+reset role;
+insert into auth.users(id, email) select md5('c422' || k)::uuid, k || '@c422.test' from unnest(array['asas','riy']) k on conflict do nothing;
+create or replace function pg_temp.as422(k text) returns void language sql as $$ select set_config('request.jwt.claim.sub', md5('c422' || k)::uuid::text, false), set_config('request.jwt.claims', jsonb_build_object('sub', md5('c422' || k)::uuid, 'role', 'authenticated', 'aal', 'aal2')::text, false) $$;
+select pg_temp.as422('asas') \g /dev/null
+select public.create_company('أساس 422', '300000000042213', '1010042201') as a422 \gset
+select pg_temp.as422('riy') \g /dev/null
+select public.create_company('ريادة 422', '300000000042223', '1010042202') as r422 \gset
+update public.company_subscriptions set status = 'active', plan = 'asas', plan_id = (select id from public.platform_plans where tier = 'asas' and not legacy and active order by created_at limit 1), max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance'] where company_id = :'a422';
+update public.company_subscriptions set status = 'active', plan = 'riyada', plan_id = (select id from public.platform_plans where tier = 'riyada' and not legacy and active order by created_at limit 1), max_employees = 500, sub_ends = public.riyadh_today() + 300, modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'r422';
+create or replace function pg_temp.shut422(p_co uuid) returns text[] language plpgsql as $$
+declare x text; r text[] := '{}'; begin
+  foreach x in array array['pos_tables','pos_promos','modifier_groups','commission_plans','calib_devices','quality_costs','capa'] loop
+    begin execute format('insert into public.%I(company_id) values ($1)', x) using p_co;
+    exception when others then if sqlerrm like '%row-level security%' then r := r || x; end if; end;
+  end loop;
+  foreach x in array array['sales_settings_set','price_rules_set','field_settings_set','trip_save','mfg_settings_set','scm_settings_set','purchase_limits_set','purch_appr_rule_save'] loop
+    begin execute (select format('select public.%I(%s)', p.proname, string_agg(case when a.n = 1 then quote_literal(p_co) else 'null' end || '::' || format_type(a.t, null), ', ' order by a.n)) from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality a(t, n) where p.pronamespace = 'public'::regnamespace and p.proname = x group by p.oid, p.proname);
+    exception when others then if sqlerrm like '%غير مشمول في باقة%' then r := r || x; end if; end;
+  end loop; return r; end $$;
+select pg_temp.as422('asas') \g /dev/null
+set role authenticated;
+select t.eq(cardinality(pg_temp.shut422(:'a422')), 15, 'plan (0422): the owner on «أساس» is refused on 7 tables and 8 settings of closed sections');
+select t.ok(not exists (select 1 from public.grc_cos('risk') c where c = :'a422') and not exists (select 1 from public.sanc_cos() c where c = :'a422'), 'plan (0422): governance and sanctions are closed below «ريادة»');
+select t.ok(exists (select 1 from public.grc_cos('cases') c where c = :'a422'), 'plan (0422): confidential reports stay open on every plan');
+select pg_temp.as422('riy') \g /dev/null
+select t.eq(cardinality(pg_temp.shut422(:'r422')), 0, 'plan (0422): «ريادة» is refused on none of them');
+select t.ok(exists (select 1 from public.grc_cos('risk') c where c = :'r422') and exists (select 1 from public.sanc_cos() c where c = :'r422'), 'plan (0422): governance and sanctions open from «ريادة»');
+select t.eq(public.timesheets_pending_n(:'a422'), 0, 'timesheets (0422): an outsider counts nothing');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.absence_rows(uuid, date)', 'execute') and not has_function_privilege('authenticated', 'public.hr4_nit_on(uuid, date)', 'execute'), 'speed (0423): the helpers are closed');
+select t.ok((select count(*) filter (where z.tot > 0) > 0 and bool_and(coalesce(r.tot, 0) = z.tot and coalesce(r.mx, 0) = z.mx and coalesce(r.now_streak, 0) = z.cur)
+  from (select e.company_id, e.id, (x->>'total')::int tot, (x->>'streak_max')::int mx, (x->>'streak_now')::int cur from public.employees e cross join lateral public.absence_count(e.id, public.riyadh_today()) x
+         where e.hire_date <= public.riyadh_today() and (e.end_date is null or e.end_date >= public.riyadh_today())) z
+  left join (select c.id co, w.* from public.companies c cross join lateral public.absence_rows(c.id, public.riyadh_today()) w) r on r.emp = z.id), 'speed (0423): the absence report in one look gives the count of each person');
+-- 0424
+select t.ok((select bool_and(exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'b0_file_guard')) and count(*) > 30 from pg_class c join pg_attribute a on a.attrelid = c.oid where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'file_name' and not a.attisdropped), 'files (0424): every table that keeps files refuses programs');
+create temp table fg424(file_name text); create trigger b0 before insert on fg424 for each row execute function public.file_guard();
+select t.err($$insert into fg424 values ('فاتورة.pdf.exe')$$, 'غير مسموح', 'files (0424): a program dressed as a PDF is refused');
+insert into fg424 values ('فاتورة.pdf'), ('عقد.docx'), ('js.pdf'), ('صورة.JPG');
+select t.eq((select count(*) from fg424)::int, 4, 'files (0424): ordinary files pass');
+select t.ok(not has_table_privilege('authenticated', 'public.platform_sub_notes', 'select'), 'plan (0424): Waad''s note about a subscriber is closed to the subscriber');
+-- ===== 0422 / 0423 END =====
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

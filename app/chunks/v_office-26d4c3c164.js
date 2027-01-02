@@ -205,7 +205,7 @@ year: 'السنة', month: 'الشهر', check_in: 'الحضور', check_out: '�
 ot_min: 'الإضافي المعتمد', permit_min: 'دقائق الاستئذان', start_time: 'وقت البداية', end_time: 'وقت النهاية', grace_min: 'مهلة التأخير', break_min: 'الاستراحة', work_days: 'أيام العمل',
 is_default: 'افتراضية', lat: 'خط العرض', lng: 'خط الطول', radius_m: 'نطاق الموقع (م)', progress: 'نسبة الإنجاز', assignee_id: 'المسؤول', priority: 'الأولوية', due: 'الموعد',
 att_enabled: 'تفعيل الحضور', att_start: 'بداية الحضور', modules: 'الأقسام المفعّلة', plan: 'الباقة', logo: 'الشعار', contract_type: 'نوع العقد', renewal_no: 'رقم التجديد',
-doc_type: 'نوع المستند', doc_no: 'رقم المستند', expiry_date: 'تاريخ الانتهاء', issue_date: 'تاريخ الإصدار', score: 'الدرجة', rating: 'التقييم', direction: 'النوع', method: 'طريقة الدفع' };
+doc_type: 'نوع المستند', doc_no: 'رقم المستند', expiry_date: 'تاريخ الانتهاء', issue_date: 'تاريخ الإصدار', score: 'الدرجة', rating: 'التقييم', direction: 'النوع', method: 'طريقة الدفع' }; window.WAAD_FN = CHG_F;
 
 const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', draft: 'مسودة', posted: 'مرحّل', paid: 'مدفوع', unpaid: 'غير مدفوع', partial: 'مدفوع جزئيا',
 cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',

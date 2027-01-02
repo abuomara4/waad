@@ -43,7 +43,7 @@ async function archAuto(k) {
       q('job_openings', { status: 'eq.closed', order: 'created_at.desc', select: 'id,title,created_at' })]);
     return [['الموظفون السابقون', [{ t: 'الموظف', h: e => link('#/emp/' + e.id, archName(e)) + ` <span class="num muted small">${esc(e.emp_no || '')}</span>` },
         { t: 'الوظيفة', h: e => esc((LANG === 'en' && e.job_title_en) || uN(e.job_title) || '') }, { t: 'المباشرة', h: e => fdate(e.hire_date) }, { t: 'آخر يوم عمل', h: e => fdate(e.end_date) },
-        { t: 'سبب الانتهاء', h: e => esc(tr(e.end_reason || '—')) }], em, e => e.end_date],
+        { t: 'سبب الانتهاء', h: e => esc(tr(endWhy(e.end_reason) || '—')) }], em, e => e.end_date],
       ['الوظائف المغلقة', [{ t: 'الوظيفة', h: j => link('#/recruit', j.title) }, { t: 'تاريخ الإعلان', h: j => fdate(j.created_at) }], jo, j => j.created_at]];
   }
   if (k === 'finance') {

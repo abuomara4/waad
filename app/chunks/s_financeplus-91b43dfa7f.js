@@ -22,6 +22,10 @@ $('#pcb', page).onclick = async () => { const d = $('#pcd', page).value; if (!d)
 if (!await confirmBox('إقفال الفترة', tr('لن يُسمح بأي قيد أو حركة مخزون بتاريخ حتى') + ' ' + d + '. ' + tr('متابعة؟'), 'إقفال')) return;
 try { await db.rpc('period_close', { p_company: S.cid, p_through: d }); toast(tr('أُقفلت الفترة')); route(); } catch (e) { toast(e.message); } };
 $('#ycb', page).onclick = async () => { const d = $('#yce', page).value; if (!d) return toast(tr('اختر التاريخ'));
+
+const ys = d.slice(0, 4), prs = modOn('hr') ? await db.get('payroll_runs', { company_id: 'eq.' + S.cid, year: 'eq.' + ys, select: 'month,status' }).catch(() => []) : [], mm = +d.slice(5, 7);
+const wait = prs.filter(r => r.status === 'draft' && r.month <= mm).map(r => r.month + '/' + ys), none = prs.length && !prs.some(r => r.month === mm) ? [mm + '/' + ys] : [];
+if ((wait.length || none.length) && !await confirmBox('رواتب لم تكتمل', (wait.length ? tr('مسيرات لم تُعتمد') + ': ' + wait.join('، ') + '. ' : '') + (none.length ? tr('شهر بلا مسير') + ': ' + none[0] + '. ' : '') + tr('بعد الإقفال لا يمكن اعتمادها إلا بإعادة فتح الفترة. متابعة؟'), 'متابعة')) return;
 if (!await confirmBox('إقفال السنة المالية', tr('يُرحَّل صافي ربح السنة المنتهية في') + ' ' + d + ' ' + tr('إلى الأرباح المبقاة وتُقفل الدفاتر حتى هذا التاريخ. متابعة؟'), 'إقفال السنة')) return;
 try { const r = await db.rpc('year_close', { p_company: S.cid, p_year_end: d }); toast(tr('أُقفلت السنة، صافي الربح') + ' ' + money(r.net_profit)); route(); } catch (e) { toast(e.message); } };
 if ($('#ycr', page)) $('#ycr', page).onclick = () => modal('إعادة فتح السنة المالية', `<p class="muted small">${esc(tr('يُعكس قيد الإقفال. لتسجيل تصحيحات داخل السنة أعد فتح الفترة أيضا.'))}</p>${field('السبب', '<textarea name="reason" rows="2" required></textarea>', 'wide')}`, {

@@ -95,7 +95,7 @@ async function projectView(page, id) {
     db.get('project_milestones', Object.assign(C(), { project_id: 'eq.' + id, order: 'sort,start_date,created_at' })),
     db.get('project_members', Object.assign(C(), { project_id: 'eq.' + id })),
     prjPeople(), prjNames('customer'),
-    db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), db.rpc('timesheets_pending', { p_company: S.cid }).catch(() => [])]);
+    db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), db.rpc('timesheets_pending', { p_company: S.cid, p_project: id }).catch(() => [])]);
   if (!p) { page.innerHTML = `<div class="note">${esc(tr('المشروع غير موجود'))}</div>`; return; }
   const r = pnl.find(x => x.project_id === id) || {}, pg = r.progress || {};
   const pm = {}; parties.forEach(x => pm[x.id] = x.name);
@@ -300,13 +300,13 @@ function bindTsPending(root) {
 /* ---------- «ساعات عملي»: the employee logs his own hours; the project manager approves his team's ---------- */
 VIEWS['#/mytime'] = async page => {
   if (!S.emp && !prjOffice()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للموظفين المرتبطين بملف موظف.'))}</div>`; return; }
-  const [projs, mine, pend] = await Promise.all([db.rpc('my_time_projects', { p_company: S.cid }), S.emp ? db.get('timesheets', Object.assign(C(), { employee_id: 'eq.' + S.emp, order: 'work_date.desc', limit: 200 })).catch(() => []) : [],
-    db.rpc('timesheets_pending', { p_company: S.cid }).catch(() => [])]);
+  const [projs, mine, pend, pendN] = await Promise.all([db.rpc('my_time_projects', { p_company: S.cid }), S.emp ? db.get('timesheets', Object.assign(C(), { employee_id: 'eq.' + S.emp, order: 'work_date.desc', limit: 200 })).catch(() => []) : [],
+    db.rpc('timesheets_pending', { p_company: S.cid }).catch(() => []), db.rpc('timesheets_pending_n', { p_company: S.cid }).catch(() => 0)]);
   const pm = {}; projs.forEach(p => pm[p.id] = p);
   const wk = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), week = mine.filter(x => x.work_date >= wk && x.status !== 'rejected').reduce((a, x) => a + n0(x.hours), 0);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('ساعات عملي'))}</h1><div class="muted small">${esc(tr('سجّل ساعات عملك على مشاريعك، ويعتمدها مدير المشروع.'))}</div></div>
       ${projs.length ? `<div class="row"><button class="btn" id="mtw">${esc(tr('جدول الأسبوع'))}</button><button class="btn pri" id="mtn">${esc(tr('تسجيل ساعات'))}</button></div>` : ''}</div>
-    ${pend.length ? `<div class="card"><h2>${esc(tr('بانتظار اعتمادك'))} <span class="badge wait num">${pend.length}</span></h2>${tsPendingTable(pend)}</div>` : ''}
+    ${pend.length ? `<div class="card"><h2>${esc(tr('بانتظار اعتمادك'))} <span class="badge wait num">${Math.max(+pendN || 0, pend.length)}</span></h2>${+pendN > pend.length ? `<p class="muted small">${esc(tr('المعروض'))} <span class="num">${pend.length}</span> · ${esc(tr('الأقدم أولا'))}</p>` : ''}${tsPendingTable(pend)}</div>` : ''}
     ${projs.length || !S.emp ? '' : `<div class="note">${esc(tr('لست ضمن فريق أي مشروع جارٍ. يضيفك مدير المشروع أو يكلّفك بمهمة.'))}</div>`}
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('ساعاتك آخر 7 أيام'))}</div><div class="v num">${r2(week)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('بانتظار الاعتماد'))}</div><div class="v num">${mine.filter(x => x.status === 'submitted').length}</div></div></div>

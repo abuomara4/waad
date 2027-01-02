@@ -784,7 +784,7 @@ const BANK_F = { '': '— فارغ —', national_id: 'رقم الهوية / ا�
   bank_code: 'رمز البنك', basic: 'الراتب الأساسي', housing: 'بدل السكن', other: 'الدخل الآخر', deductions: 'الاستقطاعات', gross: 'الإجمالي', net: 'صافي الراتب', month: 'الشهر (YYYY-MM)', pay_date: 'تاريخ الصرف', currency: 'العملة (SAR)', remarks: 'البيان' };
 const bankGuess = h => { h = String(h || '').toLowerCase();
   return /iban|آيبان|ايبان/.test(h) ? 'iban' : /account|حساب/.test(h) ? 'account' : /national|iqama|هوية|إقامة|اقامة|id ?no|civil/.test(h) ? 'national_id' : /bank|بنك|swift/.test(h) ? 'bank_code'
-    : /name|اسم/.test(h) ? (/en|english|إنجليزي/.test(h) ? 'name_en' : 'name') : /basic|أساسي|اساسي/.test(h) ? 'basic' : /hous|سكن/.test(h) ? 'housing' : /other|آخر|اخرى|أخرى|allow/.test(h) ? 'other'
+    : /name|اسم/.test(h) ? (/\ben\b|[_(]en\b|english|إنجليزي/.test(h) ? 'name_en' : 'name') : /basic|أساسي|اساسي/.test(h) ? 'basic' : /hous|سكن/.test(h) ? 'housing' : /other|آخر|اخرى|أخرى|allow/.test(h) ? 'other'
     : /deduct|استقطاع|خصم/.test(h) ? 'deductions' : /net|صافي|amount|المبلغ/.test(h) ? 'net' : /gross|إجمالي|اجمالي/.test(h) ? 'gross' : /emp|وظيفي|staff/.test(h) ? 'emp_no' : /curr|عملة/.test(h) ? 'currency'
     : /month|شهر|period/.test(h) ? 'month' : /date|تاريخ/.test(h) ? 'pay_date' : /remark|desc|بيان|ملاحظ/.test(h) ? 'remarks' : ''; };
 // a file layout of an outside party (bank, Mudad, insurer): its sample uploaded once, each column matched with Waad's data (0119, 0305)
@@ -808,7 +808,7 @@ const estabs = async () => cache.estabs || (cache.estabs = await db.get('establi
 // one payroll line in the names of a salary file
 function payCell(k, l, e, run) {
   const ym = run.year + '-' + String(run.month).padStart(2, '0'), iban = String(e.iban || '').replace(/\s/g, '').toUpperCase(), bank = SA_BANKS[iban.slice(4, 6)];
-  return { national_id: e.national_id || '', name: e.full_name || '', name_en: e.full_name_en || '', emp_no: e.emp_no || '', iban, account: iban.slice(6).replace(/^0+/, ''), bank_code: bank ? bank[0] : '',
+  return { national_id: e.national_id || '', name: e.full_name || '', name_en: e.full_name_en || e.full_name || '', emp_no: e.emp_no || '', iban, account: iban.slice(6).replace(/^0+/, ''), bank_code: bank ? bank[0] : '',
     basic: r2(l.basic), housing: r2(l.housing), other: lineOther(l), deductions: lineDed(l), gross: r2(n0(l.basic) + n0(l.housing) + lineOther(l)), net: r2(l.net), month: ym, pay_date: run.pay_date || '', currency: 'SAR',
     remarks: tr('رواتب') + ' ' + ym, mol_no: l._mol || '', '': '' }[k];
 }
@@ -827,9 +827,10 @@ async function bankFile(run, lines, em) {
         if (i == null) list.push(x); else list[i] = x; await saveAll(list); } }); };
   if (!tpls().length) return setup(null);
   const ym = run.year + '-' + String(run.month).padStart(2, '0'), nib = HS81.noIban(lines, em), groups = HRC.bankSplit(lines.filter(l => n0(l.net) > 0 && !nib.includes(l)).map(l => ({ bank: String((em[l.employee_id] || {}).iban || '').replace(/\s/g, '').slice(4, 6), net: n0(l.net), l })), tpls());
+  const noEn = tpls().some(x => (x.map || []).includes('name_en')) ? lines.filter(l => n0(l.net) > 0 && !(em[l.employee_id] || {}).full_name_en) : [];
   const d = modal(tr('ملف البنك'), `${nib.length ? `<div class="err" id="nib">${esc(tr('بلا آيبان، فلا يدخلون الملف. اصرف لهم بطريقة أخرى أو أكمل آيبانهم'))}: <b class="num">${nib.length}</b> · <span class="num">${money(nib.reduce((a, l) => a + n0(l.net), 0))}</span> · ${nib.slice(0, 10).map(l => esc(uT((em[l.employee_id] || {}).full_name) || '')).join('، ')}</div>` : ''}${groups.length ? groups.map((g, k) => g.tpl ? `<div class="card" style="margin:0 0 10px;padding:12px"><p style="margin-top:0">${esc(g.tpl.bank || tr('البنك'))}: <b class="num">${g.rows.length}</b> ${esc(tr('موظف'))} · ${esc(tr('الإجمالي'))} <b class="num">${money(g.total)}</b></p>
         <div class="row"><a class="btn pri"${k ? '' : ' id="bkd"'} data-bkd="${k}" download="${esc('salaries-' + ym + '-' + (g.tpl.bank || 'bank').replace(/[^\w\u0600-\u06FF-]+/g, '_'))}.${g.tpl.ext === 'csv' ? 'csv' : 'xlsx'}">${esc(tr('تنزيل الملف'))}</a><button type="button" class="btn"${k ? '' : ' id="bkc"'} data-bkc="${g.i}">${esc(tr('تعديل قالب البنك'))}</button>${tpls().length > 1 ? `<button type="button" class="btn sm danger" data-bkr="${g.i}">${esc(tr('حذف القالب'))}</button>` : ''}</div></div>`
-      : `<div class="err">${esc(tr('موظفون لا يشملهم أي قالب بنك'))}: <b class="num">${g.rows.length}</b> · ${g.rows.slice(0, 10).map(r => esc(uT((em[r.l.employee_id] || {}).full_name) || '')).join('، ')}</div>`).join('') : `<p class="muted">${esc(tr('لا يوجد صافي للصرف'))}</p>`}
+      : `<div class="err">${esc(tr('موظفون لا يشملهم أي قالب بنك'))}: <b class="num">${g.rows.length}</b> · ${g.rows.slice(0, 10).map(r => esc(uT((em[r.l.employee_id] || {}).full_name) || '')).join('، ')}</div>`).join('') : `<p class="muted">${esc(tr('لا يوجد صافي للصرف'))}</p>`}${noEn.length ? `<div class="err" id="nen">${esc(tr('بلا اسم بالإنجليزية يطلبه البنك وكُتب اسمهم بالعربي'))}: <b class="num">${noEn.length}</b> · ${noEn.slice(0, 10).map(l => esc(uT((em[l.employee_id] || {}).full_name) || '')).join('، ')}</div>` : ''}
     <button type="button" class="btn sm" id="bkn">+ ${esc(tr('قالب لبنك آخر'))}</button>
     <p class="muted small">${esc(tr('راجع الملف قبل رفعه في بوابة البنك، والمسؤولية في صحة البيانات على المنشأة.'))}</p>`);
   $$('[data-bkd]', d).forEach(a => { const g = groups[+a.dataset.bkd]; a.href = URL.createObjectURL(fileTplBlob(g.tpl, g.rows.map(r => g.tpl.map.map(k => payCell(k, r.l, em[r.l.employee_id] || {}, run))))); });
@@ -856,7 +857,7 @@ async function wpsFile(run, lines, em) {
   const T = tpl || { headers: en ? ['National ID / Iqama', 'Employee name', 'Bank code', 'IBAN', 'Basic salary', 'Housing allowance', 'Other earnings', 'Deductions', 'Net salary']
     : ['رقم الهوية / الإقامة', 'اسم الموظف', 'رمز البنك', 'رقم الآيبان', 'الراتب الأساسي', 'بدل السكن', 'الدخل الآخر', 'الاستقطاعات', 'صافي الراتب'], map: std };
   const ym = run.year + '-' + String(run.month).padStart(2, '0'), groups = es.length ? HRC.estSplit(rows) : [{ est: null, rows }];
-  const urls = groups.map(g => { const data = g.rows.map(x => T.map.map(k => { const v = payCell(k, x.l, x.e, run); return k === 'name_en' && !v ? x.e.full_name || '' : v; })); return ['xlsx', 'csv'].map(ext => URL.createObjectURL(fileTplBlob({ headers: T.headers, ext }, data))); });
+  const urls = groups.map(g => { const data = g.rows.map(x => T.map.map(k => payCell(k, x.l, x.e, run))); return ['xlsx', 'csv'].map(ext => URL.createObjectURL(fileTplBlob({ headers: T.headers, ext }, data))); });
   const nm = g => 'mudad-wps-' + ym + (g.est ? '-' + String(esm[g.est].mol_no).replace(/[^\w-]+/g, '_') : es.length ? '-none' : '');
   const d = modal('ملف حماية الأجور (مدد)', `<p class="small">${esc(tr('الحقول المعتمدة في نظام حماية الأجور: الهوية، الاسم، البنك، الآيبان، الأساسي، السكن، الدخل الآخر، الاستقطاعات، الصافي.'))} <span class="muted">${esc(tr('الدخل الآخر = النقل والبدلات والمستحقات السابقة والإضافي والمكافآت. الاستقطاعات تشمل حصة الموظف في التأمينات.'))}</span></p>
     <div class="row" style="gap:16px;margin:8px 0"><span>${esc(tr('عدد الموظفين'))}: <b class="num">${rows.length}</b></span><span>${esc(tr('إجمالي الصافي'))}: <b class="num">${money(total)}</b></span></div>
@@ -890,7 +891,7 @@ async function gosiReport(run, em) {
 }
 
 /* ===== end of service ===== */
-const EOS_REASONS = { resign: 'استقالة العامل (م85)', agree: 'اتفاق الطرفين (م74/1)', expiry: 'انتهاء العقد محدد المدة (م74/2)', employer: 'إنهاء من صاحب العمل لسبب مشروع (م75)', noreason: 'إنهاء دون سبب مشروع (م77)', art81: 'ترك العمل مع بقاء الحقوق (م81)', resignw: 'استقالة العاملة للزواج أو الولادة (م87)', resignfm: 'ترك العمل لقوة قاهرة (م87)', force: 'القوة القاهرة (م74)', ret: 'بلوغ سن التقاعد (م74)', disab: 'العجز الكلي (م74)', death: 'الوفاة (م74)', art80: 'فسخ بدون مكافأة (م80)', probation: 'إنهاء خلال فترة التجربة (م54)', closure: 'إغلاق المنشأة نهائيا (م74/6)', activity: 'إنهاء النشاط الذي يعمل فيه (م74/7)' };
+// EOS_REASONS, the reasons of leaving: core.js (the archive of former employees names them too)
 // 0369: the reason is chosen, never assumed; «marriage or birth» (Art. 87) is offered to women only and asks which of the two and its date. The server checks all of it (eos_rule)
 const eosOpts = (sel, gender) => `<option value="">${esc(tr('اختر السبب'))}</option>` + Object.entries(EOS_REASONS).filter(([k]) => k !== 'resignw' || gender !== 'm' || sel === k).map(([k, t]) => opt(k, tr(t), sel)).join('');
 const eosEvent = () => `<div data-ev hidden>${field('ما الذي حدث؟ (م87)', `<select name="ev"><option value="">—</option>${opt('marriage', tr('عقد زواجها'))}${opt('birth', tr('الوضع'))}</select>`)}</div><div data-ev hidden>${field('تاريخ عقد الزواج أو الوضع', '<input type="date" name="evd">')}</div>`;
@@ -1182,7 +1183,7 @@ VIEWS['#/settings'] = async page => {
      <label class="btn sm pri">${co.logo ? 'تغيير الشعار' : 'رفع الشعار'}<input type="file" id="lgf" accept="image/*" hidden></label>${co.logo ? '<button type="button" class="btn sm" id="lgd">إزالة الشعار</button>' : ''}</div>
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
-     <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل')) + (IN_APP ? '' : ` · <a href="#" data-sask="${esc(tr('طلب تفعيل') + ': ' + tr(t))}">${esc(tr('اطلب تفعيله'))}</a>`)}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="subask">${esc(tr('راسلنا'))}</button><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button></div>`}${has('owner') ? '<div id="mycontract"></div>' : ''}</div>` : ''}
+     <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل')) + (IN_APP ? '' : ` · <a href="#" data-sask="${esc(tr('طلب تفعيل') + ': ' + tr(t))}">${esc(tr('اطلب تفعيله'))}</a>`)}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="subask">${esc(tr('راسلنا'))}</button>${S.plan && +S.plan.included ? `<button type="button" class="btn sm" id="seatask">${esc(tr('زيادة عدد الموظفين'))}</button>` : ''}<button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button></div>`}${has('owner') ? '<div id="mycontract"></div>' : ''}</div>` : ''}
    ${admin && S.sub && S.sub.bill_mode === 'instalments' && !DEMO ? '<div class="card" id="instc"></div>' : ''}  ${has('owner', 'admin') && !IN_APP ? '<div class="card" id="fitc"></div>' : ''}${has('owner', 'admin') && (S.company || {}).group_id ? '<div class="card" id="gvwc" hidden></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
@@ -1238,6 +1239,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#cardpay', page)) { $('#cardpay', page).onclick = () => cardPayOpen();   // 0230
     // 0340: a company with a paper contract in force renews by a new contract: no card button
     if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && (x.contract || !x.on)) b.hidden = true; }).catch(() => {}); }
+  if ($('#seatask', page)) { $('#seatask', page).onclick = seatsOpen; if (/[?&]seats=1/.test(location.hash)) { history.replaceState(null, '', '#/settings'); seatsOpen(); } }
   if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
@@ -1494,4 +1496,19 @@ function moveBox(r) {
   return `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc(tr(MOVE_T[p.type] || 'نقل'))}</b> <span class="muted small">${esc(tr('تاريخ السريان'))} ${fdate(r.from_date)}${p.by ? ' · ' + esc(tr('رفعه')) + ' <span data-nt>' + esc(p.by) + '</span>' : ''}</span>
     <div class="tw"><table><thead><tr><th></th><th>${esc(tr('الحالي'))}</th><th>${esc(tr('الجديد'))}</th></tr></thead><tbody>${rows.map(([k, t, a, b]) => `<tr><td class="muted">${esc(tr(t))}</td><td${k === 'job_title' ? ' data-nt' : ''}>${['basic', 'housing', 'transport'].includes(k) ? a : esc(a || '—')}</td><td${k === 'job_title' ? ' data-nt' : ''}><b>${['basic', 'housing', 'transport'].includes(k) ? b : esc(b || '—')}</b></td></tr>`).join('')}</tbody></table></div>
     ${p.reason ? `<div class="small">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}<div class="muted small">${esc(tr('يُطبَّق على ملف الموظف عند الاعتماد النهائي، ويُسجَّل تغيير الأجر في سجل الرواتب بتاريخ السريان.'))}</div></div>`;
+}
+
+// more employees than the plan covers: what it costs for the rest of the subscription, and the request to Waad in one step
+function seatsOpen() {
+  const p = S.plan, s = S.sub || {}, once = s.bill_mode !== 'instalments', days = s.sub_ends ? Math.round((new Date(s.sub_ends + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : 0;
+  const d = modal(tr('زيادة عدد الموظفين'), `<p class="small">${esc(tr('موظفوك الآن'))}: <b class="num">${+p.employees}</b> · ${esc(tr('المشمول في الباقة'))}: <b class="num">${+p.included}</b>${+p.max ? ` · ${esc(tr('الحد الأعلى للموظفين'))}: <b class="num">${+p.max}</b>` : ''}</p>
+    ${field('كم موظفا تريد إضافته؟', inp('add', 10, 'type="number" min="1" max="100000" required'))}<div id="seatout" class="card" style="margin:8px 0"></div>
+    <p class="small muted">${esc(tr('تقدير قبل إصدار الفاتورة. يصل طلبك إلى إدارة وعد برقم متابعة.'))}</p>`, { ok: tr('أرسل الطلب'), onOk: async f => {
+      const n = Math.floor(+f.add); if (!(n > 0)) throw new Error(tr('اكتب عدد الموظفين')); const c = seatCost(p, n, days, once);
+      await db.rpc('support_open', { p_company: S.cid, p_kind: 'sales', p_subject: ('زيادة عدد الموظفين: ' + n).slice(0, 120), p_route: '#/settings',
+        p_body: ['الموظفون الآن: ' + p.employees, 'الزيادة المطلوبة: ' + n, 'المشمول في الباقة: ' + p.included, c.over ? 'العدد الجديد أعلى من حد الباقة (' + p.max + ')' : 'تكلفة الزيادة شهريا: ' + c.month + ' ريال', c.over || !days ? '' : 'عن الأيام المتبقية (' + days + '): ' + c.left + ' ريال'].filter(Boolean).join('\n') }); toast(tr('وصل طلبك إلى إدارة وعد')); } });
+  const draw = () => { const n = Math.floor(+$('#mform', d).elements.add.value) || 0, c = seatCost(p, Math.max(0, n), days, once);
+    $('#seatout', d).innerHTML = c.over ? `<p class="bad">${esc(tr('العدد الجديد أعلى من حد باقتك، والأنسب الترقية إلى باقة أكبر.'))}</p>` : !c.more ? `<p>${esc(tr('العدد الجديد ضمن المشمول في باقتك: لا تكلفة إضافية.'))}</p>`
+      : `<p>${esc(tr('فوق المشمول'))}: <b class="num">${c.more}</b> × ${money(p.extra)} = <b>${money(c.month)}</b> ${esc(tr('شهريا'))}</p>${days > 0 ? `<p>${esc(tr('عن الأيام المتبقية من اشتراكك'))} (<span class="num">${days}</span>): <b>${money(c.left)}</b></p>` : ''}`; };
+  $('#mform', d).elements.add.oninput = draw; draw();
 }

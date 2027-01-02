@@ -593,6 +593,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 أرسل الرمز إلى بريدي	Send the code to my e-mail
 أرسل الرمز والرابط إلى	Send the code and link to
 أرسل الصورة للمطوّر	Send a screenshot to the developer
+أرسل الطلب	Send the request
 أرسل الطلب للمالك	Send the request to the owner
 أرسل الطلب للموردين ثم أدخل عرض كل مورد	send the request to suppliers, then enter each supplier's offer
 أرسل الطلب مرة أخرى	send the application again
@@ -4735,6 +4736,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 استيراد الالتزامات من	Import obligations from
 استيراد البرامج المثبتة	Import installed software
 استيراد الجدول	Import the schedule
+استيراد السطور السليمة فقط	Import the correct lines only
 استيراد الضوابط	Import controls
 استيراد العقود	Import contracts
 استيراد العقود من	Import contracts from
@@ -5438,6 +5440,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 اقترب آخر موعد للرد على طلب حذف حساب	The last day to answer an account deletion request is near
 اقترب الحد الأعلى	The limit is near
 اقتربت من حد الترجمة لهذا الشهر	You are close to this month's translation allowance
+اقتربت من حد باقتك	you are close to your plan's limit
 اقترح المواعيد	Propose times
 اقترح فكرة تحسّن العمل أو منتجا جديدا	Suggest an idea that improves the work or a new product
 اقترح مشروعا بحاجته وتكلفته وعائده ومخاطره	Propose a project with its need, cost, benefit and risks
@@ -6201,6 +6204,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الأفضل اعتماده أولا	It is better to approve it first
 الأفكار والمقترحات	Ideas and proposals
 الأقدم	The oldest
+الأقدم أولا	Oldest first
 الأقدم في المستودع	the oldest in the warehouse
 الأقساط	Instalments
 الأقسام	Departments
@@ -7849,6 +7853,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الجوال والبريد يظهران فقط لمن اختار إظهارهما	Mobile and e-mail show only for those who chose to show them
 الجوال يرسل دقة الموقع عادة	A phone normally sends its location accuracy
 الجودة	Quality
+الجودة والبلاغات	Quality and reports
 الجودة والتتبع	Quality and traceability
 الجولات	Rounds
 الجولات التعريفية	Guided tours
@@ -8712,6 +8717,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 الزيادة الجماعية لا تكون بالسالب	A bulk change cannot be negative
 الزيادة السنوية	Annual raise
 الزيادة السنوية حسب التقييم	The annual raise by rating
+الزيادة المطلوبة	Increase requested
 الزيادة لا تحتاج موافقة العامل وتُسجّل في سجل الأجور	A raise needs no consent and is recorded in the salary history
 الزيادة لا تُطبَّق قبل تاريخ السريان	Raises are not applied before the effective date
 الزيارات	Visits
@@ -9409,6 +9415,9 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 العدد	Count
 العدد أقل من	the headcount is below
 العدد أو المعامل	Number or factor
+العدد الجديد أعلى من حد الباقة	The new number is above the plan's limit
+العدد الجديد أعلى من حد باقتك	The new number is above your plan's limit
+العدد الجديد ضمن المشمول في باقتك	The new number is within what your plan includes
 العدد الفعلي	Actual headcount
 العدد المخطط	Planned headcount
 العدد المطلوب	Number required
@@ -13222,6 +13231,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بعد الإصدار تُحفظ الملاحظات وأوراق العمل والعينات والأدلة كما هي	After issue, findings, working papers, samples and evidence are kept as they are
 بعد الإصدار لا تتغير أرقام الحزمة ولا ملخصها	Once issued, the pack's figures and summary no longer change
 بعد الإقفال لا تتغير التقديرات المعايرة في هذه الجلسة	After closing, the calibrated ratings in this session do not change
+بعد الإقفال لا يمكن اعتمادها إلا بإعادة فتح الفترة	After closing they can be approved only by reopening the period
+بعد الإقفال لا يمكن اعتمادها إلا بإعادة فتح الفترة. متابعة؟	After closing they can be approved only by reopening the period. Continue?
 بعد الإقفال لا يُسجَّل أي قيد أو حركة مخزون بتاريخ داخل الفترة المقفلة	After closing, no journal entry or stock movement can be dated inside the closed period
 بعد الإقفال لا يُسجّل أي قيد بتاريخ داخل الشهر	after closing no entry can be dated inside the month
 بعد الإنذار	after the warning
@@ -13347,6 +13358,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 بلا اتفاق أتعاب	No fee terms
 بلا اتفاقية	No treaty
 بلا اختيار	none chosen
+بلا اسم بالإنجليزية يطلبه البنك وكُتب اسمهم بالعربي	No name in English, which the bank asks for; the Arabic name was written
 بلا اسم بعد	No name yet
 بلا بريد	No e-mail
 بلا بطاقة	No card
@@ -14166,6 +14178,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تبقى الأيام التي أخذها	the days taken stay
 تبقى الإقرارات السابقة محفوظة مع إصدارها	Earlier acknowledgements stay kept with their version
 تبقى الرسائل المسجلة	The recorded messages stay
+تبقى السطور الأخرى خارج النظام حتى تصحّحها وترفعها	The other lines stay out until you correct and upload them
 تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا	Signed contracts and their scans stay after a company is deleted for good
 تبقى المنشأة كما هي ببياناتها واشتراكها	The company stays as it is, with its data and subscription
 تبقى المهام باسم القسم بعد حذفه	The tasks stay under the department's name after it is deleted
@@ -15622,6 +15635,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تقدير جديد	New estimate
 تقدير داخلي	internal estimate
 تقدير داخلي من بيانات الموظفين	Internal estimate from employee data
+تقدير قبل إصدار الفاتورة	An estimate before the invoice is issued
 تقدير للتخطيط وليس رقما مضمونا	An estimate for planning, not a guaranteed figure
 تقدير مبسط بطريقة وحدة الائتمان المتوقعة على افتراضات المنشأة	Simplified estimate using the projected unit credit method on the entity's assumptions
 تقديرات إحصائية من بيانات منشأتك فقط	Statistical estimates from your company's own data
@@ -15835,6 +15849,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 تكلفة الرواتب المتوقعة للسنة القادمة	Expected payroll cost next year
 تكلفة الرواتب حسب الفرع	Payroll cost by branch
 تكلفة الرواتب من الإيرادات	Payroll cost as share of revenue
+تكلفة الزيادة شهريا	Monthly cost of the increase
 تكلفة الساعات	Hours cost
 تكلفة الساعة	Hourly cost
 تكلفة الساعة هنا تقديرية من الأجر الحالي	The hourly cost here is an estimate from the current wage
@@ -17390,6 +17405,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 حدّث الأصناف من المتجر	update items from the store
 حدّث الصفحة	refresh the page
 حدّث الصفحة ثم سجّل البيع	refresh the page, then record the sale
+حدّث الصفحة لترى آخر نسخة من السجل	Refresh the page to see the latest version of the record
 حدّث الصفحة واقرأ الإشعار الحالي ثم وافق	Refresh the page, read the current notice, then agree
 حدّث الصفحة وراجعه	Refresh the page and check it
 حدّث بياناتك بطلب تحديث	Update your details with an update request
@@ -19609,6 +19625,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 رواتب بآيبان صحيح	Salaries with a valid IBAN
 رواتب خارج المملكة	Payroll outside Saudi Arabia
 رواتب صُرفت في موعدها	Wages paid on time
+رواتب لم تكتمل	Payroll not finished
 رواتب مستحقة	Salaries payable
 رواتب موظفين خارج المملكة	Salaries of employees outside Saudi Arabia
 روجع	Reviewed
@@ -19769,6 +19786,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 زيادة تحصيل عند التسليم	Cash on delivery surplus
 زيادة جماعية	Bulk raise
 زيادة جماعية للرواتب	Bulk salary raise
+زيادة عدد الموظفين	Add employees
 زيادة على السعر	Markup on the price
 زيادة على المنشأة	Added cost to the company
 زيادة على المنشأة شهريا	Added monthly cost to the company
@@ -21014,6 +21032,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 شهر التسليم مقفل في الدفاتر	The month of the delivery is closed in the books
 شهر المسير	Payroll month
 شهر بلا بصمة	A month with no punch
+شهر بلا مسير	Month without a payroll
 شهر خارج مدة الخطة	Month outside the plan period
 شهر سابق بلا مسير	Earlier month with no payroll
 شهر فقط من المدفوعات	months of payments only
@@ -22632,6 +22651,8 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 عميلاً	a customer
 عن	On behalf of
 عن آخر فترة منتهية	for the last period that ended
+عن الأيام المتبقية	For the days left
+عن الأيام المتبقية من اشتراكك	For the days left of your subscription
 عن الطرف الآخر	For the other party
 عن العميل	From the customer
 عن الفاتورة	for invoice
@@ -23017,6 +23038,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 غيّر الإعداد في	Change the setting in
 غيّر الباقة من المنشأة التي تدفع	change the plan on the paying company
 غيّر بياناتك من حسابك	Change your own details from your account
+غيّر شخص آخر هذا السجل بعد أن فتحته	Someone else changed this record after you opened it
 غيّر كلمة مرورك من حسابك	change your password from your account
 غيّر ما تريد تعديله فقط	Change only what you want to update
 غيّره	Changed by
@@ -23643,6 +23665,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 فوق الراتب	Above pay
 فوق الربيع الأعلى	Above the 75th percentile
 فوق الشهية	Above appetite
+فوق المشمول	Above what is included
 فوق حد الاعتماد بالمبلغ	Above the approval limit by the amount of
 فوق حد الاعتماد للمنشأة	Above the company's approval limit
 فوق فترات الراحة	on top of the breaks
@@ -24444,6 +24467,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 قيمة غير صالحة	Invalid value
 قيمة غير صالحة أو ناقصة	A value is wrong or missing
 قيمة غير صالحة في أحد الحقول	Invalid value in one of the fields
+قيمة غير صالحة في خانة	This value is not valid in
 قيمة غير صحيحة	Invalid value
 قيمة غير صحيحة في الإعدادات	A setting has an invalid value
 قيمة غير صحيحة في قواعد الخصم والهامش	A value in the discount and margin rules is not valid
@@ -24901,6 +24925,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 كم ريالاً للوحدة	how many riyals per unit
 كم من وقت الآلة المخطط صار إنتاجا سليما	How much of the machine's planned time became good production
 كم موظفا الآن	How many employees now
+كم موظفا تريد إضافته	How many employees do you want to add
 كم ننتج من كل صنف مصنّع في كل شهر	How much of each manufactured item to produce each month
 كم وحدة من البديل مقابل وحدة من المكوّن	units of the substitute for one unit of the component
 كم وحدة من عملة العرض تساوي وحدة واحدة من عملة الشركة	How many units of the presentation currency equal one unit of the company's currency
@@ -25196,6 +25221,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لا تكفي الأرقام التسلسلية المتوفرة من	Not enough serial numbers in stock of
 لا تكفي الدفعات الصالحة من	Not enough valid batches of
 لا تكفي مكونات المنتج المجمّع	Not enough parts for the kit
+لا تكلفة إضافية	no extra cost
 لا تلف في الأسطوانة أو الخرطوم	No damage to the cylinder or hose
 لا تمسح بيانات المتصفح قبل الإرسال	Do not clear the browser's data before sending
 لا تملك صلاحية التقارير	You don't have permission for reports
@@ -27397,6 +27423,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 لم يُحدد موعد المقابلة	The interview time is not set
 لم يُحدد نوع المقابلة	The interview type is not set
 لم يُحصّل	Not collected
+لم يُحفظ تعديلك	Your change was not saved
 لم يُحفظ خط أساس بعد	No baseline saved yet
 لم يُحفظ شيء	Nothing was saved
 لم يُختبر	Not tested
@@ -30960,6 +30987,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 موظفة تراجع صور الموظفات	a woman employee reviews the women's photos
 موظفو الجودة يصلون إلى فحص الجودة والإجراءات التصحيحية والمعايرة ومراجعة الإدارة دون صلاحية المخزون أو المشتريات	Quality staff reach inspections, corrective actions, calibration and management reviews without stock or purchasing rights
 موظفو المنشآت المشمولة	Employees of the covered companies
+موظفوك الآن	Your employees now
 موظفون	Employees
 موظفون أكثر من المدفوع	More employees than paid for
 موظفون إضافيون	Extra employees
@@ -31644,6 +31672,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 نقل أو إلغاء	Move or cancel
 نقل أو ترقية	Transfer or promotion
 نقل إلى المكتبة	Move to the library
+نقل إلى شركة أخرى في المجموعة	Moved to another company of the group
 نقل الأصل	Asset transfer
 نقل الكفالة ورخصة العمل يتم في المنصات الرسمية	Sponsorship and work permit transfer is done on the official platforms
 نقل المحددين	Move the selected
@@ -32033,6 +32062,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هذا الموظف معفى من تسجيل الحضور	This employee is exempt from attendance
 هذا الموظف يدخل ببريده	This employee signs in with their email
 هذا الموظف يدخل ببريده: لا تُعاد كلمة مروره إلا بطلب منه من «نسيت كلمة المرور» خلال آخر 24 ساعة	This employee signs in with an e-mail: the password is reset only after their own «Forgot password» request in the last 24 hours
+هذا النوع من الملفات غير مسموح	This kind of file is not allowed
 هذا الوقت لم يعد متاحا	This time is no longer available
 هذا اليوم ليس من أيام عملك	This is not one of your working days
 هذا بريدي	this is my address
@@ -32163,6 +32193,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 هل تريد إلغاء هذا الطلب	Do you want to cancel this request
 هل تريد الإقفال رغم ذلك	Do you want to close anyway
 هل تريد الاعتذار عن هذا العرض	Do you want to decline this offer
+هل تريد حفظ تعديلك فوق تعديله	Save your change over theirs
 هل تستورده مع ذلك	Import it anyway
 هل تشملك المجموعة	Does wave
 هل تعرفون أين يعمل النظام ومن يشغّله	Do you know where the system runs and who operates it
@@ -32515,6 +32546,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والأفضل أن تضيف شخصا إلى فريق المخاطر	It is better to add a person to the risk team
 والأقسام المستعملة من أقسام الباقة في	plan departments used in
 والأكثر يُقسم على ملفات	split a larger number over several files
+والأنسب الترقية إلى باقة أكبر	a larger plan suits you better
 والأوقات	and the times
 والأيام الداخلة في مسير معتمد لا تتغير	Days inside an approved payroll do not change
 والأيام من	and the days from
@@ -32676,6 +32708,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 والسيارة المقيدة وحدها لا ضريبة على بيعها	Only a restricted car is sold without VAT
 والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
 والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة من	legal affairs, advanced approval routes and the board from
+والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة والحوكمة والمخاطر والتدقيق من	legal affairs, advanced approval routes, the board, governance, risk and audit from
 والشركة الداخلة في الموحد تقدّم إقرار معلومات	and a company inside the consolidated one files an information return
 والشهر الذي فيه موظف واحد أو صرف واحد	A month with one employee or one payment
 والشهرة وهبوط قيمتها	goodwill and its impairment
@@ -33401,6 +33434,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وصل طلب حذف حساب من أحد المستخدمين	A user asked for their account to be deleted
 وصل طلب حذف حسابك	Your account deletion request has arrived
 وصل طلبك	Your application was received
+وصل طلبك إلى إدارة وعد	Your request reached Waad
 وصل طلبك إلى الشؤون القانونية	Your request reached legal affairs
 وصل طلبك إلى المنشأة	Your application reached the company
 وصل طلبك إلى الموارد البشرية	Your request reached HR
@@ -33422,6 +33456,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 وصلت إلى	You have reached
 وصلت إلى حد المرفقات لهذا السجل	You have reached the attachment limit for this record
 وصلت إلى حد المستندات	You've reached the document limit
+وصلت إلى حد باقتك	you have reached your plan's limit
 وصلت الحد الأعلى للمسودات	You have reached the maximum number of drafts
 وصلت المنشأة إلى الحد الأعلى للمستخدمين في باقتها	The company has reached its plan's user limit
 وصلت المنشأة إلى الحد الأعلى للموظفين في باقتها	The company has reached its plan's employee limit
@@ -35022,6 +35057,7 @@ PDF أو Word أو صورة، حتى {1} ميجابايت لكل ملف	PDF, Wor
 يصل رأيك لفريق وعد فقط	Your answer reaches only the Waad team
 يصل رابطا	sent as a link
 يصل صاحب الاقتراح بريد وتنبيه	the person who suggested it gets an e-mail and an alert
+يصل طلبك إلى إدارة وعد برقم متابعة	Your request goes to Waad with a follow-up number
 يصل عند منتصف الليل أول يناير عن السنة الماضية	Arrives at 12 midnight on 1 January, for the past year
 يصل عند منتصف الليل أول يناير وأبريل ويوليو وأكتوبر عن الربع السابق	Arrives at 12 midnight on 1 January, April, July and October, for the previous quarter
 يصل عند منتصف الليل أول يناير ويوليو عن النصف السابق	Arrives at 12 midnight on 1 January and 1 July, for the previous half-year

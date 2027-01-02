@@ -127,6 +127,7 @@ jobs:
           # one command a line: bash -e does not stop at a failure inside «a && b && c» unless it is the last command of the step (2026-12-28)
           python3 app/i18n/sys_texts.py --check
           node app/tests/systext_test.js   # texts the database writes round a typed value
+          node app/tests/sections_test.js   # every screen is tied to its section, so a plan without it says so
           node --expose-internals app/tests/form_nest.js   # no form inside a window's form, every button in a window has its type, every saving is waited for
           node --expose-internals app/tests/typed_text.js   # typed text goes to the screen with its mark (core.js uT / uN), never through the translator
           # one command a line: bash -e does not stop at a failure inside «a && b && c» unless it is the last command of the step (2026-12-28)

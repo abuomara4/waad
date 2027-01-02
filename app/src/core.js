@@ -252,7 +252,7 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
   if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   // 0292: a write refused in read-only says why
     if (typeof srvErrLog === 'function') srvErrLog(path, r.status, j && j.code);   // 0343: a fault (not a refusal) is reported: name and code only
     if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
-    throw new ApiError(arMsg(m0), r.status, j && j.code); }
+    throw Object.assign(new ApiError(arMsg(m0), r.status, j && j.code), { rule: (String(m0).match(/violates check constraint "(\w+)"/) || [])[1] }); }
   return j;
 }
 const qs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -277,10 +277,11 @@ function learnNames(rows, pairs) {
 const DB_MAX = 1000, DB_PAGES = 300;
 async function dbAll(first, page) {
   if (!Array.isArray(first) || first.length !== DB_MAX) return first;
-  const all = first.slice();
-  for (let i = 1; i < DB_PAGES; i++) { let r; try { r = await page(i * DB_MAX); } catch (e) { break; }
-    if (!Array.isArray(r) || !r.length || (r.length && JSON.stringify(r[0]) === JSON.stringify(first[0]))) break;
-    all.push(...r); if (r.length < DB_MAX) break; }
+  // four pages at a time; a page that fails is asked once more, then the whole list fails: part of a list must never pass for all of it
+  const all = first.slice(), key = JSON.stringify(first[0]), one = i => page(i * DB_MAX).catch(() => new Promise(ok => setTimeout(ok, 400)).then(() => page(i * DB_MAX)));
+  for (let i = 1; i < DB_PAGES; i += 4) { const set = await Promise.all([0, 1, 2, 3].map(k => one(i + k))); let end = false;
+    for (const r of set) { if (!Array.isArray(r) || !r.length || JSON.stringify(r[0]) === key) { end = true; break; } all.push(...r); if (r.length < DB_MAX) { end = true; break; } }
+    if (end) break; }
   return all;
 }
 // 0358: someone from whom the owner hid IDs, IBANs or pay (S.fp = {id: 'mask' | 'reveal', …}) reads and writes these tables through the
@@ -318,12 +319,28 @@ async function dbParts(t, q, k) {
   for (let i = 0; i < parts.length; i += 4) (await Promise.all(parts.slice(i, i + 4).map(x => db.get(t, Object.assign({}, q, { [k]: 'in.(' + x.join(',') + ')' }))))).forEach(r => out.push(...r));
   return dbSort(out, q.order);
 }
+// two people on one record: a change is compared with what this screen had read. A field that someone else changed in between is
+// shown with its present value, and nothing is overwritten unless the user says so.
+const SEEN = new Map();
+function rowsSeen(t, rows) {
+  if (DEMO || !Array.isArray(rows) || rows.length > 6000) return; let m = SEEN.get(t); if (!m || m.size > 20000) SEEN.set(t, m = new Map());
+  for (const r of rows) if (r && typeof r.id === 'string') m.set(r.id, m.has(r.id) ? Object.assign({}, m.get(r.id), r) : r);
+}
+const clashOf = (was, now, patch) => Object.keys(patch).filter(k => k in was && k in now && JSON.stringify(now[k]) !== JSON.stringify(was[k]) && String(now[k] == null ? '' : typeof now[k] === 'object' ? JSON.stringify(now[k]) : now[k]) !== String(patch[k] == null ? '' : typeof patch[k] === 'object' ? JSON.stringify(patch[k]) : patch[k]));
+async function editClash(t, q, patch) {
+  const id = q && typeof q.id === 'string' && /^eq\./.test(q.id) ? q.id.slice(3) : null, was = id && SEEN.has(t) ? SEEN.get(t).get(id) : null; if (DEMO || !was || !patch) return;
+  const ks = Object.keys(patch).filter(k => k in was); if (!ks.length) return;
+  const now = (await api('/rest/v1/' + dbT(t) + '?' + qs({ select: ks.join(','), id: q.id })).catch(() => []))[0]; if (!now) return;
+  const c = clashOf(was, now, patch); if (!c.length) return;
+  const nm = k => { const i = document.querySelector('#dlg[open] [name="' + k + '"]'), l = i && ((i.id && document.querySelector('#dlg label[for="' + i.id + '"]')) || i.closest('label')), x = l && l.textContent.replace('*', '').trim(), a = (window.WAAD_FN || {})[k]; return x || (a ? tr(a) : k.replace(/_/g, ' ')); }, v = x => x == null || x === '' ? '—' : x === true ? tr('نعم') : x === false ? tr('لا') : typeof x === 'object' ? '…' : String(x).slice(0, 60);
+  if (!confirm(tr('غيّر شخص آخر هذا السجل بعد أن فتحته') + ':\n' + c.slice(0, 6).map(k => '• ' + nm(k) + ': ' + v(was[k]) + ' ← ' + v(now[k])).join('\n') + '\n\n' + tr('هل تريد حفظ تعديلك فوق تعديله؟'))) { rowsSeen(t, [Object.assign({ id }, now)]); throw new Error(tr('لم يُحفظ تعديلك. حدّث الصفحة لترى آخر نسخة من السجل')); }
+}
 const db = {
-  get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
+  get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long).then(r => { rowsSeen(t, r); return r; }); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
-      .then(r => own ? capSeen(t, q, r) : r).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
+      .then(r => own ? capSeen(t, q, r) : r).then(r => { rowsSeen(t, r); if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
-  upd: (t, q, patch) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
+  upd: async (t, q, patch) => { if (S.view) throw viewErr(); await editClash(t, q, patch); const r = await api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }); rowsSeen(t, r); return r; },
   del: (t, q) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
   rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); capRpc(r); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
@@ -436,7 +453,7 @@ const authApi = {
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
   async createStaff(email, password) { const [r, j] = await authApi.post('signup', { email, password }); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
-  async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null;
+  async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null; LS.set('waad.offctx', null);
     if (typeof offPackPut === 'function') { offPackPut('visits', null); offPackPut('trips', null); }   // 0356: customers and prices kept for the field
     try { Object.keys(localStorage).filter(k => k.startsWith('waad.docdraft.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* no storage */ } },   // unposted invoices never stay for the next person
 };
@@ -496,6 +513,8 @@ const hijriOn = () => !!(typeof S !== 'undefined' && S.company && S.company.prin
 const fdate = d0 => { if (!d0) return '—'; const d = saT(d0).slice(0, 10); return hijriOn() && /^\d{4}-\d{2}-\d{2}/.test(d) ? d + ' · ' + hijriNum(d) : d; };
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف', itadmin: 'مدير التقنية' };
 const STEP = { m: 'المدير المباشر', n: 'مدير المدير المباشر', u: 'شخص محدد', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
+const EOS_REASONS = { resign: 'استقالة العامل (م85)', agree: 'اتفاق الطرفين (م74/1)', expiry: 'انتهاء العقد محدد المدة (م74/2)', employer: 'إنهاء من صاحب العمل لسبب مشروع (م75)', noreason: 'إنهاء دون سبب مشروع (م77)', art81: 'ترك العمل مع بقاء الحقوق (م81)', resignw: 'استقالة العاملة للزواج أو الولادة (م87)', resignfm: 'ترك العمل لقوة قاهرة (م87)', force: 'القوة القاهرة (م74)', ret: 'بلوغ سن التقاعد (م74)', disab: 'العجز الكلي (م74)', death: 'الوفاة (م74)', art80: 'فسخ بدون مكافأة (م80)', probation: 'إنهاء خلال فترة التجربة (م54)', closure: 'إغلاق المنشأة نهائيا (م74/6)', activity: 'إنهاء النشاط الذي يعمل فيه (م74/7)' };
+const endWhy = r => EOS_REASONS[r] || (r === 'transfer' ? 'نقل إلى شركة أخرى في المجموعة' : r);   // a code in words, a typed reason as it is
 const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية', custom: 'طلب' };
 const STATUS = { pending: ['بانتظار', 'wait'], returned: ['أُعيد للتعديل', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], draft: ['مسودة', 'wait'], paid: ['مصروف', 'ok'], posted: ['مرحّلة', 'ok'], void: ['ملغاة', 'bad'] };
 const badge = s => { const [t, c] = STATUS[s] || [s, '']; return `<span class="badge ${c}">${esc(t)}</span>`; };
@@ -634,6 +653,15 @@ const savedName = v => { const e = (cache.emps || []).find(x => x.id === v) || (
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !n.isConnected) continue;
   if (n.tagName === 'OPTION' ? n.dataset.savedw : n.querySelector('option[data-savedw]')) keepSaved(n.closest('select') ? n.closest('select').parentNode : n);
   if (S.cid && !ADMIN && !DEMO && waadReadyOk && n.closest('#page') && (n.tagName === 'A' || n.querySelector('a[href^="#/"]'))) deadLinks(n.tagName === 'A' ? n.parentNode : n); } }).observe(document.documentElement, { childList: true, subtree: true });
+// a date inside Arabic words came out back to front («02-01-2027» for 2027-01-02): each one is kept in its own left-to-right run, on the screen and on paper
+const DATE_RUN = /(^|[^\d\u2066-])(\d{4}-\d\d(?:-\d\d)?|\d{2,}(?:\.\d+)? \/ \d+(?:\.\d+)?)(?![\d-])/g;
+function dateRuns(root) {
+  const one = n => { const t = n.data; if (t.length < 7 || !/\d{4}-\d\d|\d \/ \d/.test(t)) return;
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|CODE|PRE)$/.test(p.nodeName) || p.isContentEditable || /^T[DH]$/.test(p.nodeName) && /^\s*[\d-]+\s*$/.test(t)) return; const v = t.replace(DATE_RUN, '$1\u2066$2\u2069'); if (v !== t) n.data = v; };
+  if (root.nodeType === 3) return one(root); if (root.nodeType !== 1 && root.nodeType !== 11) return;
+  const w = document.createTreeWalker(root, 4), all = []; let n; while (n = w.nextNode()) all.push(n); all.forEach(one);
+}
+new MutationObserver(ms => { if (document.documentElement.dir !== 'rtl') return; for (const m of ms) for (const n of m.addedNodes) if (n.isConnected) dateRuns(n); }).observe(document.documentElement, { childList: true, subtree: true });
 // a field: its label is tied to its control (for / id), so screen readers announce what each input is (WCAG 1.3.1, 4.1.2)
 let FIELD_N = 0;
 const field = (label, input, cls = '') => { input = String(input); let id = (input.match(/<(?:input|select|textarea)\b[^>]*\sid="([^"]+)"/) || [])[1];
@@ -668,6 +696,9 @@ async function msgTr(root) {
 function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   if (S.ro7 && !(S.view && viewReads(ok, title))) onOk = null;   // 0307: reading the board's or the legal team's records without writing them
   const d = $('#dlg');
+  // one window serves them all: what an earlier window listened to must stop with it (the Saudization plan kept recalculating inside every later window)
+  if (d._ac) d._ac.abort(); d._ac = new AbortController();
+  if (!d._on) { d._on = d.addEventListener; d.addEventListener = (t, f, o) => d._on.call(d, t, f, t === 'close' || t === 'cancel' ? o : Object.assign(o && typeof o === 'object' ? { ...o } : { capture: !!o }, { signal: d._ac.signal })); }
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
   d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn ${/^(حذف|إزالة|Delete)/.test(ok) ? 'danger' : 'pri'}" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
   $$('input,select,textarea', d).forEach(nameControl);
@@ -697,6 +728,9 @@ function emptyPick(d, e) {
   if (e && (['23514', '23502', '42501', '22007', '22008'].includes(e.code) || /^(غير مصرح|بيانات غير مكتملة|قيمة غير صالحة)/.test(e.message || ''))) {
     const em = $$('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search]),select,textarea', d).filter(x => !x.value.trim() && x.offsetParent !== null && !x.disabled && nameOf(x)), rq = em.filter(x => x.required || (x.tagName === 'SELECT' && /^(الموظف|العامل|الزميل)/.test(nameOf(x)))), x = rq[0];
     if (x) { x.focus(); return new Error(tr(x.tagName === 'SELECT' ? 'اختر' : 'اكتب') + ' «' + nameOf(x) + '»'); }
+    // the database names its rule after the column (warehouses_code_check): say which box it is
+    const bx = e.rule && $$('input,select,textarea', d).filter(i => i.name && i.value && i.offsetParent !== null && nameOf(i) && ('_' + e.rule).includes('_' + i.name + '_check')).sort((a, b) => b.name.length - a.name.length)[0];
+    if (bx) { bx.focus(); return new Error(tr('قيمة غير صالحة في خانة') + ' «' + nameOf(bx) + '»: ' + bx.value.slice(0, 40)); }
     const ds = $$('input[type=date]', d).filter(i => i.value && i.offsetParent !== null), i2 = ds.findIndex((i, k) => k && i.value < ds[k - 1].value && /نهاية|إلى|ينتهي|موعد|استحقاق|الرد|end|until|due/i.test(nameOf(i) + i.name));
     if (e.code === '23514' && i2 > 0) return new Error(tr('تاريخ النهاية قبل البداية') + ': «' + nameOf(ds[i2]) + '»');
     if (em.length && e.code !== '42501' && !/^غير مصرح/.test(e.message || '')) return new Error(tr('قيمة غير صالحة أو ناقصة. الحقول الفارغة') + ': ' + em.slice(0, 4).map(k => '«' + nameOf(k) + '»').join('، '));
@@ -753,6 +787,7 @@ function expandPaged(orig, cp) {
 // print only `node` (one prepared sheet, or a copy of part of the page): everything else is hidden for this job
 let PRINT_CAPTURE = null;   // docgen.js docCapture: take the prepared sheet instead of printing it (PDF file, private link)
 function printWith(node, pageCss) {
+  if (node && document.documentElement.dir === 'rtl') dateRuns(node);
   if (PRINT_CAPTURE) { const f = PRINT_CAPTURE; PRINT_CAPTURE = null; return f(node, pageCss); }
   if (node && node.classList && node.classList.contains('pdoc') && !node.querySelector('.pfoot')) { const ft = printFoot(); if (ft) node.insertAdjacentHTML('beforeend', ft); }
   // 0336: the classification (e.g. «سري») across every printed page when the company turns the watermark on
@@ -1398,11 +1433,11 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
   hr: ['mywork', 'jobsin', 'mypath', 'deptwork', 'jobshare', 'hirehelp', 'paymarket', 'safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'traindisc', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
-  sales: ['fieldreps', 'techboard', 'trips', 'myvisits', 'mytrips', 'rebates', 'territories', 'recipes', 'channels', 'storelinks', 'audience', 'mailings', 'pr', 'content', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
-  purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
-  stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'sitereqs', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
-  finance: ['storebooks', 'cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'acctfirm', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
-  proj: ['projects', 'mytime', 'resources', 'resbook', 'pmo', 'projreq', 'mypmo'] };
+  sales: ['promos', 'restsetup', 'consumer', 'webchat', 'shoporders', 'rentals', 'fieldjobs', 'reps', 'tables', 'order', 'kitchen', 'fieldreps', 'techboard', 'trips', 'myvisits', 'mytrips', 'rebates', 'territories', 'recipes', 'channels', 'storelinks', 'audience', 'mailings', 'pr', 'content', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
+  purch: ['purchappr', 'servcerts', 'pagreements', 'sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
+  stock: ['invwd', 'bins', 'picking', 'scalecodes', 'stockset', 'quality7', 'workcenters', 'oee', 'subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'sitereqs', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
+  finance: ['mybooks', 'dims', 'leases', 'ticketprov', 'storebooks', 'cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'acctfirm', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
+  proj: ['rd', 'projects', 'mytime', 'resources', 'resbook', 'pmo', 'projreq', 'mypmo'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
 // a manager = the role, or simply having people who report to him (0305)
@@ -1643,9 +1678,9 @@ function navItems() {
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/resbook', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
   // 0338 (f2): one group «الحوكمة والمخاطر والتدقيق» with names that do not overlap: the board, risks and compliance, internal audit, quality
-  const gvOn = govR() && tierOn('riyada'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = !!(S.ta && S.ta.direct) && !grcOn,
+  const gvOn = govR() && tierOn('riyada'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = (!!(S.ta && S.ta.direct) || (typeof grcCasesOnly === 'function' && grcCasesOnly())) && !grcOn,
     qTeam = !!(S.ta && S.ta.quality), qOn = has('owner', 'admin') || can('stock') || qTeam || !!(S.grc && S.grc.has('audit'));
-  if (gvOn || grcOn || wbOnly || qOn || (typeof sancCan === 'function' && sancCan())) g('الحوكمة والمخاطر والتدقيق');
+  if (gvOn || grcOn || wbOnly || qOn || (typeof sancCan === 'function' && sancCan())) g(tierOn('riyada') ? 'الحوكمة والمخاطر والتدقيق' : 'الجودة والبلاغات');
   if (gvOn) { it.push({ h: '#/gov', t: 'مجلس الإدارة' }, ...(tierOn('enterprise') ? [{ h: '#/strategy', t: 'الخطة الاستراتيجية' }] : [])); if (!has('owner', 'admin')) it.push({ h: '#/bsc', t: 'المراجعة الربعية للأداء' }); }   // 0327, 0335
   if (grcOn) it.push({ h: '#/grc', t: 'المخاطر والالتزام' }, { h: '#/iaudit', t: 'التدقيق الداخلي' });
   if (typeof sancCan === 'function' && sancCan()) it.push({ h: '#/sanctions', t: 'فحص قوائم العقوبات' });   // 0357
@@ -1752,8 +1787,19 @@ function drawSubBar() {
     : `${esc(what)}: <b>${esc(tr(daysAr(n)))}</b> · ${esc(tr('تنتهي'))} <span class="num">${esc(end)}</span>`;
   const act = trial ? tr('اشترك الآن') : tr('جدّد الاشتراك');
   box.innerHTML = `<div class="subbar ${n < 0 ? 'bad' : n <= 3 ? 'warn' : ''}" role="status"><span>${msg}</span>
-    ${trial || n <= 60 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
+    ${trial || n <= 60 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>${seatStrip()}`;
   const sp = $('#subpay', box); if (sp) sp.onclick = () => afterRest(() => cardPayOpen());   // 0230: card payment when Waad switched it on, else the contact page
+}
+// 80% and 90% of the plan's limit of employees: said before the day it stops the next hire
+const seatPct = p => p && +p.max > 0 ? Math.floor(100 * (+p.employees || 0) / +p.max) : 0;
+function seatStrip() {
+  const p = S.plan, k = seatPct(p); if (k < 80 || !has('owner', 'admin')) return '';
+  return `<div class="subbar ${k >= 100 ? 'bad' : k >= 90 ? 'warn' : ''}" role="status"><span>${esc(tr('عدد الموظفين'))}: <b class="num">${+p.employees} / ${+p.max}</b> (<span class="num">${k}%</span>) · ${esc(tr(k >= 100 ? 'وصلت إلى حد باقتك' : 'اقتربت من حد باقتك'))}</span> <a class="btn sm${k >= 90 ? ' pri' : ''}" href="#/settings?seats=1">${esc(tr('زيادة عدد الموظفين'))}</a></div>`;
+}
+// what more employees cost: the price of each one above those the plan includes, for the days left of the subscription
+function seatCost(p, add, daysLeft, once) {
+  const inc = +p.included || 0, now = +p.employees || 0, more = Math.max(0, now + add - inc) - Math.max(0, now - inc), month = Math.round(more * (+p.extra || 0) * 100) / 100, d = Math.max(0, Math.min(366, +daysLeft || 0));
+  return { more, month, left: Math.round(month * (once ? 10 : 12) * Math.min(d, 365) / 365 * 100) / 100, over: +p.max > 0 && now + add > +p.max };
 }
 // announcements from Waad (admin site → «الإعلانات»): shown above every screen until the user closes them
 async function drawAnn() {
@@ -2081,10 +2127,10 @@ const WHOLE_ROUTES = ['#/bankmatch', '#/segments', '#/eps', '#/subledger', '#/bo
 const PREMIUM_ROUTES = ['#/report', '#/reportto', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
-const TIER_ROUTES = { '#/it': 'numow', '#/webmon': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'riyada', '#/doa': 'enterprise', '#/board': 'riyada', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
+const TIER_ROUTES = { '#/it': 'numow', '#/webmon': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'riyada', '#/iaudit': 'riyada', '#/boardpack': 'riyada', '#/sanctions': 'riyada', '#/doa': 'enterprise', '#/board': 'riyada', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
 const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
 const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
-  <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة من «ريادة»، وجدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
+  <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة والحوكمة والمخاطر والتدقيق من «ريادة»، وجدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
   ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr(TIER_NAME[k]) + '»')}</div>`;
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
@@ -2355,7 +2401,7 @@ function camify(root) {
 }
 if (CAM_OK) { let camQ = false; new MutationObserver(() => { if (camQ) return; camQ = true; requestAnimationFrame(() => { camQ = false; camify(document); }); }).observe(document.documentElement, { childList: true, subtree: true }); }
 async function readAttachment(file) {
-  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const pdf = /\.pdf$/i.test(file.name) || (file.type === 'application/pdf' && !/\.(exe|com|bat|cmd|scr|pif|msi|lnk|hta|js|vbs|ps1|jar|apk|sh)$/i.test(file.name));
   if (pdf) { if (file.size > 3 * 1048576) throw new Error(tr('حجم الملف أكبر من 3 ميجابايت') + ': ' + file.name); return { name: file.name, mime: 'application/pdf', data: await blobB64(file) }; }
   if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) throw new Error(tr('المرفق صورة أو PDF فقط') + ': ' + file.name);
   let bmp; try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(tr('تعذّر فتح الصورة، صوّرها بصيغة JPG أو PDF') + ': ' + file.name); }

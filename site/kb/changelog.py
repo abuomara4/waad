@@ -3,6 +3,22 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('2 يناير 2027', '2 January 2027', [
+  ('تعديل شخصين لسجل واحد: ينبهك وعد إذا غيّر شخص آخر السجل بعد أن فتحته، ولا يُكتب تعديلك فوق تعديله إلا بموافقتك',
+   'Two people on one record: Waad tells you when someone else changed the record after you opened it, and your change replaces theirs only if you agree'),
+  ('عدد الموظفين: تنبيه عند 80% و90% من حد باقتك، وطلب الزيادة من الإعدادات بتكلفتها الشهرية وعن الأيام المتبقية',
+   "Number of employees: a notice at 80% and 90% of your plan's limit, and a request for more from the settings with the cost per month and for the days left"),
+  ('استيراد الموظفين: تدخل السطور السليمة وحدها، ويبقى كل سطر به خطأ خارج النظام مع رقمه وسببه',
+   'Employee import: the correct lines go in on their own, and each line with a mistake stays out with its number and the reason'),
+  ('التواريخ داخل النص العربي تظهر بترتيبها الصحيح في الشاشات والمطبوعات، وملفات البرامج مرفوضة في كل المرفقات',
+   'Dates inside Arabic text read in the right order on screens and on paper, and program files are refused in every attachment'),
+  ('السرعة في المنشآت الكبيرة: سنة كاملة لخمسة آلاف موظف تفتح أسرع في الحضور ولوحة الموارد البشرية وتقرير الغياب ونطاقات، والقوائم الطويلة تصل كاملة',
+   'Speed for large companies: a full year of 5,000 people opens faster in attendance, the HR dashboard, the absence report and Nitaqat, and long lists arrive whole'),
+  ('ملف البنك: اسم المستفيد يُكتب دائما، وإن لم يكن للموظف اسم بالإنجليزية كُتب اسمه بالعربية مع تنبيه',
+   "Bank file: the beneficiary's name is always written; when an employee has no English name, the Arabic name is used with a notice"),
+  ('إقفال السنة: تنبيه قبل الإقفال إذا بقي شهر بلا مسير معتمد',
+   'Year close: a warning before closing when a month has no approved payroll'),
+  ('الأقسام حسب الباقة: تظهر أقسام باقتك وحدها في القائمة والشاشات، والحوكمة والمخاطر والتدقيق الداخلي من باقة «ريادة»، وبلاغات المخالفات السرية متاحة في كل الباقات',
+   'Sections by plan: the menu and the screens show the sections of your plan only; governance, risk and internal audit start from the Riyada plan, and confidential reports of violations stay on every plan'),
   ('المسودات: احفظ فاتورة المبيعات أو المشتريات أو القيد اليدوي قبل أن تكتمل، وأكملها من أي جهاز ثم رحّلها',
    'Drafts: keep a sales invoice, a supplier bill or a manual entry before it is finished, and finish and post it from any device'),
   ('ملف المورد: المستحق له والمتأخر ومشترياتك منه وأوامره المفتوحة ومستنداته في صفحة واحدة',
