@@ -1726,29 +1726,6 @@ with sync_playwright() as pw:
     o.click('[data-vo]'); o.wait_for_timeout(600); ok(sql("select status || ':' || id_last4 from visitors where name = 'فهد الزائر'") == 'out:4321', 'visitors: a walk-in visitor is checked in with a badge and out; only 4 ID digits kept')
     go(o, '#/retention'); o.wait_for_selector('#rtf'); o.fill('#rtf input[name=visitors]', '365'); o.click('#rtf button.pri'); o.wait_for_timeout(600)
     ok(sql("select retention->>'visitors' from companies where id = '%s'" % co_id) == '365', 'data retention: the owner keeps visitor records for 365 days')
-    # 0421: the review file's six screens: an expected visit put right and cancelled, drafts kept in the system, a voucher's reference, the supplier's file, a saved copy
-    go(o, '#/visitors'); o.wait_for_selector('#vsn'); o.click('#vsn'); o.wait_for_selector('#dlg[open] input[name=n]'); o.fill('#dlg input[name=n]', 'زائر 421'); modal_ok(o); o.wait_for_selector('[data-ve]')
-    o.locator('tr', has_text='زائر 421').locator('[data-ve]').click(); o.wait_for_selector('#dlg[open] input[name=u]'); o.fill('#dlg input[name=u]', 'اجتماع 421'); modal_ok(o); o.wait_for_selector('#page >> text=اجتماع 421')
-    o.locator('tr', has_text='زائر 421').locator('[data-vx]').click(); o.wait_for_timeout(300); o.locator('dialog[open] #mok').last.click(); o.wait_for_timeout(700)
-    ok(sql("select status || ':' || purpose from visitors where name = 'زائر 421'") == 'cancelled:اجتماع 421', 'visitors (0421): an expected visit is corrected, then cancelled after asking')
-    q21 = lambda x: sql(x.replace('CO', co_id)).split('\n')[0]; cu21 = q21("insert into parties(company_id, kind, name) values ('CO', 'customer', 'عميل 421') returning id"); su21 = q21("insert into parties(company_id, kind, name, vat_no) values ('CO', 'supplier', 'مورد 421', '300000000042193') returning id")
-    it21 = q21("insert into items(company_id, code, name, type, sale_price, vat_rate) values ('CO', 'SV421', 'خدمة 421', 'service', 100, 15) returning id")
-    go(o, '#/home'); go(o, '#/sales/new'); o.wait_for_selector('#dsv'); o.select_option('#dpt', cu21); o.locator('#lb [data-f=what]').first.select_option('i:' + it21); o.locator('#lb [data-f=qty]').first.fill('3'); o.fill('#df [name=note]', 'مسودة 421'); o.click('#dsv'); o.wait_for_selector('#ddbox')
-    ok('عميل 421' in o.inner_text('#ddbox') and sql("select count(*) from sales_invoices where party_id = '%s'" % cu21) == '0', 'drafts (0421): an invoice is kept as a draft, listed above the invoices, and is no invoice yet')
-    o.locator('#ddbox tr', has_text='عميل 421').locator('a.btn').click(); o.wait_for_selector('#ddraft'); ok(o.locator('#lb [data-f=qty]').first.input_value() == '3' and o.input_value('#df [name=note]') == 'مسودة 421', 'drafts (0421): it opens as it was written')
-    o.click('#ds'); o.wait_for_url(re.compile('#/sales/[0-9a-f-]{36}')); ok(sql("select (select count(*) from doc_drafts where party_id = '%s') || ':' || (select status from sales_invoices where party_id = '%s')" % (cu21, cu21)) == '0:posted', 'drafts (0421): posted, and gone from the drafts')
-    go(o, '#/journal'); o.wait_for_selector('#nj'); o.click('#nj'); o.wait_for_selector('#jl'); o.locator('#jl [data-a]').first.select_option('5400'); o.locator('#jl [data-d]').first.fill('42.1'); o.fill('#dlg [name=memo]', 'قيد ناقص 421'); o.click('#jsv'); o.wait_for_selector('#jdbox >> text=قيد ناقص 421')
-    o.locator('#jdbox tbody tr', has_text='قيد ناقص 421').click(); o.wait_for_selector('#jdpo'); o.click('#jdpo'); o.wait_for_selector('#jl'); o.click('#ja') if o.locator('#jl tr').count() < 2 else None
-    o.locator('#jl [data-a]').nth(1).select_option('1120'); o.locator('#jl [data-c]').nth(1).fill('42.1'); o.click('#mok'); o.wait_for_timeout(1200)
-    ok(sql("select (select count(*) from journal_drafts where memo = 'قيد ناقص 421') || ':' || (select count(*) from journal_entries where memo = 'قيد ناقص 421')") == '0:1', 'drafts (0421): an entry left out of balance is finished and posted from its draft')
-    go(o, '#/payments'); o.wait_for_selector('#pin'); o.click('#pin'); o.wait_for_selector('#pp'); o.select_option('#pp', cu21); o.fill('#dlg [name=amount]', '42'); o.fill('#dlg [name=refno]', 'FT-421'); modal_ok(o); o.wait_for_selector('#pyl >> text=FT-421')
-    ok(sql("select method || ':' || ref_no from payments where party_id = '%s'" % cu21) == 'transfer:FT-421', 'vouchers (0421): the method and the reference are recorded and listed')
-    go(o, '#/supplier/' + su21); o.wait_for_selector('#spay'); o.wait_for_selector('#page >> text=المستندات والشهادات'); ok('مورد 421' in o.inner_text('#page h1') and 'أعمار المستحقات' in o.inner_text('#page'), 'supplier file (0421): one page with what we owe him and his documents')
-    d21 = q21("insert into parties(company_id, kind, name) values ('CO', 'customer', 'عميل انحذف 421') returning id"); o.evaluate("id => db.del('parties', { id: 'eq.' + id })", d21)
-    if sql("select count(*) from parties where id = '%s'" % d21) != '0': sql("select set_config('request.jwt.claim.sub', (select user_id::text from members where company_id = '%s' and role = 'owner' limit 1), false); delete from parties where id = '%s'" % (co_id, d21))
-    go(o, '#/secaudit?t=copy'); o.wait_for_selector('#cpf', state='attached'); o.set_input_files('#cpf', {'name': 'copy.json', 'mimeType': 'application/json', 'buffer': json.dumps({'company_id': co_id, 'exported_at': '2027-01-01T10:00:00+03:00', 'tables': {'parties': [{'id': d21, 'name': 'عميل انحذف 421'}, {'id': cu21, 'name': 'x'}]}}).encode()})
-    o.wait_for_selector('[data-cpr]'); ok(o.locator('[data-cpr]').count() == 1 and 'عميل انحذف 421' in o.inner_text('#cpr'), 'saved copy (0421): what was deleted since the copy is shown'); o.click('[data-cpr]'); o.wait_for_timeout(900)
-    ok(sql("select count(*) from parties where id = '%s'" % d21) == '1', 'saved copy (0421): and brought back')
     go(o, '#/changes'); o.wait_for_selector('#cht'); ok(inmenu(o, '#/changes') and o.locator('#cht tbody tr').count() >= 1, 'field change history: changes from the audit log with old and new values')
     # 0303: the change history is paged and exported for a whole period, with the IP column
     ok(o.locator('#chx').count() == 1 and 'IP' in o.inner_text('#cht thead'), 'field change history (0303): IP column and «export the whole period»')
@@ -3614,10 +3591,6 @@ with sync_playwright() as pw:
     pp.fill('#qfn', 'عرض خاص للشركة'); pp.fill('#qbd', 'نص كتبه المرسل'); pp.click('#qml'); pp.wait_for_selector('#qlog .badge')
     ok(sql("select kind || '|' || status || '|' || to_email || '|' || body || '|' || file_name || '|' || (sheet->>'company_name') from platform_paper_mails") == 'quote|queued|buyer@quote.test|نص كتبه المرسل|عرض خاص للشركة.pdf|شركة الإيميل', 'sending (0420): it waits for the mail job with the words and the file name its sender chose')
     pp.click('#mx')
-    # 0421: the proof of a subscriber's payment, recorded with it and opened from the list
-    co21 = sql("select id from companies where name = 'منشأة تنتظر القبول'"); go(pp, '#/company/%s/money' % co21); pp.wait_for_selector('#cpay'); pp.click('#cpay'); pp.wait_for_selector('#pyfl'); pp.wait_for_timeout(400); pp.select_option('#dlg [name=plan]', ''); pp.fill('#dlg [name=amount]', '421'); pp.fill('#dlg [name=days]', ''); pp.fill('#dlg [name=ref]', 'TR-421')
-    pp.set_input_files('#pyfl', {'name': 'proof.png', 'mimeType': 'image/png', 'buffer': _bb.getvalue()}); modal_ok(pp); pp.wait_for_selector('[data-pfo]')
-    ok(sql("select count(*) from platform_payment_files f join platform_payments p on p.id = f.payment_id where p.ref = 'TR-421'") == '1' and pp.locator('[data-pfo]').count() == 1, 'payment (0421): the picture of the transfer is kept with it')
     # 0417: Waad's own papers: a receipt from a recorded payment, a certificate, the sample invoice; a cancelled paper stays in the list
     go(pp, '#/billing'); pp.wait_for_selector('[data-wrv]'); pp.locator('[data-wrv]').first.click(); pp.wait_for_selector('#qsh .wd'); am17 = pp.input_value('#dlg [name=amount]')
     ok(float(am17) > 0 and pp.get_attribute('#dlg [name=amount]', 'readonly') is not None and 'فقط' in pp.inner_text('#qsh'), 'Waad papers (0417): the receipt takes the name and the amount from the payment, and writes it in words')
@@ -6889,6 +6862,42 @@ end $$;""")
     for h36 in ('', '&do=meet'): go(o36, f'#/hirehelp?o={j36}{h36}'); o36.wait_for_timeout(700); ok(o36.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), 'hire helper (0396): 360 px wide, no sideways scroll ' + h36)
     ok(not o36.errors, 'hire helper (0396): no page errors ' + '; '.join(o36.errors)[:400]); o36.context.close()
     # ---------- 0396 END ----------
+    # ---------- 0421 START: the review file's six screens: an expected visit, drafts, a voucher's reference, the supplier's file, a saved copy, the proof of a payment (own company) ----------
+    import base64 as _b64
+    o21 = new_page(b); signup(o21, 'o421@test.sa'); o21.wait_for_selector('#cf', timeout=45000)
+    c21 = o21.evaluate("db.rpc('create_company', { p_name: 'شركة الشاشات 421', p_vat: '300000000042173', p_cr: '1010042171' })")
+    sqlx(f"update company_subscriptions set status='active', sub_ends=current_date + 300, plan='enterprise', max_employees=500, modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c21}'"); o21.reload(); o21.wait_for_selector('#nav', timeout=45000)
+    go(o21, '#/visitors'); o21.wait_for_selector('#vsn'); o21.click('#vsn'); o21.wait_for_selector('#dlg[open] input[name=n]'); o21.fill('#dlg input[name=n]', 'زائر 421'); modal_ok(o21); o21.wait_for_selector('[data-ve]')
+    o21.locator('tr', has_text='زائر 421').locator('[data-ve]').click(); o21.wait_for_selector('#dlg[open] input[name=u]'); o21.fill('#dlg input[name=u]', 'اجتماع 421'); modal_ok(o21); o21.wait_for_selector('#page >> text=اجتماع 421')
+    o21.locator('tr', has_text='زائر 421').locator('[data-vx]').click(); o21.wait_for_timeout(300); o21.locator('dialog[open] #mok').last.click(); o21.wait_for_timeout(700)
+    ok(sql("select status || ':' || purpose from visitors where name = 'زائر 421'") == 'cancelled:اجتماع 421', 'visitors (0421): an expected visit is corrected, then cancelled after asking')
+    import uuid as _u21
+    def q21(x): i = str(_u21.uuid4()); sqlx(x.replace('CO', c21).replace('(company_id', '(id, company_id', 1).replace("values ('", "values ('%s', '" % i, 1).replace(' returning id', '')); return i
+    cu21 = q21("insert into parties(company_id, kind, name) values ('CO', 'customer', 'عميل 421') returning id"); su21 = q21("insert into parties(company_id, kind, name, vat_no) values ('CO', 'supplier', 'مورد 421', '300000000042193') returning id")
+    it21 = q21("insert into items(company_id, code, name, type, sale_price, vat_rate) values ('CO', 'SV421', 'خدمة 421', 'service', 100, 15) returning id")
+    go(o21, '#/home'); go(o21, '#/sales/new'); o21.wait_for_selector('#dsv'); o21.select_option('#dpt', cu21); o21.locator('#lb [data-f=what]').first.select_option('i:' + it21); o21.locator('#lb [data-f=qty]').first.fill('3'); o21.fill('#df [name=note]', 'مسودة 421'); o21.click('#dsv'); o21.wait_for_selector('#ddbox')
+    ok('عميل 421' in o21.inner_text('#ddbox') and sql("select count(*) from sales_invoices where party_id = '%s'" % cu21) == '0', 'drafts (0421): an invoice is kept as a draft, listed above the invoices, and is no invoice yet')
+    o21.locator('#ddbox tr', has_text='عميل 421').locator('a.btn').click(); o21.wait_for_selector('#ddraft'); ok(o21.locator('#lb [data-f=qty]').first.input_value() == '3' and o21.input_value('#df [name=note]') == 'مسودة 421', 'drafts (0421): it opens as it was written')
+    o21.click('#ds'); o21.wait_for_url(re.compile('#/sales/[0-9a-f-]{36}')); ok(sql("select (select count(*) from doc_drafts where party_id = '%s') || ':' || (select status from sales_invoices where party_id = '%s')" % (cu21, cu21)) == '0:posted', 'drafts (0421): posted, and gone from the drafts')
+    go(o21, '#/journal'); o21.wait_for_selector('#nj'); o21.click('#nj'); o21.wait_for_selector('#jl'); o21.locator('#jl [data-a]').first.select_option('5400'); o21.locator('#jl [data-d]').first.fill('42.1'); o21.fill('#dlg [name=memo]', 'قيد ناقص 421'); o21.click('#jsv'); o21.wait_for_selector('#jdbox >> text=قيد ناقص 421')
+    o21.locator('#jdbox tbody tr', has_text='قيد ناقص 421').click(); o21.wait_for_selector('#jdpo'); o21.click('#jdpo'); o21.wait_for_selector('#jl'); o21.click('#ja') if o21.locator('#jl tr').count() < 2 else None
+    o21.locator('#jl [data-a]').nth(1).select_option('1120'); o21.locator('#jl [data-c]').nth(1).fill('42.1'); o21.click('#mok'); o21.wait_for_timeout(1200)
+    ok(sql("select (select count(*) from journal_drafts where memo = 'قيد ناقص 421') || ':' || (select count(*) from journal_entries where memo = 'قيد ناقص 421')") == '0:1', 'drafts (0421): an entry left out of balance is finished and posted from its draft')
+    go(o21, '#/payments'); o21.wait_for_selector('#pin'); o21.click('#pin'); o21.wait_for_selector('#pp'); o21.select_option('#pp', cu21); o21.fill('#dlg [name=amount]', '42'); o21.fill('#dlg [name=refno]', 'FT-421'); modal_ok(o21); o21.wait_for_selector('#pyl >> text=FT-421')
+    ok(sql("select method || ':' || ref_no from payments where party_id = '%s'" % cu21) == 'transfer:FT-421', 'vouchers (0421): the method and the reference are recorded and listed')
+    go(o21, '#/supplier/' + su21); o21.wait_for_selector('#spay'); o21.wait_for_selector('#page >> text=المستندات والشهادات'); ok('مورد 421' in o21.inner_text('#page h1') and 'أعمار المستحقات' in o21.inner_text('#page'), 'supplier file (0421): one page with what we owe him and his documents')
+    d21 = q21("insert into parties(company_id, kind, name) values ('CO', 'customer', 'عميل انحذف 421') returning id")
+    sqlx("select set_config('request.jwt.claim.sub', (select user_id::text from members where company_id = '%s' and role = 'owner' limit 1), false); delete from parties where id = '%s'" % (c21, d21))
+    go(o21, '#/secaudit?t=copy'); o21.wait_for_selector('#cpf', state='attached'); o21.set_input_files('#cpf', {'name': 'copy.json', 'mimeType': 'application/json', 'buffer': json.dumps({'company_id': c21, 'exported_at': '2027-01-01T10:00:00+03:00', 'tables': {'parties': [{'id': d21, 'name': 'عميل انحذف 421'}, {'id': cu21, 'name': 'x'}]}}).encode()})
+    o21.wait_for_selector('[data-cpr]'); ok(o21.locator('[data-cpr]').count() == 1 and 'عميل انحذف 421' in o21.inner_text('#cpr'), 'saved copy (0421): what was deleted since the copy is shown'); o21.click('[data-cpr]'); o21.wait_for_timeout(900)
+    ok(sql("select count(*) from parties where id = '%s'" % d21) == '1', 'saved copy (0421): and brought back')
+    p21 = new_page(b); signup(p21, 'p421@test.sa'); p21.wait_for_timeout(1500); sqlx("insert into platform_admins(user_id, can_export, is_super) select id, true, true from auth.users where email = 'p421@test.sa'")
+    p21.reload(); p21.wait_for_url(re.compile('waad-admin'), timeout=45000); p21.wait_for_selector('#ptabs')
+    go(p21, '#/company/%s/money' % c21); p21.wait_for_selector('#cpay'); p21.click('#cpay'); p21.wait_for_selector('#pyfl'); p21.wait_for_timeout(400); p21.select_option('#dlg [name=plan]', ''); p21.fill('#dlg [name=amount]', '421'); p21.fill('#dlg [name=days]', ''); p21.fill('#dlg [name=ref]', 'TR-421')
+    p21.set_input_files('#pyfl', {'name': 'proof.png', 'mimeType': 'image/png', 'buffer': _b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP4z8CAB+GTG8HSALfKY52fTcuYAAAAAElFTkSuQmCC")}); modal_ok(p21); p21.wait_for_selector('[data-pfo]')
+    ok(sql("select count(*) from platform_payment_files f join platform_payments p on p.id = f.payment_id where p.ref = 'TR-421'") == '1' and p21.locator('[data-pfo]').count() == 1, 'payment (0421): the picture of the transfer is kept with it')
+    o21.context.close(); p21.context.close()
+    # ---------- 0421 END ----------
     # ---------- 0395 START: the helper: a supplier's next bill, and a payroll before its approval (own company) ----------
     shots95 = os.environ.get('SHOTS95')
     def shot95(p, n):
