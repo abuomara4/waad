@@ -10016,3 +10016,107 @@ fact:vat-gcc	البيع لعميل في الإمارات هل عليه ضريب�
 fact:vat-gcc	شحن بضاعة إلى البحرين نسبة الضريبة
 fact:comp-leave	إجازة تعويضية بدل العمل الإضافي
 fact:comp-leave	time off instead of overtime pay
+fact:draft-doc	احفظ الفاتورة قبل لا تكتمل
+fact:draft-doc	ابي اوقف الفاتورة واكملها العصر
+fact:draft-doc	الفاتورة اللي بديتها وين تنحفظ
+fact:draft-doc	مسودات الفواتير وين
+fact:draft-doc	save unfinished bill and continue on my phone
+fact:draft-doc	اكمل فاتورة بديتها على الكمبيوتر من الجوال
+fact:draft-je	قيد غير مكتمل ابي احفظه
+fact:draft-je	القيد ما توازن وابي اكمله بكرة
+fact:draft-je	احفظ القيد اليدوي مسودة
+fact:draft-je	save a journal entry that does not balance yet
+fact:supplier-file	صفحة المورد فيها كل التفاصيل
+fact:supplier-file	ابي ملخص عن مورد معين
+fact:supplier-file	وش وضعنا مع هالمورد كامل
+fact:supplier-file	supplier overview page
+fact:voucher-ref	اكتب رقم الحوالة في السند
+fact:voucher-ref	وين احط مرجع التحويل البنكي
+fact:voucher-ref	السند كان شيك وين احدد
+fact:voucher-ref	where to enter the bank transfer reference
+fact:voucher-list	كشف بسندات القبض لشهر
+fact:voucher-list	اطبع سندات الصرف بين تاريخين
+fact:voucher-list	مجموع سندات القبض هالاسبوع
+fact:advance-pay	عطينا المورد فلوس قبل الفاتورة
+fact:advance-pay	العميل دفع عربون
+fact:advance-pay	كيف اقيد دفعة مقدمة
+fact:advance-pay	record an advance to a supplier
+fact:visit-edit	الزائر غير موعده
+fact:visit-edit	ابي اغير وقت الزيارة
+fact:visit-edit	كنسل زيارة الضيف
+fact:visit-edit	reschedule a visitor
+fact:undo-delete	مسحت فاتورة بالغلط ابيها ترجع
+fact:undo-delete	سلة المحذوفات وين
+fact:undo-delete	انحذف موظف كيف نرجعه
+fact:undo-delete	undo a delete
+fact:restore-copy	ارجع بيانات من النسخة اللي نزلتها
+fact:restore-copy	استعادة من نسخة محفوظة
+fact:restore-copy	restore from my downloaded copy
+fact:chat-who	احد يشوف محادثاتي الخاصة
+fact:chat-who	المدير يقرا الشات
+fact:chat-who	هل المالك يطلع على محادثات القسم
+fact:chat-who	is the chat private
+fact:geo-punch	الموظفين يبصمون من بيوتهم
+fact:geo-punch	ابي البصمة داخل الموقع بس
+fact:geo-punch	حدد نطاق للبصمة
+fact:geo-punch	only allow check in at the office
+fact:ramadan-set	وين اضبط دوام رمضان
+fact:ramadan-set	ادخل تواريخ رمضان بالنظام
+fact:ramadan-set	set the ramadan dates
+fact:auditor-in	المدقق الخارجي يبي دخول
+fact:auditor-in	اعطي المراجع صلاحية قراءة
+fact:auditor-in	give our auditor read only access
+fact:balance-off	ميزان المراجعة فيه فرق
+fact:balance-off	المدين ما يساوي الدائن بالتقرير
+fact:w-refs	عطوني اسم شركة تستخدم وعد
+fact:w-refs	ابي اكلم عميل عندكم
+fact:w-refs	عندكم قصص نجاح
+fact:w-refs	do you have references
+fact:w-iso	هل لديكم شهادة ايزو 27001
+fact:w-iso	عندكم سوك 2
+fact:w-iso	security certifications
+fact:w-from-erp	ننتقل من ساب لوعد
+fact:w-from-erp	عندنا اوراكل ونبي نغير
+fact:w-from-erp	moving from odoo to waad
+fact:w-factory	شركتنا صناعية يناسبنا
+fact:w-factory	اوامر انتاج وقوائم مواد فيه
+fact:w-factory	is it good for a factory
+fact:w-lawoffice	مكتب محاماة وش يستفيد
+fact:w-lawoffice	ابي انضم كمكتب محاماة
+fact:w-lawoffice	can a law firm use it
+fact:w-quote	احتاج تسعيرة مكتوبة للادارة
+fact:w-quote	ارسلوا عرض السعر على ايميلي
+fact:w-quote	send me a written quote
+fact:w-support-time	متى تردون على المشاكل
+fact:w-support-time	سرعة الدعم عندكم
+fact:w-support-time	support response time
+fact:w-store	متجري بسلة هل يرتبط
+fact:w-store	ربط زد مع وعد
+fact:w-store	shopify integration
+fact:w-how-many	عندي شركتين بحساب واحد
+fact:w-how-many	كم منشأة اقدر اضيف
+fact:w-how-many	several companies under one login
+fact:w-why	وش يميزكم عن المنافسين
+fact:w-why	ليه اشترك معكم انتم
+fact:w-why	what makes waad different
+fact:w-train	هل تدربون فريقي
+fact:w-train	فيه تدريب على البرنامج
+fact:w-train	do you train our team
+fact:w-offline	لو انقطع النت يشتغل الكاشير
+fact:w-offline	النظام يعمل اوفلاين
+fact:w-offline	does it work offline
+fact:w-guarantee	تضمنون ان المسير صحيح
+fact:w-guarantee	وش الضمان عندكم
+fact:w-guarantee	what guarantee do you give
+fact:w-stop	لو قفلت وعد وين تروح بياناتي
+fact:w-stop	اخاف الشركة تسكر
+fact:w-stop	what if waad shuts down
+fact:w-custom	تسوون لنا تعديل خاص
+fact:w-custom	نبي ميزة مو موجودة
+fact:w-custom	can you build a custom feature
+fact:w-abroad	عندي فرع في دبي
+fact:w-abroad	موظفين خارج المملكة هل يدعمهم
+fact:w-abroad	does it work for a branch in egypt
+fact:w-discount	فيه خصم للجمعيات
+fact:w-discount	عندكم كود خصم
+fact:w-discount	any discount for non profits

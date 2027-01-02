@@ -128,7 +128,7 @@ def model(app):   # kb/rasheed_model.json (node site/assistant_model.js): the we
     m = json.load(open(os.path.join(D, 'kb', 'rasheed_model.json'), encoding='utf-8'))
     facts = fact_docs(app); ids = {d['i'] for d in facts}
     keep = lambda i: i[5:] in ids if i.startswith('fact:') else app or i.startswith(('price:', 'calc:', 'out', 'law:'))
-    return dict(c=[x for x in m['c'] if keep(x[0])], q={k: v for k, v in DATA.items() if app or k.startswith(('price:', 'calc:'))}, g=[x.split() for x in SAME], a={'law:%d' % n: list(t) for n, t in LAWQ.items()}, w=[[PAT(p), i] for p, i in LEAD if i.startswith('law:') or (app and i.startswith(('route:', 'data:'))) or i.startswith(('price:', 'ask:')) or i[5:] in ids],
+    return dict(c=[x for x in m['c'] if keep(x[0])], q={k: v for k, v in DATA.items() if app or k.startswith(('price:', 'calc:'))}, g=[x.split() for x in SAME], a={'law:%d' % n: list(t) for n, t in LAWQ.items()}, w=[[PAT(p), i] for p, i in LEAD if i.startswith('law:') or (app and i.startswith(('route:', 'data:', 'svc:'))) or i.startswith(('price:', 'ask:')) or i[5:] in ids],
                 u=[i for i in SURE if i in ids], n={k: [list(t) for t in v] for k, v in FOLLOW.items()},
                 k={f[0]: (f[2] if isinstance(f[2], str) else f[2][0] if isinstance(f[2], list) else '').rpartition('/')[0] or ('m%s' % f[3]['law'] if f[3].get('law') else '') for f in FACTS if f[0] in ids},
                 l=[d['i'] for d in facts if d.get('n') or 'نظام' in (d.get('r') or '') or 'هيئة' in (d.get('r') or '') or 'وزار' in (d.get('r') or '')])

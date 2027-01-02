@@ -219,3 +219,6 @@ LEAD = [
 from kb.rasheed_official import ROWS, LEADS   # social insurance, detailed VAT, the Implementing Regulations
 MORE[:0] = ROWS
 LEAD[:0] = LEADS
+from kb.rasheed_2027 import ROWS as R27, LEADS as L27   # the screens of 0421 and a buyer's questions
+MORE[:0] = R27
+LEAD[:0] = L27
