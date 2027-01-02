@@ -11,7 +11,7 @@ create or replace function public.duty_area(p_rule text) returns text language s
     when p_rule in ('own_bank','keep') then 'fin'
     when p_rule in ('ropa','breach','dsr','notice','dpo','controller','abroad','whistle','ncnicc') then 'privacy'
     when p_rule in ('discounts','product','trucks') then 'ops' end $$;
--- the whole company's matter, so never somebody limited to branches
+-- the whole company's matter, so never somebody limited to branches, nor a view-only visitor (0384): incidents and personal-data files are closed to him
 create or replace function public.duty_cos(p_area text) returns setof uuid language sql stable security definer set search_path = public as $$
   select x from (
     select x from public.role_cos(case p_area when 'hr' then array['owner','admin','hr'] when 'safety' then array['owner','admin','hr'] when 'fin' then array['owner','admin','finance'] when 'ops' then array['owner','admin']
@@ -21,7 +21,7 @@ create or replace function public.duty_cos(p_area text) returns setof uuid langu
     union select x from public.legal_read_cos() x where p_area = 'law'
     union select x from public.grc_cos('read') x where p_area = 'privacy'
     union select x from public.perm_cos('hr_cdocs') x where p_area = 'ops' union select x from public.perm_cos('sales') x where p_area = 'ops') q
-  where x in (select public.unscoped_cos()) $$;
+  where x in (select public.unscoped_cos()) and x not in (select public.view_cos()) $$;
 
 -- ================= the answers and the registers =================
 create table if not exists public.company_duties (
@@ -72,7 +72,7 @@ create or replace function public.duty_log_save(p_company uuid, p_rule text, p_i
 declare i uuid := p_id; em uuid := nullif(p->>'employee_id', '')::uuid; a date := nullif(p->>'on_date', '')::date; b date := nullif(p->>'due_on', '')::date;
 begin
   if not coalesce(p_company in (select public.duty_cos(public.duty_area(p_rule))), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
-  if em is not null and not exists(select 1 from public.employees e where e.id = em and e.company_id = p_company) then raise exception 'الموظف غير موجود'; end if;
+  if em is not null and not coalesce(exists(select 1 from public.employees e where e.id = em and e.company_id = p_company) and (p_company in (select public.unscoped_cos()) or public.emp_branch_ok(p_company, em)), false) then raise exception 'الموظف غير موجود'; end if;
   if a is null then raise exception 'اكتب التاريخ'; end if;
   if b < a then raise exception 'تاريخ الانتهاء قبل تاريخ البداية'; end if;
   if i is null then

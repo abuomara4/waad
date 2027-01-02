@@ -231,7 +231,7 @@ VIEWS['#/eps'] = async page => {
       ${field('أثرها على الربح', `<input type="number" id="epdp" step="0.01" value="${esc(dpr)}" style="width:130px">`)}<button type="button" class="btn" id="epgo">${esc(tr('احسب'))}</button></div>
       <p class="muted small">${esc(tr('الأسهم المحتملة (خيارات، سندات قابلة للتحويل) وأثرها على الربح يحسبها المحاسب ويدخلها هنا. السهم المحتمل الذي يرفع ربحية السهم يُستبعد (الفقرة 41).'))}</p></div>
     <div id="epr">${x && x.err ? `<div class="note">${esc(x.err)}</div>` : x ? `<div class="card"><h2>${esc(tr('ربحية السهم'))} <span class="small muted">${fdate(from)} – ${fdate(to)}</span></h2><div class="tw"><table><tbody>
-      <tr><td>${esc(tr('صافي ربح الفترة من الدفاتر'))}</td><td class="r">${money(x.profit)}</td></tr><tr><td>${esc(tr('ناقصا: توزيعات الأسهم الممتازة'))}</td><td class="r">${money(x.pref)}</td></tr>
+      <tr><th scope="row" style="font-weight:inherit;text-align:start">${esc(tr('صافي ربح الفترة من الدفاتر'))}</th><td class="r">${money(x.profit)}</td></tr><tr><td>${esc(tr('ناقصا: توزيعات الأسهم الممتازة'))}</td><td class="r">${money(x.pref)}</td></tr>
       <tr><td><b>${esc(tr('الربح العائد لحملة الأسهم العادية'))}</b></td><td class="r"><b>${money(x.earnings)}</b></td></tr>
       <tr><td>${esc(tr('المتوسط المرجح لعدد الأسهم العادية'))}</td><td class="r num">${nf(x.wavg)}</td></tr><tr><td>${esc(tr('الأسهم القائمة في نهاية الفترة'))}</td><td class="r num">${nf(x.shares_end)}</td></tr>
       <tr><td><b>${esc(tr('ربحية السهم الأساسية'))}</b></td><td class="r num"><b>${f4(x.basic)}</b></td></tr>

@@ -5,6 +5,10 @@ RELEASES = [
  ('2 يناير 2027', '2 January 2027', [
   ('الالتزامات النظامية: شاشة واحدة فيها 48 التزاما على المنشأة بمصادرها الرسمية، من المهن المقصورة على السعوديين وملف حماية الأجور وتصاريح أجير إلى العمل الليلي وفحوص اللياقة والمستفيد الحقيقي. يحسب وعد حالة كل التزام من بياناتك، ويذكّرك بمواعيده، ويطبع ستة نماذج باسم منشأتك. وكل مدير يرى قسمه فقط',
    "Legal duties: one screen with 48 duties of a company and their official sources, from occupations reserved for Saudis, the wage protection file and Ajeer permits to night work, fitness examinations and beneficial owners. Waad works out where each stands from your data, reminds you of its dates and prints six forms in your company's name. Each manager sees only their own part"),
+  ('سهولة الوصول: تفتح صفوف الجداول بلوحة المفاتيح كما تفتحها بالفأرة، ولكل شاشة عنوان يقرؤه قارئ الشاشة، ولكل خانة اسم، وحُسّن وضوح الألوان',
+   'Accessibility: table rows open from the keyboard as they do with the mouse, every screen has a title a screen reader reads, every box has a name, and colour contrast is better'),
+  ('رشيد يجيب الآن عن الالتزامات النظامية الـ48 بلغة الناس، ومعها قفل الحساب والخروج التلقائي وسبب التعديل',
+   'Rasheed now answers about the 48 legal duties in everyday words, along with the account lock, automatic sign-out and the reason of an edit'),
   ('مطالبة زيادة الموظفين تظهر دائما في إعدادات المنشأة، وكانت تختفي أحيانا إذا لم تكن للمنشأة فواتير سابقة',
    'The claim for more employees always shows in the company settings; it sometimes vanished when the company had no earlier invoices'),
   ('صفحات الأمان والمشتريات وحالة الخدمة: حُدّثت لتطابق ما يعمل اليوم في سجل الدخول وقفل الحساب ومواعيد النسخ الاحتياطي والفحص',

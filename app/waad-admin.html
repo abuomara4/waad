@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="875b1cd85643">
+<meta name="waad-build" content="1295c6b28116">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-Aa42Bp4f/+ZjmIya8xim0JV7NKwEw+PcQqPooGYvNyI=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MQ6w8q28ztujTwIKcwjuZuwiGFjbMuveRbqsP/bshFc=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -359,7 +359,7 @@ tr.hl td{background:var(--waitbg)}
 /* admin site: section tabs, daily bars, two-column cards, FAQ editor */
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
 .ptabs a{white-space:nowrap;padding:7px 14px;border-radius:8px;color:var(--muted);font-weight:500}
-.ptabs a[aria-current]{background:var(--soft);color:var(--accent);font-weight:600}
+.ptabs a[aria-current]{background:var(--soft);color:var(--ink);font-weight:600}
 /* admin site (review 2026-12-09): the tabs stay one scrolling line on phones; number cards keep one width instead of the last one stretching */
 @media(max-width:700px){.ptabs:not(.pfil){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ptabs:not(.pfil)::-webkit-scrollbar{display:none}}
 .plat .grid:has(> .card.kpi){display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}@media(max-width:600px){.plat .grid:has(> .card.kpi){grid-template-columns:1fr 1fr}}
@@ -825,6 +825,7 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 .btn:active:not(:disabled){transform:translateY(1px)}
 .ctmore{position:relative}.ctmore summary{list-style:none;cursor:pointer;padding:7px 14px;border-radius:8px;color:var(--muted);font-size:14px;white-space:nowrap}.ctmore summary::-webkit-details-marker{display:none}.ctmore[open] summary{color:var(--ink);background:var(--surface)}
 .ctabs:has(.ctmore){overflow:visible}.ctmore>div{position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:6;display:grid;min-width:210px;max-width:calc(100vw - 40px);padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--sh2)}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}tr.click:focus-visible,tr[data-row]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .skip{position:absolute;inset-inline-start:8px;top:-60px;z-index:99;padding:10px 16px;border-radius:8px;background:var(--prim);color:var(--prim-ink)}.skip:focus{top:8px}
 .plat .hmore-i .pmob{display:none}
 @media(max-width:600px){.plat .top{flex-wrap:nowrap;padding-inline:12px}.plat .top .cname,.plat .top>a.btn{display:none}.plat .hmore-i .pmob{display:inline-flex}}
@@ -2156,6 +2157,21 @@ if (!t) t = n === 'from' ? tr('من') : n === 'to' ? tr('إلى') : e.tagName ==
 if (t) e.setAttribute('aria-label', t);
 }
 document.addEventListener('focusin', e => nameControl(e.target));
+
+
+const clickTag = e => e && e.matches && e.matches('tr.click,[data-row],.click') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(e.tagName);
+function a11yPass() {
+const page = $('#page'), auth = $('.auth');
+if (auth && !page) { if (!$('main,[role=main]')) auth.setAttribute('role', 'main'); const h = auth.querySelector('h1') || auth.querySelector('h2,h3'); if (h && h.tagName !== 'H1' && !h.hasAttribute('aria-level')) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '1'); } }
+[auth, page, $('#dlg')].forEach(r => { if (!r) return; $$('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])', r).forEach(nameControl);
+$$('tr.click:not([tabindex]),tr[data-row]:not([tabindex]),.click:not([tabindex])', r).forEach(e => { if (!clickTag(e)) return; e.tabIndex = 0; if (e.tagName !== 'TR' && !e.hasAttribute('role')) e.setAttribute('role', 'button'); }); });
+if (!page || !S.session) return;
+let h = page.querySelector('h1'); const on = $('#nav a.on') || $('.ctabs a.on') || $(`#nav a[href="${CSS.escape((location.hash || '#/home').split(/[?]/)[0])}"]`);
+if (!h && on && page.children.length) { h = document.createElement('h1'); h.className = 'vh'; h.textContent = on.textContent.replace(/\d+$/, '').trim(); page.prepend(h); }
+const t = h && h.textContent.trim().slice(0, 60); if (t && !ADMIN) { const w = t + ' · ' + (LANG === 'en' ? 'Waad' : 'وعد'); if (document.title !== w) document.title = w; }
+}
+let A11Y_T = 0; new MutationObserver(() => { clearTimeout(A11Y_T); A11Y_T = setTimeout(a11yPass, 300); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.defaultPrevented && clickTag(e.target)) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-skip]'); if (!a) return; e.preventDefault(); const p = document.getElementById(a.dataset.skip); if (p) { p.tabIndex = -1; p.focus(); } });
 
 function sureBtn(b, fn, ask) { if (!b) return; let t = 0; const was = b.innerHTML; b.onclick = async ev => { if (!t) { b.textContent = ask || tr('متأكد؟ اضغط مرة أخرى للحذف'); t = setTimeout(() => { t = 0; if (b.isConnected) b.innerHTML = was; }, 5000); return; } clearTimeout(t); t = 0; b.innerHTML = was; await fn(ev); }; }

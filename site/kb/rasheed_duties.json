@@ -1,0 +1,954 @@
+[
+ {
+  "k": "saudi_jobs",
+  "t": [
+   "المهن المقصورة على السعوديين",
+   "Occupations reserved for Saudis"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/اللائحة-التنفيذية-لنظام-العمل-وملحقاتها",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام العمل",
+    "Labor Law executive regulation"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "18 مهنة لا يشغلها غير سعودي، ولو كُتبت بمسمى آخر. ينبهك وعد أيضا عند حفظ الموظف. الغرامة 3000 ثم 5000 ثم 10000 ريال عن كل عامل بحسب حجم المنشأة.",
+   "18 occupations may not be held by a non-Saudi, even under another title. Waad also warns when the employee is saved. Fine of SAR 3,000, 5,000 or 10,000 per worker by company size."
+  ]
+ },
+ {
+  "k": "wps_file",
+  "t": [
+   "رفع ملف حماية الأجور",
+   "Uploading the wage protection file"
+  ],
+  "u": "https://www.spa.gov.sa/ar/w2254671",
+  "src": [
+   [
+    "وكالة الأنباء السعودية",
+    "Saudi Press Agency"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "يجهز وعد ملف الأجور وترفعه أنت في مدد. سجّل تاريخ الرفع لكل مسير. المهلة 30 يوما من موعد الصرف، والغرامة 500 ثم 1000 ثم 2000 ريال.",
+   "Waad prepares the wage file and you upload it on Mudad. Record the upload date of each payroll. Within 30 days of the pay date; fine of SAR 500, 1,000 or 2,000."
+  ]
+ },
+ {
+  "k": "exec_contract",
+  "t": [
+   "عقد العمل الموثق سندا تنفيذيا",
+   "The documented contract as an enforceable deed"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/الدليل-الإرشادي-لمبادرة-عقد-العمل-الموثق-سندًا",
+  "src": [
+   [
+    "الدليل الإرشادي للمبادرة",
+    "The initiative guide"
+   ],
+   [
+    "اللائحة التنفيذية لنظام العمل",
+    "Labor Law executive regulation"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "وثّق العقود في قوى، فالعقد الموثق يمكّن العامل من طلب تنفيذ أجره المتأخر مباشرة. سجّل أي طلب تنفيذ وصلك. بعد 30 يوما من استحقاق الأجر، أو 90 يوما إن صُرف جزء منه.",
+   "Document contracts on Qiwa: a documented contract lets the worker ask for enforcement of late wages directly. Record any enforcement request you receive. After 30 days from the wage falling due, or 90 days when part of it was paid."
+  ]
+ },
+ {
+  "k": "disabled",
+  "t": [
+   "توظيف الأشخاص ذوي الإعاقة",
+   "Employing persons with disabilities"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1",
+  "src": [
+   [
+    "نظام العمل، المادة 28",
+    "Labor Law, Article 28"
+   ],
+   [
+    "نظام حقوق الأشخاص ذوي الإعاقة",
+    "Rights of Persons with Disabilities Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "في المنشأة من 25 عاملا: 4% من العاملين إذا أتاحت طبيعة العمل ذلك. وسجّل الترتيبات التيسيرية التي وفرتها، وسبب الرفض المكتوب إن تعذرت. الغرامة على التمييز حتى 500 ألف ريال.",
+   "From 25 workers: 4% of staff where the nature of the work allows it. Record the accommodations provided, and the written reason when one was not possible. A fine of up to SAR 500,000 for discrimination."
+  ]
+ },
+ {
+  "k": "childcare",
+  "t": [
+   "مكان رعاية أطفال العاملات",
+   "A place for the children of women workers"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1",
+  "src": [
+   [
+    "نظام العمل، المادة 159",
+    "Labor Law, Article 159"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "إذا بلغت العاملات 50 وبلغ أطفالهن دون السادسة 10، تهيئ المنشأة مكانا مناسبا ومربيات بعدد كاف. الغرامة 3000 ريال.",
+   "With 50 women workers or more and 10 children under six, the company provides a suitable place with enough carers. Fine of SAR 3,000."
+  ]
+ },
+ {
+  "k": "insurance",
+  "t": [
+   "التأمين الطبي للعائلة والقادمين الجدد",
+   "Health insurance for families and newcomers"
+  ],
+  "u": "https://chi.gov.sa/Insureds/Pages/Duties.aspx",
+  "src": [
+   [
+    "مجلس الضمان الصحي",
+    "Council of Health Insurance"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يشمل التأمين الموظف وعائلته المستحقة من أول يوم، وتُسلّم بطاقة القادم من الخارج خلال 10 أيام عمل من وصوله. سداد ما فات وغرامة حتى قسط سنة عن كل شخص.",
+   "Cover includes the employee and the eligible family from the first day; a newcomer from abroad gets the card within 10 working days of arrival. Payment of what was missed and a fine of up to a year's premium per person."
+  ]
+ },
+ {
+  "k": "work_places",
+  "t": [
+   "بيانات الفروع ومواقع العمال في قوى",
+   "Branches and workplaces on Qiwa"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/145268",
+  "src": [
+   [
+    "قرار تحديث بيانات المنشآت ومواقعها",
+    "Decision on company data and locations"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "حدّث الفروع والمواقع في قوى، واربط كل عامل بمكان عمله الفعلي. يبين وعد من ليس له موقع مسجل. الغرامة 500 ثم 1000 ثم 1500 ريال.",
+   "Keep branches and sites up to date on Qiwa and link each worker to the real workplace. Waad shows who has none recorded. Fine of SAR 500, 1,000 or 1,500."
+  ]
+ },
+ {
+  "k": "ajeer",
+  "t": [
+   "تصاريح أجير",
+   "Ajeer permits"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/القواعد-المنظمة-لتعهيد-خدمات-العمالة-غير-السعودية",
+  "src": [
+   [
+    "القواعد المنظمة لتعهيد خدمات العمالة",
+    "Rules on outsourcing workers"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "غير السعودي الذي يعمل لدى منشأة أخرى يحتاج عقدا وتصريحا، ويتوقف عمله في يوم العمل التالي لانتهائه. الغرامة 10 ثم 15 ثم 20 ألف ريال عن كل حالة.",
+   "A non-Saudi working for another company needs a contract and a permit, and stops on the working day after it ends. Fine of SAR 10,000, 15,000 or 20,000 per case."
+  ]
+ },
+ {
+  "k": "job_advert",
+  "t": [
+   "ضوابط إعلان الوظيفة والمقابلة",
+   "Job advertisement and interview rules"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/ضوابط-الإعلان-عن-الشواغر-الوظيفية-وإجراء-المقابلات",
+  "src": [
+   [
+    "ضوابط الإعلان عن الشواغر والمقابلات",
+    "Rules on vacancies and interviews"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يذكر الإعلان المهام والمؤهل والساعات والمزايا وتاريخ البداية والنهاية، وتصل الدعوة قبل المقابلة بثلاثة أيام عمل، ويُرد على كل متقدم خلال 30 يوما. الغرامة 1000 ثم 2000 ثم 3000 ريال عن كل ضابط.",
+   "The advertisement states duties, qualification, hours, benefits and its start and end dates; the invitation arrives three working days before the interview; every applicant is answered within 30 days. Fine of SAR 1,000, 2,000 or 3,000 per rule."
+  ]
+ },
+ {
+  "k": "permit_job",
+  "t": [
+   "مطابقة العمل لمهنة رخصة العمل",
+   "Work that matches the permit occupation"
+  ],
+  "u": "https://www.hrsd.gov.sa/sites/default/files/2026-02/qrar-wzary---112377.pdf",
+  "src": [
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "يعمل غير السعودي في المهنة المكتوبة في رخصته. سجّل لكل عامل رمز المهنة وفئة المهارة كما في قوى. الغرامة 3000 ثم 5000 ثم 10000 ريال عن كل عامل.",
+   "A non-Saudi works in the occupation on the permit. Record each worker's occupation code and skill class as on Qiwa. Fine of SAR 3,000, 5,000 or 10,000 per worker."
+  ]
+ },
+ {
+  "k": "night",
+  "t": [
+   "العمل الليلي",
+   "Night work"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/342210",
+  "src": [
+   [
+    "القرار الوزاري لساعات العمل الليلي",
+    "Ministerial decision on night hours"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "الليل من 11 مساء إلى 6 صباحا. لعامله بدل أو ساعات أقل، وراحة 12 ساعة بين النوبتين، ولا تزيد المدة على 3 أشهر متصلة دون موافقته المكتوبة. يحسب وعد كل ليلة عمل فيها ساعة فأكثر. الغرامة 300 ريال عن كل عامل.",
+   "Night is 11 pm to 6 am. Its worker gets an allowance or fewer hours and 12 hours' rest between shifts, and does not go past 3 months in a row without written consent. Waad counts every night with an hour or more of work. Fine of SAR 300 per worker."
+  ]
+ },
+ {
+  "k": "coop",
+  "t": [
+   "التدريب التعاوني للطلاب",
+   "Cooperative training of students"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/الدليل-الإجرائي-لقرار-تدريب-الطلاب-التدريب-التعاوني",
+  "src": [
+   [
+    "الدليل الإجرائي لتدريب الطلاب",
+    "Procedural guide on training students"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "المنشأة من 50 عاملا تدرب طلابا بنسبة 2% من عامليها سنويا، بعقد ومشرف وشهادة. سار منذ 1 يناير 2024.",
+   "A company of 50 workers or more trains students equal to 2% of its staff a year, with a contract, a supervisor and a certificate. In force since 1 January 2024."
+  ]
+ },
+ {
+  "k": "grads",
+  "t": [
+   "تدريب الخريجين والباحثين عن عمل",
+   "Training graduates and job seekers"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/تدريب-الخريجين-والباحثين-عن-عمل",
+  "src": [
+   [
+    "تدريب الخريجين والباحثين عن عمل",
+    "Training graduates and job seekers"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "نسبة 2% أخرى مستقلة عن الطلاب للمنشأة من 50 عاملا، بعقد تدريب موثق. بحسابنا بدأ نحو 18 أبريل 2026، فراجع الدليل.",
+   "Another 2%, separate from students, for a company of 50 workers or more, with a documented training contract. By our reckoning from about 18 April 2026; check the guide."
+  ]
+ },
+ {
+  "k": "workplace",
+  "t": [
+   "بيئة العمل وسياسة اللباس",
+   "Workplace and dress policy"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/746029",
+  "src": [
+   [
+    "بيئة العمل الموحدة",
+    "The unified workplace"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "سياسة لباس معلنة يقر بها الموظفون، ومكان للصلاة والراحة ودورات مياه بحسب الحجم، ومقاعد ولوحات سلامة. افحص كل فرع وسجّل النتيجة. الغرامة من 300 ريال عن الاشتراط الناقص.",
+   "A published dress policy the staff acknowledge, a place for prayer and rest, toilets by size, seats and safety signs. Check each branch and record the result. Fine from SAR 300 per missing requirement."
+  ]
+ },
+ {
+  "k": "conduct",
+  "t": [
+   "التعديات السلوكية في العمل",
+   "Behavioural offences at work"
+  ],
+  "u": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/343368",
+  "src": [
+   [
+    "ضوابط الحماية من التعديات السلوكية",
+    "Rules on protection from behavioural offences"
+   ],
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "ضوابط معلنة يقر بها الموظفون، ولجنة تبت في البلاغ خلال 5 أيام عمل، وملف سري يُحفظ 3 سنوات على الأقل. البلاغ نفسه في قناة البلاغات السرية لا هنا. الغرامة حتى 3000 ريال عن كل متضرر.",
+   "Published rules the staff acknowledge, a committee that decides within 5 working days, and a confidential file kept at least 3 years. The report itself belongs in the confidential channel, not here. Fine of up to SAR 3,000 per person affected."
+  ]
+ },
+ {
+  "k": "self_check",
+  "t": [
+   "التقييم الذاتي لمخالفات نظام العمل",
+   "Self-check against Labor Law violations"
+  ],
+  "u": "https://www.hrsd.gov.sa/sites/default/files/2026-02/qrar-wzary---112377.pdf",
+  "src": [
+   [
+    "جدول المخالفات والعقوبات 112377",
+    "Table of violations and penalties 112377"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "افحص منشأتك قبل التفتيش. كل سطر مربوط بشاشته في وعد، والجدول الرسمي هو المرجع. الاعتراض خلال 60 يوما والسداد خلال 60 يوما.",
+   "Check your company before an inspection. Each line links to its screen in Waad; the official table is the reference. Objection within 60 days and payment within 60 days."
+  ]
+ },
+ {
+  "k": "safety_staff",
+  "t": [
+   "عدد مختصي السلامة وتوطينهم",
+   "Safety specialists and their localization"
+  ],
+  "u": "https://ncosh.gov.sa/media/5nnmik3m/قرا-توطين-السلامة-المهنية_0.pdf",
+  "src": [
+   [
+    "قرار توطين السلامة والصحة المهنية",
+    "Decision on localizing occupational safety"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "المنشأة من 50 عاملا: مختص لكل 50 عاملا في الأنشطة المحددة، ولكل 100 في غيرها، و70% منهم سعوديون. النسبة سارية منذ 1 يناير 2022.",
+   "From 50 workers: one specialist per 50 workers in the listed activities and per 100 in others, 70% of them Saudis. The percentage has applied since 1 January 2022."
+  ]
+ },
+ {
+  "k": "incidents",
+  "t": [
+   "مواعيد الإبلاغ عن حوادث العمل",
+   "Deadlines for reporting work incidents"
+  ],
+  "u": "https://ncosh.gov.sa/media/yokp3fwu/قرار-اعتماد-سياسة-الابلاغ-والتحقيق-في-حوادث-العمل-والامراض-المهنية.pdf",
+  "src": [
+   [
+    "سياسة الإبلاغ والتحقيق في الحوادث",
+    "Policy on reporting and investigating incidents"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يُبلَّغ في المنصة الوطنية عن الوفاة خلال 24 ساعة، والإصابة الجسيمة خلال 3 أيام عمل، وغيرها خلال 7، والحادث الوشيك خلال 10. سجّل رقم البلاغ في شاشة السلامة. الإبلاغ للتأمينات التزام آخر وله مدته.",
+   "Report on the national platform: a death within 24 hours, a serious injury within 3 working days, others within 7, a near miss within 10. Record the report number on the safety screen. Reporting to Social Insurance is a separate duty with its own period."
+  ]
+ },
+ {
+  "k": "fitness",
+  "t": [
+   "فحوص اللياقة المهنية",
+   "Occupational fitness examinations"
+  ],
+  "u": "https://www.uqn.gov.sa/details?p=28551",
+  "src": [
+   [
+    "لائحة فحوص اللياقة المهنية",
+    "Regulation on fitness examinations"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "فحص قبل بدء العمل، ودوري للمهن التي تتطلبه، وبعد الإصابة أو الإجازة المرضية الطويلة أو تغيير المهنة. سجّل النتيجة فقط دون أي تفصيل طبي. بحسابنا بدأ في 22 أبريل 2026 على مراحل.",
+   "An examination before starting, periodically for occupations that require it, and after an injury, a long sick leave or a change of occupation. Record the result only, no medical detail. By our reckoning from 22 April 2026, in phases."
+  ]
+ },
+ {
+  "k": "sun",
+  "t": [
+   "حظر العمل تحت أشعة الشمس",
+   "Ban on work under the sun"
+  ],
+  "u": "https://www.hrsd.gov.sa/media-center/news/تطبيق-قرار-حظر-العمل-تحت-أشعة-الشمس",
+  "src": [
+   [
+    "إعلان الوزارة",
+    "The ministry's announcement"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "لا عمل في المواقع المكشوفة من 12 ظهرا إلى 3 عصرا، من 15 يونيو إلى 15 سبتمبر. حدد المواقع المكشوفة ليقارنها وعد بالورديات. الغرامة 1000 ريال عن كل عامل.",
+   "No work at open sites from 12 noon to 3 pm, from 15 June to 15 September. Mark the open sites and Waad compares them with the shifts. Fine of SAR 1,000 per worker."
+  ]
+ },
+ {
+  "k": "hazard_jobs",
+  "t": [
+   "المهن عالية الخطورة",
+   "High-risk occupations"
+  ],
+  "u": "https://www.uqn.gov.sa/details?p=28771",
+  "src": [
+   [
+    "لائحة تنظيم العمل في المهن ذات المخاطر العالية",
+    "Regulation on work in high-risk occupations"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "لا يعمل في المهن عالية المخاطر إلا مرخص مدرب لائق طبيا. سجّل من يعمل فيها وانتهاء رخصته. القائمة الرسمية في اللائحة. بحسابنا بدأ في 8 يوليو 2026، والغرامة 300 ثم 500 ثم 1000 ريال عن كل عامل.",
+   "Only a licensed, trained and medically fit worker works in a high-risk occupation. Record who does and when the licence ends. The official list is in the regulation. By our reckoning from 8 July 2026; fine of SAR 300, 500 or 1,000 per worker."
+  ]
+ },
+ {
+  "k": "hse_system",
+  "t": [
+   "إدارة السلامة والصحة المهنية",
+   "Occupational safety and health management"
+  ],
+  "u": "https://ncosh.gov.sa/media/ggzpcnqk/قرار-وزاري-رقم-161238-اعتماد-لائحة-السلامة-والصحة-المهنية.pdf",
+  "src": [
+   [
+    "لائحة إدارة السلامة والصحة المهنية 161238",
+    "Regulation 161238"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "المنشأة من 50 عاملا: سياسة موقعة تُراجع كل سنتين، وخطة طوارئ، وتجارب إخلاء موثقة. الغرامة 300 ريال عن كل اشتراط ناقص.",
+   "From 50 workers: a signed policy reviewed every two years, an emergency plan and documented evacuation drills. Fine of SAR 300 per missing requirement."
+  ]
+ },
+ {
+  "k": "fire",
+  "t": [
+   "مسؤول السلامة والوقاية من الحريق",
+   "Fire safety officer"
+  ],
+  "u": "https://998.gov.sa/ar/page/civil_defense_lists_data/web/civildefenselists/",
+  "src": [
+   [
+    "لوائح الدفاع المدني",
+    "Civil Defence regulations"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "مسؤول مؤهل لكل موقع، وسجل سلامة، وتقرير نصف سنوي للدفاع المدني، وتجربة إخلاء كل سنة. لم نجد قائمة بالمنشآت المشمولة، فتأكد من الدفاع المدني.",
+   "A qualified officer per site, a safety record, a half-yearly report to Civil Defence and a yearly drill. We found no list of the companies covered: ask Civil Defence."
+  ]
+ },
+ {
+  "k": "cctv",
+  "t": [
+   "كاميرات المراقبة الأمنية",
+   "Security cameras"
+  ],
+  "u": "https://uqn.gov.sa/details?p=20291",
+  "src": [
+   [
+    "نظام استخدام كاميرات المراقبة الأمنية",
+    "Security Cameras Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "تعمل على مدار الساعة مع لوحات ظاهرة، ويُمنع نقل التسجيلات أو نشرها إلا بإذن الجهة المختصة. سجّل الشهادة والأعطال. 20 ألف ريال لنشر التسجيلات، و5000 لعدم حفظها، و500 إلى 1000 عن كل كاميرا.",
+   "They run around the clock with visible signs, and recordings may not be passed on or published without the competent authority's permission. Record the certificate and faults. SAR 20,000 for publishing recordings, 5,000 for not keeping them, 500 to 1,000 per camera."
+  ]
+ },
+ {
+  "k": "cr_confirm",
+  "t": [
+   "التأكيد السنوي للسجل التجاري",
+   "Yearly confirmation of the commercial register"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/98ee4b51-d398-4323-ae69-b2b8009f3156/1",
+  "src": [
+   [
+    "نظام السجل التجاري",
+    "Commercial Register Law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "لم يعد للسجل تاريخ انتهاء، بل تأكيد سنوي لبياناته. التأخر 90 يوما يعلق السجل. سجّل الموعد في مستند السجل التجاري. الغرامة حتى 50 ألف ريال.",
+   "The register no longer expires; its data is confirmed every year. A delay of 90 days suspends it. Record the date in the register document. Fine of up to SAR 50,000."
+  ]
+ },
+ {
+  "k": "cr_change",
+  "t": [
+   "تحديث السجل التجاري خلال 15 يوما",
+   "Updating the register within 15 days"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/98ee4b51-d398-4323-ae69-b2b8009f3156/1",
+  "src": [
+   [
+    "نظام السجل التجاري",
+    "Commercial Register Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "عند تغيير المدير أو العنوان أو رأس المال أو النشاط يُحدَّث السجل خلال 15 يوما من التغيير. سجّل التغيير هنا فيحسب وعد الموعد. الغرامة حتى 50 ألف ريال وتتضاعف.",
+   "When the manager, address, capital or activity changes, the register is updated within 15 days. Record the change here and Waad counts the date. Fine of up to SAR 50,000, doubled on repetition."
+  ]
+ },
+ {
+  "k": "deposit",
+  "t": [
+   "إيداع القوائم المالية",
+   "Depositing the financial statements"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1",
+  "src": [
+   [
+    "نظام الشركات",
+    "Companies Law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "تودع الشركة قوائمها المالية خلال ستة أشهر من نهاية سنتها.",
+   "A company deposits its financial statements within six months of its year end."
+  ]
+ },
+ {
+  "k": "half_capital",
+  "t": [
+   "خسائر تبلغ نصف رأس المال",
+   "Losses reaching half the capital"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1",
+  "src": [
+   [
+    "نظام الشركات",
+    "Companies Law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "إذا بلغت خسائر الشركة ذات المسؤولية المحدودة نصف رأس مالها، يدعو المدير الشركاء للاجتماع خلال 60 يوما من علمه. المادة 182 من نظام الشركات.",
+   "When the losses of a limited liability company reach half its capital, the manager calls the partners to a meeting within 60 days of learning of it. Article 182 of the Companies Law."
+  ]
+ },
+ {
+  "k": "assembly",
+  "t": [
+   "الجمعية السنوية للشركة ذات المسؤولية المحدودة",
+   "Yearly assembly of a limited liability company"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1",
+  "src": [
+   [
+    "نظام الشركات",
+    "Companies Law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "تُعقد خلال ستة أشهر من نهاية السنة المالية، والدعوة قبلها بـ21 يوما، والتقرير والقوائم قبلها بـ45 يوما. حدد موعدها فيحسب وعد البقية. الغرامة حتى 500 ألف ريال.",
+   "Held within six months of the year end, called 21 days before, with the report and statements 45 days before. Set its day and Waad counts the rest. Fine of up to SAR 500,000."
+  ]
+ },
+ {
+  "k": "ubo",
+  "t": [
+   "سجل المستفيد الحقيقي",
+   "Beneficial owner register"
+  ],
+  "u": "https://www.uqn.gov.sa/decisions-and-regulations/4000311",
+  "src": [
+   [
+    "قرار وزير التجارة 186",
+    "Minister of Commerce decision 186"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "سجل بمن يملك الشركة أو يسيطر عليها فعلا، يُحدَّث عند التغيير ويُؤكد كل سنة لدى وزارة التجارة. إنذار ومهلة 30 يوما، ثم 4 آلاف إلى 80 ألف ريال بحسب رأس المال، وتتضاعف حتى 500 ألف.",
+   "A register of who really owns or controls the company, updated on change and confirmed every year with the Ministry of Commerce. A warning and 30 days, then SAR 4,000 to 80,000 by capital, doubled up to 500,000."
+  ]
+ },
+ {
+  "k": "ejar",
+  "t": [
+   "إشعار عدم تجديد عقد الإيجار",
+   "Notice of not renewing a lease"
+  ],
+  "u": "https://www.uqn.gov.sa/details?p=28602",
+  "src": [
+   [
+    "الأحكام النظامية للعلاقة بين المؤجر والمستأجر",
+    "Rules on landlords and tenants"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "يُسجل العقد في «إيجار» ويتجدد تلقائيا ما لم يُرسل إشعار قبل نهايته بـ60 يوما. سجّل العقد فيذكّرك وعد بآخر يوم للإشعار. الغرامة حتى أجرة 12 شهرا.",
+   "The lease is registered on Ejar and renews by itself unless notice is sent 60 days before it ends. Record it and Waad reminds you of the last day for notice. Fine of up to 12 months' rent."
+  ]
+ },
+ {
+  "k": "pledge",
+  "t": [
+   "رهن الأموال المنقولة",
+   "Security over movable assets"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e2c00ba7-2af3-41fa-a1ab-ab9f00af1dec/1",
+  "src": [
+   [
+    "نظام ضمان الحقوق بالأموال المنقولة",
+    "Law on security over movables"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "رهن المخزون أو المعدات أو الذمم يُشهر في سجله. سجّل المرهون ولمن، واطلب الشطب بعد السداد.",
+   "A charge over stock, equipment or receivables is published in its register. Record what is charged and to whom, and ask for removal after payment."
+  ]
+ },
+ {
+  "k": "land",
+  "t": [
+   "رسوم الأراضي البيضاء والعقارات الشاغرة",
+   "White land and vacant property fees"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6932e745-0f61-4f25-9e4a-a9a700f21d6b/1",
+  "src": [
+   [
+    "نظام رسوم الأراضي البيضاء والعقارات الشاغرة",
+    "White Land and Vacant Property Fees Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "تُسجل الأرض غير المطورة أو المبنى الشاغر عند إعلان المنطقة، ويُسدد الرسم كل سنة. الرسم حتى 10% من القيمة، والغرامة حتى مقدار الرسم.",
+   "Undeveloped land or a vacant building is registered when its area is announced, and the fee is paid every year. A fee of up to 10% of the value and a fine of up to the fee."
+  ]
+ },
+ {
+  "k": "merger",
+  "t": [
+   "إبلاغ هيئة المنافسة قبل الاندماج",
+   "Telling the competition authority before a merger"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1",
+  "src": [
+   [
+    "نظام المنافسة، المادة 7",
+    "Competition Law, Article 7"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "الاندماج أو الاستحواذ فوق حد المبيعات الذي تحدده اللائحة يُبلَّغ قبل إتمامه بـ90 يوما على الأقل. الغرامة حتى 10% من المبيعات.",
+   "A merger or acquisition above the sales limit set by the regulation is notified at least 90 days before it completes. Fine of up to 10% of sales."
+  ]
+ },
+ {
+  "k": "own_bank",
+  "t": [
+   "حساب بنكي باسم المنشأة وحدها",
+   "Bank accounts in the company's own name"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/bf9e0aae-6df6-4785-a305-ac2300bd0856/1",
+  "src": [
+   [
+    "نظام مكافحة التستر",
+    "Anti-Concealment Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "نظام مكافحة التستر يمنع تمرير أموال النشاط في حساب شخص آخر. أكد لكل حساب أنه باسم المنشأة. الغرامة حتى 500 ألف ريال.",
+   "The Anti-Concealment Law forbids passing business money through someone else's account. Confirm that each account is in the company's name. Fine of up to SAR 500,000."
+  ]
+ },
+ {
+  "k": "keep",
+  "t": [
+   "مدد حفظ السجلات",
+   "How long records are kept"
+  ],
+  "u": "https://www.uqn.gov.sa/details?p=24722",
+  "src": [
+   [
+    "اللائحة التنفيذية لجباية الزكاة",
+    "Zakat collection regulation"
+   ],
+   [
+    "نظام ضريبة القيمة المضافة",
+    "VAT Law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "سجلات ضريبة القيمة المضافة 6 سنوات، والدفاتر التجارية 10، ومستندات الزكاة 10 سنوات داخل المملكة. الغرامة حتى 50 ألف ريال عن كل فترة ضريبية.",
+   "VAT records for 6 years, commercial books for 10, and zakat documents for 10 years inside the Kingdom. Fine of up to SAR 50,000 per tax period."
+  ]
+ },
+ {
+  "k": "ropa",
+  "t": [
+   "سجل أنشطة معالجة البيانات الشخصية",
+   "Record of processing activities"
+  ],
+  "u": "https://uqn.gov.sa/details?p=23595",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+    "PDPL executive regulation"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "سجل مكتوب ومحدث، يُحفظ خمس سنوات بعد انتهاء النشاط. يمنع وعد حذف السطر قبل المدة. المادة 33 من اللائحة.",
+   "A written, up-to-date record kept five years after an activity ends. Waad stops a line being deleted before then. Article 33 of the regulation."
+  ]
+ },
+ {
+  "k": "breach",
+  "t": [
+   "بلاغ تسرب البيانات خلال 72 ساعة",
+   "Reporting a data breach within 72 hours"
+  ],
+  "u": "https://uqn.gov.sa/details?p=23595",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+    "PDPL executive regulation"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "تُبلَّغ الجهة المختصة خلال 72 ساعة من العلم إذا كان من شأن الحادثة الإضرار بالبيانات أو بصاحبها، ويُبلَّغ الأشخاص دون تأخير. المادة 24 من اللائحة.",
+   "The authority is told within 72 hours of learning of a breach that may harm the data or its owner, and the people affected without delay. Article 24 of the regulation."
+  ]
+ },
+ {
+  "k": "dsr",
+  "t": [
+   "الرد على طلبات أصحاب البيانات",
+   "Answering data subjects' requests"
+  ],
+  "u": "https://uqn.gov.sa/details?p=23595",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+    "PDPL executive regulation"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "الرد خلال 30 يوما، وتمديد واحد لا يزيد على 30 يوما بإشعار مسبق وسبب. يرفض وعد التمديد فوق الحد. المادة 3 من اللائحة.",
+   "An answer within 30 days, with one extension of up to 30 days by prior notice and a reason. Waad refuses a longer one. Article 3 of the regulation."
+  ]
+ },
+ {
+  "k": "notice",
+  "t": [
+   "إشعار الخصوصية للموظفين والعملاء",
+   "Privacy notice for staff and customers"
+  ],
+  "u": "https://uqn.gov.sa/details?p=23595",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+    "PDPL executive regulation"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يُخبر الشخص عند جمع بياناته: من يجمعها ولماذا وكم تُحفظ وكيف يتواصل. اطبع القوالب وانشرها وسجّل التاريخ.",
+   "A person is told when data is collected: who collects it, why, for how long and how to get in touch. Print the templates, publish them and record the date."
+  ]
+ },
+ {
+  "k": "dpo",
+  "t": [
+   "مسؤول حماية البيانات الشخصية",
+   "Data protection officer"
+  ],
+  "u": "https://uqn.gov.sa/details?p=23595",
+  "src": [
+   [
+    "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+    "PDPL executive regulation"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يلزم جهة عامة تعالج على نطاق واسع، أو من تقوم أنشطته الأساسية على مراقبة منتظمة للأشخاص أو على بيانات حساسة. المادة 32 من اللائحة.",
+   "Required of a public body processing at scale, and of whoever's core activity is regular monitoring of people or sensitive data. Article 32 of the regulation."
+  ]
+ },
+ {
+  "k": "controller",
+  "t": [
+   "السجل الوطني لجهات التحكم",
+   "National register of controllers"
+  ],
+  "u": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/Rulesandguidelinesp2",
+  "src": [
+   [
+    "منصة حوكمة البيانات الوطنية",
+    "National Data Governance Platform"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "يسجل فيه من نشاطه الرئيسي معالجة البيانات الشخصية، أو من يعالج بيانات حساسة. هل يشمل صاحب العمل العادي؟ اسأل المنصة أو محاميك. الشهادة حتى 5 سنوات.",
+   "For whoever's main activity is processing personal data, or who processes sensitive data. Whether it covers an ordinary employer is a question for the platform or your lawyer. The certificate lasts up to 5 years."
+  ]
+ },
+ {
+  "k": "abroad",
+  "t": [
+   "تقييم مخاطر نقل البيانات إلى الخارج",
+   "Risk assessment of transfers abroad"
+  ],
+  "u": "https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/RegulationonPersonalDataTransferOutsidetheKingdom",
+  "src": [
+   [
+    "لائحة نقل البيانات خارج المملكة",
+    "Regulation on transfers outside the Kingdom"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "من يستخدم خدمة مستضافة خارج المملكة يحتاج ضمانات وتقييم مخاطر في الأحوال التي حددتها اللائحة. اطبع نموذج التقييم واحفظه.",
+   "Using a service hosted outside the Kingdom needs safeguards and, in the cases the regulation sets, a risk assessment. Print the form and keep it."
+  ]
+ },
+ {
+  "k": "whistle",
+  "t": [
+   "حماية المبلغ من الانتقام",
+   "Protecting a whistleblower from retaliation"
+  ],
+  "u": "https://uqn.gov.sa/details?p=24614",
+  "src": [
+   [
+    "نص النظام",
+    "The law"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "لا يُجازى المبلغ المحمي ولا يُفصل بسبب بلاغه. حدد الشخص المحمي في البلاغ، فينبه وعد من يدير البلاغات وحده إذا فُتح عليه جزاء أو أُنهيت خدمته. نظام حماية المبلغين والشهود والخبراء والضحايا.",
+   "A protected reporter is not punished or dismissed for reporting. Mark the protected person on the report and Waad alerts only those who handle reports if a penalty or an end of service follows. Law on protecting reporters, witnesses, experts and victims."
+  ]
+ },
+ {
+  "k": "ncnicc",
+  "t": [
+   "ضوابط الأمن السيبراني للقطاع الخاص",
+   "Cybersecurity controls for the private sector"
+  ],
+  "u": "https://nca.gov.sa/ar/regulatory-documents/controls-list/ncnicc/",
+  "src": [
+   [
+    "النص الرسمي للضوابط",
+    "The controls, official text"
+   ]
+  ],
+  "b": false,
+  "x": [
+   "تلزم الجهات التي تعممها عليها الهيئة الوطنية للأمن السيبراني. من 6 إلى 249 موظفا أو بإيراد من 3 إلى 200 مليون ريال: 26 ضابطا. والأكبر: 65 ضابطا.",
+   "Binding on the entities the National Cybersecurity Authority circulates them to. From 6 to 249 staff or revenue of SAR 3 to 200 million: 26 controls. Larger: 65 controls."
+  ]
+ },
+ {
+  "k": "discounts",
+  "t": [
+   "ترخيص التخفيضات",
+   "Discount licence"
+  ],
+  "u": "https://mc.gov.sa/ar/mediacenter/News/Pages/14-09-23-01.aspx",
+  "src": [
+   [
+    "وزارة التجارة: 9 ضوابط للتخفيضات",
+    "Ministry of Commerce: 9 discount rules"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "يصدر الترخيص قبل إعلان التخفيض ويوضع في مكان بارز، وتبين البطاقة السعر قبل التخفيض وبعده.",
+   "The licence is issued before the discount is announced and displayed prominently, and the tag shows the price before and after."
+  ]
+ },
+ {
+  "k": "product",
+  "t": [
+   "الإبلاغ الفوري عن المنتج الخطر",
+   "Reporting a dangerous product at once"
+  ],
+  "u": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/7f147afb-5a81-4744-a4bf-b1cd00b831ea/1",
+  "src": [
+   [
+    "نظام سلامة المنتجات",
+    "Product Safety Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "إذا علم المصنع أو المستورد أو الموزع أن منتجا يمثل خطرا، يبلغ الجهة المختصة فورا ويسحبه. سجّل شهادة المطابقة لكل صنف. الغرامة حتى 10 ملايين ريال.",
+   "A maker, importer or distributor who learns that a product is a danger tells the authority at once and withdraws it. Record the conformity certificate of each item. Fine of up to SAR 10 million."
+  ]
+ },
+ {
+  "k": "trucks",
+  "t": [
+   "بطاقات سيارات نقل البضائع",
+   "Cards of goods vehicles"
+  ],
+  "u": "https://www.tga.gov.sa/Regulations/Regulation/4786",
+  "src": [
+   [
+    "الهيئة العامة للنقل",
+    "Transport General Authority"
+   ],
+   [
+    "نظام النقل البري على الطرق",
+    "Road Transport Law"
+   ]
+  ],
+  "b": true,
+  "x": [
+   "المنشأة التي تنقل بضاعتها بسياراتها تحتاج ترخيصا وبطاقة تشغيل لكل سيارة وبطاقة للسائق. مهلة بنود محددة حتى 27 فبراير 2027.",
+   "A company moving its goods in its own vehicles needs a licence, an operating card per vehicle and a driver card. Some items have until 27 February 2027."
+  ]
+ }
+]

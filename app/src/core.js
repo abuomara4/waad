@@ -784,6 +784,21 @@ function nameControl(e) {
   if (t) e.setAttribute('aria-label', t);
 }
 document.addEventListener('focusin', e => nameControl(e.target));
+/* accessibility of what a screen draws late (WCAG 2.1: 2.1.1, 2.4.2, 2.4.6, 4.1.2): a row or a figure that opens by a click opens by Enter and by the space bar too,
+   every box has its name, every screen its main heading and its own title. One pass after the screen has settled. */
+const clickTag = e => e && e.matches && e.matches('tr.click,[data-row],.click') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(e.tagName);
+function a11yPass() {
+  const page = $('#page'), auth = $('.auth');
+  if (auth && !page) { if (!$('main,[role=main]')) auth.setAttribute('role', 'main'); const h = auth.querySelector('h1') || auth.querySelector('h2,h3'); if (h && h.tagName !== 'H1' && !h.hasAttribute('aria-level')) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '1'); } }
+  [auth, page, $('#dlg')].forEach(r => { if (!r) return; $$('input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])', r).forEach(nameControl);
+    $$('tr.click:not([tabindex]),tr[data-row]:not([tabindex]),.click:not([tabindex])', r).forEach(e => { if (!clickTag(e)) return; e.tabIndex = 0; if (e.tagName !== 'TR' && !e.hasAttribute('role')) e.setAttribute('role', 'button'); }); });
+  if (!page || !S.session) return;
+  let h = page.querySelector('h1'); const on = $('#nav a.on') || $('.ctabs a.on') || $(`#nav a[href="${CSS.escape((location.hash || '#/home').split(/[?]/)[0])}"]`);
+  if (!h && on && page.children.length) { h = document.createElement('h1'); h.className = 'vh'; h.textContent = on.textContent.replace(/\d+$/, '').trim(); page.prepend(h); }
+  const t = h && h.textContent.trim().slice(0, 60); if (t && !ADMIN) { const w = t + ' · ' + (LANG === 'en' ? 'Waad' : 'وعد'); if (document.title !== w) document.title = w; }
+}
+let A11Y_T = 0; new MutationObserver(() => { clearTimeout(A11Y_T); A11Y_T = setTimeout(a11yPass, 300); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.defaultPrevented && clickTag(e.target)) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-skip]'); if (!a) return; e.preventDefault(); const p = document.getElementById(a.dataset.skip); if (p) { p.tabIndex = -1; p.focus(); } });
 // 0369: a delete button inside a window asks on the button itself: the first press turns it into a question for a few seconds
 function sureBtn(b, fn, ask) { if (!b) return; let t = 0; const was = b.innerHTML; b.onclick = async ev => { if (!t) { b.textContent = ask || tr('متأكد؟ اضغط مرة أخرى للحذف'); t = setTimeout(() => { t = 0; if (b.isConnected) b.innerHTML = was; }, 5000); return; } clearTimeout(t); t = 0; b.innerHTML = was; await fn(ev); }; }

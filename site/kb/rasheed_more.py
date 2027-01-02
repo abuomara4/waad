@@ -222,3 +222,6 @@ LEAD[:0] = LEADS
 from kb.rasheed_2027 import ROWS as R27, LEADS as L27   # the screens of 0421 and a buyer's questions
 MORE[:0] = R27
 LEAD[:0] = L27
+from kb.rasheed_duties import ROWS as RD, LEADS as LD   # the legal duties (0428) and the sign-in rules (0426)
+MORE[:0] = RD
+LEAD[:0] = LD

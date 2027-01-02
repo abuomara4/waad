@@ -10120,3 +10120,247 @@ fact:w-abroad	does it work for a branch in egypt
 fact:w-discount	فيه خصم للجمعيات
 fact:w-discount	عندكم كود خصم
 fact:w-discount	any discount for non profits
+fact:duty-saudi_jobs	معقب الشركة يصير مو سعودي
+fact:duty-saudi_jobs	ينفع وافد يشتغل بالاستقبال
+fact:duty-saudi_jobs	سكرتير استقبال مرضى اجنبي
+fact:duty-saudi_jobs	نقدر نوظف حارس امن اجنبي
+fact:duty-saudi_jobs	كاتب شؤون موظفين مقيم
+fact:duty-saudi_jobs	وظائف للسعوديين فقط
+fact:duty-saudi_jobs	محاسب صندوق غير سعودي
+fact:duty-saudi_jobs	which jobs are for saudis only
+fact:duty-wps_file	كم مهلة رفع الرواتب في مدد
+fact:duty-wps_file	نسينا نرفع ملف الاجور الشهر الماضي
+fact:duty-wps_file	موعد رفع مسير الرواتب للوزارة
+fact:duty-wps_file	when is the mudad upload due
+fact:duty-disabled	كم موظف معاق يلزمنا
+fact:duty-disabled	نسبة ذوي الاعاقة بالشركة
+fact:duty-disabled	توظيف اصحاب الهمم الزامي
+fact:duty-disabled	رفضنا مرشح من ذوي الاعاقة
+fact:duty-disabled	quota for disabled staff
+fact:duty-insurance	بطاقة التامين للعامل الجديد خلال كم يوم
+fact:duty-insurance	لازم نأمن على عائلة الموظف
+fact:duty-insurance	موظف وصل من بلده متى نأمن عليه
+fact:duty-insurance	family medical insurance duty
+fact:duty-work_places	نحدث مواقع الفروع في قوى
+fact:duty-work_places	العمال مسجلين على فرع ثاني في قوى
+fact:duty-work_places	ربط العامل بموقع عمله الفعلي
+fact:duty-work_places	update branches on qiwa
+fact:duty-ajeer	نستعير فني من مقاول ثاني
+fact:duty-ajeer	عمالنا يشتغلون عند شركة ثانية
+fact:duty-ajeer	استئجار عامل من منشأة اخرى نظاما
+fact:duty-ajeer	عامل مو على كفالتنا يشتغل عندنا
+fact:duty-ajeer	اعارة عامل
+fact:duty-ajeer	نأجر عمالنا لشركة
+fact:duty-ajeer	borrow a worker from another company
+fact:duty-ajeer	permit for a seconded worker
+fact:duty-job_advert	وش نكتب في اعلان الوظيفة
+fact:duty-job_advert	شروط نشر وظيفة شاغرة
+fact:duty-job_advert	نعزم المرشح للمقابلة قبلها بكم
+fact:duty-job_advert	اسئلة ممنوعة بالمقابلة
+fact:duty-job_advert	لجنة المقابلة كم سعودي
+fact:duty-job_advert	interview notice days
+fact:duty-permit_job	رخصته سائق ويشتغل كهربائي
+fact:duty-permit_job	عامل مهنته غير شغله الفعلي
+fact:duty-permit_job	تغيير مهنة العامل في الرخصة غير شغله
+fact:duty-permit_job	worker doing a job not on his permit
+fact:duty-night	الشفت الليلي له بدل
+fact:duty-night	كم ساعات الليل نظاما
+fact:duty-night	راحة بين الورديات الليلية
+fact:duty-night	موظف كل دوامه ليل من فترة طويلة
+fact:duty-night	night shift allowance
+fact:duty-night	how long can someone work nights
+fact:duty-coop	الجامعة تطلب ندرب طلابها
+fact:duty-coop	كم نسبة التدريب التعاوني
+fact:duty-coop	ملزمين نستقبل متدربين من الكليات
+fact:duty-coop	طلاب التعاوني كم لازم بالسنة
+fact:duty-coop	must we take university trainees
+fact:duty-grads	ندرب خريجين كم العدد الالزامي
+fact:duty-grads	برنامج تدريب الباحثين عن عمل الزامي
+fact:duty-grads	نسبة تدريب الخريجين
+fact:duty-grads	training graduates quota
+fact:duty-workplace	وش الزي المناسب بالدوام نظاما
+fact:duty-workplace	لازم مصلى بالشركة
+fact:duty-workplace	دورات المياه وكراسي للعمال اشتراطات
+fact:duty-workplace	بيئة العمل وش الاشتراطات
+fact:duty-workplace	workplace requirements
+fact:duty-conduct	موظفة اشتكت من مضايقة زميلها
+fact:duty-conduct	شكوى تحرش كيف نتعامل معها
+fact:duty-conduct	لجنة التحقيق في التعديات
+fact:duty-conduct	زميلي يضايقني بالكلام
+fact:duty-conduct	مدير يهين الموظفين وش الاجراء
+fact:duty-conduct	harassment complaint procedure
+fact:duty-self_check	كيف اجهز لزيارة مفتش مكتب العمل
+fact:duty-self_check	ابي افحص مخالفاتنا قبل التفتيش
+fact:duty-self_check	قائمة مخالفات نظام العمل لمنشأتي
+fact:duty-self_check	labor inspection checklist
+fact:duty-safety_staff	متى يلزمني مختص سلامة
+fact:duty-safety_staff	كم مشرف سلامة لمية عامل
+fact:duty-safety_staff	توطين وظائف السلامة
+fact:duty-safety_staff	نوظف مسؤول سلامة الزامي
+fact:duty-safety_staff	do we need a safety officer
+fact:duty-incidents	عامل انكسرت يده كم مهلة البلاغ
+fact:duty-incidents	مدة التبليغ عن اصابة بالموقع
+fact:duty-incidents	حصل حادث وشيك وما احد تضرر
+fact:duty-incidents	التبليغ عن وفاة عامل
+fact:duty-incidents	سقط عامل من السقالة وش نبلغ
+fact:duty-incidents	deadline to report a work injury
+fact:duty-fitness	الفحص المهني الدوري
+fact:duty-fitness	فحص لياقة العمال لازم كل كم
+fact:duty-fitness	عامل رجع من اجازة مرضية طويلة يلزمه فحص
+fact:duty-fitness	كشف طبي قبل المباشرة
+fact:duty-fitness	occupational fitness test
+fact:duty-sun	عمال الطرق بالصيف الظهر
+fact:duty-sun	نوقف الشغل الساعة ١٢ بالصيف
+fact:duty-sun	حر الصيف والعمال برا
+fact:duty-sun	متى يبدا منع العمل وقت الظهيرة
+fact:duty-sun	midday work ban
+fact:duty-hazard_jobs	سواق الكرين ما معه رخصة
+fact:duty-hazard_jobs	بناء سقالات مين يشتغل فيها
+fact:duty-hazard_jobs	عامل لحام وش يلزمه
+fact:duty-hazard_jobs	المهن الخطرة وش شروطها
+fact:duty-hazard_jobs	crane operator licence
+fact:duty-hse_system	متى نسوي تجربة اخلاء
+fact:duty-hse_system	خطة الطوارئ للمصنع
+fact:duty-hse_system	تدريب على الاخلاء كم مرة
+fact:duty-hse_system	سياسة السلامة كل متى تراجع
+fact:duty-hse_system	evacuation drill
+fact:duty-fire	تقرير الدفاع المدني كل كم شهر
+fact:duty-fire	مسؤول الوقاية من الحريق
+fact:duty-fire	سجل السلامة للدفاع المدني
+fact:duty-fire	fire safety report
+fact:duty-cctv	نركب كاميرات بالمعرض وش النظام
+fact:duty-cctv	كم احفظ تسجيلات الكاميرات
+fact:duty-cctv	انشر مقطع من كاميرا المحل
+fact:duty-cctv	لوحة تنبيه كاميرات
+fact:duty-cctv	rules for security cameras
+fact:duty-cr_confirm	ما اكدنا السجل التجاري وش يصير
+fact:duty-cr_confirm	السجل التجاري تعلق
+fact:duty-cr_confirm	السجل ماعاد له تاريخ انتهاء
+fact:duty-cr_confirm	تاكيد بيانات السجل
+fact:duty-cr_confirm	commercial register yearly confirmation
+fact:duty-cr_change	نقلنا مقر الشركة كم معنا نحدث السجل
+fact:duty-cr_change	رفعنا راس المال نحدث السجل التجاري
+fact:duty-cr_change	اضفنا نشاط جديد للسجل
+fact:duty-cr_change	update the register after a change
+fact:duty-deposit	ميزانيتنا جاهزة وين نودعها
+fact:duty-deposit	مهلة ايداع القوائم
+fact:duty-deposit	قوائم السنة الماضية ما اودعناها
+fact:duty-deposit	deadline for financial statements deposit
+fact:duty-half_capital	خسايرنا وصلت نصف راس المال
+fact:duty-half_capital	الشركة خسرانة اكثر من نصف راس مالها
+fact:duty-half_capital	شركة ذات مسؤولية محدودة خسرت راس مالها
+fact:duty-half_capital	losses over half the capital
+fact:duty-assembly	اخر موعد للجمعية العمومية
+fact:duty-assembly	اجتماع الشركاء السنوي متى لازم
+fact:duty-assembly	نرسل القوائم للشركاء قبل الاجتماع بكم
+fact:duty-assembly	annual partners meeting
+fact:duty-ubo	وزارة التجارة تطلب افصاح المستفيد
+fact:duty-ubo	بيانات الملاك الحقيقيين
+fact:duty-ubo	نأكد المستفيد كل سنة
+fact:duty-ubo	disclose beneficial owners
+fact:duty-ejar	عقد المحل يتجدد من نفسه
+fact:duty-ejar	ما ابي اجدد ايجار المكتب
+fact:duty-ejar	متى ارسل اشعار عدم تجديد الايجار
+fact:duty-ejar	نسجل عقد المستودع في ايجار
+fact:duty-ejar	lease renews automatically
+fact:duty-pledge	رهنا معدات المصنع للبنك
+fact:duty-pledge	بضاعتنا مرهونة للممول
+fact:duty-pledge	فك رهن المعدات بعد السداد
+fact:duty-pledge	security over stock
+fact:duty-land	عندنا ارض فاضية داخل المدينة
+fact:duty-land	رسوم مبنى شاغر
+fact:duty-land	ارض غير مطورة كم رسومها
+fact:duty-land	vacant land fee
+fact:duty-merger	بنندمج مع شركة منافسة
+fact:duty-merger	استحوذنا على شركة وش نبلغ
+fact:duty-merger	هيئة المنافسة متى نبلغها
+fact:duty-merger	notify a merger
+fact:duty-own_bank	العملاء يحولون على حساب المالك الشخصي
+fact:duty-own_bank	نستخدم حساب اخو صاحب المنشأة
+fact:duty-own_bank	مبيعات المحل تنزل بحساب شخصي
+fact:duty-own_bank	taking sales into a personal account
+fact:duty-keep	متى اقدر اتلف فواتير قديمة
+fact:duty-keep	كم نحفظ سجلات الضريبة
+fact:duty-keep	مستندات الزكاة كم سنة
+fact:duty-keep	how many years to keep invoices
+fact:duty-ropa	سجل معالجة البيانات وش فيه
+fact:duty-ropa	كم نحفظ سجل انشطة المعالجة
+fact:duty-ropa	record of processing
+fact:duty-breach	انسرق لابتوب فيه ملفات موظفين
+fact:duty-breach	ارسلنا رواتب الموظفين لشخص غلط
+fact:duty-breach	هكر دخل على بيانات العملاء
+fact:duty-breach	طلعت بيانات العملاء برا
+fact:duty-breach	laptop with employee files stolen
+fact:duty-breach	who do we tell about a leak
+fact:duty-dsr	مرشح يبي نمسح بياناته
+fact:duty-dsr	عميل طلب نحذف رقمه وبياناته
+fact:duty-dsr	كم مهلة الرد على طلب بيانات شخصية
+fact:duty-dsr	موظف سابق يبي نسخة من ملفه
+fact:duty-dsr	request to delete personal data
+fact:duty-notice	نبلغ الموظفين وش نجمع من بياناتهم
+fact:duty-notice	نكتب للعملاء ليش ناخذ بياناتهم
+fact:duty-notice	اشعار جمع البيانات
+fact:duty-notice	privacy notice for staff
+fact:duty-dpo	نحتاج نعين شخص لحماية البيانات
+fact:duty-dpo	مين يلزمه مسؤول بيانات
+fact:duty-dpo	do we need a dpo
+fact:duty-controller	نسجل في منصة سدايا
+fact:duty-controller	شهادة السجل الوطني لحماية البيانات
+fact:duty-controller	register as a controller
+fact:duty-abroad	نستخدم برنامج سيرفره برا السعودية
+fact:duty-abroad	بيانات موظفينا محفوظة بامريكا
+fact:duty-abroad	تقييم مخاطر نقل البيانات
+fact:duty-abroad	software hosted outside the kingdom
+fact:duty-whistle	موظف بلغ عن سرقة ونبي نفصله
+fact:duty-whistle	عاقبنا اللي بلغ عن الفساد
+fact:duty-whistle	كيف احمي المبلغ
+fact:duty-whistle	fire someone who reported fraud
+fact:duty-ncnicc	وصلنا تعميم من هيئة الامن السيبراني
+fact:duty-ncnicc	كم ضابط سيبراني على شركة صغيرة
+fact:duty-ncnicc	شركتنا من اي فئة بالامن السيبراني
+fact:duty-ncnicc	cyber controls for private companies
+fact:duty-discounts	عروض اليوم الوطني يبي لها تصريح
+fact:duty-discounts	نسوي تصفية بالمحل وش يلزم
+fact:duty-discounts	اعلان خصم ٥٠ بالمية نظاما
+fact:duty-discounts	السعر قبل وبعد الخصم لازم
+fact:duty-discounts	licence for a sale
+fact:duty-product	اكتشفنا لعبة نبيعها تضر الاطفال
+fact:duty-product	منتج مستورد فيه عيب خطر
+fact:duty-product	نسحب منتج من السوق مين نبلغ
+fact:duty-product	unsafe product we sold
+fact:duty-trucks	شاحنات التوصيل لازم لها بطاقة تشغيل
+fact:duty-trucks	سايق النقل يحتاج بطاقة
+fact:duty-trucks	ننقل بضاعتنا بسياراتنا وش التراخيص
+fact:duty-trucks	operating card for delivery trucks
+fact:duty-exec_contract	عقد موثق في قوى وما صرفوا راتبي
+fact:duty-exec_contract	تنفيذ الاجر بدون دعوى
+fact:duty-exec_contract	وش يعني العقد سند تنفيذي
+fact:duty-exec_contract	enforce a documented contract
+fact:duty-childcare	حضانة للموظفات متى تلزم
+fact:duty-childcare	كم عاملة عشان يلزمنا مكان للاطفال
+fact:duty-all	كم تنبيهات عندي بالالتزامات
+fact:duty-all	تنبهوني بالمواعيد النظامية
+fact:duty-all	وش ناقصني نظاميا
+fact:duty-all	ابي اعرف وضع شركتي مع الانظمة
+fact:duty-all	reminders of legal dates
+fact:duty-forms	وين القى مسودة سياسة السلامة
+fact:duty-forms	ابي نموذج سياسة لباس
+fact:duty-forms	قرار تعيين مسؤول حماية بيانات جاهز
+fact:acct-locked	الحساب يقول مقفل مؤقتا
+fact:acct-locked	كتبت كلمة السر غلط كثير وقفل
+fact:acct-locked	موظف ما يقدر يدخل مقفل حسابه
+fact:acct-locked	my account is locked
+fact:auto-out	النظام يسجل خروج كل نص ساعة
+fact:auto-out	اوقف الخروج التلقائي
+fact:auto-out	كل شوي يرجعني لصفحة الدخول
+fact:auto-out	stop the automatic sign out
+fact:edit-why	ابي اعرف ليش المحاسب غير الفاتورة
+fact:edit-why	الزم الموظفين بسبب التعديل
+fact:edit-why	سجل التغييرات مع السبب
+fact:edit-why	why was this record changed
+fact:founders	من اللي ورا هالنظام
+fact:founders	مين اصحاب وعد
+fact:founders	مين سعود الفوزان
+fact:founders	who founded waad
+law:48	انا متدرب تعاوني وابي اترك التدريب قبل يخلص هل يطالبوني
+law:48	ابي انهي عقد التدريب مع الشركة ما استفدت

@@ -38,7 +38,7 @@ return `<rect x="${(pad + i * gw + 5 + j * bw).toFixed(1)}" y="${y0.toFixed(1)}"
 else marks = keys.map(([k, , c]) => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${ser.map((s, i) => `${(pad + i * gw + gw / 2).toFixed(1)},${Y(s[k]).toFixed(1)}`).join(' ')}"/>`
 + ser.map((s, i) => `<circle cx="${(pad + i * gw + gw / 2).toFixed(1)}" cy="${Y(s[k]).toFixed(1)}" r="2.6" fill="${c}"/>`).join('')).join('');
 const lab = ser.length > 9 ? 2 : 1;
-const hit = ser.map((s, i) => `<rect class="rphit" x="${(pad + i * gw).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${h - 14}" fill="transparent" tabindex="0" role="button" data-w="${s.w}"
+const hit = ser.map((s, i) => `<rect class="rphit" x="${(pad + i * gw).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${h - 14}" fill="transparent" tabindex="0" role="button" aria-label="${esc(s.w)}" data-w="${s.w}"
       data-tip="${esc(rpLabel(s.w, step) + '\n' + keys.map(([k, l]) => tr(l) + ': ' + fmt(s[k]).replace(/[⁦⁩]/g, '')).join('\n') + '\n' + tr('اضغط لفتح هذه الفترة'))}"/>`
 + (i % lab ? '' : `<text x="${(pad + i * gw + gw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${esc(rpLabel(s.w, step))}</text>`)).join('');
 return `<svg viewBox="0 0 ${W} ${h}" class="chart rpch" data-step="${step}" role="img" aria-label="${esc(keys.map(k => tr(k[1])).join(' / '))}" style="width:100%;height:auto;direction:ltr">${grid}${marks}${hit}</svg>

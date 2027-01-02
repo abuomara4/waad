@@ -61,4 +61,5 @@ eq(one('whistle', { fx: {} }).facts.length, 0, 'who does not handle reports is t
 // what the user says wins, and a late date is never hidden by «not applicable» that Waad worked out itself
 eq([st('ajeer', { state: 'na', log: lg('2020-01-01') }), st('keep', {}), st('discounts', { fx: { promos: 1 } }), st('discounts', { fx: { promos: 1 }, log: [{ name: 'أ', ref: '1', on_date: '2027-01-01', due_on: '2027-01-10' }] })], ['na', 'ok', 'late', 'ok'], 'the company\'s own word');
 const a = D.all({ areas: ['fin'], facts: {}, rules: {}, log: [] }, day); eq(a.map(x => x.r.a), ['fin', 'fin'], 'only the parts one may see');
+eq(JSON.parse(fs.readFileSync(path.join(__dirname, '../../site/kb/rasheed_duties.json'), 'utf8')), JSON.parse(JSON.stringify(require('../../site/duty_topics.js'))), 'Rasheed says what the rules say (node site/duty_topics.js)');
 console.log(`duties_test: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
