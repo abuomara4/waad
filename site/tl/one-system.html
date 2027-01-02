@@ -395,7 +395,7 @@ video{-webkit-touch-callout:none}
       <p class="muted" style="margin-bottom:0"><span class="ar">أدخل أنت أسعار أنظمتك الحالية؛ لا نعرض أسعار أنظمة أخرى. سعر وعد من</span><span class="en" lang="tl">Ikaw ang maglalagay ng presyo ng kasalukuyan mong mga sistema; hindi kami nagpapakita ng presyo ng ibang sistema. Ang presyo ng Waad ay mula sa</span> <a href="pricing.html"><span class="ar">صفحة الأسعار</span><span class="en" lang="tl">pahina ng presyo</span></a><span class="ar">، شامل الضريبة.</span><span class="en" lang="tl">, kasama ang VAT.</span></p>
     </div>
 
-    <h2><span class="ar">ما الذي يتغير غير السعر</span><span class="en" lang="tl">Ano ang nagbabago bukod sa presyo</span></h2>
+    <h2 style="margin-top:48px"><span class="ar">ما الذي يتغير غير السعر</span><span class="en" lang="tl">Ano ang nagbabago bukod sa presyo</span></h2>
     <div class="grid3">
       <div class="card"><h3><span class="ar">لا نقل يدوي</span><span class="en" lang="tl">Walang mano-manong paglipat</span></h3><p><span class="ar">مسير الرواتب المعتمد يصبح قيدا في الحسابات، والفاتورة تخرج من المخزون وتُرسل لهيئة الزكاة والضريبة والجمارك، وتكلفة الموظف تُحمّل على مشروعه، دون تصدير واستيراد بين الأنظمة.</span><span class="en" lang="tl">Ang naaprubahang payroll ay nagiging journal entry sa accounts, inilalabas ng invoice ang produkto mula sa stock at ipinapadala ito sa ZATCA, at ikinakarga ang gastos ng empleyado sa proyekto niya, nang walang export at import sa pagitan ng mga sistema.</span></p></div>
       <div class="card"><h3><span class="ar">رقم واحد للحقيقة</span><span class="en" lang="tl">Iisang bersyon ng katotohanan</span></h3><p><span class="ar">الموظف والعميل والصنف مسجل مرة واحدة، فلا تختلف الأرقام بين نظام الموارد البشرية ونظام المحاسبة عند الإقفال.</span><span class="en" lang="tl">Isang beses lang naitatala ang bawat empleyado, customer at item, kaya hindi nagkakaiba ang numero ng HR system at ng accounting sa pagsasara ng buwan.</span></p></div>
@@ -410,8 +410,10 @@ video{-webkit-touch-callout:none}
 </section>
 <style>
 .osg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
-.osg label{display:flex;flex-direction:column;gap:6px}
-.oschk .osh{display:flex;gap:8px;align-items:center;min-height:24px}.oschk input[type=checkbox]{width:auto;margin:0}
+.osg label{display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.osg input[type=number]{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}
+.osg input[type=number]:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.oschk .osh{display:flex;gap:8px;align-items:center;min-height:24px}.oschk input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--blue)}
 .osr{margin:16px 0;padding:14px;border-radius:12px;background:rgba(201,178,123,.12)}
 .osr .big{font-size:22px;font-weight:700}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}

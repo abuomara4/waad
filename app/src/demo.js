@@ -46,6 +46,7 @@ async function demoStart() {
 function demoFilter(rows, q) {
   const val = v => v === 'null' ? null : v === 'true' ? true : v === 'false' ? false : v;
   const test = (r, col, expr) => { const [op, ...rest] = expr.split('.'); const v = rest.join('.'), x = r[col];
+    if (col === 'company_id' && !('company_id' in r)) return true;   // one company is recorded: a row read without its company is still its own
     if (op === 'not') return !test(r, col, v);
     if (op === 'eq') return String(x) === String(val(v)); if (op === 'neq') return String(x) !== String(val(v));
     if (op === 'is') return v === 'null' ? x == null : String(x) === v;
@@ -55,6 +56,10 @@ function demoFilter(rows, q) {
     if (op === 'ilike' || op === 'like') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i'); return re.test(String(x ?? '')); }
     if (op === 'cs') { try { const want = JSON.parse(v.replace(/^\{/, '[').replace(/\}$/, ']')); return Array.isArray(x) && want.every(w => x.includes(w)); } catch (e) { return true; } }
     return true; };
+  // a row recorded by another screen with fewer columns than this one asks for is left out (it would print «undefined»)
+  const sel = (q.split('&').find(x => x.startsWith('select=')) || '').slice(7); const want = sel ? decodeURIComponent(sel).replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, '()').split(',').filter(c => /^\w+$/.test(c)) : [];
+  const known = want.filter(c => rows.some(r => c in r)); rows = rows.filter(r => known.every(c => c in r));
+  if (sel === '*' && !/(^|&)id=eq\./.test(q)) { const top = rows.reduce((m, r) => Math.max(m, Object.keys(r).length), 0); rows = rows.filter(r => Object.keys(r).length >= top * .6); }   // a list of whole rows; one record by its number keeps what is known of it
   let out = rows, order = null, limit = null, offset = 0;
   for (const part of q.split('&').filter(Boolean)) {
     const i = part.indexOf('='), k = decodeURIComponent(part.slice(0, i)), v = decodeURIComponent(part.slice(i + 1));

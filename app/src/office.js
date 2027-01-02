@@ -234,12 +234,18 @@ VIEWS['#/changes'] = async (page, arg, q) => {
     if (CHG_UUID.test(x)) return who[x] ? `<span class="small" data-nt>${esc(who[x])}</span>` : `<span class="muted small">${esc(tr('سجل مرتبط'))}</span>`;
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x)) return `<span class="num small">${esc(saT(x))}</span>`;
     if (CHG_V[x] && (x === 'true' || x === 'false' || /(status|state)$/.test(f || ''))) return `<span class="small">${esc(tr(CHG_V[x]))}</span>`;
+    // a stored list or group of values: the parts people can read, never the raw text of the record
+    if (/^[\[{]/.test(x)) { let j = null; try { j = JSON.parse(x); } catch (e) { if (/^(\{"|\[[{"])/.test(x)) j = { cut: 1 }; }   // the server sends the first part of a long one: not readable, so it is said in words
+      if (j && typeof j === 'object') { const ok = z => z != null && z !== '' && typeof z !== 'object' && !CHG_UUID.test(z), val = z => CHG_V[z] && typeof z === 'boolean' ? tr(CHG_V[z]) : /^\d{4}-\d{2}-\d{2}T/.test(z) ? saT(z) : String(z);
+        const ps = Array.isArray(j) ? j.filter(ok).map(val) : Object.entries(j).filter(([k, z]) => ok(z) && (CHG_F[k] || fieldKnown(k))).map(([k, z]) => (CHG_F[k] ? tr(CHG_F[k]) : fieldTitle(k)) + ': ' + val(z));
+        if (ps.length) return `<span class="small" dir="auto" data-nt>${esc(ps.join(LANG === 'en' ? ', ' : '، ').slice(0, 160))}</span>`;
+        return Object.keys(j).length ? `<span class="muted small">${esc(tr('بيانات مفصلة في السجل'))}</span>` : '<span class="muted">—</span>'; } }
     return `<span class="small" dir="auto" data-nt>${esc(x.slice(0, 120))}</span>`; };
   const entT = r => CHG_E[r.entity] || CHG_E2[r.entity] ? tr(CHG_E[r.entity] || CHG_E2[r.entity]) : tblTitle(r.entity);
   const cols = [{ t: 'الوقت', h: r => `<span class="num small">${esc(saT(r.at))}</span>` },
     { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>${r.via === 'server' ? ` <span class="badge wait small">${esc(tr('مباشر'))}</span>` : ''}` },
     { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> <span${CHG_E[r.entity] || CHG_E2[r.entity] ? '' : ' data-nt'}>${esc(entT(r))}</span> <span class="small" data-nt>${esc(r.label || '')}</span>` },
-    { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="small" data-nt>${esc(fieldTitle(r.field))}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' },
+    { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="small" data-nt>${esc(fieldTitle(r.field))}</span>`) : '' }, { t: 'قبل التغيير', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد التغيير', h: r => r.field ? show(r.new_value, r.field) : '' },
     { t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام، ويرى المدير المالي سجلات المالية وحدها. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>
       <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">

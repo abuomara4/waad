@@ -56,6 +56,8 @@ try:
             lt.evaluate("h => location.hash = h", h); lt.wait_for_timeout(500)
             if lt.locator('#page .err').count() or 'لا تُحفظ التغييرات' in lt.inner_text('#page') or len(lt.inner_text('#page')) < 40: bad.append(h)
         ok(not bad, 'demo: the screens of a day or a month open 40 days from now too · ' + ', '.join(bad)); lctx.close()
+        pg.evaluate("location.hash = '#/changes'"); pg.wait_for_selector('#cht tbody tr', timeout=8000); tx = pg.inner_text('#cht')
+        ok('{"' not in tx and 'حقل آخر' not in tx and pg.evaluate("document.querySelector('#chf input[type=date]').offsetWidth") < 300, 'change log: fields have names, no raw record text, and the filters stay on one line')
         # a record opened from a list (its details come from the recorded rows when that exact call was not recorded)
         pg.evaluate("location.hash = '#/employees'"); pg.wait_for_selector('#page tr[data-row]'); pg.locator('#page tr[data-row]').nth(1).click(); pg.wait_for_timeout(1500)
         ok(pg.locator('#page .err').count() == 0, 'demo: opening an employee from the list shows the record')

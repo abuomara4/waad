@@ -17,6 +17,8 @@ RELEASES = [
    "Rasheed answers about the new screens, who reads your chats, birth and maternity leave in more wordings, and a buyer's questions: moving from another system, certificates, response time and working without the internet"),
   ('برنامج المنشآت المؤسِّسة: ينتهي عند اكتمال 20 منشأة، بلا تاريخ انتهاء',
    'Founding companies programme: it closes when 20 companies have joined, with no end date'),
+  ('سجل تغييرات الحقول: أسماء واضحة بدل الرموز لنحو 300 حقل، وقيم مقروءة، وخانات التصفية مرتبة بجانب العنوان',
+   'Field change history: about 300 more fields have proper names, values are readable, and the filters sit tidily next to the title'),
  ]),
  ('1 يناير 2027', '1 January 2027', [
   ('سندات القبض والصرف: تصفية بالنوع والتاريخ مع المجموع والتصدير والطباعة، وطلب الإجازة وإضافة حدث من التقويم مباشرة',

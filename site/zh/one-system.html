@@ -395,7 +395,7 @@ video{-webkit-touch-callout:none}
       <p class="muted" style="margin-bottom:0"><span class="ar">أدخل أنت أسعار أنظمتك الحالية؛ لا نعرض أسعار أنظمة أخرى. سعر وعد من</span><span class="en" lang="zh">请自行输入您现有系统的价格；我们不展示其他系统的价格。Waad 的价格取自</span> <a href="pricing.html"><span class="ar">صفحة الأسعار</span><span class="en" lang="zh">价格页面</span></a><span class="ar">، شامل الضريبة.</span><span class="en" lang="zh">，含税。</span></p>
     </div>
 
-    <h2><span class="ar">ما الذي يتغير غير السعر</span><span class="en" lang="zh">除了价格，还有哪些改变</span></h2>
+    <h2 style="margin-top:48px"><span class="ar">ما الذي يتغير غير السعر</span><span class="en" lang="zh">除了价格，还有哪些改变</span></h2>
     <div class="grid3">
       <div class="card"><h3><span class="ar">لا نقل يدوي</span><span class="en" lang="zh">无需手动搬运数据</span></h3><p><span class="ar">مسير الرواتب المعتمد يصبح قيدا في الحسابات، والفاتورة تخرج من المخزون وتُرسل لهيئة الزكاة والضريبة والجمارك، وتكلفة الموظف تُحمّل على مشروعه، دون تصدير واستيراد بين الأنظمة.</span><span class="en" lang="zh">已审批的工资单自动生成会计分录，发票自动扣减库存并提交给天课、税务和海关总局（ZATCA），员工成本自动计入所属项目，系统之间无需导出导入。</span></p></div>
       <div class="card"><h3><span class="ar">رقم واحد للحقيقة</span><span class="en" lang="zh">唯一可信的数据</span></h3><p><span class="ar">الموظف والعميل والصنف مسجل مرة واحدة، فلا تختلف الأرقام بين نظام الموارد البشرية ونظام المحاسبة عند الإقفال.</span><span class="en" lang="zh">员工、客户和物品只登记一次，月末结账时人力资源和账务的数字不会对不上。</span></p></div>
@@ -410,8 +410,10 @@ video{-webkit-touch-callout:none}
 </section>
 <style>
 .osg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
-.osg label{display:flex;flex-direction:column;gap:6px}
-.oschk .osh{display:flex;gap:8px;align-items:center;min-height:24px}.oschk input[type=checkbox]{width:auto;margin:0}
+.osg label{display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.osg input[type=number]{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}
+.osg input[type=number]:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.oschk .osh{display:flex;gap:8px;align-items:center;min-height:24px}.oschk input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--blue)}
 .osr{margin:16px 0;padding:14px;border-radius:12px;background:rgba(201,178,123,.12)}
 .osr .big{font-size:22px;font-weight:700}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
