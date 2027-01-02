@@ -1438,6 +1438,8 @@ const MOD_ROUTES = {
   stock: ['invwd', 'bins', 'picking', 'scalecodes', 'stockset', 'quality7', 'workcenters', 'oee', 'subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'sitereqs', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
   finance: ['mybooks', 'dims', 'leases', 'ticketprov', 'storebooks', 'cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'acctfirm', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
   proj: ['rd', 'projects', 'mytime', 'resources', 'resbook', 'pmo', 'projreq', 'mypmo'] };
+// screens that belong to a section for the plan only: who may open them is decided by the screen itself (the employee who verifies a service, a field technician, a visitor-chat agent)
+const PLAN_ONLY = new Set(['consumer', 'fieldjobs', 'kitchen', 'order', 'promos', 'rentals', 'reps', 'restsetup', 'shoporders', 'tables', 'webchat', 'pagreements', 'purchappr', 'servcerts', 'bins', 'oee', 'picking', 'quality7', 'scalecodes', 'stockset', 'workcenters', 'dims', 'leases', 'mybooks', 'ticketprov', 'rd']);
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
 // a manager = the role, or simply having people who report to him (0305)
@@ -2173,6 +2175,7 @@ function deadLinks(root) {
     if (a.classList.contains('btn')) a.remove(); else { a.removeAttribute('href'); a.classList.add('nolink'); } });
 }
 function routeDenied(path) {
+  if (PLAN_ONLY.has(path.split('?')[0].split('/')[1])) return '';
   const key = path.split('/').slice(0, 2).join('/'), md = /^#\/(receipts|deliveries)(\/|$)/.test(path) && can('stock') ? 'stock' : routeModule(path);
   const lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
   // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
