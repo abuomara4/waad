@@ -31581,6 +31581,18 @@ select t.err(format('select public.jd_save(%L, null, %L, false)', :'c421', jsonb
 select t.err(format('select public.jd_post(%L, public.riyadh_today(), ''كهرباء'', ''[{"a":"5400","d":10},{"a":"1120","c":9}]'')', :'j421'), 'متوازن', 'drafts (0421): posting still wants it in balance');
 select public.jd_post(:'j421', public.riyadh_today(), 'كهرباء يناير', '[{"a":"5400","d":10},{"a":"1120","c":10}]') as je421 \gset
 select t.ok((select source = 'manual' from public.journal_entries where id = :'je421') and not exists(select 1 from public.journal_drafts where id = :'j421'), 'drafts (0421): posted from its draft in one step');
+-- a member limited to one branch: his draft is not posted on another
+reset role;
+insert into public.branches(company_id, code, name) values (:'c421', 'A421', 'فرع أ 421') returning id as ba421 \gset
+insert into public.branches(company_id, code, name) values (:'c421', 'B421', 'فرع ب 421') returning id as bb421 \gset
+insert into auth.users(id, email) values (md5('l421')::uuid, 'l421@test');
+insert into public.members(company_id, user_id, role, branches) values (:'c421', md5('l421')::uuid, 'accountant', array[:'ba421']::uuid[]);
+select set_config('request.jwt.claim.sub', md5('l421')::uuid::text, false) \g /dev/null
+set role authenticated;
+select public.jd_save(:'c421', null, jsonb_build_object('date', public.riyadh_today(), 'memo', 'مسودة فرع', 'open', true, 'lines', jsonb_build_array(jsonb_build_object('a', '5400', 'd', 10, 'br', :'ba421'))), false) as jl421 \gset
+select t.err(format('select public.jd_save(%L, null, %L, false)', :'c421', jsonb_build_object('date', public.riyadh_today(), 'memo', 'مسودة فرع', 'open', true, 'lines', jsonb_build_array(jsonb_build_object('a', '5400', 'd', 10, 'br', :'bb421')))), '42501|من فروعك', 'drafts (0421): a limited member writes none on another branch');
+select t.err(format('select public.jd_post(%L, public.riyadh_today(), ''كهرباء الفرع'', %L)', :'jl421', jsonb_build_array(jsonb_build_object('a', '5400', 'd', 10, 'br', :'bb421'), jsonb_build_object('a', '1120', 'c', 10, 'br', :'bb421'))), '42501|فروعك', 'drafts (0421): nor posts one there');
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
 -- vouchers: the way it was paid and its reference
 select public.record_payment_ref(:'c421', jsonb_build_object('direction', 'in', 'party', :'cu421', 'amount', 100, 'account', '1120', 'date', public.riyadh_today(), 'invoice', :'inv421'), 'transfer', ' FT-1 ') as p421 \gset
 select t.ok((select method = 'transfer' and ref_no = 'FT-1' and amount = 100 from public.payments where id = :'p421'), 'vouchers (0421): the method and the reference are kept');

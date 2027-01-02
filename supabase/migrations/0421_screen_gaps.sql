@@ -97,6 +97,7 @@ begin
   if j.id is null then raise exception 'المسودة غير موجودة: ربما رُحّلت أو حُذفت' using errcode = 'P0002'; end if;
   perform public.require_fin(j.company_id, 'jepost');
   if not coalesce(j.created_by = (select auth.uid()), false) or j.status <> 'draft' then raise exception 'تُرحّل مسودتك أنت فقط، وغيرها بالاعتماد' using errcode = '42501'; end if;
+  perform public.branches_scope_need(array(select (zl->>'br')::uuid from jsonb_array_elements(case when jsonb_typeof(p_lines) = 'array' then p_lines else '[]' end) zl where nullif(zl->>'br', '') is not null));   -- his branches may have changed since he wrote it
   v := public.post_manual_journal(j.company_id, p_date, p_memo, p_lines);
   delete from public.journal_drafts where id = j.id;
   return v;
