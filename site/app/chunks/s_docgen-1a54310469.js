@@ -1,4 +1,13 @@
 void 's';
+async function pdfFont() {   
+if (pdfFont.done) return; pdfFont.done = true;
+try {
+const css = await (await fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap', { signal: AbortSignal.timeout(6000) })).text(), out = [];
+await Promise.all([...css.matchAll(/\/\*\s*(arabic|latin)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].map(async ([, , f]) => { const u = /url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/.exec(f); if (!u) return;
+const b = await (await fetch(u[1], { signal: AbortSignal.timeout(6000) })).blob(), d = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); out.push(f.replace(u[1], d)); }));
+PDF_CSS = out.join('\n') + '\n' + pdfCss();
+} catch (e) { pdfFont.done = false; }
+}
 function pdfBreaks(doc, H) {
 const M = 45, top0 = doc.getBoundingClientRect().top, full = H - 2 * M, D = doc.ownerDocument, done = new Set(), yOf = e => e.getBoundingClientRect().top - top0, hOf = e => e.getBoundingClientRect().height;
 const el = [...doc.querySelectorAll('tr,svg,img,h1,h2,h3,p,li,.kpi,.rvc,.rpai,.hb,.note,.row')].filter(e => !(e.closest('tr') && e.tagName !== 'TR') && !(e.tagName !== 'TR' && e.querySelector('table,svg.chart')) && !(e.parentElement.closest('.kpi,.rvc,.rpai,.hb,svg,p,li')));
@@ -38,7 +47,7 @@ if (!doc.classList.contains('dl')) pdfBreaks(doc, h);
 const n = Math.max(1, Math.ceil((doc.getBoundingClientRect().height - 46) / h));   
 if (n > 80) throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه'));
 return { n, html: new XMLSerializer().serializeToString(pa) }; }); };
-let r = await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   
+let r = doc.dataset && doc.dataset.land ? null : await lay(PDF_W, PDF_H); if (!r) { paperReset(doc); r = await lay(PDF_H, PDF_W); }   
 const n = r.n, html = r.html;
 const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${n * H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;
@@ -56,6 +65,7 @@ out.push({ w: c.width, h: c.height, data: Uint8Array.from(atob(b64), ch => ch.ch
 return out;
 }
 async function pdfBlob(nodes, title) {
+if (typeof ADMIN_SITE !== 'undefined') await pdfFont();
 const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
 return PP.pdfFromJpegs(all, title);
 }
