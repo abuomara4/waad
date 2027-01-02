@@ -69,7 +69,7 @@ PAGES = [  # page, output file, title, description
 ]
 # «من وراء وعد» (the owner's draft site/pages/about.html: vision, mission and values word for word, including «أمان البيانات محليا» and the
 # value «السيادة والأمان»), Arabic + English
-ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
+ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختصان في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
 # pages built but kept out of the sitemap, llms.txt and search (noindex) and not linked from other pages: the founding-companies
 # programme waits for a start date (owner 2026-12-22); the customers page waits for the first customer who agrees (owner 2026-12-27)
 HIDDEN = {'founding.html', 'customers.html'}
