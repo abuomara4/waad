@@ -60,13 +60,13 @@ function f3Designer(box) {
 async function f3LockCard(box) {
   const co = S.company || {}, locks = await db.rpc('company_locks', { p_company: S.cid }).catch(() => []);
   box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('قفل الحساب بعد محاولات دخول فاشلة'))}</h3>
-    <p class="muted small" style="margin-top:0">${esc(tr('إذا تكررت كلمة مرور خاطئة على حساب من حسابات الإدارة، توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة، أو يفكه المالك أو مدير النظام. وهو يعمل تلقائيا بعد 10 محاولات لمدة 30 دقيقة، ولك تغييره أو إيقافه.'))}</p>
-    <ul class="muted small" style="margin:0 0 8px;padding-inline-start:18px">${['لا يُقفل حساب المالك ولا حسابات الموظفين العاديين، والقفل يخص هذه المنشأة وحدها.',
+    <p class="muted small" style="margin-top:0">${esc(tr('إذا تكررت كلمة مرور خاطئة على حساب، توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة، أو يفكه المالك أو مدير النظام. وهو يعمل تلقائيا بعد 10 محاولات لمدة 30 دقيقة، ولك تغييره أو إيقافه.'))}</p>
+    <ul class="muted small" style="margin:0 0 8px;padding-inline-start:18px">${['يشمل كل الحسابات: المالك والإدارة والموظفين. والقفل يخص هذه المنشأة وحدها.',
       'من هو داخل النظام الآن يكمل عمله، والدخول من شبكة أخرى لا يتأثر. فلا يستطيع غريب يعرف بريد أحدكم أن يمنعه من الدخول.',
-      'طلبات الإجازة والشراء والحضور لا علاقة لها بهذا القفل.',
+      'جهاز البصمة وكشك الحضور لا علاقة لهما بهذا القفل.',
       'الدخول بالتحقق بخطوتين، أو بحساب جوجل، أو من رابط استعادة كلمة المرور، لا يُقفل.',
       'بعد فك القفل يبقى الحساب بلا قفل 24 ساعة.',
-      'المدير الذي يدخل برقمه الوظيفي: فعّل له التحقق بخطوتين، حتى لا يعطّل دخوله أحد من الشبكة نفسها.'].map(t => `<li>${esc(tr(t))}</li>`).join('')}</ul>
+      'من يدخل برقمه الوظيفي ليس له رابط استعادة: ينتظر المدة، أو يفك قفله المالك أو مدير النظام.'].map(t => `<li>${esc(tr(t))}</li>`).join('')}</ul>
     <div class="fg">${field('القفل بعد', `<select id="lka">${opt('', tr('متوقف'), co.lock_after == null ? '' : String(co.lock_after))}${[...new Set([3, 5, 7, 10, 15, 20].concat(co.lock_after || []))].sort((a, b) => a - b).map(n => opt(String(n), n + ' ' + tr('محاولات فاشلة'), co.lock_after == null ? '' : String(co.lock_after))).join('')}</select>`)}
       ${field('مدة القفل', `<select id="lkm">${[[15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [240, '4 ساعات'], [1440, '24 ساعة']].map(([n, t]) => opt(String(n), tr(t), String(co.lock_minutes || 30))).join('')}</select>`)}
       <div class="wide"><button type="button" class="btn pri sm" id="lks">${esc(tr('حفظ'))}</button></div></div>
@@ -79,8 +79,12 @@ async function f3LockCard(box) {
 { const base = secCard;
   secCard = function (el) { base(el); if (!has('owner', 'admin')) return; const d = document.createElement('div'); d.id = 'f3lk'; el.appendChild(d); f3LockCard(d).catch(e => { d.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }; }
 { const base = secNotifs;
-  secNotifs = async function (add, safe) { await base(add, safe); if (!S.role || S.role === 'employee' || S.role === 'owner') return;
+  secNotifs = async function (add, safe) { await base(add, safe); if (!S.role) return;
     const ls = await safe(db.rpc('lock_state')); const lm = ls && (ls.companies || {})[S.cid]; if (lm) add(tr('حسابك مقفل مؤقتا') + '. ' + tr('الدقائق المتبقية') + ': ' + lm + '. ' + tr('يفكه المالك أو مدير النظام، أو انتظر انتهاء المدة.'), '#/sessions', { hot: 1 }); }; }
+
+{ const base = secNotifs;   // 0426: a claim waiting for its payment (never inside the store apps: no prices there)
+  secNotifs = async function (add, safe) { await base(add, safe); if (!has('owner', 'admin') || IN_APP || DEMO) return;
+    const b = (await safe(db.rpc('my_seat_bills', { p_company: S.cid })) || []).filter(x => x.status === 'issued'); if (b.length) add(tr('مطالبة زيادة الموظفين بانتظار السداد') + ': ' + b.map(x => x.no).join('، '), '#/settings', { hot: 1 }); }; }
 
 /* ---------- webhooks: the delivery log of one endpoint, resend, a test message ---------- */
 const WH_ST = { ok: ['وصلت', 'ok'], retry: ['ستُعاد المحاولة', 'wait'], failed: ['لم يُرسل', 'bad'], queued: ['بالانتظار', ''] };

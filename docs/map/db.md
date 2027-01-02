@@ -222,6 +222,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0420_paper_mails.sql**: platform_paper_mails
 - **0421_screen_gaps.sql**: doc_drafts, platform_payment_files
 - **0424_review45.sql**: platform_sub_notes
+- **0426_signin_reason_seats.sql**: platform_seat_bills
 
 ## Functions
 
@@ -509,7 +510,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0337_hr_free_fixes.sql**: careers_company, careers_page_get, careers_page_set, chat_translate_tier_trg, company_mail_ready, f1_patch, my_team, my_tree_ids, pay_group_assign, pay_group_save, pay_groups_list, pay_runs_status, payroll_line_once, payslip_auto_set, payslip_auto_trg, payslip_mail_done, payslip_mail_due, payslip_mail_queue, payslip_queue_x, recruit_mailbox_ms_can, recruit_mailbox_ms_save, recruit_mailbox_ms_token, recruit_mailbox_set_oauth_clear, recruit_mailboxes_ms_due
 - **0338_grc_legal_admin_fix.sql**: audit_plan_guard, audit_plan_item_lock, audit_plan_revise, f2_patch, gov_link_otp_send, gov_link_otp_state, gov_link_otp_verify, gov_member_act, gov_otp_needed, gov_otp_set, push_test_me, quality_cos, quality_team_cos, quality_team_list, quality_team_set, team_access, wb_exclude, wb_exclude_decide, wb_exclusion_judge, wb_exclusions_keep, wb_exclusions_list, wb_submit_gate
 - **0339_platform_partial_f3.sql**: acct_lock_me, acct_unlock, appr_mail_due, appr_mail_mark, f3_patch, lock_hit, lock_policy_set, lock_until, platform_contract_dpa_set, platform_jobs_set, platform_jobs_state, platform_sla_get, platform_sla_set, print_layout_clean, pw_accept, pw_leaked, pw_weak, status_sla, webhook_test
-- **0340_platform_fixes_f4.sql**: api_key_write_set, can_invite, card_pay_start, card_plans, contract_in_force, idle_policy_set, it_cos, it_endpoint_freshness, it_endpoint_report, it_endpoints_import, it_ep_stale_set, job_work_due, member_access, member_mfa_reset, members_activity, members_mfa, mfa_off_guard, mfa_policy_set, set_member_access, webhook_list, webhook_log, webhook_mark, webhook_max_tries, webhook_redeliver, webhook_retry, webhook_save, webhooks_due, wh_backoff
+- **0340_platform_fixes_f4.sql**: api_key_write_set, can_invite, card_pay_start, card_plans, contract_in_force, it_cos, it_endpoint_freshness, it_endpoint_report, it_endpoints_import, it_ep_stale_set, job_work_due, member_access, member_mfa_reset, members_activity, members_mfa, mfa_off_guard, mfa_policy_set, set_member_access, webhook_list, webhook_log, webhook_mark, webhook_max_tries, webhook_redeliver, webhook_retry, webhook_save, webhooks_due, wh_backoff
 - **0341_sales_supply_fixes.sql**: doc_wh, f5_patch, ic_cn_lines, ic_cn_post, ic_cn_reject, ic_cn_trg, ic_cn_view, item_min_price_guard, item_min_price_set, mo_back_sn, mo_issue_sn, mo_take_sn, my_wh, party_find, pos_shift_open, shop_order, shop_pay_confirm, shop_pay_set, sn_mo_trace, std_var_close, wh_pick
 - **0342_f6_fin_reports_proj.sql**: ask_money_sum, fs_ifrs_elements, fs_xbrl_suggest, rd_cap_assess_approve, rd_cap_assess_save, rd_cap_ok, rd_caps_ias38_guard
 - **0343_ready_ops.sql**: cron_tick, decide_requests_bulk, file_ext_ok, file_mime_ok, file_refusal, file_type_guard, jd_save_bulk, job_beat, kiosk_punch_k, log_edge_error, log_server_error, ops_alert_sent, ops_health, platform_server_errors, srv_err_note, webhook_dead_alerts, wh_dead_note
@@ -587,3 +588,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0423_year_speed.sql**: absence_report, absence_rows, hr4_nit_on
 - **0424_review45.sql**: file_guard
 - **0425_export_alert_speed.sql**: exports_open
+- **0426_signin_reason_seats.sql**: change_reasons, edit_reason_set, idle_policy_set, my_seat_bills, platform_seat_approve, platform_seat_bills, platform_seat_cancel, platform_seat_paid, reason_key, reason_read, seat_amount, seat_bill_put, seat_bill_told, seat_bills_due, seat_bills_refresh, seat_calc, seat_request

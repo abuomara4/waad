@@ -252,7 +252,7 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
   if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   // 0292: a write refused in read-only says why
     if (typeof srvErrLog === 'function') srvErrLog(path, r.status, j && j.code);   // 0343: a fault (not a refusal) is reported: name and code only
     if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
-    throw Object.assign(new ApiError(arMsg(m0), r.status, j && j.code), { rule: (String(m0).match(/violates check constraint "(\w+)"/) || [])[1] }); }
+    throw Object.assign(new ApiError(arMsg(m0), r.status, j && j.code), { rule: (String(m0).match(/violates check constraint "(\w+)"/) || [])[1], hint: j && j.hint }); }
   return j;
 }
 const qs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -335,12 +335,38 @@ async function editClash(t, q, patch) {
   const nm = k => { const i = document.querySelector('#dlg[open] [name="' + k + '"]'), l = i && ((i.id && document.querySelector('#dlg label[for="' + i.id + '"]')) || i.closest('label')), x = l && l.textContent.replace('*', '').trim(), a = (window.WAAD_FN || {})[k]; return x || (a ? tr(a) : k.replace(/_/g, ' ')); }, v = x => x == null || x === '' ? '—' : x === true ? tr('نعم') : x === false ? tr('لا') : typeof x === 'object' ? '…' : String(x).slice(0, 60);
   if (!confirm(tr('غيّر شخص آخر هذا السجل بعد أن فتحته') + ':\n' + c.slice(0, 6).map(k => '• ' + nm(k) + ': ' + v(was[k]) + ' ← ' + v(now[k])).join('\n') + '\n\n' + tr('هل تريد حفظ تعديلك فوق تعديله؟'))) { rowsSeen(t, [Object.assign({ id }, now)]); throw new Error(tr('لم يُحفظ تعديلك. حدّث الصفحة لترى آخر نسخة من السجل')); }
 }
+// 0426: a company may ask for the reason of an edit. The server refuses the edit without one; it is asked for here, sent beside the same
+// edit, and serves the rest of that save (one save may touch several records), never a later one
+const WHY = { t: '', at: 0 };
+const whyHead = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+function whyAsk() {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.id = 'whydlg'; d.setAttribute('aria-labelledby', 'whyh');
+    d.innerHTML = `<form method="dialog" style="padding:20px"><h2 id="whyh" style="margin-top:0">${esc(tr('سبب التعديل'))}</h2><p class="small muted">${esc(tr('منشأتك تطلب سبب التعديل، ويُحفظ في سجل التغييرات.'))}</p>
+      ${field('السبب', '<input name="why" id="whyi" maxlength="300" required autocomplete="off">')}
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri" value="ok">${esc(tr('حفظ التعديل'))}</button><button type="button" class="btn" id="whyx">${esc(tr('إلغاء'))}</button></div></form>`;
+    document.body.appendChild(d); const i = d.querySelector('[name=why]'), end = v => { d.close(); d.remove(); res(v); };
+    d.querySelector('form').onsubmit = ev => { ev.preventDefault(); const v = i.value.trim(); if (v) end(v); else i.focus(); };
+    d.querySelector('#whyx').onclick = () => end(''); d.oncancel = ev => { ev.preventDefault(); end(''); };
+    d.showModal(); i.focus();
+  });
+}
+let whyOpen = null;
+async function whyPatch(path, patch) {
+  const go = w => api(path, { method: 'PATCH', body: patch, headers: Object.assign({ Prefer: 'return=representation' }, w ? { 'x-reason': whyHead(w) } : {}) });
+  const kept = () => WHY.t && Date.now() - WHY.at < 5000 ? WHY.t : '';
+  try { const w = kept(), r = await go(w); if (w) WHY.at = Date.now(); return r; } catch (e) {
+    if (e.hint !== 'edit_reason') throw e;
+    let w = kept(); if (!w) { whyOpen = whyOpen || whyAsk().finally(() => { whyOpen = null; }); w = await whyOpen; }
+    if (!w) throw new Error(tr('لم يُحفظ التعديل: السبب مطلوب'));
+    WHY.t = w; WHY.at = Date.now(); const r = await go(w); WHY.at = Date.now(); return r; }
+}
 const db = {
   get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long).then(r => { rowsSeen(t, r); return r; }); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
       .then(r => own ? capSeen(t, q, r) : r).then(r => { rowsSeen(t, r); if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
-  upd: async (t, q, patch) => { if (S.view) throw viewErr(); await editClash(t, q, patch); const r = await api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }); rowsSeen(t, r); return r; },
+  upd: async (t, q, patch) => { if (S.view) throw viewErr(); await editClash(t, q, patch); const r = await whyPatch('/rest/v1/' + dbT(t) + '?' + qs(q), patch); rowsSeen(t, r); return r; },
   del: (t, q) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
   rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); capRpc(r); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
@@ -1192,7 +1218,7 @@ async function loadContext(pre) {
   S.fp = raw.length > 25 ? raw[25] : ADMIN || DEMO ? null : await db.rpc('fp_mine', { p_company: S.cid }).catch(() => null);   // 0358: what the owner hid from me
   S.lim = !!(raw[26] && raw[26].limited); if (raw[26]) cache.brScope = raw[26];   // 0367: limited to branches: the screens of the whole company leave the menu
   S.renew = rn; S.cf = cf || [];
-  S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
+  S.company = co; S.sub = sub || null; S.group = grp; idleRule(co);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
   S.perms = new Set(); S.deleg = []; S.itTeam = false; S.csTeam = false; S.legalTeam = false; S.govTeam = false; S.myRes = 0;
   (c.perms || []).forEach(p => S.perms.add(p));
@@ -1284,9 +1310,23 @@ function startTab() {
 const IDLE = { last: 0 };
 function idleTouch() { const n = Date.now(); if (n - IDLE.last > 15000) { IDLE.last = n; LS.set('waad.act', n); } }
 ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, idleTouch, { passive: true, capture: true }));
-function idleOver() { const m = +LS.get('waad.idle') || 0, a = +LS.get('waad.act') || 0; return !!(m > 0 && S.session && a && Date.now() - a > m * 60000); }
+// 0426: on by itself for the management accounts (anyone who is more than a plain employee): 30 minutes. That rule spares the screens made to
+// stay open (till, kitchen, customer display), a device without a connection (nobody could sign in again) and one that asks for the
+// fingerprint or the face by itself (bio.js, after 15 minutes). A company's own rule for every user (scope «all») spares nothing
+const IDLE_STAY = /^#\/(pos|posdisplay|kitchen)\b/;
+function idleRule(co) {
+  const m = co && co.idle_minutes || null, mg = !!co && co.idle_scope === 'mgmt'; LS.set('waad.idlem', mg ? 1 : null);
+  LS.set('waad.idle', DEMO || (mg && [...S.roles].every(r => r === 'employee')) ? null : m);
+}
+function idleLeft() {   // milliseconds left, null = no limit here
+  const m = +LS.get('waad.idle') || 0, a = +LS.get('waad.act') || 0; if (!(m > 0 && S.session && a)) return null;
+  if (LS.get('waad.idlem') && (IDLE_STAY.test(location.hash) || navigator.onLine === false || (typeof bioMine === 'function' && bioMine()))) return null;
+  return m * 60000 - (Date.now() - a);
+}
+function idleOver() { const l = idleLeft(); return l != null && l < 0; }
 async function idleOut() { const m = LS.get('waad.idle'); await authApi.signOut(); authView(undefined, tr('خرجت تلقائيا بعد') + ' ' + m + ' ' + tr('دقيقة دون استخدام، كما حددت منشأتك')); }
-setInterval(() => { if (idleOver()) idleOut(); }, 30000);
+addEventListener('hashchange', idleTouch);
+setInterval(() => { const l = idleLeft(); if (l == null) return; if (l < 0) idleOut(); else if (l < 60000) toast(tr('سيخرج النظام خلال دقيقة لعدم الاستخدام. اضغط في أي مكان لتكمل.')); }, 30000);
 /* «تذكر دخولي»: on by default; off = the sign-in ends when the browser closes */
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
@@ -2310,7 +2350,7 @@ async function mfaVerify(factorId, code) {
   const j = await authFetch('factors/' + factorId + '/verify', 'POST', { challenge_id: ch.id, code });
   setSession(Object.assign({ user: S.session.user }, j));
 }
-/* 0359: a management account locked after repeated wrong passwords from this network. The time left counts down and the page opens by itself */
+/* 0359 (0426: any account) locked after repeated wrong passwords from this network. The time left counts down and the page opens by itself */
 function lockedView(lk) {
   const until = Date.now() + Math.max(1, +lk.minutes || 1) * 60000, staff = /@staff\.waad\.app$/i.test(((S.session || {}).user || {}).email || '');
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('حسابك مقفل مؤقتا'))}</h2>

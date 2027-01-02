@@ -4760,6 +4760,7 @@ with sync_playwright() as pw:
     w59 = new_page(b); signup(w59, 'two359@waad.test'); w59.wait_for_selector('#cf'); d59 = w59.evaluate("db.rpc('create_company', { p_name: 'شركته الخاصة 359' })")
     sqlx("insert into public.members(company_id, user_id, role) select '%s', id, 'admin' from auth.users where email = 'two359@waad.test'" % c59)
     sqlx("insert into public.login_events(user_id, ok, method) select id, false, 'password' from auth.users, generate_series(1, 10) where email = 'two359@waad.test'")
+    sqlx("update public.companies set lock_after = null where id = '%s'" % d59)   # 0426: an owner is locked by his own company's rule too; this one switched it off
     w59.evaluate("id => LS.set('waad.cid', id)", d59); w59.reload(); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59, 'lock (0359): his own company opens as usual')
     w59.evaluate("id => LS.set('waad.cid', id)", c59); w59.reload(); w59.wait_for_selector('[data-lkc]'); ok('شركة الحماية 359' in w59.inner_text('.auth') and 'شركته الخاصة 359' in w59.inner_text('[data-lkc]'), 'lock (0359): the locked company is named and the others are offered'); shot59(w59, 'locked_two')
     w59.click('[data-lkc]'); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59 and w59.evaluate("has('owner')") and not w59.errors, 'lock (0359): the other company opens from the locked page'); w59.context.close()
@@ -6965,6 +6966,52 @@ end $$;""")
     ok(not re.search('[\u0621-\u064a]', t95), 'payroll helper (0395): in English no Arabic word is left · ' + ' '.join(re.findall('[\u0621-\u064a]+', t95)[:8])); shot95(o95, 'helper-en')
     ok(not o95.errors, 'helper (0395): no page errors ' + '; '.join(o95.errors)[:300]); o95.context.close()
     # ---------- 0395 END ----------
+    # ---------- 0426 START: automatic sign-out for the managers, the reason of an edit, the claim for more employees (own company) ----------
+    shots26 = os.environ.get('SHOTS26')
+    def shot26(p, n):
+        if shots26: p.wait_for_timeout(350); p.screenshot(path=os.path.join(shots26, n + '.png'), full_page=True)
+    o26 = new_page(b); signup(o26, 'o426@test.sa'); o26.wait_for_selector('#cf', timeout=45000)
+    c26 = o26.evaluate("db.rpc('create_company', { p_name: 'شركة السبب 426' })"); pa26, inc26 = sql("select id || '|' || included_employees from platform_plans where tier = 'asas' and active and not legacy limit 1").split('|')
+    sqlx(f"update company_subscriptions set status='active', plan_id='{pa26}', plan='أساس', max_employees=(select max_employees from platform_plans where id='{pa26}'), sub_ends=current_date + 146, bill_mode='year', billed_employees={inc26}, trial_ends=null where company_id='{c26}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, nationality) values ('{c26}', 'E1', 'سالم السبب', '2024-01-01', 4000, 'SA')"); e26 = sql(f"select id from employees where company_id='{c26}'")
+    o26.reload(); o26.wait_for_selector('#nav', state='attached', timeout=40000); o26.evaluate("waadReady()")
+    # 1. on by itself for a management account; it spares the till, a device without a connection and one opened by fingerprint
+    ok(o26.evaluate("[LS.get('waad.idle'), LS.get('waad.idlem')].join()") == '30,1', 'idle (0426): a manager is signed out after 30 minutes without being asked')
+    LATE = "(() => { const a = LS.get('waad.act'); LS.set('waad.act', Date.now() - 31 * 60000); const r = idleOver(); LS.set('waad.act', a); return r; })()"
+    a26 = o26.evaluate(LATE); o26.evaluate("history.replaceState(null, '', '#/pos')"); b26 = o26.evaluate(LATE); o26.evaluate("history.replaceState(null, '', '#/home')")
+    o26.evaluate("LS.set('waad.bio', { uid: S.session.user.id, id: 'x' })"); d26 = o26.evaluate(LATE); o26.evaluate("LS.set('waad.bio', null)"); o26.context.set_offline(True); f26 = o26.evaluate(LATE); o26.context.set_offline(False)
+    ok([a26, b26, d26, f26] == [True, False, False, False], 'idle (0426): the till, a fingerprint device and a device without a connection are spared ' + str([a26, b26, d26, f26]))
+    ok(o26.evaluate("(() => { const r = S.roles; S.roles = new Set(['employee']); idleRule(S.company); const x = LS.get('waad.idle'); S.roles = r; idleRule(S.company); return x; })()") is None, 'idle (0426): a plain employee is not signed out')
+    go(o26, '#/users'); o26.wait_for_selector('#idles'); o26.locator('#idlec').scroll_into_view_if_needed(); shot26(o26, 'users')
+    o26.select_option('#idles', 'all'); o26.wait_for_timeout(700); ok(sql(f"select idle_minutes || idle_scope from companies where id='{c26}'") == '30all' and o26.evaluate("LS.get('waad.idlem')") is None, 'idle (0426): the owner may widen it to every user')
+    o26.select_option('#idles', 'mgmt'); o26.wait_for_timeout(500)
+    # 2. the reason of an edit: asked once for the whole save, sent, kept and shown; refused without it
+    o26.wait_for_selector('#whym'); o26.select_option('#whym', 'key'); o26.wait_for_timeout(700); ok(sql(f"select edit_reason from companies where id='{c26}'") == 'key', 'reason (0426): the owner asks for it on the important records')
+    JOB = "t => db.upd('employees', { id: 'eq.%s' }, { job_title: t }).then(() => 'ok').catch(e => e.message)" % e26
+    o26.evaluate("t => { window.w26 = null; (%s)(t).then(x => { window.w26 = x; }); }" % JOB, 'محاسب'); o26.wait_for_selector('#whydlg[open]'); shot26(o26, 'reason'); o26.click('#whyx'); o26.wait_for_function('!!window.w26')
+    ok('السبب مطلوب' in o26.evaluate('window.w26') and sql(f"select coalesce(job_title, '-') from employees where id='{e26}'") == '-', 'reason (0426): without a reason nothing is saved, and the screen says why')
+    o26.evaluate("t => { window.w26 = null; (%s)(t).then(() => (%s)('محاسب أول')).then(x => { window.w26 = x; }); }" % (JOB, JOB), 'محاسب'); o26.wait_for_selector('#whydlg[open]'); o26.fill('#whydlg [name=why]', 'ترقية بقرار المدير'); o26.keyboard.press('Enter'); o26.wait_for_function('!!window.w26')
+    ok(o26.evaluate('window.w26') == 'ok' and sql(f"select job_title from employees where id='{e26}'") == 'محاسب أول' and sql(f"select count(*) from audit_log where entity='employees' and entity_id='{e26}' and action='update' and reason='ترقية بقرار المدير'") == '2', 'reason (0426): one save asks once, and every record it touches carries the reason')
+    go(o26, '#/changes'); o26.wait_for_selector('#cht tbody tr'); ok('ترقية بقرار المدير' in o26.inner_text('#cht'), 'reason (0426): shown beside the change in the change log'); shot26(o26, 'changes')
+    # the employee's own form, as a person fills it
+    go(o26, '#/employee/' + e26); o26.wait_for_timeout(900); o26.evaluate("WHY.at = 0")
+    o26.evaluate("sh => db.ins('shifts', { company_id: S.cid, name: 'صباحي 426', start_time: '08:00', end_time: '16:00' })", 0); ok(o26.evaluate("db.upd('shifts', { company_id: 'eq.' + S.cid }, { name: 'صباحي أول' }).then(r => r.length)") == 1 and o26.locator('#whydlg').count() == 0, 'reason (0426): an ordinary record is changed without being asked')
+    sqlx(f"update companies set edit_reason='off' where id='{c26}'")
+    # 3. more employees: the request, the claim, the approval, the payment
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) select '{c26}', 'S' || g, 'زيادة ' || g, current_date, 4000 from generate_series(1, {inc26} + 4) g")
+    o26.evaluate("S.plan.employees = S.plan.included + 5; 0"); go(o26, '#/settings?seats=1'); o26.wait_for_selector('#dlg[open] input[name=add]'); o26.fill('#dlg input[name=add]', '3'); modal_ok(o26)
+    ok(sql(f"select source || more || status from platform_seat_bills where for_company='{c26}'") == 'request8draft' and sql(f"select count(*) from support_tickets where company_id='{c26}' and kind='sales'") == '1', 'seats (0426): the customer asks, and the claim is prepared for the eight above the price')
+    go(o26, '#/home'); go(o26, '#/settings'); o26.wait_for_timeout(900); ok(o26.locator('#seatb').count() == 0, 'seats (0426): the customer sees no claim before Waad approves it')
+    p26 = new_page(b); signup(p26, 'p426@test.sa'); p26.wait_for_timeout(1500); sqlx("update platform_settings set require_admin_mfa=false where true"); sqlx("insert into platform_admins(user_id, username, can_export, is_super) select id, 'team426', true, true from auth.users where email = 'p426@test.sa'")
+    p26.goto(BASE + '/waad-admin.html'); p26.wait_for_selector('#pover [data-sbk]', timeout=30000); t26 = p26.inner_text('#pover'); ok('شركة السبب 426' in t26 and 'بطلب العميل' in t26, 'seats (0426): the seller\'s home page shows the claim ready'); shot26(p26, 'admin')
+    row26 = p26.locator('#pover tr', has_text='شركة السبب 426'); row26.locator('[data-sbk]').click(); p26.wait_for_selector('#dlg[open]'); shot26(p26, 'approve'); p26.click('#mok'); p26.wait_for_selector('#pover [data-sbp]')
+    no26, am26 = sql(f"select no || '|' || amount from platform_seat_bills where for_company='{c26}' and status='issued'").split('|')
+    go(o26, '#/home'); go(o26, '#/settings'); o26.wait_for_selector('#seatb'); t26 = o26.inner_text('#seatb'); ok(no26 in t26 and 'بانتظار السداد' in t26 and '{:,.2f}'.format(float(am26)) in t26, 'seats (0426): approved, it reaches the customer with its number and amount'); o26.locator('#seatb').scroll_into_view_if_needed(); shot26(o26, 'customer')
+    p26.locator('#pover tr', has_text='شركة السبب 426').locator('[data-sbp]').click(); p26.wait_for_selector('#dlg[open] input[name=ref]'); p26.fill('#dlg input[name=ref]', 'TR-426'); modal_ok(p26); p26.wait_for_function("!/شركة السبب 426/.test((document.querySelector('#pover') || {}).innerText || '')", timeout=15000)
+    ok(sql(f"select b.status || '|' || (p.amount = b.amount)::text || '|' || (p.inv_no is not null)::text from platform_seat_bills b join platform_payments p on p.id = b.payment_id where b.for_company='{c26}'") == 'paid|true|true', 'seats (0426): the payment is recorded and has its invoice number')
+    o26.set_viewport_size({'width': 360, 'height': 780}); go(o26, '#/home'); go(o26, '#/settings'); o26.wait_for_selector('#seatb'); ok('مسددة' in o26.inner_text('#seatb') and o26.evaluate("document.documentElement.scrollWidth") <= 361, 'seats (0426): paid, on a 360 px phone'); go(o26, '#/users'); o26.wait_for_selector('#whyc'); ok(o26.evaluate("document.documentElement.scrollWidth") <= 361, 'idle (0426): the security cards fit a 360 px phone'); shot26(o26, 'users-360')
+    ok(not o26.errors and not p26.errors, 'sign-in, reason, seats (0426): no page errors ' + '; '.join(o26.errors + p26.errors)[:300]); o26.context.close(); p26.context.close()
+    # ---------- 0426 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

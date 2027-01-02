@@ -1045,13 +1045,23 @@ VIEWS['#/users'] = async page => {
       try { await db.rpc('mfa_policy_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.mfa_required = c.checked; toast(tr(c.checked ? 'صار التحقق بخطوتين إلزاميا للإدارة' : 'لم يعد إلزاميا')); }
       catch (er) { c.checked = !c.checked; toast(er.message); } };
     // 0210: sign out after idle time, for every user of the company
-    const im = S.company && S.company.idle_minutes || '';
+    const im = S.company && S.company.idle_minutes || '', isc = S.company && S.company.idle_scope || 'all';
     page.insertAdjacentHTML('beforeend', `<div class="card" id="idlec" style="margin-top:18px"><h2>${esc(tr('الخروج التلقائي عند عدم الاستخدام'))}</h2>
-      <p class="small muted">${esc(tr('إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد. يسري على كل مستخدمي المنشأة، ويحمي الأجهزة المشتركة والمتروكة مفتوحة.'))}</p>
-      <select id="idlem" style="width:auto">${[['', 'لا يخرج تلقائيا'], [15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتان'], [240, '4 ساعات']].map(([v, t]) => opt(v, tr(t), im)).join('')}</select></div>`);
-    $('#idlem', page).onchange = async e => { const v = e.target.value ? +e.target.value : null;
-      try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v }); if (S.company) S.company.idle_minutes = v; LS.set('waad.idle', v); toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
-      catch (er) { e.target.value = im; toast(er.message); } };
+      <p class="small muted">${esc(tr('إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد. يبدأ تلقائيا بعد 30 دقيقة لحسابات الإدارة، ولك تغييره أو إيقافه.'))}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><select id="idlem" style="width:auto" aria-label="${esc(tr('المدة'))}">${[['', 'لا يخرج تلقائيا'], [15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتان'], [240, '4 ساعات']].map(([v, t]) => opt(v, tr(t), im)).join('')}</select>
+      <select id="idles" style="width:auto" aria-label="${esc(tr('يشمل'))}">${opt('mgmt', tr('حسابات الإدارة فقط'), isc)}${opt('all', tr('كل مستخدمي المنشأة'), isc)}</select></div>
+      <p class="small muted" style="margin-bottom:0">${esc(tr('«حسابات الإدارة فقط» لا يُخرج شاشة نقطة البيع والمطبخ وشاشة العميل، ولا الجهاز الذي يُفتح بالبصمة أو الوجه، ولا جهازا انقطع عنه الإنترنت.'))}</p></div>`);
+    const idSave = async e => { const v = $('#idlem', page).value ? +$('#idlem', page).value : null, sc = $('#idles', page).value;
+      try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v, p_scope: sc }); if (S.company) { Object.assign(S.company, { idle_minutes: v, idle_scope: sc }); idleRule(S.company); } toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
+      catch (er) { const c = S.company || {}; $('#idlem', page).value = c.idle_minutes || ''; $('#idles', page).value = c.idle_scope || 'all'; toast(er.message); } };
+    $('#idlem', page).onchange = idSave; $('#idles', page).onchange = idSave;
+    // 0426: the reason of an edit, kept in the change log
+    if (admin) { const er0 = S.company && S.company.edit_reason || 'off';
+    page.insertAdjacentHTML('beforeend', `<div class="card" id="whyc" style="margin-top:18px"><h2>${esc(tr('سبب التعديل'))}</h2>
+      <p class="small muted">${esc(tr('عند تعديل سجل محفوظ يكتب الموظف سبب تعديله، ويظهر في سجل تغييرات الحقول بجانب القيمة السابقة والجديدة.'))}</p>
+      <select id="whym" style="width:auto" aria-label="${esc(tr('سبب التعديل'))}">${[['off', 'لا يُطلب'], ['key', 'للسجلات المهمة'], ['all', 'لكل تعديل في السجلات المحفوظة في سجل التغييرات']].map(([v, t]) => opt(v, tr(t), er0)).join('')}</select>
+      <p class="small muted" style="margin-bottom:0">${esc(tr('السجلات المهمة: الموظفون والعقود والبدلات والأصناف وأسعارها والعملاء والموردون والحسابات والأصول والفروع والمستودعات والصلاحيات وبيانات المنشأة. والإلغاء وإعادة الفتح في العمليات الحساسة يُطلب سببهما في كل الأحوال.'))}</p></div>`);
+    $('#whym', page).onchange = async e => { try { await db.rpc('edit_reason_set', { p_company: S.cid, p_mode: e.target.value }); if (S.company) S.company.edit_reason = e.target.value; toast(tr('تم الحفظ')); } catch (x) { e.target.value = (S.company || {}).edit_reason || 'off'; toast(x.message); } }; }
     // 0248: team chat in each reader's language (only the message text goes to Microsoft Translator); the company may turn it off
     if (admin) { const ct = !(S.company && S.company.chat_translate === false);
     page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:18px"><h2>${esc(tr('ترجمة رسائل المحادثة'))}</h2>
@@ -1241,6 +1251,7 @@ VIEWS['#/settings'] = async page => {
     if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && (x.contract || !x.on)) b.hidden = true; }).catch(() => {}); }
   if ($('#seatask', page)) { $('#seatask', page).onclick = seatsOpen; if (/[?&]seats=1/.test(location.hash)) { history.replaceState(null, '', '#/settings'); seatsOpen(); } }
   if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
+  if ($('#winvs', page) && !IN_APP && !DEMO) db.rpc('my_seat_bills', { p_company: S.cid }).then(b => { const el = $('#winvs', page); if (el && b.length) el.insertAdjacentHTML('beforebegin', seatBillsCard(b)); }).catch(() => {});   // 0426
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}"${+x.amount < 0 ? ' data-cr="1"' : ''}>${esc(tr('طباعة'))}</button>` }], inv);
@@ -1498,15 +1509,19 @@ function moveBox(r) {
     ${p.reason ? `<div class="small">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}<div class="muted small">${esc(tr('يُطبَّق على ملف الموظف عند الاعتماد النهائي، ويُسجَّل تغيير الأجر في سجل الرواتب بتاريخ السريان.'))}</div></div>`;
 }
 
+// 0426: the claims for more employees that Waad approved (the company's owner and admins)
+const seatBillsCard = b => `<div class="card" id="seatb"><h2>${esc(tr('مطالبات زيادة الموظفين'))}</h2>${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.on)}</span>` },
+  { t: 'الموظفون', r: 1, h: x => `<span class="num">${+x.employees}</span>` }, { t: 'الفرق شهريا', r: 1, h: x => money(x.month) }, { t: 'المطلوب', r: 1, h: x => x.status === 'applied' ? esc(tr('يضاف إلى الأقساط القادمة')) : `<b>${money(x.amount)}</b>` },
+  { t: 'الحالة', h: x => `<span class="badge ${x.status === 'issued' ? 'wait' : 'ok'}">${esc(tr(x.status === 'issued' ? 'بانتظار السداد' : x.status === 'paid' ? 'مسددة' : 'معتمدة'))}</span>` }], b, { search: false })}
+  <p class="small muted" style="margin-bottom:0">${esc(tr('المبلغ عن الأيام المتبقية من اشتراكك. بعد السداد تصدر الفاتورة برقمها وتظهر في فواتير اشتراك وعد.'))}</p></div>`;
 // more employees than the plan covers: what it costs for the rest of the subscription, and the request to Waad in one step
 function seatsOpen() {
   const p = S.plan, s = S.sub || {}, once = s.bill_mode !== 'instalments', days = s.sub_ends ? Math.round((new Date(s.sub_ends + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : 0;
   const d = modal(tr('زيادة عدد الموظفين'), `<p class="small">${esc(tr('موظفوك الآن'))}: <b class="num">${+p.employees}</b> · ${esc(tr('المشمول في الباقة'))}: <b class="num">${+p.included}</b>${+p.max ? ` · ${esc(tr('الحد الأعلى للموظفين'))}: <b class="num">${+p.max}</b>` : ''}</p>
     ${field('كم موظفا تريد إضافته؟', inp('add', 10, 'type="number" min="1" max="100000" required'))}<div id="seatout" class="card" style="margin:8px 0"></div>
-    <p class="small muted">${esc(tr('تقدير قبل إصدار الفاتورة. يصل طلبك إلى إدارة وعد برقم متابعة.'))}</p>`, { ok: tr('أرسل الطلب'), onOk: async f => {
+    <p class="small muted">${esc(tr('تقدير قبل إصدار المطالبة. يصل طلبك إلى إدارة وعد برقم متابعة، وبعد اعتمادها تظهر المطالبة في الإعدادات.'))}</p>`, { ok: tr('أرسل الطلب'), onOk: async f => {
       const n = Math.floor(+f.add); if (!(n > 0)) throw new Error(tr('اكتب عدد الموظفين')); const c = seatCost(p, n, days, once);
-      await db.rpc('support_open', { p_company: S.cid, p_kind: 'sales', p_subject: ('زيادة عدد الموظفين: ' + n).slice(0, 120), p_route: '#/settings',
-        p_body: ['الموظفون الآن: ' + p.employees, 'الزيادة المطلوبة: ' + n, 'المشمول في الباقة: ' + p.included, c.over ? 'العدد الجديد أعلى من حد الباقة (' + p.max + ')' : 'تكلفة الزيادة شهريا: ' + c.month + ' ريال', c.over || !days ? '' : 'عن الأيام المتبقية (' + days + '): ' + c.left + ' ريال'].filter(Boolean).join('\n') }); toast(tr('وصل طلبك إلى إدارة وعد')); } });
+      await db.rpc('seat_request', { p_company: S.cid, p_add: n, p_body: ['الموظفون الآن: ' + p.employees, 'الزيادة المطلوبة: ' + n, 'المشمول في الباقة: ' + p.included, c.over ? 'العدد الجديد أعلى من حد الباقة (' + p.max + ')' : 'تكلفة الزيادة شهريا: ' + c.month + ' ريال', c.over || !days ? '' : 'عن الأيام المتبقية (' + days + '): ' + c.left + ' ريال'].filter(Boolean).join('\n') }); toast(tr('وصل طلبك إلى إدارة وعد')); } });
   const draw = () => { const n = Math.floor(+$('#mform', d).elements.add.value) || 0, c = seatCost(p, Math.max(0, n), days, once);
     $('#seatout', d).innerHTML = c.over ? `<p class="bad">${esc(tr('العدد الجديد أعلى من حد باقتك، والأنسب الترقية إلى باقة أكبر.'))}</p>` : !c.more ? `<p>${esc(tr('العدد الجديد ضمن المشمول في باقتك: لا تكلفة إضافية.'))}</p>`
       : `<p>${esc(tr('فوق المشمول'))}: <b class="num">${c.more}</b> × ${money(p.extra)} = <b>${money(c.month)}</b> ${esc(tr('شهريا'))}</p>${days > 0 ? `<p>${esc(tr('عن الأيام المتبقية من اشتراكك'))} (<span class="num">${days}</span>): <b>${money(c.left)}</b></p>` : ''}`; };

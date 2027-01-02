@@ -35,11 +35,12 @@ def psql(sql):
     if p.returncode != 0:
         m = re.search(r'ERROR:\s+([0-9A-Z]{5}):\s+(.*)', p.stderr)
         code, msg = (m.group(1), m.group(2)) if m else ('XX000', p.stderr.strip())
-        raise PgError(code, msg)
+        ht = re.search(r'^HINT:\s+(.*)', p.stderr, re.M)
+        raise PgError(code, msg, ht and ht.group(1))
     return out[0] if out else None
 
 class PgError(Exception):
-    def __init__(self, code, msg): self.code, self.msg = code, msg
+    def __init__(self, code, msg, hint=None): self.code, self.msg, self.hint = code, msg, hint
 
 def lit(v):
     if v is None: return 'NULL'
@@ -146,7 +147,7 @@ class H(BaseHTTPRequestHandler):
         except PgError as e:
             st = 401 if e.code == '42501' and not claims_from(self.headers) else (403 if e.code == '42501' else 400)
             if e.code == '23505': st = 409
-            self.send(st, {'code': e.code, 'message': e.msg, 'details': None, 'hint': None})
+            self.send(st, {'code': e.code, 'message': e.msg, 'details': None, 'hint': e.hint})
 
     # the «stores» Edge Function (0361) itself, run by the browser tests with deno on the port 70 above this one; not running = not available
     def stores_fn(self, method):
@@ -337,8 +338,10 @@ class H(BaseHTTPRequestHandler):
             keys = list(body.keys())
             if not all(IDENT.match(k) for k in keys): raise PgError('PGRST100', 'bad column')
             sets = ', '.join(f'{k} = (select {k} from json_populate_record(null::public.{table}, {lit(json.dumps(body))}))' for k in keys)
+            # as PostgREST tells the database: the method and the headers (0426 reads the reason of an edit from them)
+            hd = json.dumps({'x-reason': self.headers['x-reason']} if self.headers.get('x-reason') else {})
             q = f"with r as (update public.{table} set {sets}{w} returning *) select '@@' || coalesce(json_agg(r), '[]')::text from r"
-            return self.send(200, psql(wrap(claims, q, True)))
+            return self.send(200, psql(wrap(claims, f"select set_config('request.method', 'PATCH', true), set_config('request.headers', {lit(hd)}, true) is null;\n" + q, True)))
         if method == 'DELETE':
             q = f"with r as (delete from public.{table}{w} returning *) select '@@' || coalesce(json_agg(r), '[]')::text from r"
             return self.send(200, psql(wrap(claims, q, True)))

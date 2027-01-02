@@ -20547,13 +20547,12 @@ select t.err($$select public.lock_policy_set('$$ || :'c39' || $$', 2, 15)$$, 'م
 select public.lock_policy_set(:'c39', 3, 15);
 reset role;
 insert into public.login_events(user_id, ok, method) select :'h39', false, 'password' from generate_series(1, 3);
-insert into public.login_events(user_id, ok, method) select :'o39', false, 'password' from generate_series(1, 3);
 select t.ok(public.lock_hit(3, 3) and not public.lock_hit(2, 3) and not public.lock_hit(10, null), 'lock (0339): the rule');
 select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
 select t.ok(not public.is_member(:'c39') and (public.lock_state()->>'locked')::boolean and (select count(*) = 0 from public.employees where company_id = :'c39'),
   'lock (0339): three failures lock the HR account: no company data while locked');
 select set_config('request.jwt.claim.sub', :'o39', false);
-select t.ok(public.aal_ok() and (select count(*) = 1 from public.employees where company_id = :'c39'), 'lock (0339): the owner is never locked');
+select t.ok(public.aal_ok() and (select count(*) = 1 from public.employees where company_id = :'c39'), 'lock (0339): another person''s failures never touch the owner');
 select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_locks(:'c39')) x where x->>'user_id' = :'h39'), 'lock (0339): the owner sees who is locked');
 select set_config('request.jwt.claim.sub', :'x39', false);
 select t.err($$select public.acct_unlock('$$ || :'c39' || $$', '$$ || :'h39' || $$')$$, '42501|للمالك', 'lock (0339): an outsider unlocks nobody');
@@ -22887,10 +22886,21 @@ select t.ok(public.is_member(:'c59'), 'lock (0359): the link sent to his own e-m
 select set_config('request.jwt.claims', '{"aal":"aal2","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"password","timestamp":1},{"method":"totp","timestamp":2}]}', false);
 select t.ok(public.is_member(:'c59'), 'lock (0359): two-step verification is never locked');
 select set_config('request.jwt.claims', '', false);
--- the owner and the plain employee: never locked, even from the network of the failures; everyday requests go through
+-- 0426: the owner and the plain employee are locked too from the network of the failures, and only there
 select set_config('request.jwt.claim.sub', :'o59', false);
-select t.ok(public.is_member(:'c59') and public.has_role(:'c59', array['owner']), 'lock (0359): the owner is never locked');
-select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_locks(:'c59')) x where x->>'user_id' = :'h59'), 'lock (0359): the owner sees who is locked');
+select t.ok(not public.is_member(:'c59') and (public.lock_state()->>'locked')::boolean, 'lock (0426): the owner''s account is locked from the network of the failures');
+select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a9","amr":[{"method":"otp","timestamp":1}]}', false);
+select t.ok(public.has_role(:'c59', array['owner']), 'lock (0426): the link sent to the owner''s own e-mail opens it at once');
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'e59', false);
+select t.ok(not public.is_member(:'c59') and (select count(*) = 0 from public.employees where company_id = :'c59') and public.my_employee(:'c59') is null, 'lock (0426): a plain employee''s account is locked too');
+select t.err($$select public.clock('$$ || :'c59' || $$')$$, '.', 'lock (0426): and clocks nothing in from there');
+-- from their own network nobody is kept out; everyday requests go through
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', false);
+select set_config('request.jwt.claim.sub', :'o59', false);
+select t.ok(public.is_member(:'c59') and public.has_role(:'c59', array['owner']), 'lock (0359): a stranger does not keep the owner out');
+select t.ok((select count(*) = 3 and count(*) filter (where x->>'user_id' = :'h59') = 1 from jsonb_array_elements(public.company_locks(:'c59')) x), 'lock (0359): the owner sees who is locked');
+reset role; delete from public.login_events where user_id = :'o59' and not ok; set role authenticated;   -- what follows is about the manager
 select set_config('request.jwt.claim.sub', :'e59', false);
 select public.submit_request(:'c59', 'leave', 'annual', public.riyadh_today() + 20, public.riyadh_today() + 21, null, '{}', 'إجازة');
 select public.submit_request(:'c59', 'purchase', null, null, null, null, '{"lines":[{"desc":"كرسي","qty":1,"price":100}]}', 'للمكتب');
@@ -24387,7 +24397,8 @@ select set_config('request.jwt.claim.sub', :'b64', false);
 select t.ok(t.reach(:'c64') like '%gov_meetings%' and t.reach(:'c64') like '%gov_disclosures%' and t.reach(:'c64') like '%board_packs_fp%' and (select count(*) = 1 from public.company_groups where id = :'gr64'), 'personal rows (0364): so does a board member with no other role, and a group''s owner', t.reach(:'c64'));
 reset role; update public.companies set hr_manager = :'h64' where id = :'c64'; select set_config('request.jwt.claim.sub', :'h64', false);
 select t.ok((select public.can_act_self(r, 'h') and public.can_act(r, 'h') from public.requests r where r.id = :'rm64'), 'personal rows (0364): the HR manager named in the settings decides his step');
--- locked in this company
+-- locked in this company (0426: his own company's rule would lock its owner too: it is switched off there)
+update public.companies set lock_after = null where id = :'cx64';
 reset role; select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.64"}', false); set role anon; select public.login_fail_note('h364@test') from generate_series(1, 12); reset role;
 select set_config('request.jwt.claim.sub', :'h64', false); set role authenticated;
 select t.ok(not public.is_member(:'c64') and t.reach(:'c64') = '', 'personal rows (0364): a locked manager reads no row of that company', t.reach(:'c64'));
@@ -31750,6 +31761,140 @@ select t.ok(not has_table_privilege('authenticated', 'public.platform_sub_notes'
 -- 0425: the export lines are found first; the branch and the proof are asked of those invoices only
 select t.ok((select position('materialized' in d) between 1 and position('export_proof_ok' in d) from (select pg_get_functiondef('public.exports_open(uuid)'::regprocedure) d) z), 'tax alerts (0425): the branch is asked of the export invoices only');
 -- ===== 0422 / 0423 END =====
+
+-- ===== 0426 START: sign-in, the reason of an edit, the claim for more employees =====
+reset role; select set_config('request.jwt.claims', '', false); select set_config('request.headers', '', false); select set_config('request.method', '', false);
+select '00000000-0000-0000-0000-00000004260a' as o426, '00000000-0000-0000-0000-00000004260b' as h426, '00000000-0000-0000-0000-00000004260c' as x426, '00000000-0000-0000-0000-00000004260d' as e426 \gset
+insert into auth.users(id, email) values (:'o426', 'o426@test'), (:'h426', 'h426@test'), (:'x426', 'x426@test'), (:'e426', 'e426@test');
+select set_config('request.jwt.claim.sub', :'o426', false); set role authenticated;
+select public.create_company('منشأة السبب') as c426 \gset
+select set_config('request.jwt.claim.sub', :'x426', false);
+select public.create_company('منشأة غريبة 426') as cx426 \gset
+reset role;
+select t.ok((select idle_minutes = 30 and idle_scope = 'mgmt' and edit_reason = 'off' from public.companies where id = :'c426'), 'idle (0426): a new company signs its managers out after 30 minutes, and asks for no reason');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c426', '1', 'سالم السبب', true, 'm', 'بائع', '2024-01-01', 4000) returning id as em426 \gset
+insert into public.members(company_id, user_id, role) values (:'c426', :'h426', 'hr');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c426', :'e426', 'employee', :'em426');
+insert into public.shifts(company_id, name, start_time, end_time) values (:'c426', 'صباحي', '08:00', '16:00') returning id as sh426 \gset
+select set_config('request.jwt.claim.sub', :'o426', false); set role authenticated;
+select public.idle_policy_set(:'c426', 60);
+select t.ok((select idle_minutes = 60 and idle_scope = 'all' from public.companies where id = :'c426'), 'idle (0426): the earlier call still covers every user');
+select public.idle_policy_set(:'c426', 15, 'mgmt');
+select t.ok((select idle_minutes = 15 and idle_scope = 'mgmt' from public.companies where id = :'c426'), 'idle (0426): the owner picks the managers only');
+select t.err($$select public.idle_policy_set('$$ || :'c426' || $$', 15, 'x')$$, 'يشمله', 'idle (0426): nothing else is accepted');
+select t.err($$select public.edit_reason_set('$$ || :'c426' || $$', 'x')$$, 'متى', 'reason (0426): nothing else is accepted');
+select public.edit_reason_set(:'c426', 'key');
+select set_config('request.jwt.claim.sub', :'h426', false);
+select t.err($$select public.idle_policy_set('$$ || :'c426' || $$', null, 'all')$$, '42501|للمالك', 'idle (0426): HR does not switch it off');
+select t.err($$select public.edit_reason_set('$$ || :'c426' || $$', 'off')$$, '42501|للمالك', 'reason (0426): HR does not switch it off');
+-- the edit itself, as PostgREST tells it: the method and the headers
+select set_config('request.method', 'PATCH', false); select set_config('request.headers', '{}', false);
+select t.err($$update public.employees set job_title = 'محاسب' where id = '$$ || :'em426' || $$'$$, 'اكتب سبب التعديل', 'reason (0426): an important record is not changed without one');
+select set_config('request.headers', '{"x-reason":"%%%"}', false);
+select t.err($$update public.employees set job_title = 'محاسب' where id = '$$ || :'em426' || $$'$$, 'اكتب سبب التعديل', 'reason (0426): something unreadable is no reason');
+select set_config('request.headers', json_build_object('x-reason', replace(encode(convert_to('   ', 'UTF8'), 'base64'), E'\n', ''))::text, false);
+select t.err($$update public.employees set job_title = 'محاسب' where id = '$$ || :'em426' || $$'$$, 'اكتب سبب التعديل', 'reason (0426): nor are blanks');
+select set_config('request.headers', json_build_object('x-reason', replace(encode(convert_to('ترقية بقرار المدير', 'UTF8'), 'base64'), E'\n', ''))::text, false);
+update public.employees set job_title = 'محاسب' where id = :'em426';
+select set_config('request.headers', '{}', false);
+update public.shifts set name = 'صباحي أول' where id = :'sh426';
+reset role;
+select t.ok((select reason = 'ترقية بقرار المدير' and data->'new'->>'job_title' = 'محاسب' from public.audit_log where entity = 'employees' and entity_id = :'em426' and action = 'update' order by id desc limit 1)
+  and (select reason is null from public.audit_log where entity = 'shifts' and entity_id = :'sh426' and action = 'update' order by id desc limit 1), 'reason (0426): kept beside the edit; an ordinary record is changed without one');
+select id as al426 from public.audit_log where entity = 'employees' and entity_id = :'em426' and action = 'update' order by id desc limit 1 \gset
+select set_config('request.method', 'POST', false); select set_config('request.jwt.claim.sub', :'o426', false); set role authenticated; select public.edit_reason_set(:'c426', 'all'); select set_config('request.method', 'PATCH', false);
+select set_config('request.jwt.claim.sub', :'h426', false);
+select t.err($$update public.shifts set name = 'مسائي' where id = '$$ || :'sh426' || $$'$$, 'اكتب سبب التعديل', 'reason (0426): «every edit» asks for the ordinary record too');
+update public.shifts set name = name where id = :'sh426';   -- nothing changed: nothing asked
+select set_config('request.method', 'POST', false);
+update public.shifts set name = 'مسائي' where id = :'sh426';
+select t.ok((select name = 'مسائي' from public.shifts where id = :'sh426'), 'reason (0426): a step that runs through a function is not stopped');
+select set_config('request.jwt.claim.sub', :'o426', false);
+select t.ok((select reason = 'ترقية بقرار المدير' from public.change_reasons(:'c426', array[:al426]::bigint[])), 'reason (0426): the owner reads it in the change log');
+select set_config('request.jwt.claim.sub', :'x426', false);
+select t.err($$select * from public.change_reasons('$$ || :'c426' || $$', array[$$ || :'al426' || $$]::bigint[])$$, '42501|غير مصرح|ليست', 'reason (0426): another company does not read it');
+select t.ok((select count(*) = 0 from public.change_reasons(:'cx426', array[:al426]::bigint[])), 'reason (0426): nor through its own number');
+reset role; select set_config('request.method', '', false); select set_config('request.headers', '', false);
+-- the lock covers a person in every role; the e-mail link opens it
+insert into public.login_events(user_id, ok, method) select u, false, 'password' from unnest(array[:'o426', :'e426']::uuid[]) u, generate_series(1, 10);
+select set_config('request.jwt.claim.sub', :'e426', false); set role authenticated;
+select t.ok(not public.is_member(:'c426') and public.my_employee(:'c426') is null and (public.lock_state()->>'locked')::boolean, 'lock (0426): ten wrong passwords lock an employee');
+select set_config('request.jwt.claim.sub', :'o426', false);
+select t.ok(not public.is_member(:'c426'), 'lock (0426): and an owner');
+select set_config('request.jwt.claims', '{"aal":"aal1","amr":[{"method":"recovery","timestamp":1}]}', false);
+select t.ok(public.is_member(:'c426') and (select count(*) = 2 from jsonb_array_elements(public.company_locks(:'c426'))), 'lock (0426): the link sent to his e-mail opens it, and he sees both');
+select public.acct_unlock(:'c426', :'e426');
+select set_config('request.jwt.claims', '', false); select set_config('request.jwt.claim.sub', :'e426', false);
+select t.ok(public.is_member(:'c426'), 'lock (0426): unlocked by the owner');
+reset role; delete from public.login_events where user_id in (:'o426', :'e426');
+
+-- more employees than the price was set for
+select id as pa426, included_employees as inc426, (public.plan_month(p)).extra_price as ex426, max_employees as mx426 from public.platform_plans p where tier = 'asas' and active and not legacy limit 1 \gset
+select t.eq(public.seat_amount(75, 365), 750, 'seats (0426): a whole year is ten months');
+select t.eq(public.seat_amount(75, 146), 300, 'seats (0426): 146 days of it');
+select t.eq(public.seat_amount(75, 400), 750, 'seats (0426): never more than a year');
+select t.eq(public.seat_amount(75, -3), 0, 'seats (0426): nothing after the end');
+update public.company_subscriptions set status = 'active', plan_id = :'pa426', plan = 'أساس', max_employees = :mx426, sub_ends = public.riyadh_today() + 146, bill_mode = 'year', billed_employees = :inc426, contract_start = null, trial_ends = null where company_id = :'c426';
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) select :'c426', 'S' || g, 'زيادة ' || g, current_date, 4000 from generate_series(1, :inc426 + 4) g;
+select set_config('request.jwt.claim.sub', :'o426', false); set role authenticated;
+select t.ok(public.my_seat_bills(:'c426') = '[]', 'seats (0426): nothing yet');
+select t.err($$select public.platform_seat_bills()$$, '42501|غير مصرح|ليست', 'seats (0426): a customer does not open the seller''s list');
+select t.err($$select public.seat_bills_due()$$, 'permission denied', 'seats (0426): nor runs the job');
+reset role;
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.seat_bills_due()) x where x->>'name' = 'منشأة السبب' and (x->>'more')::int = 5), 'seats (0426): five employees above the price: the claim is prepared by itself');
+select id as sb426 from public.platform_seat_bills where for_company = :'c426' \gset
+select public.seat_bill_told(:'sb426');
+select t.ok((select count(*) = 0 from jsonb_array_elements(public.seat_bills_due()) x where x->>'name' = 'منشأة السبب') and (select count(*) = 1 from public.platform_seat_bills where for_company = :'c426'), 'seats (0426): the team is told once, and there is one claim');
+select t.ok((select status = 'draft' and no is null and month = 5 * :ex426 and days_left = 146 and amount = public.seat_amount(5 * :ex426, 146) from public.platform_seat_bills where id = :'sb426'), 'seats (0426): the amount is for the days left');
+set role authenticated;
+select t.ok(public.my_seat_bills(:'c426') = '[]', 'seats (0426): the customer sees nothing before it is approved');
+select public.seat_request(:'c426', 3, 'نحتاج ثلاثة');
+select t.err($$select public.seat_request('$$ || :'cx426' || $$', 3, 'نحتاج')$$, '42501|لمالك', 'seats (0426): nobody asks for another company');
+select set_config('request.jwt.claim.sub', :'h426', false);
+select t.err($$select public.seat_request('$$ || :'c426' || $$', 3, 'نحتاج')$$, '42501|لمالك', 'seats (0426): HR does not ask');
+select t.err($$select public.my_seat_bills('$$ || :'c426' || $$')$$, '42501|لمالك', 'seats (0426): nor sees the claims');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.ok((select (x->>'more')::int = 8 and x->>'source' = 'request' from jsonb_array_elements(public.platform_seat_bills()) x where x->>'company_id' = :'c426'), 'seats (0426): the customer''s request joins the same claim');
+select public.platform_seat_approve(:'sb426')->>'no' as no426 \gset
+select t.err($$select public.platform_seat_approve('$$ || :'sb426' || $$')$$, 'من قبل', 'seats (0426): approved once');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.platform_seat_bills()) x where x->>'company_id' = :'c426' and x->>'status' = 'issued'), 'seats (0426): approved: waiting for payment, and no second claim is prepared');
+reset role;
+select t.ok((select billed_employees = :inc426 + 8 from public.company_subscriptions where company_id = :'c426') and :'no426' ~ '^SB-\d{4}-\d{4}$', 'seats (0426): the price now covers the new number');
+select set_config('request.jwt.claim.sub', :'o426', false); set role authenticated;
+select t.ok((select x->>'no' = :'no426' and (x->>'amount')::numeric = round(8 * :ex426 * 10 * 146 / 365, 2) from jsonb_array_elements(public.my_seat_bills(:'c426')) x), 'seats (0426): the customer sees the approved claim');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select public.platform_seat_paid(:'sb426', public.riyadh_today(), 'transfer', 'TR-426');
+select t.err($$select public.platform_seat_paid('$$ || :'sb426' || $$', null, 'transfer', 'TR-427')$$, 'من قبل', 'seats (0426): paid once');
+reset role;
+select t.ok((select b.status = 'paid' and p.amount = b.amount and p.inv_no is not null and p.days is null from public.platform_seat_bills b join public.platform_payments p on p.id = b.payment_id where b.id = :'sb426')
+  and (select sub_ends = public.riyadh_today() + 146 from public.company_subscriptions where company_id = :'c426'), 'seats (0426): the payment has its invoice number and adds no days');
+-- a claim set aside is not prepared again until the company grows further
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) select :'c426', 'T' || g, 'زيادة ثانية ' || g, current_date, 4000 from generate_series(1, 5) g;
+select public.seat_bills_refresh(); select id as sc426 from public.platform_seat_bills where for_company = :'c426' and status = 'draft' \gset
+set role authenticated;
+select t.err($$select public.platform_seat_cancel('$$ || :'sc426' || $$', ' ')$$, 'سبب', 'seats (0426): cancelling needs a reason');
+select public.platform_seat_cancel(:'sc426', 'اتفاق مع العميل');
+reset role; select public.seat_bills_refresh();
+select t.ok((select count(*) = 0 from public.platform_seat_bills where for_company = :'c426' and status = 'draft'), 'seats (0426): set aside, it does not come back');
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c426', 'T9', 'زيادة أخيرة', current_date, 4000); select public.seat_bills_refresh();
+select id as sd426 from public.platform_seat_bills where for_company = :'c426' and status = 'draft' \gset
+-- paid monthly: the coming instalments rise, the paid and past ones stay
+update public.company_subscriptions set bill_mode = 'instalments', contract_start = public.riyadh_today() - 40, contract_end = public.riyadh_today() + 325, monthly_amount = 699 where company_id = :'c426';
+insert into public.sub_instalments(company_id, contract_start, n, due_on, amount, paid_on) select :'c426', public.riyadh_today() - 40, g, public.riyadh_today() - 40 + (g - 1) * 30, 699, case when g = 1 then public.riyadh_today() - 40 end from generate_series(1, 4) g;
+select more as mo426 from public.platform_seat_bills where id = :'sd426' \gset
+set role authenticated;
+select t.ok((public.platform_seat_approve(:'sd426')->>'lines')::int = 2, 'seats (0426): a contract paid monthly: two coming instalments change');
+reset role;
+select t.ok((select string_agg((amount = 699 + case when n > 2 then :mo426 * :ex426 else 0 end)::text, ',') = 'true,true,true,true' from public.sub_instalments where company_id = :'c426')
+  and (select monthly_amount = 699 + :mo426 * :ex426 from public.company_subscriptions where company_id = :'c426') and (select status = 'applied' from public.platform_seat_bills where id = :'sd426'), 'seats (0426): by the new employees, and nothing else is claimed');
+-- the reason goes when the employees go
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c426', 'U1', 'عابر', current_date - 30, 4000); select public.seat_bills_refresh();
+update public.employees set end_date = current_date - 1 where company_id = :'c426' and emp_no = 'U1'; select public.seat_bills_refresh();
+select t.ok((select count(*) filter (where status = 'draft') = 0 and count(*) filter (where status = 'cancelled' and cancelled_by is null) = 1 from public.platform_seat_bills where for_company = :'c426'), 'seats (0426): an employee who left closes the draft');
+update public.company_subscriptions set status = 'suspended' where company_id = :'c426';
+select t.ok(not has_table_privilege('authenticated', 'public.platform_seat_bills', 'select') and not has_function_privilege('authenticated', 'public.seat_calc(uuid, int)', 'execute') and not has_function_privilege('anon', 'public.platform_seat_bills()', 'execute')
+  and not has_function_privilege('authenticated', 'public.reason_read(text)', 'execute'), 'seats (0426): the table and the helpers are closed');
+-- ===== 0426 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

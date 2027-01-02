@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('2 يناير 2027', '2 January 2027', [
+  ('حماية الدخول: يخرج حساب الإدارة وحده بعد 30 دقيقة دون استخدام، ولك تغيير المدة أو إيقافها. وقفل الحساب بعد عشر محاولات خاطئة صار يشمل كل الحسابات',
+   "Sign-in protection: a management account signs out by itself after 30 minutes without use, and you may change the time or switch it off. The lock after ten wrong passwords now covers every account"),
+  ('سبب التعديل: اختر أن يكتب الموظف سبب تعديله للسجلات المهمة أو لكل تعديل، ويظهر السبب في سجل التغييرات بجانب القيمة السابقة والجديدة',
+   "The reason of an edit: choose that employees write why they changed an important record, or any record, and the reason shows in the change log beside the old and new values"),
+  ('زيادة الموظفين: بعد أن تعتمد وعد طلبك تظهر المطالبة ومبلغها عن الأيام المتبقية في إعدادات منشأتك، وتصدر الفاتورة برقمها بعد السداد',
+   "More employees: once Waad approves your request, the claim and its amount for the days left appear in your company settings, and the numbered invoice is issued after payment"),
   ('تعديل شخصين لسجل واحد: ينبهك وعد إذا غيّر شخص آخر السجل بعد أن فتحته، ولا يُكتب تعديلك فوق تعديله إلا بموافقتك',
    'Two people on one record: Waad tells you when someone else changed the record after you opened it, and your change replaces theirs only if you agree'),
   ('عدد الموظفين: تنبيه عند 80% و90% من حد باقتك، وطلب الزيادة من الإعدادات بتكلفتها الشهرية وعن الأيام المتبقية',

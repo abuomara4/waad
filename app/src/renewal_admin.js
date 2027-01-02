@@ -135,12 +135,26 @@ async function instAdminCard(box, id) {
           { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false, cards: true })
         : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
     g.appendChild(el);
-    // 0351: companies that grew above the headcount their price was set for
-    const ov = await db.rpc('platform_headcount_over').catch(() => []); if (!ov.length || !g.isConnected) return;
-    const o = document.createElement('div'); o.className = 'card'; o.id = 'pover';
-    o.innerHTML = `<h2>${esc(tr('موظفون أكثر من المدفوع'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير. افتح المنشأة ثم «تغيير الباقة» لتحديث السعر.'))}</p>`
-      + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'الآن', r: 1, h: x => `<b class="num">${x.now}</b>` },
-        { t: 'الفرق شهريا', r: 1, h: x => money0(x.month) }], ov, { search: false });
+    // 0351/0426: companies that grew above the headcount their price was set for: the claim is ready, and goes out when it is approved here
+    const ov = await db.rpc('platform_seat_bills').catch(() => []); if (!ov.length || !g.isConnected) return;
+    const o = document.createElement('div'); o.className = 'card'; o.id = 'pover'; o.style.gridColumn = '1/-1';
+    o.innerHTML = `<h2>${esc(tr('مطالبات زيادة الموظفين'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير، أو طلبت زيادة. جهزنا المطالبة، ولا تصل إلى العميل إلا بعد اعتمادك. الأسعار شاملة الضريبة.'))}</p>`
+      + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>${x.source === 'request' ? ` <span class="badge info small">${esc(tr('بطلب العميل'))}</span>` : ''}${x.no ? ` <span class="num small muted">${esc(x.no)}</span>` : ''}` },
+        { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'العدد الجديد', r: 1, h: x => `<b class="num">${x.employees}</b>` }, { t: 'الفرق شهريا', r: 1, h: x => money0(x.month) },
+        { t: 'المطلوب', r: 1, h: x => x.mode === 'instalments' ? esc(tr('يضاف إلى الأقساط القادمة')) : `<b>${money0(x.amount)}</b><div class="small muted">${esc(tr('عن الأيام المتبقية'))} <span class="num">${x.days_left}</span></div>` },
+        { t: '', h: x => `<div class="row" style="gap:6px;flex-wrap:wrap">${x.status === 'draft' ? `<button type="button" class="btn sm pri" data-sbk="${esc(x.id)}">${esc(tr('اعتماد'))}</button>` : `<button type="button" class="btn sm pri" data-sbp="${esc(x.id)}">${esc(tr('تسجيل السداد'))}</button>`}<button type="button" class="btn sm" data-sbx="${esc(x.id)}">${esc(tr('إلغاء'))}</button></div>` }], ov, { search: false });
+    const of = (b, k) => ov.find(x => x.id === b.dataset[k]);
+    $$('[data-sbk]', o).forEach(b => b.onclick = async () => { const x = of(b, 'sbk');
+      if (!await confirmBox(tr('اعتماد المطالبة') + ': ' + uN(x.name), x.mode === 'instalments' ? tr('تزيد الأقساط القادمة غير المدفوعة شهريا بمبلغ') + ' ' + money0(x.month) : tr('تصل المطالبة إلى العميل داخل النظام بمبلغ') + ' ' + money0(x.amount), tr('اعتماد'))) return;
+      try { const r = await busy(b, () => db.rpc('platform_seat_approve', { p_id: x.id })); toast(tr('اعتُمدت') + ' ' + r.no); platformView(); } catch (e) { toast(e.message); } });
+    $$('[data-sbp]', o).forEach(b => b.onclick = () => { const x = of(b, 'sbp');
+      modal(tr('تسجيل السداد') + ': ' + uN(x.name), `<p>${esc(x.no)} · <b>${money0(x.amount)}</b></p><div class="fg">${field('تاريخ الدفع', `<input name="on" type="date" value="${today()}" max="${today()}" required>`)}
+        ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), 'transfer')).join('')}</select>`)}${field('رقم الحوالة أو مرجعها (لازم للتحويل)', '<input name="ref" maxlength="80" dir="ltr">')}</div>`, { ok: tr('تسجيل السداد'), onOk: async f => {
+        const q = { p_id: x.id, p_on: f.on, p_method: f.method, p_ref: f.ref || null };
+        try { await db.rpc('platform_seat_paid', q); } catch (e) { if (!/مسجلة من قبل/.test(e.message) || !window.confirm(tr('دفعة بالمبلغ نفسه واليوم نفسه مسجلة من قبل. هل هذه دفعة أخرى؟'))) throw e; await db.rpc('platform_seat_paid', Object.assign(q, { p_again: true })); }
+        toast(tr('تم تسجيل الدفعة')); platformView(); } }); });
+    $$('[data-sbx]', o).forEach(b => b.onclick = () => { const x = of(b, 'sbx');
+      modal(tr('إلغاء المطالبة') + ': ' + uN(x.name), `<p class="muted small">${esc(tr('لا تُجهز من جديد حتى يزيد العدد أو يتجدد الاشتراك.'))}</p>${field('السبب', inp('reason', '', 'required maxlength="300"'))}`, { ok: tr('إلغاء المطالبة'), onOk: async f => { await db.rpc('platform_seat_cancel', { p_id: x.id, p_reason: f.reason }); toast(tr('أُلغيت المطالبة')); platformView(); } }); });
     g.appendChild(o);
   };
 }
