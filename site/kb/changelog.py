@@ -15,6 +15,8 @@ RELEASES = [
    'Visitors: correct or cancel an expected visit before the visitor arrives'),
   ('رشيد يجيب عن الشاشات الجديدة، ومن يقرأ محادثاتك، وإجازة المولود والوضع بصياغات أكثر، وأسئلة من يفكر في الاشتراك: النقل من نظام آخر، والشهادات، ووقت الرد، والعمل دون إنترنت',
    "Rasheed answers about the new screens, who reads your chats, birth and maternity leave in more wordings, and a buyer's questions: moving from another system, certificates, response time and working without the internet"),
+  ('برنامج المنشآت المؤسِّسة: ينتهي عند اكتمال 20 منشأة، بلا تاريخ انتهاء',
+   'Founding companies programme: it closes when 20 companies have joined, with no end date'),
  ]),
  ('1 يناير 2027', '1 January 2027', [
   ('سندات القبض والصرف: تصفية بالنوع والتاريخ مع المجموع والتصدير والطباعة، وطلب الإجازة وإضافة حدث من التقويم مباشرة',
