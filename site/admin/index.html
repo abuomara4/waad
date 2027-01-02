@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="a7c28fa0b5f4">
+<meta name="waad-build" content="f876e7eb469b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-PbWAVzIUgcuaQBfxJZZkxbztKvO0ejZ8/5H/v/fdsoA=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-AmEtuXpf/qy5XlvJdUFrQPHm0tKOpzvjxZ9Kx8CtAuo=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -923,7 +923,7 @@ label.row:has(>input[type=checkbox]:first-child),label.row:has(>input[type=radio
 <script>
 const ADMIN_SITE = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"en": "chunks/en-a1bb334e3f.js"};
+const WAAD_CHUNKS = {"en": "chunks/en-eea578d1b6.js"};
 
 
 
@@ -1134,6 +1134,7 @@ const SYS_TEXTS = [
 ["رد تأمين المستأجر — ", ""],
 ["رد حسم غياب عن أيام ", ""],
 ["رد مرتجع نقطة البيع ", ""],
+["زيادة عدد الموظفين: ", ""],
 ["فريق مستقر: الدوران ", "% في السنة"],
 ["مضت المدة: تنتهي في ", " (ستة أشهر من عقد الزواج أو ثلاثة أشهر من الوضع، م87)"],
 ["من طلب عروض الأسعار ", ""],
@@ -1210,6 +1211,7 @@ const SYS_TEXTS = [
 ["إلغاء الفاتورة ", " التي رفضتها زاتكا بعد تقديم إقرار فترتها"],
 ["دوران الموظفين ", "% في السنة"],
 ["رمز غير معروف: ", ""],
+["زيادة الموظفين ", ""],
 ["شطب دين معدوم: ", ""],
 ["طلب من الموقع: ", ""],
 ["عُكس قيد صرفها ", ""],
@@ -1625,7 +1627,7 @@ const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null
 if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   
 if (typeof srvErrLog === 'function') srvErrLog(path, r.status, j && j.code);   
 if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
-throw Object.assign(new ApiError(arMsg(m0), r.status, j && j.code), { rule: (String(m0).match(/violates check constraint "(\w+)"/) || [])[1] }); }
+throw Object.assign(new ApiError(arMsg(m0), r.status, j && j.code), { rule: (String(m0).match(/violates check constraint "(\w+)"/) || [])[1], hint: j && j.hint }); }
 return j;
 }
 const qs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -1708,12 +1710,38 @@ const c = clashOf(was, now, patch); if (!c.length) return;
 const nm = k => { const i = document.querySelector('#dlg[open] [name="' + k + '"]'), l = i && ((i.id && document.querySelector('#dlg label[for="' + i.id + '"]')) || i.closest('label')), x = l && l.textContent.replace('*', '').trim(), a = (window.WAAD_FN || {})[k]; return x || (a ? tr(a) : k.replace(/_/g, ' ')); }, v = x => x == null || x === '' ? '—' : x === true ? tr('نعم') : x === false ? tr('لا') : typeof x === 'object' ? '…' : String(x).slice(0, 60);
 if (!confirm(tr('غيّر شخص آخر هذا السجل بعد أن فتحته') + ':\n' + c.slice(0, 6).map(k => '• ' + nm(k) + ': ' + v(was[k]) + ' ← ' + v(now[k])).join('\n') + '\n\n' + tr('هل تريد حفظ تعديلك فوق تعديله؟'))) { rowsSeen(t, [Object.assign({ id }, now)]); throw new Error(tr('لم يُحفظ تعديلك. حدّث الصفحة لترى آخر نسخة من السجل')); }
 }
+
+
+const WHY = { t: '', at: 0 };
+const whyHead = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+function whyAsk() {
+return new Promise(res => {
+const d = document.createElement('dialog'); d.id = 'whydlg'; d.setAttribute('aria-labelledby', 'whyh');
+d.innerHTML = `<form method="dialog" style="padding:20px"><h2 id="whyh" style="margin-top:0">${esc(tr('سبب التعديل'))}</h2><p class="small muted">${esc(tr('منشأتك تطلب سبب التعديل، ويُحفظ في سجل التغييرات.'))}</p>
+      ${field('السبب', '<input name="why" id="whyi" maxlength="300" required autocomplete="off">')}
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri" value="ok">${esc(tr('حفظ التعديل'))}</button><button type="button" class="btn" id="whyx">${esc(tr('إلغاء'))}</button></div></form>`;
+document.body.appendChild(d); const i = d.querySelector('[name=why]'), end = v => { d.close(); d.remove(); res(v); };
+d.querySelector('form').onsubmit = ev => { ev.preventDefault(); const v = i.value.trim(); if (v) end(v); else i.focus(); };
+d.querySelector('#whyx').onclick = () => end(''); d.oncancel = ev => { ev.preventDefault(); end(''); };
+d.showModal(); i.focus();
+});
+}
+let whyOpen = null;
+async function whyPatch(path, patch) {
+const go = w => api(path, { method: 'PATCH', body: patch, headers: Object.assign({ Prefer: 'return=representation' }, w ? { 'x-reason': whyHead(w) } : {}) });
+const kept = () => WHY.t && Date.now() - WHY.at < 5000 ? WHY.t : '';
+try { const w = kept(), r = await go(w); if (w) WHY.at = Date.now(); return r; } catch (e) {
+if (e.hint !== 'edit_reason') throw e;
+let w = kept(); if (!w) { whyOpen = whyOpen || whyAsk().finally(() => { whyOpen = null; }); w = await whyOpen; }
+if (!w) throw new Error(tr('لم يُحفظ التعديل: السبب مطلوب'));
+WHY.t = w; WHY.at = Date.now(); const r = await go(w); WHY.at = Date.now(); return r; }
+}
 const db = {
 get: (t, q = {}) => { const long = dbLong(q); if (long) return dbParts(t, q, long).then(r => { rowsSeen(t, r); return r; }); const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
 return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
 .then(r => own ? capSeen(t, q, r) : r).then(r => { rowsSeen(t, r); if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
 ins: (t, rows) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
-upd: async (t, q, patch) => { if (S.view) throw viewErr(); await editClash(t, q, patch); const r = await api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }); rowsSeen(t, r); return r; },
+upd: async (t, q, patch) => { if (S.view) throw viewErr(); await editClash(t, q, patch); const r = await whyPatch('/rest/v1/' + dbT(t) + '?' + qs(q), patch); rowsSeen(t, r); return r; },
 del: (t, q) => S.view ? Promise.reject(viewErr()) : api('/rest/v1/' + dbT(t) + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
 rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); capRpc(r); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   
 };
@@ -2554,7 +2582,7 @@ S.ta = ta || null;
 S.fp = raw.length > 25 ? raw[25] : ADMIN || DEMO ? null : await db.rpc('fp_mine', { p_company: S.cid }).catch(() => null);   
 S.lim = !!(raw[26] && raw[26].limited); if (raw[26]) cache.brScope = raw[26];   
 S.renew = rn; S.cf = cf || [];
-S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
+S.company = co; S.sub = sub || null; S.group = grp; idleRule(co);
 S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   
 S.perms = new Set(); S.deleg = []; S.itTeam = false; S.csTeam = false; S.legalTeam = false; S.govTeam = false; S.myRes = 0;
 (c.perms || []).forEach(p => S.perms.add(p));
@@ -2646,9 +2674,23 @@ return t;
 const IDLE = { last: 0 };
 function idleTouch() { const n = Date.now(); if (n - IDLE.last > 15000) { IDLE.last = n; LS.set('waad.act', n); } }
 ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, idleTouch, { passive: true, capture: true }));
-function idleOver() { const m = +LS.get('waad.idle') || 0, a = +LS.get('waad.act') || 0; return !!(m > 0 && S.session && a && Date.now() - a > m * 60000); }
+
+
+
+const IDLE_STAY = /^#\/(pos|posdisplay|kitchen)\b/;
+function idleRule(co) {
+const m = co && co.idle_minutes || null, mg = !!co && co.idle_scope === 'mgmt'; LS.set('waad.idlem', mg ? 1 : null);
+LS.set('waad.idle', DEMO || (mg && [...S.roles].every(r => r === 'employee')) ? null : m);
+}
+function idleLeft() {   
+const m = +LS.get('waad.idle') || 0, a = +LS.get('waad.act') || 0; if (!(m > 0 && S.session && a)) return null;
+if (LS.get('waad.idlem') && (IDLE_STAY.test(location.hash) || navigator.onLine === false || (typeof bioMine === 'function' && bioMine()))) return null;
+return m * 60000 - (Date.now() - a);
+}
+function idleOver() { const l = idleLeft(); return l != null && l < 0; }
 async function idleOut() { const m = LS.get('waad.idle'); await authApi.signOut(); authView(undefined, tr('خرجت تلقائيا بعد') + ' ' + m + ' ' + tr('دقيقة دون استخدام، كما حددت منشأتك')); }
-setInterval(() => { if (idleOver()) idleOut(); }, 30000);
+addEventListener('hashchange', idleTouch);
+setInterval(() => { const l = idleLeft(); if (l == null) return; if (l < 0) idleOut(); else if (l < 60000) toast(tr('سيخرج النظام خلال دقيقة لعدم الاستخدام. اضغط في أي مكان لتكمل.')); }, 30000);
  
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
@@ -4232,7 +4274,7 @@ contract_calendar: ['تقويم العقود', 'Contract calendar'], core_values
 eos_commission_months: ['أشهر متوسط العمولة', 'Commission average months'], expat_fees: ['رسوم غير السعوديين', 'Expatriate fees'], export_restricted: ['تقييد التصدير', 'Export restricted'], fy_end_month: ['شهر نهاية السنة المالية', 'Fiscal year-end month'], gosi_no: ['رقم المنشأة في التأمينات', 'GOSI establishment no.'],
 heard_from: ['كيف عرفت وعد', 'Heard of Waad from'], hire_checks_required: ['فحوص ما قبل المباشرة إلزامية', 'Pre-hire checks required'], hour_basis: ['أساس حساب الساعة', 'Hourly basis'], hr_manager: ['مدير الموارد البشرية', 'HR manager'], idle_minutes: ['الخروج التلقائي بعد (دقيقة)', 'Sign out when idle (minutes)'],
 income_tax_rate: ['نسبة ضريبة الدخل', 'Income tax rate'], industry: ['النشاط', 'Industry'], kpi_targets: ['مستهدفات المؤشرات', 'KPI targets'], leave_max_absent_pct: ['أعلى نسبة غياب مسموحة في الإجازات', 'Most of a team on leave (%)'], license_block: ['منع الإسناد دون رخصة سارية', 'Block without a valid licence'],
-lock_after: ['قفل الحساب بعد محاولات', 'Lock after attempts'], lock_minutes: ['مدة قفل الحساب بالدقائق', 'Lock time (minutes)'], loyalty_earn: ['نقاط الولاء لكل ريال', 'Loyalty points earned'], loyalty_min: ['أقل نقاط للاستبدال', 'Minimum points to redeem'], loyalty_on: ['برنامج الولاء', 'Loyalty programme'],
+lock_after: ['قفل الحساب بعد محاولات', 'Lock after attempts'], lock_minutes: ['مدة قفل الحساب بالدقائق', 'Lock time (minutes)'], idle_scope: ['يشمله الخروج التلقائي', 'Who the idle sign-out covers'], edit_reason: ['متى يُطلب سبب التعديل', 'When an edit needs a reason'], loyalty_earn: ['نقاط الولاء لكل ريال', 'Loyalty points earned'], loyalty_min: ['أقل نقاط للاستبدال', 'Minimum points to redeem'], loyalty_on: ['برنامج الولاء', 'Loyalty programme'],
 loyalty_value: ['قيمة نقطة الولاء', 'Loyalty point value'], mask_sensitive: ['إخفاء البيانات الحساسة', 'Mask sensitive data'], mfa_required: ['إلزام التحقق بخطوتين', 'Two-step verification required'], mhrsd_no: ['رقم المنشأة في الموارد البشرية', 'MHRSD establishment no.'], monthly_report: ['التقرير الشهري', 'Monthly report'],
 monthly_report_sent: ['آخر إرسال للتقرير الشهري', 'Monthly report last sent'], weekly_report: ['التقرير الأسبوعي', 'Weekly report'], weekly_report_sent: ['آخر إرسال للتقرير الأسبوعي', 'Weekly report last sent'], nitaqat: ['إعدادات نطاقات', 'Nitaqat settings'], objection_days: ['مهلة الاعتراض بالأيام', 'Objection period (days)'],
 onboarding_items: ['بنود التهيئة', 'Onboarding items'], org_visibility: ['من يرى الهيكل التنظيمي', 'Who sees the org chart'], owner_phone: ['جوال المالك', 'Owner mobile'], pay_approve_over: ['اعتماد الدفع فوق مبلغ', 'Approve payments above'], pay_day: ['يوم الصرف', 'Pay day'],
@@ -6443,7 +6485,7 @@ $$('[data-srf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.se
 bindRows(page, rows, r => srForm(r).catch(e => toast(e.message)));
 };
  
-const PL_AREA = { company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
+const PL_AREA = { platform_seat_bills: 'مطالبات زيادة الموظفين', company_subscriptions: 'الاشتراكات', platform_payments: 'الدفعات', platform_refunds: 'المبالغ المردودة', platform_plans: 'الباقات والأسعار', platform_contracts: 'العقود', platform_admins: 'فريق وعد وصلاحياته', platform_settings: 'إعدادات اللوحة',
 platform_sla: 'أرقام مستوى الخدمة', platform_announcements: 'الإعلانات', platform_status_notes: 'الحوادث والصيانة', site_content: 'محتوى الموقع', law_firms: 'المكاتب المهنية', law_firm_applications: 'طلبات المكاتب المهنية', company_deletions: 'حذف المنشآت',
 company_exports_log: 'تصدير بيانات المنشآت', waad_ideas: 'اقتراحات المشتركين', support_tickets: 'طلبات الدعم', site_requests: 'طلبات العروض', platform_quotes: 'عروض الأسعار', platform_offer: 'الختم والتوقيع', platform_docs: 'مستندات وعد', platform_paper_mails: 'إرسال المستندات' };
 const PL_ACT = { add: ['إضافة', 'ok'], edit: ['تعديل', 'info'], delete: ['حذف', 'bad'] };
@@ -6751,11 +6793,25 @@ el.innerHTML = `<h2>${esc(tr('أقساط متأخرة'))} <span class="badge${ro
 : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
 g.appendChild(el);
 
-const ov = await db.rpc('platform_headcount_over').catch(() => []); if (!ov.length || !g.isConnected) return;
-const o = document.createElement('div'); o.className = 'card'; o.id = 'pover';
-o.innerHTML = `<h2>${esc(tr('موظفون أكثر من المدفوع'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير. افتح المنشأة ثم «تغيير الباقة» لتحديث السعر.'))}</p>`
-+ tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>` }, { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'الآن', r: 1, h: x => `<b class="num">${x.now}</b>` },
-{ t: 'الفرق شهريا', r: 1, h: x => money0(x.month) }], ov, { search: false });
+const ov = await db.rpc('platform_seat_bills').catch(() => []); if (!ov.length || !g.isConnected) return;
+const o = document.createElement('div'); o.className = 'card'; o.id = 'pover'; o.style.gridColumn = '1/-1';
+o.innerHTML = `<h2>${esc(tr('مطالبات زيادة الموظفين'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير، أو طلبت زيادة. جهزنا المطالبة، ولا تصل إلى العميل إلا بعد اعتمادك. الأسعار شاملة الضريبة.'))}</p>`
++ tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(uN(x.name))}</a>${x.source === 'request' ? ` <span class="badge info small">${esc(tr('بطلب العميل'))}</span>` : ''}${x.no ? ` <span class="num small muted">${esc(x.no)}</span>` : ''}` },
+{ t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'العدد الجديد', r: 1, h: x => `<b class="num">${x.employees}</b>` }, { t: 'الفرق شهريا', r: 1, h: x => money0(x.month) },
+{ t: 'المطلوب', r: 1, h: x => x.mode === 'instalments' ? esc(tr('يضاف إلى الأقساط القادمة')) : `<b>${money0(x.amount)}</b><div class="small muted">${esc(tr('عن الأيام المتبقية'))} <span class="num">${x.days_left}</span></div>` },
+{ t: '', h: x => `<div class="row" style="gap:6px;flex-wrap:wrap">${x.status === 'draft' ? `<button type="button" class="btn sm pri" data-sbk="${esc(x.id)}">${esc(tr('اعتماد'))}</button>` : `<button type="button" class="btn sm pri" data-sbp="${esc(x.id)}">${esc(tr('تسجيل السداد'))}</button>`}<button type="button" class="btn sm" data-sbx="${esc(x.id)}">${esc(tr('إلغاء'))}</button></div>` }], ov, { search: false });
+const of = (b, k) => ov.find(x => x.id === b.dataset[k]);
+$$('[data-sbk]', o).forEach(b => b.onclick = async () => { const x = of(b, 'sbk');
+if (!await confirmBox(tr('اعتماد المطالبة') + ': ' + uN(x.name), x.mode === 'instalments' ? tr('تزيد الأقساط القادمة غير المدفوعة شهريا بمبلغ') + ' ' + money0(x.month) : tr('تصل المطالبة إلى العميل داخل النظام بمبلغ') + ' ' + money0(x.amount), tr('اعتماد'))) return;
+try { const r = await busy(b, () => db.rpc('platform_seat_approve', { p_id: x.id })); toast(tr('اعتُمدت') + ' ' + r.no); platformView(); } catch (e) { toast(e.message); } });
+$$('[data-sbp]', o).forEach(b => b.onclick = () => { const x = of(b, 'sbp');
+modal(tr('تسجيل السداد') + ': ' + uN(x.name), `<p>${esc(x.no)} · <b>${money0(x.amount)}</b></p><div class="fg">${field('تاريخ الدفع', `<input name="on" type="date" value="${today()}" max="${today()}" required>`)}
+        ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), 'transfer')).join('')}</select>`)}${field('رقم الحوالة أو مرجعها (لازم للتحويل)', '<input name="ref" maxlength="80" dir="ltr">')}</div>`, { ok: tr('تسجيل السداد'), onOk: async f => {
+const q = { p_id: x.id, p_on: f.on, p_method: f.method, p_ref: f.ref || null };
+try { await db.rpc('platform_seat_paid', q); } catch (e) { if (!/مسجلة من قبل/.test(e.message) || !window.confirm(tr('دفعة بالمبلغ نفسه واليوم نفسه مسجلة من قبل. هل هذه دفعة أخرى؟'))) throw e; await db.rpc('platform_seat_paid', Object.assign(q, { p_again: true })); }
+toast(tr('تم تسجيل الدفعة')); platformView(); } }); });
+$$('[data-sbx]', o).forEach(b => b.onclick = () => { const x = of(b, 'sbx');
+modal(tr('إلغاء المطالبة') + ': ' + uN(x.name), `<p class="muted small">${esc(tr('لا تُجهز من جديد حتى يزيد العدد أو يتجدد الاشتراك.'))}</p>${field('السبب', inp('reason', '', 'required maxlength="300"'))}`, { ok: tr('إلغاء المطالبة'), onOk: async f => { await db.rpc('platform_seat_cancel', { p_id: x.id, p_reason: f.reason }); toast(tr('أُلغيت المطالبة')); platformView(); } }); });
 g.appendChild(o);
 };
 }

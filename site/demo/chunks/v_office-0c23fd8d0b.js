@@ -190,7 +190,7 @@ supplier_ratings: 'تقييم الموردين', trainings: 'التدريب', tr
 projects: 'المشاريع', project_tasks: 'مهام المشاريع', project_costs: 'تكاليف المشاريع', project_claims: 'مستخلصات المشاريع', project_members: 'فريق المشروع', timesheets: 'ساعات العمل على المشاريع',
 quotes: 'عروض الأسعار', vehicles: 'المركبات', tickets: 'تذاكر العملاء', loans: 'السلف' };
 
-const CHG_F = { status: 'الحالة', name: 'الاسم', name_en: 'الاسم بالإنجليزية', full_name: 'الاسم الكامل', full_name_en: 'الاسم بالإنجليزية', no: 'الرقم', code: 'الرمز', date: 'التاريخ', due_date: 'تاريخ الاستحقاق',
+const CHG_F = { idle_minutes: 'مدة الخروج التلقائي بالدقائق', idle_scope: 'يشمله الخروج التلقائي', edit_reason: 'سبب التعديل', status: 'الحالة', name: 'الاسم', name_en: 'الاسم بالإنجليزية', full_name: 'الاسم الكامل', full_name_en: 'الاسم بالإنجليزية', no: 'الرقم', code: 'الرمز', date: 'التاريخ', due_date: 'تاريخ الاستحقاق',
 note: 'ملاحظة', notes: 'ملاحظات', description: 'الوصف', title: 'العنوان', kind: 'النوع', type: 'النوع', sub: 'التفصيل', amount: 'المبلغ', total: 'الإجمالي', subtotal: 'المبلغ قبل الضريبة', vat: 'الضريبة',
 discount: 'الخصم', paid: 'المدفوع', balance: 'الرصيد', qty: 'الكمية', price: 'السعر', unit: 'الوحدة', sale_price: 'سعر البيع', purchase_price: 'سعر الشراء', reorder_level: 'حد إعادة الطلب',
 emp_no: 'الرقم الوظيفي', job_title: 'المسمى الوظيفي', department_id: 'القسم', branch_id: 'الفرع', manager_id: 'المدير المباشر', employee_id: 'الموظف', party_id: 'الطرف', supplier_id: 'المورد', customer_id: 'العميل',
@@ -207,7 +207,7 @@ is_default: 'افتراضية', lat: 'خط العرض', lng: 'خط الطول', 
 att_enabled: 'تفعيل الحضور', att_start: 'بداية الحضور', modules: 'الأقسام المفعّلة', plan: 'الباقة', logo: 'الشعار', contract_type: 'نوع العقد', renewal_no: 'رقم التجديد',
 doc_type: 'نوع المستند', doc_no: 'رقم المستند', expiry_date: 'تاريخ الانتهاء', issue_date: 'تاريخ الإصدار', score: 'الدرجة', rating: 'التقييم', direction: 'النوع', method: 'طريقة الدفع' }; window.WAAD_FN = CHG_F;
 
-const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', draft: 'مسودة', posted: 'مرحّل', paid: 'مدفوع', unpaid: 'غير مدفوع', partial: 'مدفوع جزئيا',
+const CHG_V = { mgmt: 'حسابات الإدارة فقط', pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', draft: 'مسودة', posted: 'مرحّل', paid: 'مدفوع', unpaid: 'غير مدفوع', partial: 'مدفوع جزئيا',
 cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',
 sent: 'مرسل', returned: 'مرتجع', expired: 'منتهي', received: 'مستلم', delivered: 'مسلّم', prepared: 'مُعدّ', reviewed: 'تمت مراجعته', withdrawn: 'مسحوب', true: 'نعم', false: 'لا' };
 const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -217,7 +217,8 @@ if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غي
 const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
 
 const PG = 500, args = cur => ({ p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null, p_before_at: cur ? cur.at : null, p_before_id: cur ? cur.id : null, p_limit: PG });
-const next = async cur => { const r = await db.rpc('field_changes_page', args(cur)); const last = r[r.length - 1]; return { rows: r, cur: r.length ? { at: last.at, id: last.id } : null, more: r.length >= PG }; };
+const whyOf = async r => { const ids = [...new Set(r.map(x => x.id))]; if (!ids.length || DEMO) return; const w = new Map((await db.rpc('change_reasons', { p_company: S.cid, p_ids: ids }).catch(() => [])).map(x => [x.id, x.reason])); if (w.size) r.forEach(x => { x.reason = w.get(x.id) || ''; }); };   
+const next = async cur => { const r = await db.rpc('field_changes_page', args(cur)); const last = r[r.length - 1]; await whyOf(r); return { rows: r, cur: r.length ? { at: last.at, id: last.id } : null, more: r.length >= PG }; };
 const [first, em, ms] = await Promise.all([next(null),
 db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,full_name,full_name_en' }).then(r => { const m = {}; r.forEach(e => m[e.id] = e); return m; }).catch(() => ({})),
 db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
@@ -243,7 +244,7 @@ const cols = [{ t: 'الوقت', h: r => `<span class="num small">${esc(saT(r.at
 { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>${r.via === 'server' ? ` <span class="badge wait small">${esc(tr('مباشر'))}</span>` : ''}` },
 { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> <span${CHG_E[r.entity] || CHG_E2[r.entity] ? '' : ' data-nt'}>${esc(entT(r))}</span> <span class="small" data-nt>${esc(r.label || '')}</span>` },
 { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="small" data-nt>${esc(fieldTitle(r.field))}</span>`) : '' }, { t: 'قبل التغيير', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد التغيير', h: r => r.field ? show(r.new_value, r.field) : '' },
-{ t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
+{ t: 'السبب', h: r => r.reason ? `<span class="small" dir="auto" data-nt>${esc(r.reason)}</span>` : '' }, { t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
 page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام، ويرى المدير المالي سجلات المالية وحدها. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>
       <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">
         <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('تصدير الفترة كاملة'))}</button></form></div>
