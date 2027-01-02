@@ -654,7 +654,7 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) {
   if (n.tagName === 'OPTION' ? n.dataset.savedw : n.querySelector('option[data-savedw]')) keepSaved(n.closest('select') ? n.closest('select').parentNode : n);
   if (S.cid && !ADMIN && !DEMO && waadReadyOk && n.closest('#page') && (n.tagName === 'A' || n.querySelector('a[href^="#/"]'))) deadLinks(n.tagName === 'A' ? n.parentNode : n); } }).observe(document.documentElement, { childList: true, subtree: true });
 // a date inside Arabic words came out back to front («02-01-2027» for 2027-01-02): each one is kept in its own left-to-right run, on the screen and on paper
-const DATE_RUN = /(^|[^\d\u2066-])(\d{4}-\d\d(?:-\d\d)?|\d{2,}(?:\.\d+)? \/ \d+(?:\.\d+)?)(?![\d-])/g;
+const DATE_RUN = /(^|[^\d\u2066-])(\d{4}-\d\d(?:-\d\d)?(?:[ T]\d\d:\d\d(?::\d\d)?)?|\d{2,}(?:\.\d+)? \/ \d+(?:\.\d+)?)(?![\d-])/g;
 function dateRuns(root) {
   const one = n => { const t = n.data; if (t.length < 7 || !/\d{4}-\d\d|\d \/ \d/.test(t)) return;
     const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|CODE|PRE)$/.test(p.nodeName) || p.isContentEditable || /^T[DH]$/.test(p.nodeName) && /^\s*[\d-]+\s*$/.test(t)) return; const v = t.replace(DATE_RUN, '$1\u2066$2\u2069'); if (v !== t) n.data = v; };
@@ -2182,6 +2182,7 @@ function routeDenied(path) {
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
+  for (const t of [...SEEN.keys()]) if (!(t === 'employees' && cache.emps)) SEEN.delete(t);   // a new screen reads again: what an earlier one had read is no measure of a change
   afterRest(() => { if (typeof asFab === 'function' && $('#page')) asFab(); });   // «اسأل رشيد» corner button (assistant.js, the rest of the page)
   { const [p0, q0] = (location.hash || '#/home').split('?'), mv0 = ROUTE_MOVED[p0], mv = typeof mv0 === 'function' ? mv0() : mv0;
     if (mv) { location.replace(mv + (q0 ? (mv.includes('?') ? '&' : '?') + q0 : '')); return; } }

@@ -11,6 +11,15 @@ CHROME = os.environ.get('CHROME_PATH', '/opt/pw-browsers/chromium-1194/chrome-li
 INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key',termsGate:false};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true');if(localStorage.getItem('waad.settab')===null)localStorage.setItem('waad.settab','\"all\"')" % BASE   # the full menu unless a test asks for the simple one
 PW = 'Passw0rd!x'
 INIT_TERMS = INIT.replace(',termsGate:false', '')   # the changed-terms dialog after sign-in (0313) is off in every other test
+# the page keeps each date in its own left-to-right run (core.js dateRuns): the tests read the text without those marks
+def _plain(f):
+    def g(*a, **k): r = f(*a, **k); return r.replace('\u2066', '').replace('\u2069', '') if isinstance(r, str) else r
+    return g
+for _c in (Page,):
+    for _m in ('inner_text', 'text_content'): setattr(_c, _m, _plain(getattr(_c, _m)))
+from playwright.sync_api import Locator as _L, ElementHandle as _H
+for _c in (_L, _H):
+    for _m in ('inner_text', 'text_content'): setattr(_c, _m, _plain(getattr(_c, _m)))
 results = []
 def ok(c, name):
     results.append((bool(c), name)); print(('PASS ' if c else 'FAIL ') + name, flush=True)

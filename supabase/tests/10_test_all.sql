@@ -31747,6 +31747,8 @@ select t.err($$insert into fg424 values ('فاتورة.pdf.exe')$$, 'غير مس
 insert into fg424 values ('فاتورة.pdf'), ('عقد.docx'), ('js.pdf'), ('صورة.JPG');
 select t.eq((select count(*) from fg424)::int, 4, 'files (0424): ordinary files pass');
 select t.ok(not has_table_privilege('authenticated', 'public.platform_sub_notes', 'select'), 'plan (0424): Waad''s note about a subscriber is closed to the subscriber');
+-- 0425: the export lines are found first; the branch and the proof are asked of those invoices only
+select t.ok((select position('materialized' in d) between 1 and position('export_proof_ok' in d) from (select pg_get_functiondef('public.exports_open(uuid)'::regprocedure) d) z), 'tax alerts (0425): the branch is asked of the export invoices only');
 -- ===== 0422 / 0423 END =====
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
