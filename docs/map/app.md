@@ -428,6 +428,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/succession` | extras3.js |
 | `#/suggest` | admrpt.js |
 | `#/supinbox` | spend.js |
+| `#/supplier` | finance.js |
 | `#/supplyreq` | admin8.js |
 | `#/support` | support.js |
 | `#/supqual` | purchx.js |
@@ -548,7 +549,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **field56pure.js**: F56
 - **fin74.js**: f74AssetBox, f74Doc, f74DocHook, f74Expired, f74Form, f74Many, f74Matched, f74Notifs, f74OffBind, f74OffCan, f74OffList, f74OffRow, f74OffWhy, f74Petty, f74PettyOn, f74Why
 - **fin74pure.js**: F74
-- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, partyOpts, payAcc, payState, paymentForm, relPartyBadge, relPartyTag, schedBlocked, stockMap, unitPx, voucherDlg, voucherSheet, zatcaBadge, zatcaBox
+- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docDraftNamed, docDraftsBox, docForm, docList, docView, finFiles, ibanBank, journalForm, paidMap, partyClean, partyImport, partyOpts, payAcc, payHow, payHowBind, payHowF, payState, paymentForm, relPartyBadge, relPartyTag, schedBlocked, stockMap, unitPx, voucherDlg, voucherSheet, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs, zakatEstView
 - **finance4.js**: dimCells, dimHeads, dimName, dimRead, dimsLoad, dimsOn, leaseRemeasure
@@ -640,12 +641,12 @@ Screen routes → file. Search a name here, then open only that file.
 - **periodic.js**: eom, recipientsBox, reportsBox
 - **pl22.js**: bkCols, ideaForm, ideaView, lgRefs, liFlags, plBadge, plBookData, plBookForm, plBookTab, plBookView, plCalTab, plCommitTab, plDT, plDate, plEotTab, plKpi, plPrint, plQaTab, plSel, plTxt, plWrite, prjTabY, prjTabsY
 - **pl22pure.js**: LGF, PLB, PLC
-- **plat_a.js**: blockPptx, exportGate, exportMark, fpFileStop, fpForm, fpPartNote, fpRouteNote, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
+- **plat_a.js**: blockPptx, copyTab, exportGate, exportMark, fpFileStop, fpForm, fpPartNote, fpRouteNote, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
 - **plata_pure.js**: notifCatOf, sensMask, siemText
 - **platf3.js**: f3ApprFocus, f3Designer, f3LockCard, printHeadLayout, whLog
 - **platf3admin.js**: f3JobsCard, f3SlaCard
 - **platf3pure.js**: layoutClean, layoutMove, layoutMoveTo, layoutSides, whWait
-- **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, extendForm, funCard, funSum, gmailTo, invOpen, invSettings, invShare, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pNav, pStorage, pTempPw, paperClean, paperShare, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, plChanges, plCols, plVal, planChangeForm, planForm, planLabel, planMonth, platGroupCard, platPayForm, platformView, printReceipt, purgeCard, qtCan, quickAct, quickBtns, quoteForm, quoteShare, quotesBox, refundForm, signImg, siteDefaults, srCols, srDue, srForm, srNext, srOpen, srvErrBox, subEnd, subForm, subState, telTo, tempPw, ticketForm, trUsageCard, waTo, wdContact, wdFit, wdForm, wdOpen, wdSample, whyField
+- **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, extendForm, funCard, funSum, gmailTo, invOpen, invSettings, invShare, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pNav, pStorage, pTempPw, paperClean, paperShare, payFiles, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, plChanges, plCols, plVal, planChangeForm, planForm, planLabel, planMonth, platGroupCard, platPayForm, platformView, printReceipt, purgeCard, qtCan, quickAct, quickBtns, quoteForm, quoteShare, quotesBox, refundForm, signImg, siteDefaults, srCols, srDue, srForm, srNext, srOpen, srvErrBox, subEnd, subForm, subState, telTo, tempPw, ticketForm, trUsageCard, waTo, wdContact, wdFit, wdForm, wdOpen, wdSample, whyField
 - **platpure.js**: PP
 - **pmo.js**: pmoB, pmoName, pmoNavEmp, pmoNotifs, pmoProgram, pmoProgramForm, pmoPrograms, pmoRank, pmoRollRows, pmoSet, pmoSettings, pmoTabs, pmoTxt, pmoUid, prjBaselineTab, prjCharterTab, prjGatesTab, prjIssuesTab, prjStatusTab, prjTabN, prjTabsN, prqFeas, prqForm, prqList, prqOpen, psrForm, psrOpen, shQuad
 - **pmopure.js**: PMO

@@ -47,7 +47,7 @@ VIEWS['#/parties'] = async (page, kind) => {
       { t: 'المدينة', h: p => esc(p.city || '—') + (p.country && p.country !== 'SA' ? ` <span class="muted num">${esc(p.country)}</span>` : '') }, { t: 'مدة السداد', h: p => p.terms_days ? `${esc(arCount(p.terms_days, 'يوم'))}` : '—' },
       ...(cust ? [{ t: 'حد الائتمان', r: 1, h: p => p.credit_limit != null ? money(p.credit_limit) : '—' }] : [{ t: 'التقييم', h: p => { const x = scm[p.id]; return x && x.ratings ? `★ <span class="num">${x.overall}</span> <span class="small muted">(${x.ratings})</span>` : '—'; } },
         { t: 'الالتزام بالمواعيد', r: 1, h: p => { const x = scm[p.id]; return x && x.on_time_pct != null ? `<span class="num">${x.on_time_pct}%</span>` : '—'; } }]),
-      { t: '', h: p => (cust ? `<a class="btn sm pri" href="#/customer/${p.id}" data-st>${esc(tr('الملف'))}</a> ` : '') + `<a class="btn sm" href="#/statement/${p.id}" data-st>${esc(tr('كشف حساب'))}</a>` }], rows, { empty: 'لا يوجد ' + T[0], onRow: true })}`;
+      { t: '', h: p => `<a class="btn sm pri" href="#/${cust ? 'customer' : 'supplier'}/${p.id}" data-st>${esc(tr('الملف'))}</a> ` + `<a class="btn sm" href="#/statement/${p.id}" data-st>${esc(tr('كشف حساب'))}</a>` }], rows, { empty: 'لا يوجد ' + T[0], onRow: true })}`;
   $$('[data-st]', page).forEach(a => a.addEventListener('click', e => e.stopPropagation()));
   const form = p => {
     const saudi = !p || !p.country || p.country === 'SA';
@@ -200,7 +200,7 @@ const DOC_PAGE = 300;
 function docList(key) {
   return async (page, arg, q) => {
     const D = DOCS[key];
-    if (arg === 'new') return docForm(page, key);
+    if (arg === 'new') return docForm(page, key, q && q.get('d'));
     if (arg) return docView(page, key, arg);
     q = q || new URLSearchParams();
     const f = { from: q.get('from') || '', to: q.get('to') || '', party: q.get('party') || '', st: q.get('st') || '' }, filt = C();
@@ -233,14 +233,27 @@ function docList(key) {
       if ($('#dlmb', page)) $('#dlmb', page).onclick = () => busy($('#dlmb', page), async () => { const more = await read(docs.length), pm2 = await paidMap(D, more.filter(d => d.status === 'posted').map(d => d.id));
         docs = docs.concat(more); Object.assign(paid, pm2); draw(); if (more.length < DOC_PAGE) $('#dlm', page).innerHTML = ''; });
     };
-    draw();
+    draw(); docDraftsBox(page, key, pm).catch(() => {});
     $('#dlf', page).onchange = e => go({ from: e.target.value }); $('#dlt', page).onchange = e => go({ to: e.target.value });
     $('#dlp', page).onchange = e => go({ party: e.target.value }); $('#dls', page).onchange = e => go({ st: e.target.value });
   };
 }
+// 0421: the drafts kept in the system, above the list
+async function docDraftsBox(page, key, pm) {
+  const rows = await db.get('doc_drafts', Object.assign(C(), { kind: 'eq.' + key, select: 'id,party_id,total,note,created_by,updated_at', order: 'updated_at.desc', limit: 300 })); if (!rows.length || !page.isConnected) return;
+  const me = ((S.session || {}).user || {}).id, box = document.createElement('details'); box.className = 'card'; box.id = 'ddbox'; box.open = rows.length <= 5; box.style.marginBottom = '12px';
+  box.innerHTML = `<summary><b>${esc(tr('المسودات'))}</b> <span class="badge wait num">${rows.length}</span></summary><div style="margin-top:8px">${tbl([{ t: key === 'sales' ? 'العميل' : 'المورد', h: d => `<a href="#/${key}/new?d=${d.id}">${esc(d.party_id ? pm[d.party_id] || '—' : tr('لم يُحدد'))}</a>${d.note ? `<div class="small muted" data-nt>${esc(d.note)}</div>` : ''}` },
+    { t: 'الإجمالي', r: 1, h: d => d.total != null ? money(d.total) : '—' }, { t: 'آخر حفظ', h: d => `<span class="num small">${esc(saT(d.updated_at))}</span>${d.created_by !== me ? ` <span class="badge">${esc(tr('كتبها غيرك'))}</span>` : ''}` },
+    { t: '', h: d => `<a class="btn sm pri" href="#/${key}/new?d=${d.id}">${esc(tr('إكمال'))}</a> <button type="button" class="btn sm danger" data-ddx="${d.id}">${esc(tr('حذف'))}</button>` }], rows)}</div>`;
+  $('#dlb', page).before(box);
+  $$('[data-ddx]', box).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('حذف المسودة'), tr('تُحذف نهائيا. لم تُرحّل ولا أثر لها في الحسابات.'), tr('حذف'))) return;
+    try { await db.rpc('doc_draft_drop', { p_id: b.dataset.ddx }); LS.set(docDraftKey(key) + '.' + b.dataset.ddx, null); route(); } catch (e) { toast(e.message); } });
+}
 VIEWS['#/sales'] = docList('sales'); VIEWS['#/purchases'] = docList('purchases');
 
-async function docForm(page, key) {
+async function docForm(page, key, did) {
+  const [dr] = /^[0-9a-f-]{36}$/.test(did || '') ? await db.get('doc_drafts', { id: 'eq.' + did, kind: 'eq.' + key }) : [];   // 0421: a draft kept in the system
+  if (did && !dr) { toast(tr('المسودة غير موجودة: ربما رُحّلت أو حُذفت')); location.replace('#/' + key); return; }
   if (key === 'sales' && typeof salesSet === 'function') await salesSet().catch(() => null);   // 0310: the company's price decimals
   const D = DOCS[key]; if (key === 'sales') await scaleLoad();
   const [allParties, items, acc] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.' + D.party, order: 'name' })), db.get('items', Object.assign(C(), { order: 'code' })), accounts()]);
@@ -257,7 +270,7 @@ async function docForm(page, key) {
     <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>${key === 'purchases' ? 'صنف أو حساب مصروف' : 'الصنف'}</th><th>الكمية</th><th>السعر</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
     <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div><div id="tsr" hidden><span>${esc(tr('المعادل بالريال شاملا الضريبة'))}</span><b class="num" id="tsar"></b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
-    <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><a class="btn" href="#/${key}">إلغاء</a></div></form>`;
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><button type="button" class="btn" id="dsv">${esc(tr('حفظ كمسودة'))}</button><a class="btn" href="#/${key}">إلغاء</a></div><p class="small muted" style="margin:8px 0 0">${esc(tr('المسودة تبقى حتى ترحّلها أو تحذفها، ولا تأخذ رقما ولا تدخل الحسابات أو المخزون.'))}</p></form>`;
   if (key === 'sales' && typeof taxFormHook === 'function') taxFormHook(page);   // 0283: advances to deduct, invoice flags
   if (key === 'sales' && typeof f74Form === 'function') f74Form(page, { lines, items, party: () => parties.find(p => p.id === $('#dpt', page).value) });   // 0374: zero rate for an export
   if (typeof selFind === 'function' && $('#dpt', page)) { $('#dpt', page).sfAdd = r => parties.push(r); selFind($('#dpt', page), D.party); }   // 0341: a long list is searched, the server too
@@ -329,7 +342,11 @@ async function docForm(page, key) {
   $('#dpt', page).onchange = () => { $('#derr', page).innerHTML = ''; syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) { rateBy = ''; dayRate(); } }; $('#ddu', page).oninput = () => { dueTouched = true; };
   if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
   draw(); syncParty();
-  docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
+  docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } }, dr);
+  $('#dsv', page).onclick = () => busy($('#dsv', page), async () => { const f = $('#df', page), v = docDraftVals(f, lines); $('#derr', page).innerHTML = '';
+    if (!lines.some(l => l.what || l.price) && !v.party) return showErr($('#derr', page), 'اختر الطرف أو أضف بندا قبل الحفظ');
+    try { await db.rpc('doc_draft_save', { p_company: S.cid, p_kind: key, p_id: dr ? dr.id : null, p: { party: v.party || null, total: sarTot, note: v.note || v.ref || null, doc: { lines: JSON.parse(JSON.stringify(lines)), f: v } } });
+      f.dataset.done = '1'; LS.set(f.dataset.dk, null); toast(tr('حُفظت المسودة')); location.hash = '#/' + key; } catch (e) { showErr($('#derr', page), e); } });
   if (key === 'purchases') phBill(page, { lines, draw, calc, accs: expAcc, party: partyNow, total: () => sarTot }).catch(() => {});   // 0395: what this supplier's earlier bills suggest
   $('#df', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
@@ -350,7 +367,7 @@ async function docForm(page, key) {
     if (treat === 'rc' && ls.some(l => l.vat > 0)) return showErr($('#derr', page), 'المورد من خارج المملكة لا يكتب ضريبة سعودية في فاتورته: اجعل ضريبة البنود 0%');
     const doc = { party: f.party, date: f.date, due: f.due || f.date, note: blank(f.note), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (key === 'purchases') { doc.ref = blank(f.ref); doc.vat_total = f.vt === '' ? null : f.vt; }
     if (key === 'sales' && typeof f74Doc === 'function') { try { f74Doc(page, doc); } catch (er) { return showErr($('#derr', page), er); } }
-    try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); $('#df', page).dataset.done = '1'; LS.set(docDraftKey(key), null); toast('رُحّلت الفاتورة');
+    try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = dr ? await db.rpc('doc_draft_post', { p_id: dr.id, p_doc: doc, p_tax: tx || null }) : await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); $('#df', page).dataset.done = '1'; LS.set($('#df', page).dataset.dk, null); toast('رُحّلت الفاتورة');
       if (treat && treat !== 'domestic') await db.rpc('bill_tax_set', { p_company: S.cid, p_bill: id, p: { treat, lines: [] } }).catch(e => toast(tr('رُحّلت الفاتورة ولم تُسجَّل معالجتها الضريبية') + ': ' + e.message)); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); if (key === 'sales' && typeof f74Expired === 'function') f74Expired(page, er); }
   };
 }
@@ -358,18 +375,22 @@ async function docForm(page, key) {
 // an invoice or bill not yet posted is kept on this device for this account (a week at most): leaving the screen no longer loses it.
 // Posting, «إلغاء», «ابدأ من جديد» and signing out clear it
 const docDraftKey = key => 'waad.docdraft.' + S.cid + '.' + ((S.session || {}).user || {}).id + '.' + key;
-function docDraft(page, key, lines, again, h) {
-  const f = $('#df', page), k = docDraftKey(key), named = () => [...f.elements].filter(x => x.name && x.type !== 'file' && !x.closest('#lb'));
+// the named fields of the form as they stand
+const docDraftNamed = f => [...f.elements].filter(x => x.name && x.type !== 'file' && !x.closest('#lb')), docDraftVals = f => Object.fromEntries(docDraftNamed(f).map(x => [x.name, x.type === 'checkbox' ? x.checked : x.value]));
+// dr (0421) = the draft opened from the system: what this device wrote after it was last saved is offered instead of it
+function docDraft(page, key, lines, again, h, dr) {
+  const f = $('#df', page), k = docDraftKey(key) + (dr ? '.' + dr.id : ''), named = () => docDraftNamed(f); f.dataset.dk = k;
   const save = () => { if (f.dataset.done) return; const has = lines.some(l => l.what || l.price) || ['ref', 'note'].some(n => f.elements[n] && f.elements[n].value.trim());
-    LS.set(k, has ? { at: Date.now(), lines: JSON.parse(JSON.stringify(lines)), f: Object.fromEntries(named().map(x => [x.name, x.type === 'checkbox' ? x.checked : x.value])) } : null); };
-  const d = again ? null : LS.get(k);
-  if (d && d.lines && Date.now() - d.at < 7 * 864e5) {
+    LS.set(k, has ? { at: Date.now(), lines: JSON.parse(JSON.stringify(lines)), f: docDraftVals(f) } : null); };
+  const mem = again ? null : LS.get(k), kept = mem && mem.lines && Date.now() - mem.at < 7 * 864e5 && (!dr || mem.at > Date.parse(dr.updated_at)) ? mem : null, d = kept || (dr ? { at: Date.parse(dr.updated_at), lines: dr.doc.lines || [{}], f: dr.doc.f || {} } : null);
+  if (d) {
     named().forEach(x => { const v = (d.f || {})[x.name]; if (v == null) return; if (x.type === 'checkbox') x.checked = !!v; else if (x.tagName !== 'SELECT' || [...x.options].some(o => o.value === v)) x.value = v; });
     if ($('#dcur', page) && $('#dcur', page).value) $('#dfxw', page).hidden = false;
     lines.splice(0, lines.length, ...d.lines); h.due(); h.draw();
     const n = document.createElement('div'); n.className = 'note small'; n.id = 'ddraft';
-    n.innerHTML = `${esc(tr('استرجعنا ما كتبته ولم ترحّله'))} (<span class="num">${esc(new Date(d.at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>). <a href="#" id="ddnew">${esc(tr('ابدأ من جديد'))}</a>`;
-    f.before(n); $('#ddnew', n).onclick = e => { e.preventDefault(); f.dataset.done = '1'; LS.set(k, null); route(); };
+    if (!kept) n.innerHTML = `${esc(tr('مسودة محفوظة'))} (<span class="num">${esc(saT(dr.updated_at))}</span>). ${esc(tr('راجع التاريخ والأسعار قبل الترحيل.'))}`;
+    else n.innerHTML = `${esc(tr('استرجعنا ما كتبته ولم ترحّله'))} (<span class="num">${esc(new Date(d.at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>). <a href="#" id="ddnew">${esc(tr('ابدأ من جديد'))}</a>`;
+    f.before(n); if (kept) $('#ddnew', n).onclick = e => { e.preventDefault(); f.dataset.done = '1'; LS.set(k, null); route(); };
   }
   let t; const later = () => { clearTimeout(t); t = setTimeout(save, 250); };
   f.addEventListener('input', later); f.addEventListener('change', later); f.addEventListener('click', later);
@@ -512,6 +533,11 @@ const partyOpts = (ps, cur) => (ps.length > 1 && !cur ? `<option value="">${esc(
 // a unit price: in a currency the riyal price to four decimals and the price agreed on, so that price x quantity is seen to agree
 const unitPx = (l, doc, sale) => !doc.currency ? (sale && typeof moneyP === 'function' ? moneyP(l.unit_price) : money(l.unit_price))
   : '\u2066' + curSign() + n0(l.unit_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '\u2069' + (l.fx_price != null ? `<div class="small muted num" dir="ltr">${+l.fx_price} ${esc(doc.currency)}</div>` : '');
+const PAY_HOW = { transfer: 'تحويل بنكي', cash: 'نقدا', card: 'بطاقة', cheque: 'شيك', sadad: 'سداد', other: 'أخرى' };   // 0421
+const payHow = p => p.method || p.ref_no ? `${p.method ? esc(tr(PAY_HOW[p.method] || p.method)) : ''}${p.ref_no ? ` <span class="num" dir="ltr" data-nt>${esc(p.ref_no)}</span>` : ''}` : '';
+const payHowF = (p = {}) => field('طريقة الدفع', `<select name="how">${opt('', '—', p.method || '')}${Object.entries(PAY_HOW).map(([k, t]) => opt(k, tr(t), p.method || '')).join('')}</select>`) + field('رقم الحوالة أو المرجع', inp('refno', p.ref_no || '', 'maxlength="80" dir="ltr"'));
+// the cash box means cash and a bank account a transfer, until the user says otherwise
+function payHowBind(d) { const a = d.querySelector('[name=acc]'), h = d.querySelector('[name=how]'); let own = false; if (!a || !h) return; h.addEventListener('change', () => { own = true; }); const go = () => { if (!own) h.value = a.value === '1110' ? 'cash' : 'transfer'; }; a.addEventListener('change', go); go(); }
 const payAcc = (p, am) => p.account_code === '1110' ? tr('الصندوق') : p.account_code === '1120' ? tr('البنك') : (am && am[p.account_code]) || p.account_code;
 const payState = (p, all) => p.void_of ? `<span class="badge">${esc(tr('سند إلغاء'))}</span>` : (all || []).some(x => x.void_of === p.id) ? `<span class="badge bad">${esc(tr('ملغى'))}</span>` : '';
 // 0316 / 0368: a voucher with its supporting documents, its printout and its cancellation: a reversing entry with a date and a reason
@@ -521,6 +547,7 @@ async function voucherDlg(p, party, nos, am) {
   const by = vo.find(x => x.void_of === p.id), of = vo.find(x => x.id === p.void_of), perm = p.direction === 'in' ? 'sales' : 'purch', chq = ['1150', '2160'].includes(p.account_code), doc = p.invoice_id || p.bill_id;
   const d = modal((p.direction === 'in' ? tr('سند قبض') : tr('سند صرف')) + ' ' + p.no, `<p>${esc(party)} · ${fdate(p.date)} · <b>${money(p.amount)}</b></p>
       <p class="small">${esc(tr('الحساب'))}: ${esc(payAcc(p, am))}${doc ? ` · ${esc(tr('مقابل'))} <a class="num" href="#/${p.invoice_id ? 'sales' : 'purchases'}/${doc}">${esc((nos || {})[doc] || tr('فاتورة'))}</a>` : ''}</p>
+      <p class="small" id="pvh">${esc(tr('طريقة الدفع والمرجع'))}: ${payHow(p) || '—'}${can(perm) ? ` <button type="button" class="btn sm" id="pvr">${esc(tr('تعديل'))}</button>` : ''}</p>
       ${p.note ? `<p class="small muted">${esc(uN(p.note))}</p>` : ''}
       ${by ? `<div class="note" id="pvd">${esc(tr('ملغى بالسند'))} <span class="num">${esc(by.no)}</span> ${esc(tr('بتاريخ'))} ${fdate(by.date)}${by.void_reason ? ': ' + esc(uN(by.void_reason)) : ''}</div>` : ''}${of ? `<div class="note">${esc(tr('إلغاء السند'))} <span class="num">${esc(of.no)}</span></div>` : ''}
       <div id="pyf"></div><p class="muted small">${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}</p>
@@ -528,6 +555,7 @@ async function voucherDlg(p, party, nos, am) {
   $$('a[href^="#/"]', d).forEach(a => a.addEventListener('click', () => d.close()));
   finFiles($('#pyf', d), 'payment', p.id, perm, can(perm)).catch(() => {});
   $('#pvp', d).onclick = () => { const w = document.createElement('div'); w.className = 'pdoc'; w.innerHTML = voucherSheet(p, party, nos, am, by); printWith(w, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:14mm}'); };
+  if ($('#pvr', d)) $('#pvr', d).onclick = () => { d.close(); modal(tr('طريقة الدفع والمرجع') + ' ' + p.no, `<div class="fg">${payHowF(p)}</div><p class="muted small">${esc(tr('لا يغيّر المبلغ ولا القيد.'))}</p>`, { onOk: async f => { await db.rpc('payment_ref_set', { p_ids: [p.id], p_method: f.how || null, p_ref: f.refno || null }); toast(tr('تم الحفظ')); route(); } }); };
   if ($('#pvx', d)) $('#pvx', d).onclick = () => { d.close(); modal(tr('إلغاء السند') + ' ' + p.no, `<div class="fg">${field('تاريخ الإلغاء', `<input type="date" name="d" value="${today()}" min="${p.date}" max="${today()}" required>`)}${field('سبب الإلغاء', '<textarea name="r" rows="2" maxlength="300" required></textarea>', 'wide')}</div>
       <p class="muted small">${esc(tr('يُعكس قيد السند بالتاريخ الذي تختاره، ويعود المبلغ متبقيا على الفاتورة، ويبقى السند وإلغاؤه ظاهرين في كشف الحساب. وإن كان مطابقا بحركة في كشف البنك عادت الحركة مفتوحة لتطابقها بالسند الصحيح.'))}</p>${stays.length ? `<div class="note" id="pvs">${stays.map(x => `<div>${esc(tr(x))}</div>`).join('')}</div>` : ''}`, {
       ok: 'إلغاء السند', onOk: async f => { if ((f.r || '').trim().length < 3) throw new Error('اكتب سبب الإلغاء'); const r = await db.rpc('payment_void', { p_id: p.id, p_date: f.d, p_reason: f.r.trim() });
@@ -540,7 +568,7 @@ function voucherSheet(p, party, nos, am, by) {
   return `<div data-nt dir="rtl">${printHead(inn ? 'سند قبض  Receipt voucher' : 'سند صرف  Payment voucher')}${by || p.void_of ? `<p><b>${by ? 'ملغى VOID' : 'سند إلغاء Cancellation'}</b>${by && by.void_reason ? ' · ' + esc(by.void_reason) : ''}</p>` : ''}
     <table class="iv-meta" style="width:100%"><tbody>${row('رقم السند', 'Voucher No.', `<b class="num">${esc(p.no)}</b>`)}${row('التاريخ', 'Date', `<span class="num">${esc(fdate(p.date))}</span>`)}${row(inn ? 'استلمنا من' : 'صُرف إلى', inn ? 'Received from' : 'Paid to', esc(party))}
       ${row('المبلغ', 'Amount', `<b class="num">${money(a)}</b>${words ? `<div>${esc(words)}</div>` : ''}`)}${p.currency ? row('بالعملة', 'In currency', `<span class="num" dir="ltr">${moneyN(Math.abs(n0(p.fx_amount)))} ${esc(p.currency)} × ${+p.fx_rate}</span>`) : ''}
-      ${row(inn ? 'في حساب' : 'من حساب', 'Account', esc(payAcc(p, am)))}${doc ? row('مقابل', 'Against', `<span class="num">${esc((nos || {})[doc] || '')}</span>`) : row('مقابل', 'Against', 'دفعة على الحساب On account')}${p.note ? row('البيان', 'Note', esc(uN(p.note))) : ''}</tbody></table>
+      ${row(inn ? 'في حساب' : 'من حساب', 'Account', esc(payAcc(p, am)))}${payHow(p) ? row('طريقة الدفع والمرجع', 'Method and reference', payHow(p)) : ''}${doc ? row('مقابل', 'Against', `<span class="num">${esc((nos || {})[doc] || '')}</span>`) : row('مقابل', 'Against', 'دفعة على الحساب On account')}${p.note ? row('البيان', 'Note', esc(uN(p.note))) : ''}</tbody></table>
     <div style="display:flex;gap:12mm;margin-top:14mm">${sg('المحاسب', 'Accountant')}${sg('المدير المالي', 'Finance manager')}${sg('المستلم', 'Received by')}</div></div>`;
 }
 VIEWS['#/payments'] = async (page, arg, q) => {
@@ -556,7 +584,7 @@ VIEWS['#/payments'] = async (page, arg, q) => {
     <form id="pyf" class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select name="k" style="width:auto" aria-label="${esc(tr('النوع'))}">${opt('', tr('القبض والصرف'), k)}${opt('in', tr('القبض فقط'), k)}${opt('out', tr('الصرف فقط'), k)}</select>
       <label style="margin:0">${esc(tr('من'))}</label><input type="date" name="from" value="${esc(from)}" style="width:auto"><label style="margin:0">${esc(tr('إلى'))}</label><input type="date" name="to" value="${esc(to)}" style="width:auto"><button class="btn sm">${esc(tr('عرض'))}</button>${k || from || to ? `<a class="btn sm" href="#/payments">${esc(tr('مسح'))}</a>` : ''}
       <button type="button" class="btn sm" id="pyx">${esc(tr('تصدير وطباعة'))}</button><span class="small muted">${[['in', 'مجموع القبض'], ['out', 'مجموع الصرف']].filter(x => !k || x[0] === k).map(x => `${esc(tr(x[1]))}: <b class="num">${money(pays.filter(p => p.direction === x[0] && !p.void_of && !pays.some(v => v.void_of === p.id)).reduce((a, p) => r2(a + n0(p.amount)), 0))}</b>`).join(' · ')}${pays.length === 300 ? ' · ' + esc(tr('آخر 300 سند، حدد التاريخ لغيرها')) : ''}</span></form>
-    <div id="pyl">${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span> ${payState(p, pays)}` }, { t: 'النوع', h: p => p.direction === 'in' ? '<span class="badge ok">قبض</span>' : '<span class="badge info">صرف</span>' }, { t: 'التاريخ', h: p => fdate(p.date) }, { t: 'الطرف', h: p => esc(pm[p.party_id] || '') }, { t: 'الحساب', h: p => esc(payAcc(p, am)) }, { t: 'المبلغ', r: 1, h: p => money(p.amount) }, { t: 'مقابل', h: p => p.invoice_id ? `<a class="num" href="#/sales/${p.invoice_id}" data-st>${esc(nos[p.invoice_id] || tr('فاتورة'))}</a>` : p.bill_id ? `<a class="num" href="#/purchases/${p.bill_id}" data-st>${esc(nos[p.bill_id] || tr('فاتورة'))}</a>` : '<span class="muted">دفعة على الحساب</span>' }], pays, { empty: k || from || to ? tr('لا توجد سندات بهذا الاختيار') : 'لا توجد سندات', onRow: true })}</div>`;
+    <div id="pyl">${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span> ${payState(p, pays)}` }, { t: 'النوع', h: p => p.direction === 'in' ? '<span class="badge ok">قبض</span>' : '<span class="badge info">صرف</span>' }, { t: 'التاريخ', h: p => fdate(p.date) }, { t: 'الطرف', h: p => esc(pm[p.party_id] || '') }, { t: 'الحساب', h: p => esc(payAcc(p, am)) }, { t: 'الطريقة والمرجع', h: p => `<span class="small">${payHow(p) || '—'}</span>` }, { t: 'المبلغ', r: 1, h: p => money(p.amount) }, { t: 'مقابل', h: p => p.invoice_id ? `<a class="num" href="#/sales/${p.invoice_id}" data-st>${esc(nos[p.invoice_id] || tr('فاتورة'))}</a>` : p.bill_id ? `<a class="num" href="#/purchases/${p.bill_id}" data-st>${esc(nos[p.bill_id] || tr('فاتورة'))}</a>` : '<span class="muted">دفعة على الحساب</span>' }], pays, { empty: k || from || to ? tr('لا توجد سندات بهذا الاختيار') : 'لا توجد سندات', onRow: true })}</div>`;
   $('#pyf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/payments?' + new URLSearchParams(Object.entries(f).filter(x => x[1])); }; $('#pyf select', page).onchange = () => $('#pyf', page).requestSubmit();
   $('#pyx', page).onclick = () => exportMenu($('#pyl', page), 'vouchers' + (from ? '-' + from : '') + (to ? '-' + to : ''), tr('سندات القبض والصرف'));
   bindRows(page, pays, p => voucherDlg(p, pm[p.party_id] || '', nos, am));
@@ -591,9 +619,9 @@ async function paymentForm({ dir, party, doc, amount }) {
   if (!parties.length) return toast(dir === 'in' ? 'أضف عميلا أولا' : can('purch') ? 'أضف موردا أولا' : 'لا عميل له رصيد يُرد');
   const d = modal(dir === 'in' ? 'سند قبض' : 'سند صرف', `<div class="fg">${field(dir === 'in' ? 'العميل' : cust.size ? 'المورد أو العميل' : 'المورد', `<select name="party" id="pp">${partyOpts(parties, party)}</select>`)}
      ${field('مقابل فاتورة', `<select name="doc" id="pdoc"></select>`)}${field('المبلغ', inp('amount', amount || '', 'type="number" step="0.01" min="0.01" id="pam"'))}${field(dir === 'in' ? 'إلى حساب' : 'من حساب', `<select name="acc">${cash.map(a => opt(a.code, uN(a.name), '1120')).join('')}</select>`)}
-     ${field('التاريخ', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${field('ملاحظات', inp('note'))}</div><p class="note small" id="pow" hidden></p>`, {
+     ${field('التاريخ', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${payHowF()}${field('ملاحظات', inp('note'))}</div><p class="note small" id="pow" hidden></p>`, {
     ok: 'حفظ السند', onOk: async f => { if (!f.party) throw new Error(dir === 'in' ? 'اختر العميل' : 'اختر المورد'); if (!(+f.amount > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
-      await db.rpc('record_payment', { p_company: S.cid, p_doc: { direction: dir, party: f.party, amount: +f.amount, account: f.acc, date: f.date, note: blank(f.note), [cust.has(f.party) ? 'invoice' : D.payKey]: f.doc || '' } }); toast('حُفظ السند'); route(); }
+      await db.rpc('record_payment_ref', { p_company: S.cid, p_doc: { direction: dir, party: f.party, amount: +f.amount, account: f.acc, date: f.date, note: blank(f.note), [cust.has(f.party) ? 'invoice' : D.payKey]: f.doc || '' }, p_method: f.how || null, p_ref: f.refno || null }); toast('حُفظ السند'); route(); }
   });
   const fill = () => { const p = $('#pp', d).value; const c = cust.has(p), acc = c ? n0(cr.account[p]) : 0; $('#pdoc', d).innerHTML = (!c ? '<option value="">— دفعة على الحساب —</option>' : acc > 0 ? `<option value="">${esc(tr('رصيد على الحساب'))} ${esc(money(acc))}</option>` : '') + openDocs.filter(o => o.party_id === p).map(o => opt(o.id, o.no + '، ' + tr(c ? 'رصيد للعميل' : 'متبقي') + ' ' + money(n0(o.total) - n0(paid[o.id])), doc)).join('');
     if (c && !doc) $('#pdoc', d).dispatchEvent(new Event('change')); };
@@ -601,6 +629,7 @@ async function paymentForm({ dir, party, doc, amount }) {
   const owe = () => { const p = $('#pp', d).value, w = cr && cust.has(p) && !$('#pdoc', d).value ? n0((cr.owes || {})[p]) : 0; $('#pow', d).hidden = !w; $('#pow', d).innerHTML = w ? `${esc(tr('على هذا العميل فواتير لم تُسدد'))}: <b class="num">${money(w)}</b>. ${esc(tr('يمكن سدادها من رصيده بدل رده.'))}` : ''; };
   $('#pp', d).onchange = () => { doc = null; fill(); owe(); }; fill(); setTimeout(owe);
   if (typeof selFind === 'function') selFind($('#pp', d), D.party);   // 0341
+  payHowBind(d);
   $('#pdoc', d).onchange = e => { const o = openDocs.find(x => x.id === e.target.value), p = $('#pp', d).value; if (o) $('#pam', d).value = r2(n0(o.total) - n0(paid[o.id])); else if (cust.has(p)) $('#pam', d).value = n0(cr.account[p]) || ''; owe(); };
 }
 
@@ -639,14 +668,18 @@ VIEWS['#/journal'] = async (page, arg, q) => {
   $('#jfl', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/journal?' + qs(Object.fromEntries(Object.entries(f).filter(([, v]) => v))); };
   if ($('#jx', page)) $('#jx', page).onclick = () => journalExport();
   if (can('je')) { page.insertAdjacentHTML('beforeend', '<div class="card" id="jdbox" style="margin-top:14px"></div>'); journalDrafts($('#jdbox', page), acc).catch(() => {}); }
-  if ($('#nj', page)) $('#nj', page).onclick = async () => {
-    const post = acc.filter(a => !a.is_header); const ao = '<option value="">—</option>' + post.map(a => opt(a.code, a.code + ' · ' + uN(a.name))).join('');
-    const ccs = (await ccList()).filter(c => c.active), co = ccs.length ? `<option value="">—</option>${ccs.map(c => opt(c.id, ccName(c))).join('')}` : '';
-    const jb = await jlBranches(), bo = jb.list.length > 0;   // a branch per line (0272); a member limited to branches must pick one of his
-    const row = () => `<tr><td><select data-a>${ao}</select></td><td><input data-d type="number" step="0.01" min="0" style="width:120px"></td><td><input data-c type="number" step="0.01" min="0" style="width:120px"></td>${co ? `<td><select data-cc style="width:150px">${co}</select></td>` : ''}${bo ? `<td>${jlBrSel(jb)}</td>` : ''}${typeof dimCells === 'function' ? dimCells({}) : ''}<td><input data-m maxlength="200" placeholder="${esc(tr('بيان السطر'))}" style="min-width:140px"></td><td><button type="button" class="btn sm" data-jx aria-label="${esc(tr('حذف السطر'))}">×</button></td></tr>`;
-    const d = modal('قيد يدوي', `<div class="fg">${field('التاريخ', `<input type="date" name="date" value="${today()}">`)}${field('البيان', inp('memo'))}</div><div style="height:10px"></div><div class="tw"><table class="lines"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th>${co ? '<th>مركز التكلفة</th>' : ''}${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}<th>${esc(tr('البيان'))}</th><th></th></tr></thead><tbody id="jl">${row()}${row()}</tbody><tfoot><tr><td>${esc(tr('الإجمالي'))}</td><td class="num" id="jtd">0.00</td><td class="num" id="jtc">0.00</td>${co ? '<td></td>' : ''}${bo ? '<td></td>' : ''}<td></td><td></td></tr><tr><td>الفرق</td><td colspan="${co ? 3 : 2}" class="num" id="jd">0.00</td><td></td><td></td></tr></tfoot></table></div><button type="button" class="btn sm" id="ja" style="margin-top:8px">+ سطر</button>`, {
-      wide: true, ok: 'ترحيل', onOk: async f => {
-        const lines = $$('#jl tr', d).map(tr => ({ a: $('[data-a]', tr).value, d: +$('[data-d]', tr).value || 0, c: +$('[data-c]', tr).value || 0, cc: $('[data-cc]', tr) ? $('[data-cc]', tr).value || null : null, br: jlBrRead(tr), m: $('[data-m]', tr).value.trim() || null, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
+  if ($('#nj', page)) $('#nj', page).onclick = () => journalForm(acc, jeOb);
+};
+// a manual entry; j (0421) = the writer's own draft, finished and posted here
+async function journalForm(acc, jeOb, j) {
+  const post = acc.filter(a => !a.is_header); const ao = '<option value="">—</option>' + post.map(a => opt(a.code, a.code + ' · ' + uN(a.name))).join('');
+  const ccs = (await ccList()).filter(c => c.active), co = ccs.length ? `<option value="">—</option>${ccs.map(c => opt(c.id, ccName(c))).join('')}` : '';
+  const jb = await jlBranches(), bo = jb.list.length > 0;   // a branch per line (0272); a member limited to branches must pick one of his
+  const row = (l = {}) => `<tr><td><select data-a>${ao}</select></td><td><input data-d type="number" step="0.01" min="0" value="${l.d || ''}" style="width:120px"></td><td><input data-c type="number" step="0.01" min="0" value="${l.c || ''}" style="width:120px"></td>${co ? `<td><select data-cc style="width:150px">${co}</select></td>` : ''}${bo ? `<td>${jlBrSel(jb, l.br)}</td>` : ''}${typeof dimCells === 'function' ? dimCells(l) : ''}<td><input data-m maxlength="200" value="${esc(l.m || '')}" placeholder="${esc(tr('بيان السطر'))}" style="min-width:140px"></td><td><button type="button" class="btn sm" data-jx aria-label="${esc(tr('حذف السطر'))}">×</button></td></tr>`;
+  let d; const read = () => $$('#jl tr', d).map(tr => ({ a: $('[data-a]', tr).value, d: +$('[data-d]', tr).value || 0, c: +$('[data-c]', tr).value || 0, cc: $('[data-cc]', tr) ? $('[data-cc]', tr).value || null : null, br: jlBrRead(tr), m: $('[data-m]', tr).value.trim() || null, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined }));
+  d = modal(j ? tr('إكمال مسودة القيد') : 'قيد يدوي', `<div class="fg">${field('التاريخ', `<input type="date" name="date" value="${esc(j ? j.date : today())}">`)}${field('البيان', inp('memo', j && j.memo !== tr('مسودة قيد') ? j.memo : ''))}</div><div style="height:10px"></div><div class="tw"><table class="lines"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th>${co ? '<th>مركز التكلفة</th>' : ''}${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}<th>${esc(tr('البيان'))}</th><th></th></tr></thead><tbody id="jl">${(j && j.lines.length ? j.lines : [{}, {}]).map(row).join('')}</tbody><tfoot><tr><td>${esc(tr('الإجمالي'))}</td><td class="num" id="jtd">0.00</td><td class="num" id="jtc">0.00</td>${co ? '<td></td>' : ''}${bo ? '<td></td>' : ''}<td></td><td></td></tr><tr><td>الفرق</td><td colspan="${co ? 3 : 2}" class="num" id="jd">0.00</td><td></td><td></td></tr></tfoot></table></div><button type="button" class="btn sm" id="ja" style="margin-top:8px">+ سطر</button>${can('je') ? ` <button type="button" class="btn sm" id="jsv" style="margin-top:8px">${esc(tr('حفظ كمسودة'))}</button>` : ''}`, {
+    wide: true, ok: 'ترحيل', onOk: async f => {
+        const lines = read().filter(l => l.a && (l.d || l.c));
         // 0368: a wrong number is named by its line; a date before the opening balances or ahead of today is asked about
         const badAt = $$('#jl tr', d).findIndex(tr => ['[data-d]', '[data-c]'].some(k => { const x = $(k, tr); return x.validity.badInput || +x.value < 0 || r2(x.value) !== +(+x.value).toFixed(6); }));
         if (badAt >= 0) throw new Error(tr('مبلغ غير صحيح في السطر') + ' ' + (badAt + 1) + ': ' + tr('أرقام موجبة بهللتين على الأكثر'));
@@ -656,14 +689,19 @@ VIEWS['#/journal'] = async (page, arg, q) => {
         if (lines.some(l => l.d && l.c)) throw new Error('السطر الواحد إما مدين أو دائن');
         const dd = r2(lines.reduce((a, l) => a + l.d, 0)), cc = r2(lines.reduce((a, l) => a + l.c, 0));
         if (lines.length < 2 || dd !== cc) throw new Error('القيد غير متوازن');
-        await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.date, p_memo: f.memo, p_lines: lines }); toast('رُحّل القيد'); route();
-      }
-    });
-    $('#ja', d).onclick = () => $('#jl', d).insertAdjacentHTML('beforeend', row());
-    $('#jl', d).addEventListener('click', ev => { const x = ev.target.closest('[data-jx]'); if (!x) return; if ($$('#jl tr', d).length > 2) { x.closest('tr').remove(); $('#jl', d).dispatchEvent(new Event('input')); } else toast(tr('القيد يحتاج سطرين على الأقل')); });
-    $('#jl', d).addEventListener('input', () => { let td = 0, tc = 0; $$('#jl tr', d).forEach(tr => { td += +$('[data-d]', tr).value || 0; tc += +$('[data-c]', tr).value || 0; }); $('#jtd', d).textContent = money(td); $('#jtc', d).textContent = money(tc); $('#jd', d).textContent = money(Math.abs(td - tc)); $('#jd', d).className = 'num ' + (Math.abs(td - tc) < 0.005 ? 'ok' : 'bad'); });
-  };
-};
+        if (j) await db.rpc('jd_post', { p_id: j.id, p_date: f.date, p_memo: f.memo, p_lines: lines }); else await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.date, p_memo: f.memo, p_lines: lines }); toast('رُحّل القيد'); route();
+    }
+  });
+  if (j) { const trs = $$('#jl tr', d); j.lines.forEach((l, i) => { if (!trs[i]) return; $('[data-a]', trs[i]).value = l.a || ''; if ($('[data-cc]', trs[i])) $('[data-cc]', trs[i]).value = l.cc || ''; }); }
+  // 0421: kept unfinished, in or out of balance; the same checks wait for it at posting
+  if ($('#jsv', d)) $('#jsv', d).onclick = () => busy($('#jsv', d), async () => { try { const f = formData($('#mform', d)), ls = read().filter(l => l.a || l.d || l.c);
+    if (!f.date) throw new Error(tr('حدد التاريخ')); if (!ls.length) throw new Error(tr('أدخل سطرا واحدا على الأقل'));
+    await db.rpc('jd_save', { p_company: S.cid, p_id: j ? j.id : null, p_doc: { date: f.date, memo: (f.memo || '').trim().length > 2 ? f.memo : tr('مسودة قيد'), lines: ls, open: true }, p_submit: false }); d.close(); toast(tr('حُفظت المسودة')); route(); } catch (e) { showErr($('#merr', d), e); } });
+  $('#ja', d).onclick = () => $('#jl', d).insertAdjacentHTML('beforeend', row());
+  $('#jl', d).addEventListener('click', ev => { const x = ev.target.closest('[data-jx]'); if (!x) return; if ($$('#jl tr', d).length > 2) { x.closest('tr').remove(); $('#jl', d).dispatchEvent(new Event('input')); } else toast(tr('القيد يحتاج سطرين على الأقل')); });
+  $('#jl', d).addEventListener('input', () => { let td = 0, tc = 0; $$('#jl tr', d).forEach(tr => { td += +$('[data-d]', tr).value || 0; tc += +$('[data-c]', tr).value || 0; }); $('#jtd', d).textContent = money(td); $('#jtc', d).textContent = money(tc); $('#jd', d).textContent = money(Math.abs(td - tc)); $('#jd', d).className = 'num ' + (Math.abs(td - tc) < 0.005 ? 'ok' : 'bad'); });
+  if (j) $('#jl', d).dispatchEvent(new Event('input'));
+}
 
 /* ===== chart of accounts ===== */
 VIEWS['#/coa'] = async page => {
@@ -790,6 +828,33 @@ VIEWS['#/customer'] = async (page, id) => {
         { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.cheques, { empty: 'لا توجد' })}</div></div>`;
   if (typeof accessNote === 'function') accessNote('report', { ref: 'customer:' + p.id, label: 'ملف العميل' });
   relPartyBadge($('.head h1', page), p.id);   // 0316
+};
+// 0421: the supplier's file: what we owe him, what we buy, how we pay, his open orders; below it his documents, status and bank account (supFile)
+VIEWS['#/supplier'] = async (page, id) => {
+  const r = await db.rpc('supplier_360', { p_company: S.cid, p_party: id }), p = r.party, ag = r.aging, sc = r.score || {};
+  const kpi = (t, v, cls = '', s = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div>${s ? `<div class="muted small">${s}</div>` : ''}</div>`, G = w => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(${w}px,100%),1fr))">`;
+  page.innerHTML = `<div class="head"><div><a href="#/parties/supplier" class="small back">${esc(tr('الموردون'))}</a><h1 data-nt>${esc((LANG === 'en' && p.name_en) || p.name)}${p.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}${p.sister ? ` <span class="badge info">${esc(tr('شركة شقيقة'))}</span>` : ''}</h1>
+      <div class="muted small">${[p.vat_no && tr('الرقم الضريبي') + ' ' + p.vat_no, p.cr_no && tr('السجل التجاري') + ' ' + p.cr_no, p.contact, p.phone, p.email, p.city].filter(Boolean).map(esc).join(' · ')}</div>
+      ${p.terms_days ? `<div class="small" style="margin-top:4px">${esc(tr('مدة السداد'))} ${esc(arCount(p.terms_days, 'يوم'))}</div>` : ''}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn" href="#/statement/${p.id}">${esc(tr('كشف حساب'))}</a><button type="button" class="btn" id="spay">${esc(tr('سند صرف'))}</button><a class="btn pri" href="#/purchases/new">${esc(tr('فاتورة جديدة'))}</a></div></div>
+    <div class="grid" style="margin-bottom:14px">${kpi('المستحق له', money(r.open), n0(r.open) ? '' : 'ok')}${kpi('المتأخر', money(r.overdue), n0(r.overdue) ? 'bad' : 'ok')}
+      ${kpi('مشتريات هذه السنة', money(r.buy_ytd), '', `${esc(tr('كل الفترة'))} ${money(r.buy_all)}`)}${kpi('الفواتير', String(r.bills_n), '', r.last_bill ? `${esc(tr('آخر فاتورة'))} ${fdate(r.last_bill)}` : '')}
+      ${kpi('متوسط أيام السداد', r.pay_days == null ? '—' : String(r.pay_days), '', p.terms_days ? `${esc(tr('المتفق عليه'))} <span class="num">${p.terms_days}</span>` : '')}${kpi('المرتجعات', money(r.returns))}
+      ${kpi('التسليم في الموعد', sc.on_time == null ? '—' : sc.on_time + '%', sc.on_time != null && sc.on_time < 80 ? 'bad' : '', r.orders_late ? `${esc(tr('أوامر متأخرة الآن'))} <span class="num">${r.orders_late}</span>` : '')}${kpi('التقييم', sc.ratings ? '★ ' + sc.overall : '—', '', sc.ratings ? `${esc(tr('عدد التقييمات'))} <span class="num">${sc.ratings}</span>` : '')}</div>
+    ${G(320)}<div class="card"><h2>${esc(tr('المشتريات آخر 12 شهرا'))}</h2>${barChart(r.trend.map(x => ({ label: x.month.slice(5), values: [Math.max(0, n0(x.v))] })), [{ name: tr('المشتريات'), color: AN_C[0] }], { fmt: x => money(x) })}</div>
+      <div class="card"><h2>${esc(tr('أعمار المستحقات'))}</h2>${hbars([[tr('غير مستحق بعد'), ag.current], [tr('متأخر حتى 30 يوما'), ag.d30], [tr('31 إلى 60 يوما'), ag.d60], [tr('61 إلى 90 يوما'), ag.d90], [tr('أكثر من 90 يوما'), ag.over90]].map(([l, v]) => ({ label: l, v: n0(v) })), x => money(x))}</div></div>
+    ${G(340)}<div class="card"><h2>${esc(tr('آخر الفواتير'))}</h2>${tbl([{ t: 'الرقم', h: x => `<a class="num" href="#/purchases/${x.id}">${esc(x.no)}</a>${x.supplier_ref ? `<div class="small muted num">${esc(x.supplier_ref)}</div>` : ''}` }, { t: 'التاريخ', h: x => fdate(x.date) },
+        { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: 'المتبقي', r: 1, h: x => n0(x.rem) ? `<span class="${x.due_date < today() ? 'bad' : ''}">${money(x.rem)}</span>` : `<span class="badge ok">${esc(tr('مسدد'))}</span>` }], r.bills, { empty: 'لا توجد فواتير' })}</div>
+      <div class="card"><h2>${esc(tr('آخر سندات الصرف'))}</h2>${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'مقابل', h: x => `<span class="num">${esc(x.bill_no || '—')}</span>` }, { t: 'المرجع', h: x => `<span class="num" dir="ltr" data-nt>${esc(x.ref_no || '—')}</span>` },
+        { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.payments, { empty: 'لا توجد سندات' })}</div></div>
+    ${G(340)}<div class="card"><h2>${esc(tr('أوامر الشراء المفتوحة'))}</h2>${tbl([{ t: 'الرقم', h: x => `<a class="num" href="#/porders/${x.id}">${esc(x.no)}</a>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'التسليم المتوقع', h: x => x.expected_date ? `<span class="${x.expected_date < today() ? 'bad' : ''}">${fdate(x.expected_date)}</span>` : '—' },
+        { t: 'الإجمالي', r: 1, h: x => money(x.total) }], r.orders, { empty: 'لا توجد أوامر مفتوحة' })}</div>
+      <div class="card"><h2>${esc(tr('العقود القائمة'))}</h2>${tbl([{ t: 'العقد', h: x => `<span class="num">${esc(x.no || '')}</span> <span data-nt>${esc(x.title)}</span>` }, { t: 'ينتهي', h: x => x.end_date ? fdate(x.end_date) : '—' }, { t: 'القيمة', r: 1, h: x => x.value != null ? money(x.value) : '—' }], r.agreements, { empty: 'لا توجد عقود قائمة' })}</div>
+      ${r.cheques.length ? `<div class="card"><h2>${esc(tr('شيكات لم تُصرف'))}</h2>${tbl([{ t: 'رقم الشيك', h: x => `<span class="num">${esc(x.no)}</span> <span class="small muted">${esc(x.bank || '')}</span>` }, { t: 'الاستحقاق', h: x => fdate(x.due_date) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.cheques)}</div>` : ''}</div>`;
+  $('#spay', page).onclick = () => paymentForm({ dir: 'out', party: p.id }).catch(e => toast(e.message));
+  if (typeof accessNote === 'function') accessNote('report', { ref: 'supplier:' + p.id, label: 'ملف المورد' });
+  relPartyBadge($('.head h1', page), p.id);
+  const [row] = await db.get('parties', { id: 'eq.' + p.id }); if (row && page.isConnected && typeof supFile === 'function') supFile(page, row).catch(() => {});
 };
 // 0316: «طرف ذو علاقة» on a customer or supplier marked in governance (#/gov?t=rpt), for whoever may see governance
 const relPartyTag = p => p && p.related_party && govR() ? ` <a class="badge wait" href="#/gov?t=rpt" data-st title="${esc(p.related_relation || '')}">${esc(tr('طرف ذو علاقة'))}</a>` : '';

@@ -31536,6 +31536,121 @@ reset role;
 update public.platform_paper_mails set status = 'failed' where status = 'queued'; update public.platform_quotes set status = 'failed' where status = 'queued';
 -- ===== 0420 END =====
 
+-- ===== 0421 START: six screens of the review file =====
+reset role;
+insert into auth.users(id, email) values (md5('o421')::uuid, 'o421@test'), (md5('s421')::uuid, 's421@test'), (md5('z421')::uuid, 'z421@test'), (md5('e421')::uuid, 'e421@test'), (md5('x421')::uuid, 'x421@test'), (md5('pa421')::uuid, 'pa421@test'), (md5('pb421')::uuid, 'pb421@test');
+select set_config('request.jwt.claim.sub', md5('x421')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select public.create_company('شركة أخرى 421', '300000000042183', '1010042181') as x421 \gset
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
+select public.create_company('شركة مسودات 421', '300000000042173', '1010042171') as c421 \gset
+insert into public.parties(company_id, kind, name) values (:'c421', 'customer', 'عميل 421') returning id as cu421 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c421', 'supplier', 'مورد 421', '300000000042193') returning id as su421 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values (:'c421', '9421', 'مضيف أربعمئة', public.riyadh_today() - 400, 5000, 1250, 500) returning id as h421 \gset
+insert into public.members(company_id, user_id, role) values (:'c421', md5('s421')::uuid, 'employee'), (:'c421', md5('z421')::uuid, 'employee');
+insert into public.member_perms(company_id, user_id, perm) values (:'c421', md5('s421')::uuid, 'sales'), (:'c421', md5('z421')::uuid, 'sales');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c421', md5('e421')::uuid, 'employee', :'h421');
+-- drafts of invoices
+select set_config('request.jwt.claim.sub', md5('s421')::uuid::text, false) \g /dev/null
+set role authenticated;
+select public.doc_draft_save(:'c421', 'sales', null, jsonb_build_object('party', :'cu421', 'total', 115, 'note', 'مسودة أولى', 'doc', '{"lines":[{"what":"","price":"100"}],"f":{}}'::jsonb)) as d421 \gset
+select public.doc_draft_save(:'c421', 'sales', :'d421', jsonb_build_object('party', :'cu421', 'total', 230, 'doc', '{"lines":[{"price":"200"}],"f":{}}'::jsonb)) \g /dev/null
+select t.ok((select count(*) = 1 and max(total) = 230 from public.doc_drafts), 'drafts (0421): saved again, it stays one draft');
+select t.err(format('select public.doc_draft_save(%L, ''purchases'', null, ''{"doc":{}}'')', :'c421'), '42501|غير مصرح', 'drafts (0421): a bill needs the purchasing right');
+select t.err(format('select public.doc_draft_save(%L, ''sales'', null, %L)', :'c421', jsonb_build_object('party', :'su421', 'doc', '{}'::jsonb)), 'الطرف غير صالح', 'drafts (0421): a supplier is no customer');
+select set_config('request.jwt.claim.sub', md5('z421')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 0 from public.doc_drafts), 'drafts (0421): another seller does not see it');
+select t.err(format('select public.doc_draft_drop(%L)', :'d421'), '42501|لمن كتبها', 'drafts (0421): nor deletes it');
+select set_config('request.jwt.claim.sub', md5('x421')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 0 from public.doc_drafts where id = :'d421'), 'drafts (0421): another company sees nothing');
+select t.err(format('select public.doc_draft_post(%L, ''{}'')', :'d421'), '42501|غير م', 'drafts (0421): nor posts it');
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 1 from public.doc_drafts), 'drafts (0421): the owner sees the company''s drafts');
+reset role;
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c421', 'S421', 'خدمة 421', 'service', 100, 15) returning id as i421 \gset
+set role authenticated;
+select t.err(format('select public.doc_draft_post(%L, %L)', :'d421', jsonb_build_object('party', :'cu421', 'date', public.riyadh_today(), 'due', public.riyadh_today(), 'lines', '[]'::jsonb)), '.', 'drafts (0421): a wrong invoice is not posted');
+select t.ok((select count(*) = 1 from public.doc_drafts), 'drafts (0421): and its draft stays');
+select public.doc_draft_post(:'d421', jsonb_build_object('party', :'cu421', 'date', public.riyadh_today(), 'due', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i421', 'qty', 2, 'price', 100, 'vat', 15)))) as inv421 \gset
+select t.ok((select total = 230 and status = 'posted' from public.sales_invoices where id = :'inv421') and not exists(select 1 from public.doc_drafts), 'drafts (0421): posted, and the draft is gone with it');
+select t.err(format('select public.doc_draft_post(%L, ''{}'')', :'d421'), 'P0002|غير موجودة', 'drafts (0421): never posted twice');
+-- drafts of entries
+select public.jd_save(:'c421', null, jsonb_build_object('date', public.riyadh_today(), 'memo', 'مسودة قيد', 'open', true, 'lines', '[{"a":"5400","d":10}]'::jsonb), false) as j421 \gset
+select t.ok((select status = 'draft' from public.journal_drafts where id = :'j421'), 'drafts (0421): an entry may be kept out of balance');
+select t.err(format('select public.jd_save(%L, %L, %L, true)', :'c421', :'j421', jsonb_build_object('date', public.riyadh_today(), 'memo', 'مسودة قيد', 'open', true, 'lines', '[{"a":"5400","d":10}]'::jsonb)), 'سطران|متوازن', 'drafts (0421): but not sent for approval so');
+select t.err(format('select public.jd_save(%L, null, %L, false)', :'c421', jsonb_build_object('date', public.riyadh_today(), 'memo', 'مسودة قيد', 'open', true, 'lines', '[{"a":"99999","d":10}]'::jsonb)), 'حساب غير موجود', 'drafts (0421): an account that is not there is refused');
+select t.err(format('select public.jd_post(%L, public.riyadh_today(), ''كهرباء'', ''[{"a":"5400","d":10},{"a":"1120","c":9}]'')', :'j421'), 'متوازن', 'drafts (0421): posting still wants it in balance');
+select public.jd_post(:'j421', public.riyadh_today(), 'كهرباء يناير', '[{"a":"5400","d":10},{"a":"1120","c":10}]') as je421 \gset
+select t.ok((select source = 'manual' from public.journal_entries where id = :'je421') and not exists(select 1 from public.journal_drafts where id = :'j421'), 'drafts (0421): posted from its draft in one step');
+-- vouchers: the way it was paid and its reference
+select public.record_payment_ref(:'c421', jsonb_build_object('direction', 'in', 'party', :'cu421', 'amount', 100, 'account', '1120', 'date', public.riyadh_today(), 'invoice', :'inv421'), 'transfer', ' FT-1 ') as p421 \gset
+select t.ok((select method = 'transfer' and ref_no = 'FT-1' and amount = 100 from public.payments where id = :'p421'), 'vouchers (0421): the method and the reference are kept');
+select t.err(format('select public.record_payment_ref(%L, %L, ''gold'', null)', :'c421', jsonb_build_object('direction', 'in', 'party', :'cu421', 'amount', 5, 'account', '1120', 'date', public.riyadh_today())), 'غير معروفة', 'vouchers (0421): an unknown method');
+select t.ok((select count(*) = 1 from public.payments where company_id = :'c421'), 'vouchers (0421): and then no voucher either');
+select public.payment_allocate_ref(:'c421', jsonb_build_object('direction', 'in', 'party', :'cu421', 'amount', 200, 'account', '1120', 'date', public.riyadh_today()), 'cheque', 'CH-9') \g /dev/null
+select t.ok((select count(*) = 2 and sum(amount) = 200 from public.payments where company_id = :'c421' and ref_no = 'CH-9'), 'vouchers (0421): one transfer over several vouchers carries its reference on each');
+select public.payment_ref_set(array[:'p421']::uuid[], 'sadad', 'S-2') \g /dev/null
+select t.ok((select method = 'sadad' and ref_no = 'S-2' from public.payments where id = :'p421'), 'vouchers (0421): it can be completed later');
+select set_config('request.jwt.claim.sub', md5('x421')::uuid::text, false) \g /dev/null
+select t.err(format('select public.payment_ref_set(array[%L]::uuid[], ''cash'', null)', :'p421'), '42501|غير مصرح', 'vouchers (0421): not by another company');
+-- the supplier's file
+select t.err(format('select public.supplier_360(%L, %L)', :'c421', :'su421'), '42501|غير مصرح', 'supplier file (0421): not for another company');
+select t.err(format('select public.supplier_360(%L, %L)', :'x421', :'su421'), 'P0002|غير موجود', 'supplier file (0421): nor through its own');
+select set_config('request.jwt.claim.sub', md5('s421')::uuid::text, false) \g /dev/null
+select t.err(format('select public.supplier_360(%L, %L)', :'c421', :'su421'), '42501|غير مصرح', 'supplier file (0421): nor for sales alone');
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
+select public.post_purchase_bill_wh(:'c421', jsonb_build_object('party', :'su421', 'date', public.riyadh_today() - 70, 'due', public.riyadh_today() - 40, 'ref', 'B-1', 'lines', '[{"account":"5400","qty":1,"price":1000,"vat":15}]'::jsonb)) as b421 \gset
+select public.record_payment_ref(:'c421', jsonb_build_object('direction', 'out', 'party', :'su421', 'amount', 150, 'account', '1120', 'date', public.riyadh_today(), 'bill', :'b421'), 'transfer', 'OUT-1') \g /dev/null
+select public.supplier_360(:'c421', :'su421') as f421 \gset
+select t.ok((:'f421'::jsonb->>'open')::numeric = 1000 and (:'f421'::jsonb->>'overdue')::numeric = 1000 and (:'f421'::jsonb->'aging'->>'d60')::numeric = 1000 and (:'f421'::jsonb->>'buy_all')::numeric = 1000, 'supplier file (0421): what is owed, late and bought');
+select t.ok((:'f421'::jsonb->>'pay_days')::int = 70 and :'f421'::jsonb->'payments'->0->>'ref_no' = 'OUT-1' and jsonb_array_length(:'f421'::jsonb->'trend') = 12 and (select sum((x->>'v')::numeric) from jsonb_array_elements(:'f421'::jsonb->'trend') x) = 1000, 'supplier file (0421): how we pay him, and twelve months');
+select t.err(format('select public.supplier_360(%L, %L)', :'c421', :'cu421'), 'غير موجود', 'supplier file (0421): a customer has his own');
+-- a visit put right
+select set_config('request.jwt.claim.sub', md5('e421')::uuid::text, false) \g /dev/null
+select public.visitor_register(:'c421', jsonb_build_object('name', 'زائر أول', 'phone', '0550000421', 'expected', (public.riyadh_today() || 'T10:00'), 'kind', 'contractor')) as v421 \gset
+select public.visitor_permit(:'v421', jsonb_build_object('no', 'PT-1', 'until', public.riyadh_today() + 5)) \g /dev/null
+reset role; update public.visitors set permit_ok_at = now(), permit_ok_by = md5('o421')::uuid where id = :'v421'; set role authenticated;
+select public.visitor_edit(:'v421', jsonb_build_object('name', 'زائر أول', 'phone', '0550000999', 'expected', (public.riyadh_today() || 'T11:30'), 'kind', 'contractor', 'purpose', 'صيانة')) \g /dev/null
+select t.ok((select phone = '0550000999' and to_char(expected_at, 'HH24:MI') = '11:30' and host_id = :'h421' and permit_ok_at is not null from public.visitors where id = :'v421'), 'visitors (0421): the host corrects his visit, the checked permit stays');
+select public.visitor_edit(:'v421', jsonb_build_object('name', 'زائر ثان', 'kind', 'contractor')) \g /dev/null
+select t.ok((select name = 'زائر ثان' and permit_ok_at is null from public.visitors where id = :'v421'), 'visitors (0421): another person, and the permit is checked again');
+select set_config('request.jwt.claim.sub', md5('z421')::uuid::text, false) \g /dev/null
+select t.err(format('select public.visitor_edit(%L, ''{"name":"غيره هنا"}'')', :'v421'), '42501|غير مصرح', 'visitors (0421): not a colleague''s visit');
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
+select public.visitor_move(:'v421', 'in', null) \g /dev/null
+select t.err(format('select public.visitor_edit(%L, ''{"name":"زائر ثالث"}'')', :'v421'), 'قبل وصول', 'visitors (0421): not after he arrived');
+-- a saved copy against the company now
+reset role;
+insert into public.parties(company_id, kind, name) values (:'c421', 'customer', 'عميل يُحذف 421') returning id as del421 \gset
+delete from public.parties where id = :'del421';
+set role authenticated;
+select public.copy_check(:'c421', 'parties', array[:'del421', :'cu421', md5('nobody')::uuid::text]) as k421 \gset
+select t.ok(jsonb_array_length(:'k421'::jsonb) = 2 and (select count(*) = 1 from jsonb_array_elements(:'k421'::jsonb) x where x->>'id' = :'del421' and x->>'audit' is not null), 'saved copy (0421): what is missing, and what the log can bring back');
+select public.trash_restore(:'c421', (select (x->>'audit')::bigint from jsonb_array_elements(:'k421'::jsonb) x where x->>'id' = :'del421')) \g /dev/null
+select t.ok((select name = 'عميل يُحذف 421' from public.parties where id = :'del421') and jsonb_array_length(public.copy_check(:'c421', 'parties', array[:'del421'])) = 0, 'saved copy (0421): and it is back');
+select t.ok(public.copy_check(:'c421', 'members', array['x']) is null and public.copy_check(:'c421', 'no_such_table', array['x']) is null, 'saved copy (0421): rights and unknown tables are left out');
+select set_config('request.jwt.claim.sub', md5('x421')::uuid::text, false) \g /dev/null
+select t.ok((select count(*) = 1 and bool_and(x->>'audit' is null) from jsonb_array_elements(public.copy_check(:'x421', 'parties', array[:'cu421'])) x), 'saved copy (0421): another company''s record looks like one that never was');
+select t.err(format('select public.copy_check(%L, ''parties'', array[''x''])', :'c421'), '42501|للمالك', 'saved copy (0421): not for another company');
+select set_config('request.jwt.claim.sub', md5('s421')::uuid::text, false) \g /dev/null
+select t.err(format('select public.copy_check(%L, ''parties'', array[''x''])', :'c421'), '42501|للمالك', 'saved copy (0421): owner and administrators only');
+-- the proof of a subscriber's payment
+reset role;
+insert into public.platform_admins(user_id, username, is_super) values (md5('pa421')::uuid, 'pa421', true);
+insert into public.platform_payments(company_id, company_name, amount, method, ref, note, created_by) values (:'c421', 'شركة مسودات 421', 500, 'transfer', 'R421', 'p421', md5('pa421')::uuid) returning id as pp421 \gset
+select set_config('request.jwt.claim.sub', md5('o421')::uuid::text, false) \g /dev/null
+set role authenticated;
+select t.err(format('select public.platform_payment_files_of(%L)', :'c421'), '42501|ليس|غير', 'payment proof (0421): not for the company''s owner');
+select t.err('select * from public.platform_payment_files', '42501|permission denied', 'payment proof (0421): the table is closed');
+select set_config('request.jwt.claim.sub', md5('pa421')::uuid::text, false) \g /dev/null
+select public.platform_payment_file_add(null, :'c421', 'حوالة.pdf', 'application/pdf', encode(convert_to('%PDF-1.4 test file of 421', 'UTF8'), 'base64')) as pf421 \gset
+select t.ok((select x->>'payment' = :'pp421' and x->>'name' = 'حوالة.pdf' from jsonb_array_elements(public.platform_payment_files_of(:'c421')) x) and public.platform_payment_file_get(:'pf421')->>'mime' = 'application/pdf', 'payment proof (0421): kept with the payment just recorded');
+select t.err(format('select public.platform_payment_file_add(%L, %L, ''a.html'', ''text/html'', ''PGh0bWw+PC9odG1sPg=='')', :'pp421', :'c421'), 'صورة أو PDF', 'payment proof (0421): pictures and PDF only');
+select t.ok(not exists(select 1 from public.platform_payment_files_of(:'x421') x where jsonb_array_length(x) > 0), 'payment proof (0421): nothing under another company');
+select public.platform_payment_file_drop(:'pf421') \g /dev/null
+select t.ok(jsonb_array_length(public.platform_payment_files_of(:'c421')) = 0, 'payment proof (0421): a wrong file is taken out');
+reset role; delete from public.platform_admins where user_id = md5('pa421')::uuid;
+-- ===== 0421 END =====
+
 -- ===== 0410 START: printed forms by department (company of 0399; u403 = an accountant with projects only, w403 = an employee) =====
 reset role; select set_config('request.jwt.claim.sub', md5('t99')::uuid::text, false), set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
 insert into auth.users(id, email) values (md5('h410')::uuid, 'h410@test'), (md5('f410')::uuid, 'f410@test');

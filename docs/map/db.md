@@ -220,6 +220,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0416_ready_quotes.sql**: platform_offer
 - **0417_waad_docs.sql**: platform_docs
 - **0420_paper_mails.sql**: platform_paper_mails
+- **0421_screen_gaps.sql**: doc_drafts, platform_payment_files
 
 ## Functions
 
@@ -580,3 +581,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0418_quote_month.sql**: platform_quote_price
 - **0419_paper_language.sql**: platform_invoice_settings
 - **0420_paper_mails.sql**: paper_mail_done, paper_mails_due, paper_need, platform_paper_log, platform_paper_retry, platform_paper_send, platform_quote_handed
+- **0421_screen_gaps.sql**: copy_check, doc_draft_drop, doc_draft_mine, doc_draft_post, doc_draft_save, jd_check_part, jd_post, payment_allocate_ref, payment_ref_set, platform_payment_file_add, platform_payment_file_drop, platform_payment_file_get, platform_payment_files_of, record_payment_ref, supplier_360, visitor_edit

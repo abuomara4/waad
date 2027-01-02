@@ -56,12 +56,13 @@ async function allocateForm(dir) {
   const [parties, acc] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.' + (dir === 'in' ? 'customer' : 'supplier'), select: 'id,name', order: 'name' })), accounts()]);
   const d = modal(dir === 'in' ? tr('سند قبض على عدة فواتير') : tr('سند صرف على عدة فواتير'), `<div class="fg">${field(dir === 'in' ? 'العميل' : 'المورد', `<select name="p"><option value="">—</option>${parties.map(p => opt(p.id, uN(p.name))).join('')}</select>`)}
       ${field('المبلغ', inp('a', '', 'type="number" min="0.01" step="0.01" required'))}${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}
-      ${field('الصندوق أو البنك', `<select name="acc">${accOpts(acc, a => a.parent_code === '1100', '1120')}</select>`)}${field('ملاحظة', inp('n', '', 'maxlength="200"'), 'wide')}
+      ${field('الصندوق أو البنك', `<select name="acc">${accOpts(acc, a => a.parent_code === '1100', '1120')}</select>`)}${payHowF()}${field('ملاحظة', inp('n', '', 'maxlength="200"'), 'wide')}
       <div class="wide" id="alp"></div></div>`, {
     ok: 'ترحيل', onOk: async f => { if (!f.p) throw new Error(tr('اختر الطرف')); if (!(+f.a > 0)) throw new Error(tr('أدخل المبلغ'));
       const docs = $$('[data-ad]:checked', d).map(c => c.dataset.ad);
-      const r = await db.rpc('payment_allocate', { p_company: S.cid, p_doc: { direction: dir, party: f.p, amount: +f.a, date: f.d, account: f.acc, note: blank(f.n), docs } });
+      const r = await db.rpc('payment_allocate_ref', { p_company: S.cid, p_doc: { direction: dir, party: f.p, amount: +f.a, date: f.d, account: f.acc, note: blank(f.n), docs }, p_method: f.how || null, p_ref: f.refno || null });
       toast(tr('سُجّلت السندات') + ': ' + r.map(x => (x.doc || tr('دفعة مقدمة')) + ' ' + money(x.amount)).join('، ')); route(); } });
+  payHowBind(d);
   d.querySelector('[name=p]').onchange = async e => { const box = $('#alp', d); if (!e.target.value) { box.innerHTML = ''; return; }
     const docs = await db.get(dir === 'in' ? 'sales_invoices' : 'purchase_bills', { party_id: 'eq.' + e.target.value, status: 'eq.posted', order: 'date,created_at', select: 'id,no,date,total' });
     const paid = await paidMap(DOCS[dir === 'in' ? 'sales' : 'purchases'], docs.map(x => x.id)); const open = docs.map(x => Object.assign(x, { due: r2(n0(x.total) - n0(paid[x.id])) })).filter(x => x.due > 0.004);
@@ -116,7 +117,7 @@ async function jdForm(j, acc) {
       <div class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الحساب'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th>${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}</tr></thead><tbody id="jdl">${ls.map(row).join('')}</tbody>
         <tfoot><tr><td>${esc(tr('الفرق'))}</td><td colspan="2" id="jdf" class="num"></td></tr></tfoot></table></div><button type="button" class="btn sm" id="jda" style="margin-top:6px">+ ${esc(tr('سطر'))}</button></div></div>
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jds">${esc(tr('إرسال للاعتماد'))}</button></div>`, { ok: 'حفظ كمسودة', wide: true, onOk: f => save(f, false) });
-  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, br: jlBrRead(tr), dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
+  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, br: jlBrRead(tr), dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).map((l, i) => { const o = (j && j.lines[i]) || {}; return o.a === l.a ? Object.assign(l, o.cc ? { cc: o.cc } : {}, o.m ? { m: o.m } : {}) : l; }).filter(l => l.a && (l.d || l.c));
   const foot = () => { const ls2 = lines(), dd = r2(ls2.reduce((a, l) => a + l.d, 0)), cc = r2(ls2.reduce((a, l) => a + l.c, 0)); $('#jdf', d).innerHTML = `${money(dd)} / ${money(cc)} · ${dd === cc && dd > 0 ? `<span class="ok">${esc(tr('متوازن'))}</span>` : `<span class="bad">${money(r2(dd - cc))}</span>`}`; };
   const save = async (f, submit) => { await db.rpc('jd_save', { p_company: S.cid, p_id: j ? j.id : null, p_doc: { date: f.d, memo: f.m, reverse_on: f.r || null, recur: f.rc || null, lines: lines() }, p_submit: submit }); toast(submit ? tr('أُرسل للاعتماد') : tr('حُفظت المسودة')); route(); };
   $('#jda', d).onclick = () => { $('#jdl', d).insertAdjacentHTML('beforeend', row({}, $$('#jdl tr', d).length)); };
@@ -130,11 +131,12 @@ async function jdView(j, acc) {
   const d = modal(uN(j.memo), `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }].concat(brs.length ? [{ t: 'الفرع', h: l => l.br && bm[l.br] ? esc(bm[l.br].code + ' · ' + brName(bm[l.br])) : `<span class="muted">${esc(tr('بلا فرع'))}</span>` }] : []), j.lines)}
     ${j.status === 'pending' && can('jepost') && (!mine || has('owner')) ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jdok">${esc(tr('اعتماد وترحيل'))}</button><button type="button" class="btn danger" id="jdno">${esc(tr('رفض'))}</button></div>` : ''}
     ${j.status === 'pending' && mine && !has('owner') ? `<p class="muted small">${esc(tr('ينتظر اعتماد شخص آخر لديه صلاحية ترحيل القيود.'))}</p>` : ''}
-    <div class="row" style="gap:6px;margin-top:8px">${['draft', 'rejected', 'pending'].includes(j.status) ? `<button type="button" class="btn" id="jded">${esc(tr('تعديل'))}</button>` : ''}<button type="button" class="btn danger sm" id="jddel">${esc(tr(j.status === 'recurring' ? 'إيقاف التكرار' : 'حذف'))}</button></div>`);
+    <div class="row" style="gap:6px;margin-top:8px">${['draft', 'rejected', 'pending'].includes(j.status) ? `${j.status === 'draft' && mine && can('jepost') ? `<button type="button" class="btn pri" id="jdpo">${esc(tr('إكمال وترحيل'))}</button>` : ''}<button type="button" class="btn" id="jded">${esc(tr('تعديل'))}</button>` : ''}<button type="button" class="btn danger sm" id="jddel">${esc(tr(j.status === 'recurring' ? 'إيقاف التكرار' : 'حذف'))}</button></div>`);
   if (['pending', 'draft'].includes(j.status)) db.rpc('jd_budget', { p_id: j.id }).then(o => { const w = budgetWarn(o); if (w) $('.db', d).insertAdjacentHTML('afterbegin', w); }).catch(() => {});
   const dec = ok => async () => { try { await db.rpc('jd_approve', { p_id: j.id, p_ok: ok, p_note: (d.querySelector('[name=rn]') || {}).value || '' }); d.close(); toast(ok ? tr('رُحّل القيد') : tr('رُفضت')); route(); } catch (e) { showErr($('#merr', d), e); } };
   if ($('#jdok', d)) { $('#jdok', d).onclick = dec(true); $('#jdno', d).onclick = dec(false); }
   if ($('#jded', d)) $('#jded', d).onclick = () => { d.close(); jdForm(j, acc); };
+  if ($('#jdpo', d)) $('#jdpo', d).onclick = async () => { d.close(); const [o] = await db.get('opening_batches', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'date' }).catch(() => []); journalForm(acc, o && o.date, j); };
   $('#jddel', d).onclick = async () => { try { await db.rpc('jd_delete', { p_id: j.id }); d.close(); toast(tr('تم')); route(); } catch (e) { showErr($('#merr', d), e); } };
 }
 // Excel: date, reference (groups lines into one entry), account code, debit, credit, memo

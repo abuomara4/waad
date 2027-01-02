@@ -70,12 +70,45 @@ if (!f.u) throw new Error(tr('اختر الشخص'));
 await db.rpc('custom_role_assign', { p_company: S.cid, p_user: f.u, p_role: f.off ? null : r.id }); toast(tr('تم الحفظ')); route(); } }); });
 };
 const SA_TABS = [['sessions', 'الجلسات النشطة'], ['logins', 'سجل الدخول'], ['ips', 'قيود عناوين IP'], ['approvals', 'من اعتمد ماذا ومتى'], ['siem', 'تصدير السجلات (SIEM)'],
-['trash', 'سلة المحذوفات'], ['privacy', 'الخصوصية والتصدير'], ['mail', 'بريد المنشأة الصادر']];
+['trash', 'سلة المحذوفات'], ['copy', 'استعادة من نسخة'], ['privacy', 'الخصوصية والتصدير'], ['mail', 'بريد المنشأة الصادر']];
 const SA_AREA = { requests: 'طلبات الموظفين', appr: 'اعتماد المستندات المالية', solo: 'اعتماد المالك وحده', payroll: 'مسير الرواتب', settlement: 'المخالصة النهائية', petty: 'العهد النقدية',
 payment_batch: 'دفعات السداد', card: 'بطاقات المنشأة', iban: 'تغيير حساب مورد', salary_review: 'مراجعة الرواتب', journal: 'قيود يدوية', commission: 'العمولات', transfer: 'طلبات التحويل',
 supply: 'طلبات المستلزمات', budget: 'موازنات الأقسام' };
 const SA_DEC = { approved: ['اعتمد', 'ok'], rejected: ['رفض', 'bad'], returned: ['أعاد للتعديل', 'wait'], posted: ['رحّل', 'ok'], paid: ['اعتمد', 'ok'], done: ['اعتمد', 'ok'] };
 const saDate = (k, v) => inp(k, v, 'type="date" required');
+function copyTab(box) {
+box.innerHTML = `<div class="card"><h2 style="margin-top:0">${esc(tr('استعادة من نسخة محفوظة'))}</h2><p class="muted small">${esc(tr('افتح ملف النسخة الكاملة (JSON) الذي نزّلته من قبل. يقارنه وعد بما في النظام الآن، ويعرض ما حُذف بعدها لتعيده. لا يُستبدل أي سجل موجود، ولا يُرفع الملف: يُقرأ على جهازك.'))}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار ملف النسخة'))}<input type="file" id="cpf" accept=".json,application/json" hidden></label><a class="btn" href="#/settings">${esc(tr('تنزيل نسخة جديدة من الإعدادات'))}</a></div>
+    <div id="cpp" class="small muted" role="status" style="margin-top:8px"></div><div id="cpr" style="margin-top:10px"></div></div>`;
+const say = t => { const e = $('#cpp', box); if (e) e.textContent = t; }, name = t => (typeof EXP_T !== 'undefined' && EXP_T[t] ? expPick(EXP_T[t]) : t);
+const lab = r => String(r.full_name || r.name || r.title || r.no || r.code || r.subject || r.memo || r.date || r.id || '').slice(0, 120);
+$('#cpf', box).onchange = async ev => {
+const file = ev.target.files[0]; ev.target.value = ''; if (!file) return; $('#cpr', box).innerHTML = '';
+try {
+if (/\.zip$/i.test(file.name)) throw new Error(tr('هذا ملف Excel المضغوط. اختر ملف النسخة الكاملة (JSON)'));
+if (file.size > 400 * 1048576) throw new Error(tr('الملف أكبر من أن يُفتح في المتصفح (400 ميجابايت)'));
+say(tr('يُقرأ الملف…')); let d; try { d = JSON.parse(await file.text()); } catch (e) { throw new Error(tr('الملف ليس نسخة من وعد')); }
+if (!d || !d.tables || !d.company_id) throw new Error(tr('الملف ليس نسخة من وعد'));
+if (d.company_id !== S.cid) throw new Error(tr('هذه نسخة منشأة أخرى'));
+const T = Object.entries(d.tables).filter(([, r]) => Array.isArray(r) && r.length && r[0].id != null), out = []; let at = 0, skip = 0;
+const one = async ([t, rows]) => { const by = new Map(rows.map(r => [String(r.id), r])), ids = [...by.keys()]; let gone = [];
+for (let i = 0; i < ids.length; i += 5000) { const x = await db.rpc('copy_check', { p_company: S.cid, p_table: t, p_ids: ids.slice(i, i + 5000) }); if (x == null) { skip++; gone = null; break; } gone.push(...x); }
+say(tr('تُقارن الجداول') + ' ' + (++at) + ' / ' + T.length); if (gone && gone.length) out.push({ t, n: rows.length, gone: gone.map(g => Object.assign(g, { l: lab(by.get(g.id)) })) }); };
+const q = T.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()); }));
+if (!box.isConnected) return;
+const can = out.reduce((a, x) => a + x.gone.filter(g => g.audit).length, 0), no = out.reduce((a, x) => a + x.gone.filter(g => !g.audit).length, 0);
+say(tr('تاريخ النسخة') + ': ' + saT(d.exported_at) + ' · ' + tr('جداول قورنت') + ': ' + (T.length - skip));
+if (!out.length) { $('#cpr', box).innerHTML = `<div class="note ok" id="cpok">${esc(tr('كل سجلات النسخة موجودة في النظام. لا شيء ناقص.'))}</div>`; return; }
+out.sort((a, b) => b.gone.length - a.gone.length);
+const list = out.flatMap(x => x.gone.map(g => Object.assign({ t: x.t }, g))).sort((a, b) => !!b.audit - !!a.audit || String(b.at || '').localeCompare(String(a.at || '')));
+$('#cpr', box).innerHTML = `<div class="grid" style="margin-bottom:10px"><div class="card kpi"><div class="muted small">${esc(tr('حُذف بعد النسخة ويمكن إعادته'))}</div><div class="v num">${can}</div></div><div class="card kpi"><div class="muted small">${esc(tr('ناقص ولا يُعاد من هنا'))}</div><div class="v num">${no}</div></div></div>
+        ${no ? `<p class="small muted">${esc(tr('ما لا يُعاد من هنا: ما حذفه النظام حسب قواعد الاحتفاظ والخصوصية، وما لا يُسجَّل حذفه في سجل التدقيق. بياناته باقية في ملفك.'))}</p>` : ''}
+        ${tbl([{ t: 'الجدول', h: x => esc(name(x.t)) }, { t: 'السجل', h: x => `<span data-nt>${esc(x.l)}</span>` }, { t: 'حُذف', h: x => x.at ? saTs(x.at) : '—' }, { t: 'حذفه', h: x => esc(x.by || '—') },
+{ t: '', h: x => x.audit ? `<button type="button" class="btn sm" data-cpr="${x.audit}">${esc(tr('استعادة'))}</button>` : `<span class="muted small">${esc(tr('من الملف فقط'))}</span>` }], list)}`;
+$$('[data-cpr]', box).forEach(b => b.onclick = async () => { try { const n = await busy(b, () => db.rpc('trash_restore', { p_company: S.cid, p_audit: +b.dataset.cpr })); toast(tr('استُعيد') + ': ' + n); b.disabled = true; b.textContent = tr('أُعيد'); } catch (e) { toast(e.message); } });
+} catch (e) { say(''); $('#cpr', box).innerHTML = `<div class="note bad" role="alert">${esc(tr(e.message))}</div>`; }
+};
+}
 VIEWS['#/secaudit'] = async (page, arg, q) => {
 if (!has('owner', 'admin')) { page.innerHTML = `<div class="empty">${esc(tr('للمالك ومدير النظام فقط'))}</div>`; return; }
 const tab = (q && q.get('t')) || 'sessions';
@@ -137,6 +170,7 @@ $('#trr', box).innerHTML = tbl([{ t: 'حُذف', h: x => saTs(x.at) }, { t: 'ا�
 { t: 'حذفه', h: x => esc(x.by || '') }, { t: '', h: x => `<button type="button" class="btn sm" data-tr="${x.id}">${esc(tr('استعادة'))}</button>` }], r, { empty: 'لا توجد محذوفات في الفترة' });
 $$('[data-tr]', box).forEach(b => b.onclick = async () => { try { const n = await busy(b, () => db.rpc('trash_restore', { p_company: S.cid, p_audit: +b.dataset.tr })); toast(tr('استُعيد') + ': ' + n); load(); } catch (e) { toast(e.message); } }); } catch (e) { toast(e.message); } };
 $('#tro', box).onclick = load; $('#trox', box).onclick = () => exportMenu($('#trr', box), tr('سلة المحذوفات')); load();
+} else if (tab === 'copy') { copyTab(box);
 } else if (tab === 'privacy') {
 const [co] = await db.get('companies', { id: 'eq.' + S.cid, select: 'mask_sensitive,export_restricted' }).catch(() => [{}]), gl = await db.rpc('member_grants_list', { p_company: S.cid }).catch(() => []);
 box.innerHTML = `<div class="card"><label class="row" style="gap:6px"><input type="checkbox" id="pvm" style="width:auto"${co.mask_sensitive ? ' checked' : ''}> <b>${esc(tr('إخفاء أرقام الهوية والآيبان والرواتب على الشاشة'))}</b></label>

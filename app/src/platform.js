@@ -931,7 +931,7 @@ PV.company = async (page, id, at) => {
     <section data-cs="money"${hid('money')}>${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) + (p.ref ? `<div class="small muted" dir="ltr" data-nt>${esc(p.ref)}</div>` : '') },
         { t: 'المدة', h: p => p.days ? `${esc(arCount(p.days, 'يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>${p.reason ? `<div class="small muted">${esc(tr('السبب'))}: <span data-nt>${esc(p.reason)}</span></div>` : ''}` },
-        { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
+        { t: 'المرفقات', h: p => `<span data-pf="${esc(p.id)}" class="small"></span>` }, { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
       <div id="prefs" style="margin-top:10px" hidden></div>
       <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
     <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
@@ -963,6 +963,7 @@ PV.company = async (page, id, at) => {
     el.innerHTML = `<h3 style="margin:0 0 6px">${esc(tr('مبالغ مردودة للعميل'))}</h3>` + tbl([{ t: 'رقم الإشعار', h: x => `<button class="btn sm" data-cn="${esc(x.id)}"><span class="num">${esc(x.no)}</span></button>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الطريقة', h: x => esc(tr(PAY_M[x.method] || x.method)) }, { t: 'السبب', h: x => `<span data-nt>${esc(x.reason)}</span>` }], v, { search: false });
     $$('[data-cn]', el).forEach(b => b.onclick = () => invOpen(b.dataset.cn, 1).catch(e => toast(e.message))); }).catch(() => {});
+  payFiles(page, id);
   if ($('#cplan', page)) $('#cplan', page).onclick = () => planChangeForm(c, plans, d.plan_id);
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);
   if ($('#pvoid', page)) db.rpc('platform_payments_voided', { p_company: id }).then(v => { const el = $('#pvoid', page); if (!el || !v.length) return; el.hidden = false;
@@ -976,6 +977,16 @@ PV.company = async (page, id, at) => {
     if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات، وترجع المدة التي أضافتها. إن كانت قسطا شهريا يرجع القسط غير مدفوع.'), tr('حذف')))) return;
     await db.rpc('platform_delete_payment', { p_id: a.dataset.dp }); platformView(); });
 };
+// 0421: what proves each payment (the transfer's picture or its PDF), beside it in the list
+async function payFiles(page, co) {
+  const cells = $$('[data-pf]', page); if (!cells.length) return; const fs = await db.rpc('platform_payment_files_of', { p_company: co }).catch(() => []);
+  cells.forEach(el => { const mine = fs.filter(f => f.payment === el.dataset.pf);
+    el.innerHTML = mine.map(f => `<a href="#" data-pfo="${f.id}" data-nt>${esc(f.name)}</a> <a href="#" data-pfx="${f.id}" aria-label="${esc(tr('حذف المرفق'))}">×</a>`).join('<br>') + (mine.length < 5 ? ` <label class="btn sm" style="margin:0">${esc(tr('إرفاق'))}<input type="file" hidden accept="application/pdf,image/*"></label>` : ''); });
+  $$('[data-pfo]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); const w = window.open('', '_blank');
+    try { const f = await db.rpc('platform_payment_file_get', { p_id: a.dataset.pfo }), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], { type: f.mime })); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); toast(e.message); } });
+  $$('[data-pfx]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); if (!await confirmBox(tr('حذف المرفق'), tr('يُحذف الملف نهائيا، وتبقى الدفعة كما هي.'), tr('حذف'))) return; try { await db.rpc('platform_payment_file_drop', { p_id: a.dataset.pfx }); payFiles(page, co); } catch (e) { toast(e.message); } });
+  cells.forEach(el => { const i = el.querySelector('input[type=file]'); if (i) i.onchange = async () => { if (!i.files[0]) return; try { const up = await readAttachment(i.files[0]); await db.rpc('platform_payment_file_add', { p_payment: el.dataset.pf, p_company: co, p_name: up.name, p_mime: up.mime, p_data: up.data }); toast(tr('أُرفق المستند')); payFiles(page, co); } catch (e) { toast(e.message); } }; });
+}
 // 0353: money given back: a credit note against the payment's invoice; the share of the days left is only a suggestion
 function refundForm(c, p) {
   const e = c.sub_ends, left = e ? Math.max(0, daysLeft(e) + 1) : 0, sug = p.days ? Math.round(+p.amount * Math.min(left, p.days) / p.days * 100) / 100 : 0;
@@ -1020,17 +1031,20 @@ function platPayForm(c, plans, pre) {
       ${field('تاريخ الدفع', `<input name="paid_on" type="date" value="${today()}" max="${today()}">`)}
       ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), 'transfer')).join('')}</select>`)}
       ${field('رقم الحوالة أو مرجعها (لازم للتحويل)', '<input name="ref" maxlength="80" dir="ltr">')}
+      ${field('صورة الحوالة أو الإيصال (اختياري)', '<input type="file" id="pyfl" accept="application/pdf,image/*">')}
       ${field('يمدّد الاشتراك بالأيام (فارغ = بلا تمديد)', '<input name="days" type="number" min="1" max="3660">')}
       ${pre ? '' : `<p class="small muted wide" id="pfrom" hidden></p>`}
       ${field('ملاحظة', '<input name="note" maxlength="300">', 'wide')}${whyField(!pre && S.pme && S.pme.super, 'سبب الخصم أو الاستثناء (لمالك المنصة)')}</div>
     <p class="muted small">${esc(tr('إذا حددت مدة أو باقة، يصبح الاشتراك «مفعّلا» وتُضاف المدة بعد تاريخ نهايته الحالي.'))}</p>`, {
     onOk: async f => {
       if (f.method === 'transfer' && !(f.ref || '').trim()) throw new Error('اكتب رقم الحوالة أو مرجعها');
+      const pick = d.querySelector('#pyfl'), up = pick && pick.files[0] ? await readAttachment(pick.files[0]) : null;   // 0421: read first: a bad file stops before anything is recorded
       const q = { p_company: c.company_id, p_amount: +f.amount, p_paid_on: f.paid_on || null, p_method: f.method,
         p_plan: f.plan || null, p_days: f.days ? +f.days : 0, p_note: f.note || null, p_bill: pre ? null : f.bill || null, p_ref: f.ref || null, p_reason: f.reason || null };
       try { await db.rpc('platform_add_payment', q); } catch (e) {   // the same amount on the same day: asked once, then recorded as another payment
         if (!/مسجلة من قبل/.test(e.message) || !window.confirm(tr('دفعة بالمبلغ نفسه واليوم نفسه مسجلة من قبل. هل هذه دفعة أخرى؟'))) throw e; await db.rpc('platform_add_payment', Object.assign(q, { p_again: true })); }   // 0314: 'm' = an instalment of the yearly contract
-      toast(tr('تم تسجيل الدفعة')); platformView();
+      let miss = ''; if (up) try { await db.rpc('platform_payment_file_add', { p_payment: null, p_company: c.company_id, p_name: up.name, p_mime: up.mime, p_data: up.data }); } catch (e) { miss = e.message; }
+      toast(miss ? tr('سُجلت الدفعة ولم يُحفظ المرفق، أرفقه من جدول الدفعات') + ': ' + miss : tr('تم تسجيل الدفعة')); platformView();
     } });
   // the price by employees (0172): plan price + employees above the included ones × the extra price; a year paid once = 10 months,
   // or one monthly instalment of the yearly subscription (owner's decision 2026-12-22: every subscription is yearly, paid once or monthly)

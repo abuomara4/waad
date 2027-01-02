@@ -12,7 +12,7 @@ begin
   insert into auth.users(id, email, encrypted_password) values (md5('s10acct')::uuid, 'boss@acct.test', pw), (md5('s10law')::uuid, 'boss@law.test', pw);
   insert into public.law_firm_users(user_id, firm_id, username, name, role) values (md5('s10acct')::uuid, fa, 'boss', 'مدير تدقيقان', 'manager'), (md5('s10law')::uuid, fl, 'boss', 'مدير مرافعانا', 'manager');
   perform s10.as_(s10.u('c100', 1));
-  e := public.acct_engage((select id from s10.co where k = 'c100'), jsonb_build_object('role', 'audit', 'firm', fa, 'fy_from', y, 'fy_to', y, 'contact_name', 'المدير المالي', 'appointed_by', 'partners', 'appointed_on', y || '-01-05', 'ends_on', public.riyadh_today() + 90), true);
+  e := public.acct_engage((select id from s10.co where k = 'c100'), jsonb_build_object('role', 'audit', 'firm', fa, 'fy_from', y, 'fy_to', y, 'contact_name', 'المدير المالي', 'appointed_by', 'partners', 'appointed_on', least(make_date(y, 1, 5), public.riyadh_today()), 'ends_on', public.riyadh_today() + 90), true);
   if (select status from public.acct_engagements where id = e) = 'owner_wait' then perform public.acct_approve(e, true, true); end if;
   perform s10.as_(md5('s10acct')::uuid); perform public.acct_decide(e, true, '{"independent":true,"no_role":true,"no_shares":true,"no_work":true,"secrecy":true}');
   perform s10.as_(s10.u('c400', 1)); r := public.law_request_open((select id from s10.co where k = 'c400'), fl, 'فصل موظف', 'نحتاج رأيا في إنهاء عقد موظف نخلانيا', 'المالك', '0551112222', 'owner@c400.test', null, false, true);

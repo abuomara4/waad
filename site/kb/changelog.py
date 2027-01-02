@@ -2,6 +2,18 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('2 يناير 2027', '2 January 2027', [
+  ('المسودات: احفظ فاتورة المبيعات أو المشتريات أو القيد اليدوي قبل أن تكتمل، وأكملها من أي جهاز ثم رحّلها',
+   'Drafts: keep a sales invoice, a supplier bill or a manual entry before it is finished, and finish and post it from any device'),
+  ('ملف المورد: المستحق له والمتأخر ومشترياتك منه وأوامره المفتوحة ومستنداته في صفحة واحدة',
+   'Supplier file: what you owe, what is late, your purchases, open orders and documents on one page'),
+  ('سندات القبض والصرف: طريقة الدفع ورقم الحوالة أو المرجع في السند وطباعته وقائمته',
+   'Receipt and payment vouchers: the payment method and the transfer number or reference on the voucher, its printout and the list'),
+  ('استعادة من نسخة: افتح نسختك الكاملة المحفوظة لترى ما حُذف بعدها وتعيده، دون استبدال أي سجل موجود',
+   'Restore from a copy: open your saved full copy to see what was deleted since and bring it back, without replacing any existing record'),
+  ('الزوار: تعديل بيانات الزيارة المتوقعة أو إلغاؤها قبل وصول الزائر',
+   'Visitors: correct or cancel an expected visit before the visitor arrives'),
+ ]),
  ('1 يناير 2027', '1 January 2027', [
   ('سندات القبض والصرف: تصفية بالنوع والتاريخ مع المجموع والتصدير والطباعة، وطلب الإجازة وإضافة حدث من التقويم مباشرة',
    'Receipt and payment vouchers: filter by kind and date with totals, export and print; ask for leave and add an event straight from the calendar'),
